@@ -2,6 +2,7 @@
 // Release helper for Atlas.
 //
 //   npm run release                    build, publish to matfelhau/atlas-releases with notes, tag v<version>
+//                                      (also what GitHub Actions runs on a pushed v<version> tag)
 //   npm run release:notes              print the notes the next release will get (no changes made)
 //   npm run release:notes -- 0.1.2     print the notes for an existing version
 //   npm run release:sync-notes -- 0.1.2  write those notes into the existing GitHub release
@@ -80,10 +81,14 @@ async function gh(method, url, body) {
   return res.json();
 }
 
+async function findRelease(tag) {
+  const releases = await gh("GET", `/repos/${OWNER}/${REPO}/releases?per_page=100`);
+  return releases.find((r) => r.tag_name === tag) || null;
+}
+
 async function syncNotes(version, notes) {
   const tag = tagFor(version);
-  const releases = await gh("GET", `/repos/${OWNER}/${REPO}/releases?per_page=100`);
-  const release = releases.find((r) => r.tag_name === tag);
+  const release = await findRelease(tag);
   if (!release) fail(`No release ${tag} found on ${OWNER}/${REPO}.`);
   if ((release.body || "").trim() === notes.trim()) {
     console.log(`Notes on ${tag} are already up to date.`);
@@ -93,35 +98,57 @@ async function syncNotes(version, notes) {
   console.log(`Updated notes on ${release.html_url}`);
 }
 
-async function release() {
-  const version = pkg.version;
-  const tag = tagFor(version);
-
-  if (!process.env.GH_TOKEN) fail("GH_TOKEN is not set. See DESIGN.md, section 9.");
-  if (git("status", "--porcelain")) fail("Commit or stash your changes first; the tag must match what is built.");
-  if (tryGit("rev-parse", "-q", "--verify", `refs/tags/${tag}`))
-    fail(`Tag ${tag} already exists. Bump "version" in package.json first.`);
-  if (tryGit("ls-remote", "--tags", "origin", `refs/tags/${tag}`))
-    fail(`Tag ${tag} already exists on origin. Bump "version" in package.json first.`);
-
-  const { prev, text } = buildNotes(version);
+function buildAndPublish(version, text) {
   const notesFile = path.join("release", `notes-${version}.md`);
   fs.mkdirSync(path.join(ROOT, "release"), { recursive: true });
   fs.writeFileSync(path.join(ROOT, notesFile), text);
-  console.log(`\nRelease ${tag} (since ${prev || "the first commit"}):\n\n${text}`);
-
   execSync("npx vite build", { cwd: ROOT, stdio: "inherit" });
   execSync(
     `npx electron-builder --win nsis --publish always -c.releaseInfo.releaseNotesFile=${notesFile.replace(/\\/g, "/")}`,
     { cwd: ROOT, stdio: "inherit" },
   );
+}
+
+// Two ways in:
+// - On your PC, HEAD not tagged yet: build, publish, then tag v<version> and push the tag.
+//   The tag push starts the GitHub Actions workflow, which sees the release is already out and only syncs notes.
+// - In GitHub Actions on a pushed v<version> tag: build and publish, unless the installer is already published.
+async function release() {
+  const version = pkg.version;
+  const tag = tagFor(version);
+  const onTag = (tryGit("tag", "--points-at", "HEAD") || "").split("\n").includes(tag);
+
+  if (!process.env.GH_TOKEN) fail("GH_TOKEN is not set. See DESIGN.md, section 9.");
+  if (git("status", "--porcelain")) fail("Commit or stash your changes first; the tag must match what is built.");
+  if (!onTag) {
+    if (tryGit("rev-parse", "-q", "--verify", `refs/tags/${tag}`))
+      fail(`Tag ${tag} already exists on another commit. Bump "version" in package.json first.`);
+    if (tryGit("ls-remote", "--tags", "origin", `refs/tags/${tag}`))
+      fail(`Tag ${tag} already exists on origin. Bump "version" in package.json first.`);
+  }
+
+  const { prev, text } = buildNotes(version);
+  console.log(`\nRelease ${tag} (since ${prev || "the first commit"}):\n\n${text}`);
+
+  const existing = await findRelease(tag);
+  const installer = `Atlas-Setup-${version}.exe`;
+  if (existing && !existing.draft && existing.assets.some((a) => a.name === installer)) {
+    if (!onTag) fail(`${tag} is already published on ${OWNER}/${REPO}. Bump "version" in package.json first.`);
+    console.log(`${installer} is already published; only syncing notes.`);
+  } else {
+    buildAndPublish(version, text);
+  }
 
   // electron-builder only writes the notes when it creates the release, so make sure they are there.
   await syncNotes(version, text);
 
-  git("tag", "-a", tag, "-m", `Atlas ${version}\n\n${text}`);
-  git("push", "origin", tag);
-  console.log(`\n✔ Released ${tag} and pushed the tag to origin.\n`);
+  if (!onTag) {
+    git("tag", "-a", tag, "-m", `Atlas ${version}\n\n${text}`);
+    git("push", "origin", tag);
+    console.log(`\n✔ Released ${tag} and pushed the tag to origin.\n`);
+  } else {
+    console.log(`\n✔ Released ${tag}.\n`);
+  }
 }
 
 async function main() {

@@ -172,6 +172,14 @@ The source repo (`matfelhau/atlas`) is private. Installers are published to the 
    It stops before building if there are uncommitted changes or the tag already exists. Run `npm run release:notes` first to preview the notes. Write commit subjects as short, user-facing lines, since they become the notes.
 4. Running apps download the update in the background and show **Restart to update** in Settings → About; otherwise it installs on the next quit.
 
+### Releasing from GitHub Actions
+
+`.github/workflows/release.yml` runs `npm run release` on a Windows runner when a version tag is pushed. Use either this or step 3 above, not both for the same version. If you run step 3, its tag push starts the workflow too, but the workflow sees the installer is already published and only syncs the notes.
+
+1. One-time: add the fine-grained token above as the repo secret `ATLAS_RELEASES_TOKEN` (Settings → Secrets and variables → Actions).
+2. Bump `version` in `package.json`, commit and push.
+3. Tag the commit with the same version and push the tag: `git tag v0.1.3 && git push origin v0.1.3`. The workflow fails if the tag and `package.json` disagree. It writes the release notes from the commits since the previous tag.
+
 To rewrite the notes of a release that is already out, run `npm run release:sync-notes -- <version>` (needs the `v<version>` tag here and `GH_TOKEN`).
 
 Always look at `shots/` before you finish. The design must still work at a 900 px window width.
