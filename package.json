@@ -66,6 +66,7 @@
         "repo": "atlas-releases",
         "releaseType": "release"
       }
-    ]
+    ],
+    "afterExtract": "build/after-extract.cjs"
   }
 }
