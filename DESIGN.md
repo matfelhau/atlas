@@ -165,7 +165,13 @@ The source repo (`matfelhau/atlas`) is private. Installers are published to the 
 
 1. Bump `version` in `package.json` (e.g. 0.1.1 → 0.1.2). Each release needs a new version.
 2. Make sure the environment variable `GH_TOKEN` is set: a fine-grained GitHub token with **Contents: read and write** on `atlas-releases` only. Never commit it or paste it into code.
-3. Run `npm run release`. This builds and uploads `Atlas-Setup-<version>.exe`, `latest.yml` and the blockmap to a GitHub release.
+3. Commit everything, then run `npm run release`. This:
+   - writes release notes from the commit subjects since the previous `v*` tag (commits named `Release x.y.z` and merges are left out),
+   - builds and uploads `Atlas-Setup-<version>.exe`, `latest.yml` and the blockmap to a GitHub release with those notes,
+   - tags the commit `v<version>` in this repo and pushes the tag.
+   It stops before building if there are uncommitted changes or the tag already exists. Run `npm run release:notes` first to preview the notes. Write commit subjects as short, user-facing lines, since they become the notes.
 4. Running apps download the update in the background and show **Restart to update** in Settings → About; otherwise it installs on the next quit.
+
+To rewrite the notes of a release that is already out, run `npm run release:sync-notes -- <version>` (needs the `v<version>` tag here and `GH_TOKEN`).
 
 Always look at `shots/` before you finish. The design must still work at a 900 px window width.

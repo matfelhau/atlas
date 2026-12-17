@@ -1,0 +1,144 @@
+#!/usr/bin/env node
+// Release helper for Atlas.
+//
+//   npm run release                    build, publish to matfelhau/atlas-releases with notes, tag v<version>
+//   npm run release:notes              print the notes the next release will get (no changes made)
+//   npm run release:notes -- 0.1.2     print the notes for an existing version
+//   npm run release:sync-notes -- 0.1.2  write those notes into the existing GitHub release
+//
+// Notes are built from the commit subjects since the previous v* tag.
+// Commits named "Release x.y.z" and merge commits are left out.
+
+const { execSync, execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.resolve(__dirname, "..");
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+const publish = pkg.build.publish.find((p) => p.provider === "github");
+const OWNER = publish.owner;
+const REPO = publish.repo;
+
+function git(...args) {
+  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
+
+function tryGit(...args) {
+  try {
+    return git(...args);
+  } catch {
+    return null;
+  }
+}
+
+function fail(msg) {
+  console.error(`\n✖ ${msg}\n`);
+  process.exit(1);
+}
+
+const tagFor = (version) => `v${version.replace(/^v/, "")}`;
+
+// The newest v* tag reachable from `ref`, not counting `ref` itself if it is tagged.
+function previousTag(ref) {
+  return tryGit("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", `${ref}^`);
+}
+
+function commitSubjects(from, to) {
+  const range = from ? `${from}..${to}` : to;
+  const out = git("log", "--no-merges", "--reverse", "--format=%s", range);
+  return out
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .filter((s) => !/^release\s+v?\d+\.\d+\.\d+/i.test(s));
+}
+
+function buildNotes(version, ref = "HEAD") {
+  const prev = previousTag(ref);
+  const subjects = commitSubjects(prev, ref);
+  const lines = [`## What's changed`, ""];
+  if (subjects.length === 0) lines.push("- Maintenance release.");
+  else for (const s of subjects) lines.push(`- ${s}`);
+  if (prev) lines.push("", `_Changes since ${prev}._`);
+  return { prev, text: lines.join("\n") + "\n" };
+}
+
+async function gh(method, url, body) {
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  if (!token) fail("GH_TOKEN is not set.");
+  const res = await fetch(`https://api.github.com${url}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "atlas-release-script",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) fail(`GitHub ${method} ${url} failed: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+async function syncNotes(version, notes) {
+  const tag = tagFor(version);
+  const releases = await gh("GET", `/repos/${OWNER}/${REPO}/releases?per_page=100`);
+  const release = releases.find((r) => r.tag_name === tag);
+  if (!release) fail(`No release ${tag} found on ${OWNER}/${REPO}.`);
+  if ((release.body || "").trim() === notes.trim()) {
+    console.log(`Notes on ${tag} are already up to date.`);
+    return;
+  }
+  await gh("PATCH", `/repos/${OWNER}/${REPO}/releases/${release.id}`, { body: notes });
+  console.log(`Updated notes on ${release.html_url}`);
+}
+
+async function release() {
+  const version = pkg.version;
+  const tag = tagFor(version);
+
+  if (!process.env.GH_TOKEN) fail("GH_TOKEN is not set. See DESIGN.md, section 9.");
+  if (git("status", "--porcelain")) fail("Commit or stash your changes first; the tag must match what is built.");
+  if (tryGit("rev-parse", "-q", "--verify", `refs/tags/${tag}`))
+    fail(`Tag ${tag} already exists. Bump "version" in package.json first.`);
+  if (tryGit("ls-remote", "--tags", "origin", `refs/tags/${tag}`))
+    fail(`Tag ${tag} already exists on origin. Bump "version" in package.json first.`);
+
+  const { prev, text } = buildNotes(version);
+  const notesFile = path.join("release", `notes-${version}.md`);
+  fs.mkdirSync(path.join(ROOT, "release"), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, notesFile), text);
+  console.log(`\nRelease ${tag} (since ${prev || "the first commit"}):\n\n${text}`);
+
+  execSync("npx vite build", { cwd: ROOT, stdio: "inherit" });
+  execSync(
+    `npx electron-builder --win nsis --publish always -c.releaseInfo.releaseNotesFile=${notesFile.replace(/\\/g, "/")}`,
+    { cwd: ROOT, stdio: "inherit" },
+  );
+
+  // electron-builder only writes the notes when it creates the release, so make sure they are there.
+  await syncNotes(version, text);
+
+  git("tag", "-a", tag, "-m", `Atlas ${version}\n\n${text}`);
+  git("push", "origin", tag);
+  console.log(`\n✔ Released ${tag} and pushed the tag to origin.\n`);
+}
+
+async function main() {
+  const [cmd, arg] = process.argv.slice(2);
+  if (!cmd) return release();
+
+  if (cmd === "notes" || cmd === "sync-notes") {
+    const version = (arg || pkg.version).replace(/^v/, "");
+    const tag = tagFor(version);
+    const ref = tryGit("rev-parse", "-q", "--verify", `refs/tags/${tag}`) ? tag : "HEAD";
+    if (cmd === "sync-notes" && ref === "HEAD") fail(`Tag ${tag} does not exist in this repo yet.`);
+    const { text } = buildNotes(version, ref);
+    if (cmd === "notes") return process.stdout.write(text);
+    return syncNotes(version, text);
+  }
+
+  fail(`Unknown command "${cmd}". Use: (none), notes [version], sync-notes <version>.`);
+}
+
+main().catch((e) => fail(e.stack || e.message));
