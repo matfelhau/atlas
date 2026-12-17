@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { elementIcon, loadDetails, ELEMENT_TONE } from '../genshin.js';
 import {
-  CHAR_TABS, charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses,
-  talentLevels, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
+  CHAR_TABS, charTab, artSources, enkaIcon, totalCrit, setBonuses,
+  talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
 
@@ -39,6 +39,55 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
   const [editing, setEditing] = useState(false);
   useEffect(() => { setEditing(false); }, [c.id]);
 
+  const tabs = (
+    <div className="tabs char-tabs">
+      {CHAR_TABS.map(([k, t]) => <a key={k} href={k === 'build' ? base : `${base}/${k}`} className={k === current ? 'on' : ''}>{t}</a>)}
+      <span className="tabs-fill" />
+      <Sync builds={builds} build={build} />
+    </div>
+  );
+  const edit = editing && d && <Edit key={c.id} c={c} build={build} levels={levels} close={() => setEditing(false)} />;
+  const editBtn = <button className="btn" aria-pressed={editing} onClick={() => setEditing(!editing)}>{build ? 'Edit' : 'Add level, cons and talents'}</button>;
+
+  // Build-fanen: figuren i bakgrunnen, karakteren til venstre og utstyr og stats i paneler til høyre.
+  if (current === 'build') {
+    return (
+      <div className="hero" style={{ '--el': tone }}>
+        <div className="hero-bg"><Img key={c.id} className="hero-img" srcs={artSources(c, details)} /></div>
+        <div className="hero-top">{tabs}{edit}</div>
+        <div className="hero-left">
+          <div className="char-meta">
+            {c.element && <img src={elementIcon(c.element)} alt={c.element} />}
+            <span className="stars">{'★'.repeat(c.rarity)}</span>
+            <span className="muted">{c.weapon}</span>
+          </div>
+          <h1 title={c.name}>{c.name}</h1>
+          {build && (
+            <>
+              <div className="hero-nums">
+                <div><div className="big">{build.level}</div><div className="label">Level</div></div>
+                <div><div className="big">C{build.cons}</div><div className="label">Cons.</div></div>
+              </div>
+              <div className="hero-tal">
+                {levels.map((t, i) => (
+                  <div key={i}>
+                    <Icon name={details?.talents?.[i]?.icon} element={c.element} />
+                    <b className={t.level >= 10 ? 'gold' : ''}>{t.level || '–'}</b>
+                    <span className="label">{SHORT[i]}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {editBtn}
+        </div>
+        <div className="hero-right">
+          {d && <Gear c={c} build={build} builds={builds} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} />}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="char-page" style={{ '--el': tone }}>
       <aside className="char-art">
@@ -63,16 +112,10 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
       </aside>
 
       <div className="char-main">
-        <div className="tabs char-tabs">
-          {CHAR_TABS.map(([k, t]) => <a key={k} href={k === 'build' ? base : `${base}/${k}`} className={k === current ? 'on' : ''}>{t}</a>)}
-          <span className="tabs-fill" />
-          <Sync builds={builds} build={build} />
-        </div>
+        {tabs}
+        {edit}
 
-        {editing && d && <Edit key={c.id} c={c} build={build} levels={levels} close={() => setEditing(false)} />}
-
-        {!d ? null : current === 'build' ? <Build c={c} build={build} builds={builds} scannerOn={scannerOn} details={details} sets={d.sets} weapons={d.weapons} levels={levels} />
-          : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
+        {!d ? null : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
           : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
           : current === 'materials' ? <Materials details={details} build={build} materials={d.materials} />
           : <About details={details} build={build} mine={mine} toggle={() => setOwned(mine ? owned.filter((x) => x !== c.id) : [...owned, c.id])} />}
@@ -140,80 +183,42 @@ function Empty({ builds, scannerOn }) {
   return <div className="widget empty"><b>{title}</b><span className="muted">{text}</span></div>;
 }
 
-function TalentTiles({ c, levels, details }) {
-  return (
-    <div className="tl3">
-      {levels.map((t, i) => (
-        <div key={i}>
-          <Icon name={details?.talents?.[i]?.icon} element={c.element} />
-          <div className={t.level >= 10 ? 'lvl max' : 'lvl'}>{t.level || '–'}</div>
-          <div className="label">{SHORT[i]}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Build({ c, build, builds, scannerOn, details, sets, weapons, levels }) {
+// Våpen, artefakter (sett + hovedstats) og totale stats, som glasspaneler over figuren.
+function Gear({ c, build, builds, scannerOn, sets, weapons }) {
   if (!build) return <Empty builds={builds} scannerOn={scannerOn} />;
-  const bonus = setBonuses(build.relics, sets, build.sets);
   const w = build.weapon;
-  const cvMax = 50;
+  const bonus = setBonuses(build.relics, sets, build.sets);
   return (
-    <div className="char-grid">
-      <section className="widget">
-        <div className="w-head">Relics {bonus.map((b) => <span key={b.id} className="setchip"><span>{b.pieces}</span>{b.name}</span>)}</div>
-        {build.relics.length ? build.relics.map((r) => {
-          const cv = critValue(r);
-          return (
-            <div key={r.slot} className="relrow">
-              <div className="relic-img"><Img srcs={[enkaIcon(r.icon)]} /></div>
-              <div className="rel-main">
-                <div className="label" title={r.slot}>{propName(r.main.prop)}</div>
-                <b>{formatProp(r.main.prop, r.main.value)}</b>
-              </div>
-              <div className="rel-subs">
-                {[0, 1, 2, 3].map((i) => {
-                  const s = r.subs[i];
-                  return <div key={i} className={s && isCrit(s.prop) ? 'rel-sub crit' : 'rel-sub'}>{s ? <>{propName(s.prop)} <b>{formatProp(s.prop, s.value)}</b></> : null}</div>;
-                })}
-              </div>
-              <div className="rel-cv"><b>{cv.toFixed(1)}</b><div className="cvbar"><i style={{ width: `${Math.min(100, (cv / cvMax) * 100)}%` }} /></div></div>
-            </div>
-          );
-        }) : <div className="muted small">{build.scanned ? 'Relic stats are not scanned yet.' : 'No relics equipped.'}</div>}
+    <>
+      <section className="glass">
+        <div className="label">Weapon</div>
+        {w ? (
+          <div className="glass-line">
+            <div className={`weapon-art sm r${w.rarity}`}><Img srcs={[enkaIcon(w.icon || weapons[w.id]?.icon)]} /></div>
+            <span><b>{weapons[w.id]?.name || 'Weapon'}</b><span className="muted small">Lv. {w.level} · R{w.refinement}</span></span>
+          </div>
+        ) : <div className="muted small glass-line">No weapon.</div>}
       </section>
-
-      <div className="char-two">
-        <section className="widget">
-          <div className="w-head">Weapon</div>
-          {w ? (
-            <div className="weapon">
-              <div className={`weapon-art r${w.rarity}`}><Img srcs={[enkaIcon(w.icon)]} /></div>
-              <div>
-                <b>{weapons[w.id]?.name || 'Weapon'}</b>
-                <div className="muted small">Lv. {w.level} · R{w.refinement}</div>
-                <div className="weapon-nums">
-                  <div><div className="big sm">{w.baseAtk}</div><div className="label">Base ATK</div></div>
-                  {w.sub && <div><div className="big sm">{formatProp(w.sub.prop, w.sub.value)}</div><div className="label">{propName(w.sub.prop)}</div></div>}
-                </div>
-              </div>
+      <section className="glass">
+        <div className="label">Artifacts</div>
+        <div className="glass-sets">
+          {bonus.length ? bonus.map((b) => <span key={b.id} className="setchip"><span>{b.pieces}</span>{b.name}</span>) : <span className="muted small">No set bonus</span>}
+        </div>
+        <div className="glass-mains">
+          {mainStats(build.relics).map((m) => (
+            <div key={m.slot}>
+              {m.icon ? <div className="relic-img"><Img srcs={[enkaIcon(m.icon)]} /></div> : <div className="relic-img none" />}
+              <b>{m.stat}</b>
+              <span className="label">{m.label}</span>
             </div>
-          ) : <div className="muted small">No weapon.</div>}
-        </section>
-        <section className="widget">
-          <a className="w-head link" href={`#/game/genshin/characters/${c.id}/talents`}>Talents <span className="w-note">All ›</span></a>
-          <TalentTiles c={c} levels={levels} details={details} />
-        </section>
-      </div>
-
-      <section className="widget">
-        <div className="w-head">Stats</div>
-        <div className="statstrip">
-          {statList(build.stats, c.element).map(([k, v]) => <div key={k}><div className="big sm">{v}</div><div className="label">{k}</div></div>)}
+          ))}
         </div>
       </section>
-    </div>
+      <section className="glass">
+        <div className="label">Stats</div>
+        {statList(build.stats, c.element).map(([k, v]) => <div key={k} className="glass-stat"><span>{k}</span><b>{v}</b></div>)}
+      </section>
+    </>
   );
 }
 

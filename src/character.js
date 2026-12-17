@@ -56,6 +56,18 @@ const PROPS = {
   FIGHT_PROP_GRASS_ADD_HURT: ['Dendro DMG', true],
 };
 export const propName = (prop) => PROPS[prop]?.[0] || 'Unknown';
+
+// Hovedstatene som avgjør en build: sands, goblet og circlet. HP%/ATK%/DEF% får % så de ikke forveksles med flate tall.
+export const MAIN_SLOTS = [['sands', 'Sands'], ['goblet', 'Goblet'], ['circlet', 'Circlet']];
+const FLAT_TOO = ['FIGHT_PROP_HP_PERCENT', 'FIGHT_PROP_ATTACK_PERCENT', 'FIGHT_PROP_DEFENSE_PERCENT'];
+export function mainStats(relics) {
+  return MAIN_SLOTS.map(([slot, label]) => {
+    const r = (relics || []).find((x) => x.slot === slot);
+    const prop = r?.main?.prop;
+    const stat = !prop ? '–' : FLAT_TOO.includes(prop) ? `${propName(prop)}%` : propName(prop);
+    return { slot, label, stat, icon: r?.icon || null };
+  });
+}
 export const isPercent = (prop) => !!PROPS[prop]?.[1];
 export const isCrit = (prop) => prop === 'FIGHT_PROP_CRITICAL' || prop === 'FIGHT_PROP_CRITICAL_HURT';
 
