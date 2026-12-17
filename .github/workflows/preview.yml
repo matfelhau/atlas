@@ -1,0 +1,66 @@
+name: Preview
+
+# Every push to main builds "Atlas Preview" and publishes it as a prerelease to
+# matfelhau/atlas-releases. Preview is a separate app (own name, shortcut and data
+# folder) that installs next to Atlas and auto-updates to each new preview build.
+# The official Atlas only follows full releases and never sees these.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Queue instead of cancel: a cancelled job could leave a half-uploaded prerelease
+# that Preview would try to update to.
+concurrency:
+  group: preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      KEEP: 5 # newest preview releases to keep on atlas-releases
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: Set preview version (next patch + run number)
+        id: version
+        shell: bash
+        run: |
+          v=$(node -p "const [a,b,c]=require('./package.json').version.split('-')[0].split('.').map(Number); [a,b,c+1].join('.')")
+          v="$v-preview.$GITHUB_RUN_NUMBER"
+          npm version "$v" --no-git-tag-version --allow-same-version
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Build and publish Atlas Preview
+        shell: bash
+        run: npx vite build && npx electron-builder --win nsis --publish always --config build/preview.config.cjs
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
+
+      - name: Remove old preview releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
+        run: |
+          gh api "repos/matfelhau/atlas-releases/releases?per_page=100" \
+            --jq '[.[] | select(.prerelease and (.tag_name | test("-preview\\.")))] | sort_by(.created_at) | reverse | .[env.KEEP|tonumber:] | .[] | "\(.id) \(.tag_name)"' |
+          while read -r id tag; do
+            echo "Deleting $tag"
+            gh api -X DELETE "repos/matfelhau/atlas-releases/releases/$id"
+            gh api -X DELETE "repos/matfelhau/atlas-releases/git/refs/tags/$tag" || true
+          done
