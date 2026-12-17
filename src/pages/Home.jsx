@@ -85,38 +85,59 @@ function Week({ games, sessions, days: d }) {
 /* ---------- daglig streak per spill ---------- */
 
 function Streaks({ games, sessions }) {
-  const rows = useMemo(() => {
-    const today = startOfDay(Date.now());
-    return games
-      .map((g) => {
-        const list = sessions.filter((s) => s.game === g.id);
-        const played = daily(list);
-        const last7 = Array.from({ length: 7 }, (_, i) => {
-          const d = new Date(today);
-          d.setDate(d.getDate() - 6 + i);
-          return played.has(d.getTime());
-        });
-        return { g, ...streak(list), last7, any: list.length > 0 };
-      })
-      .filter((r) => r.any)
-      .sort((a, b) => b.current - a.current || b.best - a.best);
-  }, [games, sessions]);
-  const best = Math.max(0, ...rows.map((r) => r.best));
+  const today = startOfDay(Date.now());
+  // De siste 7 dagene, eldst først; siste kolonne er i dag.
+  const cols = useMemo(() => Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - 6 + i);
+    return d.getTime();
+  }), [today]);
+  const rows = useMemo(() => games
+    .map((g) => {
+      const list = sessions.filter((s) => s.game === g.id);
+      const played = daily(list);
+      const st = streak(list);
+      // Den pågående rekken slutter i dag, eller i går hvis du ikke har spilt ennå i dag.
+      const end = st.playedToday ? 6 : 5;
+      const cells = cols.map((day, i) => ({
+        day,
+        on: played.has(day),
+        run: st.current > 0 && i <= end && i > end - st.current,
+      }));
+      return { g, ...st, cells, any: list.length > 0 };
+    })
+    .filter((r) => r.any)
+    .sort((a, b) => b.current - a.current || b.best - a.best), [games, sessions, cols]);
+  const top = rows.reduce((m, r) => (!m || r.best > m.best ? r : m), null);
 
   return (
     <section className="widget">
-      <div className="w-head">Daily streak{best > 0 && <span className="w-note">Best {days(best)}</span>}</div>
-      {!rows.length && <div className="muted small">Play a game two days in a row to start a streak.</div>}
-      <div className="streaks">
-        {rows.map((r) => (
-          <a key={r.g.id} className="streak-row" href={`#/game/${r.g.id}`} style={{ '--accent': r.g.accent }}
-            title={r.playedToday || !r.current ? r.g.name : `${r.g.name} · play today to keep the streak`}>
-            <span className="thumb"><img src={r.g.icon} alt="" /></span>
-            <span className="streak-days">{r.last7.map((on, i) => <i key={i} className={on ? 'on' : ''} />)}</span>
-            <b className={r.current ? '' : 'muted'}>{r.current ? days(r.current) : '–'}</b>
-          </a>
-        ))}
-      </div>
+      <div className="w-head">Daily streak<span className="w-note">Last 7 days</span></div>
+      {!rows.length ? (
+        <div className="muted small">Play a game two days in a row to start a streak.</div>
+      ) : (
+        <>
+          <div className="streak-grid streak-head">
+            <span />
+            {cols.map((d, i) => <span key={d} className={i === 6 ? 'now' : ''} title={i === 6 ? 'Today' : undefined}>{fmt(d, { weekday: 'narrow' })}</span>)}
+            <span>Streak</span>
+          </div>
+          {rows.map((r) => (
+            <a key={r.g.id} className="streak-grid streak-row" href={`#/game/${r.g.id}`} style={{ '--accent': r.g.accent }}
+              title={r.current && !r.playedToday ? `${r.g.name} · play today to keep the streak` : r.g.name}>
+              <span className="thumb"><img src={r.g.icon} alt="" /></span>
+              {r.cells.map((c, i) => (
+                <i key={c.day} className={[c.run ? 'run' : c.on ? 'on' : '', i === 6 ? 'now' : ''].join(' ')}
+                  title={fmt(c.day, { weekday: 'short', day: 'numeric', month: 'short' })} />
+              ))}
+              <b className={r.current ? '' : 'muted'}>{r.current ? `${r.current}d` : '–'}</b>
+            </a>
+          ))}
+          {top?.best > 0 && (
+            <div className="kv streak-best"><span className="muted">Best streak</span><b>{days(top.best)} · {top.g.short || top.g.name}</b></div>
+          )}
+        </>
+      )}
     </section>
   );
 }
