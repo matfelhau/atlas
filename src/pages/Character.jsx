@@ -289,7 +289,6 @@ function Constellations({ c, details, build }) {
             onClick={() => setPick(i)} aria-label={`C${i + 1} ${details.cons[i].name}`} aria-pressed={i === pick}>
             <span className="sky-ico"><Img srcs={consIconSources(c, details, i)} /></span>
             {i >= have && <svg className="sky-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" /></svg>}
-            <span className="sky-name">{details.cons[i].name}</span>
           </button>
         ))}
       </div>
