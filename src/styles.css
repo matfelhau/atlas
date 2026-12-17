@@ -185,16 +185,20 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .gains b { margin-left: 4px; }
 .area-wrap { position: relative; margin: 10px 0 6px; cursor: crosshair; }
 .area { display: block; width: 100%; height: 84px; }
-.area-guide { position: absolute; top: 0; bottom: 0; width: 1px; background: #ffffff26; pointer-events: none; }
-.area-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); pointer-events: none; }
+.area-after { position: absolute; top: 0; bottom: 0; right: 0; background: color-mix(in srgb, var(--surface) 65%, transparent); pointer-events: none; }
+.area-guide { position: absolute; top: 0; bottom: 0; width: 1px; background: #ffffff59; pointer-events: none; }
+.area-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--accent); pointer-events: none; }
+.alltime .hl { color: var(--text); }
 .kv { display: flex; justify-content: space-between; font-size: 13px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 .heat { display: grid; gap: 3px; }
 .heat-row { display: grid; grid-template-columns: 14px repeat(24, 1fr); gap: 2px; align-items: center; }
 .heat-row i { aspect-ratio: 1; border-radius: 2px; background: var(--raised); }
 .heat-row i.on { background: var(--accent); }
-.heat-row i:hover { outline: 1px solid var(--text); }
+.heat-row i.cross:not(.on) { background: #2a2e35; }
+.heat-row i.at { outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
 .heat-day { font-size: 10px; color: var(--dim); }
+.heat-day.hl { color: var(--text); font-weight: 700; }
 .heat-axis { grid-template-columns: 14px repeat(4, 1fr); margin-top: 2px; }
 .heat-axis span { font-size: 10px; color: var(--dim); }
 
