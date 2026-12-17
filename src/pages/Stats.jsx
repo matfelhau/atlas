@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   PERIODS, buckets, summary, rhythm, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
-  duration, hours, ago, clock, DAY, HOUR,
+  duration, hours, ago, clock, startOfDay, DAY, HOUR,
 } from '../time.js';
 import { CHARACTERS, ELEMENTS, elementIcon } from '../genshin.js';
 
@@ -54,10 +54,24 @@ function AllTime({ list }) {
   const max = Math.max(total, 1);
   const xy = pts.map((p, i) => [(i / Math.max(1, pts.length - 1)) * W, H - 4 - (p.v / max) * (H - 10)]);
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+  // Hover viser dagen under musa: dato, total så langt og hva som ble spilt den dagen.
+  const [hover, setHover] = useState(null);
+  const h = hover !== null ? pts[hover] : null;
+  const onMove = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setHover(Math.max(0, Math.min(pts.length - 1, Math.round(((e.clientX - r.left) / r.width) * (pts.length - 1)))));
+  };
 
   return (
     <section className="widget">
-      <div className="w-head">All time</div>
+      <div className="w-head">
+        All time
+        {h && (
+          <span className="w-note">
+            {dayTitle(startOfDay(h.t - 1))} · {hours(h.v)}{h.v > (pts[hover - 1]?.v ?? 0) ? ` · ▲ ${duration(h.v - (pts[hover - 1]?.v ?? 0))}` : ''}
+          </span>
+        )}
+      </div>
       <div className="alltime">
         <div className="big">{hours(total)}</div>
         <div className="muted small">{list.length} sessions · since {new Date(first).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</div>
@@ -66,16 +80,24 @@ function AllTime({ list }) {
         <span>Last 30d <b className="up">▲ {hours(gain(30))}</b></span>
         <span>Last 7d <b className="up">▲ {hours(gain(7))}</b></span>
       </div>
-      <svg className="area" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="var(--accent)" stopOpacity=".35" />
-            <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {xy.length > 1 && <path d={`${line}L${W},${H}L0,${H}Z`} fill="url(#fill)" />}
-        {xy.length > 1 && <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
-      </svg>
+      <div className="area-wrap" onMouseMove={xy.length > 1 ? onMove : undefined} onMouseLeave={() => setHover(null)}>
+        <svg className="area" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="var(--accent)" stopOpacity=".35" />
+              <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {xy.length > 1 && <path d={`${line}L${W},${H}L0,${H}Z`} fill="url(#fill)" />}
+          {xy.length > 1 && <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
+        </svg>
+        {h && (
+          <>
+            <span className="area-guide" style={{ left: `${(xy[hover][0] / W) * 100}%` }} />
+            <span className="area-dot" style={{ left: `${(xy[hover][0] / W) * 100}%`, top: `${(xy[hover][1] / H) * 100}%` }} />
+          </>
+        )}
+      </div>
       <div className="kv">
         <span className="muted">Avg session</span><b>{duration(list.reduce((n, s) => n + s.end - s.start, 0) / list.length)}</b>
       </div>
