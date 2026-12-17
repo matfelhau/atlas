@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
   charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses, talentLevels,
-  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA, mainStats, MAIN_SLOTS, consArcPath, switchList, neighbours, charHref, switchKey,
+  formatAttr, emptyBuild, SCAN_HINT, NO_SOURCE_HINT, scanText, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, MORA, mainStats, MAIN_SLOTS, consArcPath, switchList, neighbours, charHref, switchKey,
 } from '../src/character.js';
 
 const require = createRequire(import.meta.url);
@@ -122,7 +122,7 @@ test('statList uses the element damage bonus and handles missing stats', () => {
   assert.equal(statList({ hp: 0, cr: 0 }, 'Hydro')[4][1], '0.0%');
 });
 
-test('buildFor finds the build by Enka id', () => {
+test('buildFor finds the build by the game character id', () => {
   assert.equal(buildFor({ chars: demo.BUILDS }, raiden), build);
   assert.equal(buildFor({ chars: {} }, raiden), null);
   assert.equal(buildFor(undefined, raiden), null);
@@ -130,13 +130,6 @@ test('buildFor finds the build by Enka id', () => {
   // Traveler: Lumine har en annen id enn Aether.
   const lumine = { id: 10000007 };
   assert.equal(buildFor({ chars: { 10000007: lumine } }, details.characters.traveler), lumine);
-});
-
-test('cleanUid accepts 9–10 digits or empty', () => {
-  assert.equal(cleanUid(' 700000002 '), '700000002');
-  assert.equal(cleanUid(''), '');
-  assert.equal(cleanUid('12345'), null);
-  assert.equal(cleanUid('70000000x'), null);
 });
 
 test('bundled details cover the characters and are complete', () => {
@@ -147,7 +140,7 @@ test('bundled details cover the characters and are complete', () => {
   for (const [id, d] of Object.entries(details.characters)) {
     if (id === 'traveler') continue;
     assert.equal(d.skillOrder.length, 3, id);
-    // Helt nye karakterer har bare Enka-data til genshin-db får dem: tomme lister, aldri halve.
+    // Helt nye karakterer har bare data fra Enka sin avatars.json (byggetid) til genshin-db får dem: tomme lister, aldri halve.
     if (d.basic) { assert.deepEqual([d.talents, d.cons, d.passives], [[], [], []], id); continue; }
     assert.equal(d.talents.length, 3, id);
     assert.equal(d.cons.length, 6, id);
@@ -157,30 +150,13 @@ test('bundled details cover the characters and are complete', () => {
   assert.equal(details.sets[15020].name, 'Emblem of Severed Fate');
 });
 
-test('emptyBuild explains why a build is missing', () => {
-  assert.equal(emptyBuild(undefined)[0], 'No build yet');
-  assert.equal(emptyBuild({ uid: null })[0], 'No build yet');
-  assert.equal(emptyBuild({ uid: '770560811', busy: true })[0], 'Syncing with Enka…');
-  // En feil fra Enka vises, i stedet for det generelle showcase-rådet.
-  assert.deepEqual(emptyBuild({ uid: '770560811', error: 'Could not reach Enka', updated: 5 }), ['Could not reach Enka', SHOWCASE_HINT]);
-  assert.equal(emptyBuild({ uid: '770560811', updated: 0 })[0], 'Not synced yet');
-  // UID er synket, men karakteren mangler: showcase-rådet, og skanneren bare når den er på.
-  assert.deepEqual(emptyBuild({ uid: '770560811', updated: 5, chars: {} }), ['Not in your showcase', SHOWCASE_HINT]);
-  const [title, text] = emptyBuild({ uid: '770560811', updated: 5, chars: {} }, true);
-  assert.equal(title, 'Not in your showcase');
-  assert.ok(text.startsWith(SCAN_HINT) && /Showcase/.test(text));
-  // Feil og synking vises uansett skanner.
-  assert.equal(emptyBuild({ uid: '770560811', busy: true }, true)[0], 'Syncing with Enka…');
-  assert.deepEqual(emptyBuild({ uid: '770560811', error: 'Could not reach Enka', updated: 5 }, true), ['Could not reach Enka', SHOWCASE_HINT]);
-});
-
 test('scanned talent levels take off the +3 from C3 and C5', () => {
   const mualani = details.characters.mualani;
   // Mualani: C3 gir +3 på Surfshark Wavebreaker (skill), C5 på Boomsharka-laka (burst).
   assert.deepEqual(talentLevels({ talents: [3, 7, 6], cons: 1 }, mualani).map((t) => [t.base, t.extra, t.level]), [[3, 0, 3], [7, 0, 7], [6, 0, 6]]);
   assert.deepEqual(talentLevels({ talents: [9, 13, 13], cons: 6 }, mualani).map((t) => [t.base, t.extra]), [[9, 0], [10, 3], [10, 3]]);
   assert.deepEqual(talentLevels({ talents: [9, 13, 10], cons: 3 }, mualani).map((t) => t.extra), [0, 3, 0]);
-  // Uten skannede nivåer brukes Enka-feltene som før, og manglende nivåer gir 0.
+  // Uten skannede nivåer brukes build.skills (demo-builds), og manglende nivåer gir 0.
   assert.deepEqual(talentLevels({ talents: [], cons: 6 }, mualani).map((t) => t.level), [0, 0, 0]);
 });
 
@@ -210,17 +186,20 @@ test('scanText explains the screen reader in settings', () => {
   assert.match(scanText(true, { count: 2, last: { at: Date.now(), text: 'Mualani: Talents saved' } }), /2 characters scanned\. Last: Mualani: Talents saved, today\.$/);
 });
 
-test('emptyBuild points to the scanner when there is no UID', () => {
-  assert.deepEqual(emptyBuild({ uid: null }, true), ['No build yet', SCAN_HINT]);
-  assert.deepEqual(emptyBuild(undefined, true), ['No build yet', SCAN_HINT]);
-  // Skanneren er av: pek til innstillingen eller UID, ikke til skanneren.
-  const [title, text] = emptyBuild({ uid: null }, false);
+test('emptyBuild points to the scanner or Edit, never to an online sync', () => {
+  assert.deepEqual(emptyBuild(true), ['No build yet', SCAN_HINT]);
+  assert.match(SCAN_HINT, /screen reading on/);
+  // Knappen heter "Add level, cons and talents" når karakteren ikke har en build.
+  assert.match(SCAN_HINT, /press Add level, cons and talents/);
+  // Skanneren er av: pek til innstillingen og Edit, ikke til skanneren.
+  const [title, text] = emptyBuild(false);
   assert.equal(title, 'No build yet');
-  assert.notEqual(text, SCAN_HINT);
+  assert.equal(text, NO_SOURCE_HINT);
   assert.match(text, /Read character screens/);
   assert.match(text, /Settings/);
-  assert.match(text, /UID/);
-  assert.equal(emptyBuild({ uid: null })[1], text);
+  assert.match(text, /press Add level, cons and talents/);
+  assert.deepEqual(emptyBuild(), ['No build yet', NO_SOURCE_HINT]);
+  for (const t of [SCAN_HINT, NO_SOURCE_HINT]) assert.doesNotMatch(t, /Enka|UID|showcase|Refresh|sync/i);
 });
 
 test('weapons carry an icon so scanned weapons can be shown', () => {

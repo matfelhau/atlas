@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CHARACTERS, elementIcon, shortName } from '../genshin.js';
+import { CHARACTERS, elementIcon, shortName } from '../games/genshin.js';
 import { gameEvents, clock } from '../time.js';
 import { DAY, localId, nameFromId, left, withPhases, split, expectedNext, wishStatus, bannerId, wishMatches } from '../banners.js';
 

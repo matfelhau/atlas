@@ -1,4 +1,4 @@
-import raw from './data/genshin-characters.json';
+import raw from '../data/genshin-characters.json';
 
 // Element-navn i dataene -> ikonfil
 export const ELEMENTS = [
@@ -27,4 +27,4 @@ export const findCharacter = (id) => CHARACTERS.find((c) => c.id === id) || null
 // Talents, constellations, profil og materialer (src/data/genshin-details.json, ca. 1 MB) lastes
 // først når en karakterside åpnes, så resten av appen starter like raskt.
 let details = null;
-export const loadDetails = () => (details ||= import('./data/genshin-details.json').then((m) => m.default));
+export const loadDetails = () => (details ||= import('../data/genshin-details.json').then((m) => m.default));

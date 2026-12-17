@@ -5,9 +5,7 @@ import {
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
 import { wishEvents } from '../banners.js';
-import { CHARACTERS } from '../genshin.js';
-
-const NAMES = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.name]));
+import { characterNames } from '../games/index.js';
 
 const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
@@ -26,7 +24,7 @@ export default function Home({ state, setNote }) {
     const now = new Date(today);
     const until = new Date(now.getFullYear(), now.getMonth() + 3, 1).getTime();
     // Figurer på ønskelisten: når de kommer på banner, og når banneret de er på slutter.
-    const wishes = games.flatMap((g) => wishEvents(state.wishlist?.[g.id], state.banners?.[g.id], Date.now(), NAMES)
+    const wishes = games.flatMap((g) => wishEvents(state.wishlist?.[g.id], state.banners?.[g.id], Date.now(), characterNames(g.id))
       .map((w) => ({ ...w, game: g.id, day: startOfDay(w.at) })));
     return games.flatMap((g) => [...gameEvents(g, until), ...resetEvents(g, today, until)]).concat(wishes)
       .filter((e) => e.day >= today).sort((a, b) => a.day - b.day || (a.at || 0) - (b.at || 0));

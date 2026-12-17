@@ -8,7 +8,8 @@ export function parseRoute(hash) {
 }
 
 // Søk: spill, karakterer (for spill med "characters"-fanen) og sider. Treff i starten av navnet først.
-export function search(query, games, characters = [], { year = new Date().getFullYear(), max = 8, label = (n) => n } = {}) {
+// groups: [{ game, characters, label }] fra characterGroups() i src/games/, ett per spill med karakterer.
+export function search(query, games, groups = [], { year = new Date().getFullYear(), max = 8 } = {}) {
   const t = query.trim().toLowerCase();
   if (!t) return [];
   const rank = (names) => {
@@ -22,11 +23,10 @@ export function search(query, games, characters = [], { year = new Date().getFul
     const r = rank([g.name, g.short]);
     if (r >= 0) hits.push({ r, kind: 0, label: g.name, hint: 'Game', href: `#/game/${g.id}`, icon: g.icon });
   }
-  const host = games.find((g) => g.features.includes('characters'));
-  if (host) {
+  for (const { game, characters = [], label = (n) => n } of groups) {
     for (const c of characters) {
       const r = rank([c.name]);
-      if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${host.short || host.name} character`, href: `#/game/${host.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
+      if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${game.short || game.name} character`, href: `#/game/${game.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
   const pages = [['Library', '#/'], ['Settings', '#/settings'], [`${year} Wrapped`, `#/wrapped/${year}`]];

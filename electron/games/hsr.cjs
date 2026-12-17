@@ -1,0 +1,17 @@
+// Honkai: Star Rail. Endgame-sykluser fra gachafans.com/hsr/endgame (des. 2026).
+module.exports = {
+  id: 'hsr',
+  name: 'Honkai: Star Rail',
+  short: 'Star Rail',
+  processes: ['StarRail.exe'],
+  icon: 'icons/hsr.png',
+  art: 'hkrpg-hero.jpg',
+  accent: '#A6B0F2',
+  features: [],
+  patches: { cycle: 42, open: '11:00 UTC+8', phase2: 21, phase2At: '12:00 UTC+1', known: [['4.7', '2026-11-11'], ['4.8', '2026-12-23']] },
+  resets: [
+    { name: 'Apocalyptic Shadow', every: 42, from: '2026-12-28', at: '04:00 UTC+1' },
+    { name: 'Pure Fiction', every: 42, from: '2027-01-11', at: '04:00 UTC+1' },
+    { name: 'Memory of Chaos', every: 42, from: '2027-01-25', at: '04:00 UTC+1' },
+  ],
+};

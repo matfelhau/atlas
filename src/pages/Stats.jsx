@@ -3,10 +3,8 @@ import {
   PERIODS, buckets, summary, streak, rhythm, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
   duration, hours, playedLast, ago, clock, startOfDay, DAY, HOUR,
 } from '../time.js';
-import { CHARACTERS, ELEMENTS, elementIcon, ELEMENT_TONE } from '../genshin.js';
 
 const LABEL = { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', all: 'All time' };
-const TONE = ELEMENT_TONE;
 const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const dayTitle = (t) => {
@@ -14,7 +12,7 @@ const dayTitle = (t) => {
   return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
-export default function Stats({ game, list, owned }) {
+export default function Stats({ game, mod, list, owned }) {
   const [period, setPeriod] = useState('30d');
   const bars = useMemo(() => buckets(list, period), [list, period]);
   const sum = useMemo(() => summary(list, period, bars), [list, period, bars]);
@@ -32,7 +30,7 @@ export default function Stats({ game, list, owned }) {
       <aside className="side">
         <AllTime list={list} from={period === 'all' ? 0 : sum.from} />
         <Rhythm list={list} from={period === 'all' ? 0 : sum.from} />
-        {game.features.includes('characters') && <Roster gameId={game.id} owned={owned} />}
+        {mod && <Roster gameId={game.id} mod={mod} owned={owned} />}
       </aside>
       <div className="feed">
         <Summary list={list} period={period} setPeriod={setPeriod} bars={bars} sum={sum} />
@@ -160,23 +158,25 @@ function Rhythm({ list, from }) {
   );
 }
 
-function Roster({ gameId, owned }) {
+// Karakterer per element for spill med en karaktermodul (src/games/). Uten elementer vises bare totalen.
+function Roster({ gameId, mod, owned }) {
+  const { characters, elements = [], elementIcon = () => null, tone = {} } = mod;
   const have = new Set(owned);
-  const rows = ELEMENTS.map(([e]) => {
-    const all = CHARACTERS.filter((c) => c.element === e);
+  const rows = elements.map(([e]) => {
+    const all = characters.filter((c) => c.element === e);
     return { e, n: all.filter((c) => have.has(c.id)).length, of: all.length };
   });
   return (
     <section className="widget">
       <a className="w-head link" href={`#/game/${gameId}/characters`}>
-        Characters <span className="w-note">{have.size} / {CHARACTERS.length} ›</span>
+        Characters <span className="w-note">{have.size} / {characters.length} ›</span>
       </a>
       <div className="roster">
         {rows.map((r) => (
           <div key={r.e} className="roster-row">
             <img src={elementIcon(r.e)} alt="" />
             <span>{r.e}</span>
-            <span className="meter"><i style={{ width: `${(r.n / r.of) * 100}%`, background: TONE[r.e] }} /></span>
+            <span className="meter"><i style={{ width: `${r.of ? (r.n / r.of) * 100 : 0}%`, background: tone[r.e] }} /></span>
             <b>{r.n}<span className="muted">/{r.of}</span></b>
           </div>
         ))}

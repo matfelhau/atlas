@@ -35,8 +35,8 @@ module.exports = function demo() {
 
 module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan'];
 
-// Demo-builds for karaktersiden (samme form som electron/enka.cjs gir). Vises bare når demo er på
-// og ingen UID er satt, og lagres aldri.
+// Demo-builds for karaktersiden (samme form som electron/scanner.cjs mergeBuilds gir). Vises bare
+// når demo er på og ingenting er skannet, og lagres aldri.
 const sub = (prop, value) => ({ prop: `FIGHT_PROP_${prop}`, value });
 const relic = (slot, n, main, value, subs, set = 15020) => ({ slot, set, icon: `UI_RelicIcon_${set}_${n}`, rarity: 5, level: 20, main: { prop: `FIGHT_PROP_${main}`, value }, subs });
 module.exports.BUILDS = {
