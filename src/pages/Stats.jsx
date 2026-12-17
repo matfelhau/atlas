@@ -30,7 +30,7 @@ export default function Stats({ game, list, owned }) {
   return (
     <div className="stats">
       <aside className="side">
-        <AllTime list={list} />
+        <AllTime list={list} from={period === 'all' ? 0 : sum.from} />
         <Rhythm list={list} from={period === 'all' ? 0 : sum.from} />
         {game.features.includes('characters') && <Roster gameId={game.id} owned={owned} />}
       </aside>
@@ -45,14 +45,19 @@ export default function Stats({ game, list, owned }) {
 
 /* ---------- venstre kolonne ---------- */
 
-function AllTime({ list }) {
-  const pts = useMemo(() => cumulative(list), [list]);
-  const total = pts.length ? pts[pts.length - 1].v : 0;
+function AllTime({ list, from }) {
+  const all = useMemo(() => cumulative(list), [list]);
+  const total = all.length ? all[all.length - 1].v : 0;
   const first = Math.min(...list.map((s) => s.start));
-  const gain = (days) => total - (pts.find((p) => p.t > Date.now() - days * DAY)?.v ?? total);
+  const gain = (days) => total - (all.find((p) => p.t > Date.now() - days * DAY)?.v ?? total);
+  // Grafen følger valgt periode (7D/30D/90D/All): kurven starter på totalen før perioden.
+  const k = Math.max(0, all.findIndex((p) => p.t > from));
+  const pts = all.slice(k);
+  const base = all[k - 1]?.v ?? 0;
+  const before = (i) => all[k + i - 1]?.v ?? 0;
   const W = 260, H = 84;
-  const max = Math.max(total, 1);
-  const xy = pts.map((p, i) => [(i / Math.max(1, pts.length - 1)) * W, H - 4 - (p.v / max) * (H - 10)]);
+  const span = Math.max(total - base, 1);
+  const xy = pts.map((p, i) => [(i / Math.max(1, pts.length - 1)) * W, H - 4 - ((p.v - base) / span) * (H - 10)]);
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
   // Hover viser dagen under musa: dato, total så langt og hva som ble spilt den dagen.
   const [hover, setHover] = useState(null);
@@ -64,17 +69,15 @@ function AllTime({ list }) {
 
   return (
     <section className="widget">
-      <div className="w-head">
-        All time
-        {h && (
-          <span className="w-note">
-            {dayTitle(startOfDay(h.t - 1))} · {hours(h.v)}{h.v > (pts[hover - 1]?.v ?? 0) ? ` · ▲ ${duration(h.v - (pts[hover - 1]?.v ?? 0))}` : ''}
-          </span>
-        )}
-      </div>
+      <div className="w-head">All time</div>
+      {/* Ved hover viser tallet og linjen under den dagen musa står på. */}
       <div className="alltime">
-        <div className="big">{hours(total)}</div>
-        <div className="muted small">{list.length} sessions · since {new Date(first).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</div>
+        <div className="big">{hours(h ? h.v : total)}</div>
+        <div className="muted small">
+          {h
+            ? <><b className="hl">{dayTitle(startOfDay(h.t - 1))}</b> · {h.v > before(hover) ? `${duration(h.v - before(hover))} played` : 'No play'}</>
+            : <>{list.length} sessions · since {new Date(first).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</>}
+        </div>
       </div>
       <div className="gains">
         <span>Last 30d <b className="up">▲ {hours(gain(30))}</b></span>
@@ -93,6 +96,7 @@ function AllTime({ list }) {
         </svg>
         {h && (
           <>
+            <span className="area-after" style={{ left: `${(xy[hover][0] / W) * 100}%` }} />
             <span className="area-guide" style={{ left: `${(xy[hover][0] / W) * 100}%` }} />
             <span className="area-dot" style={{ left: `${(xy[hover][0] / W) * 100}%`, top: `${(xy[hover][1] / H) * 100}%` }} />
           </>
@@ -133,17 +137,22 @@ function Rhythm({ list, from }) {
       <div className="w-head">
         When you play
         <span className="w-note">
-          {hover ? `${WEEK[hover[0]]} ${pad(hover[1])}:00 · ${grid[hover[0]][hover[1]] ? duration(grid[hover[0]][hover[1]]) : '–'}` : `Mostly ${FULL[topDay]}s, ${pad(topHour)}–${pad(topHour + 3)}`}
+          {hover ? `${WEEK[hover[0]]} ${pad(hover[1])}–${pad(hover[1] + 1)} · ${grid[hover[0]][hover[1]] ? `${duration(grid[hover[0]][hover[1]])} played` : 'No play'}` : `Mostly ${FULL[topDay]}s, ${pad(topHour)}–${pad(topHour + 3)}`}
         </span>
       </div>
       <div className="heat" onMouseLeave={() => setHover(null)}>
         {grid.map((row, d) => (
           <div key={d} className="heat-row">
-            <span className="heat-day">{WEEK[d][0]}</span>
-            {row.map((v, h) => (
-              <i key={h} onMouseEnter={() => setHover([d, h])}
-                style={{ opacity: v ? 0.18 + 0.82 * Math.sqrt(v / max) : undefined }} className={v ? 'on' : ''} />
-            ))}
+            <span className={`heat-day${hover?.[0] === d ? ' hl' : ''}`}>{WEEK[d][0]}</span>
+            {row.map((v, h) => {
+              const at = hover?.[0] === d && hover?.[1] === h;
+              const cross = !at && (hover?.[0] === d || hover?.[1] === h);
+              return (
+                <i key={h} onMouseEnter={() => setHover([d, h])}
+                  style={{ opacity: v && !at ? 0.18 + 0.82 * Math.sqrt(v / max) : undefined }}
+                  className={[v && 'on', at && 'at', cross && 'cross'].filter(Boolean).join(' ')} />
+              );
+            })}
           </div>
         ))}
         <div className="heat-row heat-axis"><span className="heat-day" />{[0, 6, 12, 18].map((h) => <span key={h}>{pad(h)}</span>)}</div>
