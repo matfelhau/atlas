@@ -72,7 +72,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 │ rail │ titlebar (40px, draggable, status chips)     │
 │ 64px ├──────────────────────────────────────────────┤
 │ logo │ page (max-width 1280, centered)              │
-│ home │   banner: art right, fades to bg on the left │
+│ home │   banner: full-width art, up behind titlebar │
 │ ──── │   tabs: Overview | Characters …              │
 │ game │   content                                    │
 │ game │                                              │
@@ -83,7 +83,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 
 - **Rail.** Logo, then Library, then one item per game (its art), with Settings pinned at the bottom. The active item gets a 3 px white bar on the left edge.
 - **Game page Overview.** Two columns: a narrow **side column (300 px)** of compact widgets and a **main column** (summary, chart, session feed). Under 1100 px everything stacks into one column.
-- **Banner.** Use art without baked-in promo text. When an image has text (e.g. the Genshin logo at the bottom of `genshin/banner.webp`), crop it away with `focus` in `games.cjs`; the `.full` classes then zoom toward that point on the banner, library card and rail icon.
+- **Banner.** Use art without baked-in promo text. When an image has text (e.g. the Genshin logo at the bottom of `genshin/banner.webp`), crop it away with `focus` in `games.cjs`; the `.full` classes then zoom toward that point on the library card and rail icon. The game banner is full-width art that runs up behind the transparent titlebar (it turns solid once the page scrolls).
 
 ---
 

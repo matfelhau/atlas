@@ -44,6 +44,7 @@ const GearIcon = () => (
 export default function App() {
   const route = useRoute();
   const [state, setState] = useAtlas();
+  const [scrolled, setScrolled] = useState(false);
   if (!state) return <div className="app" />;
 
   const [page, id, tab] = route;
@@ -68,11 +69,11 @@ export default function App() {
         <div className="rail-fill" />
         <a href="#/settings" className={page === 'settings' ? 'on' : ''} title="Settings"><GearIcon /></a>
       </nav>
-      <div className="titlebar">
+      <div className={scrolled ? 'titlebar scrolled' : 'titlebar'}>
         {state.settings.demo && <a className="demo-chip" href="#/settings" title="Sample data is shown. Turn it off in Settings.">Demo data</a>}
         {state.settings.paused && <a className="demo-chip paused" href="#/settings">Tracking paused</a>}
       </div>
-      <main className="main">
+      <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
