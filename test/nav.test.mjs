@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseRoute, crumbs, search } from '../src/nav.js';
 
 const games = [
-  { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters'] },
+  { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters', 'banners'] },
   { id: 'hsr', name: 'Honkai: Star Rail', short: 'Star Rail', icon: 'h.png', features: [] },
 ];
 const chars = [{ name: 'Furina', icon: 'f.png' }, { name: 'Kamisato Ayaka', icon: 'a.png' }, { name: 'Raiden Shogun' }];
@@ -25,6 +25,7 @@ test('crumbs name the page, the game and a real tab', () => {
   assert.deepEqual(labels(['wrapped']), ['Library', '2026 Wrapped']);
   assert.deepEqual(labels(['wrapped', '2025-03']), ['Library', '2025-03 Wrapped']);
   assert.deepEqual(labels(['game', 'genshin', 'characters']), ['Library', 'Genshin Impact', 'Characters']);
+  assert.deepEqual(labels(['game', 'genshin', 'banners']), ['Library', 'Genshin Impact', 'Banners']);
   // En fane spillet ikke har, og et ukjent spill, gir ingen ekstra ledd.
   assert.deepEqual(labels(['game', 'hsr', 'characters']), ['Library', 'Honkai: Star Rail']);
   assert.deepEqual(labels(['game', 'nope']), ['Library']);

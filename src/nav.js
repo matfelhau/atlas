@@ -1,6 +1,6 @@
 // Ren navigasjonslogikk for toppbaren (testes i test/nav.test.mjs).
 
-const TAB = { overview: 'Overview', characters: 'Characters' };
+const TAB = { overview: 'Overview', characters: 'Characters', banners: 'Banners' };
 
 // "#/game/genshin/characters/Furina" -> ['game', 'genshin', 'characters', 'Furina']
 export function parseRoute(hash) {

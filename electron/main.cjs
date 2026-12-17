@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -9,6 +9,7 @@ const settings = require('./settings.cjs');
 const demo = require('./demo.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
+const Banners = require('./banners.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -25,6 +26,7 @@ let store;
 let tracker;
 let demoSessions = null;
 let updater = null;
+let banners = null;
 
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 function state() {
@@ -44,6 +46,7 @@ function state() {
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
+    banners: banners ? { genshin: banners.data.genshin } : {},
   };
 }
 
@@ -171,7 +174,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['hsr', '#/game/hsr'], ['settings', '#/settings'], ['wrapped', '#/wrapped']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['settings', '#/settings'], ['wrapped', '#/wrapped']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   await snap('settings-tall', '#/settings', 1280, 1300);
@@ -188,13 +191,15 @@ async function screenshots() {
 
 app.on('second-instance', () => createWindow());
 app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
-app.on('before-quit', () => tracker && tracker.stop());
+app.on('before-quit', () => { tracker?.stop(); banners?.stop(); });
 
 app.whenReady().then(() => {
   if (!SHOT && app.isPackaged && preview.isPreview(app.getVersion())) {
     preview.seedFromStable(path.join(app.getPath('appData'), 'Atlas'), app.getPath('userData'));
   }
   store = new Store(app.getPath('userData'));
+  // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
+  banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);
   if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
   const skip = (id) => {
     const s = settings.read(store.data);
@@ -204,6 +209,7 @@ app.whenReady().then(() => {
   tracker.start();
   updater = new Updater(push);
   updater.start();
+  banners.start();
   createTray();
   if (!HIDDEN) createWindow();
 });
