@@ -259,3 +259,30 @@ export function manualForm(build, levels) {
   const t = (i) => (levels?.[i]?.level ? String(levels[i].level) : '');
   return { level: String(build.level ?? ''), cons: String(build.cons ?? ''), t0: t(0), t1: t(1), t2: t(2) };
 }
+
+// Karakterbytteren øverst på karaktersiden: dine karakterer (i samme rekkefølge som listen), eller alle
+// når du står på en du ikke har eller har færre enn to.
+export function switchList(all, owned, currentId) {
+  const have = new Set(owned || []);
+  const mine = (all || []).filter((c) => have.has(c.id));
+  return mine.length > 1 && have.has(currentId) ? mine : all || [];
+}
+
+// Forrige og neste i listen, rundt i ring. null når listen ikke har karakteren eller bare har én.
+export function neighbours(list, id) {
+  const i = (list || []).findIndex((c) => c.id === id);
+  if (i < 0 || list.length < 2) return { prev: null, next: null };
+  return { prev: list[(i - 1 + list.length) % list.length], next: list[(i + 1) % list.length] };
+}
+
+// Lenke til en karakter på samme fane som nå (Build har ingen egen del i adressen).
+export const charHref = (gameId, id, tab = 'build') => `#/game/${gameId}/characters/${encodeURIComponent(id)}${tab && tab !== 'build' ? `/${tab}` : ''}`;
+
+// Piltastene bytter karakter, men ikke når du skriver i et felt eller har Edit-skjemaet åpent
+// (da ville det du har skrevet forsvinne).
+export function switchKey(e, editing = false) {
+  if (editing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return 0;
+  const t = e.target?.tagName;
+  if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || e.target?.isContentEditable) return 0;
+  return e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+}

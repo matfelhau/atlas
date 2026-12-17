@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { elementIcon, loadDetails, ELEMENT_TONE } from '../genshin.js';
+import { useEffect, useRef, useState } from 'react';
+import { elementIcon, loadDetails, ELEMENT_TONE, CHARACTERS } from '../genshin.js';
 import {
-  CHAR_TABS, charTab, artSources, enkaIcon, setBonuses,
+  CHAR_TABS, charTab, switchList, neighbours, charHref, switchKey, artSources, enkaIcon, setBonuses,
   talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consIconSources, CONS_ARC, consArcPath, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
@@ -42,7 +42,7 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
   const tabs = (
     <div className="tabs char-tabs">
       {CHAR_TABS.map(([k, t]) => <a key={k} href={k === 'build' ? base : `${base}/${k}`} className={k === current ? 'on' : ''}>{t}</a>)}
-      <span className="tabs-fill" />
+      <Switcher game={game} c={c} tab={current} owned={owned} editing={editing} />
       <Sync builds={builds} build={build} />
     </div>
   );
@@ -88,6 +88,39 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
         {editBtn}
       </div>
       <div className="hero-right">{page}</div>
+    </div>
+  );
+}
+
+// Rask bytte mellom karakterer: portretter av dine karakterer, forrige/neste og piltastene. Fanen beholdes.
+function Switcher({ game, c, tab, owned, editing }) {
+  const list = switchList(CHARACTERS, owned, c.id);
+  const { prev, next } = neighbours(list, c.id);
+  const strip = useRef(null);
+  useEffect(() => {
+    strip.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [c.id]);
+  useEffect(() => {
+    const onKey = (e) => {
+      const d = switchKey(e, editing);
+      const to = d < 0 ? prev : d > 0 ? next : null;
+      if (to) { e.preventDefault(); location.hash = charHref(game.id, to.id, tab); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [prev, next, game.id, tab, editing]);
+  if (!prev) return <span className="tabs-fill" />;
+  return (
+    <div className="switcher">
+      <a className="btn" href={charHref(game.id, prev.id, tab)} title={`${prev.name} (←)`} aria-label={`Previous: ${prev.name}`}>‹</a>
+      <div className="switch-strip" ref={strip}>
+        {list.map((x) => (
+          <a key={x.id} className={x.id === c.id ? 'on' : ''} href={charHref(game.id, x.id, tab)} title={x.name} aria-label={x.name} aria-current={x.id === c.id ? 'page' : undefined}>
+            <img src={x.icon || x.remote} alt="" loading="lazy" />
+          </a>
+        ))}
+      </div>
+      <a className="btn" href={charHref(game.id, next.id, tab)} title={`${next.name} (→)`} aria-label={`Next: ${next.name}`}>›</a>
     </div>
   );
 }

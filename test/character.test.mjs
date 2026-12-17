@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
   charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses, talentLevels,
-  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA, mainStats, MAIN_SLOTS, consArcPath,
+  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA, mainStats, MAIN_SLOTS, consArcPath, switchList, neighbours, charHref, switchKey,
 } from '../src/character.js';
 
 const require = createRequire(import.meta.url);
@@ -313,4 +313,55 @@ test('consArcPath: works for other point sets and is empty when there is nothing
   const d = consArcPath([[10, 10], [20, 20]]);
   assert.match(d, /^M0 0 C/);
   assert.match(d, /30 30$/);
+});
+
+const CH = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+
+test('switchList: your characters in list order, else everyone', () => {
+  assert.deepEqual(switchList(CH, ['d', 'b'], 'b').map((c) => c.id), ['b', 'd']);
+  // Står på en du ikke har: alle, så du kan bla videre.
+  assert.deepEqual(switchList(CH, ['d', 'b'], 'a').map((c) => c.id), ['a', 'b', 'c', 'd']);
+  // Bare én eller ingen eid: alle.
+  assert.equal(switchList(CH, ['b'], 'b').length, 4);
+  assert.equal(switchList(CH, [], 'a').length, 4);
+  assert.equal(switchList(CH, undefined, 'a').length, 4);
+  // Ukjente id-er i owned teller ikke.
+  assert.equal(switchList(CH, ['b', 'zzz'], 'b').length, 4);
+  assert.deepEqual(switchList(undefined, ['a'], 'a'), []);
+});
+
+test('neighbours: previous and next wrap around; nothing for missing or lone characters', () => {
+  assert.deepEqual(neighbours(CH, 'b'), { prev: CH[0], next: CH[2] });
+  assert.deepEqual(neighbours(CH, 'a'), { prev: CH[3], next: CH[1] });
+  assert.deepEqual(neighbours(CH, 'd'), { prev: CH[2], next: CH[0] });
+  assert.deepEqual(neighbours(CH, 'x'), { prev: null, next: null });
+  assert.deepEqual(neighbours([{ id: 'a' }], 'a'), { prev: null, next: null });
+  assert.deepEqual(neighbours(undefined, 'a'), { prev: null, next: null });
+  const two = [{ id: 'a' }, { id: 'b' }];
+  assert.deepEqual(neighbours(two, 'a'), { prev: two[1], next: two[1] });
+});
+
+test('charHref keeps the tab and leaves Build without a suffix', () => {
+  assert.equal(charHref('genshin', 'mualani'), '#/game/genshin/characters/mualani');
+  assert.equal(charHref('genshin', 'mualani', 'build'), '#/game/genshin/characters/mualani');
+  assert.equal(charHref('genshin', 'mualani', 'constellations'), '#/game/genshin/characters/mualani/constellations');
+  assert.equal(charHref('genshin', 'a b/c', 'about'), '#/game/genshin/characters/a%20b%2Fc/about');
+});
+
+test('switchKey: arrows switch, but not while typing or with modifiers', () => {
+  const k = (key, extra = {}) => switchKey({ key, target: { tagName: 'BODY' }, ...extra });
+  assert.equal(k('ArrowLeft'), -1);
+  assert.equal(k('ArrowRight'), 1);
+  assert.equal(k('ArrowUp'), 0);
+  assert.equal(k('a'), 0);
+  for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT']) assert.equal(k('ArrowLeft', { target: { tagName } }), 0);
+  assert.equal(k('ArrowRight', { target: { tagName: 'DIV', isContentEditable: true } }), 0);
+  for (const m of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) assert.equal(k('ArrowLeft', { [m]: true }), 0);
+  assert.equal(switchKey({ key: 'ArrowRight' }), 1);
+});
+
+test('switchKey: arrows do nothing while the Edit form is open', () => {
+  assert.equal(switchKey({ key: 'ArrowRight', target: { tagName: 'BUTTON' } }, true), 0);
+  assert.equal(switchKey({ key: 'ArrowLeft', target: { tagName: 'BODY' } }, true), 0);
+  assert.equal(switchKey({ key: 'ArrowLeft', target: { tagName: 'BODY' } }, false), -1);
 });
