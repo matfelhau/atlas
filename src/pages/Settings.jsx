@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import Logo from '../Logo.jsx';
+import { cleanUid } from '../character.js';
 
 const UPDATE_TEXT = {
   off: () => 'Automatic updates turn on once an update source is set up.',
@@ -74,6 +76,8 @@ export default function Settings({ state }) {
         ))}
       </section>
 
+      <UidRow uid={s.genshinUid} builds={state.builds?.genshin} save={(v) => set('genshinUid', v)} />
+
       <section className="widget">
         <div className="w-head">Data</div>
         <Row title="Show demo data" text="Sample sessions so you can see the statistics before you have played. Never saved, never mixed with your own data.">
@@ -102,5 +106,26 @@ export default function Settings({ state }) {
         </Row>
       </section>
     </div>
+  );
+}
+
+// Genshin-UID for builds fra Enka. Lagres først når den er gyldig (9–10 siffer) eller tom.
+function UidRow({ uid, builds, save }) {
+  const [text, setText] = useState(uid || '');
+  const value = cleanUid(text);
+  const changed = value !== (uid || '');
+  const status = !uid ? 'Shows level, weapon, relics and talents for the characters in your in-game showcase, from Enka.Network.'
+    : builds?.busy ? 'Syncing…' : builds?.error || `${Object.keys(builds?.chars || {}).length} characters from your showcase.`;
+  return (
+    <section className="widget">
+      <div className="w-head">Genshin builds</div>
+      <Row title="Genshin UID" text={status}>
+        <form className="uid-form" onSubmit={(e) => { e.preventDefault(); if (value !== null && changed) save(value); }}>
+          <input className="search uid" value={text} placeholder="UID" inputMode="numeric" maxLength={10} spellCheck={false}
+            onChange={(e) => setText(e.target.value.replace(/\D/g, ''))} aria-label="Genshin UID" />
+          <button className="btn" type="submit" disabled={value === null || !changed}>Save</button>
+        </form>
+      </Row>
+    </section>
   );
 }

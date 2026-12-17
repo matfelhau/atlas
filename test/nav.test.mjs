@@ -6,7 +6,7 @@ const games = [
   { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters', 'banners'] },
   { id: 'hsr', name: 'Honkai: Star Rail', short: 'Star Rail', icon: 'h.png', features: [] },
 ];
-const chars = [{ name: 'Furina', icon: 'f.png' }, { name: 'Kamisato Ayaka', icon: 'a.png' }, { name: 'Raiden Shogun' }];
+const chars = [{ id: 'furina', name: 'Furina', icon: 'f.png' }, { id: 'kamisato-ayaka', name: 'Kamisato Ayaka', icon: 'a.png' }, { id: 'raiden-shogun', name: 'Raiden Shogun' }];
 
 test('parseRoute splits the hash and decodes parts', () => {
   assert.deepEqual(parseRoute('#/game/genshin/characters/Kamisato%20Ayaka'), ['game', 'genshin', 'characters', 'Kamisato Ayaka']);
@@ -27,10 +27,10 @@ test('search finds games by name or short name', () => {
   assert.equal(search('genshin', games, chars)[0].label, 'Genshin Impact');
 });
 
-test('search links characters to the game with the characters tab', () => {
+test('search links characters to their own character page', () => {
   const [r] = search('ayaka', games, chars, { label: (n) => n.split(' ').pop() });
   assert.equal(r.label, 'Ayaka');
-  assert.equal(r.href, '#/game/genshin/characters/Kamisato%20Ayaka');
+  assert.equal(r.href, '#/game/genshin/characters/kamisato-ayaka');
   assert.equal(r.hint, 'Genshin character');
   // Uten et spill med karakterfanen finnes ingen karaktertreff.
   assert.deepEqual(search('furina', games.slice(1), chars), []);

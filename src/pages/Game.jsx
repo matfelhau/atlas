@@ -2,14 +2,21 @@ import { stats, hours, ago } from '../time.js';
 import Characters from './Characters.jsx';
 import Stats from './Stats.jsx';
 import Banners from './Banners.jsx';
+import Character from './Character.jsx';
+import { findCharacter } from '../genshin.js';
 
 const TABS = { overview: 'Overview', characters: 'Characters', banners: 'Banners' };
 
-export default function Game({ game, tab, query, state, setOwned }) {
+export default function Game({ game, tab, item, sub, state, setOwned }) {
   const s = stats(state.sessions, game.id);
   const tabs = ['overview', ...game.features];
   const current = tabs.includes(tab) ? tab : 'overview';
   const owned = state.owned[game.id] || [];
+  const setMine = (ids) => setOwned(game.id, ids);
+
+  // #/game/genshin/characters/<id>/<fane>: egen side for én karakter.
+  const char = current === 'characters' && item ? findCharacter(item) : null;
+  if (char) return <Character key={char.id} game={game} c={char} tab={sub} owned={owned} setOwned={setMine} builds={state.builds?.[game.id]} />;
 
   return (
     <div className="page game-page" style={{ '--accent': game.accent }}>
@@ -32,7 +39,7 @@ export default function Game({ game, tab, query, state, setOwned }) {
       </div>
 
       {current === 'characters' ? (
-        <Characters key={query} query={query} owned={owned} setOwned={(ids) => setOwned(game.id, ids)} />
+        <Characters key={item} query={item} owned={owned} />
       ) : current === 'banners' ? (
         <Banners game={game} banners={state.banners?.[game.id]} owned={owned} />
       ) : (

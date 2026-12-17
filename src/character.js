@@ -1,0 +1,142 @@
+// Ren logikk for karaktersiden (testes i test/character.test.mjs): talentnivåer, relic-verdier,
+// tallformat og hvor mye materialer som gjenstår. Dataene kommer fra genshin-details.json
+// (fast) og Enka-builden (per spiller, se electron/enka.cjs).
+
+export const ENKA_UI = 'https://enka.network/ui/';
+export const enkaIcon = (name) => (name ? `${ENKA_UI}${name}.png` : null);
+
+// Fanene på karaktersiden, i rekkefølge.
+export const CHAR_TABS = [['build', 'Build'], ['talents', 'Talents'], ['constellations', 'Constellations'], ['materials', 'Materials'], ['about', 'About']];
+export const charTab = (t) => (CHAR_TABS.some(([k]) => k === t) ? t : 'build');
+
+// Bilder i prioritert rekkefølge: høy figur fra paimon.moe, så Enka sin gacha-splash, så portrettet.
+export function artSources(c, details) {
+  const out = [];
+  if (c?.id && c.id !== 'traveler') out.push(`https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/static/images/characters/full/${c.id.replace(/-/g, '_')}.png`);
+  if (details?.splash) out.push(enkaIcon(details.splash));
+  if (c) out.push(c.icon || c.remote);
+  return out.filter(Boolean);
+}
+
+// Navn på stats slik de vises i spillmiljøet.
+const PROPS = {
+  FIGHT_PROP_HP: ['HP', false], FIGHT_PROP_HP_PERCENT: ['HP', true],
+  FIGHT_PROP_ATTACK: ['ATK', false], FIGHT_PROP_ATTACK_PERCENT: ['ATK', true],
+  FIGHT_PROP_DEFENSE: ['DEF', false], FIGHT_PROP_DEFENSE_PERCENT: ['DEF', true],
+  FIGHT_PROP_CRITICAL: ['CRIT Rate', true], FIGHT_PROP_CRITICAL_HURT: ['CRIT DMG', true],
+  FIGHT_PROP_CHARGE_EFFICIENCY: ['ER', true], FIGHT_PROP_ELEMENT_MASTERY: ['EM', false],
+  FIGHT_PROP_HEAL_ADD: ['Healing', true], FIGHT_PROP_PHYSICAL_ADD_HURT: ['Physical DMG', true],
+  FIGHT_PROP_FIRE_ADD_HURT: ['Pyro DMG', true], FIGHT_PROP_ELEC_ADD_HURT: ['Electro DMG', true],
+  FIGHT_PROP_WATER_ADD_HURT: ['Hydro DMG', true], FIGHT_PROP_WIND_ADD_HURT: ['Anemo DMG', true],
+  FIGHT_PROP_ICE_ADD_HURT: ['Cryo DMG', true], FIGHT_PROP_ROCK_ADD_HURT: ['Geo DMG', true],
+  FIGHT_PROP_GRASS_ADD_HURT: ['Dendro DMG', true],
+};
+export const propName = (prop) => PROPS[prop]?.[0] || 'Unknown';
+export const isPercent = (prop) => !!PROPS[prop]?.[1];
+export const isCrit = (prop) => prop === 'FIGHT_PROP_CRITICAL' || prop === 'FIGHT_PROP_CRITICAL_HURT';
+
+export const thousands = (v) => Math.round(v).toLocaleString('en-US');
+export const formatProp = (prop, value) => (isPercent(prop) ? `${(+value).toFixed(1)}%` : thousands(value));
+
+// Crit value = 2 × CRIT Rate + CRIT DMG fra substats (hovedstat teller ikke).
+export function critValue(relic) {
+  let cv = 0;
+  for (const s of relic?.subs || []) {
+    if (s.prop === 'FIGHT_PROP_CRITICAL') cv += 2 * s.value;
+    else if (s.prop === 'FIGHT_PROP_CRITICAL_HURT') cv += s.value;
+  }
+  return Math.round(cv * 10) / 10;
+}
+export const totalCrit = (relics) => Math.round((relics || []).reduce((s, r) => s + critValue(r), 0) * 10) / 10;
+
+// Settbonus: sett med minst 2 deler, flest først.
+export function setBonuses(relics, sets = {}) {
+  const count = {};
+  for (const r of relics || []) if (r.set) count[r.set] = (count[r.set] || 0) + 1;
+  return Object.entries(count).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])
+    .map(([id, n]) => ({ id: +id, pieces: n >= 4 ? 4 : 2, name: sets[id]?.name || 'Unknown set', two: sets[id]?.two || null, four: n >= 4 ? sets[id]?.four || null : null }));
+}
+
+// Normal, skill, burst: grunnnivå fra Enka pluss ekstra nivåer fra constellations.
+export function talentLevels(build, details) {
+  const order = details?.skillOrder || [];
+  return [0, 1, 2].map((i) => {
+    const id = order[i];
+    const base = build?.skills?.[id] || 0;
+    const group = details?.proud?.[id];
+    const extra = group != null ? build?.extra?.[group] || 0 : 0;
+    return { base, extra, level: base + extra };
+  });
+}
+
+// "1-Hit DMG|{param1:F1P}" + verdier -> ['1-Hit DMG', '72.8%'] på et gitt nivå (1-basert).
+export function formatAttr(label, params, level) {
+  const [name, tpl = ''] = String(label).split('|');
+  const value = tpl.replace(/\{(param\d+):(\w+)\}/g, (_, key, f) => {
+    const list = params?.[key];
+    const raw = Array.isArray(list) ? list[Math.min(level, list.length) - 1] : list;
+    if (raw == null) return '?';
+    const d = +(/F(\d)/.exec(f)?.[1] ?? 0);
+    if (f === 'I') return String(Math.round(raw));
+    return f.endsWith('P') ? `${(raw * 100).toFixed(d)}%` : (+raw).toFixed(d);
+  });
+  return [name, value];
+}
+
+// Legg sammen materiallister ([[id, antall], ...]) og behold rekkefølgen de først dukker opp i.
+function add(into, list) {
+  for (const [id, n] of list || []) into.set(id, (into.get(id) || 0) + n);
+  return into;
+}
+
+// Materialer for å ta talentene fra nåværende grunnnivå til `to` (lvl2 = fra 1 til 2).
+export function talentCost(costs, levels, to = 10) {
+  const sum = new Map();
+  for (const from of levels) for (let l = Math.max(1, from) + 1; l <= to; l++) add(sum, costs?.[`lvl${l}`]);
+  return [...sum];
+}
+
+// Materialer for resten av ascension (0–6).
+export function ascensionCost(costs, ascension = 0) {
+  const sum = new Map();
+  for (let a = Math.max(0, ascension) + 1; a <= 6; a++) add(sum, costs?.[`ascend${a}`]);
+  return [...sum];
+}
+
+// Mora først, så resten i samme rekkefølge.
+export const MORA = 202;
+export const moraFirst = (list) => [...list.filter(([id]) => id === MORA), ...list.filter(([id]) => id !== MORA)];
+
+// "Wednesday, Saturday, Sunday" -> "Wed · Sat · Sun". Alle dager: "Any day".
+export function farmDays(days) {
+  if (!days?.length) return null;
+  if (days.length >= 7) return 'Any day';
+  return days.map((d) => d.slice(0, 3)).join(' · ');
+}
+
+// Elementskaden som passer karakteren, for stats-oversikten.
+const ELEMENT_STAT = { Pyro: 'pyro', Hydro: 'hydro', Anemo: 'anemo', Electro: 'electro', Dendro: 'dendro', Cryo: 'cryo', Geo: 'geo' };
+export function statList(stats, element) {
+  if (!stats) return [];
+  const key = ELEMENT_STAT[element];
+  const pct = (v) => `${(+v || 0).toFixed(1)}%`;
+  return [
+    ['Max HP', thousands(stats.hp || 0)], ['ATK', thousands(stats.atk || 0)], ['DEF', thousands(stats.def || 0)], ['Elemental Mastery', thousands(stats.em || 0)],
+    ['CRIT Rate', pct(stats.cr)], ['CRIT DMG', pct(stats.cd)], ['Energy Recharge', pct(stats.er)],
+    key ? [`${element} DMG`, pct(stats[key])] : ['Physical DMG', pct(stats.physical)],
+  ];
+}
+
+// Builden til en karakter, ut fra Enka-id-en i genshin-details.json.
+export function buildFor(builds, details) {
+  if (!details?.enka || !builds?.chars) return null;
+  for (const id of [details.enka, ...(details.alt || [])]) if (builds.chars[id]) return builds.chars[id];
+  return null;
+}
+
+// Tekst fra UID-feltet -> UID som kan lagres ('' = fjern), eller null hvis den ikke er gyldig.
+export function cleanUid(text) {
+  const t = String(text ?? '').replace(/\s/g, '');
+  if (!t) return '';
+  return /^\d{9,10}$/.test(t) ? t : null;
+}

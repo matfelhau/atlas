@@ -51,7 +51,7 @@ export default function App() {
   const [scrolled, setScrolled] = useState(false);
   if (!state) return <div className="app" />;
 
-  const [page, id, tab, extra] = route;
+  const [page, id, tab, extra, sub] = route;
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
 
   const setOwned = (gameId, ids) => {
@@ -88,7 +88,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} query={extra || ''} state={state} setOwned={setOwned} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
