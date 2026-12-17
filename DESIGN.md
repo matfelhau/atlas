@@ -109,6 +109,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 | `.streak-grid` / `.streak-row` | Daily streak as a habit grid: game icon, the last 7 days (today: gold weekday letter and outlined cell), the current run in solid accent, other played days faint, then the streak count. Best streak underneath. |
 | `.recs` | 2 × 2 grid of `.big` numbers with a label and a chip (Records, Wrapped highlights). |
 | `Calendar` (`src/Calendar.jsx`, `.month`) | Traditional month calendar on the Library page. Each day shows its number (today in a gold circle), play time, `.pill`s for game events (new version + phase 1 banners solid, phase 2 banners soft, expected dates dashed) and the day's note. Clicking a day opens an inline panel with event times in local time, play time per game and a note field. |
+| `Banners` (`src/pages/Banners.jsx`, `.banner-box`) | Genshin "Banners" tab: one widget per banner that is up (version and phase, days left, end time), 5★ portraits large and 4★ small, an "Owned" tag on characters you have, then the next banner or the next expected phase. |
 | `.set-row` | Settings row: title and muted description on the left, control on the right. |
 | `Logo` (`src/Logo.jsx`) | A four-point compass rose in gold `#FFD47D` on a dark `#16191D` rounded tile with a `#2A2E33` hairline and a dark centre dot (the dot is dropped below 20 px). `public/icon.png` and `public/tray.png` use the same mark. Don't replace it with an emoji or another symbol. |
 
@@ -134,6 +135,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 - **Account** (`state.account`). This is a placeholder for future sign-in and sync, so keep the UI slot in Settings → Account.
 - **Notes** (`state.notes`). One short note per day, keyed `YYYY-MM-DD`, saved with `set-note`. Empty text deletes the note.
 - **Patches** (`games.cjs` → `patches`). Known version dates plus `cycle` (days between versions), `open` (when servers are back after maintenance) and `phase2`/`phase2At` (days after the update and server time for phase 2 banners, Europe server). The calendar shows known dates and projects the next ones as expected. Add new dates when they are announced.
+- **Banners** (`electron/banners.cjs`). Character banners come from paimon.moe's `banners.js` on GitHub, fetched every 6 hours, parsed as text (never run) and cached as `banners.json` in userData. `banners-snapshot.json` is the built-in fallback; refresh it now and then. Start and end are Europe server time (UTC+1), except a start with `timezoneDependent` or an end with `timezoneDependentEnd`, which are UTC+8 (same as paimon.moe's timeline).
 - **Updates** (`electron/updater.cjs`). electron-updater is active only in the packaged app once a `publish` source exists.
 
 ---
@@ -154,10 +156,10 @@ Each value in `features` adds a tab to the game page, for example `'characters'`
 ## 7. File map
 
 ```
-electron/  main.cjs (window, tray, IPC) · tracker.cjs · store.cjs · settings.cjs · demo.cjs · updater.cjs · games.cjs · preload.cjs
+electron/  main.cjs (window, tray, IPC) · banners.cjs · tracker.cjs · store.cjs · settings.cjs · demo.cjs · updater.cjs · games.cjs · preload.cjs
 src/       App.jsx (rail + routing) · Logo.jsx · time.js (all time/stat maths) · genshin.js (character data helpers) · styles.css
 src/       StackChart.jsx (stacked per-game bars) · Calendar.jsx (month calendar with game events and notes)
-src/pages/ Home.jsx (Library: week, streaks, records) · Wrapped.jsx (year/month recap, #/wrapped/2026 or #/wrapped/2026-12) · Game.jsx (banner + tabs) · Stats.jsx (overview widgets) · Characters.jsx · Settings.jsx
+src/pages/ Home.jsx (Library: week, streaks, records) · Wrapped.jsx (year/month recap, #/wrapped/2026 or #/wrapped/2026-12) · Game.jsx (banner + tabs) · Stats.jsx (overview widgets) · Characters.jsx · Banners.jsx · Settings.jsx
 public/    icon.png · tray.png · icons/<game>.png (official game icons) · genshin/avatars/*.png · genshin/elements/*.png · genshin/splash.png
 ```
 

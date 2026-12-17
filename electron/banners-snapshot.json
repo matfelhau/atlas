@@ -1,0 +1,65 @@
+{
+  "genshin": [
+    {
+      "name": "Void Star's Advent",
+      "version": "7.1",
+      "start": 1791910800000,
+      "end": 1793714399000,
+      "featured": [
+        "skirk",
+        "escoffier"
+      ],
+      "featuredRare": [
+        "dahlia",
+        "candace",
+        "mika"
+      ]
+    },
+    {
+      "name": "Myriad Patterns Unfold",
+      "version": "7.2",
+      "start": 1793743200000,
+      "end": 1795539599000,
+      "featured": [
+        "mitya",
+        "furina"
+      ],
+      "featuredRare": [
+        "valeriy",
+        "charlotte",
+        "rosaria"
+      ]
+    },
+    {
+      "name": "Harmonious Abundance",
+      "version": "7.2",
+      "start": 1795539600000,
+      "end": 1797343199000,
+      "featured": [
+        "zibai",
+        "linnea"
+      ],
+      "featuredRare": [
+        "illuga",
+        "aino",
+        "ningguang"
+      ]
+    },
+    {
+      "name": "Darkest Night Turns to Dawn",
+      "version": "7.3",
+      "start": 1797372000000,
+      "end": 1799168399000,
+      "featured": [
+        "anastasya",
+        "danica"
+      ],
+      "featuredRare": [
+        "alyosha",
+        "layla",
+        "sucrose"
+      ]
+    }
+  ],
+  "updated": 1797481050564
+}

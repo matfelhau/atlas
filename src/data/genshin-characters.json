@@ -1222,5 +1222,23 @@
         "rarity":  5,
         "icon":  "genshin/avatars/zibai.png",
         "remote":  "https://enka.network/ui/UI_AvatarIcon_Zibai.png"
+    },
+    {
+        "id":  "anastasya",
+        "name":  "Anastasya",
+        "element":  "Cryo",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/anastasya.png",
+        "remote":  "https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/static/images/characters/anastasya.png"
+    },
+    {
+        "id":  "danica",
+        "name":  "Danica",
+        "element":  "Electro",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/danica.png",
+        "remote":  "https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/static/images/characters/danica.png"
     }
 ]

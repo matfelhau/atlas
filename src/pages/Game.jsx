@@ -1,8 +1,9 @@
 import { stats, hours, ago } from '../time.js';
 import Characters from './Characters.jsx';
 import Stats from './Stats.jsx';
+import Banners from './Banners.jsx';
 
-const TABS = { overview: 'Overview', characters: 'Characters' };
+const TABS = { overview: 'Overview', characters: 'Characters', banners: 'Banners' };
 
 export default function Game({ game, tab, state, setOwned }) {
   const s = stats(state.sessions, game.id);
@@ -32,6 +33,8 @@ export default function Game({ game, tab, state, setOwned }) {
 
       {current === 'characters' ? (
         <Characters owned={owned} setOwned={(ids) => setOwned(game.id, ids)} />
+      ) : current === 'banners' ? (
+        <Banners game={game} banners={state.banners?.[game.id]} owned={owned} />
       ) : (
         <Stats game={game} list={s.list} owned={owned} />
       )}
