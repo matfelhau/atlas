@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
   charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses, talentLevels,
-  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA,
+  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA,
 } from '../src/character.js';
 
 const require = createRequire(import.meta.url);
@@ -244,4 +244,18 @@ test('constellation arc stays inside the sky and the first pick is the next one 
   assert.equal(CONS_ARC.length, 6);
   for (const [x, y] of CONS_ARC) assert.ok(x > 50 && x < 80 && y > 5 && y < 95);
   assert.deepEqual([0, 1, 2, 5, 6].map(firstCons), [0, 1, 2, 5, 0]);
+});
+
+test('manual edit form checks ranges and needs all three talents', () => {
+  assert.deepEqual(manualValues({ level: '90', cons: '1', t0: '9', t1: '10', t2: '13' }).values, { level: 90, cons: 1, talents: [9, 10, 13] });
+  assert.deepEqual(manualValues({ level: '', cons: '0', t0: '', t1: '', t2: '' }).values, { level: null, cons: 0, talents: null });
+  assert.equal(manualValues({ level: '0' }).error, 'Level must be 1–100');
+  assert.equal(manualValues({ cons: '7' }).error, 'Constellation must be 0–6');
+  assert.equal(manualValues({ t0: '16', t1: '1', t2: '1' }).error, 'Normal must be 1–15');
+  assert.equal(manualValues({ t0: '9', t1: '', t2: '9' }).error, 'Fill in all three talents');
+  assert.equal(manualValues({ level: '8.5' }).error, 'Level must be 1–100');
+  assert.deepEqual(manualForm(null, null), { level: '', cons: '', t0: '', t1: '', t2: '' });
+  const levels = talentLevels(build, raiden);
+  assert.deepEqual(manualForm(build, levels), { level: '90', cons: '2', t0: String(levels[0].level), t1: String(levels[1].level), t2: String(levels[2].level) });
+  assert.equal(MANUAL_FIELDS.length, 5);
 });

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { elementIcon, loadDetails, ELEMENT_TONE } from '../genshin.js';
 import {
   CHAR_TABS, charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses,
-  talentLevels, consArtSources, consIconSources, CONS_ARC, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
+  talentLevels, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
 
@@ -36,6 +36,8 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
   const tone = ELEMENT_TONE[c.element] || '#A6B0F2';
   const mine = owned.includes(c.id);
   const base = `#/game/${game.id}/characters/${c.id}`;
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { setEditing(false); }, [c.id]);
 
   return (
     <div className="char-page" style={{ '--el': tone }}>
@@ -56,6 +58,7 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
               <div><div className="big">{build.relics.length ? totalCrit(build.relics).toFixed(0) : '–'}</div><div className="label">Crit value</div></div>
             </div>
           )}
+          <button className="btn char-edit" aria-pressed={editing} onClick={() => setEditing(!editing)}>{build ? 'Edit level, cons and talents' : 'Add level, cons and talents'}</button>
         </div>
       </aside>
 
@@ -65,6 +68,8 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
           <span className="tabs-fill" />
           <Sync builds={builds} build={build} />
         </div>
+
+        {editing && d && <Edit key={c.id} c={c} build={build} levels={levels} close={() => setEditing(false)} />}
 
         {!d ? null : current === 'build' ? <Build c={c} build={build} builds={builds} scannerOn={scannerOn} details={details} sets={d.sets} weapons={d.weapons} levels={levels} />
           : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
@@ -78,10 +83,10 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
 
 function Sync({ builds, build }) {
   // Skannet karakter: vis når den ble skannet, men behold Refresh når en UID er satt.
-  if (build?.scanned) {
+  if (build?.scanned || build?.manual) {
     return (
       <span className="char-sync">
-        <span className="muted small">Scanned {ago(build.scanned).toLowerCase()}</span>
+        <span className="muted small">{build.manual ? 'Edited by you' : `Scanned ${ago(build.scanned).toLowerCase()}`}</span>
         {builds?.uid && <button className="btn" disabled={builds.busy} onClick={() => window.atlas.refreshBuilds()}>Refresh</button>}
       </span>
     );
@@ -92,6 +97,41 @@ function Sync({ builds, build }) {
       <span className="muted small">{builds.busy ? 'Syncing…' : builds.error || (builds.updated ? `Synced ${ago(builds.updated).toLowerCase()}` : 'Not synced')}</span>
       <button className="btn" disabled={builds.busy} onClick={() => window.atlas.refreshBuilds()}>Refresh</button>
     </span>
+  );
+}
+
+// Level, constellation og talents for hånd. Det som lagres her vinner over skanneren og Enka.
+function Edit({ c, build, levels, close }) {
+  const [form, setForm] = useState(() => manualForm(build, levels));
+  const [error, setError] = useState(null);
+  const save = async (values) => {
+    if (await window.atlas.setManual(c.id, values)) close();
+    else setError('Could not save');
+  };
+  const submit = (e) => {
+    e.preventDefault();
+    const r = manualValues(form);
+    if (r.error) setError(r.error);
+    else save(r.values);
+  };
+  return (
+    <form className="widget manual" onSubmit={submit}>
+      <div className="w-head">Edit {c.name}<span className="w-note">Talents as shown in the game, with +3 from constellations</span></div>
+      <div className="manual-row">
+        {MANUAL_FIELDS.map(([key, label, lo, hi]) => (
+          <label key={key}>
+            <span className="label">{label}</span>
+            <input className="search num" inputMode="numeric" value={form[key]} placeholder={`${lo}–${hi}`} aria-label={label}
+              onChange={(e) => { setError(null); setForm({ ...form, [key]: e.target.value.replace(/\D/g, '').slice(0, 3) }); }} />
+          </label>
+        ))}
+        <span className="tabs-fill" />
+        {build?.manual && <button type="button" className="btn" onClick={() => save(null)}>Reset</button>}
+        <button type="button" className="btn" onClick={close}>Cancel</button>
+        <button type="submit" className="btn primary">Save</button>
+      </div>
+      {error && <div className="small manual-error">{error}</div>}
+    </form>
   );
 }
 

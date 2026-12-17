@@ -613,4 +613,12 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
   .passives, .consgrid { grid-template-columns: 1fr 1fr; }
 }
 .uid-form { display: flex; gap: 8px; }
+/* Edit-skjemaet på karaktersiden */
+.char-tabs .btn { white-space: nowrap; }
+.char-edit { margin-top: 14px; }
+.manual { margin-bottom: 12px; }
+.manual-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.manual-row label { display: flex; flex-direction: column; gap: 4px; }
+.search.num { width: 72px; height: 32px; font-variant-numeric: tabular-nums; }
+.manual-error { color: #ff9aa8; margin-top: 8px; }
 .search.uid { width: 140px; height: 32px; font-variant-numeric: tabular-nums; }

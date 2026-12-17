@@ -172,6 +172,8 @@ ipcMain.handle('set-note', (_e, day, text) => {
   store.save();
 });
 ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
+// Level, cons og talents lagt inn for hånd på karaktersiden (id = karakter-id, f.eks. 'mualani').
+ipcMain.handle('set-manual', (_e, id, values) => (typeof id === 'string' && scanner ? scanner.setManual(id, values) : false));
 ipcMain.handle('refresh-builds', () => enka?.refresh(settings.read(store.data).genshinUid));
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());

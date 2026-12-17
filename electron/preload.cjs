@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('atlas', {
   exportData: () => ipcRenderer.invoke('export-data'),
   clearHistory: () => ipcRenderer.invoke('clear-history'),
   refreshBuilds: () => ipcRenderer.invoke('refresh-builds'),
+  setManual: (id, values) => ipcRenderer.invoke('set-manual', id, values),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   openDataFolder: () => ipcRenderer.invoke('open-data-folder'),

@@ -156,6 +156,27 @@ class Scanner {
     return result;
   }
 
+  // Verdier lagt inn for hånd på karaktersiden (level, cons, talents slik spillet viser dem).
+  // De vinner over både skanneren og Enka. values: { level, cons, talents } der null fjerner
+  // feltet; null for alt fjerner det manuelle helt.
+  setManual(id, values, now = Date.now()) {
+    const c = this.data.characters.find((x) => x.id === id);
+    const manual = cleanManual(values);
+    if (!c || manual === false) return false;
+    // En karakter som bare er lagt inn for hånd har ingen skanntid (updated 0), så Enka-builden
+    // beholdes under og bare feltene som er lagt inn legges over.
+    const before = this.chars[id] || { relics: [], stats: {}, updated: 0 };
+    const after = { ...before, enka: c.enka };
+    if (manual) after.manual = { ...manual, at: now };
+    else delete after.manual;
+    const chars = { ...this.chars, [id]: after };
+    if (!manual && !after.updated) delete chars[id]; // ingenting skannet: fjern hele oppføringen
+    this.save(chars);
+    this.chars = chars;
+    this.onChange?.();
+    return true;
+  }
+
   forget(id) {
     if (!this.chars[id]) return false;
     const chars = { ...this.chars };
@@ -171,6 +192,48 @@ class Scanner {
   }
 }
 
+// Sjekker verdier lagt inn for hånd. Gir { level?, cons?, talents? }, null når alt er tomt,
+// eller false når noe er ugyldig.
+function cleanManual(values) {
+  if (values == null) return null;
+  if (typeof values !== 'object') return false;
+  const out = {};
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (values.level != null) {
+    if (!int(values.level, 1, 100)) return false;
+    out.level = values.level;
+  }
+  if (values.cons != null) {
+    if (!int(values.cons, 0, 6)) return false;
+    out.cons = values.cons;
+  }
+  if (values.talents != null) {
+    if (!Array.isArray(values.talents) || values.talents.length !== 3 || !values.talents.every((t) => int(t, 1, 15))) return false;
+    out.talents = [...values.talents];
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// Det som er lagt inn for hånd legges øverst, uansett hvor resten kom fra.
+function withManual(b, m) {
+  if (!m) return b;
+  return {
+    ...b,
+    ...(m.level != null ? { level: m.level, ascension: ascensionFor(m.level, b.ascension) } : {}),
+    ...(m.cons != null ? { cons: m.cons } : {}),
+    ...(m.talents ? { talents: m.talents } : {}),
+    manual: m.at || true,
+  };
+}
+
+// Ascension kan ikke være lavere enn nivået tillater (nivå 81–90 betyr minst ascension 6 osv.).
+const ASC_CAP = [20, 40, 50, 60, 70, 80, 90];
+function ascensionFor(level, current = 0) {
+  const min = ASC_CAP.findIndex((cap) => level <= cap);
+  const need = min < 0 ? 6 : min;
+  return Math.max(need, Math.min(current || 0, 6));
+}
+
 // Skannede karakterer i samme form som Enka-builds (electron/enka.cjs), nøklet på Enka-id.
 // Det nyeste vinner: en skanning som er nyere enn Enka-dataene (enkaUpdated) går foran Enka, og
 // det som mangler hentes fra Enka-builden. Er skanningen eldre og Enka har builden, vinner Enka;
@@ -180,7 +243,7 @@ function mergeBuilds(enka, scans, enkaUpdated = 0) {
   for (const s of Object.values(scans || {})) {
     if (!s || !s.enka) continue;
     if (out[s.enka] && (s.updated || 0) < enkaUpdated) {
-      out[s.enka] = fillGaps(out[s.enka], s);
+      out[s.enka] = withManual(fillGaps(out[s.enka], s), s.manual);
       continue;
     }
     const e = out[s.enka] || {};
@@ -199,6 +262,7 @@ function mergeBuilds(enka, scans, enkaUpdated = 0) {
       stats: { ...(e.stats || {}), ...(s.stats || {}) },
       scanned: s.updated || null,
     };
+    out[s.enka] = withManual(out[s.enka], s.manual);
   }
   return out;
 }
@@ -277,6 +341,8 @@ function tesseract() {
 
 module.exports = Scanner;
 module.exports.mergeBuilds = mergeBuilds;
+module.exports.cleanManual = cleanManual;
+module.exports.ascensionFor = ascensionFor;
 module.exports.namesFrom = namesFrom;
 module.exports.tesseract = tesseract;
 module.exports.crop = crop;
