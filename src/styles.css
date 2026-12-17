@@ -352,6 +352,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .strip i { height: 20px; border-radius: 2px; background: var(--raised); }
 .strip i.on { background: color-mix(in srgb, var(--accent) 35%, var(--raised)); }
 .strip i.run { background: var(--accent); }
+/* Siste celle er i dag: omriss så du ser at rekken trenger en økt i dag. */
+.strip i:last-child:not(.run) { box-shadow: inset 0 0 0 1px #4a5057; }
 .strip-row b { text-align: right; font-variant-numeric: tabular-nums; }
 .strip-axis { display: flex; justify-content: space-between; margin: 4px 44px 0 38px; font-size: 10px; color: var(--dim); }
 .streak-best { margin-top: 10px; }
