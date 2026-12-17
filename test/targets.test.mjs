@@ -109,3 +109,82 @@ test('genshin-targets.json: gyldig og nøklet på kjente karakter-id-er', () => 
     assert.deepEqual(cleanTargets({ [id]: t }), { [id]: t });
   }
 });
+
+// --- Redigering (editForm, setField, commitForm, applyTargets) ---
+import { editForm, setField, commitForm, applyTargets, TARGET_STATS } from '../src/targets.js';
+import { createRequire } from 'node:module';
+const shared = createRequire(import.meta.url)('../electron/targets.cjs');
+
+test('TARGET_STATS og delt validering har samme stat-nøkler', () => {
+  assert.deepEqual(TARGET_STATS.map((s) => s.key), shared.STAT_KEYS);
+});
+
+test('renderer og main bruker samme implementasjon', () => {
+  assert.equal(cleanTarget, shared.cleanTarget);
+  assert.equal(applyTargets, shared.applyTargets);
+});
+
+test('editForm: fyller fra gjeldende mål, tomt for resten', () => {
+  const f = editForm({ er: { min: 250 }, cr: { min: 60, max: 70 } });
+  assert.deepEqual(f.er, { min: 250, max: '' });
+  assert.deepEqual(f.cr, { min: 60, max: 70 });
+  assert.deepEqual(f.em, { min: '', max: '' });
+  assert.equal(Object.keys(editForm(null)).length, TARGET_STATS.length);
+});
+
+test('setField: renser tekst og endrer bare ett felt', () => {
+  const f = editForm({ er: { min: 250 } });
+  const g = setField(f, 'er', 'max', '2a8,5x');
+  assert.equal(g.er.max, '28,5');
+  assert.equal(g.er.min, 250);
+  assert.equal(f.er.max, '');
+});
+
+test('Reset to suggested: skjema fra forslaget beholder alle felt når neste felt endres', () => {
+  const preset = { er: { min: 250 }, cr: { min: 60, max: 70 }, cd: { min: 120 } };
+  let form = editForm(mergeTargets({ raiden: preset }, {}, 'raiden').targets);
+  form = setField(form, 'atk', 'min', '1500');
+  const { targets, errors } = commitForm(form, undefined);
+  assert.deepEqual(errors, {});
+  assert.deepEqual(targets, { ...preset, atk: { min: 1500 } });
+});
+
+test('commitForm: min > max lagres ikke og sletter ikke forrige mål', () => {
+  const prev = { er: { min: 250, max: 280 }, cr: { min: 60 } };
+  let form = editForm(prev);
+  form = setField(form, 'er', 'min', '300'); // 300 > 280 midlertidig
+  const r = commitForm(form, prev);
+  assert.deepEqual(r.targets.er, { min: 250, max: 280 });
+  assert.deepEqual(r.targets.cr, { min: 60 });
+  assert.deepEqual(Object.keys(r.errors), ['er']);
+  // rettet opp: lagres
+  form = setField(form, 'er', 'max', '350');
+  const ok = commitForm(form, prev);
+  assert.deepEqual(ok.targets.er, { min: 300, max: 350 });
+  assert.deepEqual(ok.errors, {});
+});
+
+test('commitForm: min > max uten forrige verdi gir ingen mål for stat, med feil', () => {
+  let form = setField(setField(editForm({}), 'er', 'min', '300'), 'er', 'max', '200');
+  const r = commitForm(form, {});
+  assert.deepEqual(r.targets, {});
+  assert.ok(r.errors.er);
+});
+
+test('commitForm: tomme felt fjerner målet, komma som desimal, min = max er gyldig', () => {
+  let form = editForm({ er: { min: 250 }, cr: { min: 60 } });
+  form = setField(form, 'er', 'min', '');
+  form = setField(form, 'cr', 'min', '60,5');
+  form = setField(form, 'cr', 'max', '60.5');
+  const r = commitForm(form, {});
+  assert.deepEqual(r.targets, { cr: { min: 60.5, max: 60.5 } });
+});
+
+test('applyTargets (state): lagrer, tomt sletter, andre figurer og spill urørt', () => {
+  const s = { genshin: { a: { er: { min: 1 } }, b: { hp: { min: 9 } } }, x: { c: { er: { min: 2 } } } };
+  const r = applyTargets(s, 'genshin', 'a', { cr: { min: 50 } });
+  assert.deepEqual(r.genshin, { a: { cr: { min: 50 } }, b: { hp: { min: 9 } } });
+  assert.equal(r.x, s.x);
+  assert.deepEqual(applyTargets(s, 'genshin', 'a', {}).genshin, { b: { hp: { min: 9 } } });
+  assert.deepEqual(applyTargets(undefined, 'genshin', 'a', { er: { min: 1 } }), { genshin: { a: { er: { min: 1 } } } });
+});

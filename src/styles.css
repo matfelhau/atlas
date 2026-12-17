@@ -699,3 +699,21 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .tgt-edit { display: grid; grid-template-columns: 1fr 76px 76px; gap: 8px; align-items: center; padding: 5px 0; font-size: 13px; }
 .tgt-edit span { color: var(--muted); }
 .targets .btn { margin-top: 10px; width: 100%; }
+
+/* Roster table (Characters-fanen, tabellvisning) */
+.roster-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+.roster { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.roster th { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.roster th button { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.roster th button:hover, .roster th.on button { color: var(--text); }
+.roster td { padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.roster tbody tr { cursor: pointer; }
+.roster tbody tr:hover { background: var(--raised); }
+.roster tbody tr:last-child td { border-bottom: 0; }
+.roster .num { text-align: right; font-variant-numeric: tabular-nums; }
+.roster td.stale { color: var(--muted); opacity: .6; }
+.roster-name { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+.roster-ico { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; background: var(--raised); }
+.roster-el { width: 18px; height: 18px; }
+.roster-cv { display: inline-block; width: 64px; height: 3px; margin-right: 10px; vertical-align: middle; border-radius: 2px; background: var(--raised); }
+.roster-cv i { display: block; height: 100%; border-radius: 2px; background: var(--accent, var(--text)); }

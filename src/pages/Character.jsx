@@ -6,7 +6,7 @@ import {
 } from '../character.js';
 import { ago } from '../time.js';
 import PRESETS from '../data/genshin-targets.json';
-import { TARGET_STATS, cleanTargets, mergeTargets, targetRows, metCount, targetText, parseBound, cleanCharTargets } from '../targets.js';
+import { TARGET_STATS, cleanTargets, mergeTargets, targetRows, metCount, targetText, editForm, setField, commitForm } from '../targets.js';
 
 // Bilde med reservebilder: prøver neste kilde når en ikke laster (f.eks. uten nett).
 function Img({ srcs, className, alt = '' }) {
@@ -223,20 +223,20 @@ function Targets({ c, build, saved, save, editing }) {
   const { targets, preset } = mergeTargets(PRESETS, cleanTargets(saved), c.id);
   const rows = targetRows(build.stats, targets);
   const [form, setForm] = useState({});
+  const [errors, setErrors] = useState({});
   useEffect(() => {
     if (!editing) return;
-    const f = {};
-    for (const s of TARGET_STATS) f[s.key] = { min: targets[s.key]?.min ?? '', max: targets[s.key]?.max ?? '' };
-    setForm(f);
+    setForm(editForm(targets));
+    setErrors({});
   }, [editing, c.id]);
   if (!save) return null;
-  const commit = (next) => {
-    setForm(next);
-    const raw = {};
-    for (const [k, v] of Object.entries(next)) raw[k] = { min: parseBound(v.min), max: parseBound(v.max) };
-    save(c.id, cleanCharTargets(raw));
+  // Lagres først ved blur: et midlertidig min > max mens man skriver sletter ikke det lagrede målet.
+  const commit = () => {
+    const r = commitForm(form, cleanTargets(saved)[c.id]);
+    setErrors(r.errors);
+    save(c.id, r.targets);
   };
-  const set = (k, side, v) => commit({ ...form, [k]: { ...form[k], [side]: v.replace(/[^\d.,]/g, '').slice(0, 8) } });
+  const reset = () => { setForm(editForm(mergeTargets(PRESETS, {}, c.id).targets)); setErrors({}); save(c.id, {}); };
   if (editing) {
     return (
       <section className="glass targets">
@@ -244,11 +244,12 @@ function Targets({ c, build, saved, save, editing }) {
         {TARGET_STATS.map((s) => (
           <div key={s.key} className="tgt-edit">
             <span>{s.label}</span>
-            <input className="search num" inputMode="decimal" placeholder="Min" aria-label={`${s.label} min`} value={form[s.key]?.min ?? ''} onChange={(e) => set(s.key, 'min', e.target.value)} />
-            <input className="search num" inputMode="decimal" placeholder="Max" aria-label={`${s.label} max`} value={form[s.key]?.max ?? ''} onChange={(e) => set(s.key, 'max', e.target.value)} />
+            <input className="search num" inputMode="decimal" placeholder="Min" aria-label={`${s.label} min`} value={form[s.key]?.min ?? ''} onChange={(e) => setForm(setField(form, s.key, 'min', e.target.value))} onBlur={commit} />
+            <input className="search num" inputMode="decimal" placeholder="Max" aria-label={`${s.label} max`} value={form[s.key]?.max ?? ''} onChange={(e) => setForm(setField(form, s.key, 'max', e.target.value))} onBlur={commit} />
           </div>
         ))}
-        {!preset && <button className="btn" onClick={() => { setForm({}); save(c.id, {}); }}>Reset to suggested</button>}
+        {Object.keys(errors).length > 0 && <div className="tgt-over small" role="alert">{TARGET_STATS.filter((s) => errors[s.key]).map((s) => `${s.short}: ${errors[s.key]}`).join('. ')}. Not saved.</div>}
+        {!preset && <button className="btn" onClick={reset}>Reset to suggested</button>}
       </section>
     );
   }

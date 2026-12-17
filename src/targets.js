@@ -1,3 +1,5 @@
+import shared from '../electron/targets.cjs';
+
 // Rene hjelpere for byggemål (target-områder per stat). Testes i test/targets.test.mjs.
 // Lagret form: { [charId]: { [stat]: { min?, max? } } } per spill (store.targets[gameId]).
 
@@ -11,46 +13,10 @@ export const TARGET_STATS = [
   { key: 'def', label: 'DEF', short: 'DEF', pct: false },
   { key: 'em', label: 'Elemental Mastery', short: 'EM', pct: false },
 ];
-const KEYS = new Set(TARGET_STATS.map((s) => s.key));
-const MAX_VALUE = 1_000_000;
-
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
-const bound = (v) => (num(v) && v >= 0 && v <= MAX_VALUE ? v : null);
 
-// Ett mål { min, max } renset: ugyldige grenser fjernes, min > max forkastes. Null hvis ingenting gjenstår.
-export function cleanTarget(t) {
-  if (!t || typeof t !== 'object') return null;
-  const min = bound(t.min), max = bound(t.max);
-  if (min == null && max == null) return null;
-  if (min != null && max != null && min > max) return null;
-  const out = {};
-  if (min != null) out.min = min;
-  if (max != null) out.max = max;
-  return out;
-}
-
-// Mål for én karakter: bare kjente stats med gyldige grenser.
-export function cleanCharTargets(raw) {
-  const out = {};
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-  for (const k of Object.keys(raw)) {
-    if (!KEYS.has(k)) continue;
-    const t = cleanTarget(raw[k]);
-    if (t) out[k] = t;
-  }
-  return out;
-}
-
-// Validerer hele lagrede data for ett spill: { charId: { stat: { min, max } } }. Alt ugyldig droppes.
-export function cleanTargets(raw) {
-  const out = {};
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-  for (const id of Object.keys(raw)) {
-    const t = cleanCharTargets(raw[id]);
-    if (Object.keys(t).length) out[id] = t;
-  }
-  return out;
-}
+// Valideringen er felles med main-prosessen (set-targets): én implementasjon.
+export const { cleanTarget, cleanCharTargets, cleanTargets, applyTargets, bound } = shared;
 
 // Brukerens mål vinner hvis karakteren har noen; ellers brukes forslaget. Gir { targets, preset }.
 export function mergeTargets(presets, user, charId) {
@@ -129,4 +95,39 @@ export function parseBound(text) {
   if (!s) return null;
   const n = Number(s);
   return bound(n);
+}
+
+// Redigering av mål (brukes av Targets i Character.jsx). Skjema: { [stat]: { min: tekst, max: tekst } }.
+
+// Skjema fra gjeldende mål (egne eller forslag), slik at ett endret felt ikke mister resten.
+export function editForm(targets) {
+  const f = {};
+  for (const s of TARGET_STATS) f[s.key] = { min: targets?.[s.key]?.min ?? '', max: targets?.[s.key]?.max ?? '' };
+  return f;
+}
+
+// Ett tastetrykk: bare skjemaet endres (renset tekst). Ingenting lagres eller valideres før commit.
+export function setField(form, key, side, text) {
+  return { ...form, [key]: { ...form?.[key], [side]: String(text ?? '').replace(/[^\d.,]/g, '').slice(0, 8) } };
+}
+
+// Commit (blur): gjør skjemaet om til mål. En stat med min > max lagres ikke; forrige lagrede verdi beholdes
+// (prev), og stats står i errors. Gir { targets, errors }.
+export function commitForm(form, prev) {
+  const targets = {};
+  const errors = {};
+  for (const s of TARGET_STATS) {
+    const f = form?.[s.key];
+    if (!f) continue;
+    const min = parseBound(f.min), max = parseBound(f.max);
+    if (min != null && max != null && min > max) {
+      errors[s.key] = 'Min is above max';
+      const old = cleanTarget(prev?.[s.key]);
+      if (old) targets[s.key] = old;
+      continue;
+    }
+    const t = cleanTarget({ min, max });
+    if (t) targets[s.key] = t;
+  }
+  return { targets, errors };
 }

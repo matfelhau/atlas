@@ -7,6 +7,7 @@ import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import { parseRoute } from './nav.js';
+import { applyTargets } from './targets.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -65,9 +66,8 @@ export default function App() {
   };
 
   const setTargets = (gameId, charId, targets) => {
-    const mine = { ...(state.targets?.[gameId] || {}) };
-    if (Object.keys(targets).length) mine[charId] = targets; else delete mine[charId];
-    setState({ ...state, targets: { ...state.targets, [gameId]: mine } });
+    const next = applyTargets(state.targets, gameId, charId, targets);
+    if (next) setState({ ...state, targets: next });
     window.atlas.setTargets(gameId, charId, targets);
   };
 
