@@ -318,11 +318,14 @@ export function gameEvents(game, until) {
   const cfg = game.patches || {};
   const out = [];
   for (const p of patches(game, until)) {
-    out.push({ game: game.id, kind: 'update', version: p.version, day: p.day, expected: p.expected, at: serverTime(p.day, cfg.open) });
+    // Datoene er serverens; med klokkeslett legges hendelsen på den lokale dagen den faktisk skjer.
+    const at = serverTime(p.day, cfg.open);
+    out.push({ game: game.id, kind: 'update', version: p.version, day: at ? startOfDay(at) : p.day, expected: p.expected, at });
     if (cfg.phase2) {
       const d = new Date(p.day);
       d.setDate(d.getDate() + cfg.phase2);
-      if (d.getTime() <= until) out.push({ game: game.id, kind: 'phase2', version: p.version, day: d.getTime(), expected: p.expected, at: serverTime(d.getTime(), cfg.phase2At) });
+      const at2 = serverTime(d.getTime(), cfg.phase2At);
+      if (d.getTime() <= until) out.push({ game: game.id, kind: 'phase2', version: p.version, day: at2 ? startOfDay(at2) : d.getTime(), expected: p.expected, at: at2 });
     }
   }
   return out.sort((a, b) => a.day - b.day);

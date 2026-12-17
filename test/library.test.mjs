@@ -85,10 +85,13 @@ test('serverTime reads fixed UTC offsets', () => {
 test('gameEvents adds phase 2 banners after each update', () => {
   const g = { id: 'g', patches: { cycle: 42, phase2: 21, open: '11:00 UTC+8', phase2At: '18:00 UTC+1', known: [['1.0', '2026-01-07']] } };
   const e = gameEvents(g, new Date(2026, 2, 1).getTime());
-  assert.deepEqual(e.map((x) => [x.kind, dayKey(x.day), x.expected]), [
-    ['update', '2026-01-07', false], ['phase2', '2026-01-28', false], ['update', '2026-02-18', true],
+  assert.deepEqual(e.map((x) => [x.kind, new Date(x.at).toISOString(), x.expected]), [
+    ['update', '2026-01-07T03:00:00.000Z', false], ['phase2', '2026-01-28T17:00:00.000Z', false], ['update', '2026-02-18T03:00:00.000Z', true],
   ]);
-  assert.equal(new Date(e[1].at).toISOString(), '2026-01-28T17:00:00.000Z');
+  // Hendelsen ligger på den lokale dagen den skjer, uansett tidssone.
+  for (const x of e) assert.equal(x.day, startOfDay(x.at));
+  const plain = gameEvents({ id: 'p', patches: { known: [['1.0', '2026-01-07']] } }, Date.now());
+  assert.deepEqual([plain[0].at, dayKey(plain[0].day)], [null, '2026-01-07']);
 });
 
 test('wrapped clips sessions to the period and ranks games', () => {
