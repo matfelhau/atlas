@@ -100,7 +100,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 | `.btn`, `.btn.primary`, `.btn.danger` | Buttons. Primary is gold with dark text; use at most one primary per view. |
 | `.card` (`.r5` / `.r4`, `.owned`) | Character card. A square portrait on the rarity gradient with the art's bottom-right corner rounded 18 px, an element icon in the top-left and a short name below. **Not owned means greyscale at 0.32 opacity with a dim name**, and a click toggles ownership. |
 | `.game-card` | Large game tile: art plus a 2 px accent strip, then name, play time and last played. |
-| `.game-row` (`.games.compact`) | Library game card: official icon with an accent edge, name, total, last played, last 7 days, and a 7-bar mini chart of this week on a shared scale. |
+| `.game-row` (`.games.compact`) | Library game card: banner art (cropped with `focus`) with an accent edge, name, total, last played, last 7 days, and a 7-bar mini chart of this week on a shared scale. |
 | `.kpis` (`.statbar`) | Library number row: this week (vs last week), current streak, year so far, next update. |
 | `.lib-grid` | Library widgets in a 3-column grid (2 under 1100 px): This week (spans 2), Coming up, Daily streak, Records, Wrapped. The month calendar sits full width below. |
 | `.chart2` | Bar chart with a y-axis and dashed gridlines. Today's bar is fully opaque; hover shows the value in the widget's `.w-note`. |

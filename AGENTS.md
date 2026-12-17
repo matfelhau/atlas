@@ -12,4 +12,5 @@ Short version:
 ## Pull requests
 
 - Run `npm test` and `npm run build` before you open a PR. Unit tests live in `test/` (Node's built-in test runner).
+- **New functionality must widen the tests.** Every PR that adds or changes behaviour adds or extends tests in `test/` for it. Put logic in plain modules (`src/time.js`, `src/nav.js`, `electron/*.cjs`) so it can be tested without the UI. A PR with new behaviour and no new tests should get `request_changes` from the reviewer.
 - Every PR runs `.github/workflows/pr.yml`: build and test, then a Claude review. If both pass, the PR is squash-merged automatically. Add the label `hold` to a PR to keep it open. PRs that change `.github/` are never auto-merged.

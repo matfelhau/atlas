@@ -1,31 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS, shortName } from './genshin.js';
+import { crumbs, search } from './nav.js';
 
-const TAB = { overview: 'Overview', characters: 'Characters' };
 const MAX = 8;
 
 // Tittellinjen: hvor du er, søk i hele appen (Ctrl+K) og status for tidsmålingen.
 export default function TopBar({ state, route, scrolled }) {
-  const [page, id, tab] = route;
-  const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
-
-  const crumbs = [{ label: 'Library', href: '#/' }];
-  if (page === 'settings') crumbs.push({ label: 'Settings' });
-  else if (page === 'wrapped') crumbs.push({ label: `${id || new Date().getFullYear()} Wrapped` });
-  else if (game) {
-    crumbs.push({ label: game.name, href: `#/game/${game.id}` });
-    if (tab && TAB[tab] && game.features.includes(tab)) crumbs.push({ label: TAB[tab] });
-  }
+  const trail = crumbs(route, state.games);
 
   const playing = (state.playing || []).map((p) => state.games.find((g) => g.id === p)).filter(Boolean);
 
   return (
     <div className={scrolled ? 'titlebar scrolled' : 'titlebar'}>
       <nav className="crumbs">
-        {crumbs.map((c, i) => (
+        {trail.map((c, i) => (
           <span key={i}>
             {i > 0 && <i>/</i>}
-            {c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : <b>{c.label}</b>}
+            {c.href && i < trail.length - 1 ? <a href={c.href}>{c.label}</a> : <b>{c.label}</b>}
           </span>
         ))}
       </nav>
@@ -35,8 +26,8 @@ export default function TopBar({ state, route, scrolled }) {
         {state.settings.paused ? (
           <a className="status-chip paused" href="#/settings" title="No new sessions are recorded">Tracking paused</a>
         ) : playing.length ? (
-          <a className="status-chip on" href={`#/game/${playing[0].id}`} title="Play time is being recorded">
-            <i />Playing {playing.map((g) => g.short || g.name).join(', ')}
+          <a className="status-chip on" href={`#/game/${playing[0].id}`} title={`Recording play time: ${playing.map((g) => g.name).join(', ')}`}>
+            <i />Playing {playing[0].short || playing[0].name}{playing.length > 1 ? ` +${playing.length - 1}` : ''}
           </a>
         ) : (
           <span className="status-chip" title="Atlas records play time while it runs in the tray"><i />Tracking</span>
@@ -64,31 +55,7 @@ function Search({ games }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const results = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return [];
-    const year = new Date().getFullYear();
-    const pages = [
-      { label: 'Library', hint: 'Page', href: '#/' },
-      { label: 'Settings', hint: 'Page', href: '#/settings' },
-      { label: `${year} Wrapped`, hint: 'Page', href: `#/wrapped/${year}` },
-    ];
-    const out = [];
-    for (const g of games) {
-      if ([g.name, g.short || ''].some((n) => n.toLowerCase().includes(t))) out.push({ label: g.name, hint: 'Game', href: `#/game/${g.id}`, icon: g.icon });
-    }
-    // Karakterer finnes bare for spill med "characters"-fanen (i dag Genshin).
-    const withChars = games.find((g) => g.features.includes('characters'));
-    if (withChars) {
-      for (const c of CHARACTERS) {
-        if (c.name.toLowerCase().includes(t)) {
-          out.push({ label: shortName(c.name), hint: `${withChars.short || withChars.name} character`, href: `#/game/${withChars.id}/characters/${encodeURIComponent(c.name)}`, icon: c.icon || c.remote, round: true });
-        }
-      }
-    }
-    for (const p of pages) if (p.label.toLowerCase().includes(t)) out.push(p);
-    return out.slice(0, MAX);
-  }, [q, games]);
+  const results = useMemo(() => search(q, games, CHARACTERS, { max: MAX, label: shortName }), [q, games]);
 
   const go = (r) => {
     if (!r) return;

@@ -5,9 +5,10 @@ import Settings from './pages/Settings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
+import { parseRoute } from './nav.js';
 
 function useRoute() {
-  const read = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const read = () => parseRoute(location.hash);
   const [route, setRoute] = useState(read);
   useEffect(() => {
     const on = () => setRoute(read());
@@ -85,7 +86,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} query={extra ? decodeURIComponent(extra) : ''} state={state} setOwned={setOwned} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} query={extra || ''} state={state} setOwned={setOwned} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
