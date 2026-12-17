@@ -138,6 +138,8 @@ function detectScreen(text, names = {}) {
   if (/Set\s*Bonus|Artifact\s*Details/i.test(t)) return 'sets';
   if ((names.cons || []).length && countNames(lines, names.cons) >= 3) return 'constellation';
   if ((names.talents || []).length && countNames(lines, names.talents) >= 2) return 'talents';
+  // Nye karakterer uten talentnavn i dataene ennå: kjennes igjen på teksten nederst i fanen.
+  if (!(names.talents || []).length && /Combat\s*Talent/i.test(t)) return 'talents';
   if (/Max\s*HP/i.test(t) && levelOf(t)) return 'attributes';
   if (Object.keys(readStats(t)).length >= 4) return 'attributes';
   return null;
@@ -253,6 +255,9 @@ const LV = /^\W{0,3}(?:Lv|lv|Iv|LV|w)\s*\.?\s*(\d{1,2})\b/;
 // de tre første "Lv."-linjene i rekkefølge.
 function parseTalents(text, talents) {
   const lines = String(text).split('\n').map((l) => l.trim()).filter(Boolean);
+  const all = lines.map((l) => LV.exec(l)).filter(Boolean).map((m) => +m[1]);
+  // Uten navn (ny karakter) brukes bare Lv.-linjene, og bare når det er nøyaktig tre.
+  if (!talents.length) return all.length === 3 ? all : null;
   const out = [];
   talents.forEach((t, i) => {
     const name = typeof t === 'string' ? t : t.name;
@@ -264,7 +269,6 @@ function parseTalents(text, talents) {
     }
   });
   if (out.filter(Boolean).length === talents.length) return out;
-  const all = lines.map((l) => LV.exec(l)).filter(Boolean).map((m) => +m[1]);
   if (all.length === 3 && talents.length === 3) return all;
   return out.some(Boolean) ? out : null;
 }
@@ -316,7 +320,7 @@ function parseScan(scan, data) {
     patch = s ? { sets: s } : null;
   } else if (screen === 'talents') {
     const parts = passes.map((p) => parseTalents(p, names.talents)).filter(Boolean);
-    const t = [0, 1, 2].slice(0, names.talents.length).map((i) => parts.map((x) => x[i]).find(okTalent));
+    const t = [0, 1, 2].slice(0, names.talents.length || 3).map((i) => parts.map((x) => x[i]).find(okTalent));
     patch = t.length && t.every(okTalent) ? { talents: t } : null;
   } else if (screen === 'constellation') {
     patch = Number.isInteger(scan.cons) && scan.cons >= 0 && scan.cons <= 6 ? { cons: scan.cons } : null;

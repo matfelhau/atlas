@@ -4,11 +4,15 @@
 //   npm i --no-save genshin-db@latest
 //   node scripts/genshin-details.cjs
 //
+// Helt nye karakterer finnes ofte i Enka før genshin-db er oppdatert. De får da en enkel
+// oppføring fra Enka alene (id, talent- og constellation-ikoner), så skanneren og
+// karaktersiden kjenner dem igjen. Talent- og constellation-tekster kommer når skriptet
+// kjøres på nytt med en genshin-db som har dem.
+//
 // Kilder: npm-pakken genshin-db (tekst og tall) og Enka sin characters.json på GitHub
 // (rekkefølgen på talentene, ikonnavn og hvilke constellations som gir ekstra talentnivåer).
 const fs = require('fs');
 const path = require('path');
-const g = require('genshin-db');
 
 const ENKA = 'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/gi/avatars.json';
 const OURS = require('../src/data/genshin-characters.json');
@@ -22,7 +26,32 @@ const clean = (s) => String(s || '').replace(/\r/g, '').trim();
 const bare = (s) => (s ? String(s).replace(/^\/ui\//, '').replace(/\.png$/, '') : null);
 const items = (list) => (list || []).map((x) => [x.id, x.count]);
 
+// Oppføring for en karakter genshin-db ikke har ennå, laget fra Enka sin avatars.json.
+// Enka-nøkkelen finnes via sideikonet: "UI_AvatarIcon_Side_Anastasya" -> "anastasya", som
+// sammenlignes med bildet vårt ("anastasya.png" fra paimon.moe eller "UI_AvatarIcon_Mitya.png").
+function fromEnka(ours, enka) {
+  const icon = ours.remote.split('/').pop().replace('.png', '').replace(/^UI_AvatarIcon_/, '').toLowerCase();
+  const key = Object.keys(enka).find((k) => !k.includes('-')
+    && String(enka[k].SideIconName || '').replace(/^.*UI_AvatarIcon_Side_/, '').replace(/\.png$/, '').toLowerCase() === icon);
+  if (!key) return null;
+  const e = enka[key];
+  const name = String(e.SideIconName).replace(/^.*UI_AvatarIcon_Side_/, '').replace(/\.png$/, '');
+  return {
+    enka: +key,
+    basic: true, // bare det Enka har: ingen tekster, talents eller constellations ennå
+    title: null, description: '', birthday: null, region: null, affiliation: null,
+    constellation: null, consArt: `Eff_UI_Talent_${name}`, version: null, cv: { english: null, japanese: null }, splash: null,
+    skillOrder: e.SkillOrder || [],
+    proud: e.ProudMap || {},
+    talents: [],
+    passives: [],
+    cons: [],
+    costs: { talent: {}, ascend: {} },
+  };
+}
+
 async function main() {
+  const g = require('genshin-db');
   const enka = await (await fetch(ENKA)).json();
   const names = g.characters('names', { matchCategories: true });
   const all = names.map((n) => g.characters(n)).filter((c) => c && c.images);
@@ -34,9 +63,13 @@ async function main() {
   for (const ours of OURS) {
     const icon = ours.remote.split('/').pop().replace('.png', '');
     const c = byIcon.get(icon);
-    if (!c) continue;
     const id = ours.name.includes('(') ? 'traveler' : ours.id;
     if (characters[id]) continue;
+    if (!c) {
+      const basic = fromEnka(ours, enka);
+      if (basic) characters[id] = basic;
+      continue;
+    }
     const e = enka[String(c.id)] || enka[Object.keys(enka).find((k) => k.startsWith(String(c.id)))] || {};
     const t = g.talents(c.name);
     const k = g.constellations(c.name);
@@ -106,6 +139,7 @@ async function main() {
 
 let matIndex = null;
 function findMaterial(id) {
+  const g = require('genshin-db');
   if (!matIndex) {
     matIndex = new Map();
     for (const n of g.materials('names', { matchCategories: true })) {
@@ -116,4 +150,6 @@ function findMaterial(id) {
   return matIndex.get(String(id));
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
+
+module.exports = { fromEnka };

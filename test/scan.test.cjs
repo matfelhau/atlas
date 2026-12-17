@@ -86,6 +86,21 @@ test('reads every screen from the real screenshots', () => {
   assert.equal(read('profile').error, 'Nothing to read on this screen');
 });
 
+test('a new character with no talent or constellation names yet is still read and saved', () => {
+  const read = (k) => parse.parseScan({ ...fixtures[k], head: 'Cryo / Anastasya' }, data);
+  assert.equal(parse.readHead('> Cryo / Anastasya |', data.characters).id, 'anastasya');
+  assert.deepEqual(read('attributes'), { screen: 'attributes', char: 'anastasya', enka: 10000149,
+    patch: { level: 90, ascension: 6, friendship: 6, stats: { hp: 38041, atk: 1148, def: 772, em: 119 } } });
+  assert.equal(read('weapon').patch.weapon.id, 14516);
+  assert.deepEqual(read('sets').patch, { sets: [{ id: 15038, pieces: 4 }] });
+  // Talentene leses fra de tre Lv.-linjene når navnene mangler.
+  assert.deepEqual(read('talents').patch, { talents: [3, 7, 6] });
+  assert.equal(parse.parseTalents('Lv. 3\nLv. 7', []), null);
+  assert.equal(parse.detectScreen('Lv. 3\nLv. 7\nLv. 6', { talents: [], cons: [] }), null);
+  // Med navn i dataene brukes ikke reserveløsningen.
+  assert.equal(parse.detectScreen('Select Combat Talent to Upgrade', data.names.mualani), null);
+});
+
 test('parseScan needs a character name at the top', () => {
   assert.equal(parse.parseScan({ head: 'Paimon Menu', passes: ['Max HP 100'] }, data).error, 'Not a character screen');
   assert.equal(parse.parseScan({ head: '', passes: [] }, data).error, 'Not a character screen');
@@ -191,6 +206,19 @@ test('a screen is read once it has stood still, and only once', async () => {
   assert.deepEqual(s.view(), { count: 1, last: { at: 2, char: 'mualani', text: 'Mualani: Level and stats saved' } });
   // Lagret data lastes inn igjen ved neste start.
   assert.equal(new Scanner(dir, { data }).chars.mualani.stats.em, 119);
+});
+
+test('a brand-new character (Anastasya) is saved to scans.json', async () => {
+  const dir = tmp();
+  const f = frame();
+  const head = 'Cryo / Anastasya';
+  const { s } = fake(dir, () => [f], [head, head, ...fixtures.attributes.passes]);
+  assert.equal(await s.tick(1), null);
+  assert.equal((await s.tick(2)).char, 'anastasya');
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'scans.json'), 'utf8'));
+  assert.equal(saved.chars.anastasya.level, 90);
+  assert.equal(saved.chars.anastasya.enka, 10000149);
+  assert.equal(s.view().last.text, 'Anastasya: Level and stats saved');
 });
 
 test('a new character or a changed panel starts a new wait', async () => {
