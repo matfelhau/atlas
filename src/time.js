@@ -90,6 +90,13 @@ export function buckets(list, period) {
   return out;
 }
 
+// Spilletid de siste n kalenderdagene, i dag medregnet (samme vindu som 7D/30D-panelet).
+export function playedLast(list, n, now = Date.now()) {
+  const from = new Date(startOfDay(now));
+  from.setDate(from.getDate() - (n - 1));
+  return list.reduce((sum, s) => sum + overlap(s, +from, now), 0);
+}
+
 // Sum for perioden og samme lengde rett før (for sammenligning).
 export function summary(list, period, bars) {
   const from = bars[0].from, to = bars[bars.length - 1].to;

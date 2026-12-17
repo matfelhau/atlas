@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   PERIODS, buckets, summary, streak, rhythm, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
-  duration, hours, ago, clock, startOfDay, DAY, HOUR,
+  duration, hours, playedLast, ago, clock, startOfDay, DAY, HOUR,
 } from '../time.js';
 import { CHARACTERS, ELEMENTS, elementIcon, ELEMENT_TONE } from '../genshin.js';
 
@@ -49,7 +49,6 @@ function AllTime({ list, from }) {
   const all = useMemo(() => cumulative(list), [list]);
   const total = all.length ? all[all.length - 1].v : 0;
   const first = Math.min(...list.map((s) => s.start));
-  const gain = (days) => total - (all.find((p) => p.t > Date.now() - days * DAY)?.v ?? total);
   // Grafen følger valgt periode (7D/30D/90D/All): kurven starter på totalen før perioden.
   const k = Math.max(0, all.findIndex((p) => p.t > from));
   const pts = all.slice(k);
@@ -80,8 +79,8 @@ function AllTime({ list, from }) {
         </div>
       </div>
       <div className="gains">
-        <span>Last 30d <b className="up">▲ {hours(gain(30))}</b></span>
-        <span>Last 7d <b className="up">▲ {hours(gain(7))}</b></span>
+        <span>Last 30d <b className="up">▲ {hours(playedLast(list, 30))}</b></span>
+        <span>Last 7d <b className="up">▲ {hours(playedLast(list, 7))}</b></span>
       </div>
       <div className="area-wrap" onMouseMove={xy.length > 1 ? onMove : undefined} onMouseLeave={() => setHover(null)}>
         <svg className="area" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">

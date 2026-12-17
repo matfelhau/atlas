@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   duration, hours, startOfDay, ago, stats, buckets, summary, rhythm, niceMax,
-  groupByDay, dayBlocks, activeDays, cumulative, DAY, HOUR,
+  groupByDay, dayBlocks, activeDays, cumulative, playedLast, DAY, HOUR,
 } from '../src/time.js';
 
 const MIN = 60_000;
@@ -122,4 +122,28 @@ test('dayBlocks places sessions on the 24h line and cuts them at midnight', () =
   assert.equal(a.width, 0.25);
   assert.equal(b.left, 22 / 24);
   assert.equal(b.left + b.width, 1);
+});
+
+test('playedLast counts every session in the window, also the first one ever', () => {
+  // Bug: "Last 30d" på All time-kortet hoppet over den første økten når historikken startet inne i vinduet.
+  const now = today + 20 * HOUR;
+  const list = [s('a', today - 10 * DAY + HOUR, 24 * MIN), s('a', today - DAY + HOUR, HOUR)];
+  assert.equal(playedLast(list, 30, now), HOUR + 24 * MIN);
+  assert.equal(playedLast(list, 7, now), HOUR);
+  assert.equal(playedLast([], 30, now), 0);
+});
+
+test('playedLast uses calendar days with today included and cuts sessions at the edge', () => {
+  const now = today + 20 * HOUR;
+  const start = new Date(today); start.setDate(start.getDate() - 6); // første dag i 7-dagersvinduet
+  const list = [s('a', +start - HOUR, 2 * HOUR), s('a', +start - 3 * DAY, HOUR), s('a', today + HOUR, HOUR)];
+  assert.equal(playedLast(list, 7, now), 2 * HOUR); // 1h inne i vinduet + 1h i dag
+  assert.equal(playedLast(list, 1, now), HOUR);
+});
+
+test('playedLast matches the 30D summary total', () => {
+  const now = Date.now();
+  const list = [s('a', today - 29 * DAY + HOUR, HOUR), s('a', today - 30 * DAY + HOUR, HOUR), s('a', today - 2 * DAY, 3 * HOUR)];
+  const bars = buckets(list, '30d');
+  assert.equal(playedLast(list, 30, now), summary(list, '30d', bars).total);
 });

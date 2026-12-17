@@ -183,10 +183,10 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .stats { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
 .side, .feed { display: grid; gap: 16px; min-width: 0; }
 .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; }
-.w-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; margin-bottom: 10px;
+.w-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px;
   font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #8fa6d9; }
 .w-head.link:hover { color: #b3c4ec; }
-.w-note { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); white-space: nowrap; }
+.w-note { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .big { font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .small { font-size: 12px; }
 .center { text-align: center; }
@@ -443,7 +443,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .share-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; padding: 6px 8px; margin: 0 -8px; border-radius: 6px; font-size: 13px; overflow: hidden; }
 .share-row:hover { background: var(--raised); }
 .share-name { display: grid; gap: 5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.share-row b { font-variant-numeric: tabular-nums; }
+.share-row b { min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1100px) {
   .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

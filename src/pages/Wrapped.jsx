@@ -76,7 +76,7 @@ export default function Wrapped({ state, period }) {
       {!w.total ? (
         <div className="empty">
           <div>No play time in {label}</div>
-          <div className="muted">Pick another period above.</div>
+          <div className="muted">{sessions.length ? 'Pick another period above.' : 'Play time is recorded automatically while Atlas runs in the tray.'}</div>
         </div>
       ) : (
         <>

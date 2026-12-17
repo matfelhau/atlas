@@ -81,6 +81,7 @@ function Search({ games }) {
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
   const input = useRef(null);
+  const closing = useRef(0);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -109,8 +110,9 @@ function Search({ games }) {
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
       <input ref={input} value={q} placeholder="Search games and characters" spellCheck={false}
         onChange={(e) => { setQ(e.target.value); setSel(0); setOpen(true); }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        // Lukk litt etter blur (så et klikk i lista rekker å treffe), men ikke hvis feltet får fokus igjen før det.
+        onFocus={() => { clearTimeout(closing.current); setOpen(true); }}
+        onBlur={() => { closing.current = setTimeout(() => setOpen(false), 120); }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(s + 1, results.length - 1)); }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
