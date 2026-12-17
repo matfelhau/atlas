@@ -103,7 +103,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 | `.heat` | Weekday × hour grid ("When you play"). |
 | `.srow` | Session row: time range, a thin proportional bar, then the duration. It has a 3 px accent left border, and rows are grouped under day headers with chips. |
 | `StackChart` (`src/StackChart.jsx`) + `Legend` | Bar chart stacked per game in each game's accent. Use it only where several games share a view (Library, Wrapped). |
-| `.streak-grid` / `.streak-row` | Daily streak as a habit grid: game icon, the last 7 days (Today column outlined), the current run in solid accent, other played days faint, then the streak count. Best streak underneath. |
+| `.streak-grid` / `.streak-row` | Daily streak as a habit grid: game icon, the last 7 days (today: gold weekday letter and outlined cell), the current run in solid accent, other played days faint, then the streak count. Best streak underneath. |
 | `.recs` | 2 × 2 grid of `.big` numbers with a label and a chip (Records, Wrapped highlights). |
 | `Calendar` (`src/Calendar.jsx`, `.month`) | Traditional month calendar on the Library page. Each day shows its number (today in a gold circle), play time, `.pill`s for game events (new version + phase 1 banners solid, phase 2 banners soft, expected dates dashed) and the day's note. Clicking a day opens an inline panel with event times in local time, play time per game and a note field. |
 | `.set-row` | Settings row: title and muted description on the left, control on the right. |

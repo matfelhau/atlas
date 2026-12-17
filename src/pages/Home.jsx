@@ -119,7 +119,7 @@ function Streaks({ games, sessions }) {
         <>
           <div className="streak-grid streak-head">
             <span />
-            {cols.map((d, i) => <span key={d} className={i === 6 ? 'now' : ''}>{i === 6 ? 'Today' : fmt(d, { weekday: 'narrow' })}</span>)}
+            {cols.map((d, i) => <span key={d} className={i === 6 ? 'now' : ''} title={i === 6 ? 'Today' : undefined}>{fmt(d, { weekday: 'narrow' })}</span>)}
             <span>Streak</span>
           </div>
           {rows.map((r) => (

@@ -313,7 +313,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .streak-grid { display: grid; grid-template-columns: 28px repeat(7, minmax(0, 1fr)) 42px; gap: 4px; align-items: center; }
 .streak-head { margin-bottom: 6px; }
 .streak-head span { font-size: 10px; font-weight: 600; color: var(--dim); text-align: center; white-space: nowrap; }
-.streak-head span.now { color: var(--text); }
+.streak-head span.now { color: #0d0f10; background: var(--gold); border-radius: 4px; justify-self: center; padding: 0 5px; }
 .streak-head span:last-child { text-align: right; }
 .streak-row { padding: 4px 6px; margin: 0 -6px; border-radius: 7px; transition: background .12s; }
 .streak-row:hover { background: #ffffff06; }
