@@ -47,6 +47,16 @@ jobs:
           npm version "$v" --no-git-tag-version --allow-same-version
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
+      # Create the draft up front. electron-builder then uploads into it; otherwise its
+      # parallel uploads each create their own release (422s and duplicate drafts).
+      - name: Create the draft release
+        if: env.HAS_TOKEN == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: gh api repos/matfelhau/atlas-releases/releases -f tag_name="$TAG" -f name="${TAG#v}" -F draft=true -F prerelease=true --jq .id
+
       # Without the ATLAS_RELEASES_TOKEN secret the installer is still built and kept
       # as a workflow artifact, it just isn't published (and Preview can't auto-update).
       - name: Build and publish Atlas Preview
@@ -97,9 +107,16 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
         run: |
           gh api "repos/matfelhau/atlas-releases/releases?per_page=100" \
-            --jq '[.[] | select(.prerelease and (.tag_name | test("-preview\\.")))] | sort_by(.created_at) | reverse | .[env.KEEP|tonumber:] | .[] | "\(.id) \(.tag_name)"' |
+            --jq '[.[] | select(.prerelease and (.draft | not) and (.tag_name | test("-preview\\.")))] | sort_by(.created_at) | reverse | .[env.KEEP|tonumber:] | .[] | "\(.id) \(.tag_name)"' |
           while read -r id tag; do
             echo "Deleting $tag"
             gh api -X DELETE "repos/matfelhau/atlas-releases/releases/$id"
             gh api -X DELETE "repos/matfelhau/atlas-releases/git/refs/tags/$tag" || true
+          done
+          # Drafts left behind by failed runs (drafts have no tag to delete).
+          gh api "repos/matfelhau/atlas-releases/releases?per_page=100" \
+            --jq '.[] | select(.draft and (.tag_name | test("-preview\\."))) | "\(.id) \(.tag_name)"' |
+          while read -r id tag; do
+            echo "Deleting draft $tag"
+            gh api -X DELETE "repos/matfelhau/atlas-releases/releases/$id"
           done
