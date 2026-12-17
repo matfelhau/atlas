@@ -1,14 +1,15 @@
 {
   "name": "atlas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Atlas – game library and play time",
   "main": "electron/main.cjs",
   "scripts": {
     "build": "vite build",
     "start": "vite build && electron .",
     "shot": "vite build && electron . --shot",
-    "dist": "vite build && electron-builder --win nsis",
-    "pack": "vite build && electron-builder --win dir"
+    "dist": "vite build && electron-builder --win nsis --publish never",
+    "pack": "vite build && electron-builder --win dir",
+    "release": "vite build && electron-builder --win nsis --publish always"
   },
   "keywords": [],
   "author": "Atlas",
@@ -29,7 +30,7 @@
     "appId": "app.atlas.desktop",
     "productName": "Atlas",
     "directories": {
-      "output": "release",
+      "output": "release/${version}",
       "buildResources": "build"
     },
     "files": [
@@ -57,6 +58,14 @@
       "en-US",
       "nb"
     ],
-    "compression": "maximum"
+    "compression": "maximum",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "matfelhau",
+        "repo": "atlas-releases",
+        "releaseType": "release"
+      }
+    ]
   }
 }

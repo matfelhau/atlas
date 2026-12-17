@@ -156,7 +156,16 @@ public/    icon.png · tray.png · genshin/avatars/*.png · genshin/elements/*.p
 ```
 npm run shot      # builds, then renders shots/*.png (1280 and 900 px wide, plus tall versions) using demo data
 npm start         # run the app
-npm run dist      # build the Windows installer in release/
+npm run dist      # build the Windows installer in release/ (no upload)
 ```
+
+## 9. Releasing an update
+
+The source repo (`matfelhau/atlas`) is private. Installers are published to the **public** repo `matfelhau/atlas-releases`, and the installed app checks it every 4 hours.
+
+1. Bump `version` in `package.json` (e.g. 0.1.1 → 0.1.2). Each release needs a new version.
+2. Make sure the environment variable `GH_TOKEN` is set: a fine-grained GitHub token with **Contents: read and write** on `atlas-releases` only. Never commit it or paste it into code.
+3. Run `npm run release`. This builds and uploads `Atlas-Setup-<version>.exe`, `latest.yml` and the blockmap to a GitHub release.
+4. Running apps download the update in the background and show **Restart to update** in Settings → About; otherwise it installs on the next quit.
 
 Always look at `shots/` before you finish. The design must still work at a 900 px window width.
