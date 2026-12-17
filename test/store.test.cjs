@@ -1,0 +1,38 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const Store = require('../electron/store.cjs');
+const settings = require('../electron/settings.cjs');
+
+const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-'));
+
+test('store starts empty and survives a flush and reload', () => {
+  const dir = tmpDir();
+  const a = new Store(dir);
+  assert.deepEqual(a.data.sessions, []);
+  a.data.sessions.push({ game: 'genshin', start: 1, end: 2 });
+  a.flush();
+  const b = new Store(dir);
+  assert.deepEqual(b.data.sessions, [{ game: 'genshin', start: 1, end: 2 }]);
+  assert.ok(!fs.existsSync(path.join(dir, 'atlas-data.json.tmp')));
+});
+
+test('store falls back to empty data when the file is corrupt', () => {
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'atlas-data.json'), '{not json');
+  assert.deepEqual(new Store(dir).data.sessions, []);
+});
+
+test('settings fill in defaults and reject invalid values', () => {
+  const data = {};
+  assert.equal(settings.read(data).keepRunning, true);
+  assert.equal(settings.write(data, 'paused', true), true);
+  assert.equal(settings.read(data).paused, true);
+  assert.equal(settings.write(data, 'paused', 'yes'), false);
+  assert.equal(settings.write(data, 'unknown', true), false);
+  assert.equal(settings.write(data, 'disabledGames', ['hsr']), true);
+  assert.equal(settings.write(data, 'disabledGames', [1]), false);
+  assert.deepEqual(settings.read(data).disabledGames, ['hsr']);
+});
