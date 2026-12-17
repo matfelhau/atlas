@@ -82,3 +82,22 @@ test('falls back to the bundled snapshot', () => {
   const b = new Banners(fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-banners-')), null);
   assert.ok(b.data.genshin.length > 0);
 });
+
+test('uses the bundled snapshot when it is newer than the cache', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-banners-'));
+  const snap = path.join(dir, 'snap.json');
+  const old = { genshin: [{ name: 'old' }], updated: 1000 };
+  const fresh = { genshin: [{ name: 'fresh' }], updated: 2000 };
+  fs.writeFileSync(path.join(dir, 'banners.json'), JSON.stringify(old));
+  fs.writeFileSync(snap, JSON.stringify(fresh));
+  assert.equal(new Banners(dir, null, null, snap).data.genshin[0].name, 'fresh');
+  // Og omvendt: en nyere cache vinner over kopien.
+  fs.writeFileSync(path.join(dir, 'banners.json'), JSON.stringify({ ...old, updated: 3000 }));
+  assert.equal(new Banners(dir, null, null, snap).data.genshin[0].name, 'old');
+  // Ødelagt cache: bruk kopien.
+  fs.writeFileSync(path.join(dir, 'banners.json'), '{oops');
+  assert.equal(new Banners(dir, null, null, snap).data.genshin[0].name, 'fresh');
+  // Uten "updated" brukes fortsatt det som finnes.
+  assert.equal(Banners.newest({ genshin: [{ name: 'x' }] }).genshin[0].name, 'x');
+  assert.deepEqual(Banners.newest(null, null).genshin, []);
+});
