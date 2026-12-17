@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  daily, streak, records, milestone, week, patches, calendar, wrapped, dayKey, parseDay, startOfDay, HOUR,
+  daily, streak, records, milestone, week, patches, month, serverTime, gameEvents, wrapped, dayKey, parseDay, startOfDay, HOUR,
 } from '../src/time.js';
 
 const today = startOfDay(Date.now());
@@ -67,13 +67,31 @@ test('patches keeps known dates and projects expected ones', () => {
   assert.deepEqual(patches({ id: 'x' }, Date.now()), []);
 });
 
-test('calendar covers the whole year in Monday-first weeks', () => {
-  const weeks = calendar(2026);
-  const daysIn = weeks.flat().filter((t) => t !== null);
-  assert.equal(daysIn.length, 365);
-  assert.equal(dayKey(daysIn[0]), '2026-01-01');
-  assert.equal(weeks[0].indexOf(daysIn[0]), 3); // 1. januar 2026 er en torsdag
-  assert.equal(dayKey(daysIn[daysIn.length - 1]), '2026-12-31');
+test('month runs whole Monday-first weeks around the month', () => {
+  const m = month(2026, 11); // desember 2026 starter på en tirsdag
+  assert.equal(m.length % 7, 0);
+  assert.equal(new Date(m[0].day).getDay(), 1);
+  assert.equal(dayKey(m[0].day), '2026-11-30');
+  assert.equal(m.filter((d) => d.inMonth).length, 31);
+  assert.equal(new Date(m[m.length - 1].day).getDay(), 0);
+});
+
+test('serverTime reads fixed UTC offsets', () => {
+  const t = serverTime(parseDay('2026-12-16'), '11:00 UTC+8');
+  assert.equal(new Date(t).toISOString(), '2026-12-16T03:00:00.000Z');
+  assert.equal(serverTime(parseDay('2026-12-16'), 'soon'), null);
+});
+
+test('gameEvents adds phase 2 banners after each update', () => {
+  const g = { id: 'g', patches: { cycle: 42, phase2: 21, open: '11:00 UTC+8', phase2At: '18:00 UTC+1', known: [['1.0', '2026-01-07']] } };
+  const e = gameEvents(g, new Date(2026, 2, 1).getTime());
+  assert.deepEqual(e.map((x) => [x.kind, new Date(x.at).toISOString(), x.expected]), [
+    ['update', '2026-01-07T03:00:00.000Z', false], ['phase2', '2026-01-28T17:00:00.000Z', false], ['update', '2026-02-18T03:00:00.000Z', true],
+  ]);
+  // Hendelsen ligger på den lokale dagen den skjer, uansett tidssone.
+  for (const x of e) assert.equal(x.day, startOfDay(x.at));
+  const plain = gameEvents({ id: 'p', patches: { known: [['1.0', '2026-01-07']] } }, Date.now());
+  assert.deepEqual([plain[0].at, dayKey(plain[0].day)], [null, '2026-01-07']);
 });
 
 test('wrapped clips sessions to the period and ranks games', () => {

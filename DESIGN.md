@@ -105,7 +105,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 | `StackChart` (`src/StackChart.jsx`) + `Legend` | Bar chart stacked per game in each game's accent. Use it only where several games share a view (Library, Wrapped). |
 | `.streak-row` | Game thumbnail, the last 7 days as squares (accent when played) and the current streak. |
 | `.recs` | 2 × 2 grid of `.big` numbers with a label and a chip (Records, Wrapped highlights). |
-| `.cal` | Year calendar, Monday-first weeks. A day takes the colour of the game played most that day. Patch days get a ring in the game's accent (faint when only expected), notes a white dot. Clicking a day opens an inline panel with play time, patches and a note field. |
+| `Calendar` (`src/Calendar.jsx`, `.month`) | Traditional month calendar on the Library page. Each day shows its number (today in a gold circle), play time, `.pill`s for game events (new version + phase 1 banners solid, phase 2 banners soft, expected dates dashed) and the day's note. Clicking a day opens an inline panel with event times in local time, play time per game and a note field. |
 | `.set-row` | Settings row: title and muted description on the left, control on the right. |
 | `Logo` (`src/Logo.jsx`) | A four-point compass rose in gold `#FFD47D` on a dark `#16191D` rounded tile with a `#2A2E33` hairline and a dark centre dot (the dot is dropped below 20 px). `public/icon.png` and `public/tray.png` use the same mark. Don't replace it with an emoji or another symbol. |
 
@@ -130,7 +130,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 - **Settings** (`electron/settings.cjs`). Every setting has a default and a validator. Add new settings there, and unknown keys are rejected.
 - **Account** (`state.account`). This is a placeholder for future sign-in and sync, so keep the UI slot in Settings → Account.
 - **Notes** (`state.notes`). One short note per day, keyed `YYYY-MM-DD`, saved with `set-note`. Empty text deletes the note.
-- **Patches** (`games.cjs` → `patches`). Known version dates plus `cycle` (days between versions). The calendar shows known dates and projects the next ones as expected. Add new dates when they are announced.
+- **Patches** (`games.cjs` → `patches`). Known version dates plus `cycle` (days between versions), `open` (when servers are back after maintenance) and `phase2`/`phase2At` (days after the update and server time for phase 2 banners, Europe server). The calendar shows known dates and projects the next ones as expected. Add new dates when they are announced.
 - **Updates** (`electron/updater.cjs`). electron-updater is active only in the packaged app once a `publish` source exists.
 
 ---
@@ -153,8 +153,8 @@ Each value in `features` adds a tab to the game page, for example `'characters'`
 ```
 electron/  main.cjs (window, tray, IPC) · tracker.cjs · store.cjs · settings.cjs · demo.cjs · updater.cjs · games.cjs · preload.cjs
 src/       App.jsx (rail + routing) · Logo.jsx · time.js (all time/stat maths) · genshin.js (character data helpers) · styles.css
-src/       StackChart.jsx (stacked per-game bars)
-src/pages/ Home.jsx (Library: week, streaks, records, calendar) · Wrapped.jsx (year/month recap, #/wrapped/2026 or #/wrapped/2026-12) · Game.jsx (banner + tabs) · Stats.jsx (overview widgets) · Characters.jsx · Settings.jsx
+src/       StackChart.jsx (stacked per-game bars) · Calendar.jsx (month calendar with game events and notes)
+src/pages/ Home.jsx (Library: week, streaks, records) · Wrapped.jsx (year/month recap, #/wrapped/2026 or #/wrapped/2026-12) · Game.jsx (banner + tabs) · Stats.jsx (overview widgets) · Characters.jsx · Settings.jsx
 public/    icon.png · tray.png · icons/<game>.png (official game icons) · genshin/avatars/*.png · genshin/elements/*.png · genshin/splash.png
 ```
 
