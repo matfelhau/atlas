@@ -12,6 +12,7 @@ const preview = require('./preview.cjs');
 const Banners = require('./banners.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
+const History = require('./history.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -30,6 +31,7 @@ let demoSessions = null;
 let updater = null;
 let banners = null;
 let scanner = null;
+let history = null;
 
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 function state() {
@@ -52,6 +54,7 @@ function state() {
     realSessions: store.data.sessions.length,
     banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {} } : {},
     builds: { genshin: Builds.builds(s, scanner) },
+    history: { genshin: history ? history.data.chars : {} }, // daterte build-bilder (electron/history.cjs)
   };
 }
 
@@ -75,8 +78,9 @@ function startScanner() {
     data: Scanner.namesFrom(characters, details),
     // Uavhengig av tidsmålingen: skanner også når målingen er på pause eller slått av for Genshin.
     enabled: () => settings.read(store.data).scanner && !!tracker?.running.has('genshin'),
-    onChange: push,
+    onChange: () => { recordHistory(); push(); },
   });
+  recordHistory();
   scanner.start();
 }
 
@@ -110,6 +114,15 @@ function createWindow() {
     win = null;
     if (!SHOT && !settings.read(store.data).keepRunning) app.quit();
   });
+}
+
+// Nytt build-bilde for hver karakter som er endret (aldri demo). Feil stopper ikke skanneren.
+function recordHistory() {
+  try {
+    history?.record(Scanner.mergeBuilds({}, scanner?.chars));
+  } catch (e) {
+    console.error('history', e);
+  }
 }
 
 function push() {
@@ -246,6 +259,7 @@ app.whenReady().then(() => {
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);
   Builds.removeStale(app.getPath('userData'));
+  history = new History(app.getPath('userData'));
   if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
   const skip = (id) => {
     const s = settings.read(store.data);
