@@ -3,10 +3,10 @@ import { CHARACTERS, ELEMENTS, elementIcon, shortName } from '../genshin.js';
 
 const SHOW = [['all', 'All'], ['owned', 'Owned'], ['missing', 'Missing']];
 
-export default function Characters({ owned, setOwned }) {
+export default function Characters({ owned, setOwned, query: initial = '' }) {
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initial);
   const have = useMemo(() => new Set(owned), [owned]);
 
   const list = CHARACTERS.filter((c) =>

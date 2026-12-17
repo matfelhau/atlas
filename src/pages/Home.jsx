@@ -37,7 +37,7 @@ export default function Home({ state, setNote }) {
       <div className="games compact">
         {rows.map(({ g, s }) => (
           <a key={g.id} className="game-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
-            <img className="game-icon" src={g.icon} alt="" />
+            <span className={g.focus ? 'game-thumb full' : 'game-thumb'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus, transformOrigin: g.focus } : undefined} /></span>
             <div className="game-info">
               <div className="game-meta">
                 <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{g.short || g.name}</span></span>

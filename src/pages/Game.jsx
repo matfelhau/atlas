@@ -5,7 +5,7 @@ import Banners from './Banners.jsx';
 
 const TABS = { overview: 'Overview', characters: 'Characters', banners: 'Banners' };
 
-export default function Game({ game, tab, state, setOwned }) {
+export default function Game({ game, tab, query, state, setOwned }) {
   const s = stats(state.sessions, game.id);
   const tabs = ['overview', ...game.features];
   const current = tabs.includes(tab) ? tab : 'overview';
@@ -32,7 +32,7 @@ export default function Game({ game, tab, state, setOwned }) {
       </div>
 
       {current === 'characters' ? (
-        <Characters owned={owned} setOwned={(ids) => setOwned(game.id, ids)} />
+        <Characters key={query} query={query} owned={owned} setOwned={(ids) => setOwned(game.id, ids)} />
       ) : current === 'banners' ? (
         <Banners game={game} banners={state.banners?.[game.id]} owned={owned} />
       ) : (

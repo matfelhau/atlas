@@ -4,9 +4,11 @@ import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
 import Logo from './Logo.jsx';
+import TopBar from './TopBar.jsx';
+import { parseRoute } from './nav.js';
 
 function useRoute() {
-  const read = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const read = () => parseRoute(location.hash);
   const [route, setRoute] = useState(read);
   useEffect(() => {
     const on = () => setRoute(read());
@@ -48,7 +50,7 @@ export default function App() {
   const [scrolled, setScrolled] = useState(false);
   if (!state) return <div className="app" />;
 
-  const [page, id, tab] = route;
+  const [page, id, tab, extra] = route;
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
 
   const setOwned = (gameId, ids) => {
@@ -79,15 +81,12 @@ export default function App() {
         <div className="rail-fill" />
         <a href="#/settings" className={page === 'settings' ? 'on' : ''} title="Settings"><GearIcon /></a>
       </nav>
-      <div className={scrolled ? 'titlebar scrolled' : 'titlebar'}>
-        {state.settings.demo && <a className="demo-chip" href="#/settings" title="Sample data is shown. Turn it off in Settings.">Demo data</a>}
-        {state.settings.paused && <a className="demo-chip paused" href="#/settings">Tracking paused</a>}
-      </div>
+      <TopBar state={state} route={route} scrolled={scrolled} />
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} state={state} setOwned={setOwned} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} query={extra || ''} state={state} setOwned={setOwned} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (

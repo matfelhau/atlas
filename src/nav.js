@@ -1,0 +1,56 @@
+// Ren navigasjonslogikk for toppbaren (testes i test/nav.test.mjs).
+
+const TAB = { overview: 'Overview', characters: 'Characters', banners: 'Banners' };
+
+// "#/game/genshin/characters/Furina" -> ['game', 'genshin', 'characters', 'Furina']
+export function parseRoute(hash) {
+  return hash.replace(/^#\/?/, '').split('/').filter(Boolean).map((p) => {
+    try { return decodeURIComponent(p); } catch { return p; }
+  });
+}
+
+// Brødsmuler: Library / spill / fane, Library / Settings, Library / 2026 Wrapped.
+export function crumbs(route, games, year = new Date().getFullYear()) {
+  const [page, id, tab] = route;
+  const out = [{ label: 'Library', href: '#/' }];
+  if (page === 'settings') out.push({ label: 'Settings' });
+  else if (page === 'wrapped') out.push({ label: `${id || year} Wrapped` });
+  else if (page === 'game') {
+    const game = games.find((g) => g.id === id);
+    if (game) {
+      out.push({ label: game.name, href: `#/game/${game.id}` });
+      if (tab && TAB[tab] && game.features.includes(tab)) out.push({ label: TAB[tab] });
+    }
+  }
+  return out;
+}
+
+// Søk: spill, karakterer (for spill med "characters"-fanen) og sider. Treff i starten av navnet først.
+export function search(query, games, characters = [], { year = new Date().getFullYear(), max = 8, label = (n) => n } = {}) {
+  const t = query.trim().toLowerCase();
+  if (!t) return [];
+  const rank = (names) => {
+    const ls = names.filter(Boolean).map((n) => n.toLowerCase());
+    if (ls.some((n) => n.startsWith(t))) return 0;
+    if (ls.some((n) => n.split(/[\s:]+/).some((w) => w.startsWith(t)))) return 1;
+    return ls.some((n) => n.includes(t)) ? 2 : -1;
+  };
+  const hits = [];
+  for (const g of games) {
+    const r = rank([g.name, g.short]);
+    if (r >= 0) hits.push({ r, kind: 0, label: g.name, hint: 'Game', href: `#/game/${g.id}`, icon: g.icon });
+  }
+  const host = games.find((g) => g.features.includes('characters'));
+  if (host) {
+    for (const c of characters) {
+      const r = rank([c.name]);
+      if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${host.short || host.name} character`, href: `#/game/${host.id}/characters/${encodeURIComponent(c.name)}`, icon: c.icon || c.remote, round: true });
+    }
+  }
+  const pages = [['Library', '#/'], ['Settings', '#/settings'], [`${year} Wrapped`, `#/wrapped/${year}`]];
+  for (const [name, href] of pages) {
+    const r = rank([name]);
+    if (r >= 0) hits.push({ r, kind: 2, label: name, hint: 'Page', href });
+  }
+  return hits.sort((a, b) => a.r - b.r || a.kind - b.kind).slice(0, max).map(({ r, kind, ...h }) => h);
+}

@@ -40,6 +40,7 @@ function state() {
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
     owned,
     notes: store.data.notes || {},
+    playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
     app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged },
     update: updater ? updater.state : { status: 'off' },
