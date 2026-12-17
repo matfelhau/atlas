@@ -40,6 +40,20 @@ export function consIconSources(c, details, i) {
 export const CONS_ARC = [[60, 12], [69, 27], [74, 42], [74, 57], [69, 72], [60, 87]];
 
 // Hvilken constellation som vises først: den neste som mangler, ellers C1.
+// Buen som går gjennom de seks ikonene (som stripen i spillet), som en jevn SVG-sti i et 0–100-rutenett.
+// Catmull-Rom gjennom punktene, med et ekstra stykke i hver ende så linjen fortsetter forbi C1 og C6.
+export function consArcPath(points = CONS_ARC) {
+  if (points.length < 2) return '';
+  const ext = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]];
+  const p = [ext(points[0], points[1]), ...points, ext(points[points.length - 1], points[points.length - 2])];
+  const r = (v) => Math.round(v * 100) / 100;
+  let d = `M${r(p[0][0])} ${r(p[0][1])}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c;
+    d += ` C${r(b[0] + (c[0] - a[0]) / 6)} ${r(b[1] + (c[1] - a[1]) / 6)} ${r(c[0] - (e[0] - b[0]) / 6)} ${r(c[1] - (e[1] - b[1]) / 6)} ${r(c[0])} ${r(c[1])}`;
+  }
+  return d;
+}
 export const firstCons = (have) => (have > 0 && have < 6 ? have : 0);
 
 // Navn på stats slik de vises i spillmiljøet.

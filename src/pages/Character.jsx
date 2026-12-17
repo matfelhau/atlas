@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { elementIcon, loadDetails, ELEMENT_TONE } from '../genshin.js';
 import {
   CHAR_TABS, charTab, artSources, enkaIcon, setBonuses,
-  talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
+  talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consIconSources, CONS_ARC, consArcPath, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
 
@@ -236,8 +236,8 @@ function Talents({ c, details, levels, build }) {
   );
 }
 
-// Som Constellation-fanen i spillet: stjernebildet til venstre, de seks ikonene i en bue til
-// høyre (låste med hengelås), og teksten til den valgte under. Klikk et ikon for å lese det.
+// Som Constellation-fanen i spillet, men rett over figuren uten eget panel: de seks ikonene i en bue
+// (låste med hengelås), og teksten til den valgte under. Klikk et ikon for å lese det.
 function Constellations({ c, details, build }) {
   const have = build ? build.cons : 0;
   const [pick, setPick] = useState(() => firstCons(have));
@@ -249,7 +249,7 @@ function Constellations({ c, details, build }) {
     <div>
       <div className="cons-title"><b>{details.constellation}</b><span className="muted">{build ? `${have} of 6 unlocked` : 'Open the character in Genshin or add your UID to see which you have'}</span></div>
       <div className="sky">
-        <Img key={c.id} className="sky-art" srcs={consArtSources(details)} />
+        <svg className="sky-arc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={consArcPath()} /></svg>
         {CONS_ARC.map(([x, y], i) => (
           <button key={i} className={`sky-node${i < have ? ' on' : ''}${i === pick ? ' pick' : ''}`} style={{ left: `${x}%`, top: `${y}%` }}
             onClick={() => setPick(i)} aria-label={`C${i + 1} ${details.cons[i].name}`} aria-pressed={i === pick}>
