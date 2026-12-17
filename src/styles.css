@@ -491,17 +491,9 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 
 /* ---------- karakterside (#/game/genshin/characters/<id>) ---------- */
 /* Figuren står i full høyde til venstre; innholdet ligger til høyre. --el er elementets fargetone. */
-.char-page { display: grid; grid-template-columns: 380px minmax(0, 1fr); min-height: 100%; animation: in .18s ease-out; }
-.char-art { position: sticky; top: 0; height: 100vh; overflow: hidden;
-  background: radial-gradient(70% 45% at 50% 35%, color-mix(in srgb, var(--el) 30%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--el) 14%, var(--bg)), var(--bg)); }
-.char-img { position: absolute; left: 50%; top: 40px; height: calc(100% - 80px); max-width: none; transform: translateX(-50%); object-fit: contain; }
-.char-id { position: absolute; left: 0; right: 0; bottom: 0; padding: 120px 28px 28px; background: linear-gradient(transparent, var(--bg) 60%); }
 .char-meta { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .char-meta img { width: 22px; height: 22px; }
 .stars { color: var(--gold); letter-spacing: 1px; }
-.char-id h1 { font-size: 30px; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.char-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-.char-main { padding: 52px 32px 32px; min-width: 0; }
 .char-tabs { align-items: center; margin-top: 0; }
 .tabs-fill { flex: 1; }
 .char-tabs .btn, .char-sync { margin-bottom: 6px; }
@@ -602,8 +594,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .char-quote { font-size: 15px; line-height: 1.55; margin: 0 0 12px; }
 
 @media (max-width: 1100px) {
-  .char-page { grid-template-columns: 300px minmax(0, 1fr); }
-  .char-main { padding: 52px 20px 24px; }
   .relrow { grid-template-columns: 36px 96px minmax(0, 1fr) 56px; }
   .rel-subs { grid-template-columns: repeat(2, max-content); justify-content: start; column-gap: 18px; }
   .char-two, .char-two.wide-left, .talent { grid-template-columns: 1fr; }
@@ -615,7 +605,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .uid-form { display: flex; gap: 8px; }
 /* Edit-skjemaet på karaktersiden */
 .char-tabs .btn { white-space: nowrap; }
-.char-edit { margin-top: 14px; }
 .manual { margin-bottom: 12px; }
 .manual-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 .manual-row label { display: flex; flex-direction: column; gap: 4px; }
@@ -624,14 +613,22 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .search.uid { width: 140px; height: 32px; font-variant-numeric: tabular-nums; }
 
 /* Build-fanen på karaktersiden: figuren fyller bakgrunnen, karakteren nederst til venstre, utstyr i glasspaneler til høyre. */
-.hero { position: relative; min-height: 100%; display: grid; grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; column-gap: 24px; padding: 52px 32px 20px; overflow: hidden; animation: in .18s ease-out; }
-.hero-bg { position: absolute; inset: 0; background: radial-gradient(55% 60% at 50% 55%, color-mix(in srgb, var(--el) 26%, transparent), transparent 70%), var(--bg); }
+.hero { position: relative; min-height: 100%; display: grid; grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; column-gap: 24px; padding: 52px 32px 20px; overflow: clip; animation: in .18s ease-out; }
+.hero.wide { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(0, 720px); }
+/* Bakgrunnen står i ro mens lange faner scrolles. Laget er absolutt så det ikke påvirker høyden på siden. */
+.hero-layer { position: absolute; inset: 0; pointer-events: none; }
+.hero-bg { position: sticky; top: 0; height: 100vh; overflow: hidden; background: radial-gradient(55% 60% at 50% 55%, color-mix(in srgb, var(--el) 26%, transparent), transparent 70%), var(--bg); }
 .hero-img { position: absolute; left: 50%; top: 100px; height: calc(100% - 100px); max-width: none; transform: translateX(-50%); object-fit: contain; }
 .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 85%, transparent) 0, transparent 34%, transparent 62%, color-mix(in srgb, var(--bg) 70%, transparent) 100%), linear-gradient(transparent 70%, color-mix(in srgb, var(--bg) 80%, transparent)); }
-.hero > :not(.hero-bg) { position: relative; }
-.hero-top { grid-column: 1 / -1; }
+.hero > :not(.hero-layer) { position: relative; }
+.hero > .hero-left { position: sticky; bottom: 20px; }
+.hero.wide .hero-img { left: 36%; }
+.hero-title { margin: -8px 0 14px; }
+.hero.wide .widget, .hero .cons { background: #0e1013b8; backdrop-filter: blur(10px); border-color: #ffffff14; }
+.hero .cons.off b, .hero .cons.off .desc { color: var(--muted); }
+.hero-top { grid-column: 1 / -1; grid-row: 1; }
 .hero-top .char-tabs { margin-bottom: 18px; }
-.hero-left { grid-column: 1; align-self: end; min-width: 0; text-shadow: 0 1px 8px #000; }
+.hero-left { grid-column: 1; grid-row: 2; align-self: end; min-width: 0; text-shadow: 0 1px 8px #000; }
 .hero-left h1 { font-size: 34px; margin: 6px 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 12px #000; }
 .hero-nums { display: flex; gap: 32px; margin-bottom: 18px; }
 .hero-tal { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; margin-bottom: 18px; }
@@ -639,7 +636,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .hero-tal .c-ico { width: 36px; height: 36px; }
 .hero-tal b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .gold { color: var(--gold); }
-.hero-right { grid-column: 3; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.hero-right { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .hero-right .widget.empty { background: #0e1013b8; backdrop-filter: blur(10px); }
 .glass { background: #0e1013b8; backdrop-filter: blur(10px); border: 1px solid #ffffff14; border-radius: 12px; padding: 14px 16px; }
 .glass-line { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
@@ -659,5 +656,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
   .hero { grid-template-columns: minmax(0, 1fr) 300px; padding: 52px 20px 24px; }
   .hero-img { left: 38%; }
   .hero-right { grid-column: 2; grid-row: 2; }
+  .hero.wide { grid-template-columns: 240px minmax(0, 1fr); }
+  .hero-left h1 { font-size: 28px; }
 }
 .relic-img.none { background: #ffffff0d; }
