@@ -5,6 +5,7 @@ import Settings from './pages/Settings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
+import UpdateBar from './UpdateBar.jsx';
 import { parseRoute } from './nav.js';
 
 function useRoute() {
@@ -82,6 +83,7 @@ export default function App() {
         <a href="#/settings" className={page === 'settings' ? 'on' : ''} title="Settings"><GearIcon /></a>
       </nav>
       <TopBar state={state} scrolled={scrolled} />
+      <UpdateBar update={state.update} />
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
         {page === 'settings' ? (
           <Settings state={state} />
