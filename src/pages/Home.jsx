@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  stats, hours, duration, ago, startOfDay, week, streak, records, daily, wrapped,
+  stats, hours, duration, ago, startOfDay, week, streak, records, daily, wrapped, gameEvents, clock, DAY,
 } from '../time.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
@@ -15,43 +15,128 @@ export default function Home({ state, setNote }) {
     .map((g) => ({ g, s: stats(sessions, g.id) }))
     .sort((a, b) => startOfDay(b.s.last) - startOfDay(a.s.last) || b.s.total - a.s.total);
   const thisWeek = useMemo(() => week(sessions), [sessions]);
-  const weekTotal = thisWeek.reduce((n, d) => n + d.ms, 0);
+  // Avhenger av dagens dato, så listen er riktig også om appen står åpen over midnatt.
+  const today = startOfDay(Date.now());
+  const events = useMemo(() => {
+    const now = new Date(today);
+    const until = new Date(now.getFullYear(), now.getMonth() + 3, 1).getTime();
+    return games.flatMap((g) => gameEvents(g, until)).filter((e) => e.day >= today).sort((a, b) => a.day - b.day);
+  }, [games, today]);
+  // Felles skala for mini-grafene, så kortene kan sammenlignes.
+  const weekMax = Math.max(1, ...thisWeek.flatMap((d) => Object.values(d.by)));
 
   return (
-    <div className="page">
+    <div className="page library-page">
       <header className="page-head">
         <h1>Library</h1>
-        <span className="muted">{hours(weekTotal)} this week</span>
+        <span className="muted">{fmt(Date.now(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
       </header>
-      <div className="games">
+
+      <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />
+
+      <div className="games compact">
         {rows.map(({ g, s }) => (
-          <a key={g.id} className="game-card" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
-            <div className={g.focus ? 'game-art full' : 'game-art'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus } : undefined} /></div>
+          <a key={g.id} className="game-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
+            <img className="game-icon" src={g.icon} alt="" />
             <div className="game-info">
-              <div className="game-name">{g.name}</div>
               <div className="game-meta">
-                <span>{s.total ? <><b>{hours(s.total)}</b> played</> : null}</span>
+                <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{g.short || g.name}</span></span>
                 <span className="muted">{s.last ? ago(s.last) : 'Not played yet'}</span>
+              </div>
+              <div className="game-meta">
+                <span>{s.total ? <><b>{hours(s.total)}</b> played</> : <span className="muted">No sessions yet</span>}</span>
+                <span className="muted week-txt">{s.week ? `${hours(s.week)} last 7 days` : ''}</span>
+              </div>
+              <div className="mini" title="This week">
+                {thisWeek.map((d) => {
+                  const ms = d.by[g.id] || 0;
+                  return <i key={d.day} className={ms ? (d.now ? 'now' : '') : 'zero'} style={ms ? { height: `${Math.max(12, (ms / weekMax) * 100)}%` } : undefined} />;
+                })}
               </div>
             </div>
           </a>
         ))}
       </div>
 
-      <div className="stats library">
-        <aside className="side">
-          <Streaks games={games} sessions={sessions} />
-          {sessions.length > 0 && <Records games={games} sessions={sessions} />}
-          {sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />}
-        </aside>
-        <div className="feed">
-          <Week games={games} sessions={sessions} days={thisWeek} />
-        </div>
+      <div className="lib-grid">
+        <div className="span2"><Week games={games} sessions={sessions} days={thisWeek} /></div>
+        <ComingUp games={games} events={events} />
+        <Streaks games={games} sessions={sessions} />
+        {sessions.length > 0 && <Records games={games} sessions={sessions} />}
+        {sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />}
       </div>
       <div className="library-cal">
         <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />
       </div>
     </div>
+  );
+}
+
+/* ---------- tallrad øverst ---------- */
+
+function Kpis({ games, sessions, days: d, next }) {
+  const total = d.reduce((n, x) => n + x.ms, 0);
+  const last = useMemo(() => week(sessions, Date.now(), -1), [sessions]);
+  // Samme antall dager av forrige uke, så mandag ikke ser ut som et stort fall.
+  const before = last.slice(0, d.filter((x) => !x.future).length).reduce((n, x) => n + x.ms, 0);
+  const delta = before ? (total - before) / before : null;
+  const best = useMemo(() => games
+    .map((g) => ({ g, ...streak(sessions.filter((s) => s.game === g.id)) }))
+    .sort((a, b) => b.current - a.current)[0], [games, sessions]);
+  const year = new Date().getFullYear();
+  const y = useMemo(() => wrapped(sessions, new Date(year, 0, 1).getTime(), new Date(year + 1, 0, 1).getTime()), [sessions, year]);
+  const g = next && games.find((x) => x.id === next.game);
+  const inDays = next ? Math.round((next.day - startOfDay(Date.now())) / DAY) : 0;
+
+  return (
+    <div className="statbar kpis">
+      <div className="stat">
+        <div className="stat-value">{hours(total)}</div>
+        <div className="label">This week</div>
+        {delta !== null && <span className={`chip ${delta >= 0 ? 'up' : 'down'}`}>{delta >= 0 ? '▲' : '▼'} {Math.abs(Math.round(delta * 100))}% vs last week</span>}
+      </div>
+      <div className="stat">
+        <div className="stat-value">{best?.current ? days(best.current) : '–'}</div>
+        <div className="label">Current streak</div>
+        {best?.current > 0 && <span className="chip">{best.g.name}</span>}
+      </div>
+      <div className="stat">
+        <div className="stat-value">{hours(y.total)}</div>
+        <div className="label">{year} so far</div>
+        {y.daysPlayed > 0 && <span className="chip">{days(y.daysPlayed)} played</span>}
+      </div>
+      <div className="stat">
+        <div className="stat-value">{next ? `${next.expected ? '~' : ''}${shortDate(next.day)}` : '–'}</div>
+        <div className="label">Next update</div>
+        {g && <span className="chip">{g.short || g.name} {next.version ?? ''} · {inDays === 0 ? 'today' : inDays === 1 ? 'tomorrow' : `in ${inDays} days`}</span>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- kommende patcher og bannere ---------- */
+
+function ComingUp({ games, events }) {
+  const byId = Object.fromEntries(games.map((g) => [g.id, g]));
+  const list = events.slice(0, 4);
+  return (
+    <section className="widget">
+      <div className="w-head">Coming up</div>
+      {!list.length && <div className="muted small">No updates scheduled.</div>}
+      <div className="events">
+        {list.map((e) => {
+          const g = byId[e.game];
+          const what = e.kind === 'phase2' ? `${g.short || g.name} phase 2 banners` : `${g.short || g.name} ${e.version ?? 'update'}`;
+          return (
+            <div key={e.game + e.kind + e.day} className={`event-row${e.expected ? ' expected' : ''}`} style={{ '--accent': g.accent }}
+              title={e.expected ? 'Expected date' : undefined}>
+              <span className="event-name">{what}</span>
+              <span className="muted">{e.expected ? '~' : ''}{fmt(e.day, { weekday: 'short', day: 'numeric', month: 'short' })}{e.at && !e.expected ? ` · ${clock(e.at)}` : ''}</span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

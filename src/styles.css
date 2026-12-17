@@ -399,3 +399,37 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .kv + .kv { margin-top: 10px; }
 .art-full { transform: scale(1.65); }
 .library-cal { margin-top: 16px; }
+
+/* ---------- Library-layout: tallrad, kompakte spillkort, rutenett ---------- */
+.kpis { margin: 0 0 16px; }
+.kpis .chip { margin-top: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.games.compact { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-bottom: 16px; }
+.game-row { display: grid; grid-template-columns: 88px 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; transition: border-color .15s, transform .15s; }
+.game-row:hover { border-color: #3a3f45; transform: translateY(-2px); }
+.game-icon { width: 88px; height: 100%; min-height: 96px; object-fit: cover; border-right: 2px solid var(--accent); }
+.game-row .game-info { padding: 11px 14px 12px; min-width: 0; }
+.game-row .game-meta { margin-top: 0; gap: 10px; font-size: 12.5px; white-space: nowrap; }
+.game-row .game-meta + .game-meta { margin-top: 2px; }
+.game-row .game-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-row .game-name .short { display: none; }
+.mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; align-items: end; height: 26px; margin-top: 8px; }
+.mini i { display: block; border-radius: 2px; background: color-mix(in srgb, var(--accent) 75%, transparent); }
+.mini i.now { background: var(--accent); }
+.mini i.zero { height: 2px; background: var(--raised); }
+.lib-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.lib-grid .span2 { grid-column: span 2; }
+.lib-grid > .widget, .lib-grid > a.widget { height: 100%; }
+.events { display: grid; gap: 6px; }
+.event-row.expected { border-left-style: dashed; }
+@media (max-width: 1100px) {
+  .lib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpis .stat:nth-child(3) { border-left: 0; }
+  .kpis .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 1000px) {
+  .game-row { grid-template-columns: 72px 1fr; }
+  .game-icon { width: 72px; min-height: 0; }
+  .game-row .week-txt, .game-row .game-name .long { display: none; }
+  .game-row .game-name .short { display: inline; }
+}
