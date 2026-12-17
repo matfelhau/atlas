@@ -195,7 +195,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .heat-row { display: grid; grid-template-columns: 14px repeat(24, 1fr); gap: 2px; align-items: center; }
 .heat-row i { aspect-ratio: 1; border-radius: 2px; background: var(--raised); }
 .heat-row i.on { background: var(--accent); }
-.heat-row i.cross:not(.on) { background: #2a2e35; }
+.heat-row i.cross:not(.on) { background: var(--line); }
 .heat-row i.at { outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
 .heat-day { font-size: 10px; color: var(--dim); }
 .heat-day.hl { color: var(--text); font-weight: 700; }
