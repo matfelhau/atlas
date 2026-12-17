@@ -21,7 +21,7 @@ function toMs(s, offset) {
 }
 
 // Leser figurbannerne ut av banners.js. Kommenterte bannere (dobbeltbanner nr. 2) hoppes over.
-function parse(text, now = Date.now()) {
+function parse(text, now = Date.now(), keep = KEEP) {
   if (typeof text !== 'string') return [];
   const clean = text
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -42,7 +42,7 @@ function parse(text, now = Date.now()) {
     const start = toMs(str('start'), flag('timezoneDependent') ? CHINA : SERVER);
     const end = toMs(str('end'), flag('timezoneDependentEnd') ? CHINA : SERVER);
     const featured = ids('featured');
-    if (!start || !end || end <= start || !featured.length || end < now - KEEP) continue;
+    if (!start || !end || end <= start || !featured.length || end < now - keep) continue;
     out.push({
       name: String(str('name') || '').slice(0, 80),
       version: str('version') || null,
@@ -53,6 +53,16 @@ function parse(text, now = Date.now()) {
     });
   }
   return out.sort((x, y) => x.start - y.start);
+}
+
+// Når hver figur sist var på et banner som er over (slutt-tid og versjon), så ønskelisten kan si
+// "Last banner 6.1". Bannere som slutter etter hentingen ligger uansett i den vanlige listen.
+function lastRuns(list, now = Date.now()) {
+  const out = {};
+  for (const b of list) if (b.end <= now) for (const id of [...b.featured, ...b.featuredRare]) {
+    if (!out[id] || b.end > out[id].end) out[id] = { end: b.end, version: b.version };
+  }
+  return out;
 }
 
 class Banners {
@@ -86,9 +96,10 @@ class Banners {
     try {
       const res = await this.fetcher(SOURCE);
       if (!res.ok) return false;
-      const list = parse(await res.text());
+      const text = await res.text();
+      const list = parse(text);
       if (!list.length) return false;
-      this.data = { genshin: list, updated: Date.now() };
+      this.data = { genshin: list, last: lastRuns(parse(text, Date.now(), Infinity)), updated: Date.now() };
       const tmp = this.file + '.tmp';
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       fs.writeFileSync(tmp, JSON.stringify(this.data));
@@ -112,4 +123,5 @@ class Banners {
 
 module.exports = Banners;
 module.exports.parse = parse;
+module.exports.lastRuns = lastRuns;
 module.exports.SOURCE = SOURCE;

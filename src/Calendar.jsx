@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { daily, duration, hours, month, gameEvents, dayKey, startOfDay, clock } from './time.js';
+import { daily, duration, hours, month, gameEvents, resetEvents, dayKey, startOfDay, clock } from './time.js';
 import { Legend } from './StackChart.jsx';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -18,11 +18,14 @@ export default function Calendar({ games, sessions, notes, setNote }) {
   // Hendelser ett år frem, så man kan planlegge rundt neste patch og bannere.
   const events = useMemo(() => {
     const until = new Date(now.getFullYear() + 1, now.getMonth() + 1, 1).getTime();
-    return games.flatMap((g) => gameEvents(g, until));
+    const since = new Date(now.getFullYear() - 1, now.getMonth(), 1).getTime();
+    return games.flatMap((g) => [...gameEvents(g, until), ...resetEvents(g, since, until)]);
   }, [games]);
   const byDay = useMemo(() => {
     const m = new Map();
     for (const e of events) m.set(e.day, [...(m.get(e.day) || []), e]);
+    // Patcher og bannere først, nullstillinger etter, så de viktigste vises når dagen er full.
+    for (const list of m.values()) list.sort((a, b) => (a.kind === 'reset') - (b.kind === 'reset'));
     return m;
   }, [events]);
   const byId = Object.fromEntries(games.map((g) => [g.id, g]));
@@ -34,7 +37,7 @@ export default function Calendar({ games, sessions, notes, setNote }) {
   let monthMs = 0;
   for (const c of cells) if (c.inMonth) monthMs += played.get(c.day)?.ms || 0;
   const upcoming = games
-    .map((g) => events.find((e) => e.game === g.id && e.day >= today))
+    .map((g) => events.find((e) => e.game === g.id && e.kind !== 'reset' && e.day >= today))
     .filter(Boolean)
     .sort((a, b) => a.day - b.day);
 
@@ -64,7 +67,7 @@ export default function Calendar({ games, sessions, notes, setNote }) {
                 <span className="mday-num">{new Date(day).getDate()}</span>
                 {p && <span className="mday-time" title={duration(p.ms)}>{hours(p.ms)}</span>}
               </span>
-              {evs.slice(0, MAX_PILLS).map((e) => <Pill key={e.game + e.kind} e={e} g={byId[e.game]} />)}
+              {evs.slice(0, MAX_PILLS).map((e) => <Pill key={e.game + e.kind + (e.name || '')} e={e} g={byId[e.game]} />)}
               {evs.length > MAX_PILLS && <span className="mday-more">+{evs.length - MAX_PILLS} more</span>}
               {note && <span className="mday-note">{note}</span>}
             </button>
@@ -95,13 +98,14 @@ export default function Calendar({ games, sessions, notes, setNote }) {
 // "Genshin 7.3" eller "Genshin banners 2"; navnet på forventede versjoner er ukjent.
 function title(e, g) {
   const name = g.short || g.name;
+  if (e.kind === 'reset') return e.name;
   if (e.kind === 'phase2') return `${name} phase 2`;
   return e.version ? `${name} ${e.version}` : `${name} update`;
 }
 
 function Pill({ e, g }) {
   return (
-    <span className={`pill${e.kind === 'phase2' ? ' soft' : ''}${e.expected ? ' expected' : ''}`} style={{ '--accent': g.accent }}
+    <span className={`pill${e.kind === 'phase2' ? ' soft' : ''}${e.kind === 'reset' ? ' reset' : ''}${e.expected ? ' expected' : ''}`} style={{ '--accent': g.accent }}
       title={long(e, g)}>
       {title(e, g)}
     </span>
@@ -109,10 +113,11 @@ function Pill({ e, g }) {
 }
 
 function long(e, g) {
-  const what = e.kind === 'phase2'
+  const what = e.kind === 'reset' ? `${g.short || g.name} · ${e.name} resets`
+    : e.kind === 'phase2'
     ? `${g.name} phase 2 banners`
     : `${g.name} ${e.version ?? 'update'} and phase 1 banners`;
-  const when = e.at ? (e.kind === 'phase2' ? ` · ${clock(e.at)}` : ` · servers up ${clock(e.at)}`) : '';
+  const when = e.at ? (e.kind === 'update' ? ` · servers up ${clock(e.at)}` : ` · ${clock(e.at)}`) : '';
   return `${what}${when}${e.expected ? ' (expected)' : ''}`;
 }
 
@@ -128,10 +133,10 @@ function DayPanel({ day, played, events, byId, games, note, setNote, close }) {
         <button className="day-close muted" onClick={close} aria-label="Close">×</button>
       </div>
       {events.map((e) => (
-        <div key={e.game + e.kind} className="event-row" style={{ '--accent': byId[e.game].accent }}>
+        <div key={e.game + e.kind + (e.name || '')} className="event-row" style={{ '--accent': byId[e.game].accent }}>
           <span className="event-name">{long(e, byId[e.game]).split(' · ')[0]}</span>
           <span className="muted">
-            {e.at && (e.kind === 'phase2' ? clock(e.at) : `Servers up ~${clock(e.at)}`)}
+            {e.at && (e.kind === 'update' ? `Servers up ~${clock(e.at)}` : clock(e.at))}
             {e.expected && ' · expected date'}
           </span>
         </div>

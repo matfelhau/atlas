@@ -59,6 +59,11 @@ export default function App() {
     window.atlas.setOwned(gameId, ids);
   };
 
+  const setWishlist = (gameId, ids) => {
+    setState({ ...state, wishlist: { ...state.wishlist, [gameId]: ids } });
+    window.atlas.setWishlist(gameId, ids);
+  };
+
   const setNote = (day, text) => {
     const notes = { ...state.notes };
     const clean = text.trim().slice(0, 200);
@@ -88,7 +93,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (

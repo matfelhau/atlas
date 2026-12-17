@@ -286,3 +286,18 @@ export function switchKey(e, editing = false) {
   if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || e.target?.isContentEditable) return 0;
   return e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
 }
+
+// Nyere figurer i genshin-db har **uthevet** tekst i beskrivelsene. Deler teksten i biter
+// så siden kan vise uthevingen som fet skrift i stedet for stjernene.
+export function boldParts(text) {
+  const out = [];
+  const re = /\*\*(.+?)\*\*/g;
+  let last = 0, m;
+  while ((m = re.exec(text || ''))) {
+    if (m.index > last) out.push({ text: text.slice(last, m.index), bold: false });
+    out.push({ text: m[1], bold: true });
+    last = re.lastIndex;
+  }
+  if (last < (text || '').length) out.push({ text: text.slice(last), bold: false });
+  return out;
+}
