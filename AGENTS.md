@@ -13,4 +13,5 @@ Short version:
 
 - New functionality and bug fixes must add or extend tests in `test/` in the same PR; the Claude review blocks the merge otherwise. Only pure visual changes are exempt. Keep logic in plain modules so it can be tested.
 - Run `npm test` and `npm run build` before you open a PR. Unit tests live in `test/` (Node's built-in test runner).
+- **New functionality always comes with new tests.** Every PR that adds or changes behaviour must extend `test/` to cover it: the new logic, its edge cases (empty, offline, bad input, time zones and day boundaries) and any bug it fixes. Move logic out of components into testable modules (`src/time.js`, `electron/*.cjs`) when needed. The PR reviewer treats missing tests for new behaviour as a reason to request changes.
 - Every PR runs `.github/workflows/pr.yml`: build and test, then a Claude review. If both pass, the PR is squash-merged automatically. Add the label `hold` to a PR to keep it open. PRs that change `.github/` are never auto-merged.
