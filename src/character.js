@@ -209,3 +209,27 @@ export function scanText(on, scan) {
   const last = scan.last ? ` Last: ${scan.last.text}, ${ago(scan.last.at).toLowerCase()}.` : '';
   return `${base} ${scan.count} ${scan.count === 1 ? 'character' : 'characters'} scanned.${last}`;
 }
+
+// Feltene i "Edit"-skjemaet på karaktersiden -> verdier som kan lagres for hånd. Tomme felt
+// betyr "ikke satt". Gir { values } eller { error } med en kort tekst.
+export const MANUAL_FIELDS = [['level', 'Level', 1, 100], ['cons', 'Constellation', 0, 6], ['t0', 'Normal', 1, 15], ['t1', 'Skill', 1, 15], ['t2', 'Burst', 1, 15]];
+export function manualValues(form) {
+  const v = {};
+  for (const [key, label, lo, hi] of MANUAL_FIELDS) {
+    const raw = String(form?.[key] ?? '').trim();
+    if (!raw) { v[key] = null; continue; }
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < lo || n > hi) return { error: `${label} must be ${lo}–${hi}` };
+    v[key] = n;
+  }
+  const t = [v.t0, v.t1, v.t2];
+  if (t.some((x) => x != null) && t.some((x) => x == null)) return { error: 'Fill in all three talents' };
+  return { values: { level: v.level, cons: v.cons, talents: t[0] == null ? null : t } };
+}
+
+// Startverdiene i skjemaet: det som vises nå (talents slik spillet viser dem).
+export function manualForm(build, levels) {
+  if (!build) return { level: '', cons: '', t0: '', t1: '', t2: '' };
+  const t = (i) => (levels?.[i]?.level ? String(levels[i].level) : '');
+  return { level: String(build.level ?? ''), cons: String(build.cons ?? ''), t0: t(0), t1: t(1), t2: t(2) };
+}
