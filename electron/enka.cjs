@@ -118,7 +118,16 @@ class Enka {
   // Det rendereren får se. Svar for en annen UID enn den som er valgt vises ikke.
   view(uid) {
     const d = this.data && this.data.uid === uid ? this.data : null;
-    return { uid: uid || null, updated: d?.updated || 0, chars: d?.chars || {}, error: this.error, busy: this.busy };
+    return { uid: uid || null, updated: d?.updated || 0, chars: d?.chars || {}, error: this.errorUid === uid ? this.error : null, busy: this.busy };
+  }
+
+  // Med egen User-Agent, slik Enka ber om. Avviser nettlaget headeren, prøves det uten.
+  async get(url) {
+    try {
+      return await this.fetcher(url, { headers: { 'User-Agent': AGENT } });
+    } catch {
+      return this.fetcher(url, {});
+    }
   }
 
   async refresh(uid, now = Date.now()) {
@@ -129,9 +138,10 @@ class Enka {
     this.current = uid;
     this.busy = true;
     this.error = null;
+    this.errorUid = uid;
     this.onChange?.();
     try {
-      const res = await this.fetcher(API + uid + '/', { headers: { 'User-Agent': AGENT } });
+      const res = await this.get(API + uid + '/');
       if (!res.ok) {
         this.error = ERRORS[res.status] || 'Could not reach Enka';
         this.next = now + MIN_WAIT;
@@ -140,9 +150,13 @@ class Enka {
       const json = await res.json();
       const parsed = parse(json, uid);
       if (!parsed) { this.error = 'Could not read Enka'; return false; }
-      if (!Object.keys(parsed.chars).length) this.error = 'No characters in your in-game showcase';
-      this.data = { ...parsed, updated: now };
       this.next = now + Math.max(MIN_WAIT, n(json.ttl) * 1000);
+      if (!Object.keys(parsed.chars).length) {
+        this.error = 'No characters shown on Enka';
+        // Et tomt svar (showcase skjult en stund) skal ikke slette builds vi allerede har for samme UID.
+        if (this.data?.uid === uid) return false;
+      }
+      this.data = { ...parsed, updated: now };
       const tmp = this.file + '.tmp';
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       fs.writeFileSync(tmp, JSON.stringify(this.data));
@@ -158,7 +172,7 @@ class Enka {
       this.onChange?.();
       const next = this.pending;
       this.pending = null;
-      if (next && next !== uid) this.done = this.refresh(next, now);
+      if (next && next !== uid) this.done = this.refresh(next);
     }
   }
 }

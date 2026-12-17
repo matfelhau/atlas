@@ -140,3 +140,14 @@ export function cleanUid(text) {
   if (!t) return '';
   return /^\d{9,10}$/.test(t) ? t : null;
 }
+
+// Tekst når karakteren ikke har en build: viser den faktiske grunnen (ingen UID, henter, feil fra
+// Enka, eller at karakteren ikke er i showcase), så feil ikke skjules bak et generelt råd.
+export function emptyBuild(builds) {
+  if (!builds?.uid) return ['No build yet', 'Add your Genshin UID in Settings to see level, weapon and relics.'];
+  if (builds.busy) return ['Syncing with Enka…', 'This takes a few seconds.'];
+  if (builds.error) return [builds.error, SHOWCASE_HINT];
+  if (!builds.updated) return ['Not synced yet', 'Press Refresh to load your showcase from Enka.'];
+  return ['Not in your showcase', SHOWCASE_HINT];
+}
+export const SHOWCASE_HINT = 'In Genshin, open your profile, put the character in your Character Showcase and turn on Show Character Details. Then press Refresh.';
