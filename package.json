@@ -5,6 +5,7 @@
   "main": "electron/main.cjs",
   "scripts": {
     "build": "vite build",
+    "test": "node --test \"test/*.test.*\"",
     "start": "vite build && electron .",
     "shot": "vite build && electron . --shot",
     "dist": "vite build && electron-builder --win nsis --publish never",

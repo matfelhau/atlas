@@ -8,3 +8,8 @@ Short version:
 - Support many games: add games in `electron/games.cjs` and never hard-code Genshin into shared UI.
 - Write all UI text in English.
 - Verify visually with `npm run shot` and look at `shots/*.png` at both window widths.
+
+## Pull requests
+
+- Run `npm test` and `npm run build` before you open a PR. Unit tests live in `test/` (Node's built-in test runner).
+- Every PR runs `.github/workflows/pr.yml`: build and test, then a Claude review. If both pass, the PR is squash-merged automatically. Add the label `hold` to a PR to keep it open. PRs that change `.github/` are never auto-merged.
