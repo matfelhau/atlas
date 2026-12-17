@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
   charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses, talentLevels,
-  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA, mainStats, MAIN_SLOTS,
+  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA, mainStats, MAIN_SLOTS, consArcPath,
 } from '../src/character.js';
 
 const require = createRequire(import.meta.url);
@@ -291,4 +291,26 @@ test('mainStats: missing pieces, scanned relics without main and no relics show 
   }
   assert.equal(mainStats([{ slot: 'sands', icon: 'x' }])[0].icon, 'x');
   assert.equal(mainStats([])[0].icon, null);
+});
+
+test('consArcPath: one smooth curve through all six icons, running past C1 and C6', () => {
+  const d = consArcPath();
+  const nums = (d.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+  const pts = [];
+  for (let i = 0; i < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
+  assert.match(d, /^M/);
+  assert.equal((d.match(/C/g) || []).length, CONS_ARC.length + 1);
+  // Hvert ikon er et endepunkt på kurven.
+  for (const [x, y] of CONS_ARC) assert.ok(pts.some(([a, b]) => a === x && b === y), `${x},${y}`);
+  // Linjen fortsetter forbi første og siste ikon.
+  assert.ok(pts[0][1] < CONS_ARC[0][1]);
+  assert.ok(pts[pts.length - 1][1] > CONS_ARC[CONS_ARC.length - 1][1]);
+});
+
+test('consArcPath: works for other point sets and is empty when there is nothing to join', () => {
+  assert.equal(consArcPath([]), '');
+  assert.equal(consArcPath([[50, 50]]), '');
+  const d = consArcPath([[10, 10], [20, 20]]);
+  assert.match(d, /^M0 0 C/);
+  assert.match(d, /30 30$/);
 });
