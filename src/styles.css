@@ -622,3 +622,42 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .search.num { width: 72px; height: 32px; font-variant-numeric: tabular-nums; }
 .manual-error { color: #ff9aa8; margin-top: 8px; }
 .search.uid { width: 140px; height: 32px; font-variant-numeric: tabular-nums; }
+
+/* Build-fanen på karaktersiden: figuren fyller bakgrunnen, karakteren nederst til venstre, utstyr i glasspaneler til høyre. */
+.hero { position: relative; min-height: 100%; display: grid; grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; column-gap: 24px; padding: 52px 32px 20px; overflow: hidden; animation: in .18s ease-out; }
+.hero-bg { position: absolute; inset: 0; background: radial-gradient(55% 60% at 50% 55%, color-mix(in srgb, var(--el) 26%, transparent), transparent 70%), var(--bg); }
+.hero-img { position: absolute; left: 50%; top: 100px; height: calc(100% - 100px); max-width: none; transform: translateX(-50%); object-fit: contain; }
+.hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 85%, transparent) 0, transparent 34%, transparent 62%, color-mix(in srgb, var(--bg) 70%, transparent) 100%), linear-gradient(transparent 70%, color-mix(in srgb, var(--bg) 80%, transparent)); }
+.hero > :not(.hero-bg) { position: relative; }
+.hero-top { grid-column: 1 / -1; }
+.hero-top .char-tabs { margin-bottom: 18px; }
+.hero-left { grid-column: 1; align-self: end; min-width: 0; text-shadow: 0 1px 8px #000; }
+.hero-left h1 { font-size: 34px; margin: 6px 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 12px #000; }
+.hero-nums { display: flex; gap: 32px; margin-bottom: 18px; }
+.hero-tal { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; margin-bottom: 18px; }
+.hero-tal > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; border-radius: 10px; background: #0e1013b3; backdrop-filter: blur(8px); }
+.hero-tal .c-ico { width: 36px; height: 36px; }
+.hero-tal b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.gold { color: var(--gold); }
+.hero-right { grid-column: 3; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.hero-right .widget.empty { background: #0e1013b8; backdrop-filter: blur(10px); }
+.glass { background: #0e1013b8; backdrop-filter: blur(10px); border: 1px solid #ffffff14; border-radius: 12px; padding: 14px 16px; }
+.glass-line { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.glass-line > span { display: flex; flex-direction: column; min-width: 0; }
+.glass-line b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.weapon-art.sm { width: 52px; height: 52px; border-radius: 8px 8px 14px 8px; }
+.glass-sets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.glass-mains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.glass-mains > div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; min-width: 0; }
+.glass-mains .relic-img { margin-bottom: 4px; }
+.glass-mains b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.glass-stat { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.label + .glass-stat { margin-top: 6px; border-top: 0; }
+.glass-stat span { color: var(--muted); }
+.glass-stat b { font-variant-numeric: tabular-nums; }
+@container (max-width: 1000px) {
+  .hero { grid-template-columns: minmax(0, 1fr) 300px; padding: 52px 20px 24px; }
+  .hero-img { left: 38%; }
+  .hero-right { grid-column: 2; grid-row: 2; }
+}
+.relic-img.none { background: #ffffff0d; }

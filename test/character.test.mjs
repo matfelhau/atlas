@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
   charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses, talentLevels,
-  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA,
+  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA, mainStats, MAIN_SLOTS,
 } from '../src/character.js';
 
 const require = createRequire(import.meta.url);
@@ -258,4 +258,37 @@ test('manual edit form checks ranges and needs all three talents', () => {
   const levels = talentLevels(build, raiden);
   assert.deepEqual(manualForm(build, levels), { level: '90', cons: '2', t0: String(levels[0].level), t1: String(levels[1].level), t2: String(levels[2].level) });
   assert.equal(MANUAL_FIELDS.length, 5);
+});
+
+test('mainStats: sands, goblet and circlet in order with short names', () => {
+  const relics = [
+    { slot: 'circlet', icon: 'UI_RelicIcon_15020_3', main: { prop: 'FIGHT_PROP_CRITICAL', value: 31.1 } },
+    { slot: 'flower', icon: 'f', main: { prop: 'FIGHT_PROP_HP', value: 4780 } },
+    { slot: 'sands', icon: 's', main: { prop: 'FIGHT_PROP_CHARGE_EFFICIENCY', value: 51.8 } },
+    { slot: 'goblet', icon: 'g', main: { prop: 'FIGHT_PROP_ELEC_ADD_HURT', value: 46.6 } },
+  ];
+  assert.deepEqual(mainStats(relics).map((m) => [m.slot, m.label, m.stat, m.icon]), [
+    ['sands', 'Sands', 'ER', 's'], ['goblet', 'Goblet', 'Electro DMG', 'g'], ['circlet', 'Circlet', 'CRIT Rate', 'UI_RelicIcon_15020_3'],
+  ]);
+  assert.equal(MAIN_SLOTS.length, 3);
+});
+
+test('mainStats: HP/ATK/DEF percent get a % so they are not read as flat', () => {
+  const relics = [
+    { slot: 'sands', main: { prop: 'FIGHT_PROP_ATTACK_PERCENT', value: 46.6 } },
+    { slot: 'goblet', main: { prop: 'FIGHT_PROP_HP_PERCENT', value: 46.6 } },
+    { slot: 'circlet', main: { prop: 'FIGHT_PROP_DEFENSE_PERCENT', value: 58.3 } },
+  ];
+  assert.deepEqual(mainStats(relics).map((m) => m.stat), ['ATK%', 'HP%', 'DEF%']);
+  assert.equal(mainStats([{ slot: 'sands', main: { prop: 'FIGHT_PROP_ELEMENT_MASTERY', value: 187 } }])[0].stat, 'EM');
+});
+
+test('mainStats: missing pieces, scanned relics without main and no relics show –', () => {
+  for (const relics of [undefined, null, [], [{ slot: 'sands', icon: 'x' }], [{ slot: 'flower', main: { prop: 'FIGHT_PROP_HP' } }]]) {
+    const out = mainStats(relics);
+    assert.deepEqual(out.map((m) => m.slot), ['sands', 'goblet', 'circlet']);
+    assert.ok(out.every((m) => m.stat === '–'));
+  }
+  assert.equal(mainStats([{ slot: 'sands', icon: 'x' }])[0].icon, 'x');
+  assert.equal(mainStats([])[0].icon, null);
 });
