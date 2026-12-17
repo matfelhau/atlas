@@ -168,4 +168,12 @@ The source repo (`matfelhau/atlas`) is private. Installers are published to the 
 3. Run `npm run release`. This builds and uploads `Atlas-Setup-<version>.exe`, `latest.yml` and the blockmap to a GitHub release.
 4. Running apps download the update in the background and show **Restart to update** in Settings → About; otherwise it installs on the next quit.
 
+### Releasing from GitHub Actions
+
+`.github/workflows/release.yml` does steps 2–3 on a Windows runner when a version tag is pushed.
+
+1. One-time: add the fine-grained token above as the repo secret `ATLAS_RELEASES_TOKEN` (Settings → Secrets and variables → Actions).
+2. Bump `version` in `package.json`, commit and push.
+3. Tag the commit with the same version and push the tag: `git tag v0.1.3 && git push origin v0.1.3`. The workflow fails if the tag and `package.json` disagree.
+
 Always look at `shots/` before you finish. The design must still work at a 900 px window width.
