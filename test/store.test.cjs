@@ -36,3 +36,14 @@ test('settings fill in defaults and reject invalid values', () => {
   assert.equal(settings.write(data, 'disabledGames', [1]), false);
   assert.deepEqual(settings.read(data).disabledGames, ['hsr']);
 });
+
+test('store has an empty wishlist, also for data files from before the wishlist', () => {
+  const dir = tmpDir();
+  assert.deepEqual(new Store(dir).data.wishlist, {});
+  fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify({ version: 1, sessions: [], owned: { genshin: ['furina'] } }));
+  const s = new Store(dir);
+  assert.deepEqual(s.data.wishlist, {});
+  s.data.wishlist.genshin = ['nahida'];
+  s.flush();
+  assert.deepEqual(new Store(dir).data.wishlist, { genshin: ['nahida'] });
+});

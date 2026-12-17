@@ -34,3 +34,51 @@ export function expectedNext(events, current, next, now) {
   const after = Math.max(now, ...current.map((b) => b.start));
   return events.find((e) => (e.at || e.day) > after) || null;
 }
+
+// Hvor en figur på ønskelisten står nå. list = bannerlisten (siste tid og fremover),
+// last = { id: { end, version } } for bannere som er over. Id-ene er bannerdataenes ("hu_tao").
+// Gir { kind: 'now', end } | { kind: 'next', start } | { kind: 'past', end, version } | { kind: 'unknown' }.
+export function wishStatus(id, list, last, now) {
+  const on = (b) => b.featured.includes(id) || b.featuredRare.includes(id);
+  const runs = (list || []).filter(on);
+  const cur = runs.find((b) => b.start <= now && now < b.end);
+  if (cur) return { kind: 'now', end: cur.end, version: cur.version };
+  const next = runs.filter((b) => b.start > now).sort((a, b) => a.start - b.start)[0];
+  if (next) return { kind: 'next', start: next.start, version: next.version };
+  const past = [...runs.filter((b) => b.end <= now), ...(last?.[id] && last[id].end <= now ? [last[id]] : [])]
+    .sort((a, b) => b.end - a.end)[0];
+  return past ? { kind: 'past', end: past.end, version: past.version || null } : { kind: 'unknown' };
+}
+
+// Bannerdataene bruker "hu_tao"; ønskelisten lagrer appens id-er ("hu-tao").
+export const bannerId = (id) => id.replace(/-/g, '_');
+
+// Hendelser for "Coming up": når figurer på ønskelisten kommer på banner, eller banneret de er
+// på slutter. Figurer på samme banner blir én hendelse ("Danica & Alyosha banner ends").
+export function wishEvents(wish, list, now, names = {}) {
+  const groups = new Map();
+  for (const id of wish || []) {
+    const s = wishStatus(bannerId(id), list, null, now);
+    if (s.kind !== 'next' && s.kind !== 'now') continue;
+    const kind = s.kind === 'next' ? 'wish' : 'wish-end';
+    const at = s.kind === 'next' ? s.start : s.end;
+    const key = kind + at;
+    if (!groups.has(key)) groups.set(key, { kind, at, ids: [] });
+    groups.get(key).ids.push(id);
+  }
+  return [...groups.values()].map(({ kind, at, ids }) => {
+    const who = ids.map((id) => names[id] || id);
+    const label = who.length > 2 ? `${who[0]} +${who.length - 1}` : who.join(' & ');
+    return { kind, at, ids, name: ids.join(','), title: kind === 'wish' ? `${label} on the next banner` : `${label} banner ends` };
+  }).sort((a, b) => a.at - b.at);
+}
+
+// Forslag når man legger til på ønskelisten: navn som starter med teksten først, så de som inneholder den.
+export function wishMatches(query, characters, wish = [], max = 6) {
+  const t = query.trim().toLowerCase();
+  if (!t) return [];
+  const have = new Set(wish);
+  const hits = characters.filter((c) => !have.has(c.id) && c.name.toLowerCase().includes(t));
+  const starts = (c) => c.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(t));
+  return hits.sort((a, b) => starts(b) - starts(a) || a.name.localeCompare(b.name)).slice(0, max);
+}

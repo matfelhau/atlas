@@ -1,9 +1,13 @@
 import { useMemo } from 'react';
 import {
-  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, clock, DAY,
+  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, DAY,
 } from '../time.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
+import { wishEvents } from '../banners.js';
+import { CHARACTERS } from '../genshin.js';
+
+const NAMES = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.name]));
 
 const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
@@ -21,8 +25,12 @@ export default function Home({ state, setNote }) {
   const events = useMemo(() => {
     const now = new Date(today);
     const until = new Date(now.getFullYear(), now.getMonth() + 3, 1).getTime();
-    return games.flatMap((g) => gameEvents(g, until)).filter((e) => e.day >= today).sort((a, b) => a.day - b.day);
-  }, [games, today]);
+    // Figurer på ønskelisten: når de kommer på banner, og når banneret de er på slutter.
+    const wishes = games.flatMap((g) => wishEvents(state.wishlist?.[g.id], state.banners?.[g.id], Date.now(), NAMES)
+      .map((w) => ({ ...w, game: g.id, day: startOfDay(w.at) })));
+    return games.flatMap((g) => [...gameEvents(g, until), ...resetEvents(g, today, until)]).concat(wishes)
+      .filter((e) => e.day >= today).sort((a, b) => a.day - b.day || (a.at || 0) - (b.at || 0));
+  }, [games, today, state.wishlist, state.banners]);
   // Felles skala for mini-grafene, så kortene kan sammenlignes.
   const weekMax = Math.max(1, ...thisWeek.flatMap((d) => Object.values(d.by)));
 
@@ -119,7 +127,7 @@ function Kpis({ games, sessions, days: d, next }) {
 
 function ComingUp({ games, events }) {
   const byId = Object.fromEntries(games.map((g) => [g.id, g]));
-  const list = events.slice(0, 4);
+  const list = comingUp(events);
   return (
     <section className="widget">
       <div className="w-head">Coming up</div>
@@ -127,9 +135,9 @@ function ComingUp({ games, events }) {
       <div className="events">
         {list.map((e) => {
           const g = byId[e.game];
-          const what = e.kind === 'phase2' ? `${g.short || g.name} phase 2 banners` : `${g.short || g.name} ${e.version ?? 'update'}`;
+          const what = eventTitle(e, g);
           return (
-            <div key={e.game + e.kind + e.day} className={`event-row${e.expected ? ' expected' : ''}`} style={{ '--accent': g.accent }}
+            <div key={e.game + e.kind + e.day + (e.name || '')} className={`event-row${e.expected ? ' expected' : ''}`} style={{ '--accent': g.accent }}
               title={e.expected ? 'Expected date' : undefined}>
               <span className="event-name">{what}</span>
               <span className="muted">{e.expected ? '~' : ''}{fmt(e.day, { weekday: 'short', day: 'numeric', month: 'short' })}{e.at && !e.expected ? ` · ${clock(e.at)}` : ''}</span>

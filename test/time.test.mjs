@@ -147,3 +147,60 @@ test('playedLast matches the 30D summary total', () => {
   const bars = buckets(list, '30d');
   assert.equal(playedLast(list, 30, now), summary(list, '30d', bars).total);
 });
+
+test('resetEvents: monthly resets land on that day every month, at the server time', async () => {
+  const { resetEvents, serverTime } = await import('../src/time.js');
+  const g = { id: 'genshin', resets: [{ name: 'Spiral Abyss', monthly: 16, at: '04:00 UTC+1' }] };
+  const from = new Date(2026, 11, 1).getTime(), until = new Date(2027, 2, 1).getTime();
+  const ev = resetEvents(g, from, until);
+  assert.deepEqual(ev.map((e) => new Date(e.at).toISOString()), ['2026-12-16T03:00:00.000Z', '2027-01-16T03:00:00.000Z', '2027-02-16T03:00:00.000Z']);
+  assert.ok(ev.every((e) => e.kind === 'reset' && e.name === 'Spiral Abyss' && e.game === 'genshin'));
+  assert.equal(ev[0].at, serverTime(new Date(2026, 11, 16).getTime(), '04:00 UTC+1'));
+});
+
+test('resetEvents: cycles count forward from a known reset, never backwards', async () => {
+  const { resetEvents } = await import('../src/time.js');
+  const g = { id: 'zzz', resets: [{ name: 'Shiyu Defense', every: 14, from: '2026-12-25', at: '04:00 UTC+1' }] };
+  const ev = resetEvents(g, new Date(2026, 11, 1).getTime(), new Date(2027, 0, 31).getTime());
+  assert.deepEqual(ev.map((e) => new Date(e.at).toISOString().slice(0, 10)), ['2026-12-25', '2027-01-08', '2027-01-22']);
+});
+
+test('resetEvents: nothing for games without resets or with a broken rule', async () => {
+  const { resetEvents } = await import('../src/time.js');
+  assert.deepEqual(resetEvents({ id: 'x' }, 0, Date.now()), []);
+  assert.deepEqual(resetEvents({ id: 'x', resets: [{ name: 'Bad', every: 0, from: '2026-01-01' }] }, 0, Date.now()), []);
+});
+
+test('the game registry has valid reset rules', async () => {
+  const { createRequire } = await import('node:module');
+  const games = createRequire(import.meta.url)('../electron/games.cjs');
+  const { resetEvents } = await import('../src/time.js');
+  for (const g of games) for (const r of g.resets || []) {
+    assert.ok(r.name && /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/.test(r.at), `${g.id} ${r.name}`);
+    assert.ok((r.monthly >= 1 && r.monthly <= 28) || (r.every > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.from)), `${g.id} ${r.name}`);
+  }
+  const now = Date.now();
+  assert.ok(games.every((g) => !g.resets || resetEvents(g, now, now + 60 * DAY).length > 0));
+});
+
+test('eventTitle names patches, phase 2 and resets', async () => {
+  const { eventTitle } = await import('../src/time.js');
+  const g = { name: 'Honkai: Star Rail', short: 'Star Rail' };
+  assert.equal(eventTitle({ kind: 'update', version: '4.8' }, g), 'Star Rail 4.8');
+  assert.equal(eventTitle({ kind: 'update', version: null }, g), 'Star Rail update');
+  assert.equal(eventTitle({ kind: 'phase2' }, g), 'Star Rail phase 2 banners');
+  assert.equal(eventTitle({ kind: 'reset', name: 'Pure Fiction' }, g), 'Pure Fiction resets');
+});
+
+test('comingUp keeps patches and wishlist events and fills up with resets', async () => {
+  const { comingUp } = await import('../src/time.js');
+  const ev = (kind, d) => ({ kind, day: today + d * DAY, at: today + d * DAY + HOUR });
+  const resets = [1, 2, 3, 4, 5, 6].map((d) => ev('reset', d));
+  const list = comingUp([...resets, ev('update', 9), ev('wish', 20)]);
+  assert.equal(list.length, 6);
+  assert.deepEqual(list.map((e) => e.kind), ['reset', 'reset', 'reset', 'reset', 'update', 'wish']);
+  assert.ok(list.every((e, i) => i === 0 || e.day >= list[i - 1].day));
+  assert.deepEqual(comingUp([]), []);
+  const many = comingUp([...[1, 2, 3, 4, 5, 6].map((d) => ev('update', d)), ev('reset', 0)]);
+  assert.deepEqual(many.map((e) => e.kind), ['reset', 'update', 'update', 'update', 'update']);
+});

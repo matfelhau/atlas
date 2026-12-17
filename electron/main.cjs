@@ -44,13 +44,14 @@ function state() {
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
     owned,
     notes: store.data.notes || {},
+    wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
     app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged },
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
-    banners: banners ? { genshin: banners.data.genshin } : {},
+    banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {} } : {},
     builds: { genshin: builds(s) },
   };
 }
@@ -159,6 +160,12 @@ ipcMain.handle('state', () => state());
 ipcMain.handle('set-owned', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
   store.data.owned[gameId] = ids.filter((x) => typeof x === 'string');
+  store.save();
+});
+// Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
+ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
+  if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
+  store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
 });
 // Kalendernotat for én dag ("YYYY-MM-DD"). Tom tekst sletter notatet.

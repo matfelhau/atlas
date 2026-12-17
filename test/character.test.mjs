@@ -365,3 +365,15 @@ test('switchKey: arrows do nothing while the Edit form is open', () => {
   assert.equal(switchKey({ key: 'ArrowLeft', target: { tagName: 'BODY' } }, true), 0);
   assert.equal(switchKey({ key: 'ArrowLeft', target: { tagName: 'BODY' } }, false), -1);
 });
+
+test('boldParts turns **text** into bold parts and keeps the rest', async () => {
+  const { boldParts } = await import('../src/character.js');
+  assert.deepEqual(boldParts('After the **Banehunter Oathhammer** hits'), [
+    { text: 'After the ', bold: false }, { text: 'Banehunter Oathhammer', bold: true }, { text: ' hits', bold: false },
+  ]);
+  assert.deepEqual(boldParts('**A** and **B**'), [{ text: 'A', bold: true }, { text: ' and ', bold: false }, { text: 'B', bold: true }]);
+  assert.deepEqual(boldParts('Plain text'), [{ text: 'Plain text', bold: false }]);
+  assert.deepEqual(boldParts(''), []);
+  assert.deepEqual(boldParts(undefined), []);
+  assert.deepEqual(boldParts('Lone ** star'), [{ text: 'Lone ** star', bold: false }]);
+});

@@ -101,3 +101,23 @@ test('uses the bundled snapshot when it is newer than the cache', () => {
   assert.equal(Banners.newest({ genshin: [{ name: 'x' }] }).genshin[0].name, 'x');
   assert.deepEqual(Banners.newest(null, null).genshin, []);
 });
+
+test('lastRuns keeps the newest ended banner per character, 5- and 4-stars', () => {
+  const { lastRuns } = Banners;
+  const now = Date.UTC(2026, 11, 17);
+  const b = (end, featured, featuredRare, version) => ({ start: end - 20 * 864e5, end, featured, featuredRare, version });
+  const r = lastRuns([b(now - 100, ['furina'], ['bennett'], '7.2'), b(now - 900, ['furina'], [], '6.0'), b(now + 100, ['furina', 'nahida'], [], '7.3')], now);
+  assert.deepEqual(r.furina, { end: now - 100, version: '7.2' });
+  assert.deepEqual(r.bennett, { end: now - 100, version: '7.2' });
+  assert.equal(r.nahida, undefined); // banneret er ikke over ennå
+  assert.deepEqual(lastRuns([], now), {});
+});
+
+test('refresh stores last runs from the whole history', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-banners-'));
+  const old = SAMPLE.replace("start: '2026-11-24 18:00:00'", "start: '2020-01-01 18:00:00'").replace("end: '2026-12-15 14:59:59'", "end: '2020-01-20 14:59:59'");
+  const b = new Banners(dir, async () => ({ ok: true, text: async () => old }), null, path.join(dir, 'none.json'));
+  assert.equal(await b.refresh(), true);
+  assert.ok(b.data.last.zibai, 'an old banner outside the 60-day list still gives a last run');
+  assert.ok(!b.data.genshin.some((x) => x.featured.includes('zibai')));
+});

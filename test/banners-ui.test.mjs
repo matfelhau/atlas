@@ -50,3 +50,59 @@ test('expectedNext is skipped when the next banner is already known', () => {
   assert.equal(expectedNext([{ day: 1 }], [], [{ start: 5 }], 0), null);
   assert.equal(expectedNext([], [], [], 0), null);
 });
+
+test('wishStatus: on banner now, next banner, last banner or never', async () => {
+  const { wishStatus } = await import('../src/banners.js');
+  const now = Date.UTC(2026, 11, 17);
+  const b = (start, end, featured, featuredRare = [], version = '7.3') => ({ start, end, featured, featuredRare, version });
+  const list = [
+    b(now - 30 * DAY, now - 10 * DAY, ['furina'], [], '7.2'),
+    b(now - DAY, now + 18 * DAY, ['danica'], ['alyosha']),
+    b(now + 19 * DAY, now + 40 * DAY, ['nahida']),
+  ];
+  assert.deepEqual(wishStatus('danica', list, {}, now), { kind: 'now', end: now + 18 * DAY, version: '7.3' });
+  assert.equal(wishStatus('alyosha', list, {}, now).kind, 'now'); // 4-stjerners teller også
+  assert.deepEqual(wishStatus('nahida', list, {}, now), { kind: 'next', start: now + 19 * DAY, version: '7.3' });
+  assert.deepEqual(wishStatus('furina', list, {}, now), { kind: 'past', end: now - 10 * DAY, version: '7.2' });
+  // Eldre enn listen: fra "last"; den nyeste vinner.
+  assert.deepEqual(wishStatus('zhongli', list, { zhongli: { end: now - 400 * DAY, version: '5.0' } }, now), { kind: 'past', end: now - 400 * DAY, version: '5.0' });
+  assert.equal(wishStatus('furina', list, { furina: { end: now - 400 * DAY, version: '5.0' } }, now).version, '7.2');
+  assert.deepEqual(wishStatus('nobody', list, {}, now), { kind: 'unknown' });
+  assert.deepEqual(wishStatus('nobody', null, null, now), { kind: 'unknown' });
+});
+
+test('wishEvents: next banner and banner ending for wished characters', async () => {
+  const { wishEvents } = await import('../src/banners.js');
+  const now = Date.UTC(2026, 11, 17);
+  const list = [
+    { start: now - DAY, end: now + 18 * DAY, featured: ['hu_tao'], featuredRare: [] },
+    { start: now + 19 * DAY, end: now + 40 * DAY, featured: ['nahida'], featuredRare: [] },
+  ];
+  const ev = wishEvents(['nahida', 'hu-tao', 'furina'], list, now, { 'hu-tao': 'Hu Tao', nahida: 'Nahida' });
+  assert.deepEqual(ev.map((e) => [e.kind, e.title, e.at]), [
+    ['wish-end', 'Hu Tao banner ends', now + 18 * DAY],
+    ['wish', 'Nahida on the next banner', now + 19 * DAY],
+  ]);
+  // Flere figurer på samme banner blir én hendelse.
+  list[0].featuredRare = ['bennett', 'xiangling'];
+  const names = { 'hu-tao': 'Hu Tao', bennett: 'Bennett', xiangling: 'Xiangling' };
+  assert.deepEqual(wishEvents(['hu-tao', 'bennett'], list, now, names).map((e) => e.title), ['Hu Tao & Bennett banner ends']);
+  assert.deepEqual(wishEvents(['hu-tao', 'bennett', 'xiangling'], list, now, names).map((e) => e.title), ['Hu Tao +2 banner ends']);
+  assert.deepEqual(wishEvents(undefined, list, now), []);
+  assert.deepEqual(wishEvents(['nahida'], undefined, now), []);
+});
+
+test('wishMatches: word starts first, skips wished, caps the list', async () => {
+  const { wishMatches } = await import('../src/banners.js');
+  const cs = [{ id: 'raiden-shogun', name: 'Raiden Shogun' }, { id: 'kirara', name: 'Kirara' }, { id: 'razor', name: 'Razor' }, { id: 'nahida', name: 'Nahida' }];
+  assert.deepEqual(wishMatches('ra', cs).map((c) => c.id), ['raiden-shogun', 'razor', 'kirara']);
+  assert.deepEqual(wishMatches('ra', cs, ['razor']).map((c) => c.id), ['raiden-shogun', 'kirara']);
+  assert.deepEqual(wishMatches('ra', cs, [], 1).map((c) => c.id), ['raiden-shogun']);
+  assert.deepEqual(wishMatches('  ', cs), []);
+  assert.deepEqual(wishMatches('zzz', cs), []);
+});
+
+test('the bundled banner snapshot has last runs for the wishlist', () => {
+  assert.ok(snapshot.last && Object.keys(snapshot.last).length > 50);
+  for (const [id, r] of Object.entries(snapshot.last)) assert.ok(Number.isFinite(r.end) && r.end <= snapshot.updated, id);
+});

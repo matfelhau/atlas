@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { elementIcon, loadDetails, ELEMENT_TONE, CHARACTERS } from '../genshin.js';
 import {
   CHAR_TABS, charTab, switchList, neighbours, charHref, switchKey, artSources, enkaIcon, setBonuses,
-  talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consIconSources, CONS_ARC, consArcPath, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
+  talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consIconSources, CONS_ARC, consArcPath, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, boldParts, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
 
@@ -26,7 +26,7 @@ function Icon({ name, element, off }) {
 const KINDS = ['Normal attack', 'Elemental skill', 'Elemental burst'];
 const SHORT = ['Normal', 'Skill', 'Burst'];
 
-export default function Character({ game, c, tab, owned, setOwned, builds, scannerOn }) {
+export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, scannerOn }) {
   const [d, setD] = useState(null);
   useEffect(() => { let live = true; loadDetails().then((all) => live && setD(all)); return () => { live = false; }; }, []);
   const details = d?.characters?.[c.id] || null;
@@ -55,7 +55,8 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
     : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
     : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
     : current === 'materials' ? <Materials details={details} build={build} materials={d.materials} />
-    : <About details={details} build={build} mine={mine} toggle={() => setOwned(mine ? owned.filter((x) => x !== c.id) : [...owned, c.id])} />;
+    : <About details={details} build={build} mine={mine} toggle={() => setOwned(mine ? owned.filter((x) => x !== c.id) : [...owned, c.id])}
+      wished={wish.includes(c.id)} toggleWish={setWish && (() => setWish(wish.includes(c.id) ? wish.filter((x) => x !== c.id) : [...wish, c.id]))} />;
   return (
     <div className={current === 'build' ? 'hero' : 'hero wide'} style={{ '--el': tone }}>
       <div className="hero-layer"><div className="hero-bg"><Img key={c.id} className="hero-img" srcs={artSources(c, details)} /></div></div>
@@ -240,7 +241,7 @@ function Talents({ c, details, levels, build }) {
                 <div className="grow"><div className="label">{KINDS[i]}</div><b className="talent-name">{t.name}</b></div>
                 <div className={lv >= 10 ? 'lvl max' : 'lvl'}>{lv}{levels[i].extra ? <span className="muted small"> +{levels[i].extra}</span> : null}</div>
               </div>
-              <div className="desc">{(i === 0 ? t.desc.split('\n').slice(1, 2) : t.desc.split('\n').slice(0, 1)).join('')}</div>
+              <div className="desc"><Rich text={(i === 0 ? t.desc.split('\n').slice(1, 2) : t.desc.split('\n').slice(0, 1)).join('')} /></div>
             </div>
             <div>
               <div className="label">{build ? `At level ${lv}` : 'At level 10'}</div>
@@ -259,7 +260,7 @@ function Talents({ c, details, levels, build }) {
             {details.passives.map((p) => (
               <div key={p.name} className="passive">
                 <Icon name={p.icon} element={c.element} />
-                <div><b>{p.name}</b><div className="desc">{p.desc}</div></div>
+                <div><b>{p.name}</b><div className="desc"><Rich text={p.desc} /></div></div>
               </div>
             ))}
           </div>
@@ -295,10 +296,14 @@ function Constellations({ c, details, build }) {
       <section className={pick < have ? 'cons' : 'cons off'}>
         <div className="cons-n">C{pick + 1}{pick < have ? '' : ' · Locked'}</div>
         <b>{k.name}</b>
-        <div className="desc">{k.desc}</div>
+        <div className="desc"><Rich text={k.desc} /></div>
       </section>
     </div>
   );
+}
+
+function Rich({ text }) {
+  return boldParts(text).map((p, i) => (p.bold ? <b key={i}>{p.text}</b> : p.text));
 }
 
 function MatList({ list, materials }) {
@@ -339,7 +344,7 @@ function Materials({ details, build, materials }) {
   );
 }
 
-function About({ details, build, mine, toggle }) {
+function About({ details, build, mine, toggle, wished, toggleWish }) {
   const rows = details ? [['Title', details.title], ['Birthday', details.birthday], ['Region', details.region], ['Affiliation', details.affiliation],
     ['Constellation', details.constellation], ['Released', details.version && `Version ${details.version}`],
     ['English voice', details.cv.english], ['Japanese voice', details.cv.japanese]].filter(([, v]) => v) : [];
@@ -354,6 +359,10 @@ function About({ details, build, mine, toggle }) {
         <div className="w-head">Your account</div>
         <div className="kv2 center-v"><span>Owned</span>
           <button className={mine ? 'toggle on' : 'toggle'} role="switch" aria-checked={mine} aria-label="Owned" onClick={toggle}><i /></button></div>
+        {toggleWish && (
+          <div className="kv2 center-v"><span>On wishlist</span>
+            <button className={wished ? 'toggle on' : 'toggle'} role="switch" aria-checked={wished} aria-label="On wishlist" onClick={toggleWish}><i /></button></div>
+        )}
         {build && <>
           <div className="kv2"><span>Friendship</span><span>{build.friendship}</span></div>
           <div className="kv2"><span>Ascension</span><span>{build.ascension} / 6</span></div>

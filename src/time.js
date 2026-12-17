@@ -360,6 +360,49 @@ export function gameEvents(game, until) {
   return out.sort((a, b) => a.day - b.day);
 }
 
+// Endgame-nullstillinger mellom from og until (begge ms), som kalenderhendelser.
+// "monthly" er en fast dag i måneden; "every" teller dager fremover fra en kjent nullstilling
+// (bakover vet vi ikke om syklusen var den samme, så der vises ingenting).
+export function resetEvents(game, from, until) {
+  const out = [];
+  for (const r of game.resets || []) {
+    const days = [];
+    if (r.monthly) {
+      const d = new Date(from); d.setDate(1); d.setMonth(d.getMonth() - 1);
+      for (; d.getTime() <= until; d.setMonth(d.getMonth() + 1)) days.push(new Date(d.getFullYear(), d.getMonth(), r.monthly).getTime());
+    } else if (r.every > 0 && r.from) {
+      const base = parseDay(r.from);
+      const d = new Date(base);
+      for (; d.getTime() <= until + DAY; d.setDate(d.getDate() + r.every)) days.push(d.getTime());
+    }
+    for (const day of days) {
+      const at = serverTime(day, r.at);
+      const t = at ?? day;
+      if (t < from || t > until) continue;
+      out.push({ game: game.id, kind: 'reset', name: r.name, day: at ? startOfDay(at) : day, at });
+    }
+  }
+  return out.sort((a, b) => a.day - b.day);
+}
+
+// Tittel i "Coming up": "Star Rail 4.8", "Genshin phase 2 banners", "Spiral Abyss resets".
+export function eventTitle(e, g) {
+  const name = g.short || g.name;
+  if (e.title) return e.title;
+  if (e.kind === 'reset') return `${e.name} resets`;
+  if (e.kind === 'phase2') return `${name} phase 2 banners`;
+  return `${name} ${e.version ?? 'update'}`;
+}
+
+// Listen i "Coming up": patcher, bannere og ønskelisten først (opptil `main`), og
+// endgame-nullstillinger fyller opp til `n`. Sortert på tid.
+export function comingUp(events, n = 6, main = 4) {
+  const byTime = (a, b) => a.day - b.day || (a.at || 0) - (b.at || 0);
+  const first = events.filter((e) => e.kind !== 'reset').sort(byTime).slice(0, main);
+  const resets = events.filter((e) => e.kind === 'reset').sort(byTime);
+  return [...first, ...resets].slice(0, n).sort(byTime);
+}
+
 // Oppsummering for en periode [from, to): totalt, per spill, rekorder og vaner.
 export function wrapped(sessions, from, to) {
   const inside = sessions
