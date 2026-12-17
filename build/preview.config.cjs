@@ -1,5 +1,7 @@
 // electron-builder-oppsett for «Atlas Preview»: en egen app som bygges fra main ved hver
-// endring og publiseres som forhåndsutgivelse (prerelease) til atlas-releases.
+// endring og publiseres til atlas-releases. electron-builder laster opp til et utkast (draft), og
+// workflowen gjør det om til en forhåndsutgivelse (prerelease) først når alle filene er oppe.
+// Å publisere direkte gir 422 når to filer lastes opp samtidig, og halve releaser.
 // Den har egen appId, eget navn og egen datamappe, så den installeres ved siden av den
 // offisielle Atlas og aldri erstatter den. Versjonen settes av workflowen (x.y.z-preview.N),
 // og electron-builder lager da preview.yml, som bare Preview-appen leser.
@@ -18,5 +20,5 @@ module.exports = {
     artifactName: 'Atlas-Preview-Setup-${version}.${ext}',
     shortcutName: 'Atlas Preview',
   },
-  publish: base.publish.map((p) => ({ ...p, releaseType: 'prerelease', channel: 'preview' })),
+  publish: base.publish.map((p) => ({ ...p, releaseType: 'draft', channel: 'preview' })),
 };
