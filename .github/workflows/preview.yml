@@ -62,6 +62,24 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
 
+      # electron-builder uploads into a draft. Only once the installer and preview.yml
+      # are all there does the draft become a prerelease that Preview can update to.
+      - name: Publish the draft as a prerelease
+        if: env.HAS_TOKEN == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          q='.[] | select(.draft and .tag_name == env.TAG)'
+          id=$(gh api "repos/matfelhau/atlas-releases/releases?per_page=100" --jq "$q | .id")
+          assets=$(gh api "repos/matfelhau/atlas-releases/releases/$id" --jq '[.assets[].name] | join(" ")')
+          echo "Draft $id: $assets"
+          for f in preview.yml "Atlas-Preview-Setup-${TAG#v}.exe" "Atlas-Preview-Setup-${TAG#v}.exe.blockmap"; do
+            [[ " $assets " == *" $f "* ]] || { echo "::error::$f is missing from the $TAG draft"; exit 1; }
+          done
+          gh api -X PATCH "repos/matfelhau/atlas-releases/releases/$id" -F draft=false -F prerelease=true -f make_latest=false --jq '.html_url'
+
       - uses: actions/upload-artifact@v4
         with:
           name: Atlas-Preview-${{ steps.version.outputs.version }}
