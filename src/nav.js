@@ -36,3 +36,29 @@ export function search(query, games, characters = [], { year = new Date().getFul
   }
   return hits.sort((a, b) => a.r - b.r || a.kind - b.kind).slice(0, max).map(({ r, kind, ...h }) => h);
 }
+
+// Egen historikk for tilbake/frem-knappene, siden nettleseren ikke sier om det finnes noe å gå til.
+// { stack: [hash...], i: posisjon }. Rene funksjoner; TopBar holder tilstanden.
+const LIMIT = 100;
+const norm = (hash) => (!hash || hash === '#' ? '#/' : hash);
+
+export function history(hash) {
+  return { stack: [norm(hash)], i: 0 };
+}
+
+// Ny side: kutt frem-delen og legg til. Samme side som nå endrer ingenting.
+export function visit(h, hash) {
+  const to = norm(hash);
+  if (h.stack[h.i] === to) return h;
+  const stack = [...h.stack.slice(0, h.i + 1), to].slice(-LIMIT);
+  return { stack, i: stack.length - 1 };
+}
+
+// Gå d steg (-1 tilbake, 1 frem). Utenfor historikken: uendret.
+export function move(h, d) {
+  const i = h.i + d;
+  return i < 0 || i >= h.stack.length ? h : { ...h, i };
+}
+
+export const canBack = (h) => h.i > 0;
+export const canForward = (h) => h.i < h.stack.length - 1;

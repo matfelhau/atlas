@@ -45,9 +45,9 @@ export default function Calendar({ games, sessions, notes, setNote }) {
         <span className="cal-nav">
           {monthMs > 0 && <span className="w-note">{hours(monthMs)} played</span>}
           {!isNow && <button className="cal-today" onClick={() => { setView({ y: now.getFullYear(), m: now.getMonth() }); setPicked(null); }}>Today</button>}
-          <button className="cal-arrow" onClick={() => go(-1)} aria-label="Previous month">‹</button>
+          <button className="icon-btn" onClick={() => go(-1)} aria-label="Previous month">‹</button>
           <span className="cal-title">{fmt(new Date(view.y, view.m, 1), { month: 'long', year: 'numeric' })}</span>
-          <button className="cal-arrow" onClick={() => go(1)} aria-label="Next month">›</button>
+          <button className="icon-btn" onClick={() => go(1)} aria-label="Next month">›</button>
         </span>
       </div>
 

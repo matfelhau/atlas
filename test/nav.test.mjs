@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, search } from '../src/nav.js';
+import { parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
 
 const games = [
   { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters', 'banners'] },
@@ -43,4 +43,36 @@ test('search ranks prefix matches first and finds pages', () => {
   assert.ok(r.findIndex((x) => x.label === 'Raiden Shogun') > r.findIndex((x) => x.label === 'Settings'));
   assert.deepEqual(search('wrapped', games, chars, { year: 2026 }).map((x) => x.href), ['#/wrapped/2026']);
   assert.equal(search('a', games, chars, { max: 2 }).length, 2);
+});
+
+test('history records visits and drops the forward part on a new visit', () => {
+  let h = history('');
+  assert.deepEqual(h, { stack: ['#/'], i: 0 });
+  assert.equal(canBack(h), false);
+  h = visit(h, '#/game/genshin');
+  h = visit(h, '#/game/genshin/stats');
+  assert.equal(visit(h, '#/game/genshin/stats'), h, 'same page is not a new entry');
+  assert.equal(canBack(h), true);
+  assert.equal(canForward(h), false);
+  h = move(h, -1);
+  assert.equal(h.stack[h.i], '#/game/genshin');
+  assert.equal(canForward(h), true);
+  // The hashchange caused by going back matches the current entry, so nothing changes.
+  assert.equal(visit(h, '#/game/genshin'), h);
+  h = visit(h, '#/settings');
+  assert.deepEqual(h.stack, ['#/', '#/game/genshin', '#/settings']);
+  assert.equal(canForward(h), false);
+});
+
+test('move stays put at the ends and history is capped', () => {
+  const h = history('#/');
+  assert.equal(move(h, -1), h);
+  assert.equal(move(h, 1), h);
+  assert.equal(visit(h, '#'), h, '"#" is the home page');
+  let big = h;
+  for (let n = 0; n < 150; n++) big = visit(big, `#/p/${n}`);
+  assert.equal(big.stack.length, 100);
+  assert.equal(big.i, 99);
+  assert.equal(big.stack[99], '#/p/149');
+  assert.equal(move(move(big, -1), 1).stack[99], '#/p/149');
 });

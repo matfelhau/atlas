@@ -291,7 +291,12 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .search-results .ph { width: 22px; height: 22px; border-radius: 5px; background: var(--raised); }
 .search-results .muted { font-size: 11.5px; }
 .search-results .none { padding: 8px; font-size: 13px; }
-.bar-fill { flex: 1; }
+.bar-fill { flex: 1; display: flex; align-items: center; min-width: 0; }
+.nav-btns { -webkit-app-region: no-drag; display: flex; gap: 2px; margin-left: -8px; }
+/* Felles ikonknapp (kalenderpiler, tilbake/frem). */
+.icon-btn { width: 26px; height: 26px; border-radius: 6px; font-size: 18px; line-height: 1; color: var(--muted); }
+.icon-btn:hover:not(:disabled) { background: var(--raised); color: var(--text); }
+.icon-btn:disabled { opacity: .35; cursor: default; }
 .bar-status { flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
 .status-chip { -webkit-app-region: no-drag; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 5px; background: var(--raised); color: var(--muted); white-space: nowrap; }
 .status-chip i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
@@ -392,8 +397,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .cal-nav { display: flex; align-items: center; gap: 6px; }
 .cal-nav .w-note { margin-right: 8px; }
 .cal-title { min-width: 120px; text-align: center; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); }
-.cal-arrow { width: 26px; height: 26px; border-radius: 6px; font-size: 18px; line-height: 1; color: var(--muted); }
-.cal-arrow:hover, .cal-today:hover { background: var(--raised); color: var(--text); }
+.cal-today:hover { background: var(--raised); color: var(--text); }
 .cal-today { padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .month-wd { padding: 6px 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
