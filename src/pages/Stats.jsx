@@ -3,10 +3,10 @@ import {
   PERIODS, buckets, summary, streak, rhythm, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
   duration, hours, ago, clock, startOfDay, DAY, HOUR,
 } from '../time.js';
-import { CHARACTERS, ELEMENTS, elementIcon } from '../genshin.js';
+import { CHARACTERS, ELEMENTS, elementIcon, ELEMENT_TONE } from '../genshin.js';
 
 const LABEL = { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', all: 'All time' };
-const TONE = { Pyro: '#FF9A72', Hydro: '#75C0FF', Anemo: '#6DE2BB', Electro: '#C4A3FF', Dendro: '#B2D976', Cryo: '#92E4F4', Geo: '#F9C66F' };
+const TONE = ELEMENT_TONE;
 const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const dayTitle = (t) => {

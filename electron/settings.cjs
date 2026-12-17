@@ -5,12 +5,14 @@ const DEFAULTS = {
   paused: false,          // pause all tidsmåling
   disabledGames: [],      // spill som ikke skal måles
   demo: true,             // vis demo-data (midlertidig, til ekte data finnes)
+  genshinUid: '',         // Genshin-UID for builds fra Enka ('' = av)
 };
 
 const VALID = {
   keepRunning: (v) => typeof v === 'boolean',
   paused: (v) => typeof v === 'boolean',
   demo: (v) => typeof v === 'boolean',
+  genshinUid: (v) => v === '' || (typeof v === 'string' && /^\d{9,10}$/.test(v)),
   disabledGames: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
 };
 

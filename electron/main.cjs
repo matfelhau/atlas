@@ -10,6 +10,7 @@ const demo = require('./demo.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
 const Banners = require('./banners.cjs');
+const Enka = require('./enka.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -27,6 +28,7 @@ let tracker;
 let demoSessions = null;
 let updater = null;
 let banners = null;
+let enka = null;
 
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 function state() {
@@ -47,7 +49,14 @@ function state() {
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
     banners: banners ? { genshin: banners.data.genshin } : {},
+    builds: { genshin: builds(s) },
   };
+}
+
+// Builds fra Enka for UID-en i innstillingene. Uten UID og med demo på vises demo-builds (aldri lagret).
+function builds(s) {
+  if (!s.genshinUid && s.demo) return { uid: null, updated: 0, chars: demo.BUILDS, error: null, busy: false, demo: true };
+  return enka ? enka.view(s.genshinUid) : { uid: null, updated: 0, chars: {}, error: null, busy: false };
 }
 
 function createWindow() {
@@ -111,6 +120,7 @@ function change(key, value) {
   } else if (!settings.write(store.data, key, value)) return;
   store.save();
   if (key === 'paused' || key === 'disabledGames') tracker?.tick();
+  if (key === 'genshinUid' && !SHOT) enka?.refresh(value);
   push();
 }
 
@@ -131,6 +141,7 @@ ipcMain.handle('set-note', (_e, day, text) => {
   store.save();
 });
 ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
+ipcMain.handle('refresh-builds', () => enka?.refresh(settings.read(store.data).genshinUid));
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
 ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
@@ -174,9 +185,12 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['settings', '#/settings'], ['wrapped', '#/wrapped']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['settings', '#/settings'], ['wrapped', '#/wrapped']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
+  for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);
+  await snap('character-tall', '#/game/genshin/characters/raiden-shogun', 1280, 1100);
+  await snap('character-empty', '#/game/genshin/characters/furina', 1280, 800);
   await snap('settings-tall', '#/settings', 1280, 1300);
   await snap('home-tall', '#/', 1280, 1500);
   await snap('home-tall-900', '#/', 900, 1900);
@@ -200,6 +214,7 @@ app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);
+  enka = new Enka(app.getPath('userData'), (url, opts) => net.fetch(url, opts), push);
   if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
   const skip = (id) => {
     const s = settings.read(store.data);
@@ -210,6 +225,7 @@ app.whenReady().then(() => {
   updater = new Updater(push);
   updater.start();
   banners.start();
+  enka.refresh(settings.read(store.data).genshinUid);
   createTray();
   if (!HIDDEN) createWindow();
 });

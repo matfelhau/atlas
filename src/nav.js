@@ -26,7 +26,7 @@ export function search(query, games, characters = [], { year = new Date().getFul
   if (host) {
     for (const c of characters) {
       const r = rank([c.name]);
-      if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${host.short || host.name} character`, href: `#/game/${host.id}/characters/${encodeURIComponent(c.name)}`, icon: c.icon || c.remote, round: true });
+      if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${host.short || host.name} character`, href: `#/game/${host.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
   const pages = [['Library', '#/'], ['Settings', '#/settings'], [`${year} Wrapped`, `#/wrapped/${year}`]];

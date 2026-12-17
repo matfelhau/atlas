@@ -34,3 +34,23 @@ module.exports = function demo() {
 };
 
 module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan'];
+
+// Demo-builds for karaktersiden (samme form som electron/enka.cjs gir). Vises bare når demo er på
+// og ingen UID er satt, og lagres aldri.
+const sub = (prop, value) => ({ prop: `FIGHT_PROP_${prop}`, value });
+const relic = (slot, n, main, value, subs, set = 15020) => ({ slot, set, icon: `UI_RelicIcon_${set}_${n}`, rarity: 5, level: 20, main: { prop: `FIGHT_PROP_${main}`, value }, subs });
+module.exports.BUILDS = {
+  10000052: {
+    id: 10000052, level: 90, ascension: 6, cons: 2, friendship: 10,
+    skills: { 10521: 9, 10522: 10, 10525: 10 }, extra: {},
+    weapon: { id: 13509, icon: 'UI_EquipIcon_Pole_Narukami', rarity: 5, level: 90, refinement: 1, baseAtk: 608, sub: sub('CHARGE_EFFICIENCY', 55.1) },
+    relics: [
+      relic('flower', 4, 'HP', 4780, [sub('CRITICAL', 10.5), sub('CRITICAL_HURT', 14), sub('ATTACK_PERCENT', 5.8), sub('CHARGE_EFFICIENCY', 6.5)]),
+      relic('plume', 2, 'ATTACK', 311, [sub('CRITICAL', 7), sub('CRITICAL_HURT', 21.8), sub('CHARGE_EFFICIENCY', 11), sub('HP', 538)]),
+      relic('sands', 5, 'CHARGE_EFFICIENCY', 51.8, [sub('CRITICAL', 6.2), sub('CRITICAL_HURT', 20.2), sub('ATTACK', 37), sub('DEFENSE', 23)]),
+      relic('goblet', 1, 'ELEC_ADD_HURT', 46.6, [sub('CRITICAL', 9.7), sub('CRITICAL_HURT', 13.2), sub('ATTACK_PERCENT', 9.9), sub('ELEMENT_MASTERY', 19)]),
+      relic('circlet', 3, 'CRITICAL', 31.1, [sub('CRITICAL_HURT', 28), sub('CHARGE_EFFICIENCY', 5.2), sub('ATTACK', 33), sub('HP_PERCENT', 4.1)]),
+    ],
+    stats: { hp: 19880, atk: 2105, def: 1014, em: 42, cr: 64.3, cd: 132.6, er: 268.4, electro: 46.6, physical: 0, heal: 0 },
+  },
+};

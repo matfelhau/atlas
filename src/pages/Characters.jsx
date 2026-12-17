@@ -3,7 +3,7 @@ import { CHARACTERS, ELEMENTS, elementIcon, shortName } from '../genshin.js';
 
 const SHOW = [['all', 'All'], ['owned', 'Owned'], ['missing', 'Missing']];
 
-export default function Characters({ owned, setOwned, query: initial = '' }) {
+export default function Characters({ owned, query: initial = '' }) {
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
   const [query, setQuery] = useState(initial);
@@ -13,8 +13,6 @@ export default function Characters({ owned, setOwned, query: initial = '' }) {
     (!element || c.element === element) &&
     (show === 'all' || (show === 'owned') === have.has(c.id)) &&
     c.name.toLowerCase().includes(query.trim().toLowerCase()));
-
-  const toggle = (id) => setOwned(have.has(id) ? owned.filter((x) => x !== id) : [...owned, id]);
 
   return (
     <div>
@@ -39,14 +37,13 @@ export default function Characters({ owned, setOwned, query: initial = '' }) {
         {list.map((c) => {
           const on = have.has(c.id);
           return (
-            <button key={c.id} className={`card r${c.rarity}${on ? ' owned' : ''}`} onClick={() => toggle(c.id)}
-              title={on ? `${c.name} · click to remove` : `${c.name} · click to add`} aria-pressed={on}>
+            <a key={c.id} className={`card r${c.rarity}${on ? ' owned' : ''}`} href={`#/game/genshin/characters/${c.id}`} title={c.name}>
               <div className="card-art">
                 <img src={c.icon || c.remote} alt="" loading="lazy" decoding="async" />
                 {c.element && <img className="card-el" src={elementIcon(c.element)} alt={c.element} />}
               </div>
               <div className="card-name">{shortName(c.name)}</div>
-            </button>
+            </a>
           );
         })}
         {!list.length && <div className="empty muted">No characters match.</div>}

@@ -98,7 +98,8 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 | `.seg` (`.seg.small`) | Segmented control for filters and periods (7D / 30D / 90D / All). |
 | `.toggle` | On/off switch (periwinkle when on). |
 | `.btn`, `.btn.primary`, `.btn.danger`, `.btn.dark` | Buttons. Primary is gold with dark text; use at most one primary per view. `.btn.dark` is the same button for gold backgrounds (the update bar). Always use these classes; never style a one-off button. |
-| `.card` (`.r5` / `.r4`, `.owned`) | Character card. A square portrait on the rarity gradient with the art's bottom-right corner rounded 18 px, an element icon in the top-left and a short name below. **Not owned means greyscale at 0.32 opacity with a dim name**, and a click toggles ownership. |
+| `.card` (`.r5` / `.r4`, `.owned`) | Character card. A square portrait on the rarity gradient with the art's bottom-right corner rounded 18 px, an element icon in the top-left and a short name below. **Not owned means greyscale at 0.32 opacity with a dim name**. A click opens the character page. |
+| `Character` (`src/pages/Character.jsx`, `.char-page`) | Character page (`#/game/genshin/characters/<id>/<tab>`). The character art stands full height in a sticky left column (380 px, 300 px under 1100 px) on the element tone (`--el`), with name, title, level, constellation and crit value at the bottom. Tabs on the right: **Build** (relic rows with crit substats in gold and a crit value bar, weapon, talent tiles, stats strip), **Talents** (scaling at your level, passives), **Constellations** (unlocked bright, the rest dimmed like unowned cards), **Materials** (what is left to level 10 talents and full ascension, farming days) and **About** (profile and the Owned switch). Logic lives in `src/character.js`. |
 | `.game-card` | Large game tile: art plus a 2 px accent strip, then name, play time and last played. |
 | `.game-row` (`.games.compact`) | Library game card: banner art (cropped with `focus`) with an accent edge, name, total, last played, last 7 days, and a 7-bar mini chart of this week on a shared scale. |
 | `.kpis` (`.statbar`) | Library number row: this week (vs last week), current streak, year so far, next update. |
@@ -137,6 +138,8 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 - **Notes** (`state.notes`). One short note per day, keyed `YYYY-MM-DD`, saved with `set-note`. Empty text deletes the note.
 - **Patches** (`games.cjs` → `patches`). Known version dates plus `cycle` (days between versions), `open` (when servers are back after maintenance) and `phase2`/`phase2At` (days after the update and server time for phase 2 banners, Europe server). The calendar shows known dates and projects the next ones as expected. Add new dates when they are announced.
 - **Banners** (`electron/banners.cjs`). Character banners come from paimon.moe's `banners.js` on GitHub, fetched every 6 hours, parsed as text (never run) and cached as `banners.json` in userData. `banners-snapshot.json` is the built-in fallback; refresh it now and then. Start and end are Europe server time (UTC+1), except a start with `timezoneDependent` or an end with `timezoneDependentEnd`, which are UTC+8 (same as paimon.moe's timeline).
+- **Builds** (`electron/enka.cjs`). Level, constellations, talents, weapon, relics and stats come from Enka.Network for the UID in Settings (`genshinUid`), only for characters in the player's in-game showcase. Fetched at start, when the UID changes and on Refresh, never more often than Enka's `ttl`, cached as `enka.json` in userData. With demo on and no UID, `demo.BUILDS` is shown (never saved).
+- **Character details** (`src/data/genshin-details.json`). Profile, talents, constellations, costs, materials, weapon and set names, built by `scripts/genshin-details.cjs` from the npm package `genshin-db` and Enka's `store/gi/avatars.json`. It is loaded only when a character page opens. Re-run the script when new characters come out. Images load from `enka.network/ui/<name>.png`, with the tall art from paimon.moe on GitHub first.
 - **Updates** (`electron/updater.cjs`). electron-updater is active only in the packaged app once a `publish` source exists.
 
 ---
@@ -157,10 +160,10 @@ Each value in `features` adds a tab to the game page, for example `'characters'`
 ## 7. File map
 
 ```
-electron/  main.cjs (window, tray, IPC) · banners.cjs · tracker.cjs · store.cjs · settings.cjs · demo.cjs · updater.cjs · games.cjs · preload.cjs
-src/       App.jsx (rail + routing) · Logo.jsx · time.js (all time/stat maths) · genshin.js (character data helpers) · styles.css
+electron/  main.cjs (window, tray, IPC) · banners.cjs · enka.cjs · tracker.cjs · store.cjs · settings.cjs · demo.cjs · updater.cjs · games.cjs · preload.cjs
+src/       App.jsx (rail + routing) · Logo.jsx · time.js (all time/stat maths) · genshin.js (character data helpers) · character.js (character page logic) · styles.css
 src/       StackChart.jsx (stacked per-game bars) · Calendar.jsx (month calendar with game events and notes)
-src/pages/ Home.jsx (Library: week, streaks, records) · Wrapped.jsx (year/month recap, #/wrapped/2026 or #/wrapped/2026-12) · Game.jsx (banner + tabs) · Stats.jsx (overview widgets) · Characters.jsx · Banners.jsx · Settings.jsx
+src/pages/ Home.jsx (Library: week, streaks, records) · Wrapped.jsx (year/month recap, #/wrapped/2026 or #/wrapped/2026-12) · Game.jsx (banner + tabs) · Stats.jsx (overview widgets) · Characters.jsx · Character.jsx · Banners.jsx · Settings.jsx
 public/    icon.png · tray.png · icons/<game>.png (official game icons) · genshin/avatars/*.png · genshin/elements/*.png · genshin/splash.png
 ```
 
