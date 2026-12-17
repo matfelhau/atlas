@@ -9,7 +9,7 @@ export const enkaIcon = (name) => (name ? `${ENKA_UI}${name}.png` : null);
 
 // Fanene på karaktersiden, i rekkefølge.
 export const CHAR_TABS = [['build', 'Build'], ['talents', 'Talents'], ['constellations', 'Constellations'], ['materials', 'Materials'], ['about', 'About']];
-export const charTab = (t) => (CHAR_TABS.some(([k]) => k === t) ? t : 'build');
+export const charTab = (t) => (t === 'compare' || CHAR_TABS.some(([k]) => k === t) ? t : 'build');
 
 const PAIMON = 'https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/static/images';
 const paimonId = (c) => (c?.id && c.id !== 'traveler' ? c.id.replace(/-/g, '_') : null);

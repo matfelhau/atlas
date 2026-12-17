@@ -19,7 +19,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
 
   // #/game/<spill>/characters/<id>/<fane>: egen side for én karakter.
   const char = current === 'characters' && item ? mod.find(item) : null;
-  if (char) return <Character key={char.id} game={game} c={char} tab={sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} scannerOn={!!state.settings?.scanner} />;
+  if (char) return <Character key={char.id} game={game} c={char} tab={sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} scannerOn={!!state.settings?.scanner} />;
 
   return (
     <div className="page game-page" style={{ '--accent': game.accent }}>
