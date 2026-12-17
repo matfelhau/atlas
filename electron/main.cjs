@@ -45,6 +45,7 @@ function state() {
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
     owned,
     notes: store.data.notes || {},
+    obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
@@ -167,6 +168,19 @@ ipcMain.handle('set-owned', (_e, gameId, ids) => {
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
+  store.save();
+});
+// Når og hvordan en figur ble eid, rettet av brukeren. date "YYYY-MM" og how er valgfrie; tomme felt fjernes.
+ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
+  if (!games.some((g) => g.id === gameId) || typeof charId !== 'string' || !charId || !values || typeof values !== 'object') return;
+  const date = typeof values.date === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(values.date) ? values.date : null;
+  const how = ['banner', 'rerun', 'standard', 'event', 'lost'].includes(values.how) ? values.how : null;
+  const all = { ...(store.data.obtained || {}) };
+  const game = { ...(all[gameId] || {}) };
+  if (date || how) game[charId] = { ...(date && { date }), ...(how && { how }) };
+  else delete game[charId];
+  all[gameId] = game;
+  store.data.obtained = all;
   store.save();
 });
 // Kalendernotat for én dag ("YYYY-MM-DD"). Tom tekst sletter notatet.

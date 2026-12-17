@@ -18,6 +18,7 @@ const MODULES = {
     elements: genshin.ELEMENTS,
     elementIcon: genshin.elementIcon,
     tone: genshin.ELEMENT_TONE,
+    loadDetails: genshin.loadDetails, // enka-id per figur (historikk er nøklet på den)
   },
 };
 

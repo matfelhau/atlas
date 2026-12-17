@@ -3,6 +3,7 @@ import Home from './pages/Home.jsx';
 import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
+import Collection from './pages/Collection.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
@@ -64,6 +65,14 @@ export default function App() {
     window.atlas.setWishlist(gameId, ids);
   };
 
+  const setObtained = (gameId, charId, values) => {
+    const game = { ...state.obtained?.[gameId] };
+    if (values.date || values.how) game[charId] = values;
+    else delete game[charId];
+    setState({ ...state, obtained: { ...state.obtained, [gameId]: game } });
+    window.atlas.setObtained(gameId, charId, values);
+  };
+
   const setNote = (day, text) => {
     const notes = { ...state.notes };
     const clean = text.trim().slice(0, 200);
@@ -94,6 +103,8 @@ export default function App() {
           <Settings state={state} />
         ) : game ? (
           <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} />
+        ) : page === 'collection' ? (
+          <Collection state={state} setObtained={setObtained} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
