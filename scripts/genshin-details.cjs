@@ -64,6 +64,7 @@ async function main() {
       region: c.region || null,
       affiliation: c.affiliation || null,
       constellation: c.constellation || null,
+      consArt: k?.images?.filename_constellation || null, // stjernebildet, som i Constellation-fanen i spillet
       version: c.version || null,
       cv: { english: c.cv?.english || null, japanese: c.cv?.japanese || null },
       splash: c.images.filename_gachaSplash || null,
