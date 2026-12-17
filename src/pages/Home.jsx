@@ -15,12 +15,13 @@ export default function Home({ state, setNote }) {
     .map((g) => ({ g, s: stats(sessions, g.id) }))
     .sort((a, b) => startOfDay(b.s.last) - startOfDay(a.s.last) || b.s.total - a.s.total);
   const thisWeek = useMemo(() => week(sessions), [sessions]);
+  // Avhenger av dagens dato, så listen er riktig også om appen står åpen over midnatt.
+  const today = startOfDay(Date.now());
   const events = useMemo(() => {
-    const now = new Date();
+    const now = new Date(today);
     const until = new Date(now.getFullYear(), now.getMonth() + 3, 1).getTime();
-    const today = startOfDay(Date.now());
     return games.flatMap((g) => gameEvents(g, until)).filter((e) => e.day >= today).sort((a, b) => a.day - b.day);
-  }, [games]);
+  }, [games, today]);
   // Felles skala for mini-grafene, så kortene kan sammenlignes.
   const weekMax = Math.max(1, ...thisWeek.flatMap((d) => Object.values(d.by)));
 
