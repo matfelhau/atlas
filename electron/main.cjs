@@ -1,0 +1,188 @@
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const Store = require('./store.cjs');
+const Tracker = require('./tracker.cjs');
+const games = require('./games.cjs');
+const settings = require('./settings.cjs');
+const demo = require('./demo.cjs');
+const Updater = require('./updater.cjs');
+
+const SHOT = process.argv.includes('--shot');
+const HIDDEN = process.argv.includes('--hidden');
+const DIST = path.join(__dirname, '..', 'dist');
+
+if (SHOT) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-shot-')));
+else if (!app.requestSingleInstanceLock()) app.quit();
+
+let win = null;
+let tray = null;
+let store;
+let tracker;
+let demoSessions = null;
+let updater = null;
+
+// Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
+function state() {
+  const s = settings.read(store.data);
+  if (s.demo && !demoSessions) demoSessions = demo();
+  const useDemo = s.demo;
+  const owned = { ...store.data.owned };
+  if (useDemo && !owned.genshin?.length) owned.genshin = demo.OWNED;
+  return {
+    games,
+    sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
+    owned,
+    settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
+    app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged },
+    update: updater ? updater.state : { status: 'off' },
+    account: store.data.account || null, // klargjort for innlogging senere
+    realSessions: store.data.sessions.length,
+  };
+}
+
+function createWindow() {
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+    return;
+  }
+  win = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 860,
+    minHeight: 560,
+    show: false,
+    backgroundColor: '#0E1013',
+    icon: path.join(DIST, 'icon.png'),
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0E1013', symbolColor: '#9B9C9E', height: 40 },
+    ...(SHOT ? { x: -5000, y: 0 } : {}),
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
+  });
+  win.setMenu(null);
+  win.loadFile(path.join(DIST, 'index.html'));
+  win.once('ready-to-show', () => (SHOT ? win.showInactive() : win.show()));
+  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  // Lukking ødelegger vinduet (frigjør minne); målingen fortsetter fra systemstatusfeltet,
+  // med mindre "Keep running in the tray" er slått av.
+  win.on('closed', () => {
+    win = null;
+    if (!SHOT && !settings.read(store.data).keepRunning) app.quit();
+  });
+}
+
+function push() {
+  if (win) win.webContents.send('state', state());
+}
+
+function createTray() {
+  tray = new Tray(nativeImage.createFromPath(path.join(DIST, 'tray.png')));
+  tray.setToolTip('Atlas');
+  const menu = () => Menu.buildFromTemplate([
+    { label: 'Open Atlas', click: createWindow },
+    {
+      label: 'Pause tracking',
+      type: 'checkbox',
+      checked: settings.read(store.data).paused,
+      click: (item) => change('paused', item.checked),
+    },
+    { type: 'separator' },
+    { label: 'Quit', click: () => app.quit() },
+  ]);
+  tray.on('click', createWindow);
+  tray.on('right-click', () => tray.popUpContextMenu(menu()));
+}
+
+function change(key, value) {
+  if (key === 'startWithWindows') {
+    if (typeof value !== 'boolean') return;
+    app.setLoginItemSettings({ openAtLogin: value, args: ['--hidden'] });
+  } else if (!settings.write(store.data, key, value)) return;
+  store.save();
+  if (key === 'paused' || key === 'disabledGames') tracker?.tick();
+  push();
+}
+
+ipcMain.handle('state', () => state());
+ipcMain.handle('set-owned', (_e, gameId, ids) => {
+  if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
+  store.data.owned[gameId] = ids.filter((x) => typeof x === 'string');
+  store.save();
+});
+ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
+ipcMain.handle('check-update', () => updater?.check());
+ipcMain.handle('install-update', () => updater?.install());
+ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
+ipcMain.handle('export-data', async () => {
+  const r = await dialog.showSaveDialog(win, {
+    defaultPath: `atlas-export-${new Date().toISOString().slice(0, 10)}.json`,
+    filters: [{ name: 'JSON', extensions: ['json'] }],
+  });
+  if (r.canceled || !r.filePath) return false;
+  store.flush();
+  fs.copyFileSync(store.file, r.filePath);
+  return true;
+});
+ipcMain.handle('clear-history', async () => {
+  const r = await dialog.showMessageBox(win, {
+    type: 'warning',
+    buttons: ['Cancel', 'Delete history'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Delete play history',
+    message: `Delete all ${store.data.sessions.length} recorded sessions?`,
+    detail: 'This cannot be undone. Owned characters and settings are kept. Export your data first if you want a copy.',
+  });
+  if (r.response !== 1) return false;
+  store.data.sessions = [];
+  store.flush();
+  push();
+  return true;
+});
+
+async function screenshots() {
+  // Skjermbilder bruker demo-data (standard på) og en egen, midlertidig datamappe.
+  createWindow();
+  await new Promise((r) => win.webContents.once('did-finish-load', r));
+  const out = path.join(__dirname, '..', 'shots');
+  fs.mkdirSync(out, { recursive: true });
+  const snap = async (name, hash, w, h) => {
+    win.setContentSize(w, h);
+    await win.webContents.executeJavaScript(`location.hash=${JSON.stringify(hash)}`);
+    await new Promise((r) => setTimeout(r, 1200));
+    await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+    fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
+  };
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['hsr', '#/game/hsr'], ['settings', '#/settings']];
+  for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
+  await snap('game-tall', '#/game/genshin', 1280, 1700);
+  await snap('settings-tall', '#/settings', 1280, 1300);
+  if (process.argv.includes('--zoom')) {
+    await snap('x', '#/', 1280, 800);
+    win.webContents.setZoomFactor(2);
+    await snap('cards-zoom', '#/game/genshin/characters', 1280, 800);
+  }
+  app.exit(0);
+}
+
+app.on('second-instance', () => createWindow());
+app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
+app.on('before-quit', () => tracker && tracker.stop());
+
+app.whenReady().then(() => {
+  store = new Store(app.getPath('userData'));
+  if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
+  const skip = (id) => {
+    const s = settings.read(store.data);
+    return s.paused || s.disabledGames.includes(id);
+  };
+  tracker = new Tracker(store, games, push, skip);
+  tracker.start();
+  updater = new Updater(push);
+  updater.start();
+  createTray();
+  if (!HIDDEN) createWindow();
+});

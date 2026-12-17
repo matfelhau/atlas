@@ -1,0 +1,27 @@
+// Alle innstillinger på ett sted: standardverdier og validering.
+// Nye innstillinger legges til her; ukjente nøkler avvises.
+const DEFAULTS = {
+  keepRunning: true,      // lukk vindu = fortsett i systemstatusfeltet
+  paused: false,          // pause all tidsmåling
+  disabledGames: [],      // spill som ikke skal måles
+  demo: true,             // vis demo-data (midlertidig, til ekte data finnes)
+};
+
+const VALID = {
+  keepRunning: (v) => typeof v === 'boolean',
+  paused: (v) => typeof v === 'boolean',
+  demo: (v) => typeof v === 'boolean',
+  disabledGames: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
+};
+
+function read(data) {
+  return { ...DEFAULTS, ...(data.settings || {}) };
+}
+
+function write(data, key, value) {
+  if (!VALID[key] || !VALID[key](value)) return false;
+  data.settings = { ...read(data), [key]: value };
+  return true;
+}
+
+module.exports = { read, write };

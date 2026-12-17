@@ -1,0 +1,1226 @@
+[
+    {
+        "id":  "aether-anemo",
+        "name":  "Aether (Anemo)",
+        "element":  "Anemo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/aether-anemo.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerBoy.png"
+    },
+    {
+        "id":  "aether-geo",
+        "name":  "Aether (Geo)",
+        "element":  "Geo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/aether-geo.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerBoy.png"
+    },
+    {
+        "id":  "aether-electro",
+        "name":  "Aether (Electro)",
+        "element":  "Electro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/aether-electro.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerBoy.png"
+    },
+    {
+        "id":  "aether-dendro",
+        "name":  "Aether (Dendro)",
+        "element":  "Dendro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/aether-dendro.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerBoy.png"
+    },
+    {
+        "id":  "aether-hydro",
+        "name":  "Aether (Hydro)",
+        "element":  "Hydro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/aether-hydro.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerBoy.png"
+    },
+    {
+        "id":  "aether-pyro",
+        "name":  "Aether (Pyro)",
+        "element":  "Pyro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/aether-pyro.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerBoy.png"
+    },
+    {
+        "id":  "aether-cryo",
+        "name":  "Aether (Cryo)",
+        "element":  "Cryo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/aether-cryo.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerBoy.png"
+    },
+    {
+        "id":  "aino",
+        "name":  "Aino",
+        "element":  "Hydro",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/aino.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Aino.png"
+    },
+    {
+        "id":  "albedo",
+        "name":  "Albedo",
+        "element":  "Geo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/albedo.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Albedo.png"
+    },
+    {
+        "id":  "alhaitham",
+        "name":  "Alhaitham",
+        "element":  "Dendro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/alhaitham.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Alhatham.png"
+    },
+    {
+        "id":  "aloy",
+        "name":  "Aloy",
+        "element":  "Cryo",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/aloy.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Aloy.png"
+    },
+    {
+        "id":  "alyosha",
+        "name":  "Alyosha",
+        "element":  "Electro",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/alyosha.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Alyosha.png"
+    },
+    {
+        "id":  "amber",
+        "name":  "Amber",
+        "element":  "Pyro",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/amber.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Ambor.png"
+    },
+    {
+        "id":  "arataki-itto",
+        "name":  "Arataki Itto",
+        "element":  "Geo",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/arataki-itto.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Itto.png"
+    },
+    {
+        "id":  "arlecchino",
+        "name":  "Arlecchino",
+        "element":  "Pyro",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/arlecchino.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Arlecchino.png"
+    },
+    {
+        "id":  "baizhu",
+        "name":  "Baizhu",
+        "element":  "Dendro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/baizhu.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Baizhuer.png"
+    },
+    {
+        "id":  "barbara",
+        "name":  "Barbara",
+        "element":  "Hydro",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/barbara.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Barbara.png"
+    },
+    {
+        "id":  "beidou",
+        "name":  "Beidou",
+        "element":  "Electro",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/beidou.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Beidou.png"
+    },
+    {
+        "id":  "bennett",
+        "name":  "Bennett",
+        "element":  "Pyro",
+        "weapon":  "Sword",
+        "rarity":  4,
+        "icon":  "genshin/avatars/bennett.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Bennett.png"
+    },
+    {
+        "id":  "candace",
+        "name":  "Candace",
+        "element":  "Hydro",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/candace.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Candace.png"
+    },
+    {
+        "id":  "charlotte",
+        "name":  "Charlotte",
+        "element":  "Cryo",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/charlotte.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Charlotte.png"
+    },
+    {
+        "id":  "chasca",
+        "name":  "Chasca",
+        "element":  "Anemo",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/chasca.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Chasca.png"
+    },
+    {
+        "id":  "chevreuse",
+        "name":  "Chevreuse",
+        "element":  "Pyro",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/chevreuse.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Chevreuse.png"
+    },
+    {
+        "id":  "chiori",
+        "name":  "Chiori",
+        "element":  "Geo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/chiori.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Chiori.png"
+    },
+    {
+        "id":  "chongyun",
+        "name":  "Chongyun",
+        "element":  "Cryo",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/chongyun.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Chongyun.png"
+    },
+    {
+        "id":  "citlali",
+        "name":  "Citlali",
+        "element":  "Cryo",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/citlali.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Citlali.png"
+    },
+    {
+        "id":  "clorinde",
+        "name":  "Clorinde",
+        "element":  "Electro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/clorinde.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Clorinde.png"
+    },
+    {
+        "id":  "collei",
+        "name":  "Collei",
+        "element":  "Dendro",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/collei.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Collei.png"
+    },
+    {
+        "id":  "columbina",
+        "name":  "Columbina",
+        "element":  "Hydro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/columbina.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Columbina.png"
+    },
+    {
+        "id":  "cyno",
+        "name":  "Cyno",
+        "element":  "Electro",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/cyno.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Cyno.png"
+    },
+    {
+        "id":  "dahlia",
+        "name":  "Dahlia",
+        "element":  "Hydro",
+        "weapon":  "Sword",
+        "rarity":  4,
+        "icon":  "genshin/avatars/dahlia.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Dahlia.png"
+    },
+    {
+        "id":  "dehya",
+        "name":  "Dehya",
+        "element":  "Pyro",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/dehya.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Dehya.png"
+    },
+    {
+        "id":  "diluc",
+        "name":  "Diluc",
+        "element":  "Pyro",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/diluc.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Diluc.png"
+    },
+    {
+        "id":  "diona",
+        "name":  "Diona",
+        "element":  "Cryo",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/diona.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Diona.png"
+    },
+    {
+        "id":  "dori",
+        "name":  "Dori",
+        "element":  "Electro",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/dori.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Dori.png"
+    },
+    {
+        "id":  "durin",
+        "name":  "Durin",
+        "element":  "Pyro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/durin.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Durin.png"
+    },
+    {
+        "id":  "emilie",
+        "name":  "Emilie",
+        "element":  "Dendro",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/emilie.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Emilie.png"
+    },
+    {
+        "id":  "escoffier",
+        "name":  "Escoffier",
+        "element":  "Cryo",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/escoffier.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Escoffier.png"
+    },
+    {
+        "id":  "eula",
+        "name":  "Eula",
+        "element":  "Cryo",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/eula.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Eula.png"
+    },
+    {
+        "id":  "faruzan",
+        "name":  "Faruzan",
+        "element":  "Anemo",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/faruzan.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Faruzan.png"
+    },
+    {
+        "id":  "fischl",
+        "name":  "Fischl",
+        "element":  "Electro",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/fischl.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Fischl.png"
+    },
+    {
+        "id":  "flins",
+        "name":  "Flins",
+        "element":  "Electro",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/flins.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Flins.png"
+    },
+    {
+        "id":  "freminet",
+        "name":  "Freminet",
+        "element":  "Cryo",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/freminet.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Freminet.png"
+    },
+    {
+        "id":  "furina",
+        "name":  "Furina",
+        "element":  "Hydro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/furina.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Furina.png"
+    },
+    {
+        "id":  "gaming",
+        "name":  "Gaming",
+        "element":  "Pyro",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/gaming.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Gaming.png"
+    },
+    {
+        "id":  "ganyu",
+        "name":  "Ganyu",
+        "element":  "Cryo",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/ganyu.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Ganyu.png"
+    },
+    {
+        "id":  "gorou",
+        "name":  "Gorou",
+        "element":  "Geo",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/gorou.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Gorou.png"
+    },
+    {
+        "id":  "hu-tao",
+        "name":  "Hu Tao",
+        "element":  "Pyro",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/hu-tao.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Hutao.png"
+    },
+    {
+        "id":  "iansan",
+        "name":  "Iansan",
+        "element":  "Electro",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/iansan.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Iansan.png"
+    },
+    {
+        "id":  "ifa",
+        "name":  "Ifa",
+        "element":  "Anemo",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/ifa.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Ifa.png"
+    },
+    {
+        "id":  "illuga",
+        "name":  "Illuga",
+        "element":  "Geo",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/illuga.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Illuga.png"
+    },
+    {
+        "id":  "ineffa",
+        "name":  "Ineffa",
+        "element":  "Electro",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/ineffa.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Ineffa.png"
+    },
+    {
+        "id":  "jahoda",
+        "name":  "Jahoda",
+        "element":  "Anemo",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/jahoda.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Jahoda.png"
+    },
+    {
+        "id":  "jean",
+        "name":  "Jean",
+        "element":  "Anemo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/jean.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Qin.png"
+    },
+    {
+        "id":  "kachina",
+        "name":  "Kachina",
+        "element":  "Geo",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/kachina.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Kachina.png"
+    },
+    {
+        "id":  "kaedehara-kazuha",
+        "name":  "Kaedehara Kazuha",
+        "element":  "Anemo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/kaedehara-kazuha.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Kazuha.png"
+    },
+    {
+        "id":  "kaeya",
+        "name":  "Kaeya",
+        "element":  "Cryo",
+        "weapon":  "Sword",
+        "rarity":  4,
+        "icon":  "genshin/avatars/kaeya.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Kaeya.png"
+    },
+    {
+        "id":  "kamisato-ayaka",
+        "name":  "Kamisato Ayaka",
+        "element":  "Cryo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/kamisato-ayaka.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Ayaka.png"
+    },
+    {
+        "id":  "kamisato-ayato",
+        "name":  "Kamisato Ayato",
+        "element":  "Hydro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/kamisato-ayato.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Ayato.png"
+    },
+    {
+        "id":  "kaveh",
+        "name":  "Kaveh",
+        "element":  "Dendro",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/kaveh.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Kaveh.png"
+    },
+    {
+        "id":  "keqing",
+        "name":  "Keqing",
+        "element":  "Electro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/keqing.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Keqing.png"
+    },
+    {
+        "id":  "kinich",
+        "name":  "Kinich",
+        "element":  "Dendro",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/kinich.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Kinich.png"
+    },
+    {
+        "id":  "kirara",
+        "name":  "Kirara",
+        "element":  "Dendro",
+        "weapon":  "Sword",
+        "rarity":  4,
+        "icon":  "genshin/avatars/kirara.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Momoka.png"
+    },
+    {
+        "id":  "klee",
+        "name":  "Klee",
+        "element":  "Pyro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/klee.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Klee.png"
+    },
+    {
+        "id":  "kujou-sara",
+        "name":  "Kujou Sara",
+        "element":  "Electro",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/kujou-sara.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Sara.png"
+    },
+    {
+        "id":  "kuki-shinobu",
+        "name":  "Kuki Shinobu",
+        "element":  "Electro",
+        "weapon":  "Sword",
+        "rarity":  4,
+        "icon":  "genshin/avatars/kuki-shinobu.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Shinobu.png"
+    },
+    {
+        "id":  "lan-yan",
+        "name":  "Lan Yan",
+        "element":  "Anemo",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/lan-yan.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Lanyan.png"
+    },
+    {
+        "id":  "lauma",
+        "name":  "Lauma",
+        "element":  "Dendro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lauma.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Lauma.png"
+    },
+    {
+        "id":  "layla",
+        "name":  "Layla",
+        "element":  "Cryo",
+        "weapon":  "Sword",
+        "rarity":  4,
+        "icon":  "genshin/avatars/layla.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Layla.png"
+    },
+    {
+        "id":  "linnea",
+        "name":  "Linnea",
+        "element":  "Geo",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/linnea.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Linnea.png"
+    },
+    {
+        "id":  "lisa",
+        "name":  "Lisa",
+        "element":  "Electro",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/lisa.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Lisa.png"
+    },
+    {
+        "id":  "lohen",
+        "name":  "Lohen",
+        "element":  "Cryo",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lohen.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Lohen.png"
+    },
+    {
+        "id":  "lumine-anemo",
+        "name":  "Lumine (Anemo)",
+        "element":  "Anemo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lumine-anemo.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerGirl.png"
+    },
+    {
+        "id":  "lumine-geo",
+        "name":  "Lumine (Geo)",
+        "element":  "Geo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lumine-geo.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerGirl.png"
+    },
+    {
+        "id":  "lumine-electro",
+        "name":  "Lumine (Electro)",
+        "element":  "Electro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lumine-electro.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerGirl.png"
+    },
+    {
+        "id":  "lumine-dendro",
+        "name":  "Lumine (Dendro)",
+        "element":  "Dendro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lumine-dendro.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerGirl.png"
+    },
+    {
+        "id":  "lumine-hydro",
+        "name":  "Lumine (Hydro)",
+        "element":  "Hydro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lumine-hydro.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerGirl.png"
+    },
+    {
+        "id":  "lumine-pyro",
+        "name":  "Lumine (Pyro)",
+        "element":  "Pyro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lumine-pyro.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerGirl.png"
+    },
+    {
+        "id":  "lumine-cryo",
+        "name":  "Lumine (Cryo)",
+        "element":  "Cryo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lumine-cryo.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_PlayerGirl.png"
+    },
+    {
+        "id":  "lynette",
+        "name":  "Lynette",
+        "element":  "Anemo",
+        "weapon":  "Sword",
+        "rarity":  4,
+        "icon":  "genshin/avatars/lynette.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Linette.png"
+    },
+    {
+        "id":  "lyney",
+        "name":  "Lyney",
+        "element":  "Pyro",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/lyney.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Liney.png"
+    },
+    {
+        "id":  "mavuika",
+        "name":  "Mavuika",
+        "element":  "Pyro",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/mavuika.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Mavuika.png"
+    },
+    {
+        "id":  "mika",
+        "name":  "Mika",
+        "element":  "Cryo",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/mika.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Mika.png"
+    },
+    {
+        "id":  "mitya",
+        "name":  "Mitya",
+        "element":  "Electro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/mitya.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Mitya.png"
+    },
+    {
+        "id":  "mona",
+        "name":  "Mona",
+        "element":  "Hydro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/mona.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Mona.png"
+    },
+    {
+        "id":  "mualani",
+        "name":  "Mualani",
+        "element":  "Hydro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/mualani.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Mualani.png"
+    },
+    {
+        "id":  "nahida",
+        "name":  "Nahida",
+        "element":  "Dendro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/nahida.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Nahida.png"
+    },
+    {
+        "id":  "navia",
+        "name":  "Navia",
+        "element":  "Geo",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/navia.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Navia.png"
+    },
+    {
+        "id":  "nefer",
+        "name":  "Nefer",
+        "element":  "Dendro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/nefer.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Nefer.png"
+    },
+    {
+        "id":  "neuvillette",
+        "name":  "Neuvillette",
+        "element":  "Hydro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/neuvillette.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Neuvillette.png"
+    },
+    {
+        "id":  "nicole",
+        "name":  "Nicole",
+        "element":  "Pyro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/nicole.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Nicole.png"
+    },
+    {
+        "id":  "nilou",
+        "name":  "Nilou",
+        "element":  "Hydro",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/nilou.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Nilou.png"
+    },
+    {
+        "id":  "ningguang",
+        "name":  "Ningguang",
+        "element":  "Geo",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/ningguang.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Ningguang.png"
+    },
+    {
+        "id":  "noelle",
+        "name":  "Noelle",
+        "element":  "Geo",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/noelle.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Noel.png"
+    },
+    {
+        "id":  "odette",
+        "name":  "Odette",
+        "element":  "Cryo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/odette.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Odette.png"
+    },
+    {
+        "id":  "ororon",
+        "name":  "Ororon",
+        "element":  "Electro",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/ororon.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Olorun.png"
+    },
+    {
+        "id":  "prune",
+        "name":  "Prune",
+        "element":  "Anemo",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/prune.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Prune.png"
+    },
+    {
+        "id":  "qiqi",
+        "name":  "Qiqi",
+        "element":  "Cryo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/qiqi.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Qiqi.png"
+    },
+    {
+        "id":  "raiden-shogun",
+        "name":  "Raiden Shogun",
+        "element":  "Electro",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/raiden-shogun.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Shougun.png"
+    },
+    {
+        "id":  "razor",
+        "name":  "Razor",
+        "element":  "Electro",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/razor.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Razor.png"
+    },
+    {
+        "id":  "rosaria",
+        "name":  "Rosaria",
+        "element":  "Cryo",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/rosaria.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Rosaria.png"
+    },
+    {
+        "id":  "sandrone",
+        "name":  "Sandrone",
+        "element":  "Cryo",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/sandrone.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_MarionetteNew.png"
+    },
+    {
+        "id":  "sangonomiya-kokomi",
+        "name":  "Sangonomiya Kokomi",
+        "element":  "Hydro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/sangonomiya-kokomi.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Kokomi.png"
+    },
+    {
+        "id":  "sayu",
+        "name":  "Sayu",
+        "element":  "Anemo",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/sayu.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Sayu.png"
+    },
+    {
+        "id":  "sethos",
+        "name":  "Sethos",
+        "element":  "Electro",
+        "weapon":  "Bow",
+        "rarity":  4,
+        "icon":  "genshin/avatars/sethos.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Sethos.png"
+    },
+    {
+        "id":  "shenhe",
+        "name":  "Shenhe",
+        "element":  "Cryo",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/shenhe.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Shenhe.png"
+    },
+    {
+        "id":  "shikanoin-heizou",
+        "name":  "Shikanoin Heizou",
+        "element":  "Anemo",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/shikanoin-heizou.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Heizo.png"
+    },
+    {
+        "id":  "sigewinne",
+        "name":  "Sigewinne",
+        "element":  "Hydro",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/sigewinne.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Sigewinne.png"
+    },
+    {
+        "id":  "skirk",
+        "name":  "Skirk",
+        "element":  "Cryo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/skirk.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_SkirkNew.png"
+    },
+    {
+        "id":  "sucrose",
+        "name":  "Sucrose",
+        "element":  "Anemo",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/sucrose.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Sucrose.png"
+    },
+    {
+        "id":  "tartaglia",
+        "name":  "Tartaglia",
+        "element":  "Hydro",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/tartaglia.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Tartaglia.png"
+    },
+    {
+        "id":  "thoma",
+        "name":  "Thoma",
+        "element":  "Pyro",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/thoma.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Tohma.png"
+    },
+    {
+        "id":  "tighnari",
+        "name":  "Tighnari",
+        "element":  "Dendro",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/tighnari.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Tighnari.png"
+    },
+    {
+        "id":  "valeriy",
+        "name":  "Valeriy",
+        "element":  "Electro",
+        "weapon":  "Sword",
+        "rarity":  4,
+        "icon":  "genshin/avatars/valeriy.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Valeriy.png"
+    },
+    {
+        "id":  "varesa",
+        "name":  "Varesa",
+        "element":  "Electro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/varesa.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Varesa.png"
+    },
+    {
+        "id":  "varka",
+        "name":  "Varka",
+        "element":  "Anemo",
+        "weapon":  "Claymore",
+        "rarity":  5,
+        "icon":  "genshin/avatars/varka.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Varka.png"
+    },
+    {
+        "id":  "venti",
+        "name":  "Venti",
+        "element":  "Anemo",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/venti.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Venti.png"
+    },
+    {
+        "id":  "vesna",
+        "name":  "Vesna",
+        "element":  "Anemo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/vesna.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Vesna.png"
+    },
+    {
+        "id":  "vodyanitsa",
+        "name":  "Vodyanitsa",
+        "element":  "Hydro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/vodyanitsa.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Vodyanitsa.png"
+    },
+    {
+        "id":  "wanderer",
+        "name":  "Wanderer",
+        "element":  "Anemo",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/wanderer.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Wanderer.png"
+    },
+    {
+        "id":  "wriothesley",
+        "name":  "Wriothesley",
+        "element":  "Cryo",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/wriothesley.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Wriothesley.png"
+    },
+    {
+        "id":  "xiangling",
+        "name":  "Xiangling",
+        "element":  "Pyro",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/xiangling.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Xiangling.png"
+    },
+    {
+        "id":  "xianyun",
+        "name":  "Xianyun",
+        "element":  "Anemo",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/xianyun.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Liuyun.png"
+    },
+    {
+        "id":  "xiao",
+        "name":  "Xiao",
+        "element":  "Anemo",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/xiao.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Xiao.png"
+    },
+    {
+        "id":  "xilonen",
+        "name":  "Xilonen",
+        "element":  "Geo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/xilonen.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Xilonen.png"
+    },
+    {
+        "id":  "xingqiu",
+        "name":  "Xingqiu",
+        "element":  "Hydro",
+        "weapon":  "Sword",
+        "rarity":  4,
+        "icon":  "genshin/avatars/xingqiu.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Xingqiu.png"
+    },
+    {
+        "id":  "xinyan",
+        "name":  "Xinyan",
+        "element":  "Pyro",
+        "weapon":  "Claymore",
+        "rarity":  4,
+        "icon":  "genshin/avatars/xinyan.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Xinyan.png"
+    },
+    {
+        "id":  "yae-miko",
+        "name":  "Yae Miko",
+        "element":  "Electro",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/yae-miko.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Yae.png"
+    },
+    {
+        "id":  "yanfei",
+        "name":  "Yanfei",
+        "element":  "Pyro",
+        "weapon":  "Catalyst",
+        "rarity":  4,
+        "icon":  "genshin/avatars/yanfei.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Feiyan.png"
+    },
+    {
+        "id":  "yaoyao",
+        "name":  "Yaoyao",
+        "element":  "Dendro",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/yaoyao.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Yaoyao.png"
+    },
+    {
+        "id":  "yelan",
+        "name":  "Yelan",
+        "element":  "Hydro",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/yelan.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Yelan.png"
+    },
+    {
+        "id":  "yoimiya",
+        "name":  "Yoimiya",
+        "element":  "Pyro",
+        "weapon":  "Bow",
+        "rarity":  5,
+        "icon":  "genshin/avatars/yoimiya.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Yoimiya.png"
+    },
+    {
+        "id":  "yumemizuki-mizuki",
+        "name":  "Yumemizuki Mizuki",
+        "element":  "Anemo",
+        "weapon":  "Catalyst",
+        "rarity":  5,
+        "icon":  "genshin/avatars/yumemizuki-mizuki.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Mizuki.png"
+    },
+    {
+        "id":  "yun-jin",
+        "name":  "Yun Jin",
+        "element":  "Geo",
+        "weapon":  "Polearm",
+        "rarity":  4,
+        "icon":  "genshin/avatars/yun-jin.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Yunjin.png"
+    },
+    {
+        "id":  "zhongli",
+        "name":  "Zhongli",
+        "element":  "Geo",
+        "weapon":  "Polearm",
+        "rarity":  5,
+        "icon":  "genshin/avatars/zhongli.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Zhongli.png"
+    },
+    {
+        "id":  "zibai",
+        "name":  "Zibai",
+        "element":  "Geo",
+        "weapon":  "Sword",
+        "rarity":  5,
+        "icon":  "genshin/avatars/zibai.png",
+        "remote":  "https://enka.network/ui/UI_AvatarIcon_Zibai.png"
+    }
+]

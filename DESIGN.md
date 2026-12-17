@@ -1,0 +1,162 @@
+# Atlas design guide
+
+Atlas is a Windows desktop app (Electron + React + Vite) that tracks play time for games and lets you keep track of game characters, starting with Genshin Impact. Its look follows the **dpm.lol desktop app**: dark, minimal, strong images, and **only necessary information**.
+
+Read this before changing anything in `src/`. If something here conflicts with your idea, follow this file.
+
+---
+
+## 1. Principles (in priority order)
+
+1. **Only necessary info.** No decorative text, no explanations a user doesn't need, no "fluff". If a number doesn't help a decision, leave it out.
+2. **Images do the talking.** Character portraits, game art and element icons carry the colour. The UI itself is neutral near-black.
+3. **Contrast through hierarchy, not colour.** Use big bold numbers with small uppercase labels. Muted grey is for secondary text, and colour is only for meaning.
+4. **Nothing pops up.** Avoid modal dialogs. Use inline states, in-page panels and smooth 150–220 ms transitions. Native dialogs are allowed only for destructive confirmations and file pickers.
+5. **No live timers.** Play time is measured in the background but never shown ticking. Numbers update when a session starts or ends, or when the window gains focus.
+6. **Built for many games.** Never hard-code Genshin into shared UI. Game-specific features hang off the game registry (see §6).
+7. **English UI text.** It should be short, in sentence case, and free of exclamation marks.
+
+---
+
+## 2. Design tokens
+
+All tokens live in `src/styles.css` (`:root`). Use the variables and never invent new greys.
+
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#0E1013` | App background |
+| `--surface` | `#16191D` | Widgets, cards, panels |
+| `--raised` | `#1D2025` | Inputs, chips, rows inside widgets, hover |
+| `--line` | `#24282D` | 1 px borders and dividers |
+| `--text` | `#ECECEE` | Primary text |
+| `--muted` | `#8B8D91` | Secondary text, labels |
+| `--dim` | `#5F6266` | Axis ticks, disabled, unowned names |
+| `--gold` | `#FFD47D` | Brand, primary call to action (with dark text `#0D0F10`) |
+| `--select` | `#A6B0F2` | Selected or on state (toggles, focus rings) |
+| `--accent` | per game | Set inline per game page from `games.cjs` (`accent`). Used for charts, tab underline and the card bottom strip |
+| widget header | `#8FA6D9` | Uppercase widget titles (`.w-head`) |
+| positive | `#5BD69A` | ▲ increases, success |
+| negative | `#FF8A8A` | ▼ decreases, paused state, danger text `#FF9AA8` on `#1E1621` |
+
+**Genshin specifics**
+
+| What | Values |
+|---|---|
+| 5★ card background | `linear-gradient(180deg, #8A5A33, #C98D46)` |
+| 4★ card background | `linear-gradient(180deg, #5A4D8F, #9A74C9)` |
+| Element tones | Pyro `#FF9A72`, Hydro `#75C0FF`, Anemo `#6DE2BB`, Electro `#C4A3FF`, Dendro `#B2D976`, Cryo `#92E4F4`, Geo `#F9C66F` |
+| Element icons | `public/genshin/elements/*.png`. Always show the official icon, never the element written as text |
+
+**Typography.** Use Segoe UI Variable / Segoe UI at a 14 px base.
+
+| Role | Size and weight |
+|---|---|
+| Page title | 26 px, bold |
+| Big numbers | 22–26 px, bold, `tabular-nums` |
+| Labels (`.label`, `.w-head`) | 10.5–11 px, uppercase, letter-spacing .06–.07em, semibold |
+
+**Shape and spacing**
+
+| What | Value |
+|---|---|
+| Radius | Widgets and cards 8–10 px, buttons 6 px, chips 5 px |
+| Spacing | Gaps between widgets 16 px, widget padding 14–16 px, page padding 32 px (20 px under 1000 px wide) |
+| Motion | 120–220 ms ease-out. Hover lifts by at most 2 px. Respect `prefers-reduced-motion` |
+
+---
+
+## 3. Layout
+
+```
+┌──────┬──────────────────────────────────────────────┐
+│ rail │ titlebar (40px, draggable, status chips)     │
+│ 64px ├──────────────────────────────────────────────┤
+│ logo │ page (max-width 1280, centered)              │
+│ home │   banner: art right, fades to bg on the left │
+│ ──── │   tabs: Overview | Characters …              │
+│ game │   content                                    │
+│ game │                                              │
+│  …   │                                              │
+│ ⚙    │                                              │
+└──────┴──────────────────────────────────────────────┘
+```
+
+- **Rail.** Logo, then Library, then one item per game (its art), with Settings pinned at the bottom. The active item gets a 3 px white bar on the left edge.
+- **Game page Overview.** Two columns: a narrow **side column (300 px)** of compact widgets and a **main column** (summary, chart, session feed). Under 1100 px everything stacks into one column.
+- **Banner.** Use art without baked-in promo text. When an image has text, crop it away or use a clean character splash (`focus` in `games.cjs`).
+
+---
+
+## 4. Components (reuse these classes)
+
+| Class | What it is |
+|---|---|
+| `.widget` + `.w-head` (+ `.w-note` on the right) | The standard box. `.w-head` is the uppercase blue-grey title; `.w-note` holds a short right-aligned hint or hover readout. |
+| `.big` + `.label` | A headline number with its label underneath. |
+| `.chip` / `.chip.up` / `.chip.down` / `.chip.strong` | Small pill for counts, dates and deltas (▲ green, ▼ red). |
+| `.seg` (`.seg.small`) | Segmented control for filters and periods (7D / 30D / 90D / All). |
+| `.toggle` | On/off switch (periwinkle when on). |
+| `.btn`, `.btn.primary`, `.btn.danger` | Buttons. Primary is gold with dark text; use at most one primary per view. |
+| `.card` (`.r5` / `.r4`, `.owned`) | Character card. A square portrait on the rarity gradient with the art's bottom-right corner rounded 18 px, an element icon in the top-left and a short name below. **Not owned means greyscale at 0.32 opacity with a dim name**, and a click toggles ownership. |
+| `.game-card` | Library tile: art plus a 2 px accent strip, then name, play time and last played. |
+| `.chart2` | Bar chart with a y-axis and dashed gridlines. Today's bar is fully opaque; hover shows the value in the widget's `.w-note`. |
+| `.heat` | Weekday × hour grid ("When you play"). |
+| `.srow` | Session row: time range, a thin proportional bar, then the duration. It has a 3 px accent left border, and rows are grouped under day headers with chips. |
+| `.set-row` | Settings row: title and muted description on the left, control on the right. |
+| `Logo` (`src/Logo.jsx`) | Gold rounded square with a dark "A" and a curved latitude line. Don't replace it with an emoji or a star. |
+
+**Do**
+- Use short names for Genshin characters ("Ayaka", "Kazuha", "Raiden") via `shortName()`, and put the full name in the tooltip.
+- Use empty states that are one line plus a muted hint.
+- Show a value on hover in a fixed place (the widget header note) rather than in floating popups.
+
+**Don't**
+- Don't add borders, shadows or gradients to plain UI chrome.
+- Don't use more than one accent colour per view, besides the semantic green and red.
+- Don't add explanatory paragraphs, emojis or "Welcome!" copy.
+- Don't show live/ticking time, "LIVE" badges or seconds.
+
+---
+
+## 5. Data and behaviour rules
+
+- **Tracking** (`electron/tracker.cjs`). One `tasklist` call every 20 s, with no polling in the renderer. Sessions under 60 s are dropped. On a crash, an open session is closed at its last-seen time.
+- **Storage** (`electron/store.cjs`). One JSON file in userData, written atomically with batched (debounced) writes.
+- **Demo data** (`electron/demo.cjs`). Generated in memory only, **never saved and never mixed** into real data. It is on by default for now, and the "Demo data" chip shows while it is on.
+- **Settings** (`electron/settings.cjs`). Every setting has a default and a validator. Add new settings there, and unknown keys are rejected.
+- **Account** (`state.account`). This is a placeholder for future sign-in and sync, so keep the UI slot in Settings → Account.
+- **Updates** (`electron/updater.cjs`). electron-updater is active only in the packaged app once a `publish` source exists.
+
+---
+
+## 6. Adding a game
+
+Add an entry to `electron/games.cjs`:
+
+```js
+{ id: 'wuwa', name: 'Wuthering Waves', processes: ['Client-Win64-Shipping.exe'],
+  art: 'wuwa.jpg', accent: '#9AD0FF', features: [] }
+```
+
+Each value in `features` adds a tab to the game page, for example `'characters'`. To add a new feature, create a page component and register it in `src/pages/Game.jsx` (the `TABS` list).
+
+---
+
+## 7. File map
+
+```
+electron/  main.cjs (window, tray, IPC) · tracker.cjs · store.cjs · settings.cjs · demo.cjs · updater.cjs · games.cjs · preload.cjs
+src/       App.jsx (rail + routing) · Logo.jsx · time.js (all time/stat maths) · genshin.js (character data helpers) · styles.css
+src/pages/ Home.jsx (Library) · Game.jsx (banner + tabs) · Stats.jsx (overview widgets) · Characters.jsx · Settings.jsx
+public/    icon.png · tray.png · genshin/avatars/*.png · genshin/elements/*.png · genshin/splash.png
+```
+
+## 8. How to check your change
+
+```
+npm run shot      # builds, then renders shots/*.png (1280 and 900 px wide, plus tall versions) using demo data
+npm start         # run the app
+npm run dist      # build the Windows installer in release/
+```
+
+Always look at `shots/` before you finish. The design must still work at a 900 px window width.

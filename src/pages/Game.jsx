@@ -1,0 +1,40 @@
+import { stats, hours, ago } from '../time.js';
+import Characters from './Characters.jsx';
+import Stats from './Stats.jsx';
+
+const TABS = { overview: 'Overview', characters: 'Characters' };
+
+export default function Game({ game, tab, state, setOwned }) {
+  const s = stats(state.sessions, game.id);
+  const tabs = ['overview', ...game.features];
+  const current = tabs.includes(tab) ? tab : 'overview';
+  const owned = state.owned[game.id] || [];
+
+  return (
+    <div className="page game-page" style={{ '--accent': game.accent }}>
+      <header className={game.focus ? 'banner full' : 'banner'}>
+        <img src={game.art} alt="" style={game.focus ? { objectPosition: game.focus } : undefined} />
+        <div className="banner-text">
+          <h1>{game.name}</h1>
+          <div className="banner-meta">
+            {s.total ? <><b>{hours(s.total)}</b> played<i>·</i>Last played {/^(Today|Yesterday)$/.test(ago(s.last)) ? ago(s.last).toLowerCase() : ago(s.last)}</> : 'Not played yet'}
+          </div>
+        </div>
+      </header>
+
+      <div className="tabs">
+        {tabs.map((t) => (
+          <a key={t} href={`#/game/${game.id}${t === 'overview' ? '' : '/' + t}`} className={t === current ? 'on' : ''}>
+            {TABS[t]}
+          </a>
+        ))}
+      </div>
+
+      {current === 'characters' ? (
+        <Characters owned={owned} setOwned={(ids) => setOwned(game.id, ids)} />
+      ) : (
+        <Stats game={game} list={s.list} owned={owned} />
+      )}
+    </div>
+  );
+}

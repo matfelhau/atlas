@@ -1,0 +1,17 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('atlas', {
+  state: () => ipcRenderer.invoke('state'),
+  setOwned: (gameId, ids) => ipcRenderer.invoke('set-owned', gameId, ids),
+  setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
+  exportData: () => ipcRenderer.invoke('export-data'),
+  clearHistory: () => ipcRenderer.invoke('clear-history'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
+  installUpdate: () => ipcRenderer.invoke('install-update'),
+  openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
+  onState: (fn) => {
+    const handler = (_e, s) => fn(s);
+    ipcRenderer.on('state', handler);
+    return () => ipcRenderer.removeListener('state', handler);
+  },
+});
