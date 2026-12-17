@@ -237,6 +237,28 @@ export function streak(sessions, now = Date.now()) {
   return { current, best, bestEnd, playedToday: prev === today };
 }
 
+// Stripe over de siste n dagene (eldst først, siste er i dag) for ett spill:
+// hver dag har on (spilt) og run (del av streaken som pågår nå).
+export function streakStrip(sessions, n = 30, now = Date.now()) {
+  const played = daily(sessions);
+  const st = streak(sessions, now);
+  const today = startOfDay(now);
+  const days = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    days.push(d.getTime());
+  }
+  // Rekken slutter i dag, eller i går hvis du ikke har spilt ennå i dag.
+  const end = st.playedToday ? n - 1 : n - 2;
+  const cells = days.map((day, i) => ({
+    day,
+    on: played.has(day),
+    run: st.current > 0 && i <= end && i > end - st.current,
+  }));
+  return { ...st, cells };
+}
+
 // Rekorder på tvers av alle spill.
 export function records(sessions) {
   let longest = null;
