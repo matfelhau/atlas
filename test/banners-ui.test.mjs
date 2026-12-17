@@ -6,7 +6,7 @@ import { gameEvents } from '../src/time.js';
 
 const chars = JSON.parse(readFileSync(new URL('../src/data/genshin-characters.json', import.meta.url)));
 const snapshot = JSON.parse(readFileSync(new URL('../electron/banners-snapshot.json', import.meta.url)));
-const games = (await import('../electron/games.cjs')).default;
+const games = (await import('../electron/games/index.cjs')).default;
 const genshin = games.find((g) => g.id === 'genshin');
 
 test('every character in the bundled banners has a local portrait', () => {

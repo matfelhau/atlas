@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const Tracker = require('../electron/tracker.cjs');
-const games = require('../electron/games.cjs');
+const games = require('../electron/games/index.cjs');
 
 const fakeStore = (active = {}) => ({ data: { active, sessions: [] }, save() {}, flush() {} });
 

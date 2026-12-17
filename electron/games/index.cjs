@@ -1,0 +1,90 @@
+// Ett register for alle spill: én fil per spill i denne mappen, og rekkefølgen her er rekkefølgen i appen.
+// Nytt spill = ny fil + én linje i LIST. validate() stopper appen (og testene) hvis en fil er feil.
+//
+// Felter per spill:
+//   id, name, short           id brukes i URL-er og lagrede data; ikke endre den etterpå.
+//   processes                 .exe-navn som betyr at spillet kjører (aldri launcheren).
+//   icon, art, focus          app-ikon, banner og hvor i banneret ansiktet er. Valgfrie: mangler de,
+//                             lages et ikon og et banner fra navnet og "accent".
+//   accent                    spillets farge (#RRGGBB).
+//   features                  ekstra faner: 'characters', 'banners' (krever en modul i src/games/).
+//   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
+//                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
+//   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
+const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
+
+const FEATURES = ['characters', 'banners'];
+const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function validate(g) {
+  const bad = (why) => { throw new Error(`games/${g?.id ?? '?'}: ${why}`); };
+  if (!g || typeof g !== 'object') bad('not an object');
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(g.id || '')) bad('id must be lowercase letters, digits and dashes');
+  if (!g.name || typeof g.name !== 'string') bad('name is missing');
+  if (!Array.isArray(g.processes) || !g.processes.length || !g.processes.every((p) => /^[^\\/]+\.exe$/i.test(p))) bad('processes must be .exe file names');
+  if (!/^#[0-9a-f]{6}$/i.test(g.accent || '')) bad('accent must be #RRGGBB');
+  if (!Array.isArray(g.features) || g.features.some((f) => !FEATURES.includes(f))) bad(`features must be among ${FEATURES.join(', ')}`);
+  const p = g.patches;
+  if (p) {
+    if (!Array.isArray(p.known) || !p.known.length) bad('patches.known needs at least one version');
+    let prev = '';
+    for (const k of p.known) {
+      if (!Array.isArray(k) || typeof k[0] !== 'string' || !DAY.test(k[1] || '')) bad(`bad patch ${JSON.stringify(k)}`);
+      if (k[1] <= prev) bad('patches.known must be in date order');
+      prev = k[1];
+    }
+    if (p.cycle !== undefined && !(Number.isInteger(p.cycle) && p.cycle > 0)) bad('patches.cycle must be a whole number of days');
+    for (const key of ['open', 'phase2At']) if (p[key] !== undefined && !TIME.test(p[key])) bad(`patches.${key} must look like "11:00 UTC+8"`);
+  }
+  for (const r of g.resets || []) {
+    if (!r.name || !TIME.test(r.at || '')) bad(`reset ${JSON.stringify(r)} needs a name and "at"`);
+    const monthly = Number.isInteger(r.monthly) && r.monthly >= 1 && r.monthly <= 28;
+    const every = Number.isInteger(r.every) && r.every > 0 && DAY.test(r.from || '');
+    if (monthly === every) bad(`reset ${r.name} needs either monthly (1–28) or every + from`);
+  }
+  return g;
+}
+
+// Initialer til reserveikonet: "Neverness to Everness" -> "NE", "Petit Planet" -> "PP".
+const initials = (name) => {
+  const words = name.split(/[\s:]+/).filter((w) => /^[A-Z0-9]/.test(w));
+  return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : name.slice(0, 2)).toUpperCase();
+};
+const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const svg = (body, w, h) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${body}</svg>`)}`;
+
+function fallbackIcon(g) {
+  return svg(`<rect width="64" height="64" rx="14" fill="#16181d"/><rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="${g.accent}" stroke-opacity=".5" stroke-width="2"/>`
+    + `<text x="32" y="41" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="${g.accent}">${esc(initials(g.name))}</text>`, 64, 64);
+}
+
+function fallbackArt(g) {
+  return svg(`<defs><radialGradient id="a" cx="78%" cy="30%" r="80%"><stop offset="0" stop-color="${g.accent}" stop-opacity=".55"/><stop offset="1" stop-color="${g.accent}" stop-opacity="0"/></radialGradient></defs>`
+    + `<rect width="1200" height="400" fill="#101216"/><rect width="1200" height="400" fill="url(#a)"/>`
+    + `<text x="1140" y="330" text-anchor="end" font-family="Segoe UI,Arial,sans-serif" font-size="260" font-weight="800" fill="${g.accent}" fill-opacity=".14">${esc(initials(g.name))}</text>`, 1200, 400);
+}
+
+// Fyller inn det som er valgfritt, så resten av appen alltid kan bruke icon, art, short og features.
+function withDefaults(g) {
+  return { ...g, short: g.short || g.name, icon: g.icon || fallbackIcon(g), art: g.art || fallbackArt(g) };
+}
+
+function load(ids = LIST) {
+  const seen = new Set();
+  return ids.map((id) => {
+    const g = validate(require(`./${id}.cjs`));
+    if (g.id !== id) throw new Error(`games/${id}.cjs has id "${g.id}"`);
+    if (seen.has(id)) throw new Error(`games: ${id} is listed twice`);
+    seen.add(id);
+    return withDefaults(g);
+  });
+}
+
+module.exports = load();
+Object.defineProperties(module.exports, {
+  validate: { value: validate },
+  withDefaults: { value: withDefaults },
+  initials: { value: initials },
+  load: { value: load },
+});

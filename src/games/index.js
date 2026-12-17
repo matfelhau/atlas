@@ -1,0 +1,27 @@
+// Spillmoduler: data og hjelpere for spill som har egne faner ("features" i electron/games/).
+// Delt UI (søk, bibliotek, spillsiden, statistikk) går gjennom disse funksjonene og importerer
+// aldri et enkelt spill direkte. Nytt spill med karakterer = ny fil her + én linje i MODULES.
+//
+// En modul kan ha:
+//   characters      [{ id, name, icon, element, rarity }]
+//   find(id)        én karakter eller null
+//   label(name)     kort visningsnavn ("Kamisato Ayaka" -> "Ayaka")
+//   elements        [[navn, ikonnavn]], elementIcon(navn) og tone { navn: farge } for filtre og fordeling
+import * as genshin from './genshin.js';
+import * as R from './registry.js';
+
+const MODULES = {
+  genshin: {
+    characters: genshin.CHARACTERS,
+    find: genshin.findCharacter,
+    label: genshin.shortName,
+    elements: genshin.ELEMENTS,
+    elementIcon: genshin.elementIcon,
+    tone: genshin.ELEMENT_TONE,
+  },
+};
+
+export const gameModule = (id) => MODULES[id] || null;
+export const features = (game) => R.features(game, MODULES);
+export const characterGroups = (games) => R.characterGroups(games, MODULES);
+export const characterNames = (id) => R.characterNames(id, MODULES);

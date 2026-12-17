@@ -1,0 +1,76 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const games = require('../electron/games/index.cjs');
+const { validate, withDefaults, initials, load } = games;
+
+const base = () => ({ id: 'x-game', name: 'X Game', processes: ['X.exe'], accent: '#112233', features: [] });
+
+test('all games load in the listed order with the new games included', () => {
+  assert.deepEqual(games.map((g) => g.id), ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte']);
+});
+
+test('Petit Planet and NTE are tracked by their game process, not the launcher', () => {
+  const by = Object.fromEntries(games.map((g) => [g.id, g]));
+  assert.deepEqual(by['petit-planet'].processes, ['PetitPlanet.exe']);
+  assert.deepEqual(by.nte.processes, ['HTGame.exe']);
+  for (const g of games) for (const p of g.processes) assert.ok(!/launcher|hyp\.exe/i.test(p), `${g.id}: ${p} looks like a launcher`);
+});
+
+test('every game gets an icon, art and short name, generated when missing', () => {
+  for (const g of games) {
+    assert.ok(g.icon && g.art && g.short, g.id);
+  }
+  const by = Object.fromEntries(games.map((g) => [g.id, g]));
+  assert.equal(by.genshin.icon, 'icons/genshin.png', 'real icons are kept');
+  assert.match(by.nte.icon, /^data:image\/svg\+xml,/);
+  assert.match(by['petit-planet'].art, /^data:image\/svg\+xml,/);
+  assert.match(decodeURIComponent(by.nte.icon), /#E6007E/);
+});
+
+test('initials for generated icons', () => {
+  assert.equal(initials('Neverness to Everness'), 'NE');
+  assert.equal(initials('Petit Planet'), 'PP');
+  assert.equal(initials('Honkai: Star Rail'), 'HR');
+  assert.equal(initials('Genshin'), 'GE');
+});
+
+test('generated images escape the name', () => {
+  const g = withDefaults({ ...base(), name: 'A <b> & "C"' });
+  const svg = decodeURIComponent(g.icon);
+  assert.ok(!svg.includes('<b>'));
+  assert.equal(g.short, g.name);
+});
+
+test('validate accepts a minimal game and the optional fields', () => {
+  assert.doesNotThrow(() => validate(base()));
+  assert.doesNotThrow(() => validate({ ...base(), patches: { open: '09:00 UTC+8', known: [['1.0', '2026-12-04']] } }));
+  assert.doesNotThrow(() => validate({ ...base(), resets: [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }, { name: 'B', every: 14, from: '2026-12-18', at: '04:00 UTC-5' }] }));
+});
+
+test('validate rejects broken game files with a clear message', () => {
+  const bad = [
+    [{ ...base(), id: 'Bad Id' }, /id/],
+    [{ ...base(), name: '' }, /name/],
+    [{ ...base(), processes: [] }, /processes/],
+    [{ ...base(), processes: ['C:\\Games\\X.exe'] }, /processes/],
+    [{ ...base(), processes: ['x'] }, /processes/],
+    [{ ...base(), accent: 'pink' }, /accent/],
+    [{ ...base(), features: ['quests'] }, /features/],
+    [{ ...base(), patches: { known: [] } }, /known/],
+    [{ ...base(), patches: { known: [['1.0', '04.12.2026']] } }, /bad patch/],
+    [{ ...base(), patches: { known: [['1.1', '2026-12-04'], ['1.0', '2026-11-01']] } }, /date order/],
+    [{ ...base(), patches: { cycle: 0, known: [['1.0', '2026-12-04']] } }, /cycle/],
+    [{ ...base(), patches: { open: '9am', known: [['1.0', '2026-12-04']] } }, /open/],
+    [{ ...base(), resets: [{ name: 'A', at: '04:00 UTC+1' }] }, /monthly/],
+    [{ ...base(), resets: [{ name: 'A', monthly: 31, at: '04:00 UTC+1' }] }, /monthly/],
+    [{ ...base(), resets: [{ name: 'A', monthly: 1, every: 7, from: '2026-01-01', at: '04:00 UTC+1' }] }, /either/],
+    [{ ...base(), resets: [{ name: 'A', monthly: 1 }] }, /at/],
+    [null, /not an object/],
+  ];
+  for (const [g, why] of bad) assert.throws(() => validate(g), why, JSON.stringify(g));
+});
+
+test('load refuses a file whose id does not match its name, and duplicates', () => {
+  assert.throws(() => load(['genshin', 'genshin']), /twice/);
+  assert.throws(() => load(['does-not-exist']), /Cannot find module/);
+});

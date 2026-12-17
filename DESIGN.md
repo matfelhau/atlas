@@ -33,7 +33,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 | `--dim` | `#5F6266` | Axis ticks, disabled, unowned names |
 | `--gold` | `#FFD47D` | Brand, primary call to action (with dark text `#0D0F10`) |
 | `--select` | `#A6B0F2` | Selected or on state (toggles, focus rings) |
-| `--accent` | per game | Set inline per game page from `games.cjs` (`accent`). Used for charts, tab underline and the card bottom strip |
+| `--accent` | per game | Set inline per game page from `electron/games/<id>.cjs` (`accent`). Used for charts, tab underline and the card bottom strip |
 | widget header | `#8FA6D9` | Uppercase widget titles (`.w-head`) |
 | positive | `#5BD69A` | ▲ increases, success |
 | negative | `#FF8A8A` | ▼ decreases, paused state, danger text `#FF9AA8` on `#1E1621` |
@@ -82,9 +82,9 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 ```
 
 - **Top bar** (`src/TopBar.jsx`). Back and forward buttons on the left (`.icon-btn`, the same button as the calendar arrows; also mouse side buttons and Alt+Left/Right; history logic in `src/nav.js`), a search box in the middle (Ctrl+K; games, characters of games with the `characters` feature, and pages; results drop down inline), and status chips on the right: Demo data, then Tracking, Playing <game> (which games are open, never a time) or Tracking paused. The right 150 px stay free for the window controls.
-- **Rail.** Logo, then Library, then one item per game (its official app icon, `icon` in `games.cjs`, from `public/icons/`), with Settings pinned at the bottom. The active item gets a 3 px white bar on the left edge.
+- **Rail.** Logo, then Library, then one item per game (its official app icon, `icon` in `electron/games/<id>.cjs`, from `public/icons/`, or a generated initials icon when a game has none), with Settings pinned at the bottom. The active item gets a 3 px white bar on the left edge.
 - **Game page Overview.** Two columns: a narrow **side column (300 px)** of compact widgets and a **main column** (summary, chart, session feed). Under 1100 px everything stacks into one column.
-- **Banner.** Use art without baked-in promo text. When an image has text (e.g. the Genshin logo at the bottom of `genshin/banner.webp`), crop it away with `focus` in `games.cjs`; the `.full` classes then zoom toward that point on the library card. The game banner is full-width art that runs up behind the transparent titlebar (it turns solid once the page scrolls).
+- **Banner.** Use art without baked-in promo text. When an image has text (e.g. the Genshin logo at the bottom of `genshin/banner.webp`), crop it away with `focus` in `electron/games/<id>.cjs`; the `.full` classes then zoom toward that point on the library card. The game banner is full-width art that runs up behind the transparent titlebar (it turns solid once the page scrolls).
 
 ---
 
@@ -136,7 +136,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 - **Settings** (`electron/settings.cjs`). Every setting has a default and a validator. Add new settings there, and unknown keys are rejected.
 - **Account** (`state.account`). This is a placeholder for future sign-in and sync, so keep the UI slot in Settings → Account.
 - **Notes** (`state.notes`). One short note per day, keyed `YYYY-MM-DD`, saved with `set-note`. Empty text deletes the note.
-- **Patches** (`games.cjs` → `patches`). Known version dates plus `cycle` (days between versions), `open` (when servers are back after maintenance) and `phase2`/`phase2At` (days after the update and server time for phase 2 banners, Europe server). The calendar shows known dates and projects the next ones as expected. Add new dates when they are announced.
+- **Patches** (`electron/games/<id>.cjs` → `patches`). Known version dates plus `cycle` (days between versions), `open` (when servers are back after maintenance) and `phase2`/`phase2At` (days after the update and server time for phase 2 banners, Europe server). The calendar shows known dates and projects the next ones as expected. Add new dates when they are announced.
 - **Banners** (`electron/banners.cjs`). Character banners come from paimon.moe's `banners.js` on GitHub, fetched every 6 hours, parsed as text (never run) and cached as `banners.json` in userData. `banners-snapshot.json` is the built-in fallback; refresh it now and then. Start and end are Europe server time (UTC+1), except a start with `timezoneDependent` or an end with `timezoneDependentEnd`, which are UTC+8 (same as paimon.moe's timeline).
 - **Builds** (`electron/builds.cjs`). Level, constellations, talents, weapon, relics and stats come only from the screen scanner and from values the player sets with Edit on the character page (`manual`, saved with the scans; they win over scanned values). There is no online sync. With demo on and no scans, `demo.BUILDS` and `demo.SCANS` are shown (never saved). A stale `enka.json` from older versions is deleted from userData at start.
 - **Screen scanner** (`electron/scanner.cjs`, `scan-image.cjs`, `scan-parse.cjs`). While Genshin runs and the `scanner` setting is on, the screen is captured every 2.5 s, the character name at the top is read with local OCR (tesseract.js, `asarUnpack` in package.json) and, once the right-hand panel has stood still for two checks, the panel is read and parsed: Attributes (and Details), Weapons, Artifacts overview (sets) and single pieces, Talents and Constellation (padlock icons counted from pixels). Results are saved per character in `scans.json` in userData and turned into builds keyed by the game's character id (the `enka` field in `genshin-details.json`, `mergeBuilds`). Only the screen is read: never game memory or network traffic, and images are never saved. Region positions are fractions of a 16:9 area, measured on 2560x1440 screenshots; `test/fixtures/scan-mualani.json` holds real OCR text from those screenshots.
@@ -147,22 +147,24 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 
 ## 6. Adding a game
 
-Add an entry to `electron/games.cjs`:
+1. Create `electron/games/<id>.cjs` (copy `nte.cjs`) and add its id to `LIST` in `electron/games/index.cjs`. The field list is at the top of that file; `validate()` stops the app and the tests if a file is wrong.
 
 ```js
-{ id: 'wuwa', name: 'Wuthering Waves', processes: ['Client-Win64-Shipping.exe'],
-  art: 'wuwa.jpg', accent: '#9AD0FF', features: [] }
+module.exports = { id: 'wuwa', name: 'Wuthering Waves', short: 'WuWa', processes: ['Client-Win64-Shipping.exe'],
+  accent: '#9AD0FF', features: [], patches: { cycle: 42, open: '11:00 UTC+8', known: [['3.0', '2026-12-01']] } };
 ```
 
-Each value in `features` adds a tab to the game page, for example `'characters'`. To add a new feature, create a page component and register it in `src/pages/Game.jsx` (the `TABS` list).
+2. `processes` is the game's own .exe, never the launcher. `icon` and `art` are optional: without them Atlas draws an icon and a banner from the name and `accent`. Add real images to `public/` when you have them.
+3. Each value in `features` adds a tab, but only if `src/games/index.js` has a module for that game (characters, find, label, elements…). Shared UI reaches game data only through `gameModule(id)`, `features(game)`, `characterGroups(games)` and `characterNames(id)`.
+4. Add a test in `test/games.test.cjs` for anything new about the game.
 
 ---
 
 ## 7. File map
 
 ```
-electron/  main.cjs (window, tray, IPC) · banners.cjs · builds.cjs · scanner.cjs · scan-image.cjs · scan-parse.cjs · tracker.cjs · store.cjs · settings.cjs · demo.cjs · updater.cjs · games.cjs · preload.cjs
-src/       App.jsx (rail + routing) · Logo.jsx · time.js (all time/stat maths) · genshin.js (character data helpers) · character.js (character page logic) · styles.css
+electron/  main.cjs (window, tray, IPC) · banners.cjs · builds.cjs · scanner.cjs · scan-image.cjs · scan-parse.cjs · tracker.cjs · store.cjs · settings.cjs · demo.cjs · updater.cjs · games/ (one file per game + index.cjs) · preload.cjs
+src/       App.jsx (rail + routing) · Logo.jsx · time.js (all time/stat maths) · games/ (index.js game modules · registry.js · genshin.js character data) · character.js (character page logic) · styles.css
 src/       StackChart.jsx (stacked per-game bars) · Calendar.jsx (month calendar with game events and notes)
 src/pages/ Home.jsx (Library: week, streaks, records) · Wrapped.jsx (year/month recap, #/wrapped/2026 or #/wrapped/2026-12) · Game.jsx (banner + tabs) · Stats.jsx (overview widgets) · Characters.jsx · Character.jsx · Banners.jsx · Settings.jsx
 public/    icon.png · tray.png · icons/<game>.png (official game icons) · genshin/avatars/*.png · genshin/elements/*.png · genshin/splash.png

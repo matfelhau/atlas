@@ -173,7 +173,7 @@ test('resetEvents: nothing for games without resets or with a broken rule', asyn
 
 test('the game registry has valid reset rules', async () => {
   const { createRequire } = await import('node:module');
-  const games = createRequire(import.meta.url)('../electron/games.cjs');
+  const games = createRequire(import.meta.url)('../electron/games/index.cjs');
   const { resetEvents } = await import('../src/time.js');
   for (const g of games) for (const r of g.resets || []) {
     assert.ok(r.name && /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/.test(r.at), `${g.id} ${r.name}`);
@@ -203,4 +203,20 @@ test('comingUp keeps patches and wishlist events and fills up with resets', asyn
   assert.deepEqual(comingUp([]), []);
   const many = comingUp([...[1, 2, 3, 4, 5, 6].map((d) => ev('update', d)), ev('reset', 0)]);
   assert.deepEqual(many.map((e) => e.kind), ['reset', 'update', 'update', 'update', 'update']);
+});
+
+test('new games: NTE projects patches every 42 days, Petit Planet only shows known dates', async () => {
+  const { createRequire } = await import('node:module');
+  const all = createRequire(import.meta.url)('../electron/games/index.cjs');
+  const { patches, gameEvents } = await import('../src/time.js');
+  const nte = all.find((g) => g.id === 'nte');
+  const pp = all.find((g) => g.id === 'petit-planet');
+  const until = new Date(2027, 3, 1).getTime();
+  const next = patches(nte, until).find((p) => p.expected);
+  assert.equal(new Date(next.day).toDateString(), new Date(2027, 1, 3).toDateString());
+  assert.deepEqual(patches(pp, until).map((p) => p.version), ['1.0']);
+  // NTE 1.6 opens 03:00 UTC on 23 Dec; no phase 2 banners for games without a phase2 rule.
+  const ev = gameEvents(nte, until).filter((e) => e.version === '1.6');
+  assert.deepEqual(ev.map((e) => e.kind), ['update']);
+  assert.equal(ev[0].at, Date.UTC(2026, 11, 23, 3, 0));
 });

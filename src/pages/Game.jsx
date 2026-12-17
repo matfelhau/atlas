@@ -3,21 +3,22 @@ import Characters from './Characters.jsx';
 import Stats from './Stats.jsx';
 import Banners from './Banners.jsx';
 import Character from './Character.jsx';
-import { findCharacter } from '../genshin.js';
+import { gameModule, features } from '../games/index.js';
 
 const TABS = { overview: 'Overview', characters: 'Characters', banners: 'Banners' };
 
 export default function Game({ game, tab, item, sub, state, setOwned, setWishlist }) {
   const s = stats(state.sessions, game.id);
-  const tabs = ['overview', ...game.features];
+  const mod = gameModule(game.id);
+  const tabs = ['overview', ...features(game)];
   const current = tabs.includes(tab) ? tab : 'overview';
   const owned = state.owned[game.id] || [];
   const setMine = (ids) => setOwned(game.id, ids);
   const wish = state.wishlist?.[game.id] || [];
   const setWish = (ids) => setWishlist(game.id, ids);
 
-  // #/game/genshin/characters/<id>/<fane>: egen side for én karakter.
-  const char = current === 'characters' && item ? findCharacter(item) : null;
+  // #/game/<spill>/characters/<id>/<fane>: egen side for én karakter.
+  const char = current === 'characters' && item ? mod.find(item) : null;
   if (char) return <Character key={char.id} game={game} c={char} tab={sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} scannerOn={!!state.settings?.scanner} />;
 
   return (
@@ -41,11 +42,11 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
       </div>
 
       {current === 'characters' ? (
-        <Characters key={item} query={item} owned={owned} />
+        <Characters key={item} gameId={game.id} mod={mod} query={item} owned={owned} />
       ) : current === 'banners' ? (
         <Banners game={game} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} owned={owned} wish={wish} setWish={setWish} />
       ) : (
-        <Stats game={game} list={s.list} owned={owned} />
+        <Stats game={game} mod={tabs.includes('characters') ? mod : null} list={s.list} owned={owned} />
       )}
     </div>
   );

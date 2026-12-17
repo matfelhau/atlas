@@ -8,7 +8,7 @@ const os = require('os');
 const path = require('path');
 const Scanner = require('../electron/scanner.cjs');
 const Tracker = require('../electron/tracker.cjs');
-const games = require('../electron/games.cjs');
+const games = require('../electron/games/index.cjs');
 
 const fixtures = require('./fixtures/scan-mualani.json');
 const data = Scanner.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));

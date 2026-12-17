@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { CHARACTERS, ELEMENTS, elementIcon, shortName } from '../genshin.js';
 
 const SHOW = [['all', 'All'], ['owned', 'Owned'], ['missing', 'Missing']];
 
-export default function Characters({ owned, query: initial = '' }) {
+export default function Characters({ gameId, mod, owned, query: initial = '' }) {
+  const { characters: CHARACTERS, elements: ELEMENTS = [], elementIcon = () => null, label: shortName = (n) => n } = mod;
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
   const [query, setQuery] = useState(initial);
@@ -37,7 +37,7 @@ export default function Characters({ owned, query: initial = '' }) {
         {list.map((c) => {
           const on = have.has(c.id);
           return (
-            <a key={c.id} className={`card r${c.rarity}${on ? ' owned' : ''}`} href={`#/game/genshin/characters/${c.id}`} title={c.name}>
+            <a key={c.id} className={`card r${c.rarity}${on ? ' owned' : ''}`} href={`#/game/${gameId}/characters/${c.id}`} title={c.name}>
               <div className="card-art">
                 <img src={c.icon || c.remote} alt="" loading="lazy" decoding="async" />
                 {c.element && <img className="card-el" src={elementIcon(c.element)} alt={c.element} />}

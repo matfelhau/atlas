@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CHARACTERS, shortName } from './genshin.js';
+import { characterGroups } from './games/index.js';
 import { search, history, visit, move, canBack, canForward } from './nav.js';
 
 const MAX = 8;
@@ -95,7 +95,7 @@ function Search({ games }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const results = useMemo(() => search(q, games, CHARACTERS, { max: MAX, label: shortName }), [q, games]);
+  const results = useMemo(() => search(q, games, characterGroups(games), { max: MAX }), [q, games]);
 
   const go = (r) => {
     if (!r) return;

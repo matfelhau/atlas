@@ -1,0 +1,22 @@
+// Rene hjelpere for spillmodulene (testes i test/game-modules.test.mjs). MODULES ligger i ./index.js.
+
+// Hvilke felt en modul må ha for hver "feature" i electron/games/.
+const NEEDS = { characters: ['characters', 'find'], banners: ['characters'] };
+
+// Fanene et spill faktisk kan vise: en feature uten modul (eller med mangelfull modul) skjules
+// i stedet for å krasje siden.
+export function features(game, modules) {
+  const mod = modules[game.id];
+  return (game.features || []).filter((f) => NEEDS[f] && mod && NEEDS[f].every((k) => mod[k]));
+}
+
+// Karakterer per spill, for søket: [{ game, characters, label }].
+export function characterGroups(games, modules) {
+  return games.filter((g) => features(g, modules).includes('characters'))
+    .map((g) => ({ game: g, characters: modules[g.id].characters, label: modules[g.id].label || ((n) => n) }));
+}
+
+// id -> navn for alle karakterer i ett spill (wishlist i "Coming up").
+export function characterNames(id, modules) {
+  return Object.fromEntries((modules[id]?.characters || []).map((c) => [c.id, c.name]));
+}

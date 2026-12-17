@@ -6,7 +6,8 @@ const games = [
   { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters', 'banners'] },
   { id: 'hsr', name: 'Honkai: Star Rail', short: 'Star Rail', icon: 'h.png', features: [] },
 ];
-const chars = [{ id: 'furina', name: 'Furina', icon: 'f.png' }, { id: 'kamisato-ayaka', name: 'Kamisato Ayaka', icon: 'a.png' }, { id: 'raiden-shogun', name: 'Raiden Shogun' }];
+const charList = [{ id: 'furina', name: 'Furina', icon: 'f.png' }, { id: 'kamisato-ayaka', name: 'Kamisato Ayaka', icon: 'a.png' }, { id: 'raiden-shogun', name: 'Raiden Shogun' }];
+const chars = [{ game: games[0], characters: charList }];
 
 test('parseRoute splits the hash and decodes parts', () => {
   assert.deepEqual(parseRoute('#/game/genshin/characters/Kamisato%20Ayaka'), ['game', 'genshin', 'characters', 'Kamisato Ayaka']);
@@ -28,12 +29,20 @@ test('search finds games by name or short name', () => {
 });
 
 test('search links characters to their own character page', () => {
-  const [r] = search('ayaka', games, chars, { label: (n) => n.split(' ').pop() });
+  const [r] = search('ayaka', games, [{ ...chars[0], label: (n) => n.split(' ').pop() }]);
   assert.equal(r.label, 'Ayaka');
   assert.equal(r.href, '#/game/genshin/characters/kamisato-ayaka');
   assert.equal(r.hint, 'Genshin character');
   // Uten et spill med karakterfanen finnes ingen karaktertreff.
-  assert.deepEqual(search('furina', games.slice(1), chars), []);
+  assert.deepEqual(search('furina', games.slice(1), []), []);
+});
+
+test('search finds characters from several games and links each to its own game', () => {
+  const nte = { id: 'nte', name: 'Neverness to Everness', short: 'NTE', features: ['characters'] };
+  const groups = [...chars, { game: nte, characters: [{ id: 'fura', name: 'Fura' }] }];
+  const r = search('fur', [...games, nte], groups);
+  assert.deepEqual(r.map((x) => x.href), ['#/game/genshin/characters/furina', '#/game/nte/characters/fura']);
+  assert.deepEqual(r.map((x) => x.hint), ['Genshin character', 'NTE character']);
 });
 
 test('search ranks prefix matches first and finds pages', () => {

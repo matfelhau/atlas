@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { elementIcon, loadDetails, ELEMENT_TONE, CHARACTERS } from '../genshin.js';
+import { elementIcon, loadDetails, ELEMENT_TONE, CHARACTERS } from '../games/genshin.js';
 import {
   CHAR_TABS, charTab, switchList, neighbours, charHref, switchKey, artSources, enkaIcon, setBonuses,
   talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consIconSources, CONS_ARC, consArcPath, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, boldParts, statList, buildFor, thousands,
