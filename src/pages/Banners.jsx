@@ -1,46 +1,25 @@
 import { useMemo } from 'react';
 import { CHARACTERS, elementIcon, shortName } from '../genshin.js';
 import { gameEvents, clock } from '../time.js';
+import { DAY, localId, nameFromId, left, withPhases, split, expectedNext } from '../banners.js';
 
-const DAY = 86_400_000;
 const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const date = (t) => fmt(t, { weekday: 'short', day: 'numeric', month: 'short' });
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
 const REMOTE = 'https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/static/images/characters/';
 
-// Bannerdataene bruker "hu_tao"; figurlisten vår bruker "hu-tao". Ukjente (helt nye) figurer
-// får bildet fra kilden og et navn laget av id-en.
+// Ukjente (helt nye) figurer får bildet fra kilden og et navn laget av id-en.
 function character(id) {
-  const c = byId[id.replace(/_/g, '-')];
-  if (c) return c;
-  const name = id.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
-  return { id, name, element: null, remote: REMOTE + id + '.png' };
-}
-
-// "19 days left" / "Ends today": grovt med vilje, ingen nedtelling.
-function left(end, now) {
-  const d = Math.floor((end - now) / DAY);
-  return d < 1 ? 'Ends today' : `${d} ${d === 1 ? 'day' : 'days'} left`;
-}
-
-// Fase 1 eller 2 innen samme versjon, ut fra rekkefølgen.
-function phases(list) {
-  const seen = {};
-  return list.map((b) => ({ ...b, phase: b.version ? (seen[b.version] = (seen[b.version] || 0) + 1) : null }));
+  return byId[localId(id)] || { id, name: nameFromId(id), element: null, remote: REMOTE + id + '.png' };
 }
 
 export default function Banners({ game, banners, owned }) {
   const now = Date.now();
   const have = useMemo(() => new Set(owned), [owned]);
-  const list = useMemo(() => phases(banners || []), [banners]);
-  const current = list.filter((b) => b.start <= now && now < b.end);
-  const next = list.filter((b) => b.start > now);
+  const list = useMemo(() => withPhases(banners || []), [banners]);
+  const { current, next } = split(list, now);
   // Uten kjente neste bannere: vis når neste fase/versjon ventes fra patch-kalenderen.
-  const expected = useMemo(() => {
-    if (next.length) return null;
-    const after = Math.max(now, ...current.map((b) => b.start));
-    return gameEvents(game, now + 120 * DAY).find((e) => (e.at || e.day) > after) || null;
-  }, [game, next.length, current, now]);
+  const expected = expectedNext(gameEvents(game, now + 120 * DAY), current, next, now);
 
   return (
     <div className="banners">
@@ -72,10 +51,10 @@ function Banner({ b, have, note, soon }) {
       <div className="w-head">{soon ? `Up next · ${title}` : title}<span className="w-note">{note}</span></div>
       <div className="banner-row">
         <div className="banner-five">
-          {b.featured.map((id) => <Portrait key={id} c={character(id)} rarity={5} owned={have.has(id.replace(/_/g, '-'))} />)}
+          {b.featured.map((id) => <Portrait key={id} c={character(id)} rarity={5} owned={have.has(localId(id))} />)}
         </div>
         <div className="banner-four">
-          {b.featuredRare.map((id) => <Portrait key={id} c={character(id)} rarity={4} owned={have.has(id.replace(/_/g, '-'))} />)}
+          {b.featuredRare.map((id) => <Portrait key={id} c={character(id)} rarity={4} owned={have.has(localId(id))} />)}
         </div>
       </div>
     </section>
