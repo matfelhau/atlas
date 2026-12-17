@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   duration, hours, startOfDay, ago, stats, buckets, summary, rhythm, niceMax,
-  groupByDay, activeDays, cumulative, DAY, HOUR,
+  groupByDay, dayBlocks, activeDays, cumulative, DAY, HOUR,
 } from '../src/time.js';
 
 const MIN = 60_000;
@@ -103,4 +103,16 @@ test('cumulative ends at the total play time', () => {
   const pts = cumulative(list);
   assert.equal(pts.at(-1).v, 3 * HOUR);
   assert.ok(pts.every((p, i) => i === 0 || p.v >= pts[i - 1].v));
+});
+
+test('dayBlocks places sessions on the 24h line and cuts them at midnight', () => {
+  const day = startOfDay(Date.now());
+  const [a, b] = dayBlocks(day, [
+    { start: day + 6 * HOUR, end: day + 12 * HOUR },
+    { start: day + 22 * HOUR, end: day + 26 * HOUR },
+  ]);
+  assert.equal(a.left, 0.25);
+  assert.equal(a.width, 0.25);
+  assert.equal(b.left, 22 / 24);
+  assert.equal(b.left + b.width, 1);
 });

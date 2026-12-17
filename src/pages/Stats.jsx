@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  PERIODS, buckets, summary, rhythm, niceMax, groupByDay, activeDays, cumulative,
+  PERIODS, buckets, summary, rhythm, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
   duration, hours, ago, clock, DAY, HOUR,
 } from '../time.js';
 import { CHARACTERS, ELEMENTS, elementIcon } from '../genshin.js';
@@ -236,30 +236,38 @@ function Chart({ bars, period }) {
 }
 
 function Sessions({ list }) {
-  const [shown, setShown] = useState(5);
+  const [shown, setShown] = useState(7);
+  const [hover, setHover] = useState(null);
   const groups = useMemo(() => groupByDay(list), [list]);
-  const longest = Math.max(...list.map((s) => s.end - s.start), 1);
   return (
     <section className="widget">
-      <div className="w-head">Sessions</div>
+      <div className="w-head">
+        Sessions
+        <span className="w-note">{hover ? `${clock(hover.start)} – ${clock(hover.end)} · ${duration(hover.end - hover.start)}` : 'Time of day'}</span>
+      </div>
       {groups.slice(0, shown).map((g) => (
-        <div key={g.day} className="day">
-          <div className="day-head">
-            <span>{dayTitle(g.day)}</span>
-            <span className="chip">{g.items.length} {g.items.length === 1 ? 'session' : 'sessions'}</span>
-            <b>{duration(g.ms)}</b>
-          </div>
-          {g.items.map((s) => (
-            <div key={s.start} className="srow">
-              <span className="srow-time">{clock(s.start)}<span className="muted"> – {clock(s.end)}</span></span>
-              <span className="srow-bar"><i style={{ width: `${((s.end - s.start) / longest) * 100}%` }} /></span>
-              <b>{duration(s.end - s.start)}</b>
-            </div>
-          ))}
+        <div key={g.day} className="tl">
+          <span className="tl-day">
+            <b>{dayTitle(g.day)}</b>
+            <span>{g.items.length} {g.items.length === 1 ? 'session' : 'sessions'}</span>
+          </span>
+          <span className="tl-track" onMouseLeave={() => setHover(null)}>
+            {[6, 12, 18].map((h) => <span key={h} className="tl-grid" style={{ left: `${(h / 24) * 100}%` }} />)}
+            {dayBlocks(g.day, g.items).map(({ s, left, width }) => (
+              <i key={s.start} className={hover === s ? 'on' : ''} onMouseEnter={() => setHover(s)}
+                style={{ left: `${left * 100}%`, width: `max(4px, ${width * 100}%)` }} />
+            ))}
+          </span>
+          <b className="tl-total">{duration(g.ms)}</b>
         </div>
       ))}
+      <div className="tl tl-axis">
+        <span />
+        <span className="tl-ticks">{['00', '06', '12', '18', '24'].map((t, i) => <span key={t} style={{ left: `${i * 25}%` }}>{t}</span>)}</span>
+        <span />
+      </div>
       {groups.length > shown && (
-        <button className="more" onClick={() => setShown(shown + 10)}>Show more</button>
+        <button className="more" onClick={() => setShown(shown + 14)}>Show more</button>
       )}
     </section>
   );
