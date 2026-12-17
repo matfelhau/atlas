@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  PERIODS, buckets, summary, rhythm, niceMax, groupByDay, activeDays, cumulative,
+  PERIODS, buckets, summary, streak, rhythm, niceMax, groupByDay, activeDays, cumulative,
   duration, hours, ago, clock, DAY, HOUR,
 } from '../time.js';
 import { CHARACTERS, ELEMENTS, elementIcon } from '../genshin.js';
@@ -76,10 +76,22 @@ function AllTime({ list }) {
         {xy.length > 1 && <path d={`${line}L${W},${H}L0,${H}Z`} fill="url(#fill)" />}
         {xy.length > 1 && <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
       </svg>
+      <Streak list={list} />
       <div className="kv">
         <span className="muted">Avg session</span><b>{duration(list.reduce((n, s) => n + s.end - s.start, 0) / list.length)}</b>
       </div>
     </section>
+  );
+}
+
+function Streak({ list }) {
+  const st = useMemo(() => streak(list), [list]);
+  const d = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
+  return (
+    <div className="kv">
+      <span className="muted">Daily streak</span>
+      <b>{st.current ? d(st.current) : '–'}<span className="muted"> · best {d(st.best)}</span></b>
+    </div>
   );
 }
 

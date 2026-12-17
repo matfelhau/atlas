@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Home from './pages/Home.jsx';
 import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
+import Wrapped from './pages/Wrapped.jsx';
 import Logo from './Logo.jsx';
 
 function useRoute() {
@@ -55,6 +56,15 @@ export default function App() {
     window.atlas.setOwned(gameId, ids);
   };
 
+  const setNote = (day, text) => {
+    const notes = { ...state.notes };
+    const clean = text.trim().slice(0, 200);
+    if (clean) notes[day] = clean;
+    else delete notes[day];
+    setState({ ...state, notes });
+    window.atlas.setNote(day, text);
+  };
+
   return (
     <div className="app">
       <nav className="rail">
@@ -78,8 +88,10 @@ export default function App() {
           <Settings state={state} />
         ) : game ? (
           <Game key={game.id} game={game} tab={tab || 'overview'} state={state} setOwned={setOwned} />
+        ) : page === 'wrapped' ? (
+          <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} />
+          <Home state={state} setNote={setNote} />
         )}
       </main>
     </div>

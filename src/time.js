@@ -170,3 +170,159 @@ export function cumulative(list) {
   }
   return pts;
 }
+
+/* ---------- på tvers av spill: dager, streaks, rekorder, kalender og Wrapped ---------- */
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// "YYYY-MM-DD" i lokal tid. Brukes som nøkkel for notater og kalenderdager.
+export function dayKey(t) {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+// "YYYY-MM-DD" -> lokal midnatt (ms)
+export function parseDay(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).getTime();
+}
+
+// Neste lokale midnatt etter t (tåler sommertid, der et døgn ikke er 24 t).
+function nextDay(t) {
+  const d = new Date(startOfDay(t));
+  d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+// Spilletid per kalenderdag, delt ved midnatt: Map(dag -> { ms, by: { spill: ms } }).
+export function daily(sessions) {
+  const out = new Map();
+  for (const s of sessions) {
+    let t = s.start;
+    while (t < s.end) {
+      const day = startOfDay(t);
+      const end = Math.min(s.end, nextDay(t));
+      let d = out.get(day);
+      if (!d) out.set(day, (d = { ms: 0, by: {} }));
+      d.ms += end - t;
+      d.by[s.game] = (d.by[s.game] || 0) + end - t;
+      t = end;
+    }
+  }
+  return out;
+}
+
+// Dager på rad. "current" lever videre ut i dag selv om du ikke har spilt ennå i dag.
+export function streak(sessions, now = Date.now()) {
+  const days = [...daily(sessions).keys()].sort((a, b) => a - b);
+  let best = 0, bestEnd = 0, run = 0, prev = null;
+  for (const d of days) {
+    run = prev !== null && nextDay(prev) === d ? run + 1 : 1;
+    if (run >= best) { best = run; bestEnd = d; } // ved likt vinner den siste rekken
+    prev = d;
+  }
+  const today = startOfDay(now);
+  const yesterday = startOfDay(today - 12 * HOUR);
+  const current = prev === today || prev === yesterday ? run : 0;
+  return { current, best, bestEnd, playedToday: prev === today };
+}
+
+// Rekorder på tvers av alle spill.
+export function records(sessions) {
+  let longest = null;
+  for (const s of sessions) if (!longest || s.end - s.start > longest.end - longest.start) longest = s;
+  let bestDay = null;
+  for (const [day, d] of daily(sessions)) if (!bestDay || d.ms > bestDay.ms) bestDay = { day, ms: d.ms };
+  // Lengste streak der minst ett spill ble spilt hver dag.
+  const st = streak(sessions);
+  const bestStreak = st.best ? { days: st.best, end: st.bestEnd, ongoing: st.current === st.best } : null;
+  const total = sessions.reduce((n, s) => n + s.end - s.start, 0);
+  return { longest, bestDay, bestStreak, total, milestone: milestone(total) };
+}
+
+const MILESTONES = [10, 25, 50, 100, 250, 500, 750, 1000, 1500, 2000, 3000, 5000];
+
+// Neste runde antall timer totalt og hvor mye som gjenstår.
+export function milestone(ms) {
+  const h = ms / HOUR;
+  const next = MILESTONES.find((m) => m > h) ?? (Math.floor(h / 1000) + 1) * 1000;
+  return { hours: next, left: next * HOUR - ms };
+}
+
+// Mandag til søndag i uken som inneholder "now", med tid per spill hver dag.
+export function week(sessions, now = Date.now(), offset = 0) {
+  const monday = new Date(startOfDay(now));
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) + offset * 7);
+  const days = daily(sessions);
+  const today = startOfDay(now);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(d.getDate() + i);
+    const t = d.getTime();
+    const v = days.get(t) || { ms: 0, by: {} };
+    return { day: t, ms: v.ms, by: v.by, now: t === today, future: t > today };
+  });
+}
+
+// Kjente patcher og de neste forventede (hver "cycle" dag etter siste kjente).
+export function patches(game, until) {
+  const p = game.patches;
+  if (!p?.known?.length) return [];
+  const out = p.known.map(([version, date]) => ({ game: game.id, version, day: parseDay(date), expected: false }));
+  let last = out[out.length - 1].day;
+  while (p.cycle) {
+    const d = new Date(last);
+    d.setDate(d.getDate() + p.cycle);
+    if (d.getTime() > until) break;
+    last = d.getTime();
+    out.push({ game: game.id, version: null, day: last, expected: true });
+  }
+  return out;
+}
+
+// Et år som kalender: uker (kolonner) × ukedager (rader), mandag først.
+export function calendar(year) {
+  const first = new Date(year, 0, 1);
+  const start = new Date(first);
+  start.setDate(start.getDate() - ((first.getDay() + 6) % 7));
+  const weeks = [];
+  for (const d = new Date(start); d.getFullYear() <= year; ) {
+    const col = [];
+    for (let i = 0; i < 7; i++) {
+      col.push(d.getFullYear() === year ? d.getTime() : null);
+      d.setDate(d.getDate() + 1);
+    }
+    weeks.push(col);
+  }
+  return weeks;
+}
+
+// Oppsummering for en periode [from, to): totalt, per spill, rekorder og vaner.
+export function wrapped(sessions, from, to) {
+  const inside = sessions
+    .filter((s) => s.end > from && s.start < to)
+    .map((s) => ({ ...s, start: Math.max(s.start, from), end: Math.min(s.end, to) }));
+  const days = daily(inside);
+  const byGame = {};
+  for (const s of inside) byGame[s.game] = (byGame[s.game] || 0) + s.end - s.start;
+  const total = Object.values(byGame).reduce((a, b) => a + b, 0);
+  const grid = rhythm(inside);
+  const weekday = grid.map((r) => r.reduce((a, b) => a + b, 0));
+  const hourly = Array.from({ length: 24 }, (_, h) => grid.reduce((n, r) => n + r[h], 0));
+  let bestDay = null;
+  for (const [day, d] of days) if (!bestDay || d.ms > bestDay.ms) bestDay = { day, ms: d.ms };
+  let longest = null;
+  for (const s of inside) if (!longest || s.end - s.start > longest.end - longest.start) longest = s;
+  return {
+    total,
+    sessions: inside.length,
+    daysPlayed: days.size,
+    byGame: Object.entries(byGame).sort((a, b) => b[1] - a[1]).map(([game, ms]) => ({ game, ms })),
+    bestDay,
+    longest,
+    streak: streak(inside, to - 1).best,
+    topWeekday: total ? weekday.indexOf(Math.max(...weekday)) : null,
+    topHour: total ? hourly.indexOf(Math.max(...hourly)) : null,
+    first: inside.length ? Math.min(...inside.map((s) => s.start)) : null,
+  };
+}
