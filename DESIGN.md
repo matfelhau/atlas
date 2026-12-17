@@ -83,7 +83,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 
 - **Rail.** Logo, then Library, then one item per game (its art), with Settings pinned at the bottom. The active item gets a 3 px white bar on the left edge.
 - **Game page Overview.** Two columns: a narrow **side column (300 px)** of compact widgets and a **main column** (summary, chart, session feed). Under 1100 px everything stacks into one column.
-- **Banner.** Use art without baked-in promo text. When an image has text, crop it away or use a clean character splash (`focus` in `games.cjs`).
+- **Banner.** Use art without baked-in promo text. When an image has text (e.g. the Genshin logo at the bottom of `genshin/banner.webp`), crop it away with `focus` in `games.cjs`; the `.full` classes then zoom toward that point on the banner, library card and rail icon.
 
 ---
 
@@ -103,7 +103,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 | `.heat` | Weekday × hour grid ("When you play"). |
 | `.srow` | Session row: time range, a thin proportional bar, then the duration. It has a 3 px accent left border, and rows are grouped under day headers with chips. |
 | `.set-row` | Settings row: title and muted description on the left, control on the right. |
-| `Logo` (`src/Logo.jsx`) | Gold rounded square with a dark "A" and a curved latitude line. Don't replace it with an emoji or a star. |
+| `Logo` (`src/Logo.jsx`) | A four-point compass rose in gold `#FFD47D` on a dark `#16191D` rounded tile with a `#2A2E33` hairline and a dark centre dot (the dot is dropped below 20 px). `public/icon.png` and `public/tray.png` use the same mark. Don't replace it with an emoji or another symbol. |
 
 **Do**
 - Use short names for Genshin characters ("Ayaka", "Kazuha", "Raiden") via `shortName()`, and put the full name in the tooltip.

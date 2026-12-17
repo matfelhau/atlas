@@ -4,9 +4,9 @@ module.exports = [
     id: 'genshin',
     name: 'Genshin Impact',
     processes: ['GenshinImpact.exe', 'YuanShen.exe'],
-    art: 'genshin/splash.png',
+    art: 'genshin/banner.webp',
     // Bilder uten tekst kan fylle hele kortet; "focus" er hvor i bildet ansiktet er.
-    focus: '52% 14%',
+    focus: '42% 22%',
     accent: '#7FE0D0',
     features: ['characters'],
   },

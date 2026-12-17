@@ -150,8 +150,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* Rene karakterbilder (uten tekst): større og lysere */
-.game-art.full img { width: 78%; transform: scale(1.35); transform-origin: 60% 10%; }
-.banner.full img { width: 60%; opacity: .9; transform: scale(1.5); transform-origin: 55% 5%; }
+.game-art.full img { width: 75%; transform: scale(1.65); transform-origin: 45% 8%; }
+.banner.full img { width: 64%; opacity: .85; }
 
 /* ---------- statistikk (dpm.lol-inspirerte widgets) ---------- */
 .banner-meta { margin-top: 4px; color: var(--muted); font-size: 13px; }
@@ -272,3 +272,5 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .about { display: flex; align-items: center; gap: 10px; justify-content: center; padding: 8px 0 0; font-size: 13px; }
 .btn.primary { background: var(--gold); border-color: var(--gold); color: #0d0f10; }
 .btn.primary:hover:not(:disabled) { background: #ffe09a; }
+.rail a { overflow: hidden; }
+.rail a img.focus { transform: scale(2); transform-origin: 42% 22%; }
