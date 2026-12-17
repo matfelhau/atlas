@@ -105,6 +105,13 @@ test('cumulative ends at the total play time', () => {
   assert.ok(pts.every((p, i) => i === 0 || p.v >= pts[i - 1].v));
 });
 
+test('cumulative has one point per day, also for long histories', () => {
+  const pts = cumulative([s('a', today - 400 * DAY, HOUR), s('a', today, HOUR)]);
+  assert.equal(pts.length, 401);
+  assert.equal(pts[1].v - pts[0].v, 0);
+  assert.equal(pts.at(-1).v - pts.at(-2).v, HOUR);
+});
+
 test('dayBlocks places sessions on the 24h line and cuts them at midnight', () => {
   const day = startOfDay(Date.now());
   const [a, b] = dayBlocks(day, [

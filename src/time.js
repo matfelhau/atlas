@@ -161,21 +161,22 @@ export function activeDays(list, from, to) {
   return days.size;
 }
 
-// Kumulativ spilletid per dag fra første økt til i dag (maks ~120 punkter).
+// Kumulativ spilletid per dag fra første økt til i dag, ett punkt per dag.
 export function cumulative(list) {
   if (!list.length) return [];
   const first = startOfDay(Math.min(...list.map((s) => s.start)));
   const today = startOfDay(Date.now());
   const n = Math.round((today - first) / DAY) + 1;
-  const step = Math.max(1, Math.ceil(n / 120));
+  const end = startOfDay(today + DAY + 12 * HOUR);
   const sorted = [...list].sort((a, b) => a.end - b.end);
   const pts = [];
   let i = 0, sum = 0;
-  for (let d = 0; d < n + step; d += step) {
-    const t = Math.min(first + (d + 1) * DAY, today + DAY);
+  for (let d = 0; d <= n; d++) {
+    // Kalenderdager, så sommertid ikke flytter dagsgrensene.
+    const t = Math.min(startOfDay(first + (d + 1) * DAY + 12 * HOUR), end);
     while (i < sorted.length && sorted[i].end <= t) sum += sorted[i].end - sorted[i++].start;
     pts.push({ t, v: sum });
-    if (t >= today + DAY) break;
+    if (t >= end) break;
   }
   return pts;
 }
