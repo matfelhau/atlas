@@ -347,20 +347,13 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .legend b { color: var(--text); margin-left: 6px; font-variant-numeric: tabular-nums; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
 
-.streak-grid { display: grid; grid-template-columns: 28px repeat(7, minmax(0, 1fr)) 42px; gap: 4px; align-items: center; }
-.streak-head { margin-bottom: 6px; }
-.streak-head span { font-size: 10px; font-weight: 600; color: var(--dim); text-align: center; white-space: nowrap; }
-.streak-head span.now { color: #0d0f10; background: var(--gold); border-radius: 4px; justify-self: center; padding: 0 5px; }
-.streak-head span:last-child { text-align: right; }
-.streak-row { padding: 4px 6px; margin: 0 -6px; border-radius: 7px; transition: background .12s; }
-.streak-row:hover b { color: var(--accent); }
-.streak-row:hover .thumb { box-shadow: 0 0 0 2px var(--accent); }
-.streak-row i { height: 22px; border-radius: 5px; background: var(--raised); }
-.streak-row i.on { background: color-mix(in srgb, var(--accent) 30%, var(--raised)); }
-.streak-row i.run { background: var(--accent); }
-.streak-row i.now { box-shadow: inset 0 0 0 1px #3a3f45; }
-.streak-row i.run.now { box-shadow: none; }
-.streak-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.strip-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 34px; gap: 10px; align-items: center; margin: 7px 0; }
+.strip { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 2px; }
+.strip i { height: 20px; border-radius: 2px; background: var(--raised); }
+.strip i.on { background: color-mix(in srgb, var(--accent) 35%, var(--raised)); }
+.strip i.run { background: var(--accent); }
+.strip-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.strip-axis { display: flex; justify-content: space-between; margin: 4px 44px 0 38px; font-size: 10px; color: var(--dim); }
 .streak-best { margin-top: 10px; }
 .thumb { width: 28px; height: 28px; border-radius: 7px; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }

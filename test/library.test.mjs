@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  daily, streak, records, milestone, week, patches, month, serverTime, gameEvents, wrapped, dayKey, parseDay, startOfDay, HOUR,
+  daily, streak, streakStrip, records, milestone, week, patches, month, serverTime, gameEvents, wrapped, dayKey, parseDay, startOfDay, HOUR,
 } from '../src/time.js';
 
 const today = startOfDay(Date.now());
@@ -105,4 +105,26 @@ test('wrapped clips sessions to the period and ranks games', () => {
   assert.equal(w.streak, 2);
   assert.equal(w.first, from);
   assert.equal(wrapped([], from, to).total, 0);
+});
+
+test('streakStrip gives n days ending today and marks the current run', () => {
+  const now = today + 12 * HOUR;
+  // Spilt i dag, i går og for 5 og 40 dager siden.
+  const list = [s('a', today + HOUR, HOUR), s('a', dayAgo(1) + HOUR, HOUR), s('a', dayAgo(5) + HOUR, HOUR), s('a', dayAgo(40), HOUR)];
+  const st = streakStrip(list, 30, now);
+  assert.equal(st.cells.length, 30);
+  assert.equal(st.cells[29].day, today);
+  assert.equal(st.cells[0].day, dayAgo(29));
+  assert.equal(st.current, 2);
+  assert.deepEqual(st.cells.filter((c) => c.run).map((c) => c.day), [dayAgo(1), today]);
+  assert.deepEqual(st.cells.filter((c) => c.on).map((c) => c.day), [dayAgo(5), dayAgo(1), today]);
+});
+
+test('streakStrip keeps a run alive through an unplayed today', () => {
+  const st = streakStrip([s('a', dayAgo(2) + HOUR, HOUR), s('a', dayAgo(1) + HOUR, HOUR)], 7, today + 12 * HOUR);
+  assert.equal(st.cells.length, 7);
+  assert.equal(st.playedToday, false);
+  assert.deepEqual(st.cells.filter((c) => c.run).map((c) => c.day), [dayAgo(2), dayAgo(1)]);
+  assert.equal(st.cells[6].on, false);
+  assert.equal(streakStrip([s('a', dayAgo(3), HOUR)], 7, today + HOUR).cells.some((c) => c.run), false);
 });
