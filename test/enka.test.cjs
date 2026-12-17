@@ -192,3 +192,20 @@ test('refresh retries without the User-Agent header if the network layer refuses
   assert.equal(seen.length, 2);
   assert.equal(e.view('770560811').error, null);
 });
+
+test('an empty answer keeps the builds already saved for that UID', async () => {
+  let body = SAMPLE;
+  const e = new Enka(tmp(), async () => res(200, body));
+  await e.refresh('770560811', 0);
+  body = { ttl: 60, playerInfo: {} };
+  assert.equal(await e.refresh('770560811', 10 * 60_000), false);
+  assert.equal(e.view('770560811').chars[10000052].level, 90);
+  assert.equal(e.view('770560811').error, 'No characters shown on Enka');
+});
+
+test('an error is only shown for the UID it belongs to', async () => {
+  const e = new Enka(tmp(), async () => res(404, {}));
+  await e.refresh('700000001', 0);
+  assert.equal(e.view('700000001').error, 'Player not found');
+  assert.equal(e.view('770560811').error, null);
+});
