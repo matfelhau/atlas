@@ -246,10 +246,8 @@ function Sessions({ list }) {
         <div key={g.day} className="day">
           <div className="day-head">
             <span>{dayTitle(g.day)}</span>
-            <span className="chips">
-              <span className="chip">{g.items.length} {g.items.length === 1 ? 'session' : 'sessions'}</span>
-              <span className="chip strong">{duration(g.ms)}</span>
-            </span>
+            <span className="chip">{g.items.length} {g.items.length === 1 ? 'session' : 'sessions'}</span>
+            <b>{duration(g.ms)}</b>
           </div>
           {g.items.map((s) => (
             <div key={s.start} className="srow">
