@@ -37,6 +37,7 @@ function state() {
     games,
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
     owned,
+    notes: store.data.notes || {},
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
     app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged },
     update: updater ? updater.state : { status: 'off' },
@@ -115,6 +116,16 @@ ipcMain.handle('set-owned', (_e, gameId, ids) => {
   store.data.owned[gameId] = ids.filter((x) => typeof x === 'string');
   store.save();
 });
+// Kalendernotat for én dag ("YYYY-MM-DD"). Tom tekst sletter notatet.
+ipcMain.handle('set-note', (_e, day, text) => {
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || typeof text !== 'string') return;
+  const notes = { ...(store.data.notes || {}) };
+  const clean = text.trim().slice(0, 200);
+  if (clean) notes[day] = clean;
+  else delete notes[day];
+  store.data.notes = notes;
+  store.save();
+});
 ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
@@ -159,10 +170,13 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['hsr', '#/game/hsr'], ['settings', '#/settings']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['hsr', '#/game/hsr'], ['settings', '#/settings'], ['wrapped', '#/wrapped']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   await snap('settings-tall', '#/settings', 1280, 1300);
+  await snap('home-tall', '#/', 1280, 1500);
+  await snap('home-tall-900', '#/', 900, 1900);
+  await snap('wrapped-month', `#/wrapped/${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`, 1280, 1000);
   if (process.argv.includes('--zoom')) {
     await snap('x', '#/', 1280, 800);
     win.webContents.setZoomFactor(2);

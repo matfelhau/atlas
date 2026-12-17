@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('atlas', {
   state: () => ipcRenderer.invoke('state'),
   setOwned: (gameId, ids) => ipcRenderer.invoke('set-owned', gameId, ids),
+  setNote: (day, text) => ipcRenderer.invoke('set-note', day, text),
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
   exportData: () => ipcRenderer.invoke('export-data'),
   clearHistory: () => ipcRenderer.invoke('clear-history'),
