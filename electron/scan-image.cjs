@@ -1,0 +1,105 @@
+// Bildebehandling for skanneren: hvor på skjermen teksten står, og hvordan bildet gjøres
+// svart-på-hvitt før OCR. Bare rene funksjoner på BGRA-piksler (slik Electron gir dem fra
+// nativeImage.toBitmap()), så alt kan testes uten Electron (test/scan.test.cjs).
+
+// Områdene som brøkdeler av et 16:9-bilde, målt på Genshin-skjermbilder i 2560x1440.
+const REGIONS = {
+  head: [0.06, 0, 0.25, 0.08], // "Hydro / Mualani" øverst til venstre
+  panel: [0.74, 0.1, 0.985, 0.97], // panelet til høyre med stats, våpen, talents osv.
+};
+
+// Midten av de seks constellation-ikonene (høyre side av Constellation-fanen).
+const CONS_NODES = [[0.7955, 0.2566], [0.824, 0.3584], [0.843, 0.4619], [0.843, 0.5646], [0.824, 0.6681], [0.7865, 0.7699]];
+
+// Spillet tegner grensesnittet i en 16:9-flate midt i bildet. Brøk -> piksel i det faktiske bildet.
+function frame(W, H) {
+  const w = Math.min(W, Math.round((H * 16) / 9));
+  const h = Math.min(H, Math.round((W * 9) / 16));
+  return { x: Math.round((W - w) / 2), y: Math.round((H - h) / 2), w, h };
+}
+
+function rect(W, H, [x0, y0, x1, y1]) {
+  const f = frame(W, H);
+  const x = f.x + Math.round(x0 * f.w);
+  const y = f.y + Math.round(y0 * f.h);
+  return { x, y, width: Math.round(x1 * f.w) + f.x - x, height: Math.round(y1 * f.h) + f.y - y };
+}
+
+const at = (W, H, [fx, fy]) => {
+  const f = frame(W, H);
+  return [f.x + Math.round(fx * f.w), f.y + Math.round(fy * f.h)];
+};
+
+// Gjør teksten svart og alt annet hvitt. To varianter, fordi spillet bruker både hvit og
+// beige/gull tekst: "bright" tar bare lys, nesten hvit tekst (tall blir renest), "warm" tar
+// også den gylne og beige teksten (navn på talents, constellations og våpen).
+function binarize(bgra, w, h, mode = 'bright') {
+  const out = Buffer.alloc(w * h * 4);
+  for (let i = 0; i < w * h * 4; i += 4) {
+    const b = bgra[i];
+    const g = bgra[i + 1];
+    const r = bgra[i + 2];
+    const mx = Math.max(r, g, b);
+    const mn = Math.min(r, g, b);
+    const ink = mode === 'bright' ? (r * 299 + g * 587 + b * 114) / 1000 > 200
+      : (mx > 175 && mx - mn < 110) || (r > 200 && g > 170);
+    const v = ink ? 0 : 255;
+    out[i] = v;
+    out[i + 1] = v;
+    out[i + 2] = v;
+    out[i + 3] = 255;
+  }
+  return out;
+}
+
+// Et lite gråtonebilde (16x16) av et område, for å se om skjermen har endret seg siden sist.
+function signature(bgra, w, h, size = 16) {
+  const sig = new Array(size * size).fill(0);
+  const count = new Array(size * size).fill(0);
+  for (let y = 0; y < h; y += 2) {
+    const sy = Math.min(size - 1, Math.floor((y * size) / h));
+    for (let x = 0; x < w; x += 2) {
+      const i = (y * w + x) * 4;
+      const k = sy * size + Math.min(size - 1, Math.floor((x * size) / w));
+      sig[k] += (bgra[i] + bgra[i + 1] + bgra[i + 2]) / 3;
+      count[k] += 1;
+    }
+  }
+  return sig.map((v, k) => Math.round(v / (count[k] || 1)));
+}
+
+// Gjennomsnittlig forskjell per rute; under 6 regnes som samme bilde (stjernene blinker litt).
+function same(a, b, limit = 6) {
+  if (!a || !b || a.length !== b.length) return false;
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length < limit;
+}
+
+// Låste constellations har et hvitt hengelås-ikon på mørk bunn; ulåste har et fargerikt ikon.
+// Teller hvor stor del av ruten rundt ikonet som er nesten svart, og teller ulåste fra C1.
+function darkShare(bgra, W, H, cx, cy, r) {
+  let dark = 0;
+  let n = 0;
+  for (let y = Math.max(0, cy - r); y < Math.min(H, cy + r); y++) {
+    for (let x = Math.max(0, cx - r); x < Math.min(W, cx + r); x++) {
+      const i = (y * W + x) * 4;
+      if (Math.max(bgra[i], bgra[i + 1], bgra[i + 2]) < 60) dark += 1;
+      n += 1;
+    }
+  }
+  return n ? dark / n : 0;
+}
+
+function consUnlocked(bgra, W, H) {
+  const f = frame(W, H);
+  const r = Math.max(2, Math.round(0.02 * f.h));
+  const locked = CONS_NODES.map((p) => {
+    const [x, y] = at(W, H, p);
+    return darkShare(bgra, W, H, x, y, r) > 0.2;
+  });
+  const n = locked.indexOf(true);
+  return n < 0 ? 6 : n;
+}
+
+module.exports = { REGIONS, CONS_NODES, frame, rect, at, binarize, signature, same, consUnlocked };

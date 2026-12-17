@@ -54,3 +54,14 @@ module.exports.BUILDS = {
     stats: { hp: 19880, atk: 2105, def: 1014, em: 42, cr: 64.3, cd: 132.6, er: 268.4, electro: 46.6, physical: 0, heal: 0 },
   },
 };
+
+// En demo-karakter slik skjermskanneren lagrer den (scans.json): Mualani lest fra Attributes,
+// Weapons, Artifacts, Talents og Constellation. Viser hvordan en skannet karakter ser ut.
+module.exports.SCANS = {
+  mualani: {
+    enka: 10000102, level: 90, ascension: 6, friendship: 6, cons: 1, talents: [3, 7, 6], sets: [{ id: 15038, pieces: 4 }], relics: [],
+    stats: { hp: 38041, atk: 1148, def: 772, em: 119 },
+    weapon: { id: 14516, name: "Surf's Up", rarity: 5, level: 80, refinement: 1, baseAtk: 475, sub: sub('CRITICAL_HURT', 80.4), icon: 'UI_EquipIcon_Catalyst_MechaPufferfish' },
+    updated: Date.UTC(2026, 11, 17, 15, 0),
+  },
+};

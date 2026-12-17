@@ -1,0 +1,50 @@
+{
+ "weapon": {
+  "head": "> Hydro / Mualani |\n",
+  "passes": [
+   "Surf's Up\nCatalyst\n\nBase ATK 475\nCRIT DMG 80.4%\n1 0.6 6 8 ¢\n\nLv. 80 +4+4+4++\nRefinement Rank 1\nAqua Remembrance\n\n+ Max HP increased by\n\n~ . Once every 15s, for\nthe 14s after using an >\nElemental Skill: Gain 4\nScorching Summer stacks.\nEach stack increases\nNormal Attack DMG by\niz». For the duration of\nthe effect, once every\n1.5s, lose 1 stack after a\nNormal Attack hits an\nopponent; once every 1.5s,\ngain 1 stack after\ntriggering a Vaporize\nreaction on an opponent.\nMax 4 Scorching Summer\n Envnce\n",
+   "Surf's Up\nCatalyst ’\n\nBase ATK 475\nCRIT DMG 80.4%\n1 8.8.8 8 ¢\n\nLv. 80/80 +4+4+++\n- Refinement Rank 1\n\nAgua Remembrance\n\n+ Max HP increased by\n20%. Once every 15s, for\nthe 14s after using an\nElemental Skill: Gain 4-\nScorching Summer stacks.\nEach stack-increases .\n‘Normal Attack DMG by\n*:\", For the duration of\nthe effect, once every\n1.5s, lose 1 stack after a\nNormal Attack hits an\nopponent; once every 1.5s,\ngain 1 stack after\ntriggering a Vaporize\nreattion on an opponent.\nMax 4 Scorching Summer\n\n>\n"
+  ],
+  "cons": 6
+ },
+ "constellation": {
+  "head": ">» Hydro / Mualani |\n",
+  "passes": [
+   "®\na\na\n)S\na\na\na\n",
+   "The Leisurely\n\"Meztli\"...\n\nMualani, Going All\na Out! *\n\na8 Surfing Atop Joyou\n\nSeas\n>\n\nfi Sharky Eats Puffie:\n\nSame Style of\na Surfboard on Sale!\n\nSpirit of the\na Springs’ People\n"
+  ],
+  "cons": 1
+ },
+ "talents": {
+  "head": "> Hydro / Mualani |\n",
+  "passes": [
+   "Lv. 3 7a\nL ]\nLv.7 Low\nNy 3\nLv. 6 =m gr\nXl st #%- >\n. i 0)\nCB\n",
+   "Cooling Treatment\nLv. 3\n\nSurfshark Wavebreaker\nLv.7\n\nBoomsharka-laka\nLv. 6\n\nat-Resistant Freshwater\nFloater\n\nNattan's Greatest Guide\n\night Realm’s Gift: Crests\nand Troughs\n\nTrick Is to Keep Smiling!\n\nSelect Combat Talent to Upgrade\n"
+  ],
+  "cons": 6
+ },
+ "attributes": {
+  "head": "> Hydro / Mualani |\n",
+  "passes": [
+   "Mualani\n++++4++ +\nLevel 90\nMax HP 38,041\nATK 1,148\nDEF 772\nElemental Mastery n9\nMax Stamina 199\nDetails\nFriendship 6 >\n2)\n",
+   "Mualani\n\n+4+4+4+4++ +»\n\nLevel 90/90\n\n© Max HP 38,041\n\n# ATK 1,148\n\nODEF 2\n\n& Elemental Mastery 19\n\n«4 Max Stamina 199\n_Details\n\n© Friendship 6 >\n\nA well-known guide in Natlan\nwho owns a watersports shop,\nand expert in all forms of\nwave-chasing.\n\nPAY recension Limi\n"
+  ],
+  "cons": 6
+ },
+ "sets": {
+  "head": "> Hydro / Mualani |\n",
+  "passes": [
+   "Max HP +16,023\nATK +492\nDEF +202\nElemental Mastery +119\nArtifact Details\nSet Bonus\nObsidian Codex\n+ 2-Piece Set: While the\nequipping character is in\nNightsoul's Blessing and is\non the field, their DMG dealt\niyincreased by 15%. >\nor 3 e Set: After the\nTL ping character\nNyy mes 1Nightsoul point\n7 on the field, CRIT Rate\n\" eases by 40% for 6s.\nhis effect can trigger once\nevery second.\nPs 2\n3\n",
+   ". @ Max HP +16,023\n\n# ATK +492\nO DEF +202\n\n- & Elemental Mastery +19\n\nArtifact Details\n\n"
+  ],
+  "cons": 6
+ },
+ "profile": {
+  "head": "> Hydro / Mualani |\n",
+  "passes": [
+   "Mualani\nVoice: Cassandra Lee Morris\nBirthday 8/3\nAffiliation Meztli\nVision Hydro\nConstellation Phoca Neomonachus\nA well-known guide in Natlan who\nowns a watersports shop, and expert\nin all forms of wave-chasing.\n\n! !\n",
+   "Mualani\n\nVoice: Cassandra Lee Morris\n\nBirthday . © 8/3\nAffiliation Meztli’\nVision Hydro\n\nConstellation Phoca Neomonachus\n\nA well-known guide in Nattan who ”\nowns a watersports shop, and expert\nin all forms of wave-chasing.\n\n! !\n\n"
+  ],
+  "cons": 6
+ }
+}

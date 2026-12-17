@@ -26,7 +26,7 @@ function Icon({ name, element, off }) {
 const KINDS = ['Normal attack', 'Elemental skill', 'Elemental burst'];
 const SHORT = ['Normal', 'Skill', 'Burst'];
 
-export default function Character({ game, c, tab, owned, setOwned, builds }) {
+export default function Character({ game, c, tab, owned, setOwned, builds, scannerOn }) {
   const [d, setD] = useState(null);
   useEffect(() => { let live = true; loadDetails().then((all) => live && setD(all)); return () => { live = false; }; }, []);
   const details = d?.characters?.[c.id] || null;
@@ -53,7 +53,7 @@ export default function Character({ game, c, tab, owned, setOwned, builds }) {
             <div className="char-nums">
               <div><div className="big">{build.level}</div><div className="label">Level</div></div>
               <div><div className="big">C{build.cons}</div><div className="label">Cons.</div></div>
-              <div><div className="big">{totalCrit(build.relics).toFixed(0)}</div><div className="label">Crit value</div></div>
+              <div><div className="big">{build.relics.length ? totalCrit(build.relics).toFixed(0) : '–'}</div><div className="label">Crit value</div></div>
             </div>
           )}
         </div>
@@ -63,10 +63,10 @@ export default function Character({ game, c, tab, owned, setOwned, builds }) {
         <div className="tabs char-tabs">
           {CHAR_TABS.map(([k, t]) => <a key={k} href={k === 'build' ? base : `${base}/${k}`} className={k === current ? 'on' : ''}>{t}</a>)}
           <span className="tabs-fill" />
-          <Sync builds={builds} />
+          <Sync builds={builds} build={build} />
         </div>
 
-        {!d ? null : current === 'build' ? <Build c={c} build={build} builds={builds} details={details} sets={d.sets} weapons={d.weapons} levels={levels} />
+        {!d ? null : current === 'build' ? <Build c={c} build={build} builds={builds} scannerOn={scannerOn} details={details} sets={d.sets} weapons={d.weapons} levels={levels} />
           : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
           : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
           : current === 'materials' ? <Materials details={details} build={build} materials={d.materials} />
@@ -76,7 +76,16 @@ export default function Character({ game, c, tab, owned, setOwned, builds }) {
   );
 }
 
-function Sync({ builds }) {
+function Sync({ builds, build }) {
+  // Skannet karakter: vis når den ble skannet, men behold Refresh når en UID er satt.
+  if (build?.scanned) {
+    return (
+      <span className="char-sync">
+        <span className="muted small">Scanned {ago(build.scanned).toLowerCase()}</span>
+        {builds?.uid && <button className="btn" disabled={builds.busy} onClick={() => window.atlas.refreshBuilds()}>Refresh</button>}
+      </span>
+    );
+  }
   if (!builds?.uid) return <button className="btn" onClick={() => { location.hash = '#/settings'; }}>Add UID</button>;
   return (
     <span className="char-sync">
@@ -86,8 +95,8 @@ function Sync({ builds }) {
   );
 }
 
-function Empty({ builds }) {
-  const [title, text] = emptyBuild(builds);
+function Empty({ builds, scannerOn }) {
+  const [title, text] = emptyBuild(builds, scannerOn);
   return <div className="widget empty"><b>{title}</b><span className="muted">{text}</span></div>;
 }
 
@@ -105,9 +114,9 @@ function TalentTiles({ c, levels, details }) {
   );
 }
 
-function Build({ c, build, builds, details, sets, weapons, levels }) {
-  if (!build) return <Empty builds={builds} />;
-  const bonus = setBonuses(build.relics, sets);
+function Build({ c, build, builds, scannerOn, details, sets, weapons, levels }) {
+  if (!build) return <Empty builds={builds} scannerOn={scannerOn} />;
+  const bonus = setBonuses(build.relics, sets, build.sets);
   const w = build.weapon;
   const cvMax = 50;
   return (
@@ -132,7 +141,7 @@ function Build({ c, build, builds, details, sets, weapons, levels }) {
               <div className="rel-cv"><b>{cv.toFixed(1)}</b><div className="cvbar"><i style={{ width: `${Math.min(100, (cv / cvMax) * 100)}%` }} /></div></div>
             </div>
           );
-        }) : <div className="muted small">No relics equipped.</div>}
+        }) : <div className="muted small">{build.scanned ? 'Relic stats are not scanned yet.' : 'No relics equipped.'}</div>}
       </section>
 
       <div className="char-two">

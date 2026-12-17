@@ -6,12 +6,14 @@ const DEFAULTS = {
   disabledGames: [],      // spill som ikke skal måles
   demo: true,             // vis demo-data (midlertidig, til ekte data finnes)
   genshinUid: '',         // Genshin-UID for builds fra Enka ('' = av)
+  scanner: true,          // les karakterskjermene i Genshin mens spillet er åpent (bare skjermen)
 };
 
 const VALID = {
   keepRunning: (v) => typeof v === 'boolean',
   paused: (v) => typeof v === 'boolean',
   demo: (v) => typeof v === 'boolean',
+  scanner: (v) => typeof v === 'boolean',
   genshinUid: (v) => v === '' || (typeof v === 'string' && /^\d{9,10}$/.test(v)),
   disabledGames: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
 };

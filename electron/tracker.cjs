@@ -27,6 +27,10 @@ class Tracker {
     this.games = games.map((g) => ({ id: g.id, exe: g.processes.map((p) => p.toLowerCase()) }));
     this.onChange = onChange;
     this.busy = false;
+    this.list = running; // prosesslisten (kan byttes ut i tester)
+    // Spill hvis prosess kjørte ved siste sjekk, uansett pause eller avslått måling. Brukes av
+    // skjermskanneren, som skal virke selv om tidsmålingen er satt på pause.
+    this.running = new Set();
     // Økter som var åpne da appen sist ble lukket/krasjet, avsluttes ved siste kjente tidspunkt.
     for (const id of Object.keys(store.data.active)) this.close(id, store.data.active[id].seen);
   }
@@ -51,13 +55,14 @@ class Tracker {
     if (this.busy) return;
     this.busy = true;
     try {
-      const names = await running();
+      const names = await this.list();
       if (!names) return;
+      this.running = new Set(this.games.filter((g) => g.exe.some((e) => names.has(e))).map((g) => g.id));
       const now = Date.now();
       const active = this.store.data.active;
       let changed = false;
       for (const g of this.games) {
-        const on = !this.skip(g.id) && g.exe.some((e) => names.has(e));
+        const on = !this.skip(g.id) && this.running.has(g.id);
         if (on && !active[g.id]) {
           active[g.id] = { start: now, seen: now };
           changed = true;
