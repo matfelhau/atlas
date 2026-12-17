@@ -70,8 +70,12 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 /* ---------- spillside ---------- */
 .game-page { padding-top: 0; }
 .banner { position: relative; height: 150px; margin: 0 -32px; overflow: hidden; background: radial-gradient(60% 120% at 85% 30%, color-mix(in srgb, var(--accent) 16%, transparent), transparent); }
-.banner img { position: absolute; right: 0; width: 52%; height: 100%; object-fit: cover; object-position: 100% 22%; opacity: .55; }
-.banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 48%, transparent 80%), linear-gradient(0deg, var(--bg), transparent 70%); }
+.banner img {
+  position: absolute; right: 0; width: 52%; height: 100%; object-fit: cover; object-position: 100% 22%; opacity: .55;
+  /* Myk kant på alle sider, så bildet glir inn i bakgrunnen i stedet for å bli en boks med skarp topp og høyrekant */
+  mask-image: linear-gradient(90deg, transparent, #000 45%, #000 92%, transparent);
+}
+.banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, var(--bg), transparent 45%, transparent 55%, var(--bg)); }
 .banner-text { position: absolute; left: 32px; bottom: 14px; z-index: 1; }
 .banner h1 { font-size: 30px; }
 
