@@ -309,11 +309,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .app:has(.update-bar) .titlebar { background: var(--bg); }
 .update-bar { grid-column: 2; grid-row: 2; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 32px; background: var(--gold); color: #0d0f10; font-size: 13px; font-weight: 600; animation: in .18s ease-out; }
 .update-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.update-go { flex: none; display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 12.5px; font-weight: 700; border: 0; border-radius: 999px; padding: 4px 14px 4px 5px; background: #0d0f10; color: var(--gold); box-shadow: 0 2px 8px #0d0f1033; cursor: pointer; transition: transform .12s ease-out, box-shadow .12s ease-out; }
-.update-go i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: #0d0f10; }
-.update-go:hover { transform: translateY(-1px); box-shadow: 0 4px 12px #0d0f1040; }
-.update-go:active { transform: none; }
-@media (prefers-reduced-motion: reduce) { .update-go, .update-bar { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .update-bar { animation: none; } }
 .update-x { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: #0d0f10b3; cursor: pointer; }
 .update-x:hover { background: #0d0f1014; color: #0d0f10; }
 @media (max-width: 1000px) { .update-bar { padding-left: 20px; } }
@@ -343,6 +339,9 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .about { display: flex; align-items: center; gap: 10px; justify-content: center; padding: 8px 0 0; font-size: 13px; }
 .btn.primary { background: var(--gold); border-color: var(--gold); color: #0d0f10; }
 .btn.primary:hover:not(:disabled) { background: #ffe09a; }
+/* På gul bakgrunn (oppdateringsstripen): samme knapp, mørk i stedet for gull. */
+.btn.dark { background: #0d0f10; border-color: #0d0f10; color: var(--gold); padding: 5px 14px; }
+.btn.dark:hover:not(:disabled) { background: #22262b; }
 .rail a { overflow: hidden; }
 
 /* ---------- Library: uke, streak, rekorder, kalender ---------- */

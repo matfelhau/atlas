@@ -97,7 +97,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 | `.chip` / `.chip.up` / `.chip.down` / `.chip.strong` | Small pill for counts, dates and deltas (▲ green, ▼ red). |
 | `.seg` (`.seg.small`) | Segmented control for filters and periods (7D / 30D / 90D / All). |
 | `.toggle` | On/off switch (periwinkle when on). |
-| `.btn`, `.btn.primary`, `.btn.danger` | Buttons. Primary is gold with dark text; use at most one primary per view. |
+| `.btn`, `.btn.primary`, `.btn.danger`, `.btn.dark` | Buttons. Primary is gold with dark text; use at most one primary per view. `.btn.dark` is the same button for gold backgrounds (the update bar). Always use these classes; never style a one-off button. |
 | `.card` (`.r5` / `.r4`, `.owned`) | Character card. A square portrait on the rarity gradient with the art's bottom-right corner rounded 18 px, an element icon in the top-left and a short name below. **Not owned means greyscale at 0.32 opacity with a dim name**, and a click toggles ownership. |
 | `.game-card` | Large game tile: art plus a 2 px accent strip, then name, play time and last played. |
 | `.game-row` (`.games.compact`) | Library game card: banner art (cropped with `focus`) with an accent edge, name, total, last played, last 7 days, and a 7-bar mini chart of this week on a shared scale. |
