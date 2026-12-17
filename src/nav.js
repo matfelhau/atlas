@@ -1,28 +1,10 @@
 // Ren navigasjonslogikk for toppbaren (testes i test/nav.test.mjs).
 
-const TAB = { overview: 'Overview', characters: 'Characters', banners: 'Banners' };
-
 // "#/game/genshin/characters/Furina" -> ['game', 'genshin', 'characters', 'Furina']
 export function parseRoute(hash) {
   return hash.replace(/^#\/?/, '').split('/').filter(Boolean).map((p) => {
     try { return decodeURIComponent(p); } catch { return p; }
   });
-}
-
-// Brødsmuler: Library / spill / fane, Library / Settings, Library / 2026 Wrapped.
-export function crumbs(route, games, year = new Date().getFullYear()) {
-  const [page, id, tab] = route;
-  const out = [{ label: 'Library', href: '#/' }];
-  if (page === 'settings') out.push({ label: 'Settings' });
-  else if (page === 'wrapped') out.push({ label: `${id || year} Wrapped` });
-  else if (page === 'game') {
-    const game = games.find((g) => g.id === id);
-    if (game) {
-      out.push({ label: game.name, href: `#/game/${game.id}` });
-      if (tab && TAB[tab] && game.features.includes(tab)) out.push({ label: TAB[tab] });
-    }
-  }
-  return out;
 }
 
 // Søk: spill, karakterer (for spill med "characters"-fanen) og sider. Treff i starten av navnet først.
