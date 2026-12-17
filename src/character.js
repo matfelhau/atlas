@@ -210,8 +210,8 @@ export function buildFor(builds, details) {
 export function emptyBuild(scannerOn = false) {
   return ['No build yet', scannerOn ? SCAN_HINT : NO_SOURCE_HINT];
 }
-export const SCAN_HINT = "Open this character's screen in Genshin with screen reading on, or press Edit.";
-export const NO_SOURCE_HINT = 'Turn on Read character screens in Settings, or press Edit.';
+export const SCAN_HINT = "Open this character's screen in Genshin with screen reading on, or press Add level, cons and talents.";
+export const NO_SOURCE_HINT = 'Turn on Read character screens in Settings, or press Add level, cons and talents.';
 
 // Teksten under "Read character screens" i innstillingene. scan: { count, last: { at, text } }.
 export function scanText(on, scan) {

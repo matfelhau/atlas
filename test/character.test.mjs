@@ -189,14 +189,15 @@ test('scanText explains the screen reader in settings', () => {
 test('emptyBuild points to the scanner or Edit, never to an online sync', () => {
   assert.deepEqual(emptyBuild(true), ['No build yet', SCAN_HINT]);
   assert.match(SCAN_HINT, /screen reading on/);
-  assert.match(SCAN_HINT, /press Edit/);
+  // Knappen heter "Add level, cons and talents" når karakteren ikke har en build.
+  assert.match(SCAN_HINT, /press Add level, cons and talents/);
   // Skanneren er av: pek til innstillingen og Edit, ikke til skanneren.
   const [title, text] = emptyBuild(false);
   assert.equal(title, 'No build yet');
   assert.equal(text, NO_SOURCE_HINT);
   assert.match(text, /Read character screens/);
   assert.match(text, /Settings/);
-  assert.match(text, /Edit/);
+  assert.match(text, /press Add level, cons and talents/);
   assert.deepEqual(emptyBuild(), ['No build yet', NO_SOURCE_HINT]);
   for (const t of [SCAN_HINT, NO_SOURCE_HINT]) assert.doesNotMatch(t, /Enka|UID|showcase|Refresh|sync/i);
 });

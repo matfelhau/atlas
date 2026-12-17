@@ -268,7 +268,7 @@ function Constellations({ c, details, build }) {
   const k = details.cons[pick];
   return (
     <div>
-      <div className="cons-title"><b>{details.constellation}</b><span className="muted">{build ? `${have} of 6 unlocked` : 'Open the character in Genshin or press Edit to set which you have'}</span></div>
+      <div className="cons-title"><b>{details.constellation}</b><span className="muted">{build ? `${have} of 6 unlocked` : 'Open the character in Genshin or press Add level, cons and talents to set which you have'}</span></div>
       <div className="sky">
         <svg className="sky-arc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={consArcPath()} /></svg>
         {CONS_ARC.map(([x, y], i) => (
