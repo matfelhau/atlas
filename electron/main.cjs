@@ -222,6 +222,8 @@ async function screenshots() {
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);
+  for (const t of ['talents', 'constellations']) await snap(`character-${t}-900`, `#/game/genshin/characters/raiden-shogun/${t}`, 900, 620);
+  await snap('character-talents-short', '#/game/genshin/characters/raiden-shogun/talents', 1280, 800);
   await snap('character-tall', '#/game/genshin/characters/raiden-shogun', 1280, 1100);
   await snap('character-empty', '#/game/genshin/characters/furina', 1280, 800);
   await snap('character-scanned', '#/game/genshin/characters/mualani', 1280, 900);

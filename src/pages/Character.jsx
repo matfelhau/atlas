@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { elementIcon, loadDetails, ELEMENT_TONE } from '../genshin.js';
 import {
-  CHAR_TABS, charTab, artSources, enkaIcon, totalCrit, setBonuses,
+  CHAR_TABS, charTab, artSources, enkaIcon, setBonuses,
   talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consArtSources, consIconSources, CONS_ARC, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
@@ -49,77 +49,45 @@ export default function Character({ game, c, tab, owned, setOwned, builds, scann
   const edit = editing && d && <Edit key={c.id} c={c} build={build} levels={levels} close={() => setEditing(false)} />;
   const editBtn = <button className="btn" aria-pressed={editing} onClick={() => setEditing(!editing)}>{build ? 'Edit' : 'Add level, cons and talents'}</button>;
 
-  // Build-fanen: figuren i bakgrunnen, karakteren til venstre og utstyr og stats i paneler til høyre.
-  if (current === 'build') {
-    return (
-      <div className="hero" style={{ '--el': tone }}>
-        <div className="hero-bg"><Img key={c.id} className="hero-img" srcs={artSources(c, details)} /></div>
-        <div className="hero-top">{tabs}{edit}</div>
-        <div className="hero-left">
-          <div className="char-meta">
-            {c.element && <img src={elementIcon(c.element)} alt={c.element} />}
-            <span className="stars">{'★'.repeat(c.rarity)}</span>
-            <span className="muted">{c.weapon}</span>
-          </div>
-          <h1 title={c.name}>{c.name}</h1>
-          {build && (
-            <>
-              <div className="hero-nums">
-                <div><div className="big">{build.level}</div><div className="label">Level</div></div>
-                <div><div className="big">C{build.cons}</div><div className="label">Cons.</div></div>
-              </div>
-              <div className="hero-tal">
-                {levels.map((t, i) => (
-                  <div key={i}>
-                    <Icon name={details?.talents?.[i]?.icon} element={c.element} />
-                    <b className={t.level >= 10 ? 'gold' : ''}>{t.level || '–'}</b>
-                    <span className="label">{SHORT[i]}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-          {editBtn}
-        </div>
-        <div className="hero-right">
-          {d && <Gear c={c} build={build} builds={builds} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} />}
-        </div>
-      </div>
-    );
-  }
-
+  // Alle faner: figuren i bakgrunnen og karakteren nederst til venstre. Build har utstyr og stats i en smal kolonne
+  // til høyre; de andre fanene (.wide) bruker et bredere innholdsfelt.
+  const page = !d ? null : current === 'build' ? <Gear c={c} build={build} builds={builds} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} />
+    : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
+    : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
+    : current === 'materials' ? <Materials details={details} build={build} materials={d.materials} />
+    : <About details={details} build={build} mine={mine} toggle={() => setOwned(mine ? owned.filter((x) => x !== c.id) : [...owned, c.id])} />;
   return (
-    <div className="char-page" style={{ '--el': tone }}>
-      <aside className="char-art">
-        <Img key={c.id} className="char-img" srcs={artSources(c, details)} />
-        <div className="char-id">
-          <div className="char-meta">
-            {c.element && <img src={elementIcon(c.element)} alt={c.element} />}
-            <span className="stars">{'★'.repeat(c.rarity)}</span>
-            <span className="muted">{c.weapon}</span>
-          </div>
-          <h1 title={c.name}>{c.name}</h1>
-          {details?.title && <div className="muted">{details.title}</div>}
-          {build && (
-            <div className="char-nums">
+    <div className={current === 'build' ? 'hero' : 'hero wide'} style={{ '--el': tone }}>
+      <div className="hero-layer"><div className="hero-bg"><Img key={c.id} className="hero-img" srcs={artSources(c, details)} /></div></div>
+      <div className="hero-top">{tabs}{edit}</div>
+      <div className="hero-left">
+        <div className="char-meta">
+          {c.element && <img src={elementIcon(c.element)} alt={c.element} />}
+          <span className="stars">{'★'.repeat(c.rarity)}</span>
+          <span className="muted">{c.weapon}</span>
+        </div>
+        <h1 title={c.name}>{c.name}</h1>
+        {details?.title && <div className="hero-title muted">{details.title}</div>}
+        {build && (
+          <>
+            <div className="hero-nums">
               <div><div className="big">{build.level}</div><div className="label">Level</div></div>
               <div><div className="big">C{build.cons}</div><div className="label">Cons.</div></div>
-              <div><div className="big">{build.relics.length ? totalCrit(build.relics).toFixed(0) : '–'}</div><div className="label">Crit value</div></div>
             </div>
-          )}
-          <button className="btn char-edit" aria-pressed={editing} onClick={() => setEditing(!editing)}>{build ? 'Edit level, cons and talents' : 'Add level, cons and talents'}</button>
-        </div>
-      </aside>
-
-      <div className="char-main">
-        {tabs}
-        {edit}
-
-        {!d ? null : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
-          : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
-          : current === 'materials' ? <Materials details={details} build={build} materials={d.materials} />
-          : <About details={details} build={build} mine={mine} toggle={() => setOwned(mine ? owned.filter((x) => x !== c.id) : [...owned, c.id])} />}
+            <div className="hero-tal">
+              {levels.map((t, i) => (
+                <div key={i}>
+                  <Icon name={details?.talents?.[i]?.icon} element={c.element} />
+                  <b className={t.level >= 10 ? 'gold' : ''}>{t.level || '–'}</b>
+                  <span className="label">{SHORT[i]}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        {editBtn}
       </div>
+      <div className="hero-right">{page}</div>
     </div>
   );
 }
