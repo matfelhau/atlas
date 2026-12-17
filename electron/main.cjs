@@ -8,6 +8,7 @@ const games = require('./games.cjs');
 const settings = require('./settings.cjs');
 const demo = require('./demo.cjs');
 const Updater = require('./updater.cjs');
+const preview = require('./preview.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -80,7 +81,7 @@ function push() {
 
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(DIST, 'tray.png')));
-  tray.setToolTip('Atlas');
+  tray.setToolTip(app.getName());
   const menu = () => Menu.buildFromTemplate([
     { label: 'Open Atlas', click: createWindow },
     {
@@ -173,6 +174,9 @@ app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
 app.on('before-quit', () => tracker && tracker.stop());
 
 app.whenReady().then(() => {
+  if (!SHOT && app.isPackaged && preview.isPreview(app.getVersion())) {
+    preview.seedFromStable(path.join(app.getPath('appData'), 'Atlas'), app.getPath('userData'));
+  }
   store = new Store(app.getPath('userData'));
   if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
   const skip = (id) => {
