@@ -10,7 +10,9 @@
     "shot": "vite build && electron . --shot",
     "dist": "vite build && electron-builder --win nsis --publish never",
     "pack": "vite build && electron-builder --win dir",
-    "release": "vite build && electron-builder --win nsis --publish always"
+    "release": "node scripts/release.cjs",
+    "release:notes": "node scripts/release.cjs notes",
+    "release:sync-notes": "node scripts/release.cjs sync-notes"
   },
   "keywords": [],
   "author": "Atlas",
