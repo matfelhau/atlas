@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 30
     env:
       KEEP: 5 # newest preview releases to keep on atlas-releases
+      HAS_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -46,13 +47,33 @@ jobs:
           npm version "$v" --no-git-tag-version --allow-same-version
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
+      # Without the ATLAS_RELEASES_TOKEN secret the installer is still built and kept
+      # as a workflow artifact, it just isn't published (and Preview can't auto-update).
       - name: Build and publish Atlas Preview
         shell: bash
-        run: npx vite build && npx electron-builder --win nsis --publish always --config build/preview.config.cjs
+        run: |
+          publish=always
+          if [ "$HAS_TOKEN" != "true" ]; then
+            publish=never
+            echo "::warning::ATLAS_RELEASES_TOKEN is not set, so the preview is only uploaded as a workflow artifact."
+          fi
+          npx vite build
+          npx electron-builder --win nsis --publish "$publish" --config build/preview.config.cjs
         env:
           GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atlas-Preview-${{ steps.version.outputs.version }}
+          path: |
+            release/preview/${{ steps.version.outputs.version }}/*.exe
+            release/preview/${{ steps.version.outputs.version }}/*.blockmap
+            release/preview/${{ steps.version.outputs.version }}/preview.yml
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Remove old preview releases
+        if: env.HAS_TOKEN == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
