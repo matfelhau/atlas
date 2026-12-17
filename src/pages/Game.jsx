@@ -2,12 +2,13 @@ import { stats, hours, ago } from '../time.js';
 import Characters from './Characters.jsx';
 import Stats from './Stats.jsx';
 import Banners from './Banners.jsx';
+import Plan from './Plan.jsx';
 import Character from './Character.jsx';
 import { gameModule, features } from '../games/index.js';
 
-const TABS = { overview: 'Overview', characters: 'Characters', banners: 'Banners' };
+const TABS = { overview: 'Overview', characters: 'Characters', plan: 'Plan', banners: 'Banners' };
 
-export default function Game({ game, tab, item, sub, state, setOwned, setWishlist }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setPlan }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const tabs = ['overview', ...features(game)];
@@ -43,6 +44,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
 
       {current === 'characters' ? (
         <Characters key={item} gameId={game.id} mod={mod} query={item} owned={owned} />
+      ) : current === 'plan' ? (
+        <Plan gameId={game.id} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} />
       ) : current === 'banners' ? (
         <Banners game={game} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} owned={owned} wish={wish} setWish={setWish} />
       ) : (

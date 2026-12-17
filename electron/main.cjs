@@ -45,6 +45,7 @@ function state() {
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
     owned,
     notes: store.data.notes || {},
+    plan: store.data.plan || {}, // oppgraderingsplan per spill
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
@@ -167,6 +168,16 @@ ipcMain.handle('set-owned', (_e, gameId, ids) => {
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
+  store.save();
+});
+// Oppgraderingsplan: kø av { id, char, kind, slot, from, to } per spill (rekkefølgen er prioriteten).
+ipcMain.handle('set-plan', (_e, gameId, items) => {
+  if (!games.some((g) => g.id === gameId) || !Array.isArray(items)) return;
+  const int = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
+  const clean = items.filter((i) => i && typeof i.id === 'string' && typeof i.char === 'string' && i.char
+    && (i.kind === 'talent' ? [0, 1, 2].includes(i.slot) && int(i.to, 10) : i.kind === 'level' && int(i.to, 90)) && int(i.from, 90) && i.to > i.from)
+    .map(({ id, char, kind, slot, from, to }) => ({ id: id.slice(0, 40), char: char.slice(0, 60), kind, ...(kind === 'talent' ? { slot } : {}), from, to })).slice(0, 100);
+  store.data.plan = { ...(store.data.plan || {}), [gameId]: clean };
   store.save();
 });
 // Kalendernotat for én dag ("YYYY-MM-DD"). Tom tekst sletter notatet.
