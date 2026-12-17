@@ -67,7 +67,7 @@ export default function Settings({ state }) {
           <Toggle label="Pause tracking" on={s.paused} onChange={(v) => set('paused', v)} />
         </Row>
         {state.games.map((g) => (
-          <Row key={g.id} title={<span className="set-game"><img src={g.art} alt="" />{g.name}</span>} text={g.processes.join(' · ')}>
+          <Row key={g.id} title={<span className="set-game"><img src={g.icon} alt="" />{g.name}</span>} text={g.processes.join(' · ')}>
             <Toggle label={`Track ${g.name}`} on={!disabled.has(g.id)}
               onChange={(v) => set('disabledGames', v ? s.disabledGames.filter((x) => x !== g.id) : [...s.disabledGames, g.id])} />
           </Row>
