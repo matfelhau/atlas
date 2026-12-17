@@ -42,7 +42,7 @@ export default function Home({ state, setNote }) {
             <div className="game-info">
               <div className="game-meta">
                 <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{g.short || g.name}</span></span>
-                <span className="muted">{s.last ? ago(s.last) : 'Not played yet'}</span>
+                {s.last && <span className="muted">{ago(s.last)}</span>}
               </div>
               <div className="game-meta">
                 <span>{s.total ? <><b>{hours(s.total)}</b> played</> : <span className="muted">No sessions yet</span>}</span>
