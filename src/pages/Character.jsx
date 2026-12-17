@@ -43,7 +43,7 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
     <div className="tabs char-tabs">
       {CHAR_TABS.map(([k, t]) => <a key={k} href={k === 'build' ? base : `${base}/${k}`} className={k === current ? 'on' : ''}>{t}</a>)}
       <Switcher game={game} c={c} tab={current} owned={owned} editing={editing} />
-      <Sync builds={builds} build={build} />
+      <Source build={build} />
     </div>
   );
   const edit = editing && d && <Edit key={c.id} c={c} build={build} levels={levels} close={() => setEditing(false)} />;
@@ -51,7 +51,7 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
 
   // Alle faner: figuren i bakgrunnen og karakteren nederst til venstre. Build har utstyr og stats i en smal kolonne
   // til høyre; de andre fanene (.wide) bruker et bredere innholdsfelt.
-  const page = !d ? null : current === 'build' ? <Gear c={c} build={build} builds={builds} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} />
+  const page = !d ? null : current === 'build' ? <Gear c={c} build={build} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} />
     : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
     : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
     : current === 'materials' ? <Materials details={details} build={build} materials={d.materials} />
@@ -126,26 +126,13 @@ function Switcher({ game, c, tab, owned, editing }) {
   );
 }
 
-function Sync({ builds, build }) {
-  // Skannet karakter: vis når den ble skannet, men behold Refresh når en UID er satt.
-  if (build?.scanned || build?.manual) {
-    return (
-      <span className="char-sync">
-        <span className="muted small">{build.manual ? 'Edited by you' : `Scanned ${ago(build.scanned).toLowerCase()}`}</span>
-        {builds?.uid && <button className="btn" disabled={builds.busy} onClick={() => window.atlas.refreshBuilds()}>Refresh</button>}
-      </span>
-    );
-  }
-  if (!builds?.uid) return <button className="btn" onClick={() => { location.hash = '#/settings'; }}>Add UID</button>;
-  return (
-    <span className="char-sync">
-      <span className="muted small">{builds.busy ? 'Syncing…' : builds.error || (builds.updated ? `Synced ${ago(builds.updated).toLowerCase()}` : 'Not synced')}</span>
-      <button className="btn" disabled={builds.busy} onClick={() => window.atlas.refreshBuilds()}>Refresh</button>
-    </span>
-  );
+// Når builden ble skannet, eller at den er endret for hånd.
+function Source({ build }) {
+  if (!build?.scanned && !build?.manual) return null;
+  return <span className="char-sync"><span className="muted small">{build.manual ? 'Edited by you' : `Scanned ${ago(build.scanned).toLowerCase()}`}</span></span>;
 }
 
-// Level, constellation og talents for hånd. Det som lagres her vinner over skanneren og Enka.
+// Level, constellation og talents for hånd. Det som lagres her vinner over skanneren.
 function Edit({ c, build, levels, close }) {
   const [form, setForm] = useState(() => manualForm(build, levels));
   const [error, setError] = useState(null);
@@ -180,14 +167,14 @@ function Edit({ c, build, levels, close }) {
   );
 }
 
-function Empty({ builds, scannerOn }) {
-  const [title, text] = emptyBuild(builds, scannerOn);
+function Empty({ scannerOn }) {
+  const [title, text] = emptyBuild(scannerOn);
   return <div className="widget empty"><b>{title}</b><span className="muted">{text}</span></div>;
 }
 
 // Våpen, artefakter (sett + hovedstats) og totale stats, som glasspaneler over figuren.
-function Gear({ c, build, builds, scannerOn, sets, weapons }) {
-  if (!build) return <Empty builds={builds} scannerOn={scannerOn} />;
+function Gear({ c, build, scannerOn, sets, weapons }) {
+  if (!build) return <Empty scannerOn={scannerOn} />;
   const w = build.weapon;
   const bonus = setBonuses(build.relics, sets, build.sets);
   return (
@@ -281,7 +268,7 @@ function Constellations({ c, details, build }) {
   const k = details.cons[pick];
   return (
     <div>
-      <div className="cons-title"><b>{details.constellation}</b><span className="muted">{build ? `${have} of 6 unlocked` : 'Open the character in Genshin or add your UID to see which you have'}</span></div>
+      <div className="cons-title"><b>{details.constellation}</b><span className="muted">{build ? `${have} of 6 unlocked` : 'Open the character in Genshin or press Edit to set which you have'}</span></div>
       <div className="sky">
         <svg className="sky-arc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={consArcPath()} /></svg>
         {CONS_ARC.map(([x, y], i) => (

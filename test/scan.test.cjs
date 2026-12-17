@@ -266,14 +266,14 @@ test('same data twice is not saved again', async () => {
   assert.equal(s.forget('mualani'), false);
 });
 
-test('mergeBuilds puts scans on top of Enka builds by Enka id', () => {
-  const enka = { 10000052: { id: 10000052, level: 90, ascension: 6, cons: 2, friendship: 10, skills: { 1: 9 }, extra: {}, weapon: { id: 1 }, relics: [{ slot: 'flower', set: 1 }, { slot: 'plume', set: 1 }], stats: { hp: 1, cr: 50 } } };
+test('mergeBuilds puts scans on top of base builds by game character id', () => {
+  const base = { 10000052: { id: 10000052, level: 90, ascension: 6, cons: 2, friendship: 10, skills: { 1: 9 }, extra: {}, weapon: { id: 1 }, relics: [{ slot: 'flower', set: 1 }, { slot: 'plume', set: 1 }], stats: { hp: 1, cr: 50 } } };
   const scans = {
     'raiden-shogun': { enka: 10000052, level: 90, cons: 3, relics: [{ slot: 'plume', set: 2 }], stats: { hp: 2 }, updated: 9 },
     mualani: { enka: 10000102, talents: [3, 7, 6], sets: [{ id: 15038, pieces: 4 }], updated: 8 },
     broken: { level: 1 },
   };
-  const out = Scanner.mergeBuilds(enka, scans);
+  const out = Scanner.mergeBuilds(base, scans);
   assert.equal(out[10000052].cons, 3);
   assert.equal(out[10000052].friendship, 10);
   assert.deepEqual(out[10000052].relics.map((r) => r.set), [1, 2]);

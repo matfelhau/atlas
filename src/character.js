@@ -1,6 +1,6 @@
 // Ren logikk for karaktersiden (testes i test/character.test.mjs): talentnivåer, relic-verdier,
 // tallformat og hvor mye materialer som gjenstår. Dataene kommer fra genshin-details.json
-// (fast) og Enka-builden (per spiller, se electron/enka.cjs).
+// (fast) og builden fra skjermleseren eller det som er lagt inn for hånd (electron/builds.cjs).
 
 import { ago } from './time.js';
 
@@ -118,7 +118,7 @@ function boosted(details, cons, name) {
   return [2, 4].filter((i) => cons > i && name && String(details?.cons?.[i]?.desc || '').includes(name)).length * 3;
 }
 
-// Normal, skill, burst: grunnnivå fra Enka pluss ekstra nivåer fra constellations. Skannede
+// Normal, skill, burst: grunnnivå fra build.skills (demo-builds) pluss ekstra nivåer fra constellations. Skannede
 // nivåer (build.talents) er slik spillet viser dem, med +3 inkludert, så grunnnivået regnes ut.
 export function talentLevels(build, details) {
   if (Array.isArray(build?.talents)) {
@@ -198,34 +198,20 @@ export function statList(stats, element) {
   ];
 }
 
-// Builden til en karakter, ut fra Enka-id-en i genshin-details.json.
+// Builden til en karakter, ut fra spillets karakter-id (`enka`) i genshin-details.json.
 export function buildFor(builds, details) {
   if (!details?.enka || !builds?.chars) return null;
   for (const id of [details.enka, ...(details.alt || [])]) if (builds.chars[id]) return builds.chars[id];
   return null;
 }
 
-// Tekst fra UID-feltet -> UID som kan lagres ('' = fjern), eller null hvis den ikke er gyldig.
-export function cleanUid(text) {
-  const t = String(text ?? '').replace(/\s/g, '');
-  if (!t) return '';
-  return /^\d{9,10}$/.test(t) ? t : null;
+// Tekst når karakteren ikke har en build ennå. scannerOn: om "Read character screens" er på;
+// ellers pekes det til innstillingen i stedet for skanneren.
+export function emptyBuild(scannerOn = false) {
+  return ['No build yet', scannerOn ? SCAN_HINT : NO_SOURCE_HINT];
 }
-
-// Tekst når karakteren ikke har en build: viser den faktiske grunnen (ingen UID, henter, feil fra
-// Enka, eller at karakteren ikke er i showcase), så feil ikke skjules bak et generelt råd.
-// scannerOn: om "Read character screens" er på; ellers pekes det ikke til skanneren.
-export function emptyBuild(builds, scannerOn = false) {
-  if (!builds?.uid) return ['No build yet', scannerOn ? SCAN_HINT : NO_SOURCE_HINT];
-  if (builds.busy) return ['Syncing with Enka…', 'This takes a few seconds.'];
-  if (builds.error) return [builds.error, SHOWCASE_HINT];
-  if (!builds.updated) return ['Not synced yet', 'Press Refresh to load your showcase from Enka.'];
-  return ['Not in your showcase', scannerOn ? `${SCAN_HINT} ${SHOWCASE_SHORT}` : SHOWCASE_HINT];
-}
-export const SCAN_HINT = 'Open this character in Genshin while Atlas is running. Attributes, Weapons, Talents and Constellation are read from your screen.';
-export const NO_SOURCE_HINT = 'Turn on Read character screens in Settings, or add your UID to load your showcase from Enka.';
-export const SHOWCASE_SHORT = 'Or put the character in your Character Showcase and press Refresh.';
-export const SHOWCASE_HINT = 'In Genshin, open your profile, put the character in your Character Showcase and turn on Show Character Details. Then press Refresh.';
+export const SCAN_HINT = "Open this character's screen in Genshin with screen reading on, or press Edit.";
+export const NO_SOURCE_HINT = 'Turn on Read character screens in Settings, or press Edit.';
 
 // Teksten under "Read character screens" i innstillingene. scan: { count, last: { at, text } }.
 export function scanText(on, scan) {

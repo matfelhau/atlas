@@ -1,5 +1,5 @@
 // Skannerens løkke og robusthet: ventetid uten karakterskjerm, nye forsøk etter OCR- og
-// lagringsfeil, hvem som vinner mellom Enka og skanning, og at skanneren ikke avhenger av
+// lagringsfeil, og at skanneren ikke avhenger av
 // at tidsmålingen er på.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -135,50 +135,6 @@ test('apply rethrows a failed save and leaves memory untouched; forget too', () 
   assert.equal(s.chars.mualani.level, 80);
   assert.throws(() => s.forget('mualani'), /read-only/);
   assert.equal(s.chars.mualani.level, 80);
-});
-
-test('mergeBuilds lets newer Enka data win over an older scan, but scans fill gaps', () => {
-  const enka = { 10000052: { id: 10000052, level: 90, ascension: 6, cons: 2, friendship: 10, skills: { 1: 9 }, extra: {}, weapon: { id: 1 }, relics: [{ slot: 'flower', set: 1 }], stats: { hp: 1, cr: 50 } } };
-  const scans = {
-    'raiden-shogun': { enka: 10000052, level: 80, ascension: 5, cons: 3, talents: [1, 1, 1], weapon: { id: 2 }, relics: [{ slot: 'flower', set: 9 }, { slot: 'plume', set: 2 }], sets: [99], stats: { hp: 2 }, updated: 100 },
-    mualani: { enka: 10000102, level: 70, updated: 100 }, // ingen Enka-build: skanningen brukes
-  };
-  // Enka er nyere enn skanningen.
-  const out = Scanner.mergeBuilds(enka, scans, 200);
-  const r = out[10000052];
-  assert.equal(r.level, 90);
-  assert.equal(r.ascension, 6);
-  assert.equal(r.cons, 2);
-  assert.equal(r.talents, undefined); // Enka-skills brukes
-  assert.deepEqual(r.skills, { 1: 9 });
-  assert.deepEqual(r.weapon, { id: 1 });
-  assert.deepEqual(r.stats, { hp: 1, cr: 50 });
-  assert.deepEqual(r.relics, [{ slot: 'flower', set: 1 }, { slot: 'plume', set: 2 }]); // plume fra skanningen
-  assert.equal(r.sets, undefined); // Enka har relics, så settene kommer derfra
-  assert.equal(r.scanned, 100);
-  assert.equal(out[10000102].level, 70);
-  assert.equal(out[10000102].scanned, 100);
-
-  // Ingenting fra skanningen fyller hull: ikke merket som skannet.
-  const plain = Scanner.mergeBuilds(enka, { r: { enka: 10000052, level: 1, updated: 100 } }, 200)[10000052];
-  assert.equal(plain.scanned, undefined);
-  assert.equal(plain.level, 90);
-  // Enka uten relics: settene fra skanningen fyller hullet.
-  const bare = { 10000052: { ...enka[10000052], relics: [] } };
-  assert.deepEqual(Scanner.mergeBuilds(bare, { r: { enka: 10000052, sets: [15038], updated: 100 } }, 200)[10000052].sets, [15038]);
-
-  // Skanningen er nyere: den vinner som før.
-  const newer = Scanner.mergeBuilds(enka, scans, 50)[10000052];
-  assert.equal(newer.level, 80);
-  assert.equal(newer.cons, 3);
-  assert.deepEqual(newer.talents, [1, 1, 1]);
-  assert.deepEqual(newer.weapon, { id: 2 });
-  assert.deepEqual(newer.stats, { hp: 2, cr: 50 });
-  assert.equal(newer.scanned, 100);
-  // Uten tidspunkt (standard 0) vinner skanningen, og demo-kallet virker.
-  assert.equal(Scanner.mergeBuilds(enka, scans)[10000052].level, 80);
-  const demo = require('../electron/demo.cjs');
-  assert.ok(Scanner.mergeBuilds(demo.BUILDS, demo.SCANS)[10000102].scanned);
 });
 
 test('the tracker knows which games run even when tracking is paused or off', async () => {

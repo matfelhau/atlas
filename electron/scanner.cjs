@@ -157,14 +157,14 @@ class Scanner {
   }
 
   // Verdier lagt inn for hånd på karaktersiden (level, cons, talents slik spillet viser dem).
-  // De vinner over både skanneren og Enka. values: { level, cons, talents } der null fjerner
+  // De vinner over skanneren. values: { level, cons, talents } der null fjerner
   // feltet; null for alt fjerner det manuelle helt.
   setManual(id, values, now = Date.now()) {
     const c = this.data.characters.find((x) => x.id === id);
     const manual = cleanManual(values);
     if (!c || manual === false) return false;
-    // En karakter som bare er lagt inn for hånd har ingen skanntid (updated 0), så Enka-builden
-    // beholdes under og bare feltene som er lagt inn legges over.
+    // En karakter som bare er lagt inn for hånd har ingen skanntid (updated 0); bare feltene
+    // som er lagt inn vises.
     const before = this.chars[id] || { relics: [], stats: {}, updated: 0 };
     const after = { ...before, enka: c.enka };
     if (manual) after.manual = { ...manual, at: now };
@@ -234,18 +234,13 @@ function ascensionFor(level, current = 0) {
   return Math.max(need, Math.min(current || 0, 6));
 }
 
-// Skannede karakterer i samme form som Enka-builds (electron/enka.cjs), nøklet på Enka-id.
-// Det nyeste vinner: en skanning som er nyere enn Enka-dataene (enkaUpdated) går foran Enka, og
-// det som mangler hentes fra Enka-builden. Er skanningen eldre og Enka har builden, vinner Enka;
-// skanningen fyller da bare hull (relics i slots Enka mangler, sett når Enka ikke har relics).
-function mergeBuilds(enka, scans, enkaUpdated = 0) {
-  const out = { ...(enka || {}) };
+// Skannede karakterer som builds for karaktersiden, nøklet på spillets karakter-id (feltet
+// `enka` i genshin-details.json). base er builds som ligger under (bare demo-builds); skanningen
+// og det som er lagt inn for hånd legges oppå, og det som mangler hentes fra base.
+function mergeBuilds(base, scans) {
+  const out = { ...(base || {}) };
   for (const s of Object.values(scans || {})) {
     if (!s || !s.enka) continue;
-    if (out[s.enka] && (s.updated || 0) < enkaUpdated) {
-      out[s.enka] = withManual(fillGaps(out[s.enka], s), s.manual);
-      continue;
-    }
     const e = out[s.enka] || {};
     out[s.enka] = {
       id: s.enka,
@@ -264,28 +259,6 @@ function mergeBuilds(enka, scans, enkaUpdated = 0) {
     };
     out[s.enka] = withManual(out[s.enka], s.manual);
   }
-  return out;
-}
-
-// Enka er nyere: behold Enka-builden og legg bare til det skanningen har som Enka mangler.
-function fillGaps(e, s) {
-  const out = { ...e };
-  let used = false;
-  const have = new Set((e.relics || []).map((r) => r.slot));
-  const extra = (s.relics || []).filter((r) => !have.has(r.slot));
-  if (extra.length) {
-    out.relics = mergeRelics(extra, e.relics);
-    used = true;
-  }
-  if (s.sets && !(e.relics || []).length) {
-    out.sets = s.sets;
-    used = true;
-  }
-  if (e.friendship == null && s.friendship != null) {
-    out.friendship = s.friendship;
-    used = true;
-  }
-  if (used) out.scanned = s.updated || null;
   return out;
 }
 

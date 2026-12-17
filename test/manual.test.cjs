@@ -31,7 +31,7 @@ test('ascension follows the level when it is set by hand', () => {
   assert.equal(Scanner.ascensionFor(41, 0), 2);
 });
 
-test('values set by hand are saved and win over scans and Enka', () => {
+test('values set by hand are saved and win over scans', () => {
   const dir = tmp();
   const s = make(dir);
   assert.equal(s.setManual('mualani', { talents: [9, 10, 10] }, 5), true);
@@ -42,13 +42,11 @@ test('values set by hand are saved and win over scans and Enka', () => {
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'scans.json'), 'utf8')).chars.mualani;
   assert.deepEqual(saved.talents, [3, 7, 6]);
   assert.deepEqual(saved.manual.talents, [9, 10, 10]);
-  const enka = { 10000102: { id: 10000102, level: 90, ascension: 6, cons: 2, skills: {}, extra: {}, relics: [], stats: {} } };
-  for (const updated of [0, 100]) {
-    const b = Scanner.mergeBuilds(enka, s.chars, updated)[10000102];
-    assert.deepEqual(b.talents, [9, 10, 10]);
-    assert.equal(b.manual, 5);
-  }
-  // Uten Enka og uten skannede talents lages en build bare fra det manuelle.
+  const b = Scanner.mergeBuilds({}, s.chars)[10000102];
+  assert.deepEqual(b.talents, [9, 10, 10]);
+  assert.equal(b.level, 80);
+  assert.equal(b.manual, 5);
+  // Uten skannede talents lages en build bare fra det manuelle.
   const only = make();
   only.setManual('furina', { level: 90, cons: 2 }, 7);
   const f = Scanner.mergeBuilds({}, only.chars)[10000089];
@@ -71,14 +69,14 @@ test('reset removes the manual values but keeps the scan', () => {
   assert.equal(parse.applyScan(s.chars.mualani, { level: 1 }, 4).manual, undefined);
 });
 
-test('a character only edited by hand keeps the Enka build underneath', () => {
+test('a character only edited by hand has a build with just those values', () => {
   const s = make();
   s.setManual('raiden-shogun', { cons: 6 }, 50);
-  const enka = { 10000052: { id: 10000052, level: 90, ascension: 6, cons: 2, skills: { 1: 9 }, extra: {}, relics: [{ slot: 'flower' }], stats: { hp: 1 } } };
-  const b = Scanner.mergeBuilds(enka, s.chars, 10)[10000052];
+  const b = Scanner.mergeBuilds({}, s.chars)[10000052];
   assert.equal(b.cons, 6);
-  assert.equal(b.relics.length, 1);
-  assert.equal(b.scanned, undefined);
+  assert.equal(b.level, 1);
+  assert.deepEqual(b.relics, []);
+  assert.equal(b.scanned, null);
   assert.equal(b.manual, 50);
   // Reset fjerner hele oppføringen når ingenting var skannet.
   s.setManual('raiden-shogun', null, 60);

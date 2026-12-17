@@ -56,7 +56,7 @@ const num = (s) => {
   return Number.isFinite(v) ? v : null;
 };
 
-// Stats slik spillet skriver dem, med nøkkelen Atlas bruker (samme som electron/enka.cjs).
+// Stats slik spillet skriver dem, med nøkkelen Atlas bruker (samme som src/character.js viser).
 const STAT_LABELS = [
   ['Max HP', 'hp'], ['ATK', 'atk'], ['DEF', 'def'], ['Elemental Mastery', 'em'], ['CRIT Rate', 'cr'], ['CRIT DMG', 'cd'],
   ['Energy Recharge', 'er'], ['Healing Bonus', 'heal'], ['Physical DMG Bonus', 'physical'], ['Pyro DMG Bonus', 'pyro'],
@@ -65,7 +65,7 @@ const STAT_LABELS = [
 ];
 const FLAT_STATS = new Set(['hp', 'atk', 'def', 'em']);
 
-// Relic- og våpenstats -> Enka-navnene som src/character.js kan vise.
+// Relic- og våpenstats -> spillets FIGHT_PROP-navn, som src/character.js kan vise.
 const PROP_LABELS = [
   ['CRIT Rate', 'FIGHT_PROP_CRITICAL'], ['CRIT DMG', 'FIGHT_PROP_CRITICAL_HURT'], ['Energy Recharge', 'FIGHT_PROP_CHARGE_EFFICIENCY'],
   ['Elemental Mastery', 'FIGHT_PROP_ELEMENT_MASTERY'], ['Healing Bonus', 'FIGHT_PROP_HEAL_ADD'], ['Physical DMG Bonus', 'FIGHT_PROP_PHYSICAL_ADD_HURT'],

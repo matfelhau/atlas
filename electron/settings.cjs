@@ -5,7 +5,6 @@ const DEFAULTS = {
   paused: false,          // pause all tidsmåling
   disabledGames: [],      // spill som ikke skal måles
   demo: true,             // vis demo-data (midlertidig, til ekte data finnes)
-  genshinUid: '',         // Genshin-UID for builds fra Enka ('' = av)
   scanner: true,          // les karakterskjermene i Genshin mens spillet er åpent (bare skjermen)
 };
 
@@ -14,12 +13,13 @@ const VALID = {
   paused: (v) => typeof v === 'boolean',
   demo: (v) => typeof v === 'boolean',
   scanner: (v) => typeof v === 'boolean',
-  genshinUid: (v) => v === '' || (typeof v === 'string' && /^\d{9,10}$/.test(v)),
   disabledGames: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
 };
 
+// Bare kjente nøkler: gamle innstillinger som ikke finnes lenger (f.eks. genshinUid) hoppes over.
 function read(data) {
-  return { ...DEFAULTS, ...(data.settings || {}) };
+  const saved = data.settings || {};
+  return Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, Object.hasOwn(saved, k) ? saved[k] : v]));
 }
 
 function write(data, key, value) {

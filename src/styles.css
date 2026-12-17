@@ -591,7 +591,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
   .statstrip > div:nth-child(4n + 1) { padding-left: 0; }
   .passives, .consgrid { grid-template-columns: 1fr 1fr; }
 }
-.uid-form { display: flex; gap: 8px; }
 /* Edit-skjemaet på karaktersiden */
 .char-tabs .btn { white-space: nowrap; }
 .manual { margin-bottom: 12px; }
@@ -599,7 +598,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .manual-row label { display: flex; flex-direction: column; gap: 4px; }
 .search.num { width: 72px; height: 32px; font-variant-numeric: tabular-nums; }
 .manual-error { color: #ff9aa8; margin-top: 8px; }
-.search.uid { width: 140px; height: 32px; font-variant-numeric: tabular-nums; }
 
 /* Build-fanen på karaktersiden: figuren fyller bakgrunnen, karakteren nederst til venstre, utstyr i glasspaneler til høyre. */
 .hero { position: relative; min-height: 100%; display: grid; grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; column-gap: 24px; padding: 52px 32px 20px; overflow: clip; animation: in .18s ease-out; }
