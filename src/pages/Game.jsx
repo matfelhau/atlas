@@ -4,7 +4,7 @@ import Stats from './Stats.jsx';
 
 const TABS = { overview: 'Overview', characters: 'Characters' };
 
-export default function Game({ game, tab, state, setOwned }) {
+export default function Game({ game, tab, query, state, setOwned }) {
   const s = stats(state.sessions, game.id);
   const tabs = ['overview', ...game.features];
   const current = tabs.includes(tab) ? tab : 'overview';
@@ -31,7 +31,7 @@ export default function Game({ game, tab, state, setOwned }) {
       </div>
 
       {current === 'characters' ? (
-        <Characters owned={owned} setOwned={(ids) => setOwned(game.id, ids)} />
+        <Characters key={query} query={query} owned={owned} setOwned={(ids) => setOwned(game.id, ids)} />
       ) : (
         <Stats game={game} list={s.list} owned={owned} />
       )}
