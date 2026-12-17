@@ -5,6 +5,8 @@ import {
   talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consIconSources, CONS_ARC, consArcPath, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, boldParts, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
+import PRESETS from '../data/genshin-targets.json';
+import { TARGET_STATS, cleanTargets, mergeTargets, targetRows, metCount, targetText, parseBound, cleanCharTargets } from '../targets.js';
 
 // Bilde med reservebilder: prøver neste kilde når en ikke laster (f.eks. uten nett).
 function Img({ srcs, className, alt = '' }) {
@@ -26,7 +28,7 @@ function Icon({ name, element, off }) {
 const KINDS = ['Normal attack', 'Elemental skill', 'Elemental burst'];
 const SHORT = ['Normal', 'Skill', 'Burst'];
 
-export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, scannerOn }) {
+export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, scannerOn, targets, setTargets }) {
   const [d, setD] = useState(null);
   useEffect(() => { let live = true; loadDetails().then((all) => live && setD(all)); return () => { live = false; }; }, []);
   const details = d?.characters?.[c.id] || null;
@@ -37,7 +39,8 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
   const mine = owned.includes(c.id);
   const base = `#/game/${game.id}/characters/${c.id}`;
   const [editing, setEditing] = useState(false);
-  useEffect(() => { setEditing(false); }, [c.id]);
+  const [tgtEdit, setTgtEdit] = useState(false);
+  useEffect(() => { setEditing(false); setTgtEdit(false); }, [c.id]);
 
   const tabs = (
     <div className="tabs char-tabs">
@@ -51,7 +54,7 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
 
   // Alle faner: figuren i bakgrunnen og karakteren nederst til venstre. Build har utstyr og stats i en smal kolonne
   // til høyre; de andre fanene (.wide) bruker et bredere innholdsfelt.
-  const page = !d ? null : current === 'build' ? <Gear c={c} build={build} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} />
+  const page = !d ? null : current === 'build' ? <Gear c={c} build={build} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} targets={targets} setTargets={setTargets} tgtEdit={tgtEdit} />
     : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
     : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
     : current === 'materials' ? <Materials details={details} build={build} materials={d.materials} />
@@ -86,7 +89,10 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
             </div>
           </>
         )}
-        {editBtn}
+        <div className="hero-btns">
+          {editBtn}
+          {current === 'build' && build && setTargets && <button className="btn" aria-pressed={tgtEdit} onClick={() => setTgtEdit(!tgtEdit)}>Targets</button>}
+        </div>
       </div>
       <div className="hero-right">{page}</div>
     </div>
@@ -173,7 +179,7 @@ function Empty({ scannerOn }) {
 }
 
 // Våpen, artefakter (sett + hovedstats) og totale stats, som glasspaneler over figuren.
-function Gear({ c, build, scannerOn, sets, weapons }) {
+function Gear({ c, build, scannerOn, sets, weapons, targets, setTargets, tgtEdit }) {
   if (!build) return <Empty scannerOn={scannerOn} />;
   const w = build.weapon;
   const bonus = setBonuses(build.relics, sets, build.sets);
@@ -203,11 +209,64 @@ function Gear({ c, build, scannerOn, sets, weapons }) {
           ))}
         </div>
       </section>
+      <Targets c={c} build={build} saved={targets} save={setTargets} editing={tgtEdit} />
       <section className="glass">
         <div className="label">Stats</div>
         {statList(build.stats, c.element).map(([k, v]) => <div key={k} className="glass-stat"><span>{k}</span><b>{v}</b></div>)}
       </section>
     </>
+  );
+}
+
+// Mål per stat: nåverdi, fremdrift og hva som mangler. Uten egne mål brukes forslaget (src/data/genshin-targets.json).
+function Targets({ c, build, saved, save, editing }) {
+  const { targets, preset } = mergeTargets(PRESETS, cleanTargets(saved), c.id);
+  const rows = targetRows(build.stats, targets);
+  const [form, setForm] = useState({});
+  useEffect(() => {
+    if (!editing) return;
+    const f = {};
+    for (const s of TARGET_STATS) f[s.key] = { min: targets[s.key]?.min ?? '', max: targets[s.key]?.max ?? '' };
+    setForm(f);
+  }, [editing, c.id]);
+  if (!save) return null;
+  const commit = (next) => {
+    setForm(next);
+    const raw = {};
+    for (const [k, v] of Object.entries(next)) raw[k] = { min: parseBound(v.min), max: parseBound(v.max) };
+    save(c.id, cleanCharTargets(raw));
+  };
+  const set = (k, side, v) => commit({ ...form, [k]: { ...form[k], [side]: v.replace(/[^\d.,]/g, '').slice(0, 8) } });
+  if (editing) {
+    return (
+      <section className="glass targets">
+        <div className="label">Targets<span className="muted small"> min and max, empty for none</span></div>
+        {TARGET_STATS.map((s) => (
+          <div key={s.key} className="tgt-edit">
+            <span>{s.label}</span>
+            <input className="search num" inputMode="decimal" placeholder="Min" aria-label={`${s.label} min`} value={form[s.key]?.min ?? ''} onChange={(e) => set(s.key, 'min', e.target.value)} />
+            <input className="search num" inputMode="decimal" placeholder="Max" aria-label={`${s.label} max`} value={form[s.key]?.max ?? ''} onChange={(e) => set(s.key, 'max', e.target.value)} />
+          </div>
+        ))}
+        {!preset && <button className="btn" onClick={() => { setForm({}); save(c.id, {}); }}>Reset to suggested</button>}
+      </section>
+    );
+  }
+  if (!rows.length) return null;
+  const met = metCount(rows);
+  return (
+    <section className="glass targets">
+      <div className="label">Build targets<span className="muted small">{preset ? ' suggested' : ''}</span></div>
+      <div className="tgt-sum"><b>{met} / {rows.length}</b> <span className="muted">targets met</span></div>
+      {rows.map((r) => (
+        <div key={r.key} className="tgt">
+          <div className="tgt-top"><span>{r.label}</span><b>{r.current == null ? '–' : r.pct ? `${r.current.toFixed(1)}%` : Math.round(r.current).toLocaleString('en-US')}</b></div>
+          <div className={`tgt-bar ${r.status || ''}`}><i style={{ width: `${Math.round(r.progress * 100)}%` }} /></div>
+          <div className="tgt-sub small"><span className="muted">Target {targetText(r.key, r.target)}</span>
+            {r.status === 'met' ? <span className="tgt-ok">Met</span> : r.current == null ? <span className="muted">Not read</span> : <span className={r.status === 'under' ? 'tgt-short' : 'tgt-over'}>{r.text}</span>}</div>
+        </div>
+      ))}
+    </section>
   );
 }
 

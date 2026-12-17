@@ -64,6 +64,13 @@ export default function App() {
     window.atlas.setWishlist(gameId, ids);
   };
 
+  const setTargets = (gameId, charId, targets) => {
+    const mine = { ...(state.targets?.[gameId] || {}) };
+    if (Object.keys(targets).length) mine[charId] = targets; else delete mine[charId];
+    setState({ ...state, targets: { ...state.targets, [gameId]: mine } });
+    window.atlas.setTargets(gameId, charId, targets);
+  };
+
   const setNote = (day, text) => {
     const notes = { ...state.notes };
     const clean = text.trim().slice(0, 200);
@@ -93,7 +100,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTargets={setTargets} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (

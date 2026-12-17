@@ -46,6 +46,7 @@ function state() {
     owned,
     notes: store.data.notes || {},
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
     app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged },
@@ -168,6 +169,26 @@ ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
+});
+// Byggemål for én figur: { stat: { min?, max? } }. Tom eller ugyldig fjerner målene; full validering skjer i src/targets.js.
+ipcMain.handle('set-targets', (_e, gameId, charId, targets) => {
+  if (!games.some((g) => g.id === gameId) || typeof charId !== 'string' || !charId || charId.length > 80) return false;
+  const clean = {};
+  for (const [stat, t] of Object.entries(targets && typeof targets === 'object' ? targets : {}).slice(0, 20)) {
+    const ok = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e6;
+    if (!t || typeof t !== 'object' || !/^[a-z]{1,12}$/.test(stat)) continue;
+    const o = {};
+    if (ok(t.min)) o.min = t.min;
+    if (ok(t.max)) o.max = t.max;
+    if (Object.keys(o).length) clean[stat] = o;
+  }
+  const all = { ...(store.data.targets || {}) };
+  const mine = { ...(all[gameId] || {}) };
+  if (Object.keys(clean).length) mine[charId] = clean; else delete mine[charId];
+  all[gameId] = mine;
+  store.data.targets = all;
+  store.save();
+  return true;
 });
 // Kalendernotat for én dag ("YYYY-MM-DD"). Tom tekst sletter notatet.
 ipcMain.handle('set-note', (_e, day, text) => {
