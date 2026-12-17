@@ -81,7 +81,7 @@ export default function App() {
         <div className="rail-fill" />
         <a href="#/settings" className={page === 'settings' ? 'on' : ''} title="Settings"><GearIcon /></a>
       </nav>
-      <TopBar state={state} route={route} scrolled={scrolled} />
+      <TopBar state={state} scrolled={scrolled} />
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
         {page === 'settings' ? (
           <Settings state={state} />

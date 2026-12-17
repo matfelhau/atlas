@@ -81,7 +81,7 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 └──────┴──────────────────────────────────────────────┘
 ```
 
-- **Top bar** (`src/TopBar.jsx`). Breadcrumbs on the left (Library / game / tab), a search box in the middle (Ctrl+K; games, characters of games with the `characters` feature, and pages; results drop down inline), and status chips on the right: Demo data, then Tracking, Playing <game> (which games are open, never a time) or Tracking paused. The right 150 px stay free for the window controls.
+- **Top bar** (`src/TopBar.jsx`). A search box in the middle (Ctrl+K; games, characters of games with the `characters` feature, and pages; results drop down inline), and status chips on the right: Demo data, then Tracking, Playing <game> (which games are open, never a time) or Tracking paused. The right 150 px stay free for the window controls.
 - **Rail.** Logo, then Library, then one item per game (its official app icon, `icon` in `games.cjs`, from `public/icons/`), with Settings pinned at the bottom. The active item gets a 3 px white bar on the left edge.
 - **Game page Overview.** Two columns: a narrow **side column (300 px)** of compact widgets and a **main column** (summary, chart, session feed). Under 1100 px everything stacks into one column.
 - **Banner.** Use art without baked-in promo text. When an image has text (e.g. the Genshin logo at the bottom of `genshin/banner.webp`), crop it away with `focus` in `games.cjs`; the `.full` classes then zoom toward that point on the library card. The game banner is full-width art that runs up behind the transparent titlebar (it turns solid once the page scrolls).

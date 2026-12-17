@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, crumbs, search } from '../src/nav.js';
+import { parseRoute, search } from '../src/nav.js';
 
 const games = [
   { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters', 'banners'] },
@@ -16,20 +16,6 @@ test('parseRoute splits the hash and decodes parts', () => {
 
 test('parseRoute keeps a malformed escape instead of throwing', () => {
   assert.deepEqual(parseRoute('#/game/genshin/characters/%E0'), ['game', 'genshin', 'characters', '%E0']);
-});
-
-test('crumbs name the page, the game and a real tab', () => {
-  const labels = (r) => crumbs(r, games, 2026).map((c) => c.label);
-  assert.deepEqual(labels([]), ['Library']);
-  assert.deepEqual(labels(['settings']), ['Library', 'Settings']);
-  assert.deepEqual(labels(['wrapped']), ['Library', '2026 Wrapped']);
-  assert.deepEqual(labels(['wrapped', '2025-03']), ['Library', '2025-03 Wrapped']);
-  assert.deepEqual(labels(['game', 'genshin', 'characters']), ['Library', 'Genshin Impact', 'Characters']);
-  assert.deepEqual(labels(['game', 'genshin', 'banners']), ['Library', 'Genshin Impact', 'Banners']);
-  // En fane spillet ikke har, og et ukjent spill, gir ingen ekstra ledd.
-  assert.deepEqual(labels(['game', 'hsr', 'characters']), ['Library', 'Honkai: Star Rail']);
-  assert.deepEqual(labels(['game', 'nope']), ['Library']);
-  assert.equal(crumbs(['game', 'hsr'], games)[1].href, '#/game/hsr');
 });
 
 test('search is empty for blank queries', () => {

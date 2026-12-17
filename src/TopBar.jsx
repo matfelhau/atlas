@@ -1,25 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS, shortName } from './genshin.js';
-import { crumbs, search } from './nav.js';
+import { search } from './nav.js';
 
 const MAX = 8;
 
-// Tittellinjen: hvor du er, søk i hele appen (Ctrl+K) og status for tidsmålingen.
-export default function TopBar({ state, route, scrolled }) {
-  const trail = crumbs(route, state.games);
-
+// Tittellinjen: søk i hele appen (Ctrl+K) og status for tidsmålingen.
+export default function TopBar({ state, scrolled }) {
   const playing = (state.playing || []).map((p) => state.games.find((g) => g.id === p)).filter(Boolean);
 
   return (
     <div className={scrolled ? 'titlebar scrolled' : 'titlebar'}>
-      <nav className="crumbs">
-        {trail.map((c, i) => (
-          <span key={i}>
-            {i > 0 && <i>/</i>}
-            {c.href && i < trail.length - 1 ? <a href={c.href}>{c.label}</a> : <b>{c.label}</b>}
-          </span>
-        ))}
-      </nav>
+      <span className="bar-fill" />
       <Search games={state.games} />
       <span className="bar-status">
         {state.settings.demo && <a className="demo-chip" href="#/settings" title="Sample data is shown. Turn it off in Settings.">Demo data</a>}
