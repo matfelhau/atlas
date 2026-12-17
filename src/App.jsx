@@ -73,7 +73,7 @@ export default function App() {
         <div className="rail-sep" />
         {state.games.map((g) => (
           <a key={g.id} href={`#/game/${g.id}`} className={game?.id === g.id ? 'on' : ''} title={g.name}>
-            <img src={g.art} alt="" className={g.focus ? 'focus' : undefined} style={g.focus ? { objectPosition: g.focus } : undefined} />
+            <img src={g.icon} alt="" />
           </a>
         ))}
         <div className="rail-fill" />

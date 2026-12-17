@@ -62,9 +62,11 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .game-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; transition: border-color .15s, transform .15s; }
 .game-card:hover { border-color: #3a3f45; transform: translateY(-2px); }
-.game-art { aspect-ratio: 16 / 8; overflow: hidden; position: relative; border-bottom: 2px solid var(--accent); background: radial-gradient(70% 120% at 85% 30%, color-mix(in srgb, var(--accent) 14%, transparent), transparent); }
-.game-art img { position: absolute; right: 0; width: 62%; height: 100%; object-fit: cover; object-position: 100% 25%; }
-.game-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--surface) 38%, transparent 75%); }
+.game-art { aspect-ratio: 16 / 8; overflow: hidden; position: relative; border-bottom: 2px solid var(--accent); background: var(--raised); }
+/* Bildet fyller hele kortet, som spillbanneret */
+.game-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 25%; transition: transform .2s ease-out; }
+.game-card:hover .game-art img { transform: scale(1.03); }
+.game-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(14,16,19,.35), transparent 40%); }
 .game-info { padding: 14px 16px 16px; }
 .game-name { font-weight: 600; font-size: 15px; }
 .game-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; }
@@ -154,7 +156,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* Rene karakterbilder (uten tekst): større og lysere */
-.game-art.full img { width: 75%; transform: scale(1.65); transform-origin: 45% 8%; }
+.game-art.full img { transform: scale(1.35); transform-origin: 45% 8%; }
+.game-card:hover .game-art.full img { transform: scale(1.39); }
 
 /* ---------- statistikk (dpm.lol-inspirerte widgets) ---------- */
 .banner-meta { margin-top: 4px; color: var(--muted); font-size: 13px; }
@@ -225,14 +228,19 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .tick { position: absolute; bottom: -19px; font-size: 10.5px; color: var(--dim); white-space: nowrap; }
 .col.now .tick { color: var(--text); }
 
-.day + .day { margin-top: 12px; }
-.day-head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 13px; padding: 2px 0 6px; }
-.day-head .chip { margin: 0 0 0 6px; }
-.srow { display: grid; grid-template-columns: 130px 1fr 70px; align-items: center; gap: 14px; padding: 8px 12px; margin-bottom: 4px;
-  border-radius: 6px; background: var(--raised); border-left: 3px solid var(--accent); font-size: 13px; font-variant-numeric: tabular-nums; }
-.srow b { text-align: right; }
-.srow-bar { height: 4px; border-radius: 2px; background: #ffffff0d; overflow: hidden; }
-.srow-bar i { display: block; height: 100%; border-radius: 2px; background: color-mix(in srgb, var(--accent) 60%, transparent); }
+/* Økter som tidslinje: én rad per dag, øktene plassert på døgnet, dagens total til høyre. */
+.tl { display: grid; grid-template-columns: 110px 1fr 70px; align-items: center; gap: 14px; padding: 8px 0; font-variant-numeric: tabular-nums; }
+.tl + .tl:not(.tl-axis) { border-top: 1px solid var(--line); }
+.tl-day b { display: block; font-size: 13px; }
+.tl-day span { font-size: 11.5px; color: var(--muted); }
+.tl-track { position: relative; height: 22px; border-radius: 5px; background: var(--raised); }
+.tl-track i { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 75%, transparent); transition: background .12s; }
+.tl-track i.on { background: var(--accent); }
+.tl-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: #ffffff0a; }
+.tl-total { text-align: right; font-size: 15px; }
+.tl-axis { padding: 2px 0 0; }
+.tl-ticks { position: relative; height: 14px; }
+.tl-ticks span { position: absolute; font-size: 10px; color: var(--dim); transform: translateX(-50%); }
 .more { width: 100%; margin-top: 12px; padding: 8px; border-radius: 6px; background: var(--raised); color: var(--muted); font-weight: 600; font-size: 13px; }
 .more:hover { color: var(--text); }
 
@@ -276,7 +284,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .btn.primary { background: var(--gold); border-color: var(--gold); color: #0d0f10; }
 .btn.primary:hover:not(:disabled) { background: #ffe09a; }
 .rail a { overflow: hidden; }
-.rail a img.focus { transform: scale(2); transform-origin: 42% 22%; }
 
 /* ---------- Library: uke, streak, rekorder, kalender ---------- */
 .library { margin-top: 16px; }
@@ -301,7 +308,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .streak-row:hover { background: var(--raised); }
 .thumb { width: 28px; height: 28px; border-radius: 7px; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.thumb img.focus { transform: scale(2); transform-origin: 42% 22%; }
 .streak-row b { font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
 .streak-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
 .streak-days i { height: 14px; border-radius: 3px; background: var(--raised); }

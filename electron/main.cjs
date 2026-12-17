@@ -13,6 +13,8 @@ const preview = require('./preview.cjs');
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
 const DIST = path.join(__dirname, '..', 'dist');
+// Atlas Preview har en blågrønn stjerne, så den er lett å skille fra Atlas i oppgavelinjen.
+const ICON = preview.isPreview(app.getVersion()) ? '-preview' : '';
 
 if (SHOT) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-shot-')));
 else if (!app.requestSingleInstanceLock()) app.quit();
@@ -58,7 +60,7 @@ function createWindow() {
     minHeight: 560,
     show: false,
     backgroundColor: '#0E1013',
-    icon: path.join(DIST, 'icon.png'),
+    icon: path.join(DIST, `icon${ICON}.png`),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0E1013', symbolColor: '#9B9C9E', height: 40 },
     ...(SHOT ? { x: -5000, y: 0 } : {}),
@@ -81,7 +83,7 @@ function push() {
 }
 
 function createTray() {
-  tray = new Tray(nativeImage.createFromPath(path.join(DIST, 'tray.png')));
+  tray = new Tray(nativeImage.createFromPath(path.join(DIST, `tray${ICON}.png`)));
   tray.setToolTip(app.getName());
   const menu = () => Menu.buildFromTemplate([
     { label: 'Open Atlas', click: createWindow },

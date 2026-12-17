@@ -81,9 +81,9 @@ All tokens live in `src/styles.css` (`:root`). Use the variables and never inven
 └──────┴──────────────────────────────────────────────┘
 ```
 
-- **Rail.** Logo, then Library, then one item per game (its art), with Settings pinned at the bottom. The active item gets a 3 px white bar on the left edge.
+- **Rail.** Logo, then Library, then one item per game (its official app icon, `icon` in `games.cjs`, from `public/icons/`), with Settings pinned at the bottom. The active item gets a 3 px white bar on the left edge.
 - **Game page Overview.** Two columns: a narrow **side column (300 px)** of compact widgets and a **main column** (summary, chart, session feed). Under 1100 px everything stacks into one column.
-- **Banner.** Use art without baked-in promo text. When an image has text (e.g. the Genshin logo at the bottom of `genshin/banner.webp`), crop it away with `focus` in `games.cjs`; the `.full` classes then zoom toward that point on the library card and rail icon. The game banner is full-width art that runs up behind the transparent titlebar (it turns solid once the page scrolls).
+- **Banner.** Use art without baked-in promo text. When an image has text (e.g. the Genshin logo at the bottom of `genshin/banner.webp`), crop it away with `focus` in `games.cjs`; the `.full` classes then zoom toward that point on the library card. The game banner is full-width art that runs up behind the transparent titlebar (it turns solid once the page scrolls).
 
 ---
 
@@ -155,7 +155,7 @@ electron/  main.cjs (window, tray, IPC) · tracker.cjs · store.cjs · settings.
 src/       App.jsx (rail + routing) · Logo.jsx · time.js (all time/stat maths) · genshin.js (character data helpers) · styles.css
 src/       StackChart.jsx (stacked per-game bars)
 src/pages/ Home.jsx (Library: week, streaks, records, calendar) · Wrapped.jsx (year/month recap, #/wrapped/2026 or #/wrapped/2026-12) · Game.jsx (banner + tabs) · Stats.jsx (overview widgets) · Characters.jsx · Settings.jsx
-public/    icon.png · tray.png · genshin/avatars/*.png · genshin/elements/*.png · genshin/splash.png
+public/    icon.png · tray.png · icons/<game>.png (official game icons) · genshin/avatars/*.png · genshin/elements/*.png · genshin/splash.png
 ```
 
 ## 8. How to check your change

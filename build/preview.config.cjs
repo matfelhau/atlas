@@ -14,6 +14,7 @@ module.exports = {
   // Navnet i den pakkede package.json bestemmer app.getName() og dermed datamappen
   // (%APPDATA%\Atlas Preview), så Preview aldri skriver i den offisielle appens data.
   extraMetadata: { name: 'atlas-preview', productName: 'Atlas Preview' },
+  win: { ...base.win, icon: 'public/icon-preview.png' },
   directories: { ...base.directories, output: 'release/preview/${version}' },
   nsis: {
     ...base.nsis,

@@ -109,7 +109,7 @@ function Streaks({ games, sessions }) {
         {rows.map((r) => (
           <a key={r.g.id} className="streak-row" href={`#/game/${r.g.id}`} style={{ '--accent': r.g.accent }}
             title={r.playedToday || !r.current ? r.g.name : `${r.g.name} · play today to keep the streak`}>
-            <span className="thumb"><img src={r.g.art} alt="" className={r.g.focus ? 'focus' : undefined} style={r.g.focus ? { objectPosition: r.g.focus } : undefined} /></span>
+            <span className="thumb"><img src={r.g.icon} alt="" /></span>
             <span className="streak-days">{r.last7.map((on, i) => <i key={i} className={on ? 'on' : ''} />)}</span>
             <b className={r.current ? '' : 'muted'}>{r.current ? days(r.current) : '–'}</b>
           </a>

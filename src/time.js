@@ -140,6 +140,15 @@ export function groupByDay(list) {
   return groups;
 }
 
+// Plassering av øktene på dagens 24-timers linje, som andeler (0–1). Økter over midnatt kuttes ved dagens slutt.
+export function dayBlocks(day, items) {
+  return items.map((s) => {
+    const a = Math.max(0, Math.min(1, (s.start - day) / DAY));
+    const b = Math.max(a, Math.min(1, (s.end - day) / DAY));
+    return { s, left: a, width: b - a };
+  });
+}
+
 export { DAY, HOUR };
 
 // Antall ulike dager med spilling innenfor [from, to)

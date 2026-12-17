@@ -115,7 +115,7 @@ export default function Wrapped({ state, period }) {
                     if (!g) return null;
                     return (
                       <a key={b.game} className="share-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
-                        <span className="thumb"><img src={g.art} alt="" className={g.focus ? 'focus' : undefined} style={g.focus ? { objectPosition: g.focus } : undefined} /></span>
+                        <span className="thumb"><img src={g.icon} alt="" /></span>
                         <span className="share-name">{g.name}<span className="meter"><i style={{ width: `${(b.ms / w.total) * 100}%` }} /></span></span>
                         <b>{hours(b.ms)}<span className="muted"> · {Math.round((b.ms / w.total) * 100)}%</span></b>
                       </a>
