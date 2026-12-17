@@ -614,7 +614,12 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 
 /* Build-fanen på karaktersiden: figuren fyller bakgrunnen, karakteren nederst til venstre, utstyr i glasspaneler til høyre. */
 .hero { position: relative; min-height: 100%; display: grid; grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; column-gap: 24px; padding: 52px 32px 20px; overflow: clip; animation: in .18s ease-out; }
-.hero.wide { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(0, 720px); }
+.hero.wide { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) 400px; }
+/* De andre fanene i den smale kolonnen: én kolonne, talentbeskrivelser skjult (tallene står igjen). */
+.hero.wide .talent, .hero.wide .passives, .hero.wide .char-two { grid-template-columns: minmax(0, 1fr); }
+.hero.wide .talent { gap: 10px; }
+.hero.wide .talent .desc { display: none; }
+.hero.wide .sky { aspect-ratio: 4 / 5; }
 /* Bakgrunnen står i ro mens lange faner scrolles. Laget er absolutt så det ikke påvirker høyden på siden. */
 .hero-layer { position: absolute; inset: 0; pointer-events: none; }
 .hero-bg { position: sticky; top: 0; height: 100vh; overflow: hidden; background: radial-gradient(55% 60% at 50% 55%, color-mix(in srgb, var(--el) 26%, transparent), transparent 70%), var(--bg); }
@@ -622,7 +627,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 85%, transparent) 0, transparent 34%, transparent 62%, color-mix(in srgb, var(--bg) 70%, transparent) 100%), linear-gradient(transparent 70%, color-mix(in srgb, var(--bg) 80%, transparent)); }
 .hero > :not(.hero-layer) { position: relative; }
 .hero > .hero-left { position: sticky; bottom: 20px; }
-.hero.wide .hero-img { left: 36%; }
 .hero-title { margin: -8px 0 14px; }
 .hero.wide .widget, .hero .cons { background: #0e1013b8; backdrop-filter: blur(10px); border-color: #ffffff14; }
 .hero .cons.off b, .hero .cons.off .desc { color: var(--muted); }
@@ -656,7 +660,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
   .hero { grid-template-columns: minmax(0, 1fr) 300px; padding: 52px 20px 24px; }
   .hero-img { left: 38%; }
   .hero-right { grid-column: 2; grid-row: 2; }
-  .hero.wide { grid-template-columns: 240px minmax(0, 1fr); }
+  .hero.wide { grid-template-columns: minmax(0, 1fr) 340px; }
   .hero-left h1 { font-size: 28px; }
 }
 .relic-img.none { background: #ffffff0d; }
