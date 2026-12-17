@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
   charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses, talentLevels,
-  formatAttr, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA,
+  formatAttr, emptyBuild, SHOWCASE_HINT, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA,
 } from '../src/character.js';
 
 const require = createRequire(import.meta.url);
@@ -149,4 +149,14 @@ test('bundled details cover the characters and are complete', () => {
   }
   assert.equal(details.weapons[13509].name, 'Engulfing Lightning');
   assert.equal(details.sets[15020].name, 'Emblem of Severed Fate');
+});
+
+test('emptyBuild explains why a build is missing', () => {
+  assert.equal(emptyBuild(undefined)[0], 'No build yet');
+  assert.equal(emptyBuild({ uid: null })[0], 'No build yet');
+  assert.equal(emptyBuild({ uid: '770560811', busy: true })[0], 'Syncing with Enka…');
+  // En feil fra Enka vises, i stedet for det generelle showcase-rådet.
+  assert.deepEqual(emptyBuild({ uid: '770560811', error: 'Could not reach Enka', updated: 5 }), ['Could not reach Enka', SHOWCASE_HINT]);
+  assert.equal(emptyBuild({ uid: '770560811', updated: 0 })[0], 'Not synced yet');
+  assert.equal(emptyBuild({ uid: '770560811', updated: 5, chars: {} })[0], 'Not in your showcase');
 });

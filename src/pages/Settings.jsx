@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Logo from '../Logo.jsx';
-import { cleanUid } from '../character.js';
+import { cleanUid, SHOWCASE_HINT } from '../character.js';
 
 const UPDATE_TEXT = {
   off: () => 'Automatic updates turn on once an update source is set up.',
@@ -115,7 +115,7 @@ function UidRow({ uid, builds, save }) {
   const value = cleanUid(text);
   const changed = value !== (uid || '');
   const status = !uid ? 'Shows level, weapon, relics and talents for the characters in your in-game showcase, from Enka.Network.'
-    : builds?.busy ? 'Syncing…' : builds?.error || `${Object.keys(builds?.chars || {}).length} characters from your showcase.`;
+    : builds?.busy ? 'Syncing…' : builds?.error ? `${builds.error}. ${SHOWCASE_HINT}` : `${Object.keys(builds?.chars || {}).length} characters from your showcase.`;
   return (
     <section className="widget">
       <div className="w-head">Genshin builds</div>

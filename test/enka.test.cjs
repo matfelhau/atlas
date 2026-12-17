@@ -145,7 +145,7 @@ test('refresh reports Enka errors and offline, and keeps the last good build', a
 test('refresh tells the user when the showcase is empty', async () => {
   const e = new Enka(tmp(), async () => res(200, { ttl: 60, playerInfo: {} }));
   assert.equal(await e.refresh('700000002', 0), true);
-  assert.equal(e.view('700000002').error, 'No characters in your in-game showcase');
+  assert.equal(e.view('700000002').error, 'No characters shown on Enka');
 });
 
 test('a broken cache file is ignored', () => {
@@ -179,4 +179,16 @@ test('a UID saved while another is loading is fetched right after', async () => 
   await e.done;
   assert.deepEqual(asked.map((u) => u.match(/uid\/(\d+)/)[1]), ['700000001', '700000002']);
   assert.equal(e.view('700000002').chars[10000052].level, 90);
+});
+
+test('refresh retries without the User-Agent header if the network layer refuses it', async () => {
+  const seen = [];
+  const e = new Enka(tmp(), async (url, opts) => {
+    seen.push(opts);
+    if (opts.headers) throw new TypeError('unsafe header');
+    return res(200, SAMPLE);
+  });
+  assert.equal(await e.refresh('770560811', 0), true);
+  assert.equal(seen.length, 2);
+  assert.equal(e.view('770560811').error, null);
 });

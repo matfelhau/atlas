@@ -121,6 +121,16 @@ class Enka {
     return { uid: uid || null, updated: d?.updated || 0, chars: d?.chars || {}, error: this.error, busy: this.busy };
   }
 
+  // Med egen User-Agent, slik Enka ber om. Avviser nettlaget headeren, prøves det uten.
+  async get(url) {
+    try {
+      return await this.fetcher(url, { headers: { 'User-Agent': AGENT } });
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      return this.fetcher(url, {});
+    }
+  }
+
   async refresh(uid, now = Date.now()) {
     if (!validUid(uid)) return false;
     // En ny UID mens en henting pågår: hent den når den nåværende er ferdig.
@@ -131,7 +141,7 @@ class Enka {
     this.error = null;
     this.onChange?.();
     try {
-      const res = await this.fetcher(API + uid + '/', { headers: { 'User-Agent': AGENT } });
+      const res = await this.get(API + uid + '/');
       if (!res.ok) {
         this.error = ERRORS[res.status] || 'Could not reach Enka';
         this.next = now + MIN_WAIT;
@@ -140,7 +150,7 @@ class Enka {
       const json = await res.json();
       const parsed = parse(json, uid);
       if (!parsed) { this.error = 'Could not read Enka'; return false; }
-      if (!Object.keys(parsed.chars).length) this.error = 'No characters in your in-game showcase';
+      if (!Object.keys(parsed.chars).length) this.error = 'No characters shown on Enka';
       this.data = { ...parsed, updated: now };
       this.next = now + Math.max(MIN_WAIT, n(json.ttl) * 1000);
       const tmp = this.file + '.tmp';

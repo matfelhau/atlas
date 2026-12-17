@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { elementIcon, loadDetails, ELEMENT_TONE } from '../genshin.js';
 import {
   CHAR_TABS, charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses,
-  talentLevels, formatAttr, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
+  talentLevels, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
 
@@ -87,12 +87,8 @@ function Sync({ builds }) {
 }
 
 function Empty({ builds }) {
-  return (
-    <div className="widget empty">
-      {builds?.uid ? <><b>Not in your showcase</b><span className="muted">Add this character to your in-game showcase, then refresh.</span></>
-        : <><b>No build yet</b><span className="muted">Add your Genshin UID in Settings to see level, weapon and relics.</span></>}
-    </div>
-  );
+  const [title, text] = emptyBuild(builds);
+  return <div className="widget empty"><b>{title}</b><span className="muted">{text}</span></div>;
 }
 
 function TalentTiles({ c, levels, details }) {
