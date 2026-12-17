@@ -100,14 +100,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # Sort by the build number: a release's created_at is its tag commit's date, which is
+      # the same for every preview, so sorting by it once deleted the newest build.
       - name: Remove old preview releases
         if: env.HAS_TOKEN == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
+          TAG: v${{ steps.version.outputs.version }}
         run: |
           gh api "repos/matfelhau/atlas-releases/releases?per_page=100" \
-            --jq '[.[] | select(.prerelease and (.draft | not) and (.tag_name | test("-preview\\.")))] | sort_by(.created_at) | reverse | .[env.KEEP|tonumber:] | .[] | "\(.id) \(.tag_name)"' |
+            --jq '[.[] | select(.prerelease and (.draft | not) and (.tag_name | test("-preview\\.[0-9]+$")) and .tag_name != env.TAG)] | sort_by(.tag_name | capture("-preview\\.(?<n>[0-9]+)$").n | tonumber) | reverse | .[(env.KEEP|tonumber) - 1:] | .[] | "\(.id) \(.tag_name)"' |
           while read -r id tag; do
             echo "Deleting $tag"
             gh api -X DELETE "repos/matfelhau/atlas-releases/releases/$id"
