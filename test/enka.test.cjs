@@ -162,3 +162,21 @@ test('demo builds have the same shape as parsed Enka builds', () => {
     for (const r of b.relics) assert.deepEqual(Object.keys(r).sort(), Object.keys(real.relics[0]).sort());
   }
 });
+
+test('a UID saved while another is loading is fetched right after', async () => {
+  const asked = [];
+  let release;
+  const first = new Promise((r) => { release = r; });
+  const e = new Enka(tmp(), async (url) => {
+    asked.push(url);
+    if (asked.length === 1) await first;
+    return res(200, SAMPLE);
+  });
+  const a = e.refresh('700000001', 0);
+  assert.equal(await e.refresh('700000002', 0), false);
+  release();
+  await a;
+  await e.done;
+  assert.deepEqual(asked.map((u) => u.match(/uid\/(\d+)/)[1]), ['700000001', '700000002']);
+  assert.equal(e.view('700000002').chars[10000052].level, 90);
+});

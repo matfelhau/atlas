@@ -100,6 +100,9 @@ class Enka {
     this.data = Enka.read(this.file);
     this.next = 0;
     this.busy = false;
+    this.current = null;
+    this.pending = null;
+    this.done = null;
     this.error = null;
   }
 
@@ -120,7 +123,10 @@ class Enka {
 
   async refresh(uid, now = Date.now()) {
     if (!validUid(uid)) return false;
-    if (this.busy || (this.data?.uid === uid && now < this.next)) return false;
+    // En ny UID mens en henting pågår: hent den når den nåværende er ferdig.
+    if (this.busy) { if (uid !== this.current) this.pending = uid; return false; }
+    if (this.data?.uid === uid && now < this.next) return false;
+    this.current = uid;
     this.busy = true;
     this.error = null;
     this.onChange?.();
@@ -148,7 +154,11 @@ class Enka {
       return false;
     } finally {
       this.busy = false;
+      this.current = null;
       this.onChange?.();
+      const next = this.pending;
+      this.pending = null;
+      if (next && next !== uid) this.done = this.refresh(next, now);
     }
   }
 }
