@@ -57,12 +57,20 @@ function parse(text, now = Date.now()) {
 
 class Banners {
   // fetcher: (url) => Promise<Response>, i appen Electron sin net.fetch.
-  constructor(dir, fetcher, onChange) {
+  constructor(dir, fetcher, onChange, snapshot = path.join(__dirname, 'banners-snapshot.json')) {
     this.file = path.join(dir, 'banners.json');
     this.fetcher = fetcher;
     this.onChange = onChange;
     this.timer = null;
-    this.data = Banners.read(this.file) || Banners.read(path.join(__dirname, 'banners-snapshot.json')) || { genshin: [], updated: 0 };
+    this.data = Banners.newest(Banners.read(this.file), Banners.read(snapshot));
+  }
+
+  // Den nyeste av cachen og den innebygde kopien, så en gammel cache ikke vinner over en
+  // nyere kopi fra en appoppdatering når hentingen feiler.
+  static newest(...list) {
+    const found = list.filter(Boolean);
+    if (!found.length) return { genshin: [], updated: 0 };
+    return found.reduce((a, b) => ((b.updated || 0) > (a.updated || 0) ? b : a));
   }
 
   static read(file) {
