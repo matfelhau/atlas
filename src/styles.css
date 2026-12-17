@@ -28,7 +28,9 @@ b { font-weight: 600; }
 
 /* ---------- ramme ---------- */
 .app { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: 40px 1fr; height: 100%; }
-.titlebar { grid-column: 2; -webkit-app-region: drag; }
+.titlebar { grid-column: 2; grid-row: 1; position: relative; z-index: 2; -webkit-app-region: drag; transition: background .15s; }
+/* Sidene ruller under en gjennomsiktig tittellinje, så spillbanneret kan gå helt til toppen. Linjen blir solid når man har rullet. */
+.titlebar.scrolled { background: var(--bg); }
 .rail {
   grid-row: 1 / 3; display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 10px 0; background: #0b0d0f; border-right: 1px solid var(--line); -webkit-app-region: drag;
@@ -48,10 +50,10 @@ b { font-weight: 600; }
 .rail a:hover img, .rail a.on img { opacity: 1; }
 .rail-sep { width: 24px; height: 1px; background: var(--line); margin: 2px 0; }
 
-.main { grid-column: 2; overflow-y: auto; scrollbar-gutter: stable; }
+.main { grid-column: 2; grid-row: 1 / 3; overflow-y: auto; scrollbar-gutter: stable; container-type: inline-size; }
 .main::-webkit-scrollbar { width: 10px; }
 .main::-webkit-scrollbar-thumb { background: #2a2e33; border-radius: 10px; border: 3px solid var(--bg); }
-.page { max-width: 1280px; margin: 0 auto; padding: 8px 32px 48px; animation: in .18s ease-out; }
+.page { --pad: 32px; max-width: 1280px; margin: 0 auto; padding: 48px var(--pad) 48px; animation: in .18s ease-out; }
 @keyframes in { from { opacity: 0; transform: translateY(4px); } }
 .page-head { display: flex; align-items: baseline; gap: 14px; margin: 8px 0 20px; }
 h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
@@ -68,16 +70,16 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .game-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; }
 
 /* ---------- spillside ---------- */
-.game-page { padding-top: 0; }
-.banner { position: relative; height: 150px; margin: 0 -32px; overflow: hidden; background: radial-gradient(60% 120% at 85% 30%, color-mix(in srgb, var(--accent) 16%, transparent), transparent); }
-.banner img {
-  position: absolute; right: 0; width: 52%; height: 100%; object-fit: cover; object-position: 100% 22%; opacity: .55;
-  /* Myk kant på alle sider, så bildet glir inn i bakgrunnen i stedet for å bli en boks med skarp topp og høyrekant */
-  mask-image: linear-gradient(90deg, transparent, #000 45%, #000 92%, transparent);
-}
-.banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, var(--bg), transparent 45%, transparent 55%, var(--bg)); }
-.banner-text { position: absolute; left: 32px; bottom: 14px; z-index: 1; }
-.banner h1 { font-size: 30px; }
+.page.game-page { padding-top: 0; }
+/* Stort bilde over hele bredden, helt opp bak tittellinjen. Toppen toner til --bg så vinduskontrollene (samme farge) glir inn. */
+.banner { position: relative; height: 260px; margin: 0 calc(-1 * var(--pad) - max(0px, (100cqw - 1280px) / 2)); overflow: hidden; background: radial-gradient(60% 120% at 85% 30%, color-mix(in srgb, var(--accent) 16%, transparent), transparent); }
+.banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 22%; opacity: .9; }
+.banner::after { content: ""; position: absolute; inset: 0; background:
+  linear-gradient(90deg, var(--bg) 2%, rgba(14,16,19,.55) 38%, transparent 70%),
+  linear-gradient(0deg, var(--bg), transparent 55%),
+  linear-gradient(180deg, var(--bg), transparent 35%); }
+.banner-text { position: absolute; left: max(var(--pad), calc((100cqw - 1280px) / 2 + var(--pad))); bottom: 18px; z-index: 1; }
+.banner h1 { font-size: 34px; }
 
 .statbar { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
 .stat { padding: 14px 18px; }
@@ -145,9 +147,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .cards .empty { grid-column: 1 / -1; }
 
 @media (max-width: 1000px) {
-  .page { padding: 8px 20px 40px; }
-  .banner { margin: 0 -20px; }
-  .banner-text { left: 20px; }
+  .page { --pad: 20px; padding: 48px var(--pad) 40px; }
   .overview { grid-template-columns: 1fr; }
   .count { width: 100%; }
 }
@@ -155,7 +155,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 
 /* Rene karakterbilder (uten tekst): større og lysere */
 .game-art.full img { width: 75%; transform: scale(1.65); transform-origin: 45% 8%; }
-.banner.full img { width: 64%; opacity: .85; }
 
 /* ---------- statistikk (dpm.lol-inspirerte widgets) ---------- */
 .banner-meta { margin-top: 4px; color: var(--muted); font-size: 13px; }
