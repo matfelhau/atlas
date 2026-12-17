@@ -570,8 +570,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .sky-node:not(.on) .sky-ico img { opacity: .3; }
 .sky-node.on .sky-ico { border-color: var(--el); box-shadow: 0 0 14px var(--el); }
 .sky-lock { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; transform: translate(-50%, -50%); fill: #fff; }
-.sky-node:not(.on) .sky-node.pick .sky-ico { outline: 2px solid #fff; outline-offset: 3px; }
-.sky-node.pick .cons { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.sky-node.pick .sky-ico { outline: 2px solid #fff; outline-offset: 3px; }
+.cons { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
 .cons.off { background: transparent; }
 .cons.off b, .cons.off .desc { color: var(--dim); }
 .cons-n { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--el); }
