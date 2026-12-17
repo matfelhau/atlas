@@ -290,21 +290,42 @@ export function patches(game, until) {
   return out;
 }
 
-// Et år som kalender: uker (kolonner) × ukedager (rader), mandag først.
-export function calendar(year) {
-  const first = new Date(year, 0, 1);
-  const start = new Date(first);
-  start.setDate(start.getDate() - ((first.getDay() + 6) % 7));
-  const weeks = [];
-  for (const d = new Date(start); d.getFullYear() <= year; ) {
-    const col = [];
+// Én måned som vanlig kalender: hele uker (mandag først), med dager fra nabomånedene i kantene.
+export function month(year, m) {
+  const first = new Date(year, m, 1);
+  const d = new Date(first);
+  d.setDate(d.getDate() - ((first.getDay() + 6) % 7));
+  const out = [];
+  do {
     for (let i = 0; i < 7; i++) {
-      col.push(d.getFullYear() === year ? d.getTime() : null);
+      out.push({ day: d.getTime(), inMonth: d.getMonth() === m });
       d.setDate(d.getDate() + 1);
     }
-    weeks.push(col);
+  } while (d.getMonth() === m && d.getFullYear() === year);
+  return out;
+}
+
+// "11:00 UTC+8" på en gitt dag -> tidspunkt (ms). Serverne bruker fast tidssone uten sommertid.
+export function serverTime(day, spec) {
+  const m = /^(\d{1,2}):(\d{2}) UTC([+-]\d{1,2})$/.exec(spec || '');
+  if (!m) return null;
+  const d = new Date(day);
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), Number(m[1]) - Number(m[3]), Number(m[2]));
+}
+
+// Kalenderhendelser for et spill: ny versjon (og bannerfase 1) og bannerfase 2.
+export function gameEvents(game, until) {
+  const cfg = game.patches || {};
+  const out = [];
+  for (const p of patches(game, until)) {
+    out.push({ game: game.id, kind: 'update', version: p.version, day: p.day, expected: p.expected, at: serverTime(p.day, cfg.open) });
+    if (cfg.phase2) {
+      const d = new Date(p.day);
+      d.setDate(d.getDate() + cfg.phase2);
+      if (d.getTime() <= until) out.push({ game: game.id, kind: 'phase2', version: p.version, day: d.getTime(), expected: p.expected, at: serverTime(d.getTime(), cfg.phase2At) });
+    }
   }
-  return weeks;
+  return out.sort((a, b) => a.day - b.day);
 }
 
 // Oppsummering for en periode [from, to): totalt, per spill, rekorder og vaner.
