@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { elementIcon, loadDetails, ELEMENT_TONE } from '../genshin.js';
 import {
   CHAR_TABS, charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses,
-  talentLevels, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
+  talentLevels, consArtSources, consIconSources, CONS_ARC, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
 
@@ -223,23 +223,34 @@ function Talents({ c, details, levels, build }) {
   );
 }
 
+// Som Constellation-fanen i spillet: stjernebildet til venstre, de seks ikonene i en bue til
+// høyre (låste med hengelås), og teksten til den valgte under. Klikk et ikon for å lese det.
 function Constellations({ c, details, build }) {
-  if (!details?.cons?.length) return <div className="widget empty muted">No constellation data for this character yet.</div>;
   const have = build ? build.cons : 0;
+  const [pick, setPick] = useState(() => firstCons(have));
+  // Ny karakter eller builden kom etter at siden åpnet: vis den neste som mangler igjen.
+  useEffect(() => { setPick(firstCons(have)); }, [c.id, have]);
+  if (details?.cons?.length !== 6) return <div className="widget empty muted">No constellation data for this character yet.</div>;
+  const k = details.cons[pick];
   return (
     <div>
-      <div className="cons-title"><b>{details.constellation}</b><span className="muted">{build ? `${have} of 6 unlocked` : 'Add your UID to see which you have'}</span></div>
-      <div className="consgrid">
-        {details.cons.map((k, i) => (
-          <section key={i} className={i < have ? 'cons' : 'cons off'}>
-            <div className="talent-head">
-              <Icon name={k.icon} element={c.element} off={i >= have} />
-              <div><div className="cons-n">C{i + 1}</div><b>{k.name}</b></div>
-            </div>
-            <div className="desc">{k.desc}</div>
-          </section>
+      <div className="cons-title"><b>{details.constellation}</b><span className="muted">{build ? `${have} of 6 unlocked` : 'Open the character in Genshin or add your UID to see which you have'}</span></div>
+      <div className="sky">
+        <Img key={c.id} className="sky-art" srcs={consArtSources(details)} />
+        {CONS_ARC.map(([x, y], i) => (
+          <button key={i} className={`sky-node${i < have ? ' on' : ''}${i === pick ? ' pick' : ''}`} style={{ left: `${x}%`, top: `${y}%` }}
+            onClick={() => setPick(i)} aria-label={`C${i + 1} ${details.cons[i].name}`} aria-pressed={i === pick}>
+            <span className="sky-ico"><Img srcs={consIconSources(c, details, i)} /></span>
+            {i >= have && <svg className="sky-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" /></svg>}
+            <span className="sky-name">{details.cons[i].name}</span>
+          </button>
         ))}
       </div>
+      <section className={pick < have ? 'cons' : 'cons off'}>
+        <div className="cons-n">C{pick + 1}{pick < have ? '' : ' · Locked'}</div>
+        <b>{k.name}</b>
+        <div className="desc">{k.desc}</div>
+      </section>
     </div>
   );
 }

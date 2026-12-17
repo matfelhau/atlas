@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
   charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses, talentLevels,
-  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA,
+  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, consArtSources, consIconSources, CONS_ARC, firstCons, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA,
 } from '../src/character.js';
 
 const require = createRequire(import.meta.url);
@@ -223,4 +223,23 @@ test('emptyBuild points to the scanner when there is no UID', () => {
 
 test('weapons carry an icon so scanned weapons can be shown', () => {
   assert.equal(details.weapons[14516].icon, 'UI_EquipIcon_Catalyst_MechaPufferfish');
+});
+
+test('constellation page uses the character drawing and paimon.moe icons first', () => {
+  const mualani = details.characters.mualani;
+  assert.deepEqual(consArtSources(mualani), ['https://enka.network/ui/Eff_UI_Talent_Mualani.png', 'https://gi.yatta.moe/assets/UI/Eff_UI_Talent_Mualani.png']);
+  assert.deepEqual(consArtSources({}), []);
+  assert.deepEqual(consIconSources({ id: 'raiden-shogun' }, raiden, 2), [
+    'https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/static/images/skills/raiden_shogun/constellation_3.png',
+    `https://enka.network/ui/${raiden.cons[2].icon}.png`,
+  ]);
+  // Reisende har ingen egen mappe hos paimon.moe, bare Enka-ikonet brukes.
+  assert.equal(consIconSources({ id: 'traveler' }, details.characters.traveler, 0).length, details.characters.traveler.cons[0] ? 1 : 0);
+  for (const [id, d] of Object.entries(details.characters)) if (id !== 'traveler') assert.match(d.consArt || '', /^Eff_UI_Talent_/, id);
+});
+
+test('constellation arc stays inside the sky and the first pick is the next one to unlock', () => {
+  assert.equal(CONS_ARC.length, 6);
+  for (const [x, y] of CONS_ARC) assert.ok(x > 50 && x < 80 && y > 5 && y < 95);
+  assert.deepEqual([0, 1, 2, 5, 6].map(firstCons), [0, 1, 2, 5, 0]);
 });

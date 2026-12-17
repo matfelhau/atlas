@@ -11,14 +11,36 @@ export const enkaIcon = (name) => (name ? `${ENKA_UI}${name}.png` : null);
 export const CHAR_TABS = [['build', 'Build'], ['talents', 'Talents'], ['constellations', 'Constellations'], ['materials', 'Materials'], ['about', 'About']];
 export const charTab = (t) => (CHAR_TABS.some(([k]) => k === t) ? t : 'build');
 
+const PAIMON = 'https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/static/images';
+const paimonId = (c) => (c?.id && c.id !== 'traveler' ? c.id.replace(/-/g, '_') : null);
+
 // Bilder i prioritert rekkefølge: høy figur fra paimon.moe, så Enka sin gacha-splash, så portrettet.
 export function artSources(c, details) {
   const out = [];
-  if (c?.id && c.id !== 'traveler') out.push(`https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/static/images/characters/full/${c.id.replace(/-/g, '_')}.png`);
+  if (paimonId(c)) out.push(`${PAIMON}/characters/full/${paimonId(c)}.png`);
   if (details?.splash) out.push(enkaIcon(details.splash));
   if (c) out.push(c.icon || c.remote);
   return out.filter(Boolean);
 }
+
+// Stjernebildet til karakteren (samme tegning som i Constellation-fanen i spillet).
+export function consArtSources(details) {
+  const n = details?.consArt;
+  return n ? [enkaIcon(n), `https://gi.yatta.moe/assets/UI/${n}.png`] : [];
+}
+
+// Ikonet til constellation nr. i (0–5): paimon.moe på GitHub først, så Enka.
+export function consIconSources(c, details, i) {
+  const id = paimonId(c);
+  return [id && `${PAIMON}/skills/${id}/constellation_${i + 1}.png`, enkaIcon(details?.cons?.[i]?.icon)].filter(Boolean);
+}
+
+// Hvor de seks ikonene står i stjernehimmelen, i prosent av flaten: en bue på høyre side, som i
+// spillet (målt på et skjermbilde i 2560x1440 og skalert til flaten).
+export const CONS_ARC = [[60, 12], [69, 27], [74, 42], [74, 57], [69, 72], [60, 87]];
+
+// Hvilken constellation som vises først: den neste som mangler, ellers C1.
+export const firstCons = (have) => (have > 0 && have < 6 ? have : 0);
 
 // Navn på stats slik de vises i spillmiljøet.
 const PROPS = {
