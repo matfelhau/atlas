@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS, shortName } from './genshin.js';
-import { search } from './nav.js';
+import { search, history, visit, move, canBack, canForward } from './nav.js';
 
 const MAX = 8;
 
@@ -10,7 +10,7 @@ export default function TopBar({ state, scrolled }) {
 
   return (
     <div className={scrolled ? 'titlebar scrolled' : 'titlebar'}>
-      <span className="bar-fill" />
+      <span className="bar-fill"><NavButtons /></span>
       <Search games={state.games} />
       <span className="bar-status">
         {state.settings.demo && <a className="demo-chip" href="#/settings" title="Sample data is shown. Turn it off in Settings.">Demo data</a>}
@@ -25,6 +25,54 @@ export default function TopBar({ state, scrolled }) {
         )}
       </span>
     </div>
+  );
+}
+
+// Tilbake/frem: knapper, musens sideknapper og Alt+venstre/høyre.
+function NavButtons() {
+  const [h, setH] = useState(() => history(location.hash));
+  const ref = useRef(h);
+  ref.current = h;
+  const goRef = useRef(() => {});
+
+  useEffect(() => {
+    const go = (d) => {
+      const next = move(ref.current, d);
+      if (next === ref.current) return;
+      ref.current = next;
+      setH(next);
+      location.hash = next.stack[next.i];
+    };
+    const onHash = () => {
+      const next = visit(ref.current, location.hash);
+      if (next !== ref.current) { ref.current = next; setH(next); }
+    };
+    const onKey = (e) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    };
+    // Knapp 3 og 4 er musens tilbake- og fremknapp.
+    const onMouse = (e) => {
+      if (e.button === 3) { e.preventDefault(); go(-1); }
+      else if (e.button === 4) { e.preventDefault(); go(1); }
+    };
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mouseup', onMouse);
+    goRef.current = go;
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mouseup', onMouse);
+    };
+  }, []);
+
+  return (
+    <span className="nav-btns">
+      <button className="icon-btn" disabled={!canBack(h)} onClick={() => goRef.current(-1)} title="Back (Alt+Left)" aria-label="Back">‹</button>
+      <button className="icon-btn" disabled={!canForward(h)} onClick={() => goRef.current(1)} title="Forward (Alt+Right)" aria-label="Forward">›</button>
+    </span>
   );
 }
 
