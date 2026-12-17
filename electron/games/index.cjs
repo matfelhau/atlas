@@ -10,7 +10,6 @@
 //   features                  ekstra faner: 'characters', 'banners' (krever en modul i src/games/).
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
-//   theater                   Imaginarium Theater-sesonger: [{ start: 'YYYY-MM-DD', elements: ['Pyro', ...] }] i datorekkefølge.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
@@ -37,15 +36,6 @@ function validate(g) {
     }
     if (p.cycle !== undefined && !(Number.isInteger(p.cycle) && p.cycle > 0)) bad('patches.cycle must be a whole number of days');
     for (const key of ['open', 'phase2At']) if (p[key] !== undefined && !TIME.test(p[key])) bad(`patches.${key} must look like "11:00 UTC+8"`);
-  }
-  if (g.theater !== undefined) {
-    if (!Array.isArray(g.theater)) bad('theater must be a list');
-    let prev = '';
-    for (const t of g.theater) {
-      if (!t || !DAY.test(t.start || '') || !Array.isArray(t.elements) || !t.elements.length || !t.elements.every((e) => typeof e === 'string')) bad(`bad theater season ${JSON.stringify(t)}`);
-      if (t.start <= prev) bad('theater must be in date order');
-      prev = t.start;
-    }
   }
   for (const r of g.resets || []) {
     if (!r.name || !TIME.test(r.at || '')) bad(`reset ${JSON.stringify(r)} needs a name and "at"`);

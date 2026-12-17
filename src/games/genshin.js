@@ -28,3 +28,6 @@ export const findCharacter = (id) => CHARACTERS.find((c) => c.id === id) || null
 // først når en karakterside åpnes, så resten av appen starter like raskt.
 let details = null;
 export const loadDetails = () => (details ||= import('../data/genshin-details.json').then((m) => m.default));
+
+// Teams-fanen (lagmoduser, resonans, Theater-sesonger) ligger i genshin-teams.js så den kan testes uten JSON-importene.
+export { TEAMS, THEATER_SEASONS, resonanceTags, CANOPY } from './genshin-teams.js';

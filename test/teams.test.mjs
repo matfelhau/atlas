@@ -1,26 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resonance, duplicates, theaterLegal, currentSeason, cleanTeams, setSlot, usage, emptyTeams } from '../src/teams.js';
+import { duplicates, seasonLegal as theaterLegal, currentSeason, cleanTeams, setSlot, usage, emptyTeams, slotKeys } from '../src/teams.js';
+import { TEAMS } from '../src/games/genshin-teams.js';
 
-test('resonance: pairs, four of a kind, two pairs and Protective Canopy', () => {
-  assert.deepEqual(resonance(['Pyro', 'Pyro', 'Hydro', 'Cryo']), ['Pyro']);
-  assert.deepEqual(resonance(['Pyro', 'Pyro', 'Pyro', 'Pyro']), ['Pyro']);
-  assert.deepEqual(resonance(['Pyro', 'Pyro', 'Hydro', 'Hydro']), ['Pyro', 'Hydro']);
-  assert.deepEqual(resonance(['Pyro', 'Hydro', 'Cryo', 'Geo']), ['Protective Canopy']);
-});
-
-test('resonance: empty, partial teams and unknown elements', () => {
-  assert.deepEqual(resonance([]), []);
-  assert.deepEqual(resonance(undefined), []);
-  assert.deepEqual(resonance(['Pyro', 'Hydro', 'Cryo']), []);
-  assert.deepEqual(resonance(['Pyro', null, 'Hydro', 'Cryo']), []);
-  assert.deepEqual(resonance([null, null, 'Geo', 'Geo']), ['Geo']);
-});
+const K = slotKeys(TEAMS);
 
 test('duplicates finds characters in both halves', () => {
   assert.deepEqual(duplicates(['a', 'b', 'k', null], ['k', 'c', null, 'a']), ['a', 'k']);
   assert.deepEqual(duplicates([null, null], [null]), []);
   assert.deepEqual(duplicates(undefined, ['a']), []);
+  assert.deepEqual(duplicates(['a'], ['b'], ['a']), ['a'], 'works for any number of lists');
 });
 
 const season = { start: '2026-12-01', elements: ['Pyro', 'Hydro', 'Electro'] };
@@ -43,31 +32,31 @@ test('currentSeason picks the latest season that has started, at 04:00 UTC+1', (
   assert.equal(currentSeason([{ start: 'junk' }, null]), null);
 });
 
-test('cleanTeams validates saved data', () => {
-  assert.deepEqual(cleanTeams(null), emptyTeams());
-  assert.deepEqual(cleanTeams('x'), emptyTeams());
-  assert.deepEqual(cleanTeams([]), emptyTeams());
-  const t = cleanTeams({ abyssA: ['a', 'a', 5, '', 'b', 'c'], theater: 'nope', evil: ['z'] });
+test('cleanTeams validates saved data against the slot keys from the module', () => {
+  assert.deepEqual(cleanTeams(null, K), emptyTeams(K));
+  assert.deepEqual(cleanTeams('x', K), emptyTeams(K));
+  assert.deepEqual(cleanTeams([], K), emptyTeams(K));
+  const t = cleanTeams({ abyssA: ['a', 'a', 5, '', 'b', 'c'], theater: 'nope', evil: ['z'] }, K);
   assert.deepEqual(t.abyssA, ['a', null, null, null]);
   assert.deepEqual(t.theater, [null, null, null, null]);
   assert.equal(t.evil, undefined);
   assert.deepEqual(Object.keys(t), ['abyssA', 'abyssB', 'theater', 'overworld']);
-  assert.deepEqual(cleanTeams({ overworld: ['a', 'b'] }, new Set(['b'])).overworld, [null, 'b', null, null]);
+  assert.deepEqual(cleanTeams({ overworld: ['a', 'b'] }, K, new Set(['b'])).overworld, [null, 'b', null, null]);
 });
 
 test('setSlot sets, moves and clears, and ignores bad input', () => {
-  let t = setSlot(emptyTeams(), 'abyssA', 0, 'a');
-  t = setSlot(t, 'abyssA', 2, 'a'); // flyttes
+  let t = setSlot(emptyTeams(K), K, 'abyssA', 0, 'a');
+  t = setSlot(t, K, 'abyssA', 2, 'a'); // flyttes
   assert.deepEqual(t.abyssA, [null, null, 'a', null]);
-  t = setSlot(t, 'abyssA', 2, null);
+  t = setSlot(t, K, 'abyssA', 2, null);
   assert.deepEqual(t.abyssA, [null, null, null, null]);
-  assert.deepEqual(setSlot(t, 'nope', 0, 'a'), t);
-  assert.deepEqual(setSlot(t, 'abyssA', 4, 'a'), t);
-  assert.deepEqual(setSlot(undefined, 'theater', 1, 'x').theater, [null, 'x', null, null]);
+  assert.deepEqual(setSlot(t, K, 'nope', 0, 'a'), t);
+  assert.deepEqual(setSlot(t, K, 'abyssA', 4, 'a'), t);
+  assert.deepEqual(setSlot(undefined, K, 'theater', 1, 'x').theater, [null, 'x', null, null]);
 });
 
 test('usage lists free characters and the most used one', () => {
-  const t = cleanTeams({ abyssA: ['k', 'x'], abyssB: ['k', 'f'], overworld: ['k'] });
-  assert.deepEqual(usage(t, ['k', 'x', 'f', 'n', 's']), { free: ['n', 's'], top: { id: 'k', teams: 3 } });
-  assert.deepEqual(usage(null, []), { free: [], top: null });
+  const t = cleanTeams({ abyssA: ['k', 'x'], abyssB: ['k', 'f'], overworld: ['k'] }, K);
+  assert.deepEqual(usage(t, K, ['k', 'x', 'f', 'n', 's']), { free: ['n', 's'], top: { id: 'k', teams: 3 } });
+  assert.deepEqual(usage(null, K, []), { free: [], top: null });
 });

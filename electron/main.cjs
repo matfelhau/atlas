@@ -13,6 +13,7 @@ const Banners = require('./banners.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
+const Teams = require('./teams.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -170,20 +171,10 @@ ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
 });
-// Lag (Teams-fanen): { abyssA, abyssB, theater, overworld }, hver med opptil 4 id-er eller null.
-// src/ pakkes ikke med i appen, så formen sjekkes her på nytt (samme regler som cleanTeams i src/teams.js).
+// Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).
 ipcMain.handle('set-teams', (_e, gameId, teams) => {
-  if (!games.some((g) => g.id === gameId) || !teams || typeof teams !== 'object' || Array.isArray(teams)) return;
-  const clean = {};
-  for (const k of ['abyssA', 'abyssB', 'theater', 'overworld']) {
-    const seen = new Set();
-    clean[k] = Array.from({ length: 4 }, (_, i) => {
-      const id = Array.isArray(teams[k]) ? teams[k][i] : null;
-      if (typeof id !== 'string' || !id || id.length > 64 || seen.has(id)) return null;
-      seen.add(id);
-      return id;
-    });
-  }
+  const clean = Teams.sanitizeForGame(games, gameId, teams);
+  if (!clean) return;
   store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
   store.save();
 });
