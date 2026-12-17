@@ -120,6 +120,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     steps:
       - name: Squash-merge the PR
         env:
@@ -136,3 +137,6 @@ jobs:
           fi
           gh pr merge ${{ github.event.pull_request.number }} -R ${{ github.repository }} \
             --squash --delete-branch --match-head-commit ${{ github.event.pull_request.head.sha }}
+          # A merge made with GITHUB_TOKEN doesn't trigger push workflows, so start the
+          # Atlas Preview build explicitly (workflow_dispatch is allowed from GITHUB_TOKEN).
+          gh workflow run preview.yml -R "$GITHUB_REPOSITORY" --ref main
