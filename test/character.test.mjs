@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
   charTab, artSources, enkaIcon, propName, formatProp, isCrit, critValue, totalCrit, setBonuses, talentLevels,
-  formatAttr, emptyBuild, SHOWCASE_HINT, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA,
+  formatAttr, emptyBuild, SHOWCASE_HINT, SCAN_HINT, scanText, talentCost, ascensionCost, moraFirst, farmDays, statList, buildFor, cleanUid, MORA,
 } from '../src/character.js';
 
 const require = createRequire(import.meta.url);
@@ -116,6 +116,10 @@ test('statList uses the element damage bonus and handles missing stats', () => {
   assert.deepEqual(list[7], ['Electro DMG', '46.6%']);
   assert.deepEqual(statList({ physical: 12.5 }, null)[7], ['Physical DMG', '12.5%']);
   assert.deepEqual(statList(null, 'Pyro'), []);
+  // En skannet karakter har bare stats fra Attributes: resten vises som –, ikke 0.
+  const scanned = statList({ hp: 38041, em: 119 }, 'Hydro');
+  assert.deepEqual(scanned.map(([, v]) => v), ['38,041', '–', '–', '119', '–', '–', '–', '–']);
+  assert.equal(statList({ hp: 0, cr: 0 }, 'Hydro')[4][1], '0.0%');
 });
 
 test('buildFor finds the build by Enka id', () => {
@@ -158,5 +162,65 @@ test('emptyBuild explains why a build is missing', () => {
   // En feil fra Enka vises, i stedet for det generelle showcase-rådet.
   assert.deepEqual(emptyBuild({ uid: '770560811', error: 'Could not reach Enka', updated: 5 }), ['Could not reach Enka', SHOWCASE_HINT]);
   assert.equal(emptyBuild({ uid: '770560811', updated: 0 })[0], 'Not synced yet');
-  assert.equal(emptyBuild({ uid: '770560811', updated: 5, chars: {} })[0], 'Not in your showcase');
+  // UID er synket, men karakteren mangler: showcase-rådet, og skanneren bare når den er på.
+  assert.deepEqual(emptyBuild({ uid: '770560811', updated: 5, chars: {} }), ['Not in your showcase', SHOWCASE_HINT]);
+  const [title, text] = emptyBuild({ uid: '770560811', updated: 5, chars: {} }, true);
+  assert.equal(title, 'Not in your showcase');
+  assert.ok(text.startsWith(SCAN_HINT) && /Showcase/.test(text));
+  // Feil og synking vises uansett skanner.
+  assert.equal(emptyBuild({ uid: '770560811', busy: true }, true)[0], 'Syncing with Enka…');
+  assert.deepEqual(emptyBuild({ uid: '770560811', error: 'Could not reach Enka', updated: 5 }, true), ['Could not reach Enka', SHOWCASE_HINT]);
+});
+
+test('scanned talent levels take off the +3 from C3 and C5', () => {
+  const mualani = details.characters.mualani;
+  // Mualani: C3 gir +3 på Surfshark Wavebreaker (skill), C5 på Boomsharka-laka (burst).
+  assert.deepEqual(talentLevels({ talents: [3, 7, 6], cons: 1 }, mualani).map((t) => [t.base, t.extra, t.level]), [[3, 0, 3], [7, 0, 7], [6, 0, 6]]);
+  assert.deepEqual(talentLevels({ talents: [9, 13, 13], cons: 6 }, mualani).map((t) => [t.base, t.extra]), [[9, 0], [10, 3], [10, 3]]);
+  assert.deepEqual(talentLevels({ talents: [9, 13, 10], cons: 3 }, mualani).map((t) => t.extra), [0, 3, 0]);
+  // Uten skannede nivåer brukes Enka-feltene som før, og manglende nivåer gir 0.
+  assert.deepEqual(talentLevels({ talents: [], cons: 6 }, mualani).map((t) => t.level), [0, 0, 0]);
+});
+
+test('set bonuses fall back to the sets read from the artifact overview', () => {
+  const four = setBonuses([], details.sets, [{ id: 15038, pieces: 4 }]);
+  assert.deepEqual(four.map((b) => [b.name, b.pieces]), [['Obsidian Codex', 4]]);
+  assert.ok(four[0].four);
+  assert.deepEqual(setBonuses([], details.sets, [{ id: 15038, pieces: 2 }, { id: 15020, pieces: 2 }]).map((b) => [b.id, b.pieces]).sort(), [[15020, 2], [15038, 2]]);
+  // Antall deler kommer fra oversikten og gjettes ikke: ett sett med 2 deler er 2, ikke 4.
+  const two = setBonuses([], details.sets, [{ id: 15038, pieces: 2 }]);
+  assert.deepEqual(two.map((b) => b.pieces), [2]);
+  assert.equal(two[0].four, null);
+  // Relics som er lest én og én og gir et sett, vinner over oversikten.
+  const relics = [1, 2].map(() => ({ set: 15020 }));
+  assert.deepEqual(setBonuses(relics, details.sets, [{ id: 15038, pieces: 4 }]).map((b) => b.id), [15020]);
+  // Én skannet del skjuler ikke settbonusen fra oversikten.
+  assert.deepEqual(setBonuses([{ set: 15020 }], details.sets, [{ id: 15038, pieces: 4 }]).map((b) => [b.id, b.pieces]), [[15038, 4]]);
+  assert.deepEqual(setBonuses([{ set: 15020 }], details.sets, null), []);
+  assert.deepEqual(setBonuses([], details.sets, null), []);
+  assert.deepEqual(setBonuses([], details.sets, []), []);
+});
+
+test('scanText explains the screen reader in settings', () => {
+  assert.match(scanText(false, { count: 3 }), /^Off\./);
+  assert.doesNotMatch(scanText(true, null), /scanned/);
+  assert.match(scanText(true, { count: 1, last: null }), /1 character scanned\.$/);
+  assert.match(scanText(true, { count: 2, last: { at: Date.now(), text: 'Mualani: Talents saved' } }), /2 characters scanned\. Last: Mualani: Talents saved, today\.$/);
+});
+
+test('emptyBuild points to the scanner when there is no UID', () => {
+  assert.deepEqual(emptyBuild({ uid: null }, true), ['No build yet', SCAN_HINT]);
+  assert.deepEqual(emptyBuild(undefined, true), ['No build yet', SCAN_HINT]);
+  // Skanneren er av: pek til innstillingen eller UID, ikke til skanneren.
+  const [title, text] = emptyBuild({ uid: null }, false);
+  assert.equal(title, 'No build yet');
+  assert.notEqual(text, SCAN_HINT);
+  assert.match(text, /Read character screens/);
+  assert.match(text, /Settings/);
+  assert.match(text, /UID/);
+  assert.equal(emptyBuild({ uid: null })[1], text);
+});
+
+test('weapons carry an icon so scanned weapons can be shown', () => {
+  assert.equal(details.weapons[14516].icon, 'UI_EquipIcon_Catalyst_MechaPufferfish');
 });

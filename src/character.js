@@ -2,6 +2,8 @@
 // tallformat og hvor mye materialer som gjenstår. Dataene kommer fra genshin-details.json
 // (fast) og Enka-builden (per spiller, se electron/enka.cjs).
 
+import { ago } from './time.js';
+
 export const ENKA_UI = 'https://enka.network/ui/';
 export const enkaIcon = (name) => (name ? `${ENKA_UI}${name}.png` : null);
 
@@ -50,15 +52,34 @@ export function critValue(relic) {
 export const totalCrit = (relics) => Math.round((relics || []).reduce((s, r) => s + critValue(r), 0) * 10) / 10;
 
 // Settbonus: sett med minst 2 deler, flest først.
-export function setBonuses(relics, sets = {}) {
-  const count = {};
+// scanned: [{ id, pieces }] lest fra Artifacts-oversikten i spillet (uten de enkelte delene).
+// Brukes når relics ikke gir noe sett med minst 2 deler, så én skannet del ikke skjuler oversikten.
+export function setBonuses(relics, sets = {}, scanned = null) {
+  let count = {};
   for (const r of relics || []) if (r.set) count[r.set] = (count[r.set] || 0) + 1;
+  if (!Object.values(count).some((n) => n >= 2) && scanned?.length) {
+    count = {};
+    for (const s of scanned) if (s?.id && s.pieces >= 2) count[s.id] = Math.max(count[s.id] || 0, s.pieces);
+  }
   return Object.entries(count).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])
     .map(([id, n]) => ({ id: +id, pieces: n >= 4 ? 4 : 2, name: sets[id]?.name || 'Unknown set', two: sets[id]?.two || null, four: n >= 4 ? sets[id]?.four || null : null }));
 }
 
-// Normal, skill, burst: grunnnivå fra Enka pluss ekstra nivåer fra constellations.
+// Talentet som C3 eller C5 gir +3 på ("Increases the Level of Surfshark Wavebreaker by 3").
+function boosted(details, cons, name) {
+  return [2, 4].filter((i) => cons > i && name && String(details?.cons?.[i]?.desc || '').includes(name)).length * 3;
+}
+
+// Normal, skill, burst: grunnnivå fra Enka pluss ekstra nivåer fra constellations. Skannede
+// nivåer (build.talents) er slik spillet viser dem, med +3 inkludert, så grunnnivået regnes ut.
 export function talentLevels(build, details) {
+  if (Array.isArray(build?.talents)) {
+    return [0, 1, 2].map((i) => {
+      const level = build.talents[i] || 0;
+      const extra = level ? Math.min(level - 1, boosted(details, build.cons || 0, details?.talents?.[i]?.name)) : 0;
+      return { base: level - extra, extra, level };
+    });
+  }
   const order = details?.skillOrder || [];
   return [0, 1, 2].map((i) => {
     const id = order[i];
@@ -119,9 +140,11 @@ const ELEMENT_STAT = { Pyro: 'pyro', Hydro: 'hydro', Anemo: 'anemo', Electro: 'e
 export function statList(stats, element) {
   if (!stats) return [];
   const key = ELEMENT_STAT[element];
-  const pct = (v) => `${(+v || 0).toFixed(1)}%`;
+  // Stats som ikke er lest (en skannet karakter har bare det skjermen viste) vises som –.
+  const pct = (v) => (v == null ? '–' : `${(+v || 0).toFixed(1)}%`);
+  const flat = (v) => (v == null ? '–' : thousands(v));
   return [
-    ['Max HP', thousands(stats.hp || 0)], ['ATK', thousands(stats.atk || 0)], ['DEF', thousands(stats.def || 0)], ['Elemental Mastery', thousands(stats.em || 0)],
+    ['Max HP', flat(stats.hp)], ['ATK', flat(stats.atk)], ['DEF', flat(stats.def)], ['Elemental Mastery', flat(stats.em)],
     ['CRIT Rate', pct(stats.cr)], ['CRIT DMG', pct(stats.cd)], ['Energy Recharge', pct(stats.er)],
     key ? [`${element} DMG`, pct(stats[key])] : ['Physical DMG', pct(stats.physical)],
   ];
@@ -143,11 +166,24 @@ export function cleanUid(text) {
 
 // Tekst når karakteren ikke har en build: viser den faktiske grunnen (ingen UID, henter, feil fra
 // Enka, eller at karakteren ikke er i showcase), så feil ikke skjules bak et generelt råd.
-export function emptyBuild(builds) {
-  if (!builds?.uid) return ['No build yet', 'Add your Genshin UID in Settings to see level, weapon and relics.'];
+// scannerOn: om "Read character screens" er på; ellers pekes det ikke til skanneren.
+export function emptyBuild(builds, scannerOn = false) {
+  if (!builds?.uid) return ['No build yet', scannerOn ? SCAN_HINT : NO_SOURCE_HINT];
   if (builds.busy) return ['Syncing with Enka…', 'This takes a few seconds.'];
   if (builds.error) return [builds.error, SHOWCASE_HINT];
   if (!builds.updated) return ['Not synced yet', 'Press Refresh to load your showcase from Enka.'];
-  return ['Not in your showcase', SHOWCASE_HINT];
+  return ['Not in your showcase', scannerOn ? `${SCAN_HINT} ${SHOWCASE_SHORT}` : SHOWCASE_HINT];
 }
+export const SCAN_HINT = 'Open this character in Genshin while Atlas is running. Attributes, Weapons, Talents and Constellation are read from your screen.';
+export const NO_SOURCE_HINT = 'Turn on Read character screens in Settings, or add your UID to load your showcase from Enka.';
+export const SHOWCASE_SHORT = 'Or put the character in your Character Showcase and press Refresh.';
 export const SHOWCASE_HINT = 'In Genshin, open your profile, put the character in your Character Showcase and turn on Show Character Details. Then press Refresh.';
+
+// Teksten under "Read character screens" i innstillingene. scan: { count, last: { at, text } }.
+export function scanText(on, scan) {
+  if (!on) return 'Off. Turn on to read level, weapon, talents and constellations from the character screens in Genshin.';
+  const base = 'While Genshin is open, the character screens you open are read automatically. Only what is on screen is read, and no images are saved.';
+  if (!scan?.count) return base;
+  const last = scan.last ? ` Last: ${scan.last.text}, ${ago(scan.last.at).toLowerCase()}.` : '';
+  return `${base} ${scan.count} ${scan.count === 1 ? 'character' : 'characters'} scanned.${last}`;
+}

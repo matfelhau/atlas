@@ -16,7 +16,7 @@ export default function Game({ game, tab, item, sub, state, setOwned }) {
 
   // #/game/genshin/characters/<id>/<fane>: egen side for én karakter.
   const char = current === 'characters' && item ? findCharacter(item) : null;
-  if (char) return <Character key={char.id} game={game} c={char} tab={sub} owned={owned} setOwned={setMine} builds={state.builds?.[game.id]} />;
+  if (char) return <Character key={char.id} game={game} c={char} tab={sub} owned={owned} setOwned={setMine} builds={state.builds?.[game.id]} scannerOn={!!state.settings?.scanner} />;
 
   return (
     <div className="page game-page" style={{ '--accent': game.accent }}>

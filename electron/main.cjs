@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog, net } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog, net, desktopCapturer, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -11,6 +11,7 @@ const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
 const Banners = require('./banners.cjs');
 const Enka = require('./enka.cjs');
+const Scanner = require('./scanner.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -29,6 +30,7 @@ let demoSessions = null;
 let updater = null;
 let banners = null;
 let enka = null;
+let scanner = null;
 
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 function state() {
@@ -53,10 +55,39 @@ function state() {
   };
 }
 
-// Builds fra Enka for UID-en i innstillingene. Uten UID og med demo på vises demo-builds (aldri lagret).
+// Builds fra Enka for UID-en i innstillingene, med det skanneren har lest fra skjermen oppå.
+// Uten UID og uten skanninger, og med demo på, vises demo-builds (aldri lagret).
 function builds(s) {
-  if (!s.genshinUid && s.demo) return { uid: null, updated: 0, chars: demo.BUILDS, error: null, busy: false, demo: true };
-  return enka ? enka.view(s.genshinUid) : { uid: null, updated: 0, chars: {}, error: null, busy: false };
+  const scans = scanner ? scanner.chars : {};
+  const scan = scanner ? scanner.view() : { count: 0, last: null };
+  if (!s.genshinUid && s.demo && !scan.count) return { uid: null, updated: 0, chars: Scanner.mergeBuilds(demo.BUILDS, demo.SCANS), error: null, busy: false, demo: true, showcase: 0, scan };
+  const view = enka ? enka.view(s.genshinUid) : { uid: null, updated: 0, chars: {}, error: null, busy: false };
+  return { ...view, showcase: Object.keys(view.chars).length, chars: Scanner.mergeBuilds(view.chars, scans, view.updated), scan };
+}
+
+// Bilde av hver skjerm i full oppløsning, som BGRA-piksler. Brukes bare av skanneren, bare
+// mens Genshin kjører, og bildene lagres aldri.
+async function captureScreens() {
+  const displays = screen.getAllDisplays();
+  const width = Math.max(...displays.map((d) => Math.round(d.size.width * d.scaleFactor)));
+  const height = Math.max(...displays.map((d) => Math.round(d.size.height * d.scaleFactor)));
+  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width, height } });
+  return sources.map((s) => s.thumbnail).filter((t) => !t.isEmpty()).map((t) => ({ ...t.getSize(), bgra: t.toBitmap() }));
+}
+
+function startScanner() {
+  const characters = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-characters.json'), 'utf8'));
+  const details = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-details.json'), 'utf8'));
+  scanner = new Scanner(app.getPath('userData'), {
+    capture: captureScreens,
+    encode: (bgra, width, height) => nativeImage.createFromBitmap(bgra, { width, height }).toPNG(),
+    ocr: Scanner.tesseract(),
+    data: Scanner.namesFrom(characters, details),
+    // Uavhengig av tidsmålingen: skanner også når målingen er på pause eller slått av for Genshin.
+    enabled: () => settings.read(store.data).scanner && !!tracker?.running.has('genshin'),
+    onChange: push,
+  });
+  scanner.start();
 }
 
 function createWindow() {
@@ -191,6 +222,8 @@ async function screenshots() {
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);
   await snap('character-tall', '#/game/genshin/characters/raiden-shogun', 1280, 1100);
   await snap('character-empty', '#/game/genshin/characters/furina', 1280, 800);
+  await snap('character-scanned', '#/game/genshin/characters/mualani', 1280, 900);
+  await snap('character-scanned-talents', '#/game/genshin/characters/mualani/talents', 1280, 900);
   await snap('settings-tall', '#/settings', 1280, 1300);
   await snap('home-tall', '#/', 1280, 1500);
   await snap('home-tall-900', '#/', 900, 1900);
@@ -205,7 +238,7 @@ async function screenshots() {
 
 app.on('second-instance', () => createWindow());
 app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
-app.on('before-quit', () => { tracker?.stop(); banners?.stop(); });
+app.on('before-quit', () => { tracker?.stop(); banners?.stop(); scanner?.stop(); });
 
 app.whenReady().then(() => {
   if (!SHOT && app.isPackaged && preview.isPreview(app.getVersion())) {
@@ -226,6 +259,11 @@ app.whenReady().then(() => {
   updater.start();
   banners.start();
   enka.refresh(settings.read(store.data).genshinUid);
+  try {
+    startScanner();
+  } catch (e) {
+    console.error('scanner', e); // uten skanner virker resten av appen som før
+  }
   createTray();
   if (!HIDDEN) createWindow();
 });

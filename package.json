@@ -1,7 +1,7 @@
 {
   "name": "atlas",
   "version": "0.1.2",
-  "description": "Atlas – game library and play time",
+  "description": "Atlas \u2013 game library and play time",
   "main": "electron/main.cjs",
   "scripts": {
     "build": "vite build",
@@ -21,12 +21,14 @@
     "@vitejs/plugin-react": "^6.3.1",
     "electron": "^45.8.0",
     "electron-builder": "^26.18.0",
-    "vite": "^8.4.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.4"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "@tesseract.js-data/eng": "^1.0.0",
+    "electron-updater": "^6.8.11",
+    "tesseract.js": "^7.0.0"
   },
   "productName": "Atlas",
   "build": {
@@ -39,7 +41,13 @@
     "files": [
       "dist/**",
       "electron/**",
-      "package.json"
+      "src/data/genshin-characters.json",
+      "src/data/genshin-details.json",
+      "package.json",
+      "!node_modules/@tesseract.js-data/eng/4.0.0/**",
+      "!node_modules/tesseract.js-core/*.wasm.js",
+      "!node_modules/tesseract.js-core/*-lstm.{js,wasm}",
+      "!node_modules/tesseract.js/dist/**"
     ],
     "asar": true,
     "win": {
@@ -70,6 +78,21 @@
         "releaseType": "release"
       }
     ],
-    "afterExtract": "build/after-extract.cjs"
+    "afterExtract": "build/after-extract.cjs",
+    "asarUnpack": [
+      "node_modules/tesseract.js/**",
+      "node_modules/tesseract.js-core/**",
+      "node_modules/@tesseract.js-data/**",
+      "node_modules/wasm-feature-detect/**",
+      "node_modules/bmp-js/**",
+      "node_modules/zlibjs/**",
+      "node_modules/regenerator-runtime/**",
+      "node_modules/node-fetch/**",
+      "node_modules/whatwg-url/**",
+      "node_modules/tr46/**",
+      "node_modules/webidl-conversions/**",
+      "node_modules/is-url/**",
+      "node_modules/idb-keyval/**"
+    ]
   }
 }

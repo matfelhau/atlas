@@ -90,7 +90,7 @@ async function main() {
   const weapons = {};
   for (const n of g.weapons('names', { matchCategories: true })) {
     const w = g.weapons(n);
-    if (w) weapons[w.id] = { name: w.name, rarity: w.rarity };
+    if (w) weapons[w.id] = { name: w.name, rarity: w.rarity, icon: w.images?.filename_icon || null };
   }
 
   const sets = {};

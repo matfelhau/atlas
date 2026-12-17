@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Logo from '../Logo.jsx';
-import { cleanUid, SHOWCASE_HINT } from '../character.js';
+import { cleanUid, scanText, SHOWCASE_HINT } from '../character.js';
 
 const UPDATE_TEXT = {
   off: () => 'Automatic updates turn on once an update source is set up.',
@@ -76,7 +76,7 @@ export default function Settings({ state }) {
         ))}
       </section>
 
-      <UidRow uid={s.genshinUid} builds={state.builds?.genshin} save={(v) => set('genshinUid', v)} />
+      <UidRow uid={s.genshinUid} builds={state.builds?.genshin} save={(v) => set('genshinUid', v)} scanner={s.scanner} setScanner={(v) => set('scanner', v)} />
 
       <section className="widget">
         <div className="w-head">Data</div>
@@ -109,16 +109,19 @@ export default function Settings({ state }) {
   );
 }
 
-// Genshin-UID for builds fra Enka. Lagres først når den er gyldig (9–10 siffer) eller tom.
-function UidRow({ uid, builds, save }) {
+// Skjermlesing og Genshin-UID for builds fra Enka. Lagres først når den er gyldig (9–10 siffer) eller tom.
+function UidRow({ uid, builds, save, scanner, setScanner }) {
   const [text, setText] = useState(uid || '');
   const value = cleanUid(text);
   const changed = value !== (uid || '');
   const status = !uid ? 'Shows level, weapon, relics and talents for the characters in your in-game showcase, from Enka.Network.'
-    : builds?.busy ? 'Syncing…' : builds?.error ? `${builds.error}. ${SHOWCASE_HINT}` : `${Object.keys(builds?.chars || {}).length} characters from your showcase.`;
+    : builds?.busy ? 'Syncing…' : builds?.error ? `${builds.error}. ${SHOWCASE_HINT}` : `${builds?.showcase ?? 0} characters from your showcase.`;
   return (
     <section className="widget">
       <div className="w-head">Genshin builds</div>
+      <Row title="Read character screens" text={scanText(scanner, builds?.scan)}>
+        <Toggle label="Read character screens" on={scanner} onChange={setScanner} />
+      </Row>
       <Row title="Genshin UID" text={status}>
         <form className="uid-form" onSubmit={(e) => { e.preventDefault(); if (value !== null && changed) save(value); }}>
           <input className="search uid" value={text} placeholder="UID" inputMode="numeric" maxLength={10} spellCheck={false}
