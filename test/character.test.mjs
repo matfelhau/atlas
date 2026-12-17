@@ -146,9 +146,11 @@ test('bundled details cover the characters and are complete', () => {
   assert.ok(covered.length >= ids.size - 8, `${covered.length} of ${ids.size}`);
   for (const [id, d] of Object.entries(details.characters)) {
     if (id === 'traveler') continue;
+    assert.equal(d.skillOrder.length, 3, id);
+    // Helt nye karakterer har bare Enka-data til genshin-db får dem: tomme lister, aldri halve.
+    if (d.basic) { assert.deepEqual([d.talents, d.cons, d.passives], [[], [], []], id); continue; }
     assert.equal(d.talents.length, 3, id);
     assert.equal(d.cons.length, 6, id);
-    assert.equal(d.skillOrder.length, 3, id);
     for (const list of Object.values(d.costs.talent)) for (const [mat] of list) assert.ok(details.materials[mat], `${id} material ${mat}`);
   }
   assert.equal(details.weapons[13509].name, 'Engulfing Lightning');
