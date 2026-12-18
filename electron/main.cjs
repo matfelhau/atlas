@@ -113,7 +113,7 @@ function state() {
   return {
     games,
     // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
-    sessions: SessionMerge.mergeSessions(useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions, SessionMerge.gapMs(s.mergeGap)),
+    sessions: [...SessionMerge.mergeSessions(store.data.sessions, SessionMerge.gapMs(s.mergeGap)), ...(useDemo ? SessionMerge.mergeSessions(demoSessions, SessionMerge.gapMs(s.mergeGap)) : [])],
     owned,
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
@@ -891,7 +891,7 @@ app.whenReady().then(() => {
     const s = settings.read(store.data);
     return s.paused || s.disabledGames.includes(id);
   };
-  tracker = new Tracker(store, games, push, skip, () => SessionMerge.gapMs(settings.read(store.data).mergeGap));
+  tracker = new Tracker(store, games, push, skip);
   tracker.start();
   notifyTimer = setInterval(notifyTick, 30_000);
   // Atlas står ofte på i dagevis i tray: sjekk hver time om dagens backup mangler.

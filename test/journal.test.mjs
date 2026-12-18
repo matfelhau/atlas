@@ -112,3 +112,12 @@ test('emptyTagText: demo-only, untagged own sessions, nothing', async () => {
   assert.equal(emptyTagText([]), 'Nothing to show yet.');
   assert.equal(emptyTagText(null), 'Nothing to show yet.');
 });
+
+test('a merged session finds the journal entry of a later part', () => {
+  const later = { tags: ['Story'], note: 'part 2' };
+  const merged = { game: 'genshin', start: 1000, end: 9000, starts: [5000] };
+  assert.equal(entryFor({ [sessionKey('genshin', 5000)]: later }, merged), later);
+  const first = { tags: [], note: 'part 1' };
+  assert.equal(entryFor({ [sessionKey('genshin', 1000)]: first, [sessionKey('genshin', 5000)]: later }, merged), first);
+  assert.equal(entryFor({}, merged), null);
+});

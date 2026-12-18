@@ -1,6 +1,6 @@
 // Slår sammen økter i samme spill med kort pause mellom (f.eks. når spillet blinket ut av
-// prosesslisten eller ble startet på nytt). Brukes både av tidsmålingen (nye økter) og av
-// det vinduet får se (eldre data), så lagrede økter aldri endres av visningen.
+// prosesslisten eller ble startet på nytt). Brukes på det vinduet får se (main.cjs state()),
+// så både nye og gamle økter vises samlet, mens de lagrede øktene aldri endres.
 
 const GAP_CHOICES = [0, 5, 15, 30, 60]; // minutter; 0 = ikke slå sammen
 const DEFAULT_GAP = 15;
@@ -15,14 +15,16 @@ function mergeSessions(sessions, gap) {
   const last = {}; // spill -> siste sammenslåtte økt
   const out = [];
   for (const s of list) {
-    const prev = last[s.game];
+    const key = `${s.game}:${s.demo ? 'demo' : 'real'}`; // demo-økter slås aldri sammen med ekte
+    const prev = last[key];
     if (prev && s.start - prev.end <= gap) {
       prev.end = Math.max(prev.end, s.end);
       prev.parts = (prev.parts || 1) + 1;
+      prev.starts = [...(prev.starts || []), s.start]; // starttidene til de senere delene (journalen er knyttet til dem)
       continue;
     }
     const copy = { ...s };
-    last[s.game] = copy;
+    last[key] = copy;
     out.push(copy);
   }
   return out;

@@ -18,6 +18,7 @@ test('pieces of one play day with short breaks become one session', () => {
   assert.equal(out[0].start, 0);
   assert.equal(out[0].end, pieces[12].end);
   assert.equal(out[0].parts, 13);
+  assert.deepEqual(out[0].starts, pieces.slice(1).map((p) => p.start), 'later parts keep their start for the journal');
 });
 
 test('a break longer than the limit keeps sessions apart', () => {
@@ -63,9 +64,9 @@ test('mergeGap setting: default 15, only the listed choices are valid', () => {
 
 // --- Tidsmålingen ---
 
-function setup({ sessions = [], gap = 15 * MIN, skip = () => false } = {}) {
+function setup({ sessions = [], skip = () => false } = {}) {
   const store = { data: { active: {}, sessions }, save() {}, flush() {} };
-  const t = new Tracker(store, games, () => {}, skip, () => gap);
+  const t = new Tracker(store, games, () => {}, skip);
   let now = 10_000_000;
   let names = new Set(['genshinimpact.exe']);
   t.list = async () => names;
@@ -108,24 +109,20 @@ test('pausing tracking ends the session at once (no grace)', async () => {
   assert.equal(store.data.sessions.length, 1);
 });
 
-test('restarting the game shortly after continues the last session', async () => {
-  const before = { game: 'genshin', start: 1_000_000, end: 10_000_000 - 10 * MIN };
-  const other = { game: 'hsr', start: 2_000_000, end: 3_000_000 };
-  const { store, at, start } = setup({ sessions: [before, other] });
-  await at(start, new Set(['genshinimpact.exe']));
-  assert.equal(store.data.active.genshin.start, before.start);
-  assert.deepEqual(store.data.sessions, [other], 'the old piece is taken back, other games untouched');
+
+test('quitting Atlas closes the session when the game was last seen, not at quit time', async () => {
+  const { store, t, at, start } = setup();
+  const g = new Set(['genshinimpact.exe']);
+  await at(start, g);
+  await at(start + 10 * MIN, g);
+  await at(start + 10 * MIN + 100_000, new Set()); // spillet er lukket, men innen GRACE
+  const realNow = Date.now;
+  Date.now = () => start + 10 * MIN + 110_000;
+  try { t.stop(); } finally { Date.now = realNow; }
+  assert.deepEqual(store.data.sessions, [{ game: 'genshin', start, end: start + 10 * MIN + Tracker.INTERVAL / 2 }]);
 });
 
-test('a long break or merge set to Off starts a new session', async () => {
-  const before = { game: 'genshin', start: 1_000_000, end: 10_000_000 - 20 * MIN };
-  const a = setup({ sessions: [before] });
-  await a.at(a.start, new Set(['genshinimpact.exe']));
-  assert.equal(a.store.data.active.genshin.start, a.start);
-  assert.equal(a.store.data.sessions.length, 1);
-
-  const near = { game: 'genshin', start: 1_000_000, end: 10_000_000 - 1 * MIN };
-  const b = setup({ sessions: [near], gap: 0 });
-  await b.at(b.start, new Set(['genshinimpact.exe']));
-  assert.equal(b.store.data.active.genshin.start, b.start);
+test('demo sessions are never joined with real ones', () => {
+  const out = mergeSessions([s('genshin', 0, 30), { ...s('genshin', 35, 60), demo: true }, { ...s('genshin', 62, 90), demo: true }], gapMs(15));
+  assert.deepEqual(out.map((x) => [x.start / MIN, x.end / MIN, !!x.demo]), [[0, 30, false], [35, 90, true]]);
 });

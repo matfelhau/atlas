@@ -24,10 +24,8 @@ function running() {
 
 class Tracker {
   // skip(id) -> true når spillet ikke skal måles (pause eller slått av i innstillinger)
-  // gap() -> ms: starter spillet igjen innen så lang tid etter forrige økt, fortsetter den økten.
-  constructor(store, games, onChange, skip = () => false, gap = () => 0) {
+  constructor(store, games, onChange, skip = () => false) {
     this.skip = skip;
-    this.gap = gap;
     this.store = store;
     this.games = games.map((g) => ({ id: g.id, exe: g.processes.map((p) => p.toLowerCase()) }));
     this.onChange = onChange;
@@ -46,7 +44,8 @@ class Tracker {
   stop() {
     clearInterval(this.timer);
     const now = Date.now();
-    for (const id of Object.keys(this.store.data.active)) this.close(id, now);
+    // Avsluttes ved siste gang spillet ble sett (ikke nå): kan ha vært borte i opptil GRACE.
+    for (const [id, a] of Object.entries(this.store.data.active)) this.close(id, Math.min(now, a.seen + INTERVAL / 2));
     this.store.flush();
   }
   close(id, end) {
@@ -55,21 +54,6 @@ class Tracker {
     delete this.store.data.active[id];
     if (end - a.start >= MIN_SESSION) this.store.data.sessions.push({ game: id, start: a.start, end });
     this.store.save();
-  }
-  // Startet spillet igjen kort tid etter forrige økt? Da tas den økten opp igjen (samme start).
-  resume(id, now) {
-    const gap = this.gap();
-    if (!(gap > 0)) return now;
-    const list = this.store.data.sessions;
-    for (let i = list.length - 1; i >= 0; i--) {
-      if (list[i].game !== id) continue;
-      if (list[i].end <= now && now - list[i].end <= gap) {
-        const [prev] = list.splice(i, 1);
-        return prev.start;
-      }
-      return now;
-    }
-    return now;
   }
   async tick() {
     if (this.busy) return;
@@ -85,7 +69,7 @@ class Tracker {
         const skipped = this.skip(g.id);
         const on = !skipped && this.running.has(g.id);
         if (on && !active[g.id]) {
-          active[g.id] = { start: this.resume(g.id, now), seen: now };
+          active[g.id] = { start: now, seen: now };
           changed = true;
         } else if (on) {
           active[g.id].seen = now;

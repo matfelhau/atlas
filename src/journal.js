@@ -4,7 +4,16 @@ import shared from '../electron/journal.cjs';
 export const { GENERIC_TAGS, MAX_TAGS, MAX_NOTE, sessionKey, tagsFor, cleanEntry, applyJournal } = shared;
 
 // Journalen til én økt ({ tags, note }), eller null når den ikke er merket.
-export const entryFor = (journal, s) => (s && !s.demo && journal?.[sessionKey(s.game, s.start)]) || null;
+// En sammenslått økt (electron/sessionmerge.cjs) har starttidene til alle delene i s.starts:
+// da brukes første del som har en oppføring, så merking av senere deler ikke forsvinner.
+export function entryFor(journal, s) {
+  if (!s || s.demo || !journal) return null;
+  for (const start of [s.start, ...(s.starts || [])]) {
+    const e = journal[sessionKey(s.game, start)];
+    if (e) return e;
+  }
+  return null;
+}
 
 // Slår av/på en merkelapp i en oppføring (rent, muterer ikke).
 export function toggleTag(entry, tag) {
