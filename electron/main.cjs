@@ -47,7 +47,8 @@ const storyGames = games.filter(g => g.features.includes('story')).map(g => g.id
 const WeeklyBosses = require('./weeklybosses.cjs');
 const CharNotes = require('./charnotes.cjs');
 const knownCharacters = Object.fromEntries(games.filter(g => g.features?.includes('characters')).map(g => {
-  const chars = require(`../src/data/${g.id}-characters.json`);
+  const raw = require(`../src/data/${g.id}-characters.json`);
+  const chars = g.id === 'genshin' ? require('./genshin-roster.cjs')(raw) : raw;
   return [g.id, new Set(chars.map(c => c.id))];
 }));
 const Gear = require('./gear.cjs');

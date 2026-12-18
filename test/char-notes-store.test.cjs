@@ -41,3 +41,10 @@ test('demo samples never enter a saved edit', () => {
   assert.deepEqual(demo.stripDemoCharNotes(sample, {}, true), {});
   assert.equal(demo.withDemoData({ charNotes: sample }, true).charNotes, undefined);
 });
+
+test('main accepts the same Traveler id as the roster, not individual elements', () => {
+  const roster = require('../electron/genshin-roster.cjs');
+  const ids = new Set(roster(require('../src/data/genshin-characters.json')).map(c => c.id));
+  const clean = cleanCharNotes({ genshin: { tiers: { traveler: 'B', 'lumine-anemo': 'S' } } }, { genshin: ids });
+  assert.deepEqual(clean.genshin.tiers, { traveler: 'B' });
+});
