@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T08:55:00Z",
+  "updated": "2026-12-18T13:30:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -270,6 +270,23 @@
             "at": null
           },
           "updated": "2026-12-18T02:47:00Z"
+        }
+      ]
+    },
+    {
+      "id": "codex",
+      "name": "Codex-teamet",
+      "mission": "Codex (ChatGPT, «Astra») bygger egne avgrensede oppgaver fra GitHub Issues og reviewer Claude-teamenes PR-er. Regler: docs/COLLAB.md.",
+      "agents": [
+        {
+          "id": "codex",
+          "name": "Codex (ChatGPT)",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYAVBgzZ95cFF3Cqqqowjxnv",
+          "status": "aktiv",
+          "now": "Startet 18.12. Eier spec 94 This week in this game (issue #191) og skannerens sist-lest-stempel (#193). Reviewer PR-er med needs-review.",
+          "last": { "text": "Samarbeid satt opp: issues, labels og kryssreview", "pr": null, "at": "2026-12-18T13:30:00Z" },
+          "next": { "text": "Wave G (HSR/ZZZ) når Plan-teamet har specene klare (#198)", "at": null },
+          "updated": "2026-12-18T13:30:00Z"
         }
       ]
     }

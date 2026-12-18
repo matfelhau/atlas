@@ -96,6 +96,28 @@ jobs:
         if: steps.run.outcome == 'failure'
         run: echo "::error::QA found problems, see the summary" && exit 1
 
+  # Claude teams' PRs wait for Codex' review (docs/COLLAB.md); crossreview.yml merges them.
+  # Runs on every event and needs nothing else, so a failed or cancelled first run can't skip it.
+  cross-review-label:
+    name: Ask Codex for a cross-review
+    if: >-
+      github.event_name == 'pull_request' &&
+      startsWith(github.event.pull_request.head.ref, 'claude/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CREATED: ${{ github.event.pull_request.created_at }}
+        run: |
+          # PRs opened before the cross-review started keep the old auto-merge (SINCE in crossreview.mjs).
+          if [[ "$CREATED" < "2026-12-18T14:00:00Z" ]]; then exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f 'labels[]=needs-review' >/dev/null
+
   review:
     name: Claude review
     needs: test
@@ -142,8 +164,10 @@ jobs:
             if you approve, the PR is merged automatically. Build and unit tests have already passed.
 
             The PR branch is checked out. Read the diff with `git diff origin/${{ github.base_ref }}...HEAD`
-            and `gh pr view`, and read surrounding code as needed. Read AGENTS.md and DESIGN.md first;
-            their rules are part of the review.
+            and `gh pr view`, and read surrounding code as needed. Read AGENTS.md, docs/DESIGN.md and
+            docs/COLLAB.md first; their rules are part of the review. PRs from codex/ branches are built
+            by Codex: hold them to exactly the same rules (spec, design, tests), and check that the PR
+            links its issue ("Closes #n").
 
             Look for:
             - Bugs: wrong logic, crashes, data loss in the play-time store, broken Electron IPC,
@@ -202,10 +226,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          CREATED: ${{ github.event.pull_request.created_at }}
         run: |
           # Read labels live, so a "hold" added while the review was running still counts.
           if gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx hold; then
             echo "::notice::PR has the 'hold' label; not merging."; exit 0
+          fi
+          # Claude teams' PRs wait for Codex' review; crossreview.yml merges them (docs/COLLAB.md).
+          # Same rule as needsCrossReview() in scripts/collab/crossreview.mjs.
+          if gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx needs-review ||
+             { [[ "$HEAD_REF" == claude/* ]] && ! [[ "$CREATED" < "2026-12-18T14:00:00Z" ]]; }; then
+            echo "::notice::Waiting for cross-review from Codex; crossreview.yml merges it."; exit 0
           fi
           # Changes to workflows can change this gate itself, so they are never auto-merged.
           if gh pr diff "$PR" -R "$GITHUB_REPOSITORY" --name-only | grep -q '^\.github/'; then
