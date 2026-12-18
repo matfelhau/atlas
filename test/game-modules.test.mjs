@@ -69,3 +69,14 @@ test('the genshin module carries the Genshin team modes, resonance and theater s
   assert.deepEqual(resonanceTags(undefined), []);
   assert.deepEqual(resonanceTags([null, null, 'Geo', 'Geo']), ['Geo resonance']);
 });
+
+test('plan tab needs characters, loadDetails and a plan config', () => {
+  const g = { id: 'genshin', features: ['characters', 'plan'] };
+  const plan = { unit: 'resin', perDay: 160, weekdays: [], kinds: [], stepCost: () => ({ resin: 0, days: null }), finishDates: () => [] };
+  const full = { ...modules.genshin, loadDetails: async () => ({}), plan };
+  assert.deepEqual(features(g, { genshin: full }), ['characters', 'plan']);
+  assert.deepEqual(features(g, modules), ['characters'], 'no module fields: plan hidden');
+  assert.deepEqual(features(g, { genshin: { ...full, plan: undefined } }), ['characters']);
+  assert.deepEqual(features(g, { genshin: { ...full, loadDetails: undefined } }), ['characters']);
+  assert.deepEqual(features(g, {}), [], 'no module at all');
+});

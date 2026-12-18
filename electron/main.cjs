@@ -15,6 +15,7 @@ const Events = require('./events.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
+const { applyPlan } = require('./plan.cjs');
 const { applyObtained } = require('./obtained.cjs');
 const Teams = require('./teams.cjs');
 const Targets = require('./targets.cjs');
@@ -51,6 +52,7 @@ function state() {
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
     owned,
     notes: store.data.notes || {},
+    plan: store.data.plan || {}, // oppgraderingsplan per spill
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
@@ -178,6 +180,13 @@ ipcMain.handle('set-owned', (_e, gameId, ids) => {
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
+  store.save();
+});
+// Oppgraderingsplan: kø av { id, char, kind, slot, from, to } per spill (rekkefølgen er prioriteten).
+ipcMain.handle('set-plan', (_e, gameId, items) => {
+  const next = applyPlan(store.data.plan, games.map((g) => g.id), gameId, items);
+  if (!next) return;
+  store.data.plan = next;
   store.save();
 });
 // Når og hvordan en figur ble eid, rettet av brukeren. date "YYYY-MM" og how er valgfrie; tomme felt fjernes.
