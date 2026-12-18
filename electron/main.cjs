@@ -14,6 +14,7 @@ const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
 const { cleanPlan } = require('./plan.cjs');
+const { applyObtained } = require('./obtained.cjs');
 const Teams = require('./teams.cjs');
 const Targets = require('./targets.cjs');
 
@@ -49,6 +50,7 @@ function state() {
     owned,
     notes: store.data.notes || {},
     plan: store.data.plan || {}, // oppgraderingsplan per spill
+    obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
@@ -180,6 +182,13 @@ ipcMain.handle('set-plan', (_e, gameId, items) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(items)) return;
   const clean = cleanPlan(items);
   store.data.plan = { ...(store.data.plan || {}), [gameId]: clean };
+  store.save();
+});
+// Når og hvordan en figur ble eid, rettet av brukeren. date "YYYY-MM" og how er valgfrie; tomme felt fjernes.
+ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
+  const next = applyObtained(store.data.obtained, games.map((g) => g.id), gameId, charId, values);
+  if (!next) return;
+  store.data.obtained = next;
   store.save();
 });
 // Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).

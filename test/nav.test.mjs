@@ -85,3 +85,8 @@ test('move stays put at the ends and history is capped', () => {
   assert.equal(big.stack[99], '#/p/149');
   assert.equal(move(move(big, -1), 1).stack[99], '#/p/149');
 });
+
+test('search finds the Collection page', () => {
+  const r = search('collec', games, []);
+  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Collection', '#/collection', 'Page']]);
+});
