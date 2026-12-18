@@ -148,9 +148,10 @@ function load(dir, name) {
 
 // Gjenoppretter en backup: tar først en «restore»-backup av det som er nå (så gjenopprettingen
 // kan angres), og skriver så filene fra pakken. Filer som ikke var med i pakken, røres ikke.
-function restore(dir, name, { at = Date.now(), version = '' } = {}) {
-  const b = load(dir, name);
-  if (!b) return false;
+// pack: en pakke som allerede er lest og sjekket; da leses ikke filen på nytt.
+function restore(dir, name, { at = Date.now(), version = '', pack } = {}) {
+  const b = pack || load(dir, name);
+  if (!b || !valid(b)) return false;
   create(dir, 'restore', { at, version });
   for (const f of FILES) {
     if (f in b.files) writeAtomic(path.join(dir, f), JSON.stringify(b.files[f]));
@@ -160,11 +161,13 @@ function restore(dir, name, { at = Date.now(), version = '' } = {}) {
 
 // Gjenoppretting slik appen gjør den: sjekker backupen før noe stoppes, kaller stop() (avslutt
 // sporing og skriv dataene), gjenoppretter, og kaller resume() hvis gjenopprettingen feiler.
-function restoreSafely(dir, name, { stop = () => {}, resume = () => {}, at = Date.now(), version = '' } = {}) {
-  if (!load(dir, name) || !inspect(raw(dir, name)).ok) return false; // aldri stopp sporing for en pakke som ikke kan gjenopprettes
+// pack: en allerede lest og sjekket pakke; den gjenopprettes uendret selv om filen byttes under stop().
+function restoreSafely(dir, name, { stop = () => {}, resume = () => {}, at = Date.now(), version = '', pack } = {}) {
+  const b = pack || (load(dir, name) && raw(dir, name));
+  if (!b || !valid(b) || !inspect(b).ok) return false; // aldri stopp sporing for en pakke som ikke kan gjenopprettes
   stop();
   let ok = false;
-  try { ok = restore(dir, name, { at, version }); } catch { ok = false; }
+  try { ok = restore(dir, name, { at, version, pack }); // uten pack leses filen på nytt, som før } catch { ok = false; }
   if (!ok) resume();
   return ok;
 }
@@ -310,16 +313,17 @@ function compare(b, current = {}, { nameOf = (id) => id, gameName = (id) => id, 
 // fingerprint (fra compare) sendes med en bekreftelse: er pakken eller dataene endret siden forhåndsvisningen,
 // skrives ingenting og svaret er { stale: true, preview } med en ny sammenligning. current() gir det som er nå.
 async function restoreFlow(dir, name, { confirmed = false, confirm = async () => false, fingerprint, current = () => ({}), compareOpts = {}, ...opts } = {}) {
+  // Pakken leses og sjekkes én gang og holdes i minnet: det er nøyaktig denne som gjenopprettes,
+  // også hvis filen byttes ut under samme navn av stop() eller mens dialogen er åpen.
   if (!load(dir, name)) return false;
-  // Begge veiene sjekker innholdet først: en pakke med dårlige økter blir verken spurt om eller skrevet.
   const pack = raw(dir, name);
-  if (!inspect(pack).ok) return false;
+  if (!valid(pack) || !inspect(pack).ok) return false;
   if (confirmed && fingerprint !== undefined) {
     const fresh = compare(pack, current(), compareOpts);
     if (fresh.fingerprint !== fingerprint) return { stale: true, preview: fresh };
   }
   if (!confirmed && !(await confirm())) return false;
-  return restoreSafely(dir, name, opts);
+  return restoreSafely(dir, name, { ...opts, pack });
 }
 
 // Nyeste brukbare kopi av en fil (for når filen på disk er ødelagt). Gir { name, data } eller null.

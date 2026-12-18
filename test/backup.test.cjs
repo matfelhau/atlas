@@ -541,3 +541,23 @@ test('restoreFlow: an invalid backup is still rejected on the fingerprint path',
   fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
   assert.equal(await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm }), false);
 });
+
+function swapInC(dir, name) {
+  const b = read(path.join(dir, Backup.DIR), name);
+  b.files['atlas-data.json'].owned = { genshin: ['nahida'] }; // valid backup C
+  fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+}
+
+test('restoreFlow: a stop callback that swaps in a valid backup C restores the verified A, never C', async () => {
+  const { dir, name, current, shown } = stalePrep();
+  const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, stop: () => swapInC(dir, name), at: at(15) });
+  assert.equal(r, true);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, { genshin: ['furina'] });
+});
+
+test('restoreFlow: the legacy confirm() path restores the verified package even if the file is swapped during the dialog and stop', async () => {
+  const { dir, name } = stalePrep();
+  const r = await Backup.restoreFlow(dir, name, { confirm: async () => { swapInC(dir, name); return true; }, stop: () => swapInC(dir, name), at: at(15) });
+  assert.equal(r, true);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, { genshin: ['furina'] });
+});
