@@ -828,3 +828,14 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .stamina-row.over .meter i { background: #ff8a8a; }
 .stamina-form { display: flex; flex-wrap: wrap; gap: 6px; }
 .stamina-form input { width: 92px; padding: 6px 8px; border-radius: 6px; background: var(--raised); border: 1px solid #2e3237; color: var(--text); font: inherit; font-size: 13px; }
+
+/* ---------- How you play (session mix) ---------- */
+.mixbar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+.mixbar i { display: block; min-width: 2px; }
+.mix-short { background: #3f4a52; }
+.mix-normal { background: #6c93a0; }
+.mix-long { background: var(--accent); }
+.mixkey { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13px; }
+.mixkey .kv-row { display: flex; justify-content: space-between; align-items: center; }
+.mixkey b { font-variant-numeric: tabular-nums; }
+.mix-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; }
