@@ -178,9 +178,9 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .card:not(.owned) .card-art { background: var(--sunken); }
 .card:not(.owned) .card-art img { filter: grayscale(1); opacity: .32; }
 .card:not(.owned) .card-el { opacity: .5; }
-.card:not(.owned) .card-name { color: var(--dim); font-weight: 500; }
+.card:not(.owned) .card-name { color: var(--muted); font-weight: 500; }
 .card:not(.owned):hover .card-art img { opacity: .6; }
-.card:not(.owned):hover .card-name { color: var(--muted); }
+.card:not(.owned):hover .card-name { color: var(--text); }
 .cards .empty { grid-column: 1 / -1; }
 
 /* ---------- bannere ---------- */
@@ -323,6 +323,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .search-box { -webkit-app-region: no-drag; position: relative; display: flex; align-items: center; gap: 8px; width: 320px; height: 28px; padding: 0 8px 0 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--dim); transition: border-color .15s; }
 .search-box:focus-within { border-color: var(--line-hover); }
 .search-box input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: inherit; font-size: 13px; }
+.search-box input:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
 .search-box input::placeholder { color: var(--dim); }
 .kbd { font-size: 11px; font-weight: 600; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; color: var(--muted); }
 .search-results { position: absolute; top: 34px; left: 0; right: 0; z-index: 20; padding: 4px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; animation: in .12s ease-out; }

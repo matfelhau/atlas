@@ -92,8 +92,8 @@ Status: **open**, **fixed (#PR)**, **Needs Mathias** (product decision).
 | Q9 | Game › Pulls › Luck | Empty state ends with "Sample size: 0." | small | fixed (#115) |
 | Q10 | ZZZ Overview | "New version ~Wed 03:00" has a stray "~"; HSR says "Version 4.8 Wed 03:00" | small | by design: "~" marks an expected date, used everywhere |
 | Q11 | Game names | "Star Rail"/"ZZZ" next to "Honkai: Star Rail"/"Zenless Zone Zero"; "Sept" vs "Sep" | small | open |
-| Q12 | Character list | Card names fail colour contrast (axe: 22 cards) | small | open |
-| Q13 | Search box | No visible focus ring when tabbing to it | small | fixed (#115): stronger focus border |
+| Q12 | Character list | Unowned card names failed colour contrast (axe: 22 cards) | small | fixed (#205) |
+| Q13 | Search box | No visible focus ring when tabbing to it | small | fixed (#115, #205) with an outline on the input itself |
 | Q14 | Settings › Games | Every game is listed twice (tracking, then favourite) and Home has a third place for favourites | big | Needs Mathias |
 | Q15 | Pulls | Genshin has 5 views, HSR/ZZZ only Pity/Luck; Insights › Pulls repeats the same cards per game | big | Needs Mathias |
 | Q16 | Collection | 11 of 12 characters are under "Unknown date", each with "Set date" | big | Needs Mathias |
