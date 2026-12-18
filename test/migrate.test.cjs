@@ -1,0 +1,112 @@
+// Datamigrering: gamle datafiler (test/fixtures/data) skal alltid kunne lastes av dagens versjon.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const Store = require('../electron/store.cjs');
+const { EMPTY, VERSION, migrate, validSession } = require('../electron/migrate.cjs');
+const settings = require('../electron/settings.cjs');
+const Checklist = require('../electron/checklist.cjs');
+const Profile = require('../electron/profile.cjs');
+const Pins = require('../electron/pins.cjs');
+const Visit = require('../electron/visit.cjs');
+const Inbox = require('../electron/inbox.cjs');
+
+const DIR = path.join(__dirname, 'fixtures', 'data');
+const FIXTURES = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort();
+const VERSIONED = FIXTURES.filter((f) => /^\d+\.\d+\.\d+-/.test(f));
+const semver = (f) => f.split('-')[0].split('.').map(Number);
+const newest = [...VERSIONED].sort((a, b) => {
+  const x = semver(a), y = semver(b);
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+}).at(-1);
+const kind = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+const raw = (f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
+const load = (f) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-mig-'));
+  fs.copyFileSync(path.join(DIR, f), path.join(dir, 'atlas-data.json'));
+  return { dir, store: new Store(dir) };
+};
+
+test('there are old data files to test against', () => {
+  assert.ok(VERSIONED.length >= 3);
+  assert.ok(FIXTURES.includes('odd-shapes.json'));
+});
+
+for (const f of FIXTURES) {
+  test(`${f}: loads with every key in the right type`, () => {
+    const { store } = load(f);
+    assert.equal(store.data.version, VERSION);
+    for (const [k, v] of Object.entries(EMPTY)) assert.equal(kind(store.data[k]), kind(v), `${f}: ${k}`);
+  });
+
+  test(`${f}: keeps every valid session, in order`, () => {
+    const before = raw(f).sessions;
+    const want = Array.isArray(before) ? before.filter(validSession) : [];
+    assert.deepEqual(load(f).store.data.sessions, want);
+  });
+
+  test(`${f}: every reader the app uses at start accepts it`, () => {
+    const d = load(f).store.data;
+    assert.doesNotThrow(() => {
+      const s = settings.read(d);
+      assert.equal(typeof s.keepRunning, 'boolean');
+      assert.ok(Array.isArray(s.disabledGames));
+      Checklist.read(d.checklist);
+      Profile.readProfile(d.profile);
+      Pins.readPins(d.pins);
+      Visit.readVisit(d.visit);
+      Inbox.read(d.inbox);
+    });
+  });
+
+  test(`${f}: survives a save and reload unchanged`, () => {
+    const { dir, store } = load(f);
+    store.flush();
+    assert.deepEqual(new Store(dir).data, store.data);
+  });
+}
+
+test('the newest fixture has every key the store knows (add a fixture when the data shape changes)', () => {
+  const r = raw(newest);
+  const missing = Object.keys(EMPTY).filter((k) => !(k in r));
+  assert.deepEqual(missing, [], `${newest} misses ${missing.join(', ')}: add test/fixtures/data/<version>-<what>.json`);
+});
+
+test('the oldest fixture keeps its user data', () => {
+  const d = load('0.1.0-first.json').store.data;
+  assert.deepEqual(d.owned.genshin, ['raiden-shogun', 'furina', 'bennett']);
+  assert.equal(d.notes['2025-11-02'], 'Abyss 36 stars');
+  assert.deepEqual(d.wishlist, {});
+  assert.deepEqual(settings.read(d).disabledGames, ['zzz']);
+  // Gamle varselbrytere (notifyReset: false) får samme betydning i dag.
+  assert.deepEqual(settings.read(d).notifyTypes.reset, { bell: false, windows: false });
+});
+
+test('odd shapes: wrong types fall back to defaults, unknown keys are kept', () => {
+  const d = load('odd-shapes.json').store.data;
+  assert.deepEqual(d.active, {});
+  assert.deepEqual(d.owned, {});
+  assert.deepEqual(d.notes, {});
+  assert.deepEqual(d.inbox, EMPTY.inbox);
+  assert.deepEqual(d.wishlist, { genshin: ['mavuika'] });
+  assert.deepEqual(d.futureFeature, { kept: true });
+  assert.equal(d.sessions.length, 1);
+  const s = settings.read(d);
+  assert.equal(s.density, 'comfortable');
+});
+
+test('migrate: non-objects give empty data, and EMPTY is never shared', () => {
+  for (const v of [null, undefined, 3, 'x', []]) assert.deepEqual(migrate(v), EMPTY);
+  const a = migrate({});
+  a.sessions.push({ game: 'g', start: 1, end: 2 });
+  assert.deepEqual(EMPTY.sessions, []);
+});
+
+test('validSession: needs a game and numeric start and end', () => {
+  assert.equal(validSession({ game: 'genshin', start: 1, end: 2 }), true);
+  assert.equal(validSession({ game: 'genshin', start: '1', end: 2 }), false);
+  assert.equal(validSession({ start: 1, end: 2 }), false);
+  assert.equal(validSession(null), false);
+});
