@@ -406,3 +406,51 @@ test('restoreFlow: declining writes nothing; a confirmed but unreadable backup i
   assert.deepEqual(read(dir, 'atlas-data.json').owned, {});
   assert.equal(files(dir).length, 1);
 });
+
+// ---- Codex review fixes (PR 302) ----
+test('compare: a snapshot only in current history is reported, never "matches"', () => {
+  const b = pack({}, { 'history.json': { chars: {} } });
+  const r = Backup.compare(b, cur({}, {}, { chars: { furina: [{ at: 1, build: { level: 90 } }] } }), nm);
+  assert.equal(r.groups.removed.sections.count, 1);
+  assert.deepEqual(r.groups.removed.sections.rows, [{ key: 'buildHistory', from: 1, to: 0 }]);
+  const same = Backup.compare(b, cur({}, {}, { chars: {} }), nm);
+  assert.equal(same.groups.removed.sections.count + same.groups.added.sections.count + same.groups.replaced.sections.count, 0);
+});
+
+test('compare: changed history on both sides is replaced; history only in the backup is added', () => {
+  const snap = (n) => ({ chars: { a: Array.from({ length: n }, (_, i) => ({ at: i })) } });
+  const r = Backup.compare(pack({}, { 'history.json': snap(3) }), cur({}, {}, snap(1)), nm);
+  assert.deepEqual(r.groups.replaced.sections.rows, [{ key: 'buildHistory', from: 1, to: 3 }]);
+  const a = Backup.compare(pack({}, { 'history.json': snap(2) }), cur({}, {}, { chars: {} }), nm);
+  assert.equal(a.groups.added.sections.count, 1);
+});
+
+test('restoreFlow: a format-1 package with a bad session row is refused on both paths, before stop or any write', async () => {
+  for (const confirmed of [false, true]) {
+    const dir = tmp();
+    write(dir, 'atlas-data.json', DATA);
+    const name = Backup.create(dir, 'manual', { at: at(14) });
+    const b = read(path.join(dir, Backup.DIR), name);
+    b.files['atlas-data.json'].sessions = [{}];
+    fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+    write(dir, 'atlas-data.json', { ...DATA, owned: {} });
+    let stopped = 0;
+    const ok = await Backup.restoreFlow(dir, name, { confirmed, confirm: async () => true, stop: () => { stopped++; }, at: at(15) });
+    assert.equal(ok, false);
+    assert.equal(stopped, 0);
+    assert.deepEqual(read(dir, 'atlas-data.json').owned, {});
+    assert.equal(files(dir).length, 1);
+  }
+});
+
+test('restoreSafely: an unreadable package stops nothing even when called directly', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const name = Backup.create(dir, 'manual', { at: at(14) });
+  const b = read(path.join(dir, Backup.DIR), name);
+  b.files['atlas-data.json'].sessions = [{}];
+  fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+  let stopped = 0;
+  assert.equal(Backup.restoreSafely(dir, name, { stop: () => { stopped++; } }), false);
+  assert.equal(stopped, 0);
+});

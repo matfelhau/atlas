@@ -45,3 +45,21 @@ test('problemText: every reason', () => {
   assert.equal(problemText({ file: 'atlas-data.json', key: 'sessions', count: 3, reason: 'sessions' }), 'atlas-data.json · Bad session rows: 3');
   assert.equal(problemText({ reason: 'unreadable' }), 'Not readable');
 });
+
+import { chooseBackup, pinBackup } from '../src/backups.js';
+
+test('chooseBackup: the preview stays on the pinned backup after "Save current data first" adds a newer one', () => {
+  const old = { name: 'atlas-backup-2026-12-18.json' };
+  let list = [old];
+  const pinned = pinBackup(list, '');
+  assert.equal(pinned, old.name);
+  list = [{ name: 'atlas-backup-2026-12-18-120000000-manual.json' }, old];
+  assert.deepEqual(chooseBackup(list, pinned), { name: old.name, gone: false });
+});
+
+test('chooseBackup: a pinned backup removed by pruning is gone, never swapped for another', () => {
+  const list = [{ name: 'atlas-backup-2026-12-18-120000000-manual.json' }];
+  assert.deepEqual(chooseBackup(list, 'atlas-backup-2026-12-18.json'), { name: '', gone: true });
+  assert.deepEqual(chooseBackup(list, ''), { name: list[0].name, gone: false });
+  assert.deepEqual(chooseBackup([], ''), { name: '', gone: false });
+});

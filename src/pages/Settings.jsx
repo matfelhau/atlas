@@ -10,7 +10,7 @@ import { TEXT_SIZES, TEXT_LABELS, CB_MODES, CB_LABELS } from '../a11y.js';
 import PrivacySettings from './PrivacySettings.jsx';
 import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
-import { backupLabel, backupSummary } from '../backups.js';
+import { backupLabel, backupSummary, chooseBackup, pinBackup } from '../backups.js';
 import RestorePreview from '../RestorePreview.jsx';
 import { errorLogText, report } from '../errorlog.js';
 import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
@@ -29,7 +29,9 @@ export default function Settings({ state, section = 'general', restore = false, 
   const [query, setQuery] = useState('');
   const backups = state.backups || [];
   const [pick, setPick] = useState('');
-  const chosen = backups.some((b) => b.name === pick) ? pick : backups[0]?.name || '';
+  const { name: chosen, gone } = chooseBackup(backups, pick);
+  // Fest backupen når forhåndsvisningen åpnes: «Save current data first» lager en ny kopi øverst i listen.
+  useEffect(() => { if (restore && !pick && backups.length) setPick(pinBackup(backups, pick)); }, [restore, pick, backups]);
   const [errorList, setErrorList] = useState([]);
   useEffect(() => { window.atlas.errors?.().then((l) => setErrorList(Array.isArray(l) ? l : [])).catch(() => {}); }, [section]);
   const s = state.settings;
@@ -125,7 +127,8 @@ export default function Settings({ state, section = 'general', restore = false, 
       </span>) },
     { id: 'restore', section: 'data', title: 'Restore a backup', text: 'Compare a backup with your data before restoring. Nothing is written until you confirm.', control: (
       <span className="set-buttons">
-        <select className="btn" aria-label="Backup to restore" value={chosen} disabled={!backups.length} onChange={(e) => setPick(e.target.value)}>
+        <select className="btn" aria-label="Backup to restore" value={gone ? '' : chosen} disabled={!backups.length} onChange={(e) => setPick(e.target.value)}>
+          {gone && <option value="">Choose a backup</option>}
           {backups.map((b) => <option key={b.name} value={b.name}>{backupLabel(b)}</option>)}
         </select>
         <button className="btn" disabled={!chosen} onClick={() => { location.hash = '#/settings/data/restore'; }}>Preview restore</button>
@@ -180,6 +183,7 @@ export default function Settings({ state, section = 'general', restore = false, 
               {shown.map((r) => r.node ? <div key={r.id} className="set-row set-single">{r.node}</div> : (
                 <Fragment key={r.id}>
                   <Row title={r.label || r.title} text={r.detail ?? r.text}>{r.control}</Row>
+                  {r.id === 'restore' && restore && gone && <div className="empty"><span>The backup you were previewing is no longer available.</span><span className="muted">Atlas removes the oldest copies. Choose another backup. Nothing was changed.</span></div>}
                   {r.id === 'restore' && restore && chosen && <RestorePreview name={chosen} games={state.games} onCancel={() => { location.hash = '#/settings/data'; }} />}
                 </Fragment>
               ))}

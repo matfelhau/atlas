@@ -160,7 +160,7 @@ function restore(dir, name, { at = Date.now(), version = '' } = {}) {
 // Gjenoppretting slik appen gjør den: sjekker backupen før noe stoppes, kaller stop() (avslutt
 // sporing og skriv dataene), gjenoppretter, og kaller resume() hvis gjenopprettingen feiler.
 function restoreSafely(dir, name, { stop = () => {}, resume = () => {}, at = Date.now(), version = '' } = {}) {
-  if (!load(dir, name)) return false;
+  if (!load(dir, name) || !inspect(raw(dir, name)).ok) return false; // aldri stopp sporing for en pakke som ikke kan gjenopprettes
   stop();
   let ok = false;
   try { ok = restore(dir, name, { at, version }); } catch { ok = false; }
@@ -274,6 +274,17 @@ function compare(b, current = {}, { nameOf = (id) => id, gameName = (id) => id, 
     for (const g of Object.keys(rows)) put(g, 'sections', rows[g]);
   }
 
+  // Byggehistorikken (history.json) skrives også tilbake, så en forskjell der er en endring som må vises.
+  if (!untouched.includes('history.json') && isObj(current.history) && dataOk) {
+    const now = itemCount(isObj(current.history.chars) ? current.history.chars : {});
+    const then = itemCount(isObj(files['history.json'].chars) ? files['history.json'].chars : {});
+    if (!same(current.history, files['history.json'])) {
+      const g = !then ? 'removed' : !now ? 'added' : 'replaced';
+      const rows = [...groups[g].sections.rows, { key: 'buildHistory', from: now, to: then }];
+      groups[g].sections = { count: groups[g].sections.count + 1, rows: rows.slice(0, max) };
+    }
+  }
+
   if (!untouched.includes('scans.json')) {
     if (!isObj(current.builds)) {
       for (const g of Object.values(groups)) unknown(g, ['builds']);
@@ -293,9 +304,9 @@ function compare(b, current = {}, { nameOf = (id) => id, gameName = (id) => id, 
 // Restore-knappen); med confirmed er forhåndsvisningen bekreftelsen, men bare en lesbar pakke godtas.
 async function restoreFlow(dir, name, { confirmed = false, confirm = async () => false, ...opts } = {}) {
   if (!load(dir, name)) return false;
-  if (confirmed) {
-    if (!inspect(raw(dir, name)).ok) return false;
-  } else if (!(await confirm())) return false;
+  // Begge veiene sjekker innholdet først: en pakke med dårlige økter blir verken spurt om eller skrevet.
+  if (!inspect(raw(dir, name)).ok) return false;
+  if (!confirmed && !(await confirm())) return false;
   return restoreSafely(dir, name, opts);
 }
 

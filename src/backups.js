@@ -28,7 +28,7 @@ export const SECTION_LABELS = {
   notes: 'Notes', journal: 'Journal', versionNotes: 'Version notes', profile: 'Profile', inbox: 'Inbox', pins: 'Pins', weeklyBosses: 'Weekly bosses', story: 'Story',
   eventLog: 'Event log', gear: 'Gear', charNotes: 'Character notes', bag: 'Bag', sessionPlan: 'Session plan', resinLog: 'Resin log', realm: 'Realm', scanlog: 'Scan log',
   review: 'Review', valuehist: 'Value history', cooldowns: 'Cooldowns', checkin: 'Check-in', walletLog: 'Wallet log', shelf: 'Game shelf', played: 'Played log', livestream: 'Livestream',
-  seasons: 'Seasons', settings: 'Settings',
+  buildHistory: 'Build history', seasons: 'Seasons', settings: 'Settings',
 };
 export const sectionLabel = (key) => SECTION_LABELS[key] || key;
 
@@ -52,3 +52,11 @@ export const problemText = (p) => `${p.file ? `${p.file} · ` : ''}${(REASONS[p.
 export const clock = time;
 export const longDate = (at) => uiDate(at, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '');
 export const kindLine = (kind, n) => (kind === 'sessions' && n === 1 ? '1 session' : kind === 'sessions' ? `${n} sessions` : kind === 'builds' && n === 1 ? '1 build' : kind === 'games' && n === 1 ? '1 game' : kind === 'sections' && n === 1 ? '1 section' : `${n} ${kind}`);
+
+// Backupen forhåndsvisningen gjelder. pick er navnet brukeren (eller forhåndsvisningen) har festet;
+// uten pick brukes den nyeste. gone: den festede backupen er borte (slettet av opprydding), og da kan ingenting gjenopprettes.
+export const pinBackup = (list = [], pick = '') => pick || list[0]?.name || '';
+export function chooseBackup(list = [], pick = '') {
+  if (!pick) return { name: list[0]?.name || '', gone: false };
+  return list.some((b) => b.name === pick) ? { name: pick, gone: false } : { name: '', gone: true };
+}
