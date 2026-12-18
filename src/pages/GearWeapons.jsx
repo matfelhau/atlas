@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { enkaIcon } from '../character.js';
 import { buildsByChar } from '../roster.js';
-import { weaponRows, sortWeapons, filterWeapons, weaponStats } from '../gear.js';
+import { collectionSources, weaponRows, sortWeapons, filterWeapons, weaponStats } from '../gear.js';
 
 export default function GearWeapons({ mod, builds, ...props }) {
   const [details, setDetails] = useState(null);
@@ -11,8 +11,9 @@ export default function GearWeapons({ mod, builds, ...props }) {
     return () => { live = false; };
   }, [mod]);
   if (!details) return null;
-  const byChar = buildsByChar(mod.characters, builds, c => details.characters[c.id]);
-  return <Weapons {...props} mod={mod} details={details} builds={byChar} />;
+  const source = collectionSources(builds, props.weapons);
+  const byChar = buildsByChar(mod.characters, source.builds, c => details.characters[c.id]);
+  return <Weapons {...props} weapons={source.weapons} mod={mod} details={details} builds={byChar} />;
 }
 
 const filters = [['all', 'All'], ['equipped', 'Equipped'], ['unused', 'Unused'], ['five', '5-star']];

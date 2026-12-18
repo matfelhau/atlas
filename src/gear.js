@@ -100,6 +100,13 @@ export const conflictText = (ownerName, c) => `${ownerName} uses it in team ${c.
 // Teamlinjer for "Your Abyss teams": [{ team, half, ids }].
 export const abyssTeams = (teams) => HALVES.map(([key, team, half]) => ({ team, half, ids: (teams?.[key] || []).filter(Boolean) }));
 
+// Demo is selected separately for builds and gear. Show only one source in a collection.
+export function collectionSources(builds, weapons = []) {
+  const saved = weapons.filter(w => !w.id.startsWith('demo-'));
+  if (!builds?.demo) return { builds, weapons: saved };
+  return saved.length ? { builds: null, weapons: saved } : { builds, weapons };
+}
+
 export function weaponRows(stored = [], builds, details, nameOf = id => id) {
   const rows = [];
   const matched = new Set();

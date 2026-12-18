@@ -19,3 +19,15 @@ test('rarity, level, name then unknown', () => {
   assert.equal(rows.at(-1).rarity, null);
   assert.equal(filterWeapons(rows,'five').length, 3);
 });
+
+test('collection keeps demo builds and copies separate from saved data', async () => {
+  const { collectionSources } = await import('../src/gear.js');
+  const samples = [{ id: 'demo-0' }];
+  const real = [{ id: 'w-1-0' }];
+  const demo = { chars: {}, demo: true };
+  const scans = { chars: { a: {} } };
+  assert.deepEqual(collectionSources(demo, samples), { builds: demo, weapons: samples });
+  assert.deepEqual(collectionSources(scans, samples), { builds: scans, weapons: [] });
+  assert.deepEqual(collectionSources(demo, real), { builds: null, weapons: real });
+  assert.deepEqual(collectionSources(scans, real), { builds: scans, weapons: real });
+});
