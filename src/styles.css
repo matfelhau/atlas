@@ -412,6 +412,10 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .col.hover .stack, .col.now .stack { opacity: 1; }
 .b.none.future { background: transparent; border-top: 2px dashed var(--raised); }
 .week .widget { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.endgame .widget + .widget, .endgame + .endgame { margin-top: 12px; }
+.endgame .kv-row, .next-cycle .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
+.endgame .widget p { margin: 6px 0; font-size: 13px; }
+.next-cycle { margin-top: 12px; }
 .week .legend { background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 0 16px 14px; margin-top: -1px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted); }
 .legend b { color: var(--text); margin-left: 6px; font-variant-numeric: tabular-nums; }

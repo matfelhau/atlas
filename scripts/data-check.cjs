@@ -18,6 +18,7 @@ const { checkData, report, needsWork } = require('../electron/data-check.cjs');
 const DIR = path.join(__dirname, '..', 'electron');
 const BANNERS = path.join(DIR, 'banners-snapshot.json');
 const EVENTS = path.join(DIR, 'events-snapshot.json');
+const ENDGAME = path.join(__dirname, '..', 'src', 'data', 'genshin-endgame.json');
 
 const read = (file) => {
   try {
@@ -49,7 +50,7 @@ async function refresh(now = Date.now()) {
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--refresh')) await refresh();
-  const findings = checkData({ games, banners: read(BANNERS), events: read(EVENTS) });
+  const findings = checkData({ games, banners: read(BANNERS), events: read(EVENTS), endgame: read(ENDGAME) });
   process.stdout.write(report(findings) + '\n');
   if (args.includes('--strict') && needsWork(findings)) process.exitCode = 1;
 }
