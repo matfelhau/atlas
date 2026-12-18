@@ -10,6 +10,7 @@ import Lanes from './Lanes.jsx';
 import VersionDiary from '../VersionDiary.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
 import DoNow from '../DoNow.jsx';
+import RoundCard from '../RoundCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
@@ -127,6 +128,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           <div className="home-urgent"><DoNow state={state} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} /></div>
           <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
             'streak-warning': <StreakWarning state={state} />,
+            round: <RoundCard state={state} setCheck={setCheck} />,
             since: <SinceWidget state={state} />,
             next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} />,

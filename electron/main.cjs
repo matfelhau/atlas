@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
+const Round = require('./round.cjs');
 const SessionMerge = require('./sessionmerge.cjs');
 const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
@@ -81,6 +82,7 @@ let tray = null;
 let panel = null; // lite tray-panel (#/tray)
 let store;
 let tracker;
+let round = null; // Daily round (idé 147): bare i minnet, borte etter omstart (electron/round.cjs)
 let demoSessions = null;
 let storyEdited = false;
 let updater = null;
@@ -171,6 +173,7 @@ function state() {
     visit: Visit.readVisit(store.data.visit), // sist åpnet, for Today › Since last time (electron/visit.cjs)
     inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
+    round: Round.forToday(round, Date.now()), // Home › Daily round, aldri lagret
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
     app: { platform: process.platform, version: app.getVersion(), data: store.file, packaged: app.isPackaged, recovered: store.recovered },
@@ -702,6 +705,52 @@ ipcMain.handle('notify-test', () => {
 // Fra tray-panelet: åpne hovedvinduet (på en gitt side) og skjul panelet.
 ipcMain.handle('open-main', (_e, hash) => { panel?.hide(); createWindow(TrayPanel.openHash(hash)); });
 ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
+// Daily round (idé 147). Main leser filen fra innstillingene selv; rendereren sender aldri en sti.
+// shell.openPath uten argumenter er den eneste måten et spill startes på, og bare herfra.
+const roundIds = (fallback) => {
+  const ids = games.filter((g) => g.checklist).map((g) => g.id);
+  const saved = settings.read(store.data).roundOrder.filter((id) => ids.includes(id));
+  if (saved.length) return saved;
+  return Round.validOrder(fallback) ? fallback.filter((id) => ids.includes(id)) : ids; // standardrekkefølgen regnes ut i rendereren (src/round.js)
+};
+async function launchGame(id) {
+  const file = settings.read(store.data).gamePaths[id];
+  if (!file) return;
+  let err = 'missing';
+  try { if (fs.existsSync(file)) err = await shell.openPath(file); } catch (e) { err = String(e); }
+  if (err) round = Round.fail(round, id);
+}
+ipcMain.handle('round', async (_e, action, gameId, order) => {
+  const now = Date.now();
+  round = Round.forToday(round, now);
+  if (action === 'start') {
+    const ids = roundIds(order);
+    if (!ids.length) return { ok: false };
+    round = Round.start(ids, tracker?.running || new Set(), now);
+    const first = round.launch;
+    delete round.launch;
+    if (first) await launchGame(first);
+  } else if (action === 'launch') {
+    const g = round?.games.find((x) => x.id === gameId);
+    if (!g || !['current', 'failed'].includes(g.status)) return { ok: false };
+    if (g.status === 'failed') round = { ...round, games: round.games.map((x) => (x.id === gameId ? { ...x, status: 'current' } : x)) };
+    await launchGame(gameId);
+  } else if (action === 'skip') round = Round.skip(round, now);
+  else if (action === 'end') round = Round.end(round, now);
+  else return { ok: false };
+  push();
+  return { ok: true };
+});
+ipcMain.handle('pick-game-path', async (_e, gameId) => {
+  const game = games.find((g) => g.id === gameId);
+  if (!game) return { ok: false, error: 'Unknown game.' };
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Program', extensions: ['exe'] }] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false };
+  if (!Round.pathMatches(game, r.filePaths[0])) return { ok: false, error: `That is not the game's own program file. Pick ${game.processes[0]}.` };
+  change('gamePaths', { ...settings.read(store.data).gamePaths, [gameId]: r.filePaths[0] });
+  return { ok: true };
+});
+
 // Level, cons og talents lagt inn for hånd på karaktersiden (id = karakter-id, f.eks. 'mualani').
 ipcMain.handle('set-manual', (_e, id, values) => {
   const ok = typeof id === 'string' && scanner ? scanner.setManual(id, values) : false;
@@ -972,12 +1021,13 @@ app.whenReady().then(() => {
   eventFeed = new EventFeed(app.getPath('userData'), (url) => net.fetch(url), () => { archiveEvents(); push(); });
   Builds.removeStale(app.getPath('userData'));
   history = new History(app.getPath('userData'));
-  if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
+  if (SHOT) { round = demo.round(Date.now()); return screenshots().catch((e) => { console.error(e); app.exit(1); }); }
   const skip = (id) => {
     const s = settings.read(store.data);
     return s.paused || s.disabledGames.includes(id);
   };
   tracker = new Tracker(store, games, push, skip);
+  tracker.onTick = (running) => { const next = Round.tick(round, running, Date.now()); if (next !== round) { round = next; push(); } };
   tracker.start();
   notifyTimer = setInterval(notifyTick, 30_000);
   // Atlas står ofte på i dagevis i tray: sjekk hver time om dagens backup mangler.

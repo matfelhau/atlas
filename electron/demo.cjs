@@ -439,3 +439,15 @@ module.exports.stripDemoLivestream = (board) => {
   if (Array.isArray(board.reveals)) out.reveals = board.reveals.filter((r) => !(typeof r?.id === 'string' && r.id.startsWith('demo-')));
   return out;
 };
+
+// Daily round for the screenshot of a running round (idé 147): Genshin done after 18 minutes, Star Rail running,
+// Zenless next. Seeded in SHOT mode only and never stored.
+module.exports.round = (now = Date.now()) => ({
+  startedAt: now - 50 * 60e3,
+  day: require('./round.cjs').dayKey(now),
+  games: [
+    { id: 'genshin', status: 'done', seenAt: now - 48 * 60e3, lastSeen: now - 30 * 60e3, misses: 2 },
+    { id: 'hsr', status: 'running', seenAt: now - 27 * 60e3, lastSeen: now, misses: 0 },
+    { id: 'zzz', status: 'pending', seenAt: null, lastSeen: null, misses: 0 },
+  ],
+});

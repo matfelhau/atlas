@@ -3,6 +3,7 @@
 const { SETTINGS: NOTIFY, migrate } = require('./notify.cjs');
 const { SETTINGS: OVERVIEW } = require('./overview.cjs');
 const { SETTINGS: LAYOUT } = require('./layout.cjs');
+const { SETTINGS: ROUND } = require('./round.cjs');
 const { SETTINGS: PRIVACY } = require('./privacy.cjs');
 const { SETTINGS: A11Y } = require('./a11y.cjs');
 const { SETTINGS: STARTUP, LOGIN_KEY } = require('./startup.cjs');
@@ -22,6 +23,7 @@ const DEFAULTS = {
   whatsNewSeen: '',       // What's new: siste endringslogg brukeren har åpnet ("versjon:antall"), styrer prikken i footeren
   ...OVERVIEW.defaults,   // spilloversikt: Compact/Rich og siste side per spill
   ...LAYOUT.defaults,     // Home: rekkefølge, størrelse og skjulte widgets per fane
+  ...ROUND.defaults,      // Daily round: rekkefølge og spillfiler (idé 147)
   ...PRIVACY.defaults,    // personvern: hvem som kan se status, spilletid, figurer og UID (nobody som standard; ingenting sendes)
   ...A11Y.defaults,       // tilgjengelighet: tekststørrelse, høy kontrast, fargeblind-trygge diagrammer
   ...STARTUP.defaults,    // oppstart: start minimert i systemstatusfeltet
@@ -44,6 +46,7 @@ const VALID = {
   scanner: (v) => typeof v === 'boolean',
   ...OVERVIEW.valid,
   ...LAYOUT.valid,
+  ...ROUND.valid,
   ...PRIVACY.valid,
   ...A11Y.valid,
   ...STARTUP.valid,
