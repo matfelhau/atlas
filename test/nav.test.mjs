@@ -208,3 +208,8 @@ test('startRoute opens a game only when it exists', async () => {
 test('search finds the monthly report page', () => {
   assert.deepEqual(search('monthly', games, chars, { year: 2026 }).map((x) => x.href), ['#/report']);
 });
+
+test('search finds the Reset lanes page on Home > Week', async () => {
+  const { search } = await import('../src/nav.js');
+  assert.deepEqual(search('reset lanes', [])[0], { label: 'Reset lanes', hint: 'Page', href: '#/home/week' });
+});

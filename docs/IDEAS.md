@@ -123,7 +123,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 32 | Attention shift | Picked |  |  |
 | 33 | First 30 days | Picked |  |  |
 | 34 | Welcome back | Picked |  |  |
-| 35 | Reset lanes | Picked |  | Proposed improvement M1 (not approved). |
+| 35 | Reset lanes | Built (#PR) |  | Proposed improvement M1 (not approved). |
 | 36 | Played log | Picked |  |  |
 
 ## Runde 2 · Dypere innsikt
