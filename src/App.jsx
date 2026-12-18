@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Home from './pages/Home.jsx';
 import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
-import NotificationSettings from './pages/NotificationSettings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
 import Collection from './pages/Collection.jsx';
 import Pulls from './pages/Pulls.jsx';
@@ -14,7 +13,7 @@ import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import TrayPanel from './TrayPanel.jsx';
-import { parseRoute, isTrayRoute, railActive, settingsSection } from './nav.js';
+import { parseRoute, isTrayRoute, railActive, settingsPage, startRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
@@ -70,6 +69,15 @@ export default function App() {
   const route = useRoute();
   const [state, setState] = useAtlas();
   const [scrolled, setScrolled] = useState(false);
+  const started = useRef(false);
+  // Startside: bare ved oppstart, og bare når Atlas åpnes uten en egen rute.
+  useEffect(() => {
+    if (!state || started.current) return;
+    started.current = true;
+    if (isTrayRoute(location.hash) || parseRoute(location.hash).length) return;
+    const to = startRoute(state.settings.startPage, state.games.map((g) => g.id));
+    if (to) location.hash = to;
+  }, [state]);
   if (!state) return <div className="app" />;
   if (isTrayRoute(location.hash)) return <TrayPanel state={state} setState={setState} />;
 
@@ -157,7 +165,7 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className={state.settings.density === 'compact' ? 'app compact' : 'app'}>
       <nav className="rail">
         <a href="#/" className="logo" title="Atlas"><Logo /></a>
         <a href="#/" className={active === 'home' ? 'on' : ''} title="Home"><HomeIcon /></a>
@@ -175,10 +183,8 @@ export default function App() {
       <TopBar state={state} scrolled={scrolled} setInbox={(inbox) => setState({ ...state, inbox })} />
       <UpdateBar update={state.update} />
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
-        {page === 'settings' && settingsSection(route) === 'notifications' ? (
-          <NotificationSettings state={state} />
-        ) : page === 'settings' ? (
-          <Settings state={state} anchor={id || ''} />
+        {page === 'settings' ? (
+          <Settings state={state} section={settingsPage(route)} />
         ) : game ? (
           <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} setPulls={setPulls} />
         ) : page === 'collection' ? (

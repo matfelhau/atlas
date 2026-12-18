@@ -1,7 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Logo from '../Logo.jsx';
 import { scanText } from '../character.js';
-import { Toggle, Row } from '../settingsParts.jsx';
+import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
+import settingsLib from '../../electron/settings.cjs';
+import NotificationSettings from './NotificationSettings.jsx';
+import { SETTINGS_SECTIONS } from '../nav.js';
+import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
 
 const UPDATE_TEXT = {
   off: () => 'Automatic updates turn on once an update source is set up.',
@@ -13,101 +17,110 @@ const UPDATE_TEXT = {
   error: () => 'Could not check for updates. Atlas will try again later.',
 };
 
-export default function Settings({ state, anchor = '' }) {
-  // #/settings/games ruller til spilllista (brukes av + i rail).
-  useEffect(() => { if (anchor) document.getElementById(`set-${anchor}`)?.scrollIntoView(); }, [anchor]);
+export default function Settings({ state, section = 'general' }) {
+  const [query, setQuery] = useState('');
   const s = state.settings;
-  const set = (k, v) => window.atlas.setSetting(k, v);
+  // Samme validering som main bruker; ugyldige verdier sendes aldri.
+  const set = (k, v) => { if (k === 'startWithWindows' ? typeof v === 'boolean' : settingsLib.valid(k, v)) window.atlas.setSetting(k, v); };
   const disabled = new Set(s.disabledGames);
+
+  // Alle rader med seksjon, tittel og søketekst. Hver rad finnes bare ett sted.
+  const rows = [
+    { id: 'account', section: 'general', title: 'Account', text: 'Sign in to sync play time and characters between devices. Coming soon.', node: (
+      <div className="account">
+        <div className="avatar">?</div>
+        <div>
+          <div className="set-title">Not signed in</div>
+          <div className="set-text">Sign in to sync play time and characters between devices. Coming soon.</div>
+        </div>
+        <a className="btn" href="#/profile">Profile</a>
+        <button className="btn" disabled>Sign in</button>
+      </div>) },
+    { id: 'start-windows', section: 'general', title: 'Start with Windows', text: 'Atlas starts minimised in the tray, so play time is always recorded.', control: (
+      <Toggle label="Start with Windows" on={s.startWithWindows} onChange={(v) => set('startWithWindows', v)} />) },
+    { id: 'keep-running', section: 'general', title: 'Keep running in the tray', text: 'Closing the window keeps tracking in the background. Turn off to quit Atlas when the window closes.', control: (
+      <Toggle label="Keep running in the tray" on={s.keepRunning} onChange={(v) => set('keepRunning', v)} />) },
+    { id: 'start-page', section: 'general', title: 'Start page', text: 'Where Atlas opens: Home or one of your games.', control: (
+      <select className="btn" aria-label="Start page" value={state.games.some((g) => g.id === s.startPage) ? s.startPage : 'home'} onChange={(e) => set('startPage', e.target.value)}>
+        <option value="home">Home</option>
+        {state.games.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+      </select>) },
+    { id: 'about', section: 'general', title: `Atlas ${state.app.version}`, text: `About and updates. ${UPDATE_TEXT[state.update.status]?.(state.update) ?? ''}`, label: <span className="set-game"><Logo size={22} />Atlas {state.app.version}</span>,
+      detail: UPDATE_TEXT[state.update.status]?.(state.update) ?? '', control: state.update.status === 'ready' ? (
+        <button className="btn primary" onClick={() => window.atlas.installUpdate()}>Restart to update</button>
+      ) : (
+        <button className="btn" disabled={['off', 'checking', 'downloading'].includes(state.update.status)} onClick={() => window.atlas.checkUpdate()}>Check for updates</button>) },
+
+    { id: 'pause', section: 'tracking', title: 'Pause tracking', text: 'No new sessions are recorded while paused.', control: (
+      <Toggle label="Pause tracking" on={s.paused} onChange={(v) => set('paused', v)} />) },
+    { id: 'rollover', section: 'tracking', title: 'Day starts at', text: 'When a new day begins for daily things. Play after midnight but before this hour can still count for the day before. Saved now; day views will use it step by step.', control: (
+      <HourSelect label="Day starts at" value={s.dayRollover} onChange={(v) => set('dayRollover', v)} />) },
+
+    { id: 'density', section: 'interface', title: 'Density', text: 'Comfortable has more room around things. Compact fits more on screen.', control: (
+      <div className="seg small" role="group" aria-label="Density">
+        {['comfortable', 'compact'].map((d) => (
+          <button key={d} className={s.density === d ? 'on' : ''} aria-pressed={s.density === d} onClick={() => set('density', d)}>{d === 'compact' ? 'Compact' : 'Comfortable'}</button>
+        ))}
+      </div>) },
+
+    ...state.games.map((g) => ({ id: `track-${g.id}`, section: 'games', title: g.name, text: g.processes.join(' · '), label: <span className="set-game"><img src={g.icon} alt="" />{g.name}</span>, control: (
+      <Toggle label={`Track ${g.name}`} on={!disabled.has(g.id)}
+        onChange={(v) => set('disabledGames', v ? s.disabledGames.filter((x) => x !== g.id) : [...s.disabledGames, g.id])} />) })),
+    { id: 'scan', section: 'games', title: 'Read character screens', text: `Genshin builds. ${scanText(s.scanner, state.builds?.genshin?.scan)}`, detail: scanText(s.scanner, state.builds?.genshin?.scan), control: (
+      <Toggle label="Read character screens" on={s.scanner} onChange={(v) => set('scanner', v)} />) },
+
+    { id: 'demo', section: 'data', title: 'Show demo data', text: 'Sample sessions so you can see the statistics before you have played. Never saved, never mixed with your own data.', control: (
+      <Toggle label="Show demo data" on={s.demo} onChange={(v) => set('demo', v)} />) },
+    { id: 'export', section: 'data', title: 'Export data', text: `${state.realSessions} recorded sessions, owned characters and settings as one JSON file.`, control: (
+      <button className="btn" onClick={() => window.atlas.exportData()}>Export</button>) },
+    { id: 'folder', section: 'data', title: 'Data folder', text: state.app.data, control: (
+      <button className="btn" onClick={() => window.atlas.openDataFolder()}>Open</button>) },
+    { id: 'delete', section: 'data', title: 'Delete play history', text: 'Removes all recorded sessions. Asks before deleting.', control: (
+      <button className="btn danger" disabled={!state.realSessions} onClick={() => window.atlas.clearHistory()}>Delete</button>) },
+    ...EXTRA_ROWS,
+  ];
+
+  const hits = useMemo(() => filterRows(rows, query), [rows.map((r) => r.id + r.text).join('|'), query]);
+  const searching = query.trim() !== '';
+  const counts = countBySection(searching ? hits : []);
+  const shown = hits.filter((r) => r.section === section);
+
+  // Søk hopper til første seksjon med treff (blir hvis den nåværende har treff).
+  useEffect(() => {
+    if (!searching) return;
+    const to = jumpSection(hits, section, SETTINGS_SECTIONS);
+    if (to !== section) location.hash = `#/settings/${to}`;
+  }, [query]);
 
   return (
     <div className="page settings">
-      <header className="page-head"><h1>Settings</h1></header>
-
-      <section className="widget">
-        <div className="w-head">Account</div>
-        <div className="account">
-          <div className="avatar">?</div>
-          <div>
-            <div className="set-title">Not signed in</div>
-            <div className="set-text">Sign in to sync play time and characters between devices. Coming soon.</div>
-          </div>
-          <a className="btn" href="#/profile">Profile</a>
-          <button className="btn" disabled>Sign in</button>
-        </div>
-      </section>
-
-      <section className="widget">
-        <div className="w-head">General</div>
-        <Row title="Start with Windows" text="Atlas starts minimised in the tray, so play time is always recorded.">
-          <Toggle label="Start with Windows" on={s.startWithWindows} onChange={(v) => set('startWithWindows', v)} />
-        </Row>
-        <Row title="Keep running in the tray" text="Closing the window keeps tracking in the background. Turn off to quit Atlas when the window closes.">
-          <Toggle label="Keep running in the tray" on={s.keepRunning} onChange={(v) => set('keepRunning', v)} />
-        </Row>
-      </section>
-
-      <section className="widget" id="set-games">
-        <div className="w-head">Tracking</div>
-        <Row title="Pause tracking" text="No new sessions are recorded while paused.">
-          <Toggle label="Pause tracking" on={s.paused} onChange={(v) => set('paused', v)} />
-        </Row>
-        {state.games.map((g) => (
-          <Row key={g.id} title={<span className="set-game"><img src={g.icon} alt="" />{g.name}</span>} text={g.processes.join(' · ')}>
-            <Toggle label={`Track ${g.name}`} on={!disabled.has(g.id)}
-              onChange={(v) => set('disabledGames', v ? s.disabledGames.filter((x) => x !== g.id) : [...s.disabledGames, g.id])} />
-          </Row>
-        ))}
-      </section>
-
-      <section className="widget">
-        <div className="w-head">Notifications</div>
-        <Row title="Notification settings" text="What Atlas tells you about, in the bell and as Windows popups.">
-          <a className="btn" href="#/settings/notifications">Open</a>
-        </Row>
-      </section>
-
-      <ScanRow builds={state.builds?.genshin} scanner={s.scanner} setScanner={(v) => set('scanner', v)} />
-
-      <section className="widget">
-        <div className="w-head">Data</div>
-        <Row title="Show demo data" text="Sample sessions so you can see the statistics before you have played. Never saved, never mixed with your own data.">
-          <Toggle label="Show demo data" on={s.demo} onChange={(v) => set('demo', v)} />
-        </Row>
-        <Row title="Export data" text={`${state.realSessions} recorded sessions, owned characters and settings as one JSON file.`}>
-          <button className="btn" onClick={() => window.atlas.exportData()}>Export</button>
-        </Row>
-        <Row title="Data folder" text={state.app.data}>
-          <button className="btn" onClick={() => window.atlas.openDataFolder()}>Open</button>
-        </Row>
-        <Row title="Delete play history" text="Removes all recorded sessions. Asks before deleting.">
-          <button className="btn danger" disabled={!state.realSessions} onClick={() => window.atlas.clearHistory()}>Delete</button>
-        </Row>
-      </section>
-
-      <section className="widget">
-        <div className="w-head">About</div>
-        <Row title={<span className="set-game"><Logo size={22} />Atlas {state.app.version}</span>} text={UPDATE_TEXT[state.update.status]?.(state.update) ?? ''}>
-          {state.update.status === 'ready' ? (
-            <button className="btn primary" onClick={() => window.atlas.installUpdate()}>Restart to update</button>
+      <header className="page-head">
+        <h1>Settings</h1>
+        <input className="set-search" type="search" placeholder="Search settings" aria-label="Search settings" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </header>
+      <div className="set-layout">
+        <nav className="set-menu" aria-label="Settings sections">
+          {SETTINGS_SECTIONS.map((id) => (
+            <a key={id} href={`#/settings/${id}`} className={id === section ? 'on' : ''}>
+              {SECTION_LABELS[id]}{searching && <span className="set-count">{counts[id] || 0}</span>}
+            </a>
+          ))}
+        </nav>
+        <div className="set-body">
+          {section === 'notifications' && (!searching || shown.length > 0) ? (
+            <NotificationSettings state={state} embedded />
           ) : (
-            <button className="btn" disabled={state.update.status === 'off' || state.update.status === 'checking' || state.update.status === 'downloading'}
-              onClick={() => window.atlas.checkUpdate()}>Check for updates</button>
+            <section className="widget">
+              <div className="w-head">{SECTION_LABELS[section]}</div>
+              {shown.length === 0 && <div className="set-text">{searching ? `Nothing in ${SECTION_LABELS[section]} matches "${query.trim()}".` : 'Nothing here yet.'}</div>}
+              {shown.map((r) => r.node ? <div key={r.id} className="set-row set-single">{r.node}</div> : (
+                <Row key={r.id} title={r.label || r.title} text={r.detail ?? r.text}>{r.control}</Row>
+              ))}
+            </section>
           )}
-        </Row>
-      </section>
+        </div>
+      </div>
     </div>
   );
 }
 
-// Skjermlesing: builds leses fra karakterskjermene i Genshin.
-function ScanRow({ builds, scanner, setScanner }) {
-  return (
-    <section className="widget">
-      <div className="w-head">Genshin builds</div>
-      <Row title="Read character screens" text={scanText(scanner, builds?.scan)}>
-        <Toggle label="Read character screens" on={scanner} onChange={setScanner} />
-      </Row>
-    </section>
-  );
-}

@@ -8,10 +8,18 @@ const DEFAULTS = {
   disabledGames: [],      // spill som ikke skal måles
   demo: true,             // vis demo-data (midlertidig, til ekte data finnes)
   scanner: true,          // les karakterskjermene i Genshin mens spillet er åpent (bare skjermen)
+  density: 'comfortable', // 'comfortable' | 'compact': klasse på app-roten
+  startPage: 'home',      // 'home' eller et spill-id: siden Atlas åpner på
+  dayRollover: 4,         // timen (0-23) da "i dag" starter; lagres nå, brukes av dagsvelgere etter hvert
   ...NOTIFY.defaults,     // varsler: Windows-hovedbryter, Bell/Windows per type, gruppering, dempede spill, hold, stille timer
 };
 
+const DENSITIES = ['comfortable', 'compact'];
+
 const VALID = {
+  density: (v) => DENSITIES.includes(v),
+  startPage: (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,40}$/.test(v),
+  dayRollover: (v) => Number.isInteger(v) && v >= 0 && v <= 23,
   keepRunning: (v) => typeof v === 'boolean',
   paused: (v) => typeof v === 'boolean',
   demo: (v) => typeof v === 'boolean',
@@ -23,13 +31,16 @@ const VALID = {
 // Bare kjente nøkler: gamle innstillinger som ikke finnes lenger (f.eks. genshinUid) hoppes over.
 function read(data) {
   const saved = migrate(data.settings || {}); // gamle varselnøkler får samme betydning i nye
-  return Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, Object.hasOwn(saved, k) ? saved[k] : v]));
+  return Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, Object.hasOwn(saved, k) && (!VALID[k] || VALID[k](saved[k])) ? saved[k] : v]));
 }
 
+// Delt av main (IPC) og renderer: er dette en gyldig verdi for nøkkelen? Ukjente nøkler er aldri gyldige.
+const valid = (key, value) => Object.hasOwn(VALID, key) && VALID[key](value);
+
 function write(data, key, value) {
-  if (!VALID[key] || !VALID[key](value)) return false;
+  if (!valid(key, value)) return false;
   data.settings = { ...read(data), [key]: value };
   return true;
 }
 
-module.exports = { read, write };
+module.exports = { read, write, valid, DEFAULTS, DENSITIES };

@@ -144,7 +144,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 45 | Game overview redesign | Picked |  |  |
 | 46 | Pins and recents | Picked |  |  |
 | 47 | Notes and to-dos | Not picked |  |  |
-| 48 | Settings with sections | Picked |  |  |
+| 48 | Settings with sections | Built (#PR) |  |  |
 
 ## Runde 2 · Venner (når innlogging kommer)
 

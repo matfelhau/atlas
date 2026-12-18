@@ -1,0 +1,40 @@
+// Seksjoner og søk i innstillinger (ren logikk, testes i test/settings-index.test.mjs).
+
+export const SECTION_LABELS = {
+  general: 'General',
+  tracking: 'Tracking',
+  interface: 'Interface',
+  notifications: 'Notifications',
+  games: 'Games',
+  data: 'Data',
+};
+
+// Rader som ikke ligger i Settings.jsx selv (varsel-siden har egne rader), slik at søk finner dem.
+export const EXTRA_ROWS = [
+  { id: 'notify-types', section: 'notifications', title: 'Notification settings', text: 'Bell and Windows popups per type, quiet hours, muted games' },
+];
+
+const norm = (s) => String(s ?? '').toLowerCase();
+
+// Rader hvor tittel eller tekst inneholder alle ordene i søket. Tomt søk: alle. Rekkefølgen beholdes.
+export function filterRows(rows, query) {
+  const words = norm(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return rows;
+  return rows.filter((r) => {
+    const hay = `${norm(r.title)} ${norm(r.text)}`;
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+// Antall treff per seksjon (for tallene i menyen).
+export function countBySection(rows) {
+  const out = {};
+  for (const r of rows) out[r.section] = (out[r.section] || 0) + 1;
+  return out;
+}
+
+// Hvilken seksjon søket skal hoppe til: bli der du er hvis den har treff, ellers første seksjon med treff.
+export function jumpSection(hits, current, order) {
+  if (!hits.length || hits.some((r) => r.section === current)) return current;
+  return order.find((s) => hits.some((r) => r.section === s)) || current;
+}

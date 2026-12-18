@@ -86,5 +86,11 @@ export function homeView(route) {
 }
 
 // Settings har egne sider under "#/settings/<seksjon>". Andre ledd (f.eks. "games") er bare et anker på hovedsiden.
-export const SETTINGS_SECTIONS = ['notifications'];
+// Seksjonene i venstremenyen. "#/settings" åpner den første (general).
+export const SETTINGS_SECTIONS = ['general', 'tracking', 'interface', 'notifications', 'games', 'data'];
 export const settingsSection = (route) => (route[0] === 'settings' && SETTINGS_SECTIONS.includes(route[1]) ? route[1] : null);
+// Aktiv seksjon for en settings-rute: ukjente ledd faller tilbake til general.
+export const settingsPage = (route) => (route[0] === 'settings' ? settingsSection(route) || SETTINGS_SECTIONS[0] : null);
+
+// Startside-innstillingen -> hash å åpne ved oppstart, eller null (Home, eller et spill som er borte).
+export const startRoute = (startPage, gameIds = []) => (startPage && startPage !== 'home' && gameIds.includes(startPage) ? `#/game/${startPage}` : null);

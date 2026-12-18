@@ -182,7 +182,25 @@ test('homeView maps old and new Home routes', async () => {
 test('settingsSection finds the notifications page and ignores anchors and other pages', () => {
   assert.equal(settingsSection(parseRoute('#/settings/notifications')), 'notifications');
   assert.equal(settingsSection(parseRoute('#/settings')), null);
-  assert.equal(settingsSection(parseRoute('#/settings/games')), null);
+  assert.equal(settingsSection(parseRoute('#/settings/games')), 'games');
+  assert.equal(settingsSection(parseRoute('#/settings/bogus')), null);
   assert.equal(settingsSection(parseRoute('#/game/notifications')), null);
   assert.equal(railActive(parseRoute('#/settings/notifications'), ['genshin']), 'settings');
+});
+
+test('settingsPage defaults to general and covers every section', async () => {
+  const { settingsPage, SETTINGS_SECTIONS } = await import('../src/nav.js');
+  assert.equal(settingsPage(parseRoute('#/settings')), 'general');
+  assert.equal(settingsPage(parseRoute('#/settings/bogus')), 'general');
+  assert.equal(settingsPage(parseRoute('#/pulls')), null);
+  assert.deepEqual(SETTINGS_SECTIONS, ['general', 'tracking', 'interface', 'notifications', 'games', 'data']);
+  for (const id of SETTINGS_SECTIONS) assert.equal(settingsPage(parseRoute(`#/settings/${id}`)), id);
+});
+
+test('startRoute opens a game only when it exists', async () => {
+  const { startRoute } = await import('../src/nav.js');
+  assert.equal(startRoute('home', ['genshin']), null);
+  assert.equal(startRoute(undefined, ['genshin']), null);
+  assert.equal(startRoute('genshin', ['genshin', 'hsr']), '#/game/genshin');
+  assert.equal(startRoute('gone', ['genshin']), null);
 });
