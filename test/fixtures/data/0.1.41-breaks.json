@@ -28,72 +28,6 @@
       "mavuika"
     ]
   },
-  "teams": {},
-  "targets": {},
-  "obtained": {},
-  "plan": {},
-  "pulls": {},
-  "checklist": {
-    "checks": {},
-    "days": {}
-  },
-  "events": {
-    "genshin": {
-      "manual": [],
-      "done": []
-    }
-  },
-  "stamina": {
-    "genshin": {
-      "value": 120,
-      "at": 1765000000000
-    }
-  },
-  "savings": {
-    "genshin": {
-      "welkin": true,
-      "extra": 0
-    }
-  },
-  "notified": {
-    "session:genshin:1765000000000": 1765007300000
-  },
-  "journal": {
-    "genshin:1765000000000": {
-      "tags": [
-        "abyss"
-      ],
-      "note": "Floor 12 done"
-    }
-  },
-  "profile": {
-    "version": 1,
-    "name": "Traveler",
-    "uids": {
-      "genshin": "700000000"
-    }
-  },
-  "inbox": {
-    "items": [],
-    "read": []
-  },
-  "pins": {
-    "version": 1,
-    "pinned": [],
-    "recents": [],
-    "favourites": [
-      "genshin"
-    ]
-  },
-  "visit": {
-    "last": 1765000000000,
-    "current": 1765090000000
-  },
-  "settings": {
-    "keepRunning": true,
-    "demo": false,
-    "startWithWindows": true
-  },
   "goals": {
     "genshin": [
       {
@@ -116,13 +50,25 @@
       }
     ]
   },
-  "weeklyBosses": {
-    "genshin": {
-      "week": "2026-12-14",
-      "done": [
-        "dvalin"
-      ]
+  "teams": {},
+  "targets": {},
+  "obtained": {},
+  "plan": {},
+  "pulls": {},
+  "seasons": {
+    "2026": {
+      "names": {
+        "2026-01-03": "Start"
+      },
+      "splits": [
+        "2026-01-05"
+      ],
+      "merges": []
     }
+  },
+  "checklist": {
+    "checks": {},
+    "days": {}
   },
   "updateDay": {
     "genshin": {
@@ -133,6 +79,24 @@
       "7.3": {
         "download": true
       }
+    }
+  },
+  "events": {
+    "genshin": {
+      "manual": [],
+      "done": []
+    }
+  },
+  "stamina": {
+    "genshin": {
+      "value": 120,
+      "at": 1765000000000
+    }
+  },
+  "savings": {
+    "genshin": {
+      "welkin": true,
+      "extra": 0
     }
   },
   "spending": {
@@ -184,6 +148,66 @@
       ]
     }
   },
+  "notified": {
+    "session:genshin:1765000000000": 1765007300000
+  },
+  "journal": {
+    "genshin:1765000000000": {
+      "tags": [
+        "abyss"
+      ],
+      "note": "Floor 12 done"
+    }
+  },
+  "versionNotes": {
+    "genshin": {
+      "7.3": "Saving primos for the rerun"
+    },
+    "hsr": {
+      "4.7": "Finish the new story first"
+    }
+  },
+  "profile": {
+    "version": 1,
+    "name": "Traveler",
+    "uids": {
+      "genshin": "700000000"
+    }
+  },
+  "inbox": {
+    "items": [],
+    "read": []
+  },
+  "pins": {
+    "version": 1,
+    "pinned": [],
+    "recents": [],
+    "favourites": [
+      "genshin"
+    ]
+  },
+  "visit": {
+    "last": 1765000000000,
+    "current": 1765090000000
+  },
+  "weeklyBosses": {
+    "genshin": {
+      "week": "2026-12-14",
+      "done": [
+        "dvalin"
+      ]
+    }
+  },
+  "story": {
+    "genshin": {
+      "imperatrix-umbrosa": {
+        "done": 1,
+        "locked": false,
+        "at": 1765000000000,
+        "src": "manual"
+      }
+    }
+  },
   "eventLog": {
     "genshin": [
       {
@@ -208,6 +232,94 @@
         "claimed": true
       }
     ]
+  },
+  "gear": {
+    "genshin": {
+      "last": {
+        "relic": {
+          "slot": "circlet",
+          "set": 15020,
+          "setName": "Golden Troupe",
+          "level": 20,
+          "rarity": 5,
+          "main": {
+            "prop": "FIGHT_PROP_CRITICAL",
+            "value": 31.1
+          },
+          "subs": [
+            {
+              "prop": "FIGHT_PROP_CRITICAL_HURT",
+              "value": 14
+            },
+            {
+              "prop": "FIGHT_PROP_CHARGE_EFFICIENCY",
+              "value": 10.4
+            },
+            {
+              "prop": "FIGHT_PROP_ATTACK",
+              "value": 37
+            }
+          ]
+        },
+        "char": "raiden-shogun",
+        "at": 1765100000000,
+        "owner": null
+      },
+      "weapons": [
+        {
+          "id": "w-123-0",
+          "weapon": 11501,
+          "level": 90,
+          "refinement": 1,
+          "at": 123,
+          "src": "manual"
+        }
+      ]
+    }
+  },
+  "charNotes": {
+    "genshin": {
+      "tiers": {
+        "furina": "A"
+      },
+      "notes": {
+        "furina": {
+          "text": "Keep",
+          "at": 1797206400000
+        }
+      }
+    }
+  },
+  "bag": {
+    "genshin": {
+      "items": {
+        "104328": {
+          "count": 7,
+          "at": 1766000000000,
+          "conf": 96,
+          "src": "scan"
+        },
+        "104343": {
+          "count": 15,
+          "at": 1766007200000,
+          "conf": null,
+          "src": "manual"
+        },
+        "112046": {
+          "count": 43,
+          "at": 1766003600000,
+          "conf": 78,
+          "src": "scan"
+        }
+      },
+      "held": {
+        "112061": {
+          "value": 59,
+          "conf": 52,
+          "at": 1766010800000
+        }
+      }
+    }
   },
   "sessionPlan": {
     "genshin": {
@@ -270,48 +382,6 @@
           }
         }
       ]
-    }
-  },
-  "gear": {
-    "genshin": {
-      "last": {
-        "relic": {
-          "slot": "circlet",
-          "set": 15020,
-          "setName": "Golden Troupe",
-          "level": 20,
-          "rarity": 5,
-          "main": {
-            "prop": "FIGHT_PROP_CRITICAL",
-            "value": 31.1
-          },
-          "subs": [
-            {
-              "prop": "FIGHT_PROP_CRITICAL_HURT",
-              "value": 14
-            },
-            {
-              "prop": "FIGHT_PROP_CHARGE_EFFICIENCY",
-              "value": 10.4
-            },
-            {
-              "prop": "FIGHT_PROP_ATTACK",
-              "value": 37
-            }
-          ]
-        },
-        "char": "raiden-shogun",
-        "at": 1765100000000,
-        "owner": null
-      }
-    }
-  },
-  "versionNotes": {
-    "genshin": {
-      "7.3": "Saving primos for the rerun"
-    },
-    "hsr": {
-      "4.7": "Finish the new story first"
     }
   },
   "resinLog": {
@@ -539,44 +609,6 @@
       }
     ]
   },
-  "shelf": {
-    "hsr": {
-      "status": "side",
-      "at": 1766000000000
-    },
-    "zzz": {
-      "status": "waiting",
-      "at": 1765000000000,
-      "until": "2026-12-02"
-    },
-    "petit-planet": {
-      "status": "break",
-      "at": 1764000000000,
-      "kept": 1763000000000
-    }
-  },
-  "walletLog": {
-    "genshin": [
-      {
-        "at": 1765800000000,
-        "currency": 3200,
-        "items": 2,
-        "src": "manual"
-      },
-      {
-        "at": 1766400000000,
-        "currency": 4100,
-        "items": 3,
-        "src": "manual"
-      },
-      {
-        "at": 1766900000000,
-        "currency": 1500,
-        "items": 1,
-        "src": "manual"
-      }
-    ]
-  },
   "cooldowns": {
     "genshin": {
       "expeditions": {
@@ -609,6 +641,44 @@
       ]
     }
   },
+  "walletLog": {
+    "genshin": [
+      {
+        "at": 1765800000000,
+        "currency": 3200,
+        "items": 2,
+        "src": "manual"
+      },
+      {
+        "at": 1766400000000,
+        "currency": 4100,
+        "items": 3,
+        "src": "manual"
+      },
+      {
+        "at": 1766900000000,
+        "currency": 1500,
+        "items": 1,
+        "src": "manual"
+      }
+    ]
+  },
+  "shelf": {
+    "hsr": {
+      "status": "side",
+      "at": 1766000000000
+    },
+    "zzz": {
+      "status": "waiting",
+      "at": 1765000000000,
+      "until": "2026-12-02"
+    },
+    "petit-planet": {
+      "status": "break",
+      "at": 1764000000000,
+      "kept": 1763000000000
+    }
+  },
   "played": {
     "zzz": {
       "status": "finished",
@@ -629,6 +699,47 @@
       "at": 1764000000000
     }
   },
+  "livestream": {
+    "genshin": {
+      "7.3": {
+        "codes": [
+          {
+            "code": "GENSHINGIFT",
+            "used": true
+          },
+          {
+            "code": "STREAMCODE2",
+            "used": false
+          }
+        ],
+        "reveals": [
+          {
+            "id": "new-hero",
+            "name": "Example hero",
+            "verdict": "want",
+            "note": "Looks fun with my current team"
+          },
+          {
+            "id": "new-weapon",
+            "name": "Example weapon",
+            "verdict": "maybe",
+            "note": ""
+          },
+          {
+            "id": "new-event",
+            "name": "Example event",
+            "verdict": null,
+            "note": ""
+          }
+        ]
+      }
+    }
+  },
+  "settings": {
+    "keepRunning": true,
+    "demo": false,
+    "startWithWindows": true
+  },
   "breaks": {
     "rest": [
       "2026-12-18"
@@ -642,26 +753,5 @@
         "game": null
       }
     ]
-  },
-  "story": {
-    "genshin": {
-      "imperatrix-umbrosa": {
-        "done": 1,
-        "locked": false,
-        "at": 1765000000000,
-        "src": "manual"
-      }
-    }
-  },
-  "seasons": {
-    "2026": {
-      "names": {
-        "2026-01-03": "Start"
-      },
-      "splits": [
-        "2026-01-05"
-      ],
-      "merges": []
-    }
   }
 }
