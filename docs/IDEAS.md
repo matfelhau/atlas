@@ -336,7 +336,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 135 | Pull or skip? | Picked |  | From Claude. Built as a reserve the player sets under Savings, with pity, guarantee and odds shown beside it (spec 135, Maya M11). The original idea was one pull/skip verdict per upcoming banner; that verdict is not built. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (taken). Picked 2026-12-18: build inside Savings (#1) as a reserve the player chooses (Maya M11), with odds from Pull odds (#107). No Pull/Skip verdict. |
 | 136 | Expiring soon | Picked |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (taken). Maya M15 (taken). Picked 2026-12-18, with Maya M12 (play, claim and shop deadlines kept apart). |
 | 137 | Roster gaps | Built (#316) |  | Maya improvement taken (M23): clarify usual roles versus team combinations. From Claude. Variants 137A–137B. Element x role matrix of built characters with gaps and banners that fill them. Source: role-based lists on Prydwen. Lives in D: Genshin › Account › Characters › Gaps. Picked 2026-12-18, variant 137A. |
-| 138 | Surplus materials | Picked |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. Maya M13 (taken). Picked 2026-12-18: build as a Surplus section on the Bag page (#99), with Maya M13. |
+| 138 | Surplus materials | Built (#313) |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. Maya M13 (taken). Picked 2026-12-18: build as a Surplus section on the Bag page (#99), with Maya M13. |
 
 ## Runde 10 · Flere spill
 
@@ -378,6 +378,16 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 157 | First clear | Picked |  | From Codex. Record attempts against one boss or challenge, including failed runs. After the first win, compare the team and one short change note with the last failed attempt. Count logged attempts only. Lives in D: Game › Progress › Endgame. Picked 2026-12-18: build in the same log as Endgame result reader (#100). |
 | 158 | Would I pull again? | Dropped ✕ |  | From Codex. Revisit a character 30 days after a logged pull and record Yes, No or Unsure with an optional private reason. Show past answers when considering a rerun, without guessing from play time. Extends idea 135. Lives in D: Game › Pulls › Reruns. Dropped by Mathias 2026-12-18. |
 | 159 | Spoiler covers | Dropped ✕ |  | From Codex. Hide selected screenshots behind a neutral cover until a chosen quest is marked complete. Keep thumbnails and titles hidden in Atlas, allow a one-time reveal and leave original files untouched. Depends on ideas 109 and 116. Lives in D: Genshin › Play › Gallery. Dropped by Mathias 2026-12-18. |
+
+## Runde 14 · Utvidelser av sider du har
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 160 | When you play | Not picked |  | From Claude. Variants 160A–160B. Weekday × hour heatmap of when you play, from logged sessions in all games. Lives in D: Home › Week and the game's Sessions. |
+| 161 | Tower of Adversity (Wuthering Waves) | Not picked |  | From Claude. Tower of Adversity stars per floor, team used and stars/Astrite still open before reset. Lives in D: Wuthering Waves › Endgame. |
+| 162 | Drive disc goals (ZZZ) | Not picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. |
+| 163 | Atlas storage | Not picked |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. |
+| 164 | Tray quick view | Not picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. |
 
 ## Build plan for picked ideas
 
