@@ -343,6 +343,16 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 142 | Gifts and friends (Petit Planet) | Not picked |  | From Claude. Learns villager gift preferences in Petit Planet from on-screen reactions. Lives in D: Petit Planet › Play › Friends. |
 | 143 | Garage (NTE) | Not picked |  | From Claude. NTE car collection and upgrades read from the garage screen. Lives in D: Neverness to Everness › Account › Collection › Garage. |
 
+## Runde 11 · Mindre mas, flere spill
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 144 | Busy day | Not picked |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). |
+| 145 | Data Bank (Wuthering Waves) | Not picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. |
+| 146 | Agent trust (ZZZ) | Not picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. |
+| 147 | Routine runner | Not picked |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). |
+| 148 | Savings in all games | Not picked |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
