@@ -11,6 +11,11 @@ test('routeKey: ids collapse, views stay apart', () => {
   assert.notEqual(routeKey('#/game/genshin/pulls/luck'), routeKey('#/game/genshin/pulls/pity'));
   assert.notEqual(routeKey('#/game/hsr/pulls'), routeKey('#/game/genshin/pulls'));
   assert.equal(routeKey('#/insights/report/2026-12'), 'insights/report/#');
+  // Skannevisningene på Characters er egne sider, ikke en karakter: de skal ikke ta plassen til characters/*.
+  assert.equal(routeKey('#/game/genshin/characters/scan-status'), 'game/genshin/characters/scan-status');
+  assert.equal(routeKey('#/game/genshin/characters/friendship'), 'game/genshin/characters/friendship');
+  const seen = new Set(); const q = new Set();
+  assert.deepEqual(nextRoutes(['#/game/genshin/characters/scan-status', '#/game/genshin/characters/albedo'], seen, q), ['#/game/genshin/characters/scan-status', '#/game/genshin/characters/albedo']);
   assert.equal(routeKey('#/insights/timeline/2024'), routeKey('#/insights/timeline/2025'));
 });
 
