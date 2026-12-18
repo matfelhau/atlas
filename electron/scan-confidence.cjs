@@ -1,0 +1,112 @@
+// Hvor sikker OCR var på hver verdi (idé 74). Ren logikk: ord med sikkerhet inn, sikkerhet per felt ut.
+// Skanneren lagrer ikke en verdi som er usikker og som er ulik det som er lagret; den havner i review (electron/review.cjs).
+const UNSURE = 70;
+const MAX_OPTIONS = 3;
+
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+const STAT_KEY = /^[a-z]{2,10}$/;
+
+// Felt som kan sjekkes: level, cons, talents (alle tre samlet), weapon.level, weapon.refinement og stat.<nøkkel>.
+const isField = (f) => ['level', 'cons', 'talents', 'weapon.level', 'weapon.refinement'].includes(f) || (typeof f === 'string' && f.startsWith('stat.') && STAT_KEY.test(f.slice(5)));
+
+// Er dette en gyldig verdi for feltet? Samme grenser som cleanManual i scanner.cjs.
+function validValue(field, v) {
+  if (field === 'level' || field === 'weapon.level') return int(v, 1, 100);
+  if (field === 'cons') return int(v, 0, 6);
+  if (field === 'weapon.refinement') return int(v, 1, 5);
+  if (field === 'talents-one') return int(v, 1, 15); // ett talent, bare internt
+  if (field === 'talents') return Array.isArray(v) && v.length === 3 && v.every((t) => int(t, 1, 15));
+  if (typeof field === 'string' && field.startsWith('stat.')) return typeof v === 'number' && Number.isFinite(v) && v > 0 && v < 1e7;
+  return false;
+}
+
+// Verdiene i en lesing (patch) eller en lagret karakter, per felt.
+function fieldValues(rec) {
+  const out = {};
+  if (!isObj(rec)) return out;
+  if (rec.level != null) out.level = rec.level;
+  if (rec.cons != null) out.cons = rec.cons;
+  if (rec.talents != null) out.talents = rec.talents;
+  if (isObj(rec.weapon)) {
+    if (rec.weapon.level != null) out['weapon.level'] = rec.weapon.level;
+    if (rec.weapon.refinement != null) out['weapon.refinement'] = rec.weapon.refinement;
+  }
+  if (isObj(rec.stats)) for (const [k, v] of Object.entries(rec.stats)) if (v != null) out[`stat.${k}`] = v;
+  return out;
+}
+
+// Verdien slik den leses opp: "90", "45.2", "8/8/8".
+const rawOf = (v) => (Array.isArray(v) ? v.join('/') : String(v));
+
+// Tallene i et ord, uten formatering: "38,041" -> "38041", "90/90" -> ["90", "90"], "Lv.3" -> ["3"].
+const tokens = (text) => String(text || '').split(/[^\d.,%]+/).map((t) => t.replace(/\D/g, '')).filter(Boolean);
+
+// Ordene som viser tallet. Ett tall er nøyaktig lik et tall i ordet (så "1" ikke treffer "190").
+function matching(words, value) {
+  const want = String(value).replace(/\D/g, '');
+  return (Array.isArray(words) ? words : []).filter((w) => isObj(w) && Number.isFinite(w.conf) && want && tokens(w.text).includes(want));
+}
+
+// Laveste sikkerhet blant ordene som viser verdien, og boksen til det ordet. null når ingen ord passer (aldri en gjettet verdi).
+function fieldInfo(patch, words) {
+  const out = {};
+  for (const [field, value] of Object.entries(fieldValues(patch))) {
+    const parts = Array.isArray(value) ? value : [value];
+    let low = null;
+    for (const p of parts) {
+      for (const w of matching(words, p)) if (low === null || w.conf < low.conf) low = w;
+    }
+    out[field] = low ? { conf: Math.round(low.conf), box: isObj(low.box) ? low.box : null } : null;
+  }
+  return out;
+}
+
+const fieldConfidence = (patch, words) => Object.fromEntries(Object.entries(fieldInfo(patch, words)).map(([f, i]) => [f, i ? i.conf : null]));
+
+// Tall OCR forveksler: 0/8/6, 1/7, 3/8, 5/6, O/0, I/1.
+const LOOK = { 0: ['8', '6'], 8: ['0', '3'], 6: ['0', '5'], 1: ['7'], 7: ['1'], 3: ['8'], 5: ['6'], O: ['0'], I: ['1'], l: ['1'] };
+
+// Alternativer til en lest verdi ved å bytte ett tegn av gangen. Bare verdier innenfor feltets grenser, aldri verdien selv, maks 3.
+function confusions(raw, field) {
+  const s = String(raw);
+  const out = [];
+  const one = (text) => {
+    const found = [];
+    for (let i = 0; i < text.length; i++) {
+      for (const c of LOOK[text[i]] || []) found.push(text.slice(0, i) + c + text.slice(i + 1));
+    }
+    return found;
+  };
+  if (field === 'talents') return [];
+  for (const t of one(s)) {
+    const v = Number(t);
+    if (!/^\d+(\.\d+)?$/.test(t) || /^0\d/.test(t) || !validValue(field, v) || v === Number(s) || out.includes(v)) continue;
+    out.push(v);
+    if (out.length >= MAX_OPTIONS) break;
+  }
+  return out;
+}
+
+// Alternativer for en samlet talents-verdi: andre lesinger, så ett tall byttet ut med en forveksling.
+function talentOptions(value, alts = []) {
+  const out = [];
+  const add = (t) => { if (validValue('talents', t) && JSON.stringify(t) !== JSON.stringify(value) && !out.some((o) => JSON.stringify(o) === JSON.stringify(t))) out.push(t); };
+  for (const a of alts) add(a);
+  for (let i = 0; i < 3 && out.length < MAX_OPTIONS; i++) {
+    for (const c of confusions(String(value[i]), 'talents-one')) add(value.map((x, j) => (j === i ? c : x)));
+  }
+  return out.slice(0, MAX_OPTIONS);
+}
+
+// Alle alternativer for et felt: først det andre OCR-passet leste, så forvekslinger. Maks 3.
+function optionsFor(field, value, alts = []) {
+  if (field === 'talents') return talentOptions(value, alts);
+  const out = [];
+  for (const v of [...alts, ...confusions(rawOf(value), field)]) {
+    if (validValue(field, v) && v !== value && !out.includes(v)) out.push(v);
+  }
+  return out.slice(0, MAX_OPTIONS);
+}
+
+module.exports = { UNSURE, MAX_OPTIONS, isField, validValue, fieldValues, rawOf, fieldInfo, fieldConfidence, confusions, optionsFor };

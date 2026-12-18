@@ -86,5 +86,6 @@ test('changedFields treats a missing before as everything new', () => {
 test('screenOf maps each field to its screen', () => {
   const m = { level: 'attributes', ascension: 'attributes', stats: 'attributes', cons: 'constellation', talents: 'talents', 'weapon.id': 'weapon', 'weapon.level': 'weapon', 'weapon.refinement': 'weapon', 'relic.sands': 'artifact', sets: 'sets' };
   for (const [f, s] of Object.entries(m)) assert.equal(L.screenOf(f), s, f);
+  assert.equal(L.screenOf('stat.cr'), 'attributes');
   assert.equal(L.screenOf('updated'), null);
 });
