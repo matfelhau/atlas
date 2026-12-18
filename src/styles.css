@@ -1486,3 +1486,10 @@ a.hof-row:hover { color: var(--select); }
 .sf-note { margin: 10px 0 0; font-size: 12px; }
 @media (max-width: 760px) { .sf-row { grid-template-columns: minmax(0, 1fr) auto; } .sf-meta { grid-column: 1 / -1; justify-content: flex-start; } }
 .sf-meta .chip { margin-top: 0; }
+
+/* Idea 107: Pull odds */
+.odds-page { display: grid; gap: 14px; }
+.odds-h { margin: 0; font-size: 16px; }
+.odds-sub { margin: 4px 0 8px; }
+.odds-track .pulls-row { margin-top: 8px; }
+.odds-note { margin-top: 10px; font-size: 12px; }

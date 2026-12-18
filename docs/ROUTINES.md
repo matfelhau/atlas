@@ -91,6 +91,12 @@ Rules every recurring agent follows:
 - Always cheap by default: small models for sub-agents, no full test suite reruns without a reason,
   no polling, and skip a run that has nothing new to do.
 - Work Mathias asks for directly is never slowed down by this; the budget only applies to recurring work.
+- `stopp` (full stop) is a fourth level the coordinator sets when the quota is almost gone: no new
+  runs, specs or builds for any team; only PRs that are already open may finish CI and merge.
+- **Models (Mathias 2026-12-18):** the heaviest teams (Plan and Build) run on `claude-fable-5-2`,
+  which has its own quota, and are exempt from the level while they run on Fable. When the Fable
+  limit is reached they switch to `claude-opus-5-5` and follow the level like everyone else. The
+  file carries this as `models` (`heavy_teams`, `primary`, `fallback`) and `exempt`.
 
 ## 6. Backups
 

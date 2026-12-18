@@ -28,6 +28,7 @@ const TEMPLATES = {
         { key: 'pity', label: 'Pity', needs: 'pulls' },
         { key: 'reruns', label: 'Reruns', needs: 'banners' },
         { key: 'luck', label: 'Luck', needs: 'pulls' },
+        { key: 'odds', label: 'Odds', needs: 'odds' },
       ] },
     ] },
     { key: 'progress', label: 'Progress', pages: [

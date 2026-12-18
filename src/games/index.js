@@ -19,6 +19,8 @@ import * as genshin from './genshin.js';
 import { EVENTS } from './genshin-events.js';
 import { RECORDS } from './genshin-records.js';
 import { GOALS } from './genshin-goals.js';
+import { PULLS as GENSHIN_PULLS } from './genshin-pulls.js';
+import { PULLS as HSR_PULLS } from './hsr-pulls.js';
 import * as R from './registry.js';
 
 const MODULES = {
@@ -44,3 +46,7 @@ export const gameModule = (id) => MODULES[id] || null;
 export const features = (game) => R.features(game, MODULES);
 export const characterGroups = (games) => R.characterGroups(games, MODULES);
 export const characterNames = (id) => R.characterNames(id, MODULES);
+
+// Pull-kurver per spill for Odds (src/odds.js); spill uten oppføring får ingen odds.
+const PULL_RATES = { genshin: GENSHIN_PULLS, hsr: HSR_PULLS };
+export const pullRates = (id) => PULL_RATES[id] || null;
