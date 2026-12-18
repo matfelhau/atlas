@@ -13,7 +13,7 @@ const games = [{ id: 'genshin', pulls: {} }];
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['gear', 'shelf', 'spending', 'teams', 'valuehist']);
+  assert.deepEqual(Object.keys(d).sort(), ['gear', 'homeJournal', 'shelf', 'spending', 'teams', 'valuehist']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -23,6 +23,7 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { last: { relic: {} } } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     shelf: { genshin: { status: 'side', at: 1 } },
+    homeJournal: { 'petit-planet': [{ id: 'p-1' }] },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
 });
