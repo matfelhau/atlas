@@ -162,11 +162,13 @@ function state() {
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
     scanlog: ScanLog.read(store.data.scanlog), // skannerloggen (electron/scanlog.cjs), bare ekte lesinger
-    scanner: { genshin: { running: !!tracker?.running.has('genshin'), size: scanner?.size || null, sizeAt: scanner?.sizeAt || null } }, // Scanner › Health
+    scanner: { genshin: { running: !!tracker?.running.has('genshin'), size: scanner?.size || null, sizeAt: scanner?.sizeAt || null, yields: scannerYields(), cost: scanner?.cost || null } }, // Scanner › Health
     builds: { genshin: Builds.builds(s, scanner) },
     history: { genshin: history ? history.data.chars : {} }, // daterte build-bilder (electron/history.cjs)
   };
 }
+
+const scannerYields = () => preview.yieldsScanner(app.getVersion(), tracker?.names);
 
 // Bilde av hver skjerm i full oppløsning, som BGRA-piksler. Brukes bare av skanneren, bare
 // mens Genshin kjører, og bildene lagres aldri.
@@ -187,7 +189,8 @@ function startScanner() {
     ocr: Scanner.tesseract(),
     data: Scanner.namesFrom(characters, details),
     // Uavhengig av tidsmålingen: skanner også når målingen er på pause eller slått av for Genshin.
-    enabled: () => settings.read(store.data).scanner && !!tracker?.running.has('genshin'),
+    // Preview lar skanneren hvile mens den offisielle Atlas også kjører, så ikke to apper leser skjermen samtidig.
+    enabled: () => settings.read(store.data).scanner && !!tracker?.running.has('genshin') && !scannerYields(),
     onRelic: (result) => {
       const next = Gear.recordScan(store.data.gear, games.map((g) => g.id), 'genshin', result, Date.now());
       if (next) { store.data.gear = next; store.save(); }

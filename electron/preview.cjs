@@ -28,4 +28,13 @@ function seedFromStable(stableDir, previewDir) {
   }
 }
 
-module.exports = { isPreview, seedFromStable };
+// Prosessnavnet til den offisielle appen (productName i package.json + .exe).
+const STABLE_EXE = 'atlas.exe';
+
+// Skal denne appen la skjermskanneren hvile? Når Preview og den offisielle Atlas kjører samtidig, ville begge tatt
+// bilde av skjermen og kjørt OCR mens du spiller. Da skanner bare den offisielle. names: prosessnavn (små bokstaver).
+function yieldsScanner(version, names) {
+  return isPreview(version) && !!names && typeof names.has === 'function' && names.has(STABLE_EXE);
+}
+
+module.exports = { isPreview, seedFromStable, yieldsScanner, STABLE_EXE };
