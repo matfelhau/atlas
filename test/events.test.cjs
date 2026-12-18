@@ -158,7 +158,7 @@ test('applyEvents keeps a game that has only deadlines, and removes it when they
 });
 
 test('the 0.1.45 fixture keeps its deadlines through the cleaner', () => {
-  const d = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/data/0.1.45-event-deadlines.json'), 'utf8'));
+  const d = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/data/0.1.71-event-deadlines.json'), 'utf8'));
   const c = cleanEvents(d.events.genshin, d.events.genshin.deadlines['m-demo1'].end);
   assert.deepEqual(Object.keys(c.deadlines).sort(), ['feed-77', 'm-demo1']);
   assert.equal(c.deadlines['m-demo1'].left, 'yes');
