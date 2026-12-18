@@ -658,3 +658,15 @@ test('rest drops reminders including held ones for just one game', () => {
     assert.deepEqual(result, N.schedule(events.slice(-2), st({}, { playing }), at(12)));
   }
 });
+
+test('a cooldown ready on a rest day stays silent on first launch after midnight', () => {
+  const ready = at(23, 55);
+  const now = ready + 10 * 60000;
+  const events = N.cooldownEvents(cdGames, cdStore(ready), now);
+  assert.equal(events.length, 1);
+  assert.equal(N.schedule(events, st(), now).bell.sent.length, 1);
+  for (const day of ['2026-12-18', '2026-12-19']) {
+    const state = st({}, { breaks: { rest: [day] } });
+    assert.deepEqual(N.schedule(events, state, now), N.schedule([], state, now));
+  }
+});

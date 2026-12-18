@@ -129,7 +129,17 @@ function mergeSection(key, mine, theirs) {
   const a = cleanBreaks(mine, games);
   const b = cleanBreaks(theirs, games);
   const rest = union(a.rest, b.rest).slice(0, MAX_REST);
-  const value = cleanBreaks({ rest, trips: [...a.trips, ...b.trips] }, games);
+  // IDs are local to an installation. Keep both plans on collision, and
+  // recognise a previously renamed copy when the same file is imported again.
+  const trips = [...a.trips];
+  for (const trip of b.trips) {
+    const samePlan = t => t.name === trip.name && t.game === trip.game && t.from === trip.from && t.to === trip.to;
+    if (trips.some(t => samePlan(t) && (t.id === trip.id || t.id.startsWith(trip.id + '-import-')))) continue;
+    let id = trip.id, n = 0;
+    while (trips.some(t => t.id === id)) id = trip.id + '-import-' + (++n);
+    trips.push({ ...trip, id });
+  }
+  const value = cleanBreaks({ rest, trips }, games);
   return { value, added: value.rest.length + value.trips.length - a.rest.length - a.trips.length };
 }
 
