@@ -33,6 +33,7 @@ test('demo data is only added when demo is on', () => {
 
 test('demo data never replaces what the user has', () => {
   const data = {
+    owned: { genshin: ['x'] },
     charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
     breaks: { rest: ['2026-12-17'], trips: [] },

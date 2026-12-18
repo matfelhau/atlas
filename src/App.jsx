@@ -268,8 +268,9 @@ export default function App() {
   };
   const setCharNote = (gameId, value) => {
     const now = Date.now();
-    setState(prev => editCharNotes(prev, gameId, value, now));
-    window.atlas.setCharNote(gameId, value);
+    const sample = state.charNotesDemo === gameId;
+    setState(prev => editCharNotes(prev, gameId, value, now, sample));
+    if (!sample) window.atlas.setCharNote(gameId, value);
   };
   const setGear = async (gameId, value) => {
     const change = planGearChange(state, gameId, value);

@@ -100,7 +100,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
           )}
 
       {current === 'characters' && view === 'notes' ? (
-        <CharacterNotes gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
+        <CharacterNotes key={state.charNotesDemo === game.id ? 'sample' : 'owned'} sample={state.charNotesDemo === game.id} gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
       ) : current === 'characters' && view === 'most-used' ? (
         <MostUsed key={game.id} gameId={game.id} mod={mod} owned={owned} teams={state.teams?.[game.id]} builds={state.builds?.[game.id]} sampleTeams={state.sampleTeams?.[game.id]} />
       ) : current === 'characters' && view === 'patch-changes' ? (
