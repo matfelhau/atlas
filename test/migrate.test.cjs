@@ -245,3 +245,9 @@ test('missing breaks start empty and stored dates survive migration', () => {
   assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
   assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
 });
+
+test('old installs have no passes and the new fixture preserves pass days', () => {
+  assert.deepEqual(migrate({}).passes, {});
+  const f = '0.1.59-passes.json';
+  assert.deepEqual(load(f).store.data.passes, raw(f).passes);
+});
