@@ -94,3 +94,28 @@ test('manual and legacy level 1 and a known base level remain readable', async (
     assert.equal(m.byId.a.kind, build.level === 80 ? 'built' : 'owned');
   }
 });
+
+test('reopening Gaps retries a failed Genshin details import and shares pending and successful loads', async t => {
+  const { registerHooks } = await import('node:module');
+  const { loadGapDetails } = await import('../src/pages/RosterGaps.jsx');
+  const mod = await import('../src/games/genshin.js');
+  let attempts = 0;
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier !== '../data/genshin-details.json') return next(specifier, context);
+      if (++attempts === 1) throw new Error('temporary load failure');
+      return { shortCircuit: true, url: 'data:text/javascript,export default { characters: { sample: {} } }' };
+    },
+  });
+  t.after(() => hooks.deregister());
+
+  const first = mod.loadDetails();
+  assert.equal(mod.loadDetails(), first);
+  assert.equal(await loadGapDetails(mod), null);
+  await assert.rejects(first, /temporary load failure/);
+  const retry = mod.loadDetails();
+  assert.equal(mod.loadDetails(), retry);
+  assert.deepEqual(await loadGapDetails(mod), { characters: { sample: {} } });
+  assert.equal(mod.loadDetails(), retry);
+  assert.equal(attempts, 2);
+});
