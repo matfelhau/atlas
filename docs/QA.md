@@ -47,6 +47,14 @@ as soon as something links to it.
 
 At budget level `spar` no niche tester runs (docs/ROUTINES.md section 5).
 
+## Testing against the plan
+
+When an idea is merged, the main tester tests it against its spec, `docs/specs/<nr>.md`: every
+acceptance criterion and every case in its test plan, in the built app (and the unit tests the spec
+asks for). The result goes in the run's report. A mismatch between the spec and what was built is not
+fixed silently: it is reported to the Plan team's thread and logged in `docs/HANDOFFS.md` (date, idea,
+criterion, what the app does, who it went to). Ideas without a spec are tested as before.
+
 ## Error and crash log (routine 4)
 
 Atlas keeps a local log of errors and crashes in `errors.json` in the data folder
