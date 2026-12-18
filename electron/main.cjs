@@ -321,7 +321,7 @@ function togglePanel() {
 function manualRecords() {
   const out = {};
   for (const [id, r] of Object.entries(scanner?.chars || {})) {
-    if (r && r.manual) out[id] = { level: r.level ?? null, cons: r.cons ?? null, talents: r.talents ?? null, updated: r.updated || 0, manual: r.manual };
+    if (r && r.manual) out[id] = { level: r.level ?? null, cons: r.cons ?? null, talents: r.talents ?? null, updated: r.updated || 0, lastRead: r.lastRead, manual: r.manual };
   }
   return out;
 }
