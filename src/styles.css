@@ -1152,7 +1152,14 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .collection-page.embedded .toolbar { margin-top: 0; }
 .rail a .rail-avatar { opacity: 1; border-radius: 50%; width: 32px; height: 32px; }
 .rail a .rail-initial { width: 32px; height: 32px; font-size: 14px; }
-.home-urgent:empty { display: none; } /* plass for urgent actions (M1, ikke godkjent) */
+.home-urgent:empty { display: none; }
+.home-urgent { margin-bottom: 14px; }
+.do-now-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.w-head + .do-now-row { border-top: 0; }
+.do-now-row img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; flex: none; }
+.do-now-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.do-now-what .muted { font-size: 12px; }
+.do-now-calm { margin: 0 0 14px; }
 .status-line { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .status-line:first-of-type { border-top: 0; }
 .status-line > b { width: 90px; flex: none; }

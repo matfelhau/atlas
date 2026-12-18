@@ -11,7 +11,7 @@ export default function ChecklistCard({ games, data, setCheck }) {
   const weekly = o.weeklyReset === null ? '–' : new Date(o.weeklyReset).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
 
   return (
-    <section className="widget checklist">
+    <section className="widget checklist" id="w-checklist">
       <div className="w-head">Checklist <span className="w-note">{date}</span></div>
       <div className="statbar kpis">
         <div className="stat"><div className="stat-value">{o.done} of {o.total}</div><div className="label">Done</div></div>

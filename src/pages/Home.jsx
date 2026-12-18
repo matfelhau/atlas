@@ -8,6 +8,7 @@ import EventRewards from './EventRewards.jsx';
 import Lanes from './Lanes.jsx';
 import VersionDiary from '../VersionDiary.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
+import DoNow from '../DoNow.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
 import { summary, fromForm, clockText, format as whenText } from '../stamina.js';
@@ -25,7 +26,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setVersionNote }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setVersionNote }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -119,8 +120,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         }} />
       ) : (
         <>
-          {/* Tom, umerket plass for "urgent actions" (forslag M1, ikke godkjent). Ikke bygg noe her før Mathias sier ja. */}
-          <div className="home-urgent" />
+          <div className="home-urgent"><DoNow state={state} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} /></div>
           <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
             'streak-warning': <StreakWarning state={state} />,
             since: <SinceWidget state={state} />,
