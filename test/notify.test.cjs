@@ -488,3 +488,66 @@ test('conflictEvents: none for locked, kept or equal values, old scans or bad in
   assert.deepEqual(N.conflictEvents({ a: confRec() }, {}, NaN), []);
   assert.deepEqual(N.conflictEvents({ a: null }, {}, SCAN_NOW), []);
 });
+
+// Spec 126: cooldowns reach the bell.
+const CD_NOW = new Date(2026, 11, 18, 14, 20).getTime();
+const cdGames = [{ id: 'genshin', name: 'Genshin Impact', cooldowns: [{ id: 'transformer', name: 'Parametric Transformer', hours: [166] }, { id: 'bounties', name: 'Reputation bounties', checklist: 'bounties' }] }];
+const cdStore = (readyAt, atMs = readyAt - 166 * 3600e3) => ({ genshin: { transformer: { readyAt, at: atMs, src: 'manual' } } });
+
+test('cooldown is a notification type: bell on, Windows off by default, with a Settings row', () => {
+  assert.ok(N.TYPES.includes('cooldown'));
+  assert.deepEqual(N.SETTINGS.defaults.notifyTypes.cooldown, { bell: true, windows: false });
+  const row = N.TYPE_INFO.find((t) => t.id === 'cooldown');
+  assert.deepEqual([row.label, row.text, row.available], ['Cooldowns', 'Something you started is ready again', true]);
+});
+
+test('cooldownEvents fires at readyAt, not before, not after 24 h', () => {
+  const store = cdStore(CD_NOW);
+  assert.equal(N.cooldownEvents(cdGames, store, CD_NOW - 1).length, 0, 'not before');
+  const [e, ...rest] = N.cooldownEvents(cdGames, store, CD_NOW);
+  assert.equal(rest.length, 0);
+  assert.equal(e.type, 'cooldown');
+  assert.equal(e.game, 'genshin');
+  assert.equal(e.key, `cooldown:genshin:transformer:${CD_NOW}`);
+  assert.equal(e.expires, CD_NOW + 24 * 3600e3);
+  assert.equal(e.href, '#/game/genshin/today');
+  assert.equal(e.title, 'Parametric Transformer is ready');
+  assert.match(e.body, /^From what you confirmed \d\d:\d\d\. You may already have collected it\.$/);
+  assert.equal(N.cooldownEvents(cdGames, store, CD_NOW + 24 * 3600e3 - 1).length, 1);
+  assert.equal(N.cooldownEvents(cdGames, store, CD_NOW + 24 * 3600e3).length, 0, 'not after 24 h');
+});
+
+test('cooldownEvents skips idle, bounties, unknown ids, junk and a game without cooldowns', () => {
+  assert.equal(N.cooldownEvents(cdGames, { genshin: { transformer: { readyAt: null, at: CD_NOW - 1000, src: 'manual' } } }, CD_NOW).length, 0, 'collected');
+  assert.equal(N.cooldownEvents(cdGames, { genshin: { bounties: { readyAt: CD_NOW - 1000, at: CD_NOW - 2000, src: 'manual' } } }, CD_NOW).length, 0);
+  assert.equal(N.cooldownEvents(cdGames, { genshin: { nope: { readyAt: CD_NOW - 1000, at: CD_NOW - 2000, src: 'manual' } } }, CD_NOW).length, 0);
+  assert.equal(N.cooldownEvents([{ id: 'genshin' }], cdStore(CD_NOW), CD_NOW).length, 0);
+  for (const x of [undefined, null, [], 'x']) assert.deepEqual(N.cooldownEvents(cdGames, x, CD_NOW), []);
+  assert.deepEqual(N.cooldownEvents(undefined, cdStore(CD_NOW), CD_NOW), []);
+  assert.deepEqual(N.cooldownEvents(cdGames, cdStore(CD_NOW), NaN), []);
+});
+
+test('cooldownEvents: starting again gives a new key, so it is announced again', () => {
+  const a = N.cooldownEvents(cdGames, cdStore(CD_NOW), CD_NOW)[0].key;
+  const b = N.cooldownEvents(cdGames, cdStore(CD_NOW + 3600e3), CD_NOW + 3600e3)[0].key;
+  assert.notEqual(a, b);
+});
+
+test('a ready cooldown goes to the bell only by default, and once', () => {
+  const events = N.cooldownEvents(cdGames, cdStore(CD_NOW), CD_NOW);
+  const state = { settings: { notify: true }, playing: [], notified: {}, utcOffsetMin: 0 };
+  const r = N.schedule(events, state, CD_NOW);
+  assert.equal(r.bell.sent.length, 1);
+  assert.equal(r.send.length, 0, 'no Windows popup by default');
+  const again = N.schedule(events, { ...state, notified: N.markSent({}, r.done, CD_NOW) }, CD_NOW + 60e3);
+  assert.equal(again.bell.sent.length, 0, 'only once');
+  const muted = N.schedule(events, { ...state, settings: { notify: true, notifyMute: { genshin: true } } }, CD_NOW);
+  assert.equal(muted.bell.sent.length, 0, 'muted games stay quiet');
+});
+
+test('saved notifyTypes from before cooldowns keep their choices and get the default for it', () => {
+  const old = Object.fromEntries(N.TYPES.filter((t) => t !== 'cooldown').map((t) => [t, { bell: false, windows: false }]));
+  const out = N.migrate({ notifyTypes: old });
+  assert.deepEqual(out.notifyTypes.cooldown, { bell: true, windows: false });
+  assert.deepEqual(out.notifyTypes.session, { bell: false, windows: false });
+});

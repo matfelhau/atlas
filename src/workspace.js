@@ -9,7 +9,7 @@ const TEMPLATES = {
   gacha: [
     { key: 'play', label: 'Play', pages: [
       { key: 'overview', label: 'Overview' },
-      { key: 'today', label: 'Today', needs: 'realm' },
+      { key: 'today', label: 'Today', needs: ['realm', 'cooldowns'] },
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
@@ -75,7 +75,8 @@ const TEMPLATES = {
 
 export const templateFor = (game) => TEMPLATES[game?.genre] || TEMPLATES.gacha;
 
-const has = (game, features, need) => !need || (need === 'pulls' ? !!game?.pulls : (features || []).includes(need));
+// need: ett feature-navn, 'pulls', eller en liste (siden vises når minst ett av dem finnes).
+const has = (game, features, need) => !need || (Array.isArray(need) ? need.some((n) => has(game, features, n)) : need === 'pulls' ? !!game?.pulls : (features || []).includes(need));
 const base = (game) => `#/game/${game.id}`;
 
 // Sidemenyen: [{ key, label, items: [{ key, label, href, external?, count?, views: [{ key, label, href }] }] }].

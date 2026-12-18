@@ -9,7 +9,7 @@ module.exports = {
   focus: '42% 22%',
   accent: '#7FE0D0',
   genre: 'gacha',
-  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner'],
+  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns'],
   tags: ['Story', 'Exploration', 'Dailies', 'Abyss', 'Event', 'Farming', 'Wishes'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).
   pulls: { currency: 'Primogems', item: 'Intertwined Fate', rate: 160, banners: [
@@ -43,6 +43,12 @@ module.exports = {
     daily: [{ id: 'commissions', label: 'Daily commissions' }, { id: 'resin', label: 'Spend resin' }],
     weekly: [{ id: 'bosses', label: 'Weekly bosses' }, { id: 'bounties', label: 'Reputation bounties' }],
   },
+  // Cooldowns (Play › Today): hours = lengdene brukeren kan starte. Må bekreftes i spillet før merge (docs/specs/126.md, Open questions).
+  cooldowns: [
+    { id: 'expeditions', name: 'Expeditions', hours: [4, 8, 12, 20] },
+    { id: 'transformer', name: 'Parametric Transformer', hours: [166] },
+    { id: 'bounties', name: 'Reputation bounties', checklist: 'bounties' },
+  ],
   resets: [
     { name: 'Spiral Abyss', monthly: 16, at: '04:00 UTC+1' },
     { name: 'Imaginarium Theater', monthly: 1, at: '04:00 UTC+1' },

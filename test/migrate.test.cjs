@@ -174,3 +174,14 @@ test('valuehist: older files get an empty history and the newest fixture keeps i
   assert.equal(h.mualani[3].ignored, true);
   assert.deepEqual(migrate({ valuehist: [] }).valuehist, {}, 'a wrong type falls back to {}');
 });
+
+test('cooldowns: older files get an empty store key and the newest fixture keeps its readings', () => {
+  assert.deepEqual(load('0.1.18-valuehist.json').store.data.cooldowns, {});
+  assert.deepEqual(EMPTY.cooldowns, {});
+  const C = require('../electron/cooldowns.cjs');
+  const games = [{ id: 'genshin', cooldowns: require('../electron/games/genshin.cjs').cooldowns }];
+  const clean = C.read(load('0.1.21-cooldowns.json').store.data.cooldowns, games, 1766000000000 + 3600e3);
+  assert.equal(clean.genshin.expeditions.readyAt, 1766000000000 + 20 * 3600e3);
+  assert.equal(clean.genshin.transformer.readyAt, null);
+  assert.deepEqual(migrate({ cooldowns: [] }).cooldowns, {}, 'a wrong type falls back to {}');
+});

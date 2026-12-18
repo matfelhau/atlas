@@ -153,6 +153,14 @@ const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids)
 
 // Demo-lag, -historikk, -artefakt og -kjøp i det vinduet ser: bare når demo er på og brukeren ikke har egne for Genshin.
 // Endrer aldri data. Gir bare nøklene som skal byttes ut.
+// Cooldowns i samme form som electron/cooldowns.cjs lagrer dem: en som er klar om 5 timer og en som ble klar for 2 timer siden.
+module.exports.cooldowns = (now = Date.now()) => ({
+  genshin: {
+    expeditions: { readyAt: now + 5 * H, at: now - 3 * H, src: 'manual' },
+    transformer: { readyAt: now - 2 * H, at: now - 168 * H, src: 'manual' },
+  },
+});
+
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now()) {
   const out = {};
   if (!demoOn) return out;
@@ -160,6 +168,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
+  if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
   return out;
 };
 
