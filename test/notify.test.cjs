@@ -551,3 +551,57 @@ test('saved notifyTypes from before cooldowns keep their choices and get the def
   assert.deepEqual(out.notifyTypes.cooldown, { bell: true, windows: false });
   assert.deepEqual(out.notifyTypes.session, { bell: false, windows: false });
 });
+
+// Daily check-in (spec 129). Check-in day ends 00:00 UTC+8 = 16:00 UTC.
+test('checkinEvents fires only in the last 6 hours, when today is not marked and a day was marked before', () => {
+  const reset = { hour: 0, utcOffset: 8 };
+  const games = [{ id: 'genshin', short: 'Genshin', name: 'Genshin Impact', checkin: { name: 'HoYoLAB daily check-in', url: null, reset } }, { id: 'nte', short: 'NTE' }];
+  const used = { genshin: { since: '2026-12-01', days: ['2026-12-01'] } };
+  const reset16 = Date.UTC(2026, 11, 18, 16);
+  assert.deepEqual(N.checkinEvents(games, used, reset16 - 6 * 3600e3 - 1), [], 'more than 6 hours before');
+  const [e] = N.checkinEvents(games, used, reset16 - 6 * 3600e3);
+  assert.equal(e.type, 'checkin');
+  assert.equal(e.key, 'checkin:genshin:2026-12-18');
+  assert.equal(e.expires, reset16);
+  assert.equal(e.href, '#/');
+  assert.equal(e.game, 'genshin');
+  assert.equal(e.title, 'Genshin check-in not marked');
+  assert.match(e.body, /^The day ends \d\d:\d\d\. Open the check-in from Home\.$/);
+  assert.equal(N.checkinEvents(games, used, reset16 - 1).length, 1);
+  assert.deepEqual(N.checkinEvents(games, used, reset16), [], 'a new day has just started');
+  assert.equal(N.checkinEvents(games, used, reset16 + 20 * 3600e3)[0].key, 'checkin:genshin:2026-12-19', 'the next day gives a new key');
+});
+
+test('checkinEvents stays quiet when today is marked, with zero stored days and for games without checkin', () => {
+  const reset = { hour: 0, utcOffset: 8 };
+  const games = [{ id: 'genshin', short: 'Genshin', checkin: { name: 'x', url: null, reset } }, { id: 'nte', short: 'NTE' }];
+  const near = Date.UTC(2026, 11, 18, 14);
+  assert.deepEqual(N.checkinEvents(games, { genshin: { since: '2026-12-01', days: ['2026-12-01', '2026-12-18'] } }, near), []);
+  assert.deepEqual(N.checkinEvents(games, {}, near), []);
+  assert.deepEqual(N.checkinEvents(games, { genshin: { since: '2026-12-01', days: [] } }, near), []);
+  assert.deepEqual(N.checkinEvents(games, { nte: { since: '2026-12-01', days: ['2026-12-01'] } }, near), []);
+  assert.deepEqual(N.checkinEvents(games, null, near), []);
+  assert.deepEqual(N.checkinEvents(null, { genshin: { days: ['2026-12-01'] } }, near), []);
+  assert.deepEqual(N.checkinEvents(games, { genshin: { days: ['2026-12-01'] } }, NaN), []);
+});
+
+test('the check-in type is bell only by default and follows schedule()', () => {
+  assert.ok(N.TYPES.includes('checkin'));
+  assert.deepEqual(N.pref({}, 'checkin'), { bell: true, windows: false });
+  assert.ok(N.TYPE_INFO.some((t) => t.id === 'checkin' && t.label === 'Daily check-in' && t.text === "Today's check-in is not marked and the day ends soon"));
+  const e = { key: 'checkin:genshin:2026-12-18', type: 'checkin', game: 'genshin', title: 't', body: 'b' };
+  const r = N.schedule([e], { settings: { notify: true }, notified: {} }, at(15));
+  assert.equal(r.bell.sent.length, 1);
+  assert.equal(r.send.length, 0, 'no Windows popup by default');
+  const muted = N.schedule([e], { settings: { notifyMute: { genshin: true } }, notified: {} }, at(15));
+  assert.equal(muted.bell.sent.length, 0);
+  const off = N.schedule([e], { settings: { notifyTypes: { ...N.SETTINGS.defaults.notifyTypes, checkin: { bell: false, windows: false } } }, notified: {} }, at(15));
+  assert.equal(off.bell.sent.length, 0);
+});
+
+test('old saved notifyTypes without checkin get the bell-only default', () => {
+  const old = Object.fromEntries(N.TYPES.filter((t) => t !== 'checkin').map((t) => [t, { bell: true, windows: true }]));
+  const m = N.migrate({ notifyTypes: old });
+  assert.deepEqual(m.notifyTypes.checkin, { bell: true, windows: false });
+  assert.deepEqual(m.notifyTypes.session, { bell: true, windows: true });
+});
