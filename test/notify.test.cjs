@@ -479,6 +479,15 @@ test('conflictEvents: one check event per conflict with a stable key, text and l
   assert.deepEqual(N.conflictEvents({ mualani: confRec() }, {}, SCAN_NOW).map((e) => e.key), [ev[0].key], 'same key every time');
 });
 
+test('conflictEvents: an unchanged read after a manual edit starts its own 24-hour window', () => {
+  const lastRead = SCAN_NOW - 60e3;
+  const records = { a: confRec({ updated: SCAN_NOW - 25 * 3600e3, lastRead }) };
+  const events = N.conflictEvents(records, {}, SCAN_NOW);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].expires, lastRead + 24 * 3600e3);
+  assert.deepEqual(N.conflictEvents(records, {}, events[0].expires + 1), []);
+});
+
 test('conflictEvents: none for locked, kept or equal values, old scans or bad input', () => {
   assert.deepEqual(N.conflictEvents({ a: confRec({}, { locked: ['level'] }) }, {}, SCAN_NOW), []);
   assert.deepEqual(N.conflictEvents({ a: confRec({}, { keep: { level: 80 } }) }, {}, SCAN_NOW), []);
