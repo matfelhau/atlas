@@ -8,6 +8,7 @@
 //                             lages et ikon og et banner fra navnet og "accent".
 //   accent                    spillets farge (#RRGGBB).
 //   features                  ekstra faner: 'characters', 'banners', 'plan' (krever en modul i src/games/).
+//   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
 //   pulls                     bare for gacha-spill: { currency, item, rate, banners: [{ id, name, hard, soft, guarantee }] }.
@@ -26,6 +27,12 @@ function validate(g) {
   if (!Array.isArray(g.processes) || !g.processes.length || !g.processes.every((p) => /^[^\\/]+\.exe$/i.test(p))) bad('processes must be .exe file names');
   if (!/^#[0-9a-f]{6}$/i.test(g.accent || '')) bad('accent must be #RRGGBB');
   if (!Array.isArray(g.features) || g.features.some((f) => !FEATURES.includes(f))) bad(`features must be among ${FEATURES.join(', ')}`);
+  const st = g.stamina;
+  if (st !== undefined) {
+    if (!st || typeof st.name !== 'string' || !st.name) bad('stamina.name is missing');
+    if (!(Number.isInteger(st.max) && st.max > 0 && st.max <= 10000)) bad('stamina.max must be a whole number');
+    if (!(Number.isInteger(st.minutes) && st.minutes > 0 && st.minutes <= 600)) bad('stamina.minutes must be a whole number of minutes per point');
+  }
   const p = g.patches;
   if (p) {
     if (!Array.isArray(p.known) || !p.known.length) bad('patches.known needs at least one version');

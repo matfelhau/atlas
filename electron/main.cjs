@@ -18,6 +18,7 @@ const { applyObtained } = require('./obtained.cjs');
 const { applyPulls } = require('./pulls.cjs');
 const Teams = require('./teams.cjs');
 const Targets = require('./targets.cjs');
+const Stamina = require('./stamina.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -55,6 +56,7 @@ function state() {
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
+    stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
@@ -206,6 +208,14 @@ ipcMain.handle('set-teams', (_e, gameId, teams) => {
   if (!clean) return;
   store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
   store.save();
+});
+// Stamina (resin m.m.): sist leste verdi og når den ble lest. Tom verdi fjerner. Validering i electron/stamina.cjs.
+ipcMain.handle('set-stamina', (_e, gameId, value) => {
+  const all = Stamina.applyStamina(store.data.stamina, games, gameId, value);
+  if (!all) return false;
+  store.data.stamina = all;
+  store.save();
+  return true;
 });
 // Byggemål for én figur: { stat: { min?, max? } }. Tom eller ugyldig fjerner målene (validering i electron/targets.cjs).
 ipcMain.handle('set-targets', (_e, gameId, charId, targets) => {
