@@ -134,7 +134,7 @@ The crawler now also visits pages reached by a button (Home › Week, Characters
 | Q34 | CI screenshots | Compared with the newest `main`, so other PRs' changes showed up as differences (81 false changes on #137); now compares with the base the run was merged with | small | fixed (#163) |
 | Q35 | HSR Pulls › Odds | Look up the next patch independently of the savings model so both tracks show the upcoming version and use available pulls. | small | fixed (issue #206) |
 | Q36 | Genshin Savings | Spiral Abyss income is counted twice a month (`on: [1, 16]`) but the reset is monthly (`monthly: 16`); amount needs checking against the game | small | open, with Drift (data) |
-| Q37 | ZZZ Pulls | Pages say "5★" although ZZZ uses S-Rank (hard-coded in `Pulls.jsx`, `Luck.jsx`); needs a label in the pulls config | small | open |
+| Q37 | ZZZ Pulls | Pages say "5★" although ZZZ uses S-Rank (hard-coded in `Pulls.jsx`, `Luck.jsx`); needs a label in the pulls config | small | fixed (#207) |
 | Q38 | Weekly bosses | Each row has an empty grey icon square (`Endgame.jsx:49`); "resets Monday 04:00" is server time while Home shows 03:00 local | small | open, with Build |
 | Q39 | Demo data | Still no teams, scans, artifacts or spending in the demo data, so Next upgrade (M3), Who should wear this (130) and all scanner pages have only been seen as empty states | small | done (PR 169) |
 | Q40 | Character pages (screenshots) | Remote character art loads or not depending on the network, which makes screenshot comparisons flicker | small | open |
