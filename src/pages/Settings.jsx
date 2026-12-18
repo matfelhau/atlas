@@ -6,6 +6,7 @@ import settingsLib from '../../electron/settings.cjs';
 import NotificationSettings from './NotificationSettings.jsx';
 import PrivacySettings from './PrivacySettings.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
+import { backupLabel, backupSummary } from '../backups.js';
 import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
 
 const UPDATE_TEXT = {
@@ -20,6 +21,9 @@ const UPDATE_TEXT = {
 
 export default function Settings({ state, section = 'general', toggleFavourite }) {
   const [query, setQuery] = useState('');
+  const backups = state.backups || [];
+  const [pick, setPick] = useState('');
+  const chosen = backups.some((b) => b.name === pick) ? pick : backups[0]?.name || '';
   const s = state.settings;
   // Samme validering som main bruker; ugyldige verdier sendes aldri.
   const set = (k, v) => { if (k === 'startWithWindows' ? typeof v === 'boolean' : settingsLib.valid(k, v)) window.atlas.setSetting(k, v); };
@@ -78,6 +82,18 @@ export default function Settings({ state, section = 'general', toggleFavourite }
       <Toggle label="Show demo data" on={s.demo} onChange={(v) => set('demo', v)} />) },
     { id: 'export', section: 'data', title: 'Export data', text: `${state.realSessions} recorded sessions, owned characters and settings as one JSON file.`, control: (
       <button className="btn" onClick={() => window.atlas.exportData()}>Export</button>) },
+    { id: 'backups', section: 'data', title: 'Backups', text: backupSummary(backups, state.app.recovered), control: (
+      <span className="set-buttons">
+        <button className="btn" onClick={() => window.atlas.backupNow()}>Back up now</button>
+        <button className="btn" onClick={() => window.atlas.openBackupsFolder()}>Open</button>
+      </span>) },
+    { id: 'restore', section: 'data', title: 'Restore a backup', text: 'Replaces your data with the backup you pick. Your current data is backed up first. Asks before restoring.', control: (
+      <span className="set-buttons">
+        <select className="btn" aria-label="Backup to restore" value={chosen} disabled={!backups.length} onChange={(e) => setPick(e.target.value)}>
+          {backups.map((b) => <option key={b.name} value={b.name}>{backupLabel(b)}</option>)}
+        </select>
+        <button className="btn" disabled={!chosen} onClick={() => window.atlas.restoreBackup(chosen)}>Restore</button>
+      </span>) },
     { id: 'folder', section: 'data', title: 'Data folder', text: state.app.data, control: (
       <button className="btn" onClick={() => window.atlas.openDataFolder()}>Open</button>) },
     { id: 'delete', section: 'data', title: 'Delete play history', text: 'Removes all recorded sessions. Asks before deleting.', control: (

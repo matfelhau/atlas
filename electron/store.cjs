@@ -1,18 +1,26 @@
 // Enkel JSON-lagring med atomisk skriving og samlede (debounced) skriv.
 const fs = require('fs');
 const path = require('path');
-
-const EMPTY = { version: 1, sessions: [], active: {}, owned: {}, notes: {}, wishlist: {}, teams: {}, targets: {}, obtained: {}, plan: {}, pulls: {}, checklist: {}, events: {}, stamina: {}, savings: {}, notified: {}, journal: {}, profile: {}, inbox: { items: [], read: [] }, pins: { version: 1, pinned: [], recents: [], favourites: [] }, visit: { last: 0, current: 0 } };
+const { EMPTY, migrate } = require('./migrate.cjs');
+const Backup = require('./backup.cjs');
 
 class Store {
   constructor(dir) {
     this.file = path.join(dir, 'atlas-data.json');
     this.timer = null;
+    this.recovered = null; // navnet på backupen dataene ble hentet fra, hvis filen var ødelagt
+    let raw = null;
     try {
-      this.data = { ...EMPTY, ...JSON.parse(fs.readFileSync(this.file, 'utf8')) };
-    } catch {
-      this.data = structuredClone(EMPTY);
+      raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+    } catch (e) {
+      // Finnes filen, men kan ikke leses: legg den til side (aldri skriv over den) og bruk nyeste backup.
+      if (e.code !== 'ENOENT' && fs.existsSync(this.file)) {
+        try { fs.renameSync(this.file, path.join(dir, `atlas-data.corrupt-${Date.now()}.json`)); } catch { /* best effort */ }
+        const b = Backup.latest(dir);
+        if (b) { raw = b.data; this.recovered = b.name; }
+      }
     }
+    this.data = migrate(raw);
   }
   // Skriv senere; flere endringer i samme vindu blir ett skriv til disk.
   // Et skriv som allerede er planlagt tidligere, beholdes (så timeren aldri skyves i det uendelige).
@@ -31,6 +39,12 @@ class Store {
     fs.writeFileSync(tmp, JSON.stringify(this.data));
     fs.renameSync(tmp, this.file);
   }
+  // Glem et planlagt skriv (brukes før en gjenoppretting, så gamle data ikke skrives tilbake).
+  cancel() {
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
 }
 
+Store.EMPTY = EMPTY;
 module.exports = Store;

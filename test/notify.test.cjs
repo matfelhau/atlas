@@ -354,3 +354,14 @@ test('store: old data file without notified loads and notified round-trips', () 
   a.flush();
   assert.deepEqual(new Store(dir).data.notified, { k: 5 });
 });
+
+test('pref: every row in TYPE_INFO works, also types without a data source (Settings › Notifications crashed)', () => {
+  for (const t of N.TYPE_INFO) {
+    const p = N.pref(N.SETTINGS.defaults, t.id);
+    assert.equal(typeof p.bell, 'boolean');
+    assert.equal(typeof p.windows, 'boolean');
+    if (!N.TYPES.includes(t.id)) assert.deepEqual(p, { bell: false, windows: false });
+  }
+  assert.deepEqual(N.pref({}, 'nope'), { bell: false, windows: false });
+  assert.deepEqual(N.pref(null, 'scan'), { bell: false, windows: false });
+});

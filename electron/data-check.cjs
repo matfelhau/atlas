@@ -1,0 +1,100 @@
+// Ukentlig datasjekk: finner spilldata som snart går ut på dato, så den faste ukesrutinen
+// (docs/ROUTINES.md) vet hva som må oppdateres: patchdatoer og endgame-nullstillinger i
+// electron/games/*.cjs og de innebygde kopiene av bannere og events.
+// Ren funksjon uten nett og filer; scripts/data-check.cjs leser filene og skriver rapporten.
+
+const DAY = 24 * 60 * 60 * 1000;
+const SOON = 14; // dager: en patch som ikke er bekreftet så tett på, må sjekkes nå
+const OLD_SNAPSHOT = 14; // dager før en innebygd kopi regnes som gammel
+const OLD_ANCHOR = 180; // dager: en "every"-nullstilling så gammel kan ha forskjøvet seg
+
+const dayMs = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((b - a) / DAY);
+
+// Nivåer: 'stale' = er allerede feil i appen, 'warn' = må sjekkes denne uka, 'info' = greit å vite.
+function checkPatches(g, today) {
+  const out = [];
+  const known = g.patches?.known;
+  if (!known?.length) return out;
+  const [lastV, lastD] = known[known.length - 1];
+  const last = dayMs(lastD);
+  if (last >= today) {
+    out.push({ level: 'ok', game: g.id, what: 'patches', text: `Next version ${lastV} on ${lastD} is in the file.` });
+    return out;
+  }
+  if (!g.patches.cycle) {
+    out.push({ level: 'warn', game: g.id, what: 'patches', text: `No date after ${lastV} (${lastD}) and no cycle. Add the next version when it is announced.` });
+    return out;
+  }
+  let next = last + g.patches.cycle * DAY;
+  if (next < today) {
+    out.push({ level: 'stale', game: g.id, what: 'patches', text: `Predicted next version after ${lastV} (${isoDay(next)}) is already past. Add the real dates to patches.known.` });
+    return out;
+  }
+  const left = daysBetween(today, next);
+  const level = left <= SOON ? 'warn' : 'info';
+  out.push({ level, game: g.id, what: 'patches', text: `Next version after ${lastV} is only predicted (${isoDay(next)}, in ${left} days). Confirm it once announced.` });
+  return out;
+}
+
+function checkResets(g, today) {
+  const out = [];
+  for (const r of g.resets || []) {
+    if (!r.every || !r.from) continue;
+    const from = dayMs(r.from);
+    const ahead = daysBetween(today, from);
+    if (ahead > r.every) out.push({ level: 'warn', game: g.id, what: 'resets', text: `${r.name}: first known reset ${r.from} is more than one cycle away, so nothing shows before it. Add an earlier anchor.` });
+    else if (-ahead > OLD_ANCHOR) out.push({ level: 'info', game: g.id, what: 'resets', text: `${r.name}: anchor ${r.from} is over ${OLD_ANCHOR} days old. Check that the ${r.every}-day cycle still lines up.` });
+  }
+  return out;
+}
+
+function checkSnapshot(name, snap, now, gameIds) {
+  const out = [];
+  if (!snap || typeof snap !== 'object') return [{ level: 'stale', game: null, what: name, text: `${name} snapshot is missing or unreadable.` }];
+  const age = snap.updated ? daysBetween(snap.updated, now) : Infinity;
+  if (age > OLD_SNAPSHOT) out.push({ level: 'warn', game: null, what: name, text: `${name} snapshot is ${Number.isFinite(age) ? `${age} days` : 'of unknown age'} old. Refresh it.` });
+  for (const id of gameIds) {
+    const list = Array.isArray(snap[id]) ? snap[id] : [];
+    const ends = list.map((x) => x.end).filter(Number.isFinite);
+    const latest = ends.length ? Math.max(...ends) : null;
+    if (latest === null) out.push({ level: 'stale', game: id, what: name, text: `No ${name} in the snapshot.` });
+    else if (latest < now) out.push({ level: 'stale', game: id, what: name, text: `Every ${name.replace(/s$/, '')} in the snapshot has ended (last ${isoDay(latest)}). Refresh it.` });
+    else if (latest < now + 7 * DAY) out.push({ level: 'warn', game: id, what: name, text: `The snapshot's ${name} run out on ${isoDay(latest)}. Refresh it.` });
+  }
+  return out;
+}
+
+// games: liste fra electron/games; banners/events: innholdet i *-snapshot.json; now: ms.
+function checkData({ games, banners, events, now = Date.now() }) {
+  const today = dayMs(isoDay(now));
+  const out = [];
+  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today));
+  const has = (f) => (games || []).filter((g) => g.features?.includes(f)).map((g) => g.id);
+  if (has('banners').length) out.push(...checkSnapshot('banners', banners, now, has('banners')));
+  if (has('events').length) out.push(...checkSnapshot('events', events, now, has('events')));
+  return out;
+}
+
+const ORDER = { stale: 0, warn: 1, info: 2, ok: 3 };
+const LABEL = { stale: 'Out of date', warn: 'Check this week', info: 'Good to know', ok: 'OK' };
+
+function report(findings, now = Date.now()) {
+  const sorted = [...findings].sort((a, b) => ORDER[a.level] - ORDER[b.level]);
+  const lines = [`# Atlas data check, ${isoDay(now)}`, ''];
+  const todo = sorted.filter((f) => f.level === 'stale' || f.level === 'warn').length;
+  lines.push(todo ? `${todo} ${todo === 1 ? 'thing needs' : 'things need'} updating.` : 'Nothing needs updating.', '');
+  for (const level of Object.keys(ORDER)) {
+    const group = sorted.filter((f) => f.level === level);
+    if (!group.length) continue;
+    lines.push(`## ${LABEL[level]}`, '');
+    for (const f of group) lines.push(`- ${f.game ? `**${f.game}** ` : ''}(${f.what}) ${f.text}`);
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+const needsWork = (findings) => findings.some((f) => f.level === 'stale' || f.level === 'warn');
+
+module.exports = { SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, report, needsWork };
