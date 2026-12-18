@@ -1,0 +1,50 @@
+// Render-test for Pull odds (#107): delte klasser og tekster fra docs/specs/107.md.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { render, classes } from './helpers/render.mjs';
+
+const require = createRequire(import.meta.url);
+const games = require('../electron/games/index.cjs');
+const genshin = games.find((g) => g.id === 'genshin');
+const hsr = games.find((g) => g.id === 'hsr');
+const page = '../../src/pages/Odds.jsx';
+const now = Date.parse('2026-12-18T12:00:00Z');
+const mod = { characters: [{ id: 'furina', name: 'Furina' }] };
+
+test('Genshin: Now and By patch are one .kpis row with .big and sentence-case labels, lines sit in a widget', async () => {
+  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 20 }, guaranteed: { character: false } } });
+  const c = classes(html);
+  for (const k of ['kpis', 'big', 'label', 'widget', 'w-head', 'w-note']) assert.ok(c.has(k), `uses .${k}`);
+  assert.equal([...c].some((k) => k.startsWith('odds-') && k !== 'odds-page'), false, 'no one-off odds-* classes');
+  assert.equal(c.has('stat-value'), false);
+  assert.match(html, /<div class="label">Now<\/div>/);
+  assert.match(html, /<div class="label">By [^<]+<\/div>/);
+  assert.equal(/NOW|BY /.test(html), false, 'labels are sentence case in code');
+  assert.match(html, /Chance to get Furina with the pulls you have\./);
+  assert.match(html, /50% at \d+ pulls, 90% at \d+ pulls/);
+  assert.equal(c.has('seg'), false, 'one track, no switch');
+  assert.equal(html.includes('At your'), false, 'no third number');
+});
+
+test('unknown guarantee uses the spec sentence with no dash', async () => {
+  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 73 } } });
+  assert.match(html, /Guarantee unknown\. If guaranteed (&lt;1|&gt;99|\d+)%\. If 50\/50 (&lt;1|&gt;99|\d+)%\./);
+  assert.equal(/\d% –|– If/.test(html), false, 'no dash inside the sentence');
+});
+
+test('HSR: Character and Light Cone are a .seg.small switch on one page, not two widgets', async () => {
+  const html = await render(page, { game: hsr, mod: null, now });
+  assert.match(html, /<div class="seg small" role="group" aria-label="Banner"><button class="on">Character<\/button><button class="">Light Cone<\/button><\/div>/);
+  assert.equal((html.match(/class="statbar kpis"/g) || []).length, 1);
+  assert.equal((html.match(/class="widget"/g) || []).length, 1);
+});
+
+test('no target: .empty with one line, a muted hint and one plain "Open wishlist" button', async () => {
+  const html = await render(page, { game: genshin, mod, wish: [], now });
+  assert.match(html, /^<div class="empty"><span>Pick a target on your wishlist\.<\/span><span class="muted">[^<]+<\/span><span><a class="btn" href="#\/game\/genshin\/pulls\/banners">Open wishlist<\/a><\/span><\/div>$/);
+});
+
+test('games without rates render nothing', async () => {
+  assert.equal(await render(page, { game: { id: 'zzz', pulls: { banners: [] } }, mod: null, now }), '');
+});
