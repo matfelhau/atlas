@@ -22,6 +22,11 @@ class Store {
     }
     this.data = migrate(raw);
   }
+  applyImport(patch) {
+    // Exports can be partial. Migrate the combined record so defaults never
+    // replace local sections omitted by the file or rejected during parsing.
+    this.data = migrate({ ...this.data, ...patch });
+  }
   // Skriv senere; flere endringer i samme vindu blir ett skriv til disk.
   // Et skriv som allerede er planlagt tidligere, beholdes (så timeren aldri skyves i det uendelige).
   save(delay = 1500) {

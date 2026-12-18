@@ -39,6 +39,16 @@ test('unchanged reads of one character and screen in one hour are one row', () =
   assert.equal(rowText(r.find((x) => x.screen === 'weapon')), '');
 });
 
+test('a failed or saved read in between breaks the run of unchanged reads', () => {
+  const log = { entries: [e(h(0, 10, 50), 'unchanged'), e(h(0, 10, 30), 'failed'), e(h(0, 10, 20), 'unchanged'), e(h(0, 10, 10), 'unchanged')] };
+  const r = rows(feed(log, { now: NOW }));
+  assert.deepEqual(r.map((x) => [x.status, x.count]), [['unchanged', 1], ['failed', 1], ['unchanged', 2]]);
+  assert.deepEqual(r.map((x) => x.at), [h(0, 10, 50), h(0, 10, 30), h(0, 10, 20)]);
+  // Et annet skjermbilde eller en annen karakter imellom bryter ikke rekken.
+  const other = { entries: [e(h(0, 10, 50), 'unchanged'), e(h(0, 10, 30), 'failed', { char: 'furina' }), e(h(0, 10, 20), 'unchanged')] };
+  assert.equal(rows(feed(other, { now: NOW })).find((x) => x.status === 'unchanged').count, 2);
+});
+
 test('saved reads are never collapsed', () => {
   const log = { entries: [e(h(0, 10, 5), 'saved'), e(h(0, 10, 4), 'saved')] };
   assert.equal(rows(feed(log, { now: NOW })).length, 2);

@@ -1,10 +1,11 @@
+import { uiDate } from '../labels.js';
 import { useState } from 'react';
 import { Row } from '../settingsParts.jsx';
 
 const STATUS = { newer: ['File is newer', 'up'], new: ['New', 'gold'], same: ['Same', ''], older: ['Mine is newer', 'down'] };
 const SECTION_NAMES = { notes: 'Notes', plan: 'Upgrade plans', obtained: 'Obtained dates', pulls: 'Pull data', teams: 'Teams', targets: 'Build targets', savings: 'Savings', journal: 'Journal', events: 'Events' };
 
-const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : 'unknown date');
+const when = (iso) => (iso ? uiDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : 'unknown date');
 const line = (b) => (b ? [b.level != null && `Lv ${b.level}`, b.cons != null && `C${b.cons}`].filter(Boolean).join(', ') || 'No details' : 'Not on this PC');
 
 // Import: choose or drop a file, see what will happen, then merge (nothing is lost) or replace.

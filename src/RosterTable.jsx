@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { rosterRows, sortRows, buildsByChar, stale, ageText } from './roster.js';
+import { rosterRows, sortRows, buildsByChar, STALE_DAYS, ageText } from './roster.js';
 
 const KEY = 'atlas.rosterView';
 // Valgt visning (grid eller table) huskes mellom besøk.
@@ -60,7 +60,7 @@ export default function RosterTable({ gameId, mod, list, builds }) {
                 <span className="roster-cv"><i style={{ width: `${Math.round((r.cv / top) * 100)}%` }} /></span><b>{Math.round(r.cv)}</b>
               </td>
               <td className="num">{r.er === null ? '—' : `${Math.round(r.er)}%`}</td>
-              <td className={`num${stale(r.age) ? ' stale' : ''}`} title={stale(r.age) ? 'Scan is older than 14 days' : undefined}>
+              <td className={`num${r.stale ? ' stale' : ''}`} title={r.stale ? `Scan is older than ${STALE_DAYS} days` : undefined}>
                 {ageText(r.age)}
               </td>
             </tr>

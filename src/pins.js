@@ -1,3 +1,4 @@
+import { shortGame } from './labels.js';
 // Rene hjelpere for pins, nylig besøkt og favorittspill. Validering og lagring er delt med main (electron/pins.cjs).
 // Testes i test/pins.test.mjs.
 import pins from '../electron/pins.cjs';
@@ -60,7 +61,7 @@ export function describe(href, env) {
   if (page === 'game') {
     const game = env.games.find((g) => g.id === id);
     if (!game) return null;
-    const name = game.short || game.name;
+    const name = shortGame(game);
     if (tab === 'characters' && item) {
       const m = env.mod(game.id);
       const c = m?.find?.(item);
@@ -85,7 +86,7 @@ export function pinnedItems(p, env, charHref) {
     const m = game && env.mod(gid);
     const c = m?.find?.(id);
     if (!c) continue;
-    out.push({ game: gid, id, href: charHref(gid, id), target: charHref(gid, id), title: (m.label || ((n) => n))(c.name), sub: game.short || game.name, icon: c.icon || c.remote, gameIcon: game.icon });
+    out.push({ game: gid, id, href: charHref(gid, id), target: charHref(gid, id), title: (m.label || ((n) => n))(c.name), sub: shortGame(game), icon: c.icon || c.remote, gameIcon: game.icon });
   }
   return out;
 }

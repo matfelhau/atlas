@@ -1,0 +1,19 @@
+{
+  "checked": "2026-12-18",
+  "source": {
+    "imperatrix-umbrosa": ["https://genshin.hoyoverse.com/en/news/detail/104025", "https://genshin.hoyoverse.com/en/news/detail/104269"],
+    "historia-antiqua": ["https://genshin.hoyoverse.com/en/news/detail/12376"],
+    "animula-choragi": ["https://genshin.hoyoverse.com/en/news/detail/113561"],
+    "umbrabilis-orchis": ["https://genshin.hoyoverse.com/en/news/detail/104269"],
+    "grus-nivis": ["https://genshin.hoyoverse.com/m/en/news/detail/103985"],
+    "fantastic-voyage": ["https://genshin.hoyoverse.com/en/news/detail/9368", "https://www.hoyolab.com/article/31580044"]
+  },
+  "quests": [
+    { "id": "imperatrix-umbrosa", "char": "raiden-shogun", "kind": "story", "title": "Imperatrix Umbrosa Chapter", "parts": 2, "unlockAr": 40 },
+    { "id": "historia-antiqua", "char": "zhongli", "kind": "story", "title": "Historia Antiqua Chapter", "parts": 2, "unlockAr": 40 },
+    { "id": "animula-choragi", "char": "furina", "kind": "story", "title": "Animula Choragi Chapter", "parts": 1, "unlockAr": 40 },
+    { "id": "umbrabilis-orchis", "char": "yelan", "kind": "story", "title": "Umbrabilis Orchis Chapter", "parts": 1, "unlockAr": 40 },
+    { "id": "grus-nivis", "char": "kamisato-ayaka", "kind": "story", "title": "Grus Nivis Chapter", "parts": 1, "unlockAr": 30 },
+    { "id": "fantastic-voyage", "char": "bennett", "kind": "hangout", "title": "Fantastic Voyage", "parts": 6, "unlockAr": 26 }
+  ]
+}

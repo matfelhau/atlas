@@ -120,6 +120,20 @@ test('no pulls and no pity means 0% now; no patch date leaves byPatch empty', ()
   assert.equal(s.pullsByPatch, null);
 });
 
+test('Q35: a patch without a savings model still uses the available pulls on each track', () => {
+  const hsr = { ...game, id: 'hsr', rates: H, savings: undefined, patches: { cycle: 42, known: [['4.8', '2026-12-23']] } };
+  for (const track of ['character', 'weapon']) {
+    const s = oddsSummary(hsr, { guaranteed: { [track]: true }, wallet: { currency: 160, items: 2 } }, {}, { track }, NOW);
+    assert.equal(s.patch?.version, '4.8');
+    assert.equal(s.pullsByPatch, 3);
+    assert.equal(s.byPatch, s.now);
+    const empty = oddsSummary(hsr, {}, {}, { track }, NOW);
+    assert.equal(empty.patch?.version, '4.8');
+    assert.equal(empty.pullsByPatch, null);
+    assert.equal(empty.branches.fifty.byPatch, null);
+  }
+});
+
 test('HSR character and Light Cone pity never mix', () => {
   const hsr = { ...game, id: 'hsr', rates: H };
   const state = { pity: { character: 80, weapon: 10 }, guaranteed: { character: true }, log: [{ banner: 'weapon', name: 'L', pity: 60, won5050: true, date: '2026-01-01' }], wallet: { currency: 0, items: 8 } };

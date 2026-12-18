@@ -1,3 +1,4 @@
+import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
   PERIODS, buckets, summary, streak, rhythm, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
@@ -10,7 +11,7 @@ const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const dayTitle = (t) => {
   const d = Math.round((new Date().setHours(0, 0, 0, 0) - t) / DAY);
-  return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
 export default function Stats({ game, mod, list, owned }) {
@@ -75,7 +76,7 @@ function AllTime({ list, from }) {
         <div className="muted small">
           {h
             ? <><b className="hl">{dayTitle(startOfDay(h.t - 1))}</b> · {h.v > before(hover) ? `${duration(h.v - before(hover))} played` : 'No play'}</>
-            : <>{list.length} sessions · since {new Date(first).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</>}
+            : <>{list.length} sessions · since {uiDate(first, { month: 'short', year: 'numeric' })}</>}
         </div>
       </div>
       <div className="gains">

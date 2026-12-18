@@ -1,9 +1,9 @@
+import { uiDate as fmt } from '../labels.js';
 import { useMemo, useState } from 'react';
 import { CHARACTERS, elementIcon, shortName } from '../games/genshin.js';
 import { gameEvents, clock } from '../time.js';
 import { DAY, localId, nameFromId, left, withPhases, split, expectedNext, wishStatus, bannerId, wishMatches } from '../banners.js';
 
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const date = (t) => fmt(t, { weekday: 'short', day: 'numeric', month: 'short' });
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
 const REMOTE = 'https://raw.githubusercontent.com/MadeBaruna/paimon-moe/main/static/images/characters/';

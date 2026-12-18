@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 // Ren logikk for "Compare": en build mot et eldre bilde (state.history) eller mot en annen karakter.
 // Testes i test/compare.test.mjs. Stat-navn og formatering gjenbrukes fra character.js.
 import { statList, mainStats, setBonuses } from './character.js';
@@ -75,7 +76,7 @@ export function snapshotsFor(history, ids) {
 }
 
 // Dato for et bilde, i lokal tid ("3 Nov 2026").
-export const snapDate = (at) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+export const snapDate = (at) => uiDate(at, { day: 'numeric', month: 'short', year: 'numeric' });
 
 // Fanen vises bare når det er noe å sammenligne med: minst to bilder, eller en annen karakter med build.
 export const canCompare = (snapshots, others) => (snapshots?.length || 0) >= 2 || (others || 0) > 0;

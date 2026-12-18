@@ -1,3 +1,4 @@
+import { shortGame } from '../labels.js';
 import { useState } from 'react';
 import { versionsFrom } from '../versions.js';
 import {
@@ -148,7 +149,7 @@ export default function Spending({ game, games = [], all = {}, currency = 'NOK',
             <div className="w-head">By game<span className="w-note">Last 12 months</span></div>
             {perGame.map((g) => (
               <div key={g.game.id} className="jr-bar spend-bar" style={{ '--accent': g.game.accent }}>
-                <span>{g.game.short || g.game.name}</span>
+                <span>{shortGame(g.game)}</span>
                 <div className="meter"><i style={{ width: `${(g.total / gameMax) * 100}%` }} /></div>
                 <b>{money(g.total, currency)}</b>
               </div>

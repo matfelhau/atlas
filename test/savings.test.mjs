@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween } from '../src/savings.js';
+import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween, walletValue, netByVersion, averageNet } from '../src/savings.js';
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const MODEL = { income: [
@@ -139,4 +139,131 @@ test('summary passes event ids on, so a reward is not counted twice', () => {
   const b = summary(game, w, {}, [], {}, at(2026, 12, 28), 160, [{ id: 'daily' }]);
   assert.ok(b.income.pulls < a.income.pulls);
   assert.deepEqual(b.income.skipped, ['daily']);
+});
+
+// ---- Net income by version (idé 124) ----
+const NM = { income: [{ id: 'daily', name: 'Daily', amount: 60, unit: 'currency', per: 'day' }, { id: 'shop', name: 'Shop', amount: 5, unit: 'pull', per: 'month', on: [28] }] };
+const ver = (name, start, end, now = false, elapsed) => ({ name, start, end, now, days: Math.round((end - start) / 86400000), elapsed: elapsed ?? Math.round((end - start) / 86400000) });
+const V1 = ver('7.1', at(2026, 10, 1, 0), at(2026, 11, 1, 0)); // 31 dager, avsluttet
+const V2 = ver('7.2', at(2026, 11, 1, 0), at(2026, 12, 1, 0)); // 30 dager, avsluttet
+const V3 = ver('7.3', at(2026, 12, 1, 0), at(2027, 1, 1, 0), true, 18);
+const rd = (t, currency, items = 0) => ({ at: t, currency, items, src: 'manual' });
+
+test('walletValue counts items at the rate and treats a missing number as 0', () => {
+  assert.equal(walletValue({ currency: 1000, items: 2 }, 160), 1320);
+  assert.equal(walletValue({ items: 3 }, 160), 480);
+  assert.equal(walletValue({ currency: 50 }, 160), 50);
+  assert.equal(walletValue({ currency: 0, items: 1 }, 0), 160, 'a bad rate falls back to 160');
+});
+
+test('netByVersion: two readings in one version give net, est, diff and covered days', () => {
+  const [row] = netByVersion([rd(at(2026, 12, 2), 1600), rd(at(2026, 12, 12), 3200)], [V3], NM, {});
+  assert.equal(row.net, 1600);
+  assert.equal(row.est, 600); // 10 dager x 60
+  assert.equal(row.diff, 1000);
+  assert.equal(row.coveredDays, 10);
+  assert.equal(row.readings, 2);
+  assert.equal(row.days, 18);
+  assert.equal(row.crossing, 0);
+  assert.equal(row.state, 'partial'); // 10 av 18 dager
+});
+
+test('netByVersion: three readings sum two spans and items count at the rate', () => {
+  const log = [rd(at(2026, 12, 2), 1000, 0), rd(at(2026, 12, 6), 1200, 1), rd(at(2026, 12, 12), 1500, 1)];
+  const [row] = netByVersion(log, [V3], NM, {}, 160);
+  assert.equal(row.net, (1200 + 160 - 1000) + 300);
+  assert.equal(row.est, 4 * 60 + 6 * 60);
+  assert.equal(row.coveredDays, 10);
+});
+
+test('netByVersion: an unsorted log is sorted first', () => {
+  const [row] = netByVersion([rd(at(2026, 12, 12), 3200), rd(at(2026, 12, 2), 1600)], [V3], NM, {});
+  assert.equal(row.net, 1600);
+});
+
+test('netByVersion: zero or one reading is unknown with null numbers, never 0', () => {
+  const none = netByVersion([], [V3], NM, {});
+  assert.deepEqual([none[0].state, none[0].net, none[0].est, none[0].diff, none[0].coveredDays], ['unknown', null, null, null, 0]);
+  const one = netByVersion([rd(at(2026, 12, 2), 1600)], [V3], NM, {});
+  assert.equal(one[0].state, 'unknown');
+  assert.equal(one[0].net, null);
+  assert.equal(one[0].readings, 1);
+});
+
+test('netByVersion: a span over a version boundary counts nowhere and the later version gets crossing 1', () => {
+  const log = [rd(at(2026, 11, 20), 5000), rd(at(2026, 12, 3), 900)];
+  const rows = netByVersion(log, [V2, V3], NM, {});
+  assert.deepEqual(rows.map((r) => r.name), ['7.3', '7.2'], 'newest first');
+  assert.equal(rows[0].crossing, 1);
+  assert.equal(rows[0].net, null);
+  assert.equal(rows[1].crossing, 0);
+  assert.equal(rows[1].state, 'unknown');
+});
+
+test('netByVersion: the boundary instant belongs to the later version', () => {
+  const rows = netByVersion([rd(at(2026, 11, 30), 100), rd(V3.start, 200), rd(at(2026, 12, 5), 300)], [V2, V3], NM, {});
+  assert.equal(rows[0].crossing, 1);
+  assert.equal(rows[0].net, 100);
+  assert.equal(rows[0].readings, 2);
+});
+
+test('netByVersion: partial under 80 percent of days and full at 80 percent', () => {
+  const v = ver('7.4', at(2027, 1, 1, 0), at(2027, 1, 11, 0)); // 10 dager
+  const eight = netByVersion([rd(at(2027, 1, 1), 100), rd(at(2027, 1, 9), 200)], [v], NM, {})[0];
+  assert.equal(eight.coveredDays, 8);
+  assert.equal(eight.state, 'full');
+  const seven = netByVersion([rd(at(2027, 1, 1), 100), rd(at(2027, 1, 8), 200)], [v], NM, {})[0];
+  assert.equal(seven.state, 'partial');
+});
+
+test('netByVersion: a negative net after spending keeps its sign and gives a negative diff', () => {
+  const [row] = netByVersion([rd(at(2026, 12, 2), 5000), rd(at(2026, 12, 4), 1000)], [V3], NM, {});
+  assert.equal(row.net, -4000);
+  assert.equal(row.diff, -4000 - 120);
+});
+
+test('netByVersion: event ids that match a model id lower the estimate (M2 guard)', () => {
+  const log = [rd(at(2026, 12, 2), 0), rd(at(2026, 12, 12), 500)];
+  const base = netByVersion(log, [V3], NM, {})[0];
+  const guarded = netByVersion(log, [V3], NM, {}, 160, new Set(['daily']))[0];
+  assert.equal(base.est, 600);
+  assert.equal(guarded.est, 0);
+  assert.equal(guarded.diff, 500);
+});
+
+test('netByVersion: the Welkin setting and extra income raise est like the rest of Savings', () => {
+  const m = { income: [{ id: 'welkin', name: 'Welkin', amount: 90, unit: 'currency', per: 'day', toggle: 'welkin' }] };
+  const log = [rd(at(2026, 12, 2), 0), rd(at(2026, 12, 4), 0)];
+  assert.equal(netByVersion(log, [V3], m, {})[0].est, 0);
+  assert.equal(netByVersion(log, [V3], m, { welkin: true, extra: 10 })[0].est, 200);
+});
+
+test('netByVersion: empty versions gives [] and a reading outside every version is ignored', () => {
+  assert.deepEqual(netByVersion([rd(at(2026, 12, 2), 1)], [], NM, {}), []);
+  assert.deepEqual(netByVersion(null, [V3], NM, {})[0].state, 'unknown');
+  const rows = netByVersion([rd(at(2026, 9, 1), 1), rd(at(2026, 9, 5), 9)], [V3], NM, {});
+  assert.equal(rows[0].state, 'unknown');
+  assert.equal(rows[0].readings, 0);
+});
+
+test('netByVersion: a reading before the first version and one inside is not a crossing', () => {
+  const rows = netByVersion([rd(at(2026, 9, 1), 1), rd(at(2026, 12, 5), 9)], [V3], NM, {});
+  assert.equal(rows[0].crossing, 0);
+});
+
+test('netByVersion: a DST change inside a span does not change coveredDays', () => {
+  const v = ver('x', new Date(2026, 2, 1).getTime(), new Date(2026, 3, 30).getTime());
+  const row = netByVersion([rd(new Date(2026, 2, 25, 12).getTime(), 100), rd(new Date(2026, 2, 30, 12).getTime(), 400)], [v], NM, {})[0];
+  assert.equal(row.coveredDays, 5);
+  assert.equal(row.est, 5 * 60 + 5 * 160, 'five daily credits plus the 28th shop fates');
+});
+
+test('averageNet uses ended full versions only and returns null with none', () => {
+  const row = (o) => ({ now: false, state: 'full', net: 1000, ...o });
+  assert.equal(averageNet([row({ net: 1000 }), row({ net: 2000 })]), 1500);
+  assert.equal(averageNet([row({ net: 1000 }), row({ now: true, net: 9000 }), row({ state: 'partial', net: 9000 }), row({ state: 'unknown', net: null })]), 1000);
+  assert.equal(averageNet([row({ now: true }), row({ state: 'partial' }), row({ state: 'unknown', net: null })]), null);
+  assert.equal(averageNet([]), null);
+  assert.equal(averageNet(undefined), null);
+  assert.equal(averageNet([row({ net: -600 }), row({ net: 100 })]), -250);
 });

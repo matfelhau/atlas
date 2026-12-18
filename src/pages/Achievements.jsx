@@ -1,11 +1,13 @@
+import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
 import { evaluate, summary, progressText } from '../achievements.js';
 import HallOfFame from './HallOfFame.jsx';
+import PlayedLog from './PlayedLog.jsx';
 
-const shortDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const shortDate = (t) => uiDate(t, { day: 'numeric', month: 'short', year: 'numeric' });
 const FILTERS = [['all', 'All'], ['earned', 'Earned'], ['progress', 'In progress']];
 
-export default function Achievements({ state, view = '' }) {
+export default function Achievements({ state, view = '', setPlayed }) {
   const [filter, setFilter] = useState('all');
   const list = useMemo(
     () => evaluate({ sessions: state.sessions, owned: state.owned, games: state.games }),
@@ -22,11 +24,12 @@ export default function Achievements({ state, view = '' }) {
       </header>
 
       <div className="tabs">
-        <a href="#/records" className={view !== 'hall-of-fame' ? 'on' : ''}>Achievements</a>
+        <a href="#/records" className={view !== 'hall-of-fame' && view !== 'played' ? 'on' : ''}>Achievements</a>
         <a href="#/records/hall-of-fame" className={view === 'hall-of-fame' ? 'on' : ''}>Hall of fame</a>
+        <a href="#/records/played" className={view === 'played' ? 'on' : ''}>Played log</a>
       </div>
 
-      {view === 'hall-of-fame' ? <HallOfFame state={state} /> : <>
+      {view === 'played' ? <PlayedLog state={state} setPlayed={setPlayed} /> : view === 'hall-of-fame' ? <HallOfFame state={state} /> : <>
       <div className="statbar kpis">
         <div className="stat">
           <div className="stat-value">{sum.earned} / {sum.total}</div>

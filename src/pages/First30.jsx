@@ -5,10 +5,11 @@ import { insightsHref } from '../nav.js';
 import { chartKey } from '../a11y.js';
 import { useColourBlind } from '../a11yContext.js';
 import { Legend } from '../StackChart.jsx';
+import { uiDate } from '../labels.js';
 
 const W = 300, H = 120, DAYS = 30;
 const TICKS = [1, 10, 20, 30];
-const dateLabel = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateLabel = (t) => uiDate(t, { day: 'numeric', month: 'short', year: 'numeric' });
 
 // Chip under "Total so far": plain, because Atlas does not judge the pace.
 export function aheadChip(a) {
