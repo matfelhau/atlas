@@ -105,7 +105,7 @@
         }
       ],
       "now": "Har ført inn Mayas siste innspill (M19 og M20) og vurdert dem.",
-      "waiting": "Si ja eller nei til fire av Mayas forslag: M18 (utstyrskonflikter), M19 (rydd plass uten å røre sikkerhetskopier), M20 (det som haster, i systemfeltet) og M7 (rekkefølgen for resten av arbeidet)."
+      "waiting": "Si ja eller nei til fire av Mayas forslag: M18, M19, M20 og M7."
     },
     {
       "id": "test",
