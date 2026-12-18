@@ -419,7 +419,7 @@ ipcMain.handle('open-backups-folder', () => {
 });
 ipcMain.handle('restore-backup', async (_e, name) => {
   const b = backups.find((x) => x.name === name);
-  if (!b) return false;
+  if (!b || !Backup.load(app.getPath('userData'), name)) return false; // ødelagt backup: ikke stopp noe
   const r = await dialog.showMessageBox(win, {
     type: 'warning',
     buttons: ['Cancel', 'Restore and restart'],
@@ -433,7 +433,10 @@ ipcMain.handle('restore-backup', async (_e, name) => {
   tracker?.stop();
   store.flush(); // så åpne økter er med i backupen av det som er nå
   store.cancel();
-  if (!Backup.restore(app.getPath('userData'), name, { version: app.getVersion() })) return false;
+  if (!Backup.restore(app.getPath('userData'), name, { version: app.getVersion() })) {
+    tracker?.start(); // gjenopprettingen feilet: fortsett som før
+    return false;
+  }
   app.relaunch();
   app.exit(0);
   return true;
