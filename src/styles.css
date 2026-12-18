@@ -1517,11 +1517,10 @@ a.hof-row:hover { color: var(--select); }
 .sf-chars > :first-child { margin-left: 0; }
 
 /* Idea 107: Pull odds */
-.odds-page { display: grid; gap: 14px; }
-.odds-h { margin: 0; font-size: 16px; }
-.odds-sub { margin: 4px 0 8px; }
-.odds-track .pulls-row { margin-top: 8px; }
-.odds-note { margin-top: 10px; font-size: 12px; }
+.odds-page { display: grid; gap: 14px; justify-items: stretch; }
+.odds-page > .seg { justify-self: start; }
+.odds-page > p { margin: 0; }
+.odds-page .kpis { margin: 0; grid-template-columns: repeat(2, 1fr); }
 
 /* Designreferansen (#/design) */
 .design-ref > .widget, .design-ref > .dr-grid { margin-top: 16px; }
