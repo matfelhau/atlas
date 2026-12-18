@@ -143,3 +143,21 @@ export function weaponStats(rows) {
   return { known: rows.length, equipped: rows.length - unused.length, unused: unused.length,
     unusedFive: filterWeapons(unused, 'five').length };
 }
+
+// Demo copies never enter IPC. Owner changes keep their existing optimistic update.
+// Real weapon changes wait for main's IDs, including the first add over sample rows.
+export function planGearChange(state, gameId, value) {
+  const action = shared.rendererAction(state.games, gameId, value);
+  if (!action) return null;
+  const id = action === 'editWeapon' ? value.editWeapon.id : value.removeWeapon;
+  const demo = id?.startsWith('demo-');
+  if (action !== 'owner' && !demo) return { persist: true, gear: null };
+  const gear = applyGear(state.gear, [gameId], gameId, value, state.owned?.[gameId]);
+  return gear && { persist: !demo, gear };
+}
+
+export function withSavedWeapons(state, gameId, weapons) {
+  if (!Array.isArray(weapons)) return state;
+  const entry = { ...state.gear?.[gameId], weapons };
+  return { ...state, gear: { ...state.gear, [gameId]: entry } };
+}

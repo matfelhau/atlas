@@ -31,3 +31,28 @@ test('collection keeps demo builds and copies separate from saved data', async (
   assert.deepEqual(collectionSources(demo, real), { builds: null, weapons: real });
   assert.deepEqual(collectionSources(scans, real), { builds: scans, weapons: real });
 });
+
+test('demo edits and removal stay local, first real add uses only the authoritative IPC list', async () => {
+  const { planGearChange, withSavedWeapons } = await import('../src/gear.js');
+  const copy = { ...stored, id: 'demo-0', at: 1, src: 'manual' };
+  const state = { games: [{ id: 'g', features: ['gear'] }], gear: { g: { weapons: [copy] } } };
+  const edit = { editWeapon: { id: copy.id, level: 85, refinement: 3 } };
+  const local = planGearChange(state, 'g', edit);
+  assert.equal(local.persist, false);
+  assert.equal(local.gear.g.weapons[0].level, 85);
+  const remove = planGearChange(state, 'g', { removeWeapon: copy.id });
+  assert.equal(remove.persist, false);
+  assert.deepEqual(remove.gear.g.weapons, []);
+  assert.equal(planGearChange(state, 'g', { last: {} }), null);
+  assert.equal(planGearChange(state, 'g', { removeWeapon: 42 }), null);
+  const add = planGearChange(state, 'g', { addWeapon: { weapon: 2, refinement: 1, level: 90 } });
+  assert.equal(add.persist, true);
+  assert.equal(add.gear, null);
+  const saved = [{ ...copy, weapon: 2, id: 'w-5-0' }];
+  const current = { ...state, gear: { g: { ...state.gear.g, last: 'new scan' }, other: {} } };
+  const next = withSavedWeapons(current, 'g', saved);
+  assert.deepEqual(next.gear, { g: { last: 'new scan', weapons: saved }, other: {} });
+  assert.equal(planGearChange(next, 'g', { removeWeapon: 'w-5-0' }).persist, true);
+  assert.equal(withSavedWeapons(state, 'g', false), state);
+  assert.equal(state.gear.g.weapons[0].level, 20);
+});

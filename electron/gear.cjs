@@ -146,4 +146,23 @@ function recordScan(all, gameIds, gameId, result, now) {
   return applyGear(all, gameIds, gameId, { last: { relic, char, at: now, owner: keep } });
 }
 
-module.exports = { MAX_WEAPONS, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, applyGear, recordScan, signature };
+// The scanner alone can write last. Never trust IDs or sources supplied for new copies.
+function rendererAction(games, gameId, value) {
+  if (!plain(value) || Object.keys(value).length !== 1 || !Array.isArray(games) ||
+      !games.some(g => g?.id === gameId && g.features?.includes('gear'))) return null;
+  const key = Object.keys(value)[0];
+  if (key === 'owner' || key === 'removeWeapon') return id(value[key]) ? key : null;
+  if (key !== 'addWeapon' && key !== 'editWeapon') return null;
+  const w = value[key];
+  if (!plain(w) || !within(w.level, 90) || !within(w.refinement, 5)) return null;
+  if (key === 'editWeapon') return id(w.id) ? key : null;
+  return Number.isSafeInteger(w.weapon) && w.weapon > 0 ? key : null;
+}
+
+function rendererChange(all, games, gameId, value, owned) {
+  if (!rendererAction(games, gameId, value)) return null;
+  const gear = applyGear(all, [gameId], gameId, value, owned);
+  return gear && { gear, reply: gear[gameId].weapons };
+}
+
+module.exports = { rendererAction, rendererChange, MAX_WEAPONS, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, applyGear, recordScan, signature };

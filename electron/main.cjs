@@ -596,14 +596,11 @@ ipcMain.handle('set-checkin', (_e, gameId, done) => {
 });
 // Gear: only manual weapons and artifact owner changes come from the renderer.
 ipcMain.handle('set-gear', (_e, gameId, value) => {
-  if (!value || typeof value !== 'object' || Object.keys(value).length !== 1 ||
-      !['owner', 'addWeapon', 'editWeapon', 'removeWeapon'].includes(Object.keys(value)[0]) ||
-      !games.find(g => g.id === gameId)?.features?.includes('gear')) return false;
-  const next = Gear.applyGear(store.data.gear, games.map((g) => g.id), gameId, value, store.data.owned?.[gameId] || []);
-  if (!next) return false;
-  store.data.gear = next;
+  const change = Gear.rendererChange(store.data.gear, games, gameId, value, store.data.owned?.[gameId]);
+  if (!change) return false;
+  store.data.gear = change.gear;
   store.save();
-  return next[gameId].weapons;
+  return change.reply;
 });
 // Bag counts: et heltall lagrer tallet for hånd, null fjerner det, 'dismiss' fjerner bare den holdte verdien (electron/bag.cjs).
 ipcMain.handle('set-bag', (_e, gameId, id, value) => {

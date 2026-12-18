@@ -41,3 +41,22 @@ test('scan updates, upgrades, ambiguity, equipped removal and oldest eviction', 
   assert.equal(next.length, 500);
   assert.ok(!next.some(x => x.at === 1));
 });
+
+test('renderer IPC accepts only one manual operation on a gear-enabled game and returns persisted IDs', () => {
+  const games = [{ id: 'g', features: ['gear'] }, { id: 'other', features: [] }];
+  const change = { addWeapon: read };
+  const send = (value, game = 'g', gear = {}) => G.rendererChange(gear, games, game, value, []);
+  const last = require('./fixtures/data/0.1.9-gear.json').gear.genshin.last;
+  for (const bad of [null, [], {}, { last }, { scan: read }, { ...change, owner: 'a' }, { addWeapon: null }, { removeWeapon: 4 }])
+    assert.equal(send(bad), null);
+  assert.equal(send(change, 'other'), null);
+  assert.equal(send(change, 'unknown'), null);
+  const { gear, reply } = send(change);
+  assert.deepEqual(reply, gear.g.weapons);
+  assert.match(reply[0].id, /^w-/);
+  const id = reply[0].id;
+  const edited = send({ editWeapon: { id, level: 90, refinement: 3 } }, 'g', gear);
+  assert.equal(edited.reply[0].level, 90);
+  assert.deepEqual(send({ removeWeapon: id }, 'g', edited.gear).reply, []);
+  assert.equal(G.rendererChange({ g: { last } }, games, 'g', { owner: 'a' }, ['a']).gear.g.last.owner, 'a');
+});

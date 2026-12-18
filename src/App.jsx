@@ -30,8 +30,8 @@ import { applySavings } from './savings.js';
 import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyToggle } from './weeklyBosses.js';
-import { applyGear } from './gear.js';
 import { setCount as applyBagCount } from './bag.js';
+import { planGearChange, withSavedWeapons } from './gear.js';
 import { applyPlayed } from './played.js';
 import { dayKey } from './time.js';
 import { applyShelf, railGames } from './shelf.js';
@@ -265,18 +265,12 @@ export default function App() {
     window.atlas.setPins(pins);
   };
   const setGear = async (gameId, value) => {
-    // Main assigns copy IDs. Keep demo-only edits local, and drop examples on the first real addition.
-    const demoEdit = (value.editWeapon?.id || value.removeWeapon)?.startsWith('demo-');
-    if (!value.owner && !demoEdit) {
-      const weapons = await window.atlas.setGear(gameId, value);
-      if (Array.isArray(weapons)) setState(prev => ({ ...prev, gear: { ...prev.gear,
-        [gameId]: { ...prev.gear?.[gameId], weapons } } }));
-      return;
-    }
-    const gear = applyGear(state.gear, state.games.map((g) => g.id), gameId, value, state.owned[gameId] || []);
-    if (!gear) return;
-    setState({ ...state, gear });
-    if (!demoEdit) window.atlas.setGear(gameId, value);
+    const change = planGearChange(state, gameId, value);
+    if (!change) return;
+    if (change.gear) setState(prev => ({ ...prev, gear: change.gear }));
+    if (!change.persist) return;
+    const weapons = await window.atlas.setGear(gameId, value);
+    if (!change.gear) setState(prev => withSavedWeapons(prev, gameId, weapons));
   };
   const setBag = (gameId, id, value) => {
     const bag = applyBagCount(state.bag, state.games.map((g) => g.id), gameId, id, value);
