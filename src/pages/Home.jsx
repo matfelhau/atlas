@@ -5,6 +5,7 @@ import {
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
 import EventRewards from './EventRewards.jsx';
+import ChecklistCard from '../ChecklistCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
 import { summary, fromForm, clockText } from '../stamina.js';
@@ -14,7 +15,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, setNote, setEvents, setStamina }) {
+export default function Home({ state, setNote, setEvents, setCheck, setStamina }) {
   const { games, sessions } = state;
   const rows = games
     .map((g) => ({ g, s: stats(sessions, g.id) }))
@@ -39,10 +40,13 @@ export default function Home({ state, setNote, setEvents, setStamina }) {
       <header className="page-head">
         <h1>Library</h1>
         <span className="muted">{fmt(Date.now(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-        <a className="btn coll-link" href="#/collection">Collection</a>
+        <a className="btn coll-link" href="#/pulls">Pulls</a>
+        <a className="btn" href="#/collection">Collection</a>
       </header>
 
       <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />
+
+      <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />
 
       <div className="games compact">
         {rows.map(({ g, s }) => (

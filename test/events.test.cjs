@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const EventFeed = require('../electron/event-feed.cjs');
-const { applyEvents, cleanEvents, MAX_MANUAL } = require('../electron/events.cjs');
+const { applyEvents, cleanEvents, MAX_MANUAL, MAX_IDS } = require('../electron/events.cjs');
 const Store = require('../electron/store.cjs');
 const games = require('../electron/games/index.cjs');
 
@@ -99,4 +99,12 @@ test('genshin accepts the events feature; unknown features are still refused', (
   assert.ok(games.find((g) => g.id === 'genshin').features.includes('events'));
   assert.doesNotThrow(() => games.validate({ id: 'x', name: 'X', processes: ['x.exe'], accent: '#112233', features: ['events'] }));
   assert.throws(() => games.validate({ id: 'x', name: 'X', processes: ['x.exe'], accent: '#112233', features: ['nope'] }), /features/);
+});
+
+test('cleanEvents keeps the LAST MAX_IDS claimed ids so new claims are not dropped', () => {
+  const ids = Array.from({ length: MAX_IDS + 5 }, (_, i) => `c${i}`);
+  const { claimed } = cleanEvents({ claimed: ids });
+  assert.equal(claimed.length, MAX_IDS);
+  assert.equal(claimed[claimed.length - 1], `c${MAX_IDS + 4}`);
+  assert.equal(claimed[0], 'c5');
 });

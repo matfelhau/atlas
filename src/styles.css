@@ -793,6 +793,39 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .event-rewards .evr-end { white-space: nowrap; font-size: 12px; }
 .event-rewards .w-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .event-rewards .evr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+/* ---------- Pulls: pity på tvers av spill ---------- */
+.pulls-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.pulls-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.pulls-head img { width: 28px; height: 28px; border-radius: 6px; }
+.pulls-head .chip { margin: 0 0 0 auto; }
+.pulls-pity { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; font-size: 12.5px; }
+.pulls-bar { position: relative; margin-bottom: 12px; }
+.pulls-bar i { background: var(--accent); }
+.pulls-bar s { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--muted); }
+.pulls-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.pulls-row > :nth-child(2) { margin-left: auto; }
+.pulls-row .chip { margin: 0; }
+.pulls-sub { margin-top: 10px; }
+.pulls-empty { padding: 8px 0; font-size: 13px; }
+.pulls-btns { display: flex; gap: 8px; margin-top: 12px; }
+.pulls-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.pulls-form .search { width: 100%; }
+.pulls-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.pulls-form label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
+/* ---------- Checklist: daglige og ukentlige oppgaver på Home ---------- */
+.checklist { margin-bottom: 16px; }
+.checklist .statbar { margin: 0 0 14px; background: var(--bg); }
+.check-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; align-items: start; }
+.check-game { border-top: 2px solid var(--accent); padding-top: 10px; }
+.check-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; }
+.check-title img { width: 22px; height: 22px; border-radius: 6px; }
+.check-title .muted { margin-left: auto; font-size: 12.5px; }
+.check-sub { display: flex; justify-content: space-between; margin: 10px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dim); }
+.check-sub span + span { font-weight: 500; letter-spacing: 0; text-transform: none; }
+.check-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; margin-bottom: 4px; border-radius: 6px; background: var(--raised); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.check-item input { accent-color: var(--select); width: 15px; height: 15px; }
+.check-item.done span { color: var(--dim); text-decoration: line-through; }
+.check-item:focus-within { outline: 2px solid var(--select); outline-offset: 1px; }
 /* Stamina (Home) */
 .stamina { display: grid; gap: 14px; }
 .stamina-row { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }

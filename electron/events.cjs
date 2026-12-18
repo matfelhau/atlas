@@ -25,7 +25,7 @@ function cleanEvents(value) {
     manual.push({ id: e.id, name, end: Math.round(e.end), reward: e.reward });
     if (manual.length >= MAX_MANUAL) break;
   }
-  const claimed = [...new Set(Array.isArray(v.claimed) ? v.claimed.filter(isId) : [])].slice(0, MAX_IDS);
+  const claimed = [...new Set(Array.isArray(v.claimed) ? v.claimed.filter(isId) : [])].slice(-MAX_IDS);
   const rewards = {};
   const src = v.rewards && typeof v.rewards === 'object' && !Array.isArray(v.rewards) ? v.rewards : {};
   for (const id of Object.keys(src).slice(0, MAX_IDS)) if (isId(id) && isReward(src[id])) rewards[id] = src[id];
