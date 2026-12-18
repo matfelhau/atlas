@@ -176,3 +176,33 @@ test('valuehist: older files get an empty history and the newest fixture keeps i
   assert.equal(h.mualani[3].ignored, true);
   assert.deepEqual(migrate({ valuehist: [] }).valuehist, {}, 'a wrong type falls back to {}');
 });
+
+test('checkin: older files get an empty store key and the newest fixture keeps its days (spec 129)', () => {
+  assert.deepEqual(load('0.1.25-cooldowns.json').store.data.checkin, {});
+  assert.deepEqual(EMPTY.checkin, {});
+  const C = require('../electron/checkin.cjs');
+  const games = [{ id: 'genshin', checkin: { reset: { hour: 0, utcOffset: 8 } } }, { id: 'hsr', checkin: { reset: { hour: 0, utcOffset: 8 } } }];
+  const d = load('0.1.30-checkin.json').store.data;
+  assert.equal(C.read(d.checkin, games, Date.UTC(2026, 11, 18)).genshin.days.length, 4);
+  assert.deepEqual(migrate({ checkin: [] }).checkin, {}, 'a wrong type falls back to {}');
+});
+
+test('cooldowns: older files get an empty store key and the newest fixture keeps its readings', () => {
+  assert.deepEqual(load('0.1.18-valuehist.json').store.data.cooldowns, {});
+  assert.deepEqual(EMPTY.cooldowns, {});
+  const C = require('../electron/cooldowns.cjs');
+  const games = [{ id: 'genshin', cooldowns: require('../electron/games/genshin.cjs').cooldowns }];
+  const clean = C.read(load('0.1.25-cooldowns.json').store.data.cooldowns, games, 1766000000000 + 3600e3);
+  assert.equal(clean.genshin.expeditions.readyAt, 1766000000000 + 20 * 3600e3);
+  assert.equal(clean.genshin.transformer.readyAt, null);
+  assert.deepEqual(migrate({ cooldowns: [] }).cooldowns, {}, 'a wrong type falls back to {}');
+});
+
+test('walletLog: older files get an empty log and the newest fixture keeps its readings', () => {
+  assert.deepEqual(load('0.1.18-valuehist.json').store.data.walletLog, {});
+  assert.deepEqual(EMPTY.walletLog, {});
+  const W = require('../electron/walletlog.cjs');
+  const list = W.readLog(load('0.1.24-walletlog.json').store.data.walletLog, 'genshin', 1767000000000);
+  assert.equal(list.length, 3);
+  assert.deepEqual(migrate({ walletLog: [] }).walletLog, {}, 'a wrong type falls back to {}');
+});

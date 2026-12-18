@@ -228,6 +228,13 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .up { color: var(--pos); }
 .down { color: var(--neg); }
 .chip { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--raised); color: var(--muted); white-space: nowrap; }
+/* Chip you can click, and its picked state. One look everywhere (docs/DESIGN.md §4.1); pages only set margins. */
+button.chip, a.chip { cursor: pointer; }
+button.chip:hover, a.chip:hover { color: var(--text); }
+button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.chip.on { color: var(--text); box-shadow: inset 0 0 0 1px var(--select); }
+.chip.up.on { color: var(--pos); }
+.chip.down.on { color: var(--neg); }
 .chip.up { background: color-mix(in srgb, var(--pos) 12%, transparent); color: var(--pos); }
 .chip.down { background: color-mix(in srgb, var(--neg) 12%, transparent); color: var(--neg); }
 .chip.strong { color: var(--text); }
@@ -921,8 +928,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .scanner .widget > p { margin: 8px 0 0; }
 .scanner .scan-result { margin-top: 12px; }
 .scanner .set-buttons { flex-wrap: wrap; margin: 4px 0 8px; }
-.scanner button.chip { cursor: pointer; margin-top: 0; border: 1px solid transparent; }
-.scanner button.chip.on { color: var(--text); border-color: var(--select); }
+.scanner button.chip { margin-top: 0; }
 .scanner .jr-day { margin-top: 12px; }
 .scanner .review-crop { display: block; max-height: 40px; margin: 8px 0; border-radius: 4px; background: var(--raised); image-rendering: pixelated; }
 .scanner .search { width: auto; flex: 1; min-width: 0; max-width: 220px; }
@@ -1208,6 +1214,21 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .vd-part { margin-top: 14px; }
 .vd-part .label { margin-bottom: 4px; }
 .vd .text-btn.vd-link { width: auto; }
+/* #91 / #92: Overview-kort. Bare oppsett; rader er det delte .kv-row (kun padding strammes). */
+.ov-cards > .widget { display: flex; flex-direction: column; min-width: 0; }
+.ov-cards > .widget > .btn { align-self: flex-start; }
+.acct-stamina { display: grid; gap: 4px; margin-bottom: 8px; }
+.acct-pulls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.acct-pity { display: grid; gap: 4px; }
+.acct-show { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ov-cards .empty { padding: 16px 0; }
+.life-row { justify-content: flex-start; cursor: pointer; }
+.life-row > input[type="checkbox"] { accent-color: var(--select); width: 15px; height: 15px; margin: 0; flex: none; }
+.life-text { display: grid; gap: 2px; min-width: 0; }
+.life-goal { display: grid; gap: 4px; padding: 6px 0; }
+.life-note { margin: 0 0 8px; }
+.life-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+@media (max-width: 1100px) { .acct-show { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1100px) { .ov-kpis { grid-template-columns: repeat(2, 1fr); } .ov-cards { grid-template-columns: 1fr; } }
 
 /* ---------- idé 48: innstillinger med seksjoner ---------- */
@@ -1422,8 +1443,7 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .goal-form { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 12px; }
 .goal-field { margin-top: 10px; }
 .goal-opts { display: flex; flex-wrap: wrap; gap: 0 6px; }
-.goal-opts .chip { cursor: pointer; margin-top: 4px; border: 1px solid transparent; }
-.goal-opts .chip.on { color: var(--text); border-color: var(--select); }
+.goal-opts .chip { margin-top: 4px; }
 .goal-create { margin-top: 14px; }
 @media (max-width: 1000px) { .goal-grid, .goal-cols, .goal-new { grid-template-columns: 1fr; } .goal-form { position: static; } }
 .goal-form .search { width: 100%; box-sizing: border-box; }
@@ -1625,8 +1645,24 @@ a.hof-row:hover { color: var(--select); }
 
 /* Played log: chip-knapper i en valgt gruppe (docs/specs/36.md) */
 button.chip { margin-top: 0; }
-button.chip:hover { color: var(--text); }
-.chip.on { color: var(--text); box-shadow: inset 0 0 0 1px var(--select); }
-.chip.up.on { color: var(--pos); }
 .roster.played th, .roster.played td { padding: 10px 8px; white-space: normal; }
 .roster.played .chip { margin-right: 2px; }
+.realm > h3 { margin: 16px 0 4px; font-size: 16px; }
+.realm > h3:first-child { margin-top: 0; }
+.realm > p.muted { margin: 0 0 10px; }
+.realm > .widget { margin-bottom: 10px; }
+.realm .kv-row { padding: 4px 0; }
+
+/* Patch changes (docs/specs/98.md): versjons- og omfangsvalg som .chip-knapper, lang tekst brytes i listen. */
+.patch-changes-page .set-buttons { flex-wrap: wrap; margin: 12px 0 16px; }
+.patch-changes-page button.chip { margin-top: 0; }
+.patch-changes-page .roster td { white-space: normal; }
+.patch-changes-page .roster-name { white-space: nowrap; }
+.patch-changes-page .widget { margin-top: 16px; }
+/* Game shelf (Home › Week): four columns, two under 1100 px, one at 900 px. Cards are the shared .game-row. */
+.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.shelf .game-row { grid-template-columns: 64px 1fr; margin-top: 8px; }
+.shelf-tip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
+.shelf-tip > span:first-child { flex: 1 1 280px; }
+@media (max-width: 1100px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .shelf { grid-template-columns: minmax(0, 1fr); } }

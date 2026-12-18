@@ -1,11 +1,12 @@
 // Visning av varslinnboksen i tittellinjen (data fra electron/inbox.cjs, via state.inbox).
 import inboxLogic from '../electron/inbox.cjs';
+import notifyGroups from '../electron/notifygroups.cjs';
 
 export const { applyRead } = inboxLogic;
 const read = inboxLogic.read;
 
-// Faner i panelet: [id, etikett, hendelsestype]. Typene kommer fra electron/notify.cjs.
-export const FILTERS = [['all', 'All', null], ['session', 'Sessions', 'session'], ['reset', 'Resets', 'reset'], ['wish', 'Banners', 'wish'], ['version', 'Patches', 'version'], ['events', 'Events', 'events'], ['stamina', 'Stamina', 'stamina'], ['scan', 'Scanner', 'scan'], ['check', 'To check', 'check']];
+// Filtre i panelet: [id, etikett, typer]. Typer er null (alle) eller en gruppe typer fra electron/notifygroups.cjs (Bell filter groups, spec 126).
+export const FILTERS = notifyGroups.GROUPS;
 
 // Antall uleste (alle typer, også holdte).
 export function unreadCount(inbox) {
@@ -23,13 +24,13 @@ export function dayLabel(at, now) {
   return new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-// Nyeste først, filtrert på type (null/'all' = alle), gruppert per dag: [{ label, items: [{...item, unread}] }].
+// Nyeste først, filtrert på filter-id (null/'all' = alle, ellers gruppen i FILTERS), gruppert per dag: [{ label, items: [{...item, unread}] }].
 export function list(inbox, { type = 'all', now = Date.now() } = {}) {
   const { items, read: done } = read(inbox);
   const r = new Set(done);
   const groups = [];
   for (const i of items) {
-    if (type && type !== 'all' && i.type !== type) continue;
+    if (type && !notifyGroups.matches(type, i.type)) continue;
     const label = dayLabel(i.at, now);
     let g = groups[groups.length - 1];
     if (!g || g.label !== label) groups.push((g = { label, items: [] }));

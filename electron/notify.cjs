@@ -5,18 +5,21 @@ const checklist = require('./checklist.cjs');
 
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
+const CHECKIN_BEFORE = 6 * HOUR; // daily check-in: reminder in the last hours before the check-in day ends (spec 129)
 const REMIND_BEFORE = 3 * HOUR; // påminnelse om uavkrysset sjekkliste de siste timene før nullstilling
 const WISH_WINDOW = DAY; // "ny banner" varsles bare det første døgnet; "slutter" det siste døgnet
 const KEEP_KEYS = 90 * DAY; // hvor lenge en varslet nøkkel huskes
 const MAX_KEYS = 500;
 
 // Typer med data i dag. Bell = den lille innboksen i Atlas, Windows = popup utenfor appen.
-const TYPES = ['session', 'reset', 'wish', 'version', 'events', 'stamina', 'scan', 'check'];
+const TYPES = ['session', 'reset', 'wish', 'version', 'events', 'stamina', 'scan', 'check', 'cooldown', 'checkin'];
 // Raden per type i Settings › Notifications. available: false = ingen datakilde ennå (raden vises avslått, ingenting oppdiktes).
 const TYPE_INFO = [
   { id: 'scan', label: 'Scanner reads', text: 'A build or talents were read', available: true },
   { id: 'check', label: 'Values to check', text: 'The scanner was unsure about a number', available: true },
   { id: 'reset', label: 'Resets', text: 'Daily reminder if checklist items are open', available: true },
+  { id: 'checkin', label: 'Daily check-in', text: "Today's check-in is not marked and the day ends soon", available: true },
+  { id: 'cooldown', label: 'Cooldowns', text: 'Something you started is ready again', available: true },
   { id: 'wish', label: 'Banners', text: 'A banner starts or one on your wishlist ends', available: true },
   { id: 'version', label: 'Patch updates', text: 'A new version is out', available: true },
   { id: 'events', label: 'Events ending', text: 'An event with unclaimed rewards ends soon', available: true },
@@ -26,7 +29,7 @@ const TYPE_INFO = [
 const CHANNELS = ['bell', 'windows'];
 const DEFAULT_PREF = { bell: true, windows: true };
 const STAMINA_PREF = { bell: true, windows: false }; // også for scan: bell på, Windows-popup av
-const QUIET_TYPES = ['stamina', 'scan', 'check'];
+const QUIET_TYPES = ['stamina', 'scan', 'check', 'cooldown', 'checkin'];
 
 const hourOk = (v) => Number.isInteger(v) && v >= 0 && v <= 23;
 const bool = (v) => typeof v === 'boolean';
@@ -271,6 +274,46 @@ function staminaEvents(games, stamina, now) {
   return out;
 }
 
+// Cooldowns (spec 126): én hendelse per timer når den er klar, i et døgn. Nøkkelen har readyAt, så en ny start varsles på nytt.
+// Bare lagrede avlesninger (aldri demo). Hentet ("Collected", readyAt null) gir ingen hendelse.
+function cooldownEvents(games, cooldowns, now) {
+  const Cooldowns = require('./cooldowns.cjs');
+  if (!validNow(now)) return [];
+  const all = Cooldowns.read(cooldowns, games, now);
+  const out = [];
+  for (const g of games || []) {
+    for (const c of Array.isArray(g?.cooldowns) ? g.cooldowns : []) {
+      const e = all[g.id]?.[c.id];
+      if (!e || e.readyAt === null || !(e.readyAt <= now && now - e.readyAt < DAY)) continue;
+      const d = new Date(e.at);
+      const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      out.push({ key: `cooldown:${g.id}:${c.id}:${e.readyAt}`, type: 'cooldown', game: g.id, expires: e.readyAt + DAY, href: `#/game/${g.id}/today`, title: `${c.name} is ready`, body: `From what you confirmed ${hhmm}. You may already have collected it.` });
+    }
+  }
+  return out;
+}
+
+// Daily check-in (spec 129): one event per game with a check-in when the user has marked at least one day before, today is not
+// marked and the check-in day ends within CHECKIN_BEFORE. Never for people who have never marked a day.
+function checkinEvents(games, checkin, now) {
+  const Checkin = require('./checkin.cjs');
+  if (!validNow(now)) return [];
+  const all = Checkin.read(checkin, games, now);
+  const out = [];
+  for (const g of games || []) {
+    const c = g && g.checkin;
+    const e = c && all[g.id];
+    if (!e) continue;
+    const day = checklist.gameDay(now, c.reset);
+    const end = (checklist.dayNum(now, c.reset) + 1) * DAY + c.reset.hour * HOUR - c.reset.utcOffset * HOUR;
+    if (e.days.includes(day) || end - now > CHECKIN_BEFORE) continue;
+    const d = new Date(end);
+    const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    out.push({ key: `checkin:${g.id}:${day}`, type: 'checkin', game: g.id, expires: end, href: '#/', title: `${g.short || g.name || g.id} check-in not marked`, body: `The day ends ${hhmm}. Open the check-in from Home.` });
+  }
+  return out;
+}
+
 // Skanneren: én hendelse per karakter per lokal dag når en lesing lagret noe nytt (status saved med endrede verdier),
 // bare for lesinger de siste 24 timene så en gammel logg ikke fyller klokka første gang. names: { karakter-id: navn }.
 const SCAN_LABEL = { attributes: 'Level', weapon: 'Weapon', artifact: 'Artifact', sets: 'Artifact sets', talents: 'Talents', constellation: 'Constellations' };
@@ -327,4 +370,4 @@ function conflictEvents(records, names, now) {
   return out;
 }
 
-module.exports = { conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };
+module.exports = { checkinEvents, CHECKIN_BEFORE, cooldownEvents, conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };
