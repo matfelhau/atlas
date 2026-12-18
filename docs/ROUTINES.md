@@ -16,6 +16,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 8 | Dependency updates and security audit | weekly (Saturday 04:17 Oslo) | routines thread (scheduled task) | section 8 below |
 | 9 | Weekly summary to Mathias | weekly (Sunday 18:37 Oslo) | routines thread (scheduled task) | section 9 below |
 | 10 | Code health: dead code and oversized files | weekly (Wednesday 04:23 Oslo) | routines thread (scheduled task) | `npm run health`, section 10 below |
+| 11 | Team control panel: each team reports its status | end of every run | every team thread | `docs/TEAMS.json`, section 11 below |
 
 Every scheduled run writes one line about what it did to the shared log
 `/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.
@@ -137,3 +138,35 @@ A scheduled task runs every Wednesday, skipped at `spar` and `pause`. Each run:
    Skips files that open PRs touch.
 3. No behaviour change: no new features, no UI changes, the existing tests pass unchanged.
 4. One PR "Code health: …", merged when green.
+
+## 11. Team control panel
+
+The artifact "Atlas – team-kontrollpanel" (https://claude.ai/artifact/RfQbvZtbwBn22rqVP734dR)
+shows every team, its agents and external contributors. It draws everything from
+`docs/TEAMS.json`, so a new team, agent or external contributor appears on the page as soon as
+it is added to the file; the page itself never needs to change.
+
+At the end of **every run** (scheduled or asked for), each team thread updates its own agent entry:
+
+- `status`: `aktiv` (working now), `venter` (waiting for something, say what in `now`) or `hviler`
+  (nothing to do until the next run).
+- `now`: one short Norwegian sentence on what it is doing or waiting for.
+- `last`: `{ text, pr, at }`, the latest result in plain Norwegian with its PR number.
+- `next`: `{ text, at }`, the next scheduled run (ISO time in UTC, or `null` when it runs on demand).
+- `updated` on the agent and the top-level `updated`: the current time (UTC, ISO).
+
+How to update:
+
+1. Edit `docs/TEAMS.json` in the run's own PR, or in a small `docs:` PR when the run made none.
+2. Copy the same file to the project's shared folder `/mnt/project-files/team-panel/teams.json` and
+   republish only that file to the artifact (`publish_files` with slug
+   `c7b822ed-0ab5-4468-9c69-49921a504c1c`, `as: teams.json`, patch mode). Read the artifact's
+   current version first; on a conflict, re-read the file, re-apply your own entry and retry.
+3. Only touch your own entry. A new team or agent adds its own block; an agent that stops for good
+   is removed by the coordinator.
+
+Rules: no personal names for agents (team prefixes only). The Idé-team updates the `external`
+entry for Maya (latest M number, counts of taken / covered / waiting / dropped) when it triages her
+input. `npm test` checks the file's shape (`test/teams.test.cjs`). The page marks an agent that is
+`aktiv` or `venter` and has not updated in 24 hours.
+

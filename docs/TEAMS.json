@@ -1,0 +1,107 @@
+{
+  "format": 1,
+  "updated": "2026-12-18T02:30:00Z",
+  "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
+  "teams": [
+    {
+      "id": "bygg",
+      "name": "Bygg-teamet",
+      "mission": "Bygger ideene Mathias har godkjent, én PR med tester per idé.",
+      "agents": [
+        {
+          "id": "bygg",
+          "name": "Bygg godkjente ideer",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJUwKka8FLJA7FYDtXnmsDj",
+          "status": "aktiv",
+          "now": "Bygger mål med tempo og maler (79, 83, 84), Hall of fame (58) og tilgjengelighet (89).",
+          "last": { "text": "Snarveier og høyreklikkmenyer (85, 87)", "pr": 110, "at": "2026-12-18T02:19:58Z" },
+          "next": { "text": "Løpende, neste bølge: ideene 31–36, 72, 91–107, 109–120", "at": null },
+          "updated": "2026-12-18T02:30:00Z"
+        }
+      ]
+    },
+    {
+      "id": "ide",
+      "name": "Idé-teamet",
+      "mission": "Finner nye ideer, holder idékontrollpanelet oppdatert og vurderer innspill fra Maya.",
+      "agents": [
+        {
+          "id": "nye-ideer",
+          "name": "Nye ideer løpende",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYHhTbeZy632vX3YSHpXGjCd",
+          "status": "venter",
+          "now": "Venter på at runde 7 og 8 blir vurdert før neste runde.",
+          "last": { "text": "Runde 8, ideene 129–133", "pr": 116, "at": "2026-12-18T02:20:01Z" },
+          "next": { "text": "Ny runde (hoppes over hvis 3+ runder er uvurdert)", "at": "2026-12-18T02:35:00Z" },
+          "updated": "2026-12-18T02:30:00Z"
+        },
+        {
+          "id": "kontrollpanel-maya",
+          "name": "Kontrollpanel og Maya",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYNFfqacFyJCeGn64kcPN6BG",
+          "status": "hviler",
+          "now": "Ferdig med M1–M9. Våkner når Maya sender nye innspill.",
+          "last": { "text": "Maya-innspill M1–M9 vurdert", "pr": 113, "at": "2026-12-18T02:13:37Z" },
+          "next": { "text": "Når Maya sender noe nytt", "at": null },
+          "updated": "2026-12-18T02:30:00Z"
+        }
+      ]
+    },
+    {
+      "id": "test",
+      "name": "Test-teamet",
+      "mission": "Klikker seg gjennom appen, fikser småfeil og legger større funn i neste iterasjon.",
+      "agents": [
+        {
+          "id": "test",
+          "name": "Test og fiks",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
+          "status": "aktiv",
+          "now": "Får feillogg og QA-sjekker inn i CI.",
+          "last": { "text": "Fikset krasj på varslingsinnstillinger", "pr": 106, "at": "2026-12-18T02:08:13Z" },
+          "next": { "text": "QA-runde hver 4. time", "at": "2026-12-18T04:17:00Z" },
+          "updated": "2026-12-18T02:30:00Z"
+        }
+      ]
+    },
+    {
+      "id": "drift",
+      "name": "Drift-teamet",
+      "mission": "Holder de faste rutinene i gang: release notes, data, backup og kodehelse.",
+      "agents": [
+        {
+          "id": "release-data",
+          "name": "Release notes og data",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYCyikPZZ2RTLmSu2ugNhRRE",
+          "status": "venter",
+          "now": "Sjekker at release notes kom med i siste Preview.",
+          "last": { "text": "Release notes i oppdateringslinjen og ukentlig datasjekk", "pr": 103, "at": "2026-12-18T02:07:04Z" },
+          "next": { "text": "Ukentlig datasjekk (mandag)", "at": "2026-12-21T06:17:00Z" },
+          "updated": "2026-12-18T02:30:00Z"
+        },
+        {
+          "id": "backup-kodehelse",
+          "name": "Backup og kodehelse",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY3GmULCgn1VKqxPGU4pXVa3",
+          "status": "hviler",
+          "now": "Rutinene er satt opp og går av seg selv.",
+          "last": { "text": "Kodehelserapport, faste rutiner og tryggere gjenoppretting", "pr": 108, "at": "2026-12-18T02:12:37Z" },
+          "next": { "text": "Avhengigheter og sikkerhet (lørdag)", "at": "2026-12-19T03:17:00Z" },
+          "updated": "2026-12-18T02:30:00Z"
+        }
+      ]
+    }
+  ],
+  "external": [
+    {
+      "id": "maya",
+      "name": "Maya",
+      "kind": "Ekstern · ChatGPT",
+      "role": "Kritiker og brukerperspektiv",
+      "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
+      "last_input": { "id": "M9", "text": "«Do first» fra Versions på spilloversikten", "at": "2026-12-18T02:13:37Z" },
+      "inputs": { "total": 9, "taken": 6, "covered": 1, "waiting": 2, "dropped": 0 },
+      "updated": "2026-12-18T02:30:00Z"
+    }
+  ]
+}
