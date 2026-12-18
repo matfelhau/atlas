@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T02:37:00Z",
+  "updated": "2026-12-18T02:45:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -126,17 +126,17 @@
           "name": "Backup og kodehelse",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY3GmULCgn1VKqxPGU4pXVa3",
           "status": "hviler",
-          "now": "Rutinene er satt opp og går av seg selv.",
+          "now": "Rutinene går av seg selv: daglig sikkerhet og kodehelse, ukentlige avhengigheter og søndagsrapport.",
           "last": {
             "text": "Kodehelserapport, faste rutiner og tryggere gjenoppretting",
             "pr": 108,
             "at": "2026-12-18T02:12:37Z"
           },
           "next": {
-            "text": "Avhengigheter og sikkerhet (lørdag)",
-            "at": "2026-12-19T03:17:00Z"
+            "text": "Daglig sikkerhet og kodehelse",
+            "at": "2026-12-18T03:23:00Z"
           },
-          "updated": "2026-12-18T02:30:00Z"
+          "updated": "2026-12-18T02:45:00Z"
         }
       ]
     }
