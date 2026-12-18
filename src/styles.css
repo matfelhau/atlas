@@ -908,6 +908,13 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .scanner .widget > p { margin: 8px 0 0; }
 .scanner .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
 .scanner .scan-result { margin-top: 12px; }
+.scanner .set-buttons { flex-wrap: wrap; margin: 4px 0 8px; }
+.scanner button.chip { cursor: pointer; margin-top: 0; border: 1px solid transparent; }
+.scanner button.chip.on { color: var(--text); border-color: var(--select); }
+.scanner .jr-day { margin-top: 12px; }
+.scanner .act-end { display: inline-flex; align-items: center; gap: 10px; }
+.scanner .act-end .chip { margin-top: 0; }
+.scanner .kv-row .chip { margin-top: 0; }
 .scanner .scan-result > p { margin: 0 0 6px; }
 .vnow { margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: var(--raised); color: var(--muted); font-size: 11px; font-weight: 600; }
 .vbar { width: 160px; }

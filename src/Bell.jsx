@@ -45,13 +45,19 @@ export default function Bell({ inbox, setInbox }) {
           {groups.length ? groups.map((g) => (
             <div key={g.label}>
               <div className="bell-day">{g.label}</div>
-              {g.items.map((i) => (
-                <button key={i.key} className="bell-item" onClick={() => i.unread && mark([i.key])}>
-                  <span><b>{i.title}</b><span className="muted">{i.body}{i.status === 'held' ? ' · held until you stop playing' : ''}</span></span>
-                  {i.unread && <i className="bell-dot inline" />}
-                  <span className="muted">{ago(i.at, Date.now())}</span>
-                </button>
-              ))}
+              {g.items.map((i) => {
+                const inner = (
+                  <>
+                    <span><b>{i.title}</b><span className="muted">{i.body}{i.status === 'held' ? ' · held until you stop playing' : ''}</span></span>
+                    {i.unread && <i className="bell-dot inline" />}
+                    <span className="muted">{ago(i.at, Date.now())}</span>
+                  </>
+                );
+                // Et varsel med lenke åpner siden og merkes som lest.
+                return i.href
+                  ? <a key={i.key} className="bell-item" href={i.href} onClick={() => { if (i.unread) mark([i.key]); setOpen(false); }}>{inner}</a>
+                  : <button key={i.key} className="bell-item" onClick={() => i.unread && mark([i.key])}>{inner}</button>;
+              })}
             </div>
           )) : <div className="muted bell-none">Nothing here yet. Notifications show up once they are turned on in Settings.</div>}
           <a className="bell-foot" href="#/settings/notifications" onClick={() => setOpen(false)}>Notification settings</a>
