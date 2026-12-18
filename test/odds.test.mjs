@@ -1,0 +1,143 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { rateCurve, chanceWithin, chanceSeries, pullsFor, guaranteeKnown, oddsSummary } from '../src/odds.js';
+import { PULLS as G } from '../src/games/genshin-pulls.js';
+import { PULLS as H } from '../src/games/hsr-pulls.js';
+
+const C = G.character;
+const near = (a, b, eps = 0.001) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
+
+test('rate curve: base until soft pity, rising by step, 1 at hard pity', () => {
+  const r = rateCurve(C);
+  assert.equal(r.length, 90);
+  near(r[0], 0.006, 1e-9);
+  near(r[72], 0.006, 1e-9); // pull 73
+  near(r[73], 0.066, 1e-9); // pull 74
+  near(r[74], 0.126, 1e-9); // pull 75
+  assert.equal(r[89], 1);
+  assert.ok(r.every((x, i) => i === 0 || x >= r[i - 1]));
+});
+
+test('hard pity with a guarantee is certain, with 50/50 it is 50%', () => {
+  assert.equal(chanceWithin(1, 89, true, C), 1);
+  assert.equal(chanceWithin(1, 90, true, C), 1, 'a counter at the hard cap still means the next pull is the 5-star');
+  near(chanceWithin(1, 89, false, C), 0.5, 1e-9);
+  near(chanceWithin(2, 89, false, C), 0.5 + 0.5 * 0.006, 1e-9);
+  assert.equal(chanceWithin(91, 89, false, C), 1);
+});
+
+test('zero pulls or no pity gives 0', () => {
+  assert.equal(chanceWithin(0, 0, false, C), 0);
+  assert.equal(chanceWithin(0, 89, true, C), 0);
+  assert.equal(chanceWithin(-5, 10, true, C), 0);
+  assert.equal(chanceWithin(NaN, 10, true, C), 0);
+});
+
+test('the curve is monotonic in pulls', () => {
+  for (const g of [true, false]) for (const pity of [0, 40, 73, 89]) {
+    const s = chanceSeries(200, pity, g, C);
+    assert.equal(s.length, 201);
+    for (let i = 1; i < s.length; i++) assert.ok(s[i] >= s[i - 1], `pity ${pity} pull ${i}`);
+    assert.ok(s[200] <= 1);
+  }
+});
+
+test('soft pity start changes the result: hand-computed values for 74/90', () => {
+  // From pity 73, guaranteed: pull 74 hits at 6.6%, pull 75 at 12.6%.
+  near(chanceWithin(1, 73, true, C), 0.066, 1e-9);
+  near(chanceWithin(2, 73, true, C), 1 - (1 - 0.066) * (1 - 0.126), 1e-9); // 0.183684
+  // Without soft pity (starts past hard) the same two pulls are just the base rate.
+  const flat = { ...C, softStart: 91 };
+  near(chanceWithin(2, 73, true, flat), 1 - 0.994 * 0.994, 1e-9);
+  // Soft pity at 63 instead of 74 gives a higher chance at pity 73.
+  assert.ok(chanceWithin(5, 73, true, { ...C, softStart: 63 }) > chanceWithin(5, 73, true, C));
+  // Guaranteed, from pity 0, 90 pulls is certain (hard pity).
+  assert.equal(chanceWithin(90, 0, true, C), 1);
+  // 50/50 from 0: certain only after two hard pities.
+  assert.ok(chanceWithin(90, 0, false, C) < 1);
+  assert.equal(chanceWithin(180, 0, false, C), 1);
+});
+
+test('pullsFor finds the smallest count reaching the target', () => {
+  assert.equal(pullsFor(0, 0, true, C), 0);
+  assert.equal(pullsFor(1, 89, true, C), 1);
+  assert.equal(pullsFor(0.5, 89, false, C), 1);
+  const n = pullsFor(0.9, 0, false, C);
+  assert.ok(chanceWithin(n, 0, false, C) >= 0.9);
+  assert.ok(chanceWithin(n - 1, 0, false, C) < 0.9);
+  assert.equal(pullsFor(1, 0, true, C), 90);
+  // No guarantee and a bad rate cannot be reached inside the cap.
+  assert.equal(pullsFor(0.9, 0, false, { base: 0, softStart: 91, step: 0, hard: 2, featured: 0, guaranteeAfterLoss: false }), null);
+});
+
+test('weapon banner uses its own curve', () => {
+  const w = G.weapon;
+  assert.equal(rateCurve(w).length, 80);
+  near(chanceWithin(1, 79, false, w), 0.75, 1e-9);
+  assert.notEqual(chanceWithin(20, 40, false, w), chanceWithin(20, 40, false, C));
+});
+
+const game = {
+  id: 'genshin', accent: '#fff', pulls: { rate: 160, banners: [{ id: 'character', name: 'Character banner', hard: 90, soft: 74, guarantee: true }, { id: 'weapon', name: 'Weapon banner', hard: 80, soft: 63, guarantee: true }] },
+  savings: { income: [{ id: 'daily', name: 'Daily', amount: 160, unit: 'currency', per: 'day' }] },
+  patches: { cycle: 42, known: [['1.0', '2026-12-31']] }, rates: G,
+};
+const NOW = new Date(2026, 11, 21, 12).getTime(); // 10 days before the patch
+
+test('unknown guarantee returns both branches and never picks one', () => {
+  const s = oddsSummary(game, { pity: { character: 73 }, wallet: { currency: 0, items: 3 } }, {}, { id: 'x', name: 'Furina' }, NOW);
+  assert.equal(guaranteeKnown({ pity: { character: 73 } }, 'character', C), false);
+  assert.equal(s.known, false);
+  assert.equal(s.now, null);
+  assert.equal(s.guaranteed, null);
+  near(s.branches.guaranteed.now, chanceWithin(3, 73, true, C), 1e-9);
+  near(s.branches.fifty.now, chanceWithin(3, 73, false, C), 1e-9);
+  assert.ok(s.branches.guaranteed.now > s.branches.fifty.now);
+  assert.ok(s.branches.guaranteed.byPatch >= s.branches.guaranteed.now);
+});
+
+test('known guarantee: from the log or the flag', () => {
+  const log = [{ banner: 'character', name: 'A', pity: 70, won5050: false, date: '2026-01-01' }];
+  assert.equal(guaranteeKnown({ log }, 'character', C), true);
+  assert.equal(guaranteeKnown({ log }, 'weapon', C), false, 'a log for another banner says nothing');
+  assert.equal(guaranteeKnown({ guaranteed: { character: true } }, 'character', C), true);
+  const s = oddsSummary(game, { log, pity: { character: 73 }, guaranteed: { character: true }, wallet: { currency: 1600, items: 0 } }, {}, { id: 'x', name: 'Furina' }, NOW);
+  assert.equal(s.branches, undefined);
+  assert.equal(s.guaranteed, true);
+  assert.equal(s.have, 10);
+  near(s.now, chanceWithin(10, 73, true, C), 1e-9);
+  assert.equal(s.pullsByPatch, 10 + 10); // 10 days of 160 currency
+  near(s.byPatch, chanceWithin(20, 73, true, C), 1e-9);
+  assert.equal(s.goal, 17); // worst case: 90 - 73
+  assert.equal(s.atGoal, 1);
+  assert.equal(s.need50, pullsFor(0.5, 73, true, C));
+});
+
+test('no pulls and no pity means 0% now; no patch date leaves byPatch empty', () => {
+  const g = { ...game, patches: undefined };
+  const s = oddsSummary(g, { guaranteed: { character: true } }, {}, { id: 'x', name: 'F' }, NOW);
+  assert.equal(s.now, 0);
+  assert.equal(s.byPatch, null);
+  assert.equal(s.pullsByPatch, null);
+});
+
+test('HSR character and Light Cone pity never mix', () => {
+  const hsr = { ...game, id: 'hsr', rates: H };
+  const state = { pity: { character: 80, weapon: 10 }, guaranteed: { character: true }, log: [{ banner: 'weapon', name: 'L', pity: 60, won5050: true, date: '2026-01-01' }], wallet: { currency: 0, items: 8 } };
+  const c = oddsSummary(hsr, state, {}, { id: 'c', name: 'C', track: 'character' }, NOW);
+  const l = oddsSummary(hsr, state, {}, { id: 'l', name: 'L', track: 'weapon' }, NOW);
+  assert.equal(c.pity, 80);
+  assert.equal(l.pity, 10);
+  near(c.now, chanceWithin(8, 80, true, H.character), 1e-9);
+  near(l.now, chanceWithin(8, 10, false, H.weapon), 1e-9);
+  assert.equal(c.known, true);
+  assert.equal(l.known, true);
+  const lOnlyCharPity = oddsSummary(hsr, { pity: { character: 80 }, guaranteed: { character: true }, wallet: { items: 8 } }, {}, { id: 'l', name: 'L', track: 'weapon' }, NOW);
+  assert.equal(lOnlyCharPity.pity, 0);
+  assert.equal(lOnlyCharPity.known, false, 'the character flag does not make the Light Cone guarantee known');
+});
+
+test('unknown track or missing rates gives null', () => {
+  assert.equal(oddsSummary(game, {}, {}, { id: 'x', name: 'X', track: 'nope' }, NOW), null);
+  assert.equal(oddsSummary({ ...game, rates: null }, {}, {}, { id: 'x', name: 'X' }, NOW), null);
+});
