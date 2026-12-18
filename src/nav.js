@@ -112,7 +112,7 @@ export const startRoute = (startPage, gameIds = []) => (startPage && startPage !
 export const HOME_LINKS = [['Insights', '#/insights'], ['Records', '#/records']];
 
 // Insights: én side med understrekede faner. Rute "#/insights/<visning>[/<param>]". Ukjent visning -> første.
-export const INSIGHTS_VIEWS = [['report', 'Monthly report'], ['compare', 'Compare'], ['timeline', 'Timeline'], ['wrapped', 'Wrapped'], ['pulls', 'Pulls']];
+export const INSIGHTS_VIEWS = [['report', 'Monthly report'], ['compare', 'Compare'], ['timeline', 'Timeline'], ['shift', 'Attention shift'], ['wrapped', 'Wrapped'], ['pulls', 'Pulls']];
 export function insightsView(route) {
   if (route[0] !== 'insights') return null;
   const known = INSIGHTS_VIEWS.some(([k]) => k === route[1]);

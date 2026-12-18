@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -36,8 +36,9 @@ test('demo data never replaces what the user has', () => {
     story: { genshin: { x: { done: 1 } } },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
-    gear: { genshin: { last: { relic: {} } } },
+    gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
+    bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
     pulls: { genshin: { pity: { character: 3 } } },
@@ -98,6 +99,30 @@ test('withDemoData does not change its input', () => {
   const copy = JSON.stringify(data);
   demo.withDemoData(data, true, NOW);
   assert.equal(JSON.stringify(data), copy);
+});
+
+// Idea 99: demo bag counts
+test('demo.bag passes cleanBag and has two short, one enough, one held and one typed row', async () => {
+  const Bag = require('../electron/bag.cjs');
+  const b = demo.bag(NOW);
+  assert.deepEqual(Bag.cleanBag({ genshin: b }).genshin, b, 'nothing is dropped');
+  const { rows, kpis } = await import('../src/bag.js').then(async (m) => ({ rows: m.rows, kpis: m.kpis }));
+  const details = require('../src/data/genshin-details.json');
+  const { needByMaterial } = await import('../src/bag.js');
+  const list = rows(b, needByMaterial(demo.PLAN, details), details);
+  assert.ok(list.length >= 5);
+  assert.equal(list.filter((r) => r.state === 'short').length, 2);
+  assert.equal(list.filter((r) => r.state === 'enough').length, 2, 'one scanned and one typed count are enough');
+  assert.equal(list.filter((r) => r.held).length, 1);
+  assert.equal(list.filter((r) => r.level === 'typed').length, 1);
+  assert.deepEqual(kpis(list), { items: 4, short: 2, check: 1 });
+});
+
+test('demo bag is added only with demo on and no stored counts, and never replaces them', () => {
+  assert.equal(demo.withDemoData({}, false, NOW).bag, undefined);
+  assert.ok(demo.withDemoData({}, true, NOW).bag.genshin.items);
+  const own = { bag: { genshin: { items: { 104342: { count: 3, at: 1, conf: null, src: 'manual' } }, held: {} } } };
+  assert.equal(demo.withDemoData(own, true, NOW).bag, undefined);
 });
 
 test('demo played log has one Playing, one Finished with a rating and one Backlog, and passes the cleaner', () => {
@@ -171,6 +196,15 @@ test('demo wallet log is added only with demo on and an empty real log', () => {
   const real = { genshin: [{ at: NOW - 1000, currency: 10, items: 0, src: 'manual' }] };
   assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined);
   assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
+});
+
+test('five demo weapons exist in details and preserve a real artifact', () => {
+  const details = require('../src/data/genshin-details.json');
+  const last = demo.gearLast(NOW);
+  const gear = demo.withDemoData({ gear: { genshin: { last } } }, true, NOW).gear.genshin;
+  assert.deepEqual(gear.last, last);
+  assert.equal(gear.weapons.length, 5);
+  assert.equal(gear.weapons.filter(w => details.weapons[w.weapon].rarity === 5).length, 2);
 });
 
 test('demo livestream (idea 104): marked as demo, valid for the shared validator, newest version, keeps other games', () => {

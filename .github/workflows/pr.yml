@@ -235,6 +235,16 @@ jobs:
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["approve","request_changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
 
+      # Tells Codex on the claude-status issue when Claude runs out of quota and when it is back (docs/COLLAB.md §9).
+      - name: Update Claude status for Codex
+        if: always() && steps.claude.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXEC: ${{ steps.claude.outputs.execution_file }}
+          VERDICT: ${{ fromJSON(steps.claude.outputs.structured_output || '{}').verdict }}
+        run: node scripts/collab/claude-status.mjs ci "$EXEC" "$VERDICT"
+
       - name: Show verdict
         env:
           RESULT: ${{ steps.claude.outputs.structured_output }}

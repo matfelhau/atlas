@@ -193,11 +193,42 @@ module.exports.walletLog = (now = Date.now()) => {
   return { genshin: out };
 };
 
-// Siste skannede artefakt for Gear › Artifacts, slik electron/gear.cjs lagrer den.
+// Sample weapons are generated in memory only.
+module.exports.gearWeapons = (at = Date.now()) => {
+  const { weapons } = require('../src/data/genshin-details.json');
+  const ids = new Map(Object.entries(weapons).map(([id, w]) => [w.name, Number(id)]));
+  return [['Skyward Atlas', 1], ['Aquila Favonia', 1], ['Favonius Sword', 5], ['The Flute', 3], ['Sacrificial Bow', 2]]
+    .map(([name, refinement], i) => ({ id: 'demo-' + i, weapon: ids.get(name), refinement, level: 90 - i * 10, at, src: 'manual' }));
+};
+
 module.exports.gearLast = (now = Date.now()) => ({
   relic: { slot: 'circlet', set: 15038, setName: 'Nymph\u2019s Dream', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_CRITICAL_HURT', value: 62.2 }, subs: [sub('CRITICAL', 7.8), sub('HP_PERCENT', 10.5), sub('ATTACK', 33), sub('ELEMENT_MASTERY', 23)] },
   char: 'mualani', at: now - 2 * H, owner: null,
 });
+
+// Bag-tall for Progress › Plan › Bag, slik electron/bag.cjs lagrer dem: materialer fra talentkostnadene til karakterene i PLAN,
+// to for lite, ett nok, ett med en holdt verdi og ett skrevet inn for hånd.
+module.exports.bag = (now = Date.now()) => {
+  const details = require('../src/data/genshin-details.json');
+  const need = {};
+  for (const it of module.exports.PLAN) {
+    if (it.kind !== 'talent') continue;
+    const costs = details.characters?.[it.char]?.costs?.talent || {};
+    for (let l = it.from + 1; l <= it.to; l++) for (const [id, n] of costs[`lvl${l}`] || []) if (id !== 202) need[id] = (need[id] || 0) + n;
+  }
+  const ids = Object.keys(need).sort((a, b) => need[b] - need[a] || a.localeCompare(b));
+  const [short1, short2, enough, held, typed] = ids;
+  const item = (count, ago, conf, src = 'scan') => ({ count, at: now - ago * H, conf, src });
+  return {
+    items: {
+      [short1]: item(Math.max(0, need[short1] - 15), 3, 96),
+      [short2]: item(Math.max(0, need[short2] - 9), 3, 88),
+      [enough]: item(need[enough] + 24, 26, 78),
+      [typed]: item(need[typed] + 5, 50, null, 'manual'),
+    },
+    held: { [held]: { value: need[held] + 40, conf: 52, at: now - 2 * H } },
+  };
+};
 
 // Noen kjøp de siste månedene i Spending-formen (electron/spending.cjs). Id-ene starter med "demo-" og avvises av valideringen uansett.
 module.exports.spending = (now = Date.now()) => ({
@@ -294,9 +325,14 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   const out = {};
   if (!demoOn) return out;
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
+  if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
-  if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
+  const gear = data?.gear?.genshin || {};
+  if (!gear.last || !gear.weapons?.length) {
+    out.gear = { ...data?.gear, genshin: { ...gear, last: gear.last || module.exports.gearLast(now),
+      weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now) } };
+  }
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
   if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };

@@ -30,6 +30,7 @@ export const CHANGELOG = [
 
       // Games
       { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },
+      { type: 'new', area: 'Games', text: 'See equipped and unused weapons in Genshin Gear' },
       { type: 'new', area: 'Games', text: 'This week in each game\'s overview' },
       { type: 'new', area: 'Games', text: 'Petit Planet and Neverness to Everness, with real art' },
       { type: 'new', area: 'Games', text: 'Each game has its own side menu, built from its genre' },
@@ -83,6 +84,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Planning', text: 'Star Rail pull odds show the next patch' },
 
       // Stats and records
+      { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
       { type: 'new', area: 'Stats and records', text: 'Insights: monthly report, luck report and compare two games or months' },
       { type: 'new', area: 'Stats and records', text: 'Versions tab with play time per version and patch rhythm' },

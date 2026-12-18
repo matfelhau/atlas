@@ -182,6 +182,16 @@ test('valuehist: older files get an empty history and the newest fixture keeps i
   assert.deepEqual(migrate({ valuehist: [] }).valuehist, {}, 'a wrong type falls back to {}');
 });
 
+test('bag: older files get an empty store, the newest fixture keeps its counts and they pass cleanBag', () => {
+  const Bag = require('../electron/bag.cjs');
+  assert.deepEqual(load('0.1.18-valuehist.json').store.data.bag, {});
+  assert.deepEqual(EMPTY.bag, {});
+  const d = load('0.1.35-bag.json').store.data;
+  assert.equal(Object.keys(d.bag.genshin.items).length, 3);
+  assert.deepEqual(Bag.cleanBag(d.bag), d.bag);
+  assert.deepEqual(migrate({ bag: [] }).bag, {}, 'a wrong type falls back to an empty store');
+});
+
 test('checkin: older files get an empty store key and the newest fixture keeps its days (spec 129)', () => {
   assert.deepEqual(load('0.1.25-cooldowns.json').store.data.checkin, {});
   assert.deepEqual(EMPTY.checkin, {});
