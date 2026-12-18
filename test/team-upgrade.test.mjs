@@ -112,3 +112,30 @@ test('the row uses the shared classes and texts', async () => {
   const done = await render(page, { result: up(80, [8, 8, 8]), href: '', add() {} }, 'NextUpgrade');
   assert.match(done, /Nothing left to suggest: level 80 and talents at 8\./);
 });
+
+test('Teams.jsx has no game-specific words', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/pages/Teams.jsx', import.meta.url), 'utf8');
+  for (const w of ['Resin', 'Primogem', 'Genshin', 'Mora', 'Abyss', 'Artifact']) assert.equal(new RegExp(w, 'i').test(src), false, w);
+});
+
+test('without a plan the page shows no next upgrade UI and never changes teams', async () => {
+  const mod = { characters: [{ id: 'c', name: 'C' }], teams: { groups: [{ title: 'G', slots: [{ key: 'a', title: 'A' }] }] }, label: (n) => n };
+  let written = 0;
+  const base = { mod, owned: ['c'], teams: { a: ['c', null, null, null] }, setTeams: () => { written += 1; }, gameId: 'g', builds: {}, plan: [] };
+  const html = await render('../../src/pages/Teams.jsx', base);
+  assert.equal(html.includes('team-next'), false);
+  assert.equal(html.includes('Next upgrade'), false);
+  const noSetter = await render('../../src/pages/Teams.jsx', { ...base, mod: { ...mod, plan: PLAN } });
+  assert.equal(noSetter.includes('Next upgrade'), false);
+  assert.equal(written, 0);
+});
+
+test('adding to the plan leaves state.teams byte-identical', () => {
+  const state = { teams: { genshin: { a: ['c', null, null, null] } }, plan: { genshin: [] } };
+  const before = JSON.stringify(state.teams);
+  const r = nextUpgrade('c', { level: 62 }, null, state.plan.genshin, cfg);
+  const next = addToPlan(state.plan.genshin, r.item, 'p1');
+  assert.equal(next.length, 1);
+  assert.equal(JSON.stringify(state.teams), before);
+});

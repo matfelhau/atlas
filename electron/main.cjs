@@ -198,7 +198,7 @@ function startScanner() {
       push();
     },
     onValues: (id, changes, src, at) => {
-      const next = ValueHist.record(store.data.valuehist, id, changes, src, at);
+      const next = ValueHist.record(store.data.valuehist, id, changes, src, at, settings.read(store.data).demo && !store.data.owned?.genshin?.length);
       if (next === store.data.valuehist) return;
       store.data.valuehist = next;
       store.save();
@@ -505,12 +505,11 @@ ipcMain.handle('set-update-day', (_e, gameId, version, itemId, done) => {
 });
 // Stamina (resin m.m.): sist leste verdi og når den ble lest. Tom verdi fjerner. Validering i electron/stamina.cjs.
 ipcMain.handle('set-stamina', (_e, gameId, value) => {
-  const all = Stamina.applyStamina(store.data.stamina, games, gameId, value);
-  if (!all) return false;
-  store.data.stamina = all;
+  const res = ResinLog.setManual(store.data, games, gameId, value);
+  if (!res) return false;
+  store.data.stamina = res.stamina;
   // A typed-in value is also a reading (history is kept when the value is cleared).
-  const log = value == null ? null : ResinLog.appendReading(store.data.resinLog, games, gameId, { ...all[gameId], src: 'manual' });
-  if (log) store.data.resinLog = log;
+  if (res.resinLog) store.data.resinLog = res.resinLog;
   store.save();
   return true;
 });
