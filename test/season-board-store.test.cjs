@@ -1,0 +1,65 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { cleanBoard, applyBoard, stripDemo, MAX_SEASONS, MAX_TODOS } = require('../electron/seasonboard.cjs');
+
+const s = (id, start, end, name = id) => ({ id, name, start, end });
+const t = (id, season, text = 'x', missable = false, doneDay = null) => ({ id, season, text, missable, doneDay });
+const ok = { seasons: [s('a', '2026-11-09', '2026-12-06', ' Autumn '), s('b', '2026-12-10', '2027-01-06')], todos: [t('1', 'a', ' Fish ', true, '2026-11-20'), t('2', 'b')] };
+
+test('cleanBoard accepts a full value and trims names and texts', () => {
+  const c = cleanBoard(ok);
+  assert.equal(c.seasons[0].name, 'Autumn');
+  assert.equal(c.todos[0].text, 'Fish');
+  assert.equal(c.todos[1].doneDay, null);
+  assert.deepEqual(cleanBoard({}), { seasons: [], todos: [] });
+  assert.equal(JSON.stringify(ok).includes(' Autumn '), true, 'input is not changed');
+});
+
+test('cleanBoard rejects bad values', () => {
+  const bad = (v) => assert.equal(cleanBoard(v), null);
+  bad(null); bad([]); bad('x');
+  bad({ seasons: 'x' });
+  bad({ seasons: [s('a', '2026-02-30', '2026-03-01')] });
+  bad({ seasons: [s('a', '2026-12-06', '2026-12-05')] });
+  bad({ seasons: [s('a', '2026-11-01', '2026-11-10'), s('b', '2026-11-10', '2026-11-20')] });
+  bad({ seasons: [s('a', '2026-11-01', '2026-11-30'), s('b', '2026-11-10', '2026-11-20')] });
+  bad({ seasons: [s('a', '2026-11-01', '2026-11-10'), s('a', '2026-12-01', '2026-12-10')] });
+  bad({ seasons: [s('', '2026-11-01', '2026-11-10')] });
+  bad({ seasons: [s('a', '2026-11-01', '2026-11-10', 'x'.repeat(31))] });
+  bad({ seasons: [s('a', '2026-11-01', '2026-11-10', '  ')] });
+  const one = [s('a', '2026-11-01', '2026-11-10')];
+  bad({ seasons: one, todos: [t('1', 'zzz')] });
+  bad({ seasons: one, todos: [t('1', 'a', 'x'.repeat(81))] });
+  bad({ seasons: one, todos: [t('1', 'a', '  ')] });
+  bad({ seasons: one, todos: [t('1', 'a'), t('1', 'a')] });
+  bad({ seasons: one, todos: [t('1', 'a', 'x', 'yes')] });
+  bad({ seasons: one, todos: [t('1', 'a', 'x', false, '2026-13-01')] });
+});
+
+test('cleanBoard keeps the limits', () => {
+  const seasons = (n) => Array.from({ length: n }, (_, i) => s(`s${i}`, `2026-${String(i + 1).padStart(2, '0')}-01`, `2026-${String(i + 1).padStart(2, '0')}-10`));
+  assert.ok(cleanBoard({ seasons: seasons(MAX_SEASONS) }));
+  assert.equal(cleanBoard({ seasons: seasons(MAX_SEASONS + 1) }), null);
+  const todos = (n) => Array.from({ length: n }, (_, i) => t(`t${i}`, 's0'));
+  assert.ok(cleanBoard({ seasons: seasons(1), todos: todos(MAX_TODOS) }));
+  assert.equal(cleanBoard({ seasons: seasons(1), todos: todos(MAX_TODOS + 1) }), null);
+});
+
+test('applyBoard rejects an unknown game or a bad value and keeps other games', () => {
+  const all = { other: { seasons: [], todos: [] } };
+  assert.equal(applyBoard(all, ['pp'], 'nope', ok), null);
+  assert.equal(applyBoard(all, ['pp'], 'pp', { seasons: 1 }), null);
+  const next = applyBoard(all, ['pp', 'other'], 'pp', ok);
+  assert.equal(next.pp.seasons.length, 2);
+  assert.deepEqual(next.other, all.other);
+  assert.deepEqual(Object.keys(applyBoard(undefined, ['pp'], 'pp', {})), ['pp']);
+  assert.deepEqual(all, { other: { seasons: [], todos: [] } });
+});
+
+test('stripDemo drops demo rows and the to-dos of demo seasons', () => {
+  const v = { seasons: [s('demo-a', '2026-01-01', '2026-01-10'), s('m', '2026-02-01', '2026-02-10')], todos: [t('demo-1', 'm'), t('x', 'demo-a'), t('y', 'm')] };
+  const out = stripDemo(v);
+  assert.deepEqual(out.seasons.map((x) => x.id), ['m']);
+  assert.deepEqual(out.todos.map((x) => x.id), ['y']);
+  assert.equal(stripDemo(5), 5);
+});

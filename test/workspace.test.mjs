@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { menuFor, resolve, pick, LEGACY, GENRES } from '../src/workspace.js';
 
 const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
-const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds'];
+const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds', 'season-board'];
 const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
 
 test('gacha with every feature has the four sections', () => {
@@ -47,7 +47,7 @@ test('life-sim template has Play, Season and Collect', () => {
   const g = { id: 'pp', genre: 'life-sim' };
   assert.deepEqual(keys(menuFor(g, ALL)), [
     ['play', ['overview', 'versions', 'journal']],
-    ['season', ['plan']],
+    ['season', ['board', 'plan']],
     ['collect', ['characters', 'collection']],
   ]);
   assert.deepEqual(keys(menuFor(g, ['journal'])), [['play', ['overview', 'journal']]]);
@@ -271,4 +271,12 @@ test('Versions has a Livestream view after Update day for every game with patche
     assert.equal(pick(m, { page: 'versions', view: 'livestream' }).view, 'livestream');
     assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
   }
+});
+
+test('Season board (spec 69) is the first Season page and only shows with feature season-board', () => {
+  const g = { id: 'pp', genre: 'life-sim' };
+  const season = (f) => menuFor(g, f).find((s) => s.key === 'season')?.items.map((i) => [i.key, i.label, i.href]);
+  assert.deepEqual(season(['season-board', 'goals']), [['board', 'Season board', '#/game/pp/board'], ['plan', 'Plan', '#/game/pp/plan']]);
+  assert.deepEqual(season(['goals']), [['plan', 'Plan', '#/game/pp/plan']]);
+  assert.equal(menuFor({ id: 'x', genre: 'gacha' }, ['season-board']).some((s) => s.key === 'season'), false);
 });

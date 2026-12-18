@@ -40,6 +40,7 @@ import { applyCheck } from './checklist.js';
 import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyTick } from './updateDay.js';
 import { applyBoard } from './livestream.js';
+import { applyBoard as applySeasonBoard, stripDemo as stripDemoSeasonBoard } from './seasonBoard.js';
 import { applyStamina } from './stamina.js';
 import { applyCooldown } from './cooldowns.js';
 import { applyCheckin } from './checkin.js';
@@ -227,6 +228,11 @@ export default function App() {
     if (next) setState({ ...state, livestream: next, livestreamDemo: (state.livestreamDemo || []).filter((g) => g !== gameId) });
     window.atlas.setLivestream(gameId, version, board);
   };
+  const setSeasonBoard = (gameId, value) => {
+    const next = applySeasonBoard(state.seasonBoard, state.games.map((g) => g.id), gameId, stripDemoSeasonBoard(value));
+    if (next) setState({ ...state, seasonBoard: next });
+    window.atlas.setSeasonBoard(gameId, value);
+  };
   const setUpdateDay = (gameId, version, itemId, done) => {
     const next = applyTick(state.updateDay, state.games, gameId, version, itemId, done);
     if (next) setState({ ...state, updateDay: next });
@@ -339,7 +345,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (

@@ -144,3 +144,11 @@ test('patch-changes needs the patchChanges field on the module (idea 98)', () =>
   assert.deepEqual(features(g, { genshin: mod }), ['characters']);
   assert.deepEqual(features(g, { genshin: { ...mod, patchChanges: { updated: null, versions: {} } } }), ['characters', 'patch-changes']);
 });
+
+test('feature season-board needs no module and Petit Planet has it', async () => {
+  const pp = { id: 'petit-planet', features: ['season-board'] };
+  assert.deepEqual(features(pp, {}), ['season-board']);
+  const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
+  assert.ok(games.find((g) => g.id === 'petit-planet').features.includes('season-board'));
+  assert.equal(games.filter((g) => g.features.includes('season-board')).length, 1);
+});

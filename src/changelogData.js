@@ -30,6 +30,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Do now names the book series to farm' },
 
       // Games
+      { type: 'new', area: 'Games', text: 'Season board: your own season dates and to-dos, with missable ones flagged' },
       { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },
       { type: 'new', area: 'Games', text: 'See equipped and unused weapons in Genshin Gear' },
       { type: 'new', area: 'Games', text: 'This week in each game\'s overview' },

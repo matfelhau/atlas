@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setEvents: (gameId, value) => ipcRenderer.invoke('set-events', gameId, value),
   setSessionPlan: (gameId, value) => ipcRenderer.invoke('set-session-plan', gameId, value),
   setCheck: (gameId, itemId, checked) => ipcRenderer.invoke('set-check', gameId, itemId, checked),
+  setSeasonBoard: (gameId, value) => ipcRenderer.invoke('set-season-board', gameId, value),
   setLivestream: (gameId, version, board) => ipcRenderer.invoke('set-livestream', gameId, version, board),
   setUpdateDay: (gameId, version, itemId, done) => ipcRenderer.invoke('set-update-day', gameId, version, itemId, done),
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),

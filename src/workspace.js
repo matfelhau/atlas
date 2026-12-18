@@ -62,6 +62,7 @@ const TEMPLATES = {
       { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
     ] },
     { key: 'season', label: 'Season', pages: [
+      { key: 'board', label: 'Season board', needs: 'season-board' },
       { key: 'plan', label: 'Plan', views: [
         { key: 'upgrades', label: 'Upgrades', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },

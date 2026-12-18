@@ -11,6 +11,6 @@ module.exports = {
   art: 'petit-planet-hero.jpg',
   accent: '#F7A8C4',
   genre: 'life-sim',
-  features: ['journal', 'goals'],
+  features: ['journal', 'goals', 'season-board'],
   patches: { open: '09:00 UTC+8', known: [['1.0', '2026-12-04']] },
 };
