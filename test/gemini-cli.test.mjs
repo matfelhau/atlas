@@ -127,3 +127,11 @@ test('reply can read the current revision but cannot write pull requests or code
   assert.match(job,/pull-requests: read/);
   assert.doesNotMatch(job,/pull-requests: write|contents: write/);
 });
+test('CLI can start unattended only in its dedicated checkout-free job',()=>{
+  const y=readFileSync(new URL('../.github/workflows/gemini-cli.yml',import.meta.url),'utf8');
+  assert.equal(y.match(/GEMINI_CLI_TRUST_WORKSPACE/g)?.length,1);
+  const model=y.split('\n  analyze:')[1].split('\n  reply:')[0];
+  assert.match(model,/GEMINI_CLI_TRUST_WORKSPACE: 'true'/);
+  assert.match(model,/"tools": \{"core": \[\]\}/);
+  assert.doesNotMatch(model,/checkout|download-artifact/);
+});
