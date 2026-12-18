@@ -6,6 +6,7 @@ import Wrapped from './pages/Wrapped.jsx';
 import Collection from './pages/Collection.jsx';
 import Pulls from './pages/Pulls.jsx';
 import Achievements from './pages/Achievements.jsx';
+import Timeline from './pages/Timeline.jsx';
 import Profile from './pages/Profile.jsx';
 import ComparePlay from './pages/ComparePlay.jsx';
 import Logo from './Logo.jsx';
@@ -172,6 +173,8 @@ export default function App() {
           <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} />
         ) : page === 'collection' ? (
           <Collection state={state} setObtained={setObtained} />
+        ) : page === 'timeline' ? (
+          <Timeline key={id || ''} state={state} year={/^\d{4}$/.test(id || '') ? Number(id) : undefined} />
         ) : page === 'achievements' ? (
           <Achievements state={state} />
         ) : page === 'pulls' ? (

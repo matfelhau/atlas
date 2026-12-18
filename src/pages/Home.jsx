@@ -44,6 +44,7 @@ export default function Home({ state, setNote, setEvents, setCheck, setStamina }
         <a className="btn coll-link" href="#/compare">Compare</a>
         <a className="btn" href="#/pulls">Pulls</a>
         <a className="btn" href="#/collection">Collection</a>
+        <a className="btn" href="#/timeline">Timeline</a>
         <a className="btn" href="#/profile">Profile</a>
       </header>
 
