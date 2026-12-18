@@ -15,9 +15,11 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 7 | Data migration tests: old data files against every new version | every PR (CI) | every PR | `test/migrate.test.cjs`, `test/fixtures/data/` |
 | 8 | Dependency updates and security audit | weekly (Saturday 04:17 Oslo) | routines thread (scheduled task) | section 8 below |
 | 9 | Weekly summary to Mathias | weekly (Sunday 18:37 Oslo) | routines thread (scheduled task) | section 9 below |
-| 10 | Code health: dead code and oversized files | weekly (Wednesday 04:23 Oslo) | routines thread (scheduled task) | `npm run health`, section 10 below |
+| 10 | Code health: dead code and oversized files, never breaking anything | daily (04:23 Oslo) | routines thread (scheduled task) | `npm run health`, section 10 below |
 | 11 | Team control panel: each team reports its status | end of every run | every team thread | `docs/TEAMS.json`, section 11 below |
-| 12 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 12 below |
+| 12 | Specs before building: every approved idea gets a concrete spec before the build team starts it | continuously, in small batches | Plan team | `docs/specs/`, section 12 below |
+| 13 | Security review of new changes (storage, screen reading, network) | daily (04:23 Oslo, same run as 10) | routines thread (scheduled task) | `/security-review`, section 13 below |
+| 14 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 14 below |
 
 Every scheduled run writes one line about what it did to the shared log
 `/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.
@@ -131,14 +133,24 @@ At `pause` it still runs, with numbers only.
 
 ## 10. Code health
 
-A scheduled task runs every Wednesday, skipped at `spar` and `pause`. Each run:
+Runs **daily** (Mathias, 2026-12-18: weekly is too rare with many PRs a day), in the same scheduled
+run as the security review (section 13). Skipped at `spar` and `pause`. The rule above all: **a
+cleanup must never break anything.**
 
 1. `npm run health` lists exports nothing uses, code only tests use, files nothing imports and
    files over 400 lines. It is a report only; check every hit with `grep` before removing anything.
+   Look first at files changed since the previous run (`lastSha` in `/mnt/project-files/rutiner/drift-state.json`).
 2. Picks **one** small, safe cleanup: remove dead code, or split one oversized file into modules.
-   Skips files that open PRs touch.
-3. No behaviour change: no new features, no UI changes, the existing tests pass unchanged.
-4. One PR "Code health: …", merged when green.
+   Skips files that open PRs touch. Small PRs (ideally under about 200 changed lines), one cleanup each.
+3. **Tests first.** If the code it touches is not covered by tests, it writes those tests in their
+   own PR, merges that, and does the cleanup in a later run.
+4. No behaviour change: no new features, no UI changes; existing tests are not edited (only import
+   paths when code moves).
+5. Before the PR: `npm test`, `npm run build`, the QA click-through (`node scripts/qa/run.mjs`) and
+   screenshots before/after (`scripts/qa/diff.mjs`) with **zero changed pixels**. The PR description
+   shows this.
+6. One PR "Code health: …", merged only when CI (tests, QA job, review) is green and the QA
+   screenshot comment shows no changes. If it cannot be made safe, the PR is closed instead.
 
 ## 11. Team control panel
 
@@ -166,12 +178,41 @@ How to update:
 3. Only touch your own entry. A new team or agent adds its own block; an agent that stops for good
    is removed by the coordinator.
 
-Rules: no personal names for agents (team prefixes only). The Idé-team updates the `external`
+Rules: no personal names for agents (team prefixes only). The Plan team updates the `external`
 entry for Maya (latest M number, counts of taken / covered / waiting / dropped) when it triages her
 input. `npm test` checks the file's shape (`test/teams.test.cjs`). The page marks an agent that is
 `aktiv` or `venter` and has not updated in 24 hours.
 
-## 12. Design review
+## 12. Specs before building (Plan team)
+
+Mathias (2026-12-18): ideas should be worked out and testable before we spend time and tokens building them, and the
+task given to a developer should be so concrete that they can "just build it". Roles:
+
+- **Idea team** only finds new ideas and adds them to the register and the idea control panel. It never builds or writes specs.
+- **Plan team** turns ideas Mathias approved into specs in `docs/specs/<number>.md` (template: `docs/specs/README.md`):
+  mockup, place in the D structure, files and function signatures, data model, exact UI text, acceptance criteria and
+  test cases. It also triages Maya's proposals and keeps the idea control panel in sync, and agrees the order with the build team.
+  When a spec is merged, the idea shows **Klar til bygging** on the panel (`page.json` field `klar: true`).
+- **Build team** only builds ideas that have a spec, exactly as written. If the spec is wrong, it fixes the spec in the same PR.
+- **Test team** tests the whole flow continuously; niche testers check specific areas.
+
+The Plan team writes specs in the order the build team asks for, a few per PR, and keeps 5–10 specs ready ahead of the
+build team. It follows the token budget (section 5): on `spar` at most one batch a day, on `pause` none.
+
+## 13. Security review of new changes
+
+Runs daily in the same scheduled run as code health, also at `spar` (skipped at `pause`). It runs
+`/security-review` on everything merged to `main` since the previous run, with focus on:
+
+- Data storage: `atlas-data.json`, backups, export/restore, file paths from the renderer.
+- Screen reading/OCR: only the game window, nothing saved or sent anywhere.
+- Network: `net.fetch`, updates; no user data leaves the machine unless the user turned it on.
+- Electron settings (context isolation, IPC input validated in main) and secrets in code.
+
+Small real findings are fixed in a PR "Security: …" with a test. Bigger ones go to the backlog in
+`docs/QA.md`; Mathias only hears about serious ones (one short line in Norwegian).
+
+## 14. Design review
 
 Owner: Design-teamet (see `docs/DESIGN.md` §10). Mathias's rule is that the app looks the same
 everywhere, buttons first.
