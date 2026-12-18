@@ -195,3 +195,11 @@ test('editAreas keeps a removed sample district in memory and never copies the s
   assert.equal(typed.preview, null);
   assert.equal(editAreas(real, null, ['g'], 'g', { slug: 'harbor-quarter', remove: true }, kinds, at), null);
 });
+
+test('editAreas refuses an edit of a sample district and never saves or reports it', () => {
+  const sample = { areas: { 'harbor-quarter': { name: 'Harbor Quarter', counts: {}, at: 1, src: 'manual' } }, areaLog: [] };
+  const real = { g: { ach: {}, map: {}, log: [], areas: {}, areaLog: [] } };
+  const edit = editAreas(real, sample, ['g'], 'g', { name: 'Harbor Quarter', slug: 'harbor-quarter', counts: {} }, kinds, at);
+  assert.equal(edit, null);
+  assert.deepEqual(real.g.areas, {});
+});

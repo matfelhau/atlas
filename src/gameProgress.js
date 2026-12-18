@@ -44,9 +44,10 @@ export function areaRows(progress, kinds) {
     });
     const known = cells.filter(c => c.total !== null);
     const finished = cells.length > 0 && known.length === cells.length && cells.every(c => c.done === c.total);
-    return { slug, name, cells, pct: known.length ? percent(sum(known, c => c.done), sum(known, c => c.total)) : null, finished, at };
+    const found = sum(known, c => c.done), all = sum(known, c => c.total);
+    return { slug, name, cells, pct: known.length ? percent(found, all) : null, ratio: known.length ? found / all : -1, finished, at };
   });
-  return rows.sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || a.name.localeCompare(b.name));
+  return rows.sort((a, b) => b.ratio - a.ratio || a.name.localeCompare(b.name));
 }
 
 export function areaKpis(progress, kinds) {

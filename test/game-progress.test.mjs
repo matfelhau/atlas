@@ -52,6 +52,12 @@ test('areaRows percent uses only known totals, Unknown sorts last, finished need
   assert.deepEqual(areaRows(null, kinds), []);
 });
 
+test('areaRows ranks by the real ratio, not the rounded percent (149/150 ahead of 99/100)', () => {
+  const k = [{ id: 'chests', label: 'Chests' }];
+  const rows = areaRows({ areas: Object.fromEntries([area('Aaa', { chests: c(99, 100) }), area('Zzz', { chests: c(149, 150) })]) }, k);
+  assert.deepEqual(rows.map(r => [r.name, r.pct]), [['Zzz', 99], ['Aaa', 99]]);
+});
+
 test('areaKpis sums, counts and compares the latest two days', () => {
   const one = { areas: Object.fromEntries([area('Harbor', { chests: c(31, 40), landmarks: c(8, 12) })]), areaLog };
   assert.deepEqual(areaKpis(one, kinds), { pct: 75, done: 39, total: 52, left: 13, areas: 1, started: 1, finished: 0, since: { n: 20, day: '2026-12-04' } });

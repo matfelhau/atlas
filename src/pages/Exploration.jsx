@@ -70,28 +70,30 @@ function Editor({ row, kinds, names, save, close, config }) {
   );
 }
 
-export function ExplorationView({ progress, config, save }) {
+export function ExplorationView({ progress, config, save, demo = false }) {
   const kinds = config.kinds;
   const rows = areaRows(progress, kinds);
   const kpi = areaKpis(progress, kinds);
   const near = nearlyDone(progress, kinds);
-  const [edit, setEdit] = useState(null);
+  const [edit, setEdit] = useState(null); // slug of the district being edited
+  const [creating, setCreating] = useState(false); // the add form, separate so a district named Add never opens it
   const [confirm, setConfirm] = useState(null);
-  const close = () => setEdit(null);
+  const close = () => { setEdit(null); setCreating(false); };
   const lower = config.area.toLowerCase();
-  const full = rows.length >= LIMIT;
+  const full = rows.length >= LIMIT || demo;
   const add = (
-    <button className="btn small" disabled={full} title={full ? LIMIT + ' is the limit.' : undefined}
-      onClick={() => setEdit('add')}>Add {lower}</button>
+    <button className="btn small" disabled={full} title={demo ? 'Turn off demo mode to add your own.' : full ? LIMIT + ' is the limit.' : undefined}
+      onClick={() => { setEdit(null); setConfirm(null); setCreating(true); }}>Add {lower}</button>
   );
   const editor = (row) => <Editor row={row} kinds={kinds} names={new Set(rows.map(r => r.slug))} save={save} close={close} config={config} />;
   return (
     <section>
       <p className="muted">Your own counts per {lower}. Atlas does not know the game’s totals.</p>
-      {!rows.length && edit !== 'add' && (
+      {demo && <p className="muted">These are sample {config.areas.toLowerCase()}. They are read-only and never saved. Turn off demo mode to add your own.</p>}
+      {!rows.length && !creating && (
         <div className="empty">No {config.areas.toLowerCase()} yet
           <span className="muted">Add one by name, then type what you have found.</span>
-          <button className="btn" onClick={() => setEdit('add')}>Add {lower}</button>
+          <button className="btn" onClick={() => { setEdit(null); setConfirm(null); setCreating(true); }}>Add {lower}</button>
         </div>
       )}
       {rows.length > 0 && (
@@ -103,10 +105,10 @@ export function ExplorationView({ progress, config, save }) {
           <Stat value={kpi.left} label="Left to find" />
         </div>
       )}
-      {(rows.length > 0 || edit === 'add') && (
+      {(rows.length > 0 || creating) && (
         <div className="widget">
-          <div className="w-head">{config.areas}<span className="w-note">Counts are typed by you</span>{edit !== 'add' && add}</div>
-          {edit === 'add' && editor(null)}
+          <div className="w-head">{config.areas}<span className="w-note">Counts are typed by you</span>{!creating && add}</div>
+          {creating && editor(null)}
           {rows.length > 0 && (
             <div className="roster-wrap flat">
               <table className="roster">
@@ -146,7 +148,7 @@ export function ExplorationView({ progress, config, save }) {
                       <td>{row.pct === null ? <span className="muted">{unknown}</span> : row.pct + '%'}</td>
                       <td>
                         <div className="set-buttons">
-                          <button className="btn ghost small" onClick={() => { setConfirm(null); setEdit(row.slug); }}>Edit</button>
+                          {!demo && <button className="btn ghost small" onClick={() => { setConfirm(null); setCreating(false); setEdit(row.slug); }}>Edit</button>}
                           <button className="btn ghost small" onClick={() => { close(); setConfirm(row.slug); }}>Remove</button>
                         </div>
                       </td>
@@ -175,7 +177,7 @@ export function ExplorationView({ progress, config, save }) {
   );
 }
 
-export default function Exploration({ game, progress }) {
-  return <ExplorationView progress={progress} config={game.exploration}
+export default function Exploration({ game, progress, demo }) {
+  return <ExplorationView progress={progress} config={game.exploration} demo={!!demo}
     save={value => window.atlas.setProgress(game.id, value)} />;
 }

@@ -62,3 +62,19 @@ test('labels come from the config', async () => {
   assert.match(html, /Add region/);
   assert.doesNotMatch(html, /District/);
 });
+
+test('demo districts are read-only: note shown, no Edit, Add disabled', async () => {
+  const html = await render(page, { progress, config, save() {}, demo: true }, 'ExplorationView');
+  assert.match(html, /sample districts\. They are read-only and never saved/);
+  assert.equal(/>Edit</.test(html), false, 'no Edit button on sample rows');
+  assert.match(html, /<button class="btn small" disabled=""[^>]*>Add district<\/button>/);
+  assert.match(html, />Remove</, 'removing a sample district stays possible in memory');
+  assert.match(await view(progress), />Edit</, 'real districts can be edited');
+});
+
+test('a district named Add does not open the editor or the create form (separate state)', async () => {
+  const html = await view({ areas: Object.fromEntries([row('Add', { chests: c(1, 2) })]) });
+  assert.equal(/<form/.test(html), false, 'no form until a button is pressed');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/pages/Exploration.jsx', import.meta.url), 'utf8');
+  assert.equal(/setEdit\('add'\)|edit === 'add'|edit !== 'add'/.test(src), false, 'create form must not share the edit slug state');
+});
