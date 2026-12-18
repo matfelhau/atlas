@@ -12,10 +12,10 @@ export default function Plan(props) {
   return props.view === 'sources' ? <SharedFarming gameId={props.gameId} mod={props.mod} plan={props.plan} weekly={props.weekly} reset={props.reset} /> : <Upgrades {...props} />;
 }
 
-function Upgrades({ gameId, mod, plan, setPlan, builds }) {
+export function Upgrades({ gameId, mod, plan, setPlan, builds, details }) {
   const { kinds, weekdays, unit, perDay, stepCost, finishDates } = mod.plan;
   const label = (i) => (i.kind === 'level' ? 'Level' : kinds[i.slot][1]);
-  const [all, setAll] = useState(null);
+  const [all, setAll] = useState(details || null);
   useEffect(() => { let live = true; mod.loadDetails().then((d) => live && setAll(d)); return () => { live = false; }; }, [mod]);
   const [form, setForm] = useState({ char: '', kind: '0', from: '', to: '' });
 
@@ -24,6 +24,7 @@ function Upgrades({ gameId, mod, plan, setPlan, builds }) {
   const dates = useMemo(() => finishDates(costs, perDay, Date.now()), [costs, perDay, finishDates]);
   const unknown = costs.filter((c) => c.unknown).length;
   const total = costs.reduce((s, c) => s + (c.unknown ? 0 : c.resin), 0);
+  const estimated = items.some((i, n) => i.kind === 'level' && !costs[n].unknown); // nivåsteg er et snitt: totalen får ~
   const knownDates = dates.filter((_, n) => !costs[n].unknown);
   const last = knownDates.length && knownDates.every(Boolean) ? knownDates[knownDates.length - 1] : null;
 
@@ -49,7 +50,7 @@ function Upgrades({ gameId, mod, plan, setPlan, builds }) {
   return (
     <div className="plan">
       <section className="widget">
-        <div className="w-head">Upgrade order<span className="w-note">{items.length ? `${total} ${unit}${unknown ? ` · ${unknown} unknown` : ''}${knownDates.length ? ` · done by ${last ? day(last) : 'later'} at ${perDay} ${unit} a day` : ''}` : ''}</span></div>
+        <div className="w-head">Upgrade order<span className="w-note">{items.length ? `${estimated ? '~' : ''}${total} ${unit}${unknown ? ` · ${unknown} unknown` : ''}${knownDates.length ? ` · done by ${last ? day(last) : 'later'} at ${perDay} ${unit} a day` : ''}` : ''}</span></div>
         {items.length === 0 && <div className="muted">No upgrades planned.</div>}
         {items.map((i, n) => {
           const c = mod.find(i.char);

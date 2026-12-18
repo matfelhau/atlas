@@ -75,7 +75,7 @@ export function guaranteeKnown(pullsState, track, cfg) {
 }
 
 const numbers = (pulls, pity, g, cfg) => ({
-  now: chanceWithin(pulls.now, pity, g, cfg),
+  now: pulls.now === null ? null : chanceWithin(pulls.now, pity, g, cfg),
   byPatch: pulls.byPatch === null ? null : chanceWithin(pulls.byPatch, pity, g, cfg),
   need50: pullsFor(0.5, pity, g, cfg),
   need90: pullsFor(0.9, pity, g, cfg),
@@ -93,9 +93,9 @@ export function oddsSummary(game, pullsState, savings, target, now = Date.now(),
   if (!banner || !cfg) return null;
   const rate = game.pulls.rate || 160;
   const pity = Math.max(0, pullsState?.pity?.[track] || 0);
-  const have = totalPulls(pullsState?.wallet, rate) ?? 0; // Odds er utenfor M2: ukjent regnes som 0 her som før
+  const have = totalPulls(pullsState?.wallet, rate); // null = ingen lommebok: vises som Unknown, aldri 0 (M2)
   const patch = game.savings && game.patches ? nextPatch(game, now) : null;
-  const income = patch ? incomeUntil(game.savings, savings, now, patch.day, rate) : null;
+  const income = patch && have !== null ? incomeUntil(game.savings, savings, now, patch.day, rate) : null;
   const known = guaranteeKnown(pullsState, track, cfg);
   const flag = !!pullsState?.guaranteed?.[track];
   const mk = (g) => numbers({ now: have, byPatch: income ? have + income.pulls : null }, pity, g, cfg);
