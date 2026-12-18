@@ -1,19 +1,33 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import RosterTable, { loadView, saveView } from '../RosterTable.jsx';
 import { openMenu } from '../ContextMenu.jsx';
 import { characterMenu } from '../contextmenu.js';
 import { isPinned } from '../pins.js';
 import { CHAR_TABS } from '../character.js';
+import ScanStatus from './ScanStatus.jsx';
+import Friendship from './Friendship.jsx';
+
+// Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
+const MODES = { 'scan-status': 'scan', friendship: 'friendship' };
 
 const SHOW = [['all', 'All'], ['owned', 'Owned'], ['missing', 'Missing']];
 
-export default function Characters({ gameId, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin }) {
+export default function Characters({ gameId, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
   const { characters: CHARACTERS, elements: ELEMENTS = [], elementIcon = () => null, label: shortName = (n) => n } = mod;
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
-  const [query, setQuery] = useState(initial);
+  const [query, setQuery] = useState(MODES[initial] ? '' : initial);
+  const [mode, setMode] = useState(mod.loadDetails ? MODES[initial] || null : null);
+  const [details, setDetails] = useState(null);
+  useEffect(() => {
+    if (!mode || !mod.loadDetails) return undefined;
+    let live = true;
+    mod.loadDetails().then((d) => live && setDetails(d));
+    return () => { live = false; };
+  }, [mode, mod]);
   const [view, setView] = useState(loadView);
-  const pick = (v) => { setView(v); saveView(v); };
+  const pick = (v) => { setView(v); saveView(v); setMode(null); };
+  const enkaOf = (c) => details?.characters?.[c.id]?.enka;
   const have = useMemo(() => new Set(owned), [owned]);
 
   // Høyreklikk på et kort: samme handlinger som knappene på karaktersiden.
@@ -43,26 +57,35 @@ export default function Characters({ gameId, mod, owned, builds, query: initial 
         {mod.loadDetails && (
           <div className="seg">
             {[['grid', 'Cards'], ['table', 'Table']].map(([k, t]) => (
-              <button key={k} className={view === k ? 'on' : ''} onClick={() => pick(k)}>{t}</button>
+              <button key={k} className={!mode && view === k ? 'on' : ''} onClick={() => pick(k)}>{t}</button>
+            ))}
+            {[['scan', 'Scan status'], ['friendship', 'Friendship']].map(([k, t]) => (
+              <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{t}</button>
             ))}
           </div>
         )}
-        <div className="seg">
+        {!mode && <div className="seg">
           {SHOW.map(([k, t]) => (
             <button key={k} className={show === k ? 'on' : ''} onClick={() => setShow(k)}>{t}</button>
           ))}
-        </div>
-        <div className="elements">
+        </div>}
+        {!mode && <div className="elements">
           {ELEMENTS.map(([e]) => (
             <button key={e} className={element === e ? 'on' : ''} title={e} onClick={() => setElement(element === e ? null : e)}>
               <img src={elementIcon(e)} alt={e} />
             </button>
           ))}
-        </div>
-        <input className="search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>}
+        {!mode && <input className="search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />}
       </div>
 
-      {view === 'table' && mod.loadDetails ? (
+      {mode ? (
+        !details ? <div className="empty muted">Loading</div> : mode === 'scan' ? (
+          <ScanStatus characters={CHARACTERS} owned={owned} builds={builds} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} />
+        ) : (
+          <Friendship characters={CHARACTERS} owned={owned} builds={builds} teams={teams} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} />
+        )
+      ) : view === 'table' && mod.loadDetails ? (
         <RosterTable gameId={gameId} mod={mod} list={list} builds={builds} />
       ) : (
       <div className="cards">

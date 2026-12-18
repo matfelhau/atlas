@@ -104,6 +104,7 @@ export default function Settings({ state, section = 'general', toggleFavourite }
       <Toggle label={`Favourite ${g.name}`} on={(state.pins?.favourites || []).includes(g.id)} onChange={() => toggleFavourite(g.id)} />) })) : []),
     { id: 'scan', section: 'games', title: 'Read character screens', text: `Genshin builds. ${scanText(s.scanner, state.builds?.genshin?.scan)}`, detail: scanText(s.scanner, state.builds?.genshin?.scan), control: (
       <span className="set-buttons">
+        <a className="text-btn" href="#/game/genshin/characters/scan-status">See what is scanned</a>
         <a className="text-btn" href="#/game/genshin/scanner/health">Scanner health</a>
         <Toggle label="Read character screens" on={s.scanner} onChange={(v) => set('scanner', v)} />
       </span>) },

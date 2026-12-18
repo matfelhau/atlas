@@ -354,3 +354,54 @@ test('the Artifacts overview reads 2 or 4 pieces per set', () => {
   assert.deepEqual([...two].sort((a, b) => a.id - b.id), [{ id: 15020, pieces: 2 }, { id: 15038, pieces: 2 }]);
   assert.equal(parse.parseSets('Set Bonus\nnothing', sets), null);
 });
+
+test('scanCoverage: empty record, full record, hand entry only', () => {
+  const none = parse.scanCoverage({});
+  assert.deepEqual(none, { attributes: false, weapon: false, artifacts: false, talents: false, cons: false, friendship: false, hand: [] });
+  assert.equal(parse.scanCoverage(null).attributes, false);
+  const relics = ['flower', 'plume', 'sands', 'goblet', 'circlet'].map((slot) => ({ slot }));
+  const full = parse.scanCoverage({ level: 90, weapon: { id: 1 }, relics, talents: [1, 2, 3], cons: 0, friendship: 0 });
+  assert.deepEqual(full, { attributes: true, weapon: true, artifacts: true, talents: true, cons: true, friendship: true, hand: [] });
+  assert.equal(parse.scanCoverage({ sets: [{ id: 1, pieces: 4 }] }).artifacts, true);
+  assert.equal(parse.scanCoverage({ relics: relics.slice(0, 4) }).artifacts, false);
+  assert.equal(parse.scanCoverage({ talents: [1, 2] }).talents, false);
+  const hand = parse.scanCoverage({ manual: { level: 80, cons: 2, talents: [1, 1, 1] } });
+  assert.deepEqual(hand, { attributes: true, weapon: false, artifacts: false, talents: true, cons: true, friendship: false, hand: ['attributes', 'talents', 'cons'] });
+  assert.deepEqual(parse.scanCoverage({ level: 90, manual: { level: 80 } }).hand, [], 'a real scan is not by hand');
+});
+
+test('mergeBuilds adds cover from the raw record, not from defaults', () => {
+  const b = Scanner.mergeBuilds({}, { x: { enka: 10000, weapon: { id: 1 } } })[10000];
+  assert.equal(b.level, 1);
+  assert.equal(b.cons, 0);
+  assert.equal(b.cover.attributes, false);
+  assert.equal(b.cover.cons, false);
+  assert.equal(b.cover.weapon, true);
+});
+
+test('friendship is read from Friendship and Companionship, 0 to 10 only', () => {
+  assert.equal(parse.readFriendship('Details\nFriendship 9 >'), 9);
+  assert.equal(parse.readFriendship('Companionship 9'), 9);
+  assert.equal(parse.readFriendship('Friendship 0'), 0);
+  assert.equal(parse.readFriendship('Friendship 10'), 10);
+  assert.equal(parse.readFriendship('Friendship 11'), null);
+  assert.equal(parse.readFriendship('Birthday 8/3'), null);
+  assert.equal(parse.parseAttributes('Level 90/90\nMax HP 38,041\nCompanionship 7').friendship, 7);
+  assert.equal('friendship' in parse.parseAttributes('Level 90/90\nMax HP 38,041\nFriendship 11'), false);
+});
+
+test('a profile screen with a readable level saves only the friendship; one without stays unread', () => {
+  const r = parse.parseScan({ head: '> Hydro / Mualani |', passes: ['Mualani\nBirthday 8/3\nCompanionship 8 >'] }, data);
+  assert.equal(r.screen, 'profile');
+  assert.deepEqual(r.patch, { friendship: 8 });
+  assert.equal(parse.summary(r, 'Mualani'), 'Mualani: Friendship saved');
+  const none = parse.parseScan({ head: '> Hydro / Mualani |', passes: ['Mualani\nBirthday 8/3'] }, data);
+  assert.equal(none.error, 'Nothing to read on this screen');
+});
+
+test('a lower friendship level replaces the stored one', () => {
+  const a = parse.applyScan({ friendship: 9 }, { friendship: 7 }, 1);
+  assert.equal(a.friendship, 7);
+  assert.equal(parse.applyScan({ friendship: 9 }, { cons: 1 }, 1).friendship, 9);
+  assert.equal(parse.applyScan({}, { friendship: 0 }, 1).friendship, 0);
+});

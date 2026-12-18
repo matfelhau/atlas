@@ -739,6 +739,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .plan-row img, .plan-row .ph { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--raised); }
 .plan-what, .plan-cost, .plan-when { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .plan-cost, .plan-when { text-align: right; }
+.plan-when .stale { opacity: .6; }
 .plan-what .muted, .plan-cost .muted, .plan-when .muted { font-size: 12px; }
 .plan-act { display: flex; justify-content: flex-end; gap: 2px; }
 .plan-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
