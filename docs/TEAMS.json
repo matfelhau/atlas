@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T19:55:00Z",
+  "updated": "2026-12-18T20:25:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -93,18 +93,18 @@
           "status": "venter",
           "now": "M18–M22 og M7 venter på svar fra Mathias.",
           "last": {
-            "text": "M16–M22 ført inn. M11–M16 tas med, M17 falt bort, M18–M22 venter",
+            "text": "M16–M23 ført inn. M23 (rollematrisen) tas med, M18–M22 venter",
             "pr": 260,
-            "at": "2026-12-18T19:55:00Z"
+            "at": "2026-12-18T20:25:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-18T19:55:00Z"
+          "updated": "2026-12-18T20:25:00Z"
         }
       ],
-      "now": "Har ført inn Mayas siste innspill (M21 og M22) og vurdert dem.",
+      "now": "Har ført inn Mayas sjekk av rollematrisen (M23) og gitt den videre til byggingen.",
       "waiting": "Si ja eller nei til seks av Mayas forslag: M18–M22 og M7."
     },
     {
@@ -322,18 +322,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M22",
-        "text": "Bruk korrigert spilletid i varmekartet, og tell hvert minutt én gang på Home (#160)",
-        "at": "2026-12-18T19:51:38Z"
+        "id": "M23",
+        "text": "Rollematrisen viser vanlige roller, ikke lagkombinasjoner (#137)",
+        "at": "2026-12-18T20:20:47Z"
       },
       "inputs": {
-        "total": 22,
-        "taken": 14,
+        "total": 23,
+        "taken": 15,
         "covered": 1,
         "waiting": 6,
         "dropped": 1
       },
-      "updated": "2026-12-18T19:55:00Z"
+      "updated": "2026-12-18T20:25:00Z"
     }
   ]
 }
