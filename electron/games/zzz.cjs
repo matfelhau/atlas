@@ -8,6 +8,7 @@ module.exports = {
   art: 'nap-hero.jpg',
   accent: '#FFD47D',
   features: [],
+  stamina: { name: 'Battery Charge', max: 240, minutes: 6 },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 21, phase2At: '12:00 UTC+1', known: [['3.3', '2026-10-21'], ['3.4', '2026-12-02']] },
   // Nullstilles 04:00 servertid; Europa-serveren er UTC+1 (sommertid er ikke regnet med). Ukentlig nullstilling er mandag.
   checklist: {
