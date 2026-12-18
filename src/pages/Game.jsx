@@ -7,7 +7,7 @@ import { gameModule, features } from '../games/index.js';
 
 const TABS = { overview: 'Overview', characters: 'Characters', banners: 'Banners' };
 
-export default function Game({ game, tab, item, sub, state, setOwned, setWishlist }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTargets }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const tabs = ['overview', ...features(game)];
@@ -19,7 +19,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
 
   // #/game/<spill>/characters/<id>/<fane>: egen side for én karakter.
   const char = current === 'characters' && item ? mod.find(item) : null;
-  if (char) return <Character key={char.id} game={game} c={char} tab={sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} scannerOn={!!state.settings?.scanner} />;
+  if (char) return <Character key={char.id} game={game} c={char} tab={sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} scannerOn={!!state.settings?.scanner} targets={state.targets?.[game.id]} setTargets={(id, t) => setTargets(game.id, id, t)} />;
 
   return (
     <div className="page game-page" style={{ '--accent': game.accent }}>
