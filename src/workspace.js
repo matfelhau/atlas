@@ -8,19 +8,20 @@ export const GENRES = ['gacha', 'life-sim'];
 const TEMPLATES = {
   gacha: [
     { key: 'play', label: 'Play', pages: [
-      { key: 'overview', label: 'Overview' },
-      { key: 'today', label: 'Today', needs: 'realm' },
+      { key: 'overview', label: 'Overview', views: [{ key: 'now', label: 'Now' }, { key: 'week', label: 'This week' }] },
+      { key: 'today', label: 'Today', needs: ['realm', 'cooldowns'] },
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
+        { key: 'livestream', label: 'Livestream', needs: 'versions' },
         { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
       { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
     ] },
     { key: 'account', label: 'Account', pages: [
-      { key: 'characters', label: 'Characters', needs: 'characters' },
+      { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }, { key: 'story', label: 'Story', needs: 'story' }] },
       { key: 'teams', label: 'Teams', needs: 'teams' },
-      { key: 'gear', label: 'Gear', needs: 'gear', views: [{ key: 'artifacts', label: 'Artifacts', needs: 'gear' }] },
+      { key: 'gear', label: 'Gear', needs: 'gear', views: [{ key: 'weapons', label: 'Weapons', needs: 'gear' }, { key: 'artifacts', label: 'Artifacts', needs: 'gear' }] },
       { key: 'collection', label: 'Collection', needs: 'characters' },
       { key: 'codex', label: 'Codex', needs: 'codex' },
       { key: 'scanner', label: 'Scanner', needs: 'scanner', views: [{ key: 'health', label: 'Health', needs: 'scanner' }, { key: 'activity', label: 'Activity', needs: 'scanner' }, { key: 'review', label: 'Review', needs: 'scanner' }] },
@@ -42,6 +43,7 @@ const TEMPLATES = {
         { key: 'sources', label: 'By source', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
         { key: 'goals', label: 'Goals', needs: 'goals' },
+        { key: 'bag', label: 'Bag', needs: 'bag' },
         { key: 'waste', label: 'Wasted resin', needs: 'waste' },
       ] },
       { key: 'endgame', label: 'Endgame', needs: 'endgame' },
@@ -50,10 +52,11 @@ const TEMPLATES = {
   ],
   'life-sim': [
     { key: 'play', label: 'Play', pages: [
-      { key: 'overview', label: 'Overview' },
+      { key: 'overview', label: 'Overview', views: [{ key: 'now', label: 'Now' }, { key: 'week', label: 'This week' }] },
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
+        { key: 'livestream', label: 'Livestream', needs: 'versions' },
         { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
       { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
@@ -76,7 +79,8 @@ const TEMPLATES = {
 
 export const templateFor = (game) => TEMPLATES[game?.genre] || TEMPLATES.gacha;
 
-const has = (game, features, need) => !need || (need === 'pulls' ? !!game?.pulls : (features || []).includes(need));
+// need: ett feature-navn, 'pulls', eller en liste (siden vises når minst ett av dem finnes).
+const has = (game, features, need) => !need || (Array.isArray(need) ? need.some((n) => has(game, features, n)) : need === 'pulls' ? !!game?.pulls : (features || []).includes(need));
 const base = (game) => `#/game/${game.id}`;
 
 // Sidemenyen: [{ key, label, items: [{ key, label, href, external?, count?, views: [{ key, label, href }] }] }].
@@ -108,6 +112,9 @@ export function menuFor(game, features, counts = {}) {
 // Gamle faner som har fått ny plass: gammel fane -> [side, visning].
 export const LEGACY = { banners: ['pulls', 'banners'], savings: ['pulls', 'savings'], prep: ['plan', 'prep'] };
 
+// Visninger av Characters: er delen etter characters/ en av disse, er det en visning og ikke en karakter.
+export const CHARACTER_VIEWS = ['roster', 'patch-changes', 'story'];
+
 // rest = delene etter spill-id: [side, visning|karakter, underfane]. Gir { page, view, item, sub, redirect }.
 // redirect er den nye hashen når ruten er gammel (ellers null). Ukjent side gir page 'overview'.
 // Karakterruten #/game/<id>/characters/<karakter>/<fane> har karakteren der visningen ellers står.
@@ -118,8 +125,11 @@ export function resolve(rest = [], game = null) {
     const [page, view] = legacy;
     return { page, view, item: '', sub: '', redirect: game ? `${base(game)}/${page}/${view}` : `#/game/${page}/${view}` };
   }
-  if (!p || p === 'overview') return { page: 'overview', view: '', item: '', sub: '', redirect: null };
-  if (p === 'characters') return { page: p, view: '', item: a, sub: b, redirect: null };
+  if (!p || p === 'overview') return { page: 'overview', view: a, item: '', sub: '', redirect: null };
+  if (p === 'characters') {
+    const view = a.split('?')[0];
+    return CHARACTER_VIEWS.includes(view) ? { page: p, view, item: '', sub: '', redirect: null } : { page: p, view: '', item: a, sub: b, redirect: null };
+  }
   // Plan › Goals har en tredje del: målets id (eller 'new').
   return { page: p, view: a, item: p === 'plan' ? b : '', sub: '', redirect: null };
 }

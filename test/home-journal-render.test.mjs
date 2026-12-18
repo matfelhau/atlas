@@ -135,9 +135,9 @@ test('a project with screenshots lays them out as Before and Now tiles, extra on
 test('creating a project shows the inline name form with Create and Cancel', async () => {
   const html = await view([proj()], { initialCreating: true });
   assert.match(html, /placeholder="Project name"/);
-  assert.match(html, /<button class="btn small" type="submit" disabled="">Create<\/button>/);
+  assert.match(html, /<button class="btn primary small" type="submit" disabled="">Create<\/button>/);
   assert.match(html, /<button class="btn small" type="button">Cancel<\/button>/);
-  assert.equal(count(html, /class="btn primary/g), 0, 'the New project button is replaced by the form');
+  assert.equal(count(html, /class="btn primary/g), 1, 'while the form is open, Create is the only primary button (New project is replaced by the form)');
   const empty = await view([], { initialCreating: true });
   assert.ok(classes(empty).has('widget'));
   assert.equal(classes(empty).has('empty'), false);

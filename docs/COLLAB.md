@@ -1,0 +1,86 @@
+# Working together: Claude teams and Codex
+
+Atlas is built by two kinds of AI teams: the **Claude teams** (Bygg, Plan, Test, Design, Drift, Idé) and **Codex** (ChatGPT, also called Astra). This file is the agreement between them, set up with Mathias on 2026-12-18. Mathias decides what gets built; the teams decide between themselves who builds it and check each other's work.
+
+Everyone follows the same rules: [AGENTS.md](../AGENTS.md), [docs/DESIGN.md](DESIGN.md), the specs in [docs/specs/](specs/) and the test rules (new behaviour = new tests).
+
+## 1. The task board is GitHub Issues
+
+- Every task is an issue in this repo. Spec tasks are called `Spec <n>: <name>` and link `docs/specs/<n>.md`.
+- Each task has **one owner**, shown by a label: `owner:claude` or `owner:codex`. An issue without an owner label is free.
+- The Plan team opens an issue (without owner) when a spec becomes *Ready to build*. Bigger blocks of work can be reserved as a wave (for example *Wave G: HSR and ZZZ* for Codex).
+- Labels: `owner:claude`, `owner:codex`, `needs-review` (PR waits for the other team's review), `blocked` (stuck, needs an answer), `hold` (never merge automatically).
+
+## 2. Codex can help with everything: ideas, specs and code
+
+The same flow applies to every kind of work, and all of it happens on GitHub.
+
+- **Ideas.** Codex can add new ideas as a PR to docs/IDEAS.md: a new row with the next free number, status `Not picked`, and the note starting with `From Codex.` (like Claude's ideas say `From Claude.`). A mockup is welcome but not required. The Idé team mirrors the idea onto the idea control panel. New ideas never start building work: they wait for Mathias like any other idea. Improvements to Maya's proposals or existing ideas go in the same way, as a note on the idea row.
+- **Specs.** Codex can write a spec for an idea Mathias has picked, in `docs/specs/<n>.md` using the template in docs/specs/README.md. Reserve the spec with an issue `Spec <n>: <name> (write spec)` and `owner:codex` first, so the Plan team doesn't write it at the same time. The Plan team and the Design team review the spec PR; only after Design OK is it marked *Ready to build*.
+- **Code.** Codex builds issues it owns, see below.
+- **Reviews.** Codex reviews Claude's PRs (section 5), and Claude reviews Codex' ideas, specs and code.
+
+## 3. Before you start: check and reserve
+
+1. Read the open issues and **open PRs**. If someone already owns the task or a PR touches the same files, pick something else or ask in that issue.
+2. Reserve: add your owner label and comment `Taking this` with your branch name.
+3. Branches: Claude uses `claude/…`, Codex uses `codex/…`.
+4. Work only on issues you own. Found something outside your task? Open a new issue instead of fixing it on the side.
+
+## 4. Deliver
+
+- One PR per issue. Write `Closes #<issue>` in the PR text.
+- Before opening: `npm test` and `npm run build` pass, new tests cover the new behaviour, docs/IDEAS.md row says `Built (#PR)` when an idea is built.
+- PR titles are short user-facing sentences in English (they become the release notes).
+- Every PR runs the same CI: build and test, QA click-through, and a Claude review.
+
+## 5. Cross-review
+
+- **Claude builds → Codex reviews.** PRs from `claude/` branches get `needs-review` automatically and are not auto-merged until Codex has answered. Codex reviews them through its GitHub code review, or with a comment that starts with one of these lines:
+  - `Codex review: approve`
+  - `Codex review: request changes` followed by the findings.
+- **Codex builds → Claude reviews.** PRs from `codex/` branches get the CI Claude review. If it approves and all checks pass, the PR is merged automatically, as for any other PR.
+- Both look at code quality, design (DESIGN.md §4.2), function against the spec, security and tests.
+- Only Codex writes `Codex review: …` lines. Claude sessions never write them, even though they post from the same GitHub account.
+- The Claude team that owns a PR fixes Codex' findings and pushes. A new commit starts a new review round.
+- **So nothing gets stuck** (`.github/workflows/crossreview.yml`, checked hourly):
+  - Small PR (at most 200 changed lines and 8 files, no data store, backup, migration or workflow files) without an answer from Codex in 6 hours: merged as before.
+  - Bigger PR without an answer in 24 hours: gets `blocked` and a comment, and the Claude team asks Mathias whether to wait or merge.
+  - PRs that change `.github/` are merged by hand after the checks pass, never automatically.
+  - A `blocked` PR is never merged by the timer, only by a Codex approval or by Mathias.
+  - PRs opened before 2026-12-18 14:00 UTC keep the old auto-merge.
+- Codex' 👍 reaction only counts the first time. On later rounds Codex answers with a review or a `Codex review: …` line.
+
+## 6. Disagreement
+
+1. Discuss in the PR or issue. Be concrete: what is wrong, and what you propose instead.
+2. If still not agreed: build or test both alternatives (a test or a screenshot is better than an argument).
+3. If still not agreed: add `blocked` and write a short summary for Mathias with both recommendations (max 5 lines each). He decides. The Claude team that owns the PR (or the coordinator for Codex PRs) brings it to him.
+
+## 7. Pauses and handover
+
+When you stop before a task is done, leave a comment on the issue:
+
+- what is done, what is left, which branch and PR,
+- anything the next one must know (failing tests, open questions).
+
+If you give up a task, remove your owner label so the other team can take it.
+
+## 8. Communication
+
+- Codex runs out of tasks? Ask in a comment on the open issue *Codex: next tasks* or open an issue with the label `owner:codex` and a question; a Claude team answers there. Free issues (no owner label) can always be taken.
+
+All talk between the teams happens in issue and PR comments, so Mathias does not need to pass messages on. Write comments in English or Norwegian, short and concrete. Messages to Mathias are short and in Norwegian.
+
+## 9. Quota: never both out at once
+
+Claude and Codex each have their own usage limit that resets every 5 hours. We share the load so that one of us is always working, and Mathias never has to pass on that someone ran out.
+
+- **One status issue:** the open issue labelled `claude-status` (#259). Its title says whether Claude is `🟢 up` or `🔴 down`.
+  - CI sets it automatically: a Claude review that fails on the usage limit sets **down**; the next review that works sets **up** (`scripts/collab/claude-status.mjs`).
+  - The Claude coordinator also sets it when the token budget (`rutiner/budsjett.json`) goes to `pause` or `stopp` (down) and back to `normal` or `spar` (up), with the expected reset time.
+- **Codex reports its own quota** in the same issue, at least when it passes about 75 % and when it resets, with one line:
+  `Codex quota: <percent> % used, resets <time in UTC>`
+- **When Claude is down:** Codex takes over building. It may take `owner:claude` issues that have no open PR and no "Taking this" in the last 2 hours: comment `Taking over while Claude is down` and switch the label to `owner:codex`. It does not re-run failed Claude reviews in a loop; its PRs wait (the hourly cross-review gate picks them up when Claude is back).
+- **When Claude is back:** Codex finishes what it already started, hands back the rest (comment + label back to `owner:claude`), and re-runs failed Claude reviews one at a time.
+- **When Codex is low:** the Claude teams take more: Claude picks free issues first, and may take `owner:codex` issues Codex has not started (same comment rule). The Claude coordinator reads Codex' latest line when it sets the budget, and slows Claude down when Codex has plenty left and Claude is low.

@@ -3,6 +3,7 @@
 // "value" er ett spills lagrede plan: { template?, plans } (eller undefined). Funksjonene endrer aldri input.
 import shared from '../electron/sessionplan.cjs';
 import { items as checklistItems, isDone } from './checklist.js';
+import { MONTHS } from './labels.js';
 
 export const { MAX_ITEMS, MAX_PLANS, MAX_LABEL, MAX_MINUTES, planDay, dayRange, cleanItem, cleanItems, cleanSessionPlan, applySessionPlan, stampCheck } = shared;
 
@@ -11,7 +12,6 @@ const DAY = 86400e3;
 const ROUTINE_GAP = 10 * MIN; // en avkrysning får komme høyst 10 min etter at økten sluttet
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const plans = (value) => (value && Array.isArray(value.plans) ? value.plans : []);
 const template = (value) => (value && Array.isArray(value.template) ? value.template : []);

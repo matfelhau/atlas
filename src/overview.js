@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 // Ren logikk for spillets Overview-side: nøkkeltall, "Next up", "Jump back in" og Compact/Rich.
 // Testes i test/overview.test.mjs. Validering og lagring er delt med main (electron/overview.cjs).
 import shared from '../electron/overview.cjs';
@@ -11,7 +12,7 @@ import { doFirst } from './updateDay.js';
 export const { MODES, DEFAULT_MODE, validMode, validPage, withMode, withLast } = shared;
 
 const WINDOW = 90 * DAY;
-const dateText = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const dateText = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 
 // Valgt visning for ett spill; ukjent eller manglende verdi gir standard.
 export const modeFor = (modes, gameId) => {
@@ -21,8 +22,9 @@ export const modeFor = (modes, gameId) => {
 
 // Nøkkeltall: opptil `max` ruter { key, label, value, note? }, valgt etter det spillet har data for.
 // Rekkefølge: spilletid (denne versjonen, ellers siste 30 dager), økter, karakterer, stamina, streak, snitt per økt.
+// skip = nøkler som ikke skal med (kortene under viser dem allerede); fjernes før `max` kuttes.
 // feats = features(game); data = { sessions (kun dette spillet), owned (id-liste), total (antall karakterer), stamina (lagret oppføring) }.
-export function kpis(game, feats = [], data = {}, now = Date.now(), max = 4) {
+export function kpis(game, feats = [], data = {}, now = Date.now(), max = 4, skip = []) {
   const list = (data.sessions || []).filter((s) => s && s.end > s.start);
   const out = [];
   const ver = versionsFrom(game, now).find((v) => v.now);
@@ -43,7 +45,7 @@ export function kpis(game, feats = [], data = {}, now = Date.now(), max = 4) {
     if (s.current) out.push({ key: 'streak', label: 'Daily streak', value: `${s.current} ${s.current === 1 ? 'day' : 'days'}`, note: `best ${s.best}` });
     out.push({ key: 'avg', label: 'Avg session', value: duration(list.reduce((n, s) => n + s.end - s.start, 0) / list.length) });
   }
-  return out.slice(0, max);
+  return out.filter((k) => !skip.includes(k.key)).slice(0, max);
 }
 
 // "Next up": kommende datoer fra eksisterende data, tidligst først. Hver { key, label, at, when, expected }.

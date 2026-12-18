@@ -40,6 +40,14 @@ test('HSR: Character and Light Cone are a .seg.small switch on one page, not two
   assert.equal((html.match(/class="widget"/g) || []).length, 1);
 });
 
+test('Q35: HSR labels the upcoming patch even without a savings model', async () => {
+  const game = { ...hsr, savings: undefined, patches: { cycle: 42, known: [['4.8', '2026-12-23']] } };
+  const html = await render(page, { game, now, value: { wallet: { items: 12, currency: 0 } } });
+  assert.match(html, /By 4\.8<\/div>/);
+  assert.match(html, /12 pulls projected/);
+  assert.doesNotMatch(html, /No patch date known/);
+});
+
 test('no target: .empty with one line, a muted hint and one plain "Open wishlist" button', async () => {
   const html = await render(page, { game: genshin, mod, wish: [], now });
   assert.match(html, /^<div class="empty"><span>Pick a target on your wishlist\.<\/span><span class="muted">[^<]+<\/span><span><a class="btn" href="#\/game\/genshin\/pulls\/banners">Open wishlist<\/a><\/span><\/div>$/);

@@ -27,6 +27,12 @@ test('demo on and nothing scanned shows the demo builds', () => {
   }
 });
 
+test('demo builds are hidden once the user has set ownership', () => {
+  for (const genshin of [[], ['amber']]) {
+    assert.deepEqual(Builds.builds(on, null, { genshin }).chars, {});
+  }
+});
+
 test('demo off and nothing scanned gives no builds', () => {
   assert.deepEqual(Builds.builds(off, null), { chars: {}, scan: { count: 0, last: null } });
   const b = Builds.builds(off, make());

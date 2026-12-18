@@ -17,7 +17,7 @@ export default function ScannerHealth({ game, state }) {
   return (
     <Health
       log={log} now={Date.now()} result={result} busy={busy}
-      ctx={{ scannerOn: !!state.settings?.scanner, running: !!info.running, size: info.size || null, sizeAt: info.sizeAt || null }}
+      ctx={{ scannerOn: !!state.settings?.scanner, running: !!info.running, size: info.size || null, sizeAt: info.sizeAt || null, cost: info.cost || null, yields: !!info.yields }}
       setScanner={(v) => window.atlas.setSetting('scanner', v)}
       test={run}
       clear={() => window.atlas.clearScanlog().then((done) => { if (done) setResult(null); })}

@@ -1,3 +1,4 @@
+export { default as story } from '../data/genshin-story.json';
 import raw from '../data/genshin-characters.json';
 import codexData from './genshin-codex.json';
 

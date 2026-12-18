@@ -20,6 +20,8 @@ test('every team and agent has the fields the panel shows', () => {
     assert.ok(t.id && t.name && t.mission, `team ${t.id} needs id, name, mission`);
     assert.match(t.name, /-teamet$/, 'team names use the "-teamet" form, no personal names');
     assert.ok(Array.isArray(t.agents) && t.agents.length > 0, `${t.name} needs agents`);
+    if (t.now != null) assert.ok(typeof t.now === 'string' && t.now.length > 0 && t.now.length <= 160, `${t.name}: now must be one short sentence`);
+    assert.ok(t.waiting == null || (typeof t.waiting === 'string' && t.waiting.length > 0 && t.waiting.length <= 160), `${t.name}: waiting must be null or one short sentence`);
     for (const a of t.agents) {
       assert.ok(!ids.has(a.id), `duplicate agent id ${a.id}`);
       ids.add(a.id);

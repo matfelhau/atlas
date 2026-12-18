@@ -1,3 +1,4 @@
+import { shortGame } from './labels.js';
 import { columns, suggestion, waitingUntil, STATUSES, LABELS, HEADS } from './shelf.js';
 
 // Home › Week › Game shelf. Presentasjon: all logikk ligger i src/shelf.js. `now` sendes inn så siden er testbar.
@@ -12,7 +13,7 @@ function Card({ item, status, now, setShelf }) {
     <div className={`game-row${clear ? '' : ' faded'}`} style={{ '--accent': game.accent }}>
       <a className="game-thumb" href={`#/game/${game.id}`} tabIndex={-1} aria-hidden="true"><img src={game.art} alt="" /></a>
       <div className="game-info">
-        <div className="game-meta"><a className="game-name" href={`#/game/${game.id}`} title={game.name}>{game.short || game.name}</a></div>
+        <div className="game-meta"><a className="game-name" href={`#/game/${game.id}`} title={game.name}>{shortGame(game)}</a></div>
         <div className="game-meta muted">{item.line1}</div>
         {line2 && <div className="game-meta muted">{line2}</div>}
         <select className="btn small" aria-label={`Status for ${game.name}`} value={status} onChange={(e) => pick(e.target.value)}>

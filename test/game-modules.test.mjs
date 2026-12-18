@@ -9,6 +9,13 @@ const modules = { genshin: { characters: [furina], find: () => furina, label: (n
 const genshin = { id: 'genshin', name: 'Genshin Impact', features: ['characters', 'banners'] };
 const nte = { id: 'nte', name: 'Neverness to Everness', features: [] };
 
+test('story needs the character module and checked data', () => {
+  const game = { ...genshin, features: ['story'] };
+  assert.deepEqual(features(game, modules), []);
+  assert.deepEqual(features(game, { genshin: { ...modules.genshin, story: { quests: [] } } }), ['story']);
+  assert.deepEqual(features(game, { genshin: { story: {} } }), []);
+});
+
 test('features keeps only tabs the game has a module for', () => {
   assert.deepEqual(features(genshin, modules), ['characters', 'banners']);
   assert.deepEqual(features(nte, modules), []);
@@ -136,4 +143,11 @@ test('homes (Home journal) needs no module and is on for Petit Planet only', asy
   assert.deepEqual(features({ id: 'x', features: ['homes'] }, {}), ['homes']);
   for (const g of games) assert.equal(features(g, modules).includes('homes') || features(g, {}).includes('homes'), g.id === 'petit-planet', g.id);
   assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), ['journal', 'goals', 'homes'].filter((f) => features({ id: 'petit-planet', features: [f] }, {}).length));
+});
+
+test('patch-changes needs the patchChanges field on the module (idea 98)', () => {
+  const g = { id: 'genshin', features: ['characters', 'patch-changes'] };
+  const mod = { characters: [furina], find: () => null };
+  assert.deepEqual(features(g, { genshin: mod }), ['characters']);
+  assert.deepEqual(features(g, { genshin: { ...mod, patchChanges: { updated: null, versions: {} } } }), ['characters', 'patch-changes']);
 });

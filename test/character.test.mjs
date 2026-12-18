@@ -123,6 +123,12 @@ test('statList uses the element damage bonus and handles missing stats', () => {
   assert.equal(statList({ hp: 0, cr: 0 }, 'Hydro')[4][1], '0.0%');
 });
 
+test('demo builds never prefill a real manual edit', () => {
+  const sample = buildFor({ demo: true, chars: demo.BUILDS }, raiden);
+  const form = manualForm(sample, talentLevels(sample, raiden));
+  assert.deepEqual(manualValues({ ...form, level: '45' }).values, { level: 45, cons: null, talents: null });
+});
+
 test('buildFor finds the build by the game character id', () => {
   assert.equal(buildFor({ chars: demo.BUILDS }, raiden), build);
   assert.equal(buildFor({ chars: {} }, raiden), null);

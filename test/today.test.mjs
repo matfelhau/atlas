@@ -100,6 +100,18 @@ test('last time in the future (clock skew) shows nothing new', () => {
 
 /* ---------- next 24 hours ---------- */
 
+test('a confirmed livestream inside the window is listed, an unconfirmed one is not (idea 104)', () => {
+  // 20:00 UTC+8 = 12:00 UTC = 13:00 Oslo on the 18th, one hour after now (12:00 Oslo)
+  const ls = (extra) => ({ ...G, livestream: { known: [{ version: '7.4', date: '2026-12-18', at: '20:00 UTC+8', ...extra }] } });
+  const r = next24(st({ games: [ls({ confirmed: true })] }), now);
+  const item = r.items.find((i) => i.kind === 'livestream');
+  assert.equal(item.title, 'G 7.4 livestream');
+  assert.equal(item.at, Date.UTC(2026, 11, 18, 12, 0));
+  assert.equal(next24(st({ games: [ls({})] }), now).items.some((i) => i.kind === 'livestream'), false);
+  assert.equal(next24(st({ games: [ls({ confirmed: true, date: '2026-12-20' })] }), now).items.some((i) => i.kind === 'livestream'), false, 'outside the window');
+  assert.equal(next24(st({ games: [ls({ confirmed: true, date: '2026-12-17' })] }), now).items.some((i) => i.kind === 'livestream'), false, 'already past');
+});
+
 test('daily reset and full stamina in the window, ordered by time', () => {
   // reset at 04:00 UTC+1 = 04:00 Oslo (winter) on the 19th = 16h after 12:00
   const s = st({ stamina: { g: { value: 190, at: now } } }); // 10 points * 8 min = 80 min
@@ -193,4 +205,38 @@ test('streak warning: a session across midnight counts for both days; longest fi
   const night = sess('g', at(16, 23), at(17, 1));
   const s = st({ sessions: [sess('g', at(15, 20), at(15, 21)), night, ...playDays('b', [14, 15, 16, 17])] });
   assert.deepEqual(streakWarnings(s, now).map((w) => [w.game, w.days]), [['b', 4], ['g', 3]]);
+});
+
+/* ---------- cooldowns (spec 126) ---------- */
+
+const CG = { ...G, short: 'Genshin', cooldowns: [{ id: 'transformer', name: 'Parametric Transformer', hours: [166] }, { id: 'bounties', name: 'Reputation bounties', checklist: 'bounties' }] };
+const cd = (readyAt, o = {}) => st({ games: [CG], cooldowns: { g: { transformer: { readyAt, at: now - H, src: 'manual', ...o } } } });
+const cdItems = (s, n = now) => next24(s, n).items.filter((i) => i.kind === 'cooldown');
+
+test('a running timer inside the window is listed with the game short name', () => {
+  const it = cdItems(cd(now + 5 * H));
+  assert.deepEqual(it.map((i) => [i.title, i.at, i.game]), [['Genshin Parametric Transformer ready', now + 5 * H, 'g']]);
+  assert.equal(cdItems(cd(now + WINDOW)).length, 1, 'the end of the window is included');
+});
+
+test('ready, idle, stale and beyond-24-hour timers are left out', () => {
+  assert.equal(cdItems(cd(now)).length, 0, 'ready now');
+  assert.equal(cdItems(cd(now - H)).length, 0, 'already ready');
+  assert.equal(cdItems(cd(null)).length, 0, 'collected');
+  assert.equal(cdItems(cd(now + WINDOW + 1)).length, 0, 'beyond 24 h');
+  assert.equal(cdItems(cd(now - 8 * DAY)).length, 0, 'stale');
+});
+
+test('bounties and games without readings add nothing', () => {
+  assert.equal(cdItems(st({ games: [CG], cooldowns: {} })).length, 0);
+  assert.equal(cdItems(st({ games: [CG] })).length, 0, 'no cooldowns key at all');
+  assert.equal(cdItems(st({ games: [CG], cooldowns: { g: { bounties: { readyAt: now + H, at: now, src: 'manual' } } } })).length, 0);
+  assert.equal(cdItems(st({ games: [G], cooldowns: { g: { transformer: { readyAt: now + H, at: now, src: 'manual' } } } })).length, 0, 'game without cooldowns config');
+});
+
+test('a timer is ordered with the other items by time', () => {
+  const s = cd(now + 2 * H);
+  s.stamina = { g: { value: 190, at: now } };
+  const kinds = next24(s, now).items.map((i) => i.kind);
+  assert.ok(kinds.indexOf('stamina') < kinds.indexOf('cooldown'));
 });

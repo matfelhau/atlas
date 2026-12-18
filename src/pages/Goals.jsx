@@ -1,9 +1,10 @@
+import { uiDate } from '../labels.js';
 import { useEffect, useMemo, useState } from 'react';
 import { measure, series, pace, paceLabel, progress, milestoneList, chartModel, settle, canReopen, reopenGoal, summary, templatesFor, categoriesOf, deadlineFor, defaultTarget, fromTemplate, newId, unitOf, STATE_TONE, DEADLINES, MAX_GOALS } from '../goals.js';
 import { parseDay } from '../time.js';
 
-const fmtDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const fmtShort = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmtDate = (t) => uiDate(t, { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtShort = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const fmtDay = (key) => fmtDate(parseDay(key));
 const num = (n) => Number(n).toLocaleString('en-GB', { maximumFractionDigits: 1 });
 // "139h", "6 days", "6 characters"

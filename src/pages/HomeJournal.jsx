@@ -71,7 +71,7 @@ function ProjectsWidget({ list, projects, selected, creating, setCreating, selec
       {creating ? (
         <form className="plan-add" onSubmit={submit}>
           <input className="search" value={name} maxLength={MAX_NAME} placeholder="Project name" aria-label="Project name" autoFocus onChange={(e) => setName(e.target.value)} />
-          <button className="btn small" type="submit" disabled={!name.trim()}>Create</button>
+          <button className="btn primary small" type="submit" disabled={!name.trim()}>Create</button>
           <button className="btn small" type="button" onClick={cancel}>Cancel</button>
         </form>
       ) : (

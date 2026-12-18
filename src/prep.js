@@ -2,6 +2,7 @@
 // Gjenbruker src/savings.js (pulls) og src/upgrades.js (plankø); testes i test/prep.test.mjs.
 import { summary, nextPatch, startOfDay, daysBetween } from './savings.js';
 import { valid } from './upgrades.js';
+import { MONTHS as MONTH, shortGame } from './labels.js';
 
 // Lokal kalenderdag n dager etter `from`, klokka 12 (unngår sommertidskanter).
 const dayAt = (from, n) => { const d = new Date(startOfDay(from)); d.setDate(d.getDate() + n); d.setHours(12); return d.getTime(); };
@@ -73,7 +74,6 @@ export function prepSummary(state, mod, now) {
 }
 
 const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // "Thu 24 Dec": fast engelsk format uavhengig av systemets locale.
 export const shortDate = (t) => { const d = new Date(t); return `${DAY_LONG[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTH[d.getMonth()]}`; };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -87,7 +87,7 @@ export function prepHeadline(summary, mod, now, game) {
   const item = plan?.farmItem || 'materials';
   const unit = plan?.unit || 'points';
   const version = summary.patch.version;
-  const patchName = version ? `${game?.short || game?.name || 'game'} ${version}`.trim() : 'next patch';
+  const patchName = version ? `${shortGame(game) || 'game'} ${version}`.trim() : 'next patch';
   const patchDate = shortDate(summary.patch.day);
   const farmDays = summary.strip.filter((d) => d.any);
   const next = farmDays[0] || null;

@@ -555,53 +555,78 @@
       "kept": 1763000000000
     }
   },
-  "homeJournal": {
-    "petit-planet": [
+  "walletLog": {
+    "genshin": [
       {
-        "id": "p-1",
-        "name": "Living room",
-        "started": "2026-12-06",
-        "finished": null,
-        "steps": [
-          {
-            "id": "s-1",
-            "label": "Pick a colour theme",
-            "done": "2026-12-07"
-          },
-          {
-            "id": "s-2",
-            "label": "Place the sofa",
-            "done": null
-          }
-        ],
-        "need": [
-          {
-            "name": "Cozy lamp",
-            "count": 2
-          }
-        ],
-        "shots": [
-          {
-            "path": "C:\\Users\\player\\Pictures\\PetitPlanet\\living-room-1.png",
-            "day": "2026-12-06"
-          }
-        ]
+        "at": 1765800000000,
+        "currency": 3200,
+        "items": 2,
+        "src": "manual"
       },
       {
-        "id": "p-2",
-        "name": "Herb garden",
-        "started": "2026-12-08",
-        "finished": "2026-12-12",
-        "steps": [
-          {
-            "id": "s-3",
-            "label": "Build the fence",
-            "done": "2026-12-12"
-          }
-        ],
-        "need": [],
-        "shots": []
+        "at": 1766400000000,
+        "currency": 4100,
+        "items": 3,
+        "src": "manual"
+      },
+      {
+        "at": 1766900000000,
+        "currency": 1500,
+        "items": 1,
+        "src": "manual"
       }
     ]
+  },
+  "cooldowns": {
+    "genshin": {
+      "expeditions": {
+        "readyAt": 1766072000000,
+        "at": 1766000000000,
+        "src": "manual"
+      },
+      "transformer": {
+        "readyAt": null,
+        "at": 1765982000000,
+        "src": "manual"
+      }
+    }
+  },
+  "checkin": {
+    "genshin": {
+      "since": "2026-12-01",
+      "days": [
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-04",
+        "2026-12-05"
+      ]
+    },
+    "hsr": {
+      "since": "2026-12-10",
+      "days": [
+        "2026-12-10",
+        "2026-12-11"
+      ]
+    }
+  },
+  "played": {
+    "zzz": {
+      "status": "finished",
+      "finishedOn": "2026-11-20",
+      "rating": 4,
+      "at": 1760000000000
+    },
+    "hsr": {
+      "status": "playing",
+      "finishedOn": null,
+      "rating": null,
+      "at": 1762000000000
+    },
+    "nte": {
+      "status": "backlog",
+      "finishedOn": null,
+      "rating": null,
+      "at": 1764000000000
+    }
   }
 }

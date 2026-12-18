@@ -1,9 +1,9 @@
+import { uiDate as fmt, shortGame } from './labels.js';
 import { useMemo, useRef, useState } from 'react';
 import { daily, duration, hours, month, gameEvents, resetEvents, dayKey, startOfDay, clock } from './time.js';
 import { Legend } from './StackChart.jsx';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const MAX_PILLS = 3;
 
 // Vanlig månedskalender: nye versjoner og bannerfaser per spill, spilletid og notater per dag.
@@ -97,7 +97,7 @@ export default function Calendar({ games, sessions, notes, setNote }) {
 
 // "Genshin 7.3" eller "Genshin banners 2"; navnet på forventede versjoner er ukjent.
 function title(e, g) {
-  const name = g.short || g.name;
+  const name = shortGame(g);
   if (e.kind === 'reset') return e.name;
   if (e.kind === 'phase2') return `${name} phase 2`;
   return e.version ? `${name} ${e.version}` : `${name} update`;
@@ -113,7 +113,7 @@ function Pill({ e, g }) {
 }
 
 function long(e, g) {
-  const what = e.kind === 'reset' ? `${g.short || g.name} · ${e.name} resets`
+  const what = e.kind === 'reset' ? `${g.name} · ${e.name} resets`
     : e.kind === 'phase2'
     ? `${g.name} phase 2 banners`
     : `${g.name} ${e.version ?? 'update'} and phase 1 banners`;
