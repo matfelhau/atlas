@@ -74,7 +74,10 @@ jobs:
           cat qa/report.md qa/diff.md 2>/dev/null > qa/summary.md || true
           cat qa/summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Comment on the PR
-        if: always() && github.event_name == 'pull_request'
+        # Fork PRs get a read-only token and can't comment; the summary above still shows the result.
+        if: >-
+          always() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -96,7 +99,10 @@ jobs:
   review:
     name: Claude review
     needs: test
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    # Fork PRs get no secrets and a read-only token, so the review only runs for branches in this repo.
+    if: >-
+      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -184,6 +190,7 @@ jobs:
     needs: [test, qa, review]
     if: >-
       needs.review.outputs.verdict == 'approve' &&
+      github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
