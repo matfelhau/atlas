@@ -11,8 +11,8 @@ export const valueText = (v) => (Array.isArray(v) ? v.join(' / ') : String(v));
 export const EMPTY_TEXT = 'Nothing to check. The scanner is sure about everything it has read.';
 export const NO_CROP = 'Image not kept after restart.';
 
-// Antall åpne saker (merket i sidemenyen).
-export const badge = (review) => read(review).items.length;
+// Antall åpne saker og konflikter (merket i sidemenyen).
+export const badge = (review, conflicts = []) => read(review).items.length + (Array.isArray(conflicts) ? conflicts.length : 0);
 
 // Én kort per åpen sak, nyeste først: { id, title, raw, conf, options: [{ value, label }], field }.
 export function cards(review, name = (id) => id) {

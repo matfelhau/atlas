@@ -29,10 +29,19 @@ function Icon({ name, element, off }) {
   );
 }
 
+import ConflictCard, { conflictActions } from './ConflictCard.jsx';
+import CharacterHistory from './CharacterHistory.jsx';
+import { conflicts } from '../valueHistory.js';
+
+// Åpne konflikter for karakteren (idé 77), som kort øverst.
+function ConflictCards({ c, manual }) {
+  return conflicts(manual).map((x) => <ConflictCard key={x.field} name={c.name} conflict={x} actions={conflictActions(c.id, manual?.manual)} />);
+}
+
 const KINDS = ['Normal attack', 'Elemental skill', 'Elemental burst'];
 const SHORT = ['Normal', 'Skill', 'Burst'];
 
-export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, history, scannerOn, targets, setTargets, pinned = false, togglePin }) {
+export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, history, valuehist, manual, scannerOn, targets, setTargets, pinned = false, togglePin }) {
   const [d, setD] = useState(null);
   useEffect(() => { let live = true; loadDetails().then((all) => live && setD(all)); return () => { live = false; }; }, []);
   const details = d?.characters?.[c.id] || null;
@@ -69,7 +78,10 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
 
   // Alle faner: figuren i bakgrunnen og karakteren nederst til venstre. Build har utstyr og stats i en smal kolonne
   // til høyre; de andre fanene (.wide) bruker et bredere innholdsfelt.
-  const page = !d ? null : current === 'build' ? <Gear c={c} build={build} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} targets={targets} setTargets={setTargets} tgtEdit={tgtEdit} />
+  const open = conflicts(manual);
+  const cards = open.length > 0 ? open.map((x) => <ConflictCard key={x.field} name={c.name} conflict={x} actions={conflictActions(c.id, manual?.manual)} />) : null;
+  const page = !d ? null : current === 'history' ? <><ConflictCards c={c} manual={manual} /><CharacterHistory c={c} hist={valuehist} rec={manual} weapons={d.weapons} /></>
+    : current === 'build' ? <>{cards}<Gear c={c} build={build} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} targets={targets} setTargets={setTargets} tgtEdit={tgtEdit} /></>
     : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
     : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
     : current === 'compare' ? (comparable ? <Compare c={c} build={build} snapshots={snapshots} others={others} d={d} /> : <div className="widget empty muted">Nothing to compare with yet.</div>)
