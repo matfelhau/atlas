@@ -251,6 +251,8 @@ function sessionsCsv(sessions, nameOf = (id) => id) {
   return `${lines.join('\r\n')}\r\n`;
 }
 
-const fileName = (now = Date.now(), ext = EXT, scope = 'all') => `atlas${scope === 'characters' ? '-characters' : ''}-${new Date(now).toISOString().slice(0, 10)}.${ext}`;
+// Lokal dato i filnavnet (ikke UTC, som ga gårsdagens dato rett etter midnatt).
+const localDay = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fileName = (now = Date.now(), ext = EXT, scope = 'all') => `atlas${scope === 'characters' ? '-characters' : ''}-${localDay(now)}.${ext}`;
 
 module.exports = { FORMAT, SCHEMA, EXT, SCOPES, buildExport, parse, preview, merge, cleanOpts, sessionsCsv, csvField, fileName, stamp };

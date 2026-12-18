@@ -150,8 +150,9 @@ export function groupByDay(list) {
 // Plassering av øktene på dagens 24-timers linje, som andeler (0–1). Økter over midnatt kuttes ved dagens slutt.
 export function dayBlocks(day, items) {
   return items.map((s) => {
-    const a = Math.max(0, Math.min(1, (s.start - day) / DAY));
-    const b = Math.max(a, Math.min(1, (s.end - day) / DAY));
+    const len = nextDay(day) - day; // 23 eller 25 timer når klokka stilles
+    const a = Math.max(0, Math.min(1, (s.start - day) / len));
+    const b = Math.max(a, Math.min(1, (s.end - day) / len));
     return { s, left: a, width: b - a };
   });
 }
@@ -163,7 +164,7 @@ export function activeDays(list, from, to) {
   const days = new Set();
   for (const s of list) {
     if (s.end <= from || s.start >= to) continue;
-    for (let t = startOfDay(Math.max(s.start, from)); t < Math.min(s.end, to); t += DAY) days.add(startOfDay(t));
+    for (let t = startOfDay(Math.max(s.start, from)); t < Math.min(s.end, to); t = nextDay(t)) days.add(t);
   }
   return days.size;
 }
@@ -208,6 +209,7 @@ export function parseDay(key) {
 function nextDay(t) {
   const d = new Date(startOfDay(t));
   d.setDate(d.getDate() + 1);
+  d.setHours(0, 0, 0, 0); // der midnatt hoppes over (f.eks. Santiago) starter dagen 01:00; neste dag starter 00:00
   return d.getTime();
 }
 
