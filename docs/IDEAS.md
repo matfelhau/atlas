@@ -310,6 +310,16 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 127 | Event history | Not picked |  | From Claude. Completed events and rewards per version with completion chart. Lives in D: Genshin › Play › Versions › Events. Maya M5: belongs in 105 (waiting for Mathias). |
 | 128 | Progress per hour | Not picked |  | From Claude. Upgrades, primos and resin used per hour of play, weekly trend. Lives in D: Genshin › Play › Sessions › Efficiency. Maya M5: set aside (waiting for Mathias). |
 
+## Runde 8 · Fra idé-agenten
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 129 | Daily check-in reminder | Not picked |  | From Claude. Reminder and link for the HoYoLAB daily check-in per game; no login or automation. Source: popular auto check-in tools on Reddit/GitHub. Lives in D: Home › Today (én linje per spill). |
+| 130 | Who should wear this? | Not picked |  | From Claude. Variants 130A–130B. After a scan, rank which of your characters a new artifact suits. Source: HSR 2.4 relic recommendations (Siliconera). Lives in D: Genshin › Account › Gear › Artifacts. |
+| 131 | Card collection (TCG) | Not picked |  | From Claude. Genius Invokation card collection read from the card book. Source: collection trackers like Paimon.moe. Lives in D: Genshin › Account › Collection › Cards. |
+| 132 | Next cycle readiness | Not picked |  | From Claude. Variants 132A–132B. Next endgame lineup vs your built teams before reset. Source: pre-reset planning posts on Reddit. Lives in D: Genshin › Progress › Endgame, og én linje per spill på Home › Week. |
+| 133 | Monthly shop | Not picked |  | From Claude. Monthly starglitter shop: this month's 4★ and whether a copy helps you. Lives in D: Genshin › Pulls › Shop. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
