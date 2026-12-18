@@ -8,7 +8,7 @@ export const CB_LABELS = { off: 'Off', deuteranopia: 'Deuteranopia', tritanopia:
 
 export const TEXT_SCALE = { small: 0.92, default: 1, large: 1.1, larger: 1.2 };
 
-// Alternative verdier for fargene i DESIGN.md (bare grå og linjer; semantiske farger og gull beholdes).
+// Alternative verdier for fargene i docs/DESIGN.md (bare grå og linjer; semantiske farger og gull beholdes).
 export const HIGH_CONTRAST = { '--text': '#ffffff', '--muted': '#c9cbcf', '--dim': '#a0a3a8', '--line': '#555a62', '--select': '#c9d0ff' };
 
 // CSS-variabler som skal settes på rot-elementet. Ukjente verdier gir standard.

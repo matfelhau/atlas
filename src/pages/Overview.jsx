@@ -66,10 +66,10 @@ export default function Overview({ game, mod, feats, state, list, owned, menu })
       {heavy ? (
         <>
           <Stats game={game} mod={feats.includes('characters') ? mod : null} list={list} owned={owned} />
-          {mode === 'compact' && <button className="more" onClick={() => setOpen(false)}>Hide details</button>}
+          {mode === 'compact' && <button className="btn block more" onClick={() => setOpen(false)}>Hide details</button>}
         </>
       ) : (
-        <button className="more" onClick={() => setOpen(true)}>Show details</button>
+        <button className="btn block more" onClick={() => setOpen(true)}>Show details</button>
       )}
     </div>
   );

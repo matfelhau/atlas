@@ -47,7 +47,7 @@ export default function Calendar({ games, sessions, notes, setNote }) {
         Calendar
         <span className="cal-nav">
           {monthMs > 0 && <span className="w-note">{hours(monthMs)} played</span>}
-          {!isNow && <button className="cal-today" onClick={() => { setView({ y: now.getFullYear(), m: now.getMonth() }); setPicked(null); }}>Today</button>}
+          {!isNow && <button className="btn ghost small cal-today" onClick={() => { setView({ y: now.getFullYear(), m: now.getMonth() }); setPicked(null); }}>Today</button>}
           <button className="icon-btn" onClick={() => go(-1)} aria-label="Previous month">‹</button>
           <span className="cal-title">{fmt(new Date(view.y, view.m, 1), { month: 'long', year: 'numeric' })}</span>
           <button className="icon-btn" onClick={() => go(1)} aria-label="Next month">›</button>
@@ -130,7 +130,7 @@ function DayPanel({ day, played, events, byId, games, note, setNote, close }) {
       <div className="day-panel-head">
         <b>{fmt(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b>
         {played && <span className="chip strong">{duration(played.ms)}</span>}
-        <button className="day-close muted" onClick={close} aria-label="Close">×</button>
+        <button className="icon-btn day-close" onClick={close} aria-label="Close">×</button>
       </div>
       {events.map((e) => (
         <div key={e.game + e.kind + (e.name || '')} className="event-row" style={{ '--accent': byId[e.game].accent }}>

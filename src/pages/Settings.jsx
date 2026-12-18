@@ -74,6 +74,8 @@ export default function Settings({ state, section = 'general', toggleFavourite }
 
     { id: 'shortcuts', section: 'interface', title: 'Keyboard shortcuts', text: 'See every shortcut. You can also press ? anywhere.', control: (
       <button className="btn" onClick={() => window.dispatchEvent(new Event('atlas:shortcuts'))}>Show shortcuts</button>) },
+    { id: 'design', section: 'interface', title: 'Design reference', text: 'Every shared button, control and colour in one place.', control: (
+      <a className="btn" href="#/design">Open</a>) },
     { id: 'density', section: 'interface', title: 'Density', text: 'Comfortable has more room around things. Compact fits more on screen.', control: (
       <div className="seg small" role="group" aria-label="Density">
         {['comfortable', 'compact'].map((d) => (
