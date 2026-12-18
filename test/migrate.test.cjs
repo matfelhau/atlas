@@ -115,6 +115,13 @@ test('validSession: needs a game and numeric start and end', () => {
   assert.equal(validSession(null), false);
 });
 
+test('game achievement counts and map values survive migration', () => {
+  assert.deepEqual(migrate(raw('0.1.31-played.json')).progress, {});
+  const { progress } = migrate(raw('0.1.37-progress.json'));
+  assert.equal(progress.genshin.ach.wonders.done, 44);
+  assert.equal(progress.genshin.map.inazuma.pct, 84);
+});
+
 test('eventLog: older files get an empty archive and the newest fixture keeps its rows', () => {
   assert.deepEqual(load('0.1.5-update-day.json').store.data.eventLog, {});
   assert.deepEqual(EMPTY.eventLog, {});

@@ -25,6 +25,9 @@ const { applyJournal } = require('./journal.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
+const GameProgress = require('./gameprogress.cjs');
+const progressRegions = require('../src/games/genshin-codex.json').regions;
+const progressGames = games.filter(g => g.features.includes('achievements')).map(g => g.id);
 const SessionPlan = require('./sessionplan.cjs');
 const UpdateDay = require('./updateday.cjs');
 const Targets = require('./targets.cjs');
@@ -69,6 +72,7 @@ let tray = null;
 let panel = null; // lite tray-panel (#/tray)
 let store;
 let tracker;
+let progressPreview = null;
 let demoSessions = null;
 let updater = null;
 let banners = null;
@@ -129,6 +133,8 @@ function state() {
     eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
+    progress: { genshin: GameProgress.cleanProgress(dd.progress ? progressPreview || dd.progress.genshin : store.data.progress.genshin) },
+    progressDemo: !!dd.progress,
     sessionPlan: store.data.sessionPlan || {}, // Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     updateDay: UpdateDay.read(store.data.updateDay), // Update day: avkrysninger per spill og versjon (electron/updateday.cjs)
@@ -502,6 +508,22 @@ ipcMain.handle('set-events', (_e, gameId, value) => {
   store.save();
   return true;
 });
+// Delete sample rows in memory. A typed value always starts from the real store.
+ipcMain.handle('set-progress', (_e, gameId, value) => {
+  const now = Date.now();
+  const sample = demo.withDemoData(store.data, settings.read(store.data).demo, now).progress;
+  const preview = sample && (progressPreview || sample[gameId]);
+  const next = GameProgress.editProgress(store.data.progress, preview, progressGames, gameId, value, now, progressRegions);
+  if (!next) return false;
+  progressPreview = next.preview;
+  if (next.all !== store.data.progress) {
+    store.data.progress = next.all;
+    store.save();
+  }
+  push();
+  return true;
+});
+
 // Session plan (Sessions › Plan): hele planen for ett spill. Rensingen ligger i electron/sessionplan.cjs (delt med src/sessionPlan.js).
 ipcMain.handle('set-session-plan', (_e, gameId, value) => {
   const next = SessionPlan.applySessionPlan(store.data.sessionPlan, games, gameId, value);

@@ -170,6 +170,14 @@ test('Spending is a Pulls view for every game with a pulls config, and for none 
   assert.deepEqual(resolve(['pulls', 'spending'], { id: 'genshin', genre: 'gacha', pulls: {} }), { page: 'pulls', view: 'spending', item: '', sub: '', redirect: null });
 });
 
+test('game achievements follow Endgame only with feature support', () => {
+  const pages = feats => menuFor(gacha, feats).find(s => s.key === 'progress').items;
+  const items = pages(['endgame', 'achievements']);
+  assert.deepEqual(items.map(i => i.key), ['endgame', 'achievements']);
+  assert.equal(items[1].href, '#/game/genshin/achievements');
+  assert.deepEqual(pages(['endgame']).map(i => i.key), ['endgame']);
+});
+
 test('Play › Today appears only for games with the realm feature, after Overview', () => {
   const play = (f) => menuFor(gacha, f)[0].items.map((i) => i.key);
   assert.deepEqual(play(['journal', 'realm']), ['overview', 'today', 'journal']);

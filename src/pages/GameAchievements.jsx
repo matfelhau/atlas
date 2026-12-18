@@ -15,7 +15,7 @@ function Stat({ value, label, chip }) {
   );
 }
 
-function Editor({ row, region, save, close }) {
+function Editor({ row, region, save, close, demo }) {
   const [error, setError] = useState('');
   const submit = async e => {
     e.preventDefault();
@@ -28,7 +28,7 @@ function Editor({ row, region, save, close }) {
   };
   const number = (name, label, value, max) => (
     <input className="search num" type="number" inputMode="numeric" name={name} min="0" max={max} required
-      placeholder={label} aria-label={label} defaultValue={value ?? ''} />
+      placeholder={label} aria-label={label} defaultValue={demo ? '' : value ?? ''} />
   );
   return (
     <form onSubmit={submit}>
@@ -46,7 +46,7 @@ function Editor({ row, region, save, close }) {
   );
 }
 
-export function GameAchievementsView({ progress, config, regions, rate, save }) {
+export function GameAchievementsView({ progress, config, regions, rate, save, demo }) {
   const rows = categoryRows(progress);
   const map = mapRows(progress, regions);
   const { done, total, categories, minPrimos, newSince, lastAt } = kpis(progress, config);
@@ -84,7 +84,7 @@ export function GameAchievementsView({ progress, config, regions, rate, save }) 
                   {r.pct == null ? <span className="muted">{unknown}</span> : <span>{r.pct}%</span>}
                   {controls('map.' + r.id, r.pct == null ? null : { map: { region: r.id, pct: null } })}
                 </div>
-                {edit === 'map.' + r.id && <Editor region={r} save={save} close={close} />}
+                {edit === 'map.' + r.id && <Editor demo={demo} region={r} save={save} close={close} />}
               </div>
             ))}
           </div>
@@ -106,10 +106,10 @@ export function GameAchievementsView({ progress, config, regions, rate, save }) 
             <div key={row.slug}>
               <div className="kv-row">
                 <div>{row.name}<div className="small muted">{row.src === 'scan' ? 'Read' : 'Typed'} {date(row.at)}</div></div>
-                <span>{row.done} of {row.total}</span>
+                <div>{row.done} of {row.total}<div className="small muted">{row.left} left</div></div>
                 {controls('ach.' + row.slug, { ach: { slug: row.slug, remove: true } })}
               </div>
-              {edit === 'ach.' + row.slug && <Editor row={row} save={save} close={close} />}
+              {edit === 'ach.' + row.slug && <Editor demo={demo} row={row} save={save} close={close} />}
               <div className="meter"><i style={{ width: row.share + '%' }} /></div>
             </div>
           ))}
@@ -119,7 +119,7 @@ export function GameAchievementsView({ progress, config, regions, rate, save }) 
   );
 }
 
-export default function GameAchievements({ game, mod, progress }) {
-  return <GameAchievementsView progress={progress} config={game.achievements} regions={mod.codex.regions}
+export default function GameAchievements({ game, mod, progress, demo }) {
+  return <GameAchievementsView demo={demo} progress={progress} config={game.achievements} regions={mod.codex.regions}
     rate={game.pulls?.rate} save={value => window.atlas.setProgress(game.id, value)} />;
 }

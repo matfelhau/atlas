@@ -80,6 +80,15 @@ function setValue(all, gameIds, gameId, value, now, regions = []) {
   return finish(all, gameId, data, now);
 }
 
+// Keep sample removals transient. Manual inputs never inherit unrelated sample counts.
+function editProgress(all, preview, gameIds, gameId, value, now, regions) {
+  const sample = preview && (value?.ach?.remove === true || value?.map?.pct === null);
+  const source = sample ? { [gameId]: preview } : all;
+  const next = setValue(source, gameIds, gameId, value, now, regions);
+  if (!next) return null;
+  return sample ? { all, preview: next[gameId] } : { all: next, preview: null };
+}
+
 // Pure validation only. Screen capture and logging are deferred until the scanner is ready.
 function applyRead(all, gameIds, gameId, reading, now, regions = []) {
   if (!gameIds.includes(gameId) || !validTime(now) || !['ach', 'map'].includes(reading?.kind)) return null;
@@ -99,4 +108,4 @@ function applyRead(all, gameIds, gameId, reading, now, regions = []) {
   return { all: next, field, status: same ? 'unchanged' : 'saved' };
 }
 
-module.exports = { slug, cleanProgress, setValue, applyRead, MAX_CATEGORIES, MAX_LOG };
+module.exports = { slug, cleanProgress, setValue, editProgress, applyRead, MAX_CATEGORIES, MAX_LOG };

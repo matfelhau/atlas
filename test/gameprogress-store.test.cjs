@@ -30,6 +30,26 @@ test('reject malformed counts, names, ambiguous commands and unknown games', () 
   assert.equal(save({}, null), null);
 });
 
+test('sample removals stay in memory and manual edits never copy the rest of a preview', () => {
+  const { editProgress } = require('../electron/gameprogress.cjs');
+  const preview = save(save({}, { ach }), { map: { region: 'west', pct: 80 } }).g;
+  const store = { other: {} };
+  const edit = value => editProgress(store, preview, ['g'], 'g', value, at, regions);
+  const removed = edit({ ach: { slug: key, remove: true } });
+  assert.equal(removed.all, store);
+  assert.deepEqual(removed.preview.ach, {});
+  assert.deepEqual(edit({ map: { region: 'west', pct: null } }).preview.map, {});
+  assert.equal(edit({ map: { region: 'unknown', pct: null } }), null);
+  const typed = edit({ map: { region: 'west', pct: 42 } });
+  assert.equal(typed.preview, null);
+  assert.equal(typed.all.g.map.west.pct, 42);
+  assert.deepEqual(typed.all.g.ach, {});
+  assert.deepEqual(typed.all.g.log, []);
+  assert.equal(preview.map.west.pct, 80);
+  const real = editProgress(typed.all, null, ['g'], 'g', { map: { region: 'west', pct: null } }, at, regions);
+  assert.deepEqual(real.all.g.map, {});
+});
+
 test('map changes validate the codex, distinguish zero from missing and allow clearing', () => {
   const data = save({}, { map: { region: 'west', pct: 0 } });
   assert.equal(data.g.map.west.pct, 0);

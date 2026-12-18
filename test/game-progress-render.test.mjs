@@ -7,6 +7,17 @@ const config = { reader: false, minReward: 5 };
 const page = progress => render('../../src/pages/GameAchievements.jsx', { regions, progress, config, rate: 160 }, 'GameAchievementsView');
 const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
+test('Genshin game route uses its own achievement counts and leaves the reader off', async () => {
+  const { default: games } = await import('../electron/games/index.cjs');
+  const game = games.find(g => g.id === 'genshin');
+  assert.deepEqual(game.achievements, { reader: false, minReward: 5 });
+  const progress = { genshin: { map: { inazuma: { at: 10, pct: 84, src: 'manual', conf: null } } } };
+  const state = { sessions: [], owned: {}, progress };
+  const html = await render('../../src/pages/Game.jsx', { game, state, tab: 'achievements' });
+  assert.match(text(html), /Inazuma 84%.*Sumeru Unknown/);
+  assert.match(text(html), /Screen reading for this page is not switched on yet/);
+});
+
 test('an empty profile can add a category and edit an unknown region', async () => {
   const html = await page(null);
   assert.match(html, /class="empty"/);
