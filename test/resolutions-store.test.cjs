@@ -1,0 +1,31 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { cleanResolution, applyResolutions } = require('../electron/resolutions.cjs');
+
+const rule = { kind: 'rule', id: 'abc', rule: 'no-late', n: 0, game: null, created: 1 };
+const goal = { kind: 'goal', id: 'def', game: 'a', goal: 'first', created: 2 };
+const games = [{ id: 'a' }];
+
+test('clean both resolution shapes and enforce exact integer boundaries', () => {
+  for (const r of [rule, goal]) assert.deepEqual(cleanResolution({ ...r, extra: 1 }), r);
+  for (const bad of [{ id: 'A' }, { id: 1 }, { created: 0 }, { rule: 'other' }, { n: 5 }, { n: 21 }, { game: '' }])
+    assert.equal(cleanResolution({ ...rule, ...bad }), null);
+  assert.equal(cleanResolution({ ...goal, game: null }), null);
+  for (const [key, max] of [['max-hours-month', 744], ['min-hours-week', 168], ['min-days-week', 7]]) {
+    for (const n of [0, 1.5, max + 1]) assert.equal(cleanResolution({ ...rule, rule: key, n }), null);
+    for (const n of [1, max]) assert.ok(cleanResolution({ ...rule, rule: key, n }));
+  }
+});
+
+test('year replacement is immutable and rejects invalid lists, games and years', () => {
+  const original = { 2025: [goal] };
+  const apply = (year, list) => applyResolutions(original, games, year, list);
+  assert.deepEqual(apply(2025, []), {});
+  assert.deepEqual(apply('2026', [goal, rule]), { ...original, 2026: [goal, rule] });
+  assert.deepEqual(original, { 2025: [goal] });
+  for (const year of ['26', '0000', '2026x', null, [2026]]) assert.equal(apply(year, []), null);
+  const nine = Array.from({ length: 9 }, (_, i) => ({ ...rule, rule: 'max-hours-month', n: i + 1, id: 'r' + i }));
+  assert.ok(apply(2026, nine.slice(0, 8)));
+  for (const list of [nine, [rule, { ...rule, n: 1 }], [rule, { ...rule, id: 'alt' }], [{ ...goal, game: 'x' }], null])
+    assert.equal(apply(2026, list), null);
+});
