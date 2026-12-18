@@ -142,6 +142,14 @@ test('parseDexHome uses the lowest confidence of the count words', () => {
   assert.equal(parseDexHome('Creatures 96/160', [{ text: '96/160', conf: 81 }], DEX_CATS)[0].conf, 81);
 });
 
+test('parseDexHome never lets a count cross another category label', () => {
+  const r = parseDexHome('Creatures\nPlants 44/50', [], DEX_CATS);
+  assert.deepEqual(r.map((x) => [x.id, x.have, x.total]), [['plants', 44, 50]]);
+  assert.equal(parseDexHome('Creatures Plants 44/50', [], DEX_CATS).some((x) => x.id === 'creatures'), false);
+  assert.deepEqual(parseDexHome('Creatures 3/160\nPlants 44/50', [], DEX_CATS).map((x) => [x.id, x.have]), [['creatures', 3], ['plants', 44]]);
+  assert.deepEqual(parseDexHome('Creatures\n3/160\nPlants 44/50', [], DEX_CATS).map((x) => [x.id, x.have]), [['creatures', 3], ['plants', 44]]);
+});
+
 test('parseDexHome skips a label with no count and an unknown label', () => {
   assert.deepEqual(parseDexHome('Creatures\nweird text\nPlants 44/50\nWeapons 3/9', [], DEX_CATS).map((x) => x.id), ['plants']);
 });

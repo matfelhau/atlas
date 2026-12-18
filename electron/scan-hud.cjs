@@ -119,7 +119,23 @@ function parseDexHome(text, words, categories) {
   for (const cat of Array.isArray(categories) ? categories : []) {
     const at = lines.findIndex((l) => findName([l], [{ name: cat.label }]));
     if (at < 0) continue;
-    const m = COUNT.exec(lines[at]) || (lines[at + 1] !== undefined ? COUNT.exec(lines[at + 1]) : null);
+    // A count never crosses another category label: text between this label and its n/m must not name another category.
+    const others = (Array.isArray(categories) ? categories : []).filter((c) => c !== cat).map((c) => ({ name: c.label }));
+    const names = (t) => {
+      const w = t.split(/\s+/).filter(Boolean);
+      return others.some((o) => {
+        const n = String(o.name).split(/\s+/).filter(Boolean).length || 1;
+        for (let i = 0; i + n <= w.length; i++) if (findName([w.slice(i, i + n).join(' ')], [o])) return true;
+        return false;
+      });
+    };
+    let m = COUNT.exec(lines[at]);
+    if (m) {
+      if (names(lines[at].slice(0, m.index))) continue;
+    } else if (lines[at + 1] !== undefined) {
+      m = COUNT.exec(lines[at + 1]);
+      if (m && (names(lines[at + 1].slice(0, m.index)) || names(lines[at]))) continue;
+    }
     if (!m) continue;
     const have = dexDigits(m[1]);
     const total = dexDigits(m[2]);
