@@ -8,7 +8,9 @@ import Teams from './Teams.jsx';
 import Versions from './Versions.jsx';
 import Journal from './Journal.jsx';
 import Savings from './Savings.jsx';
+import Luck from './Luck.jsx';
 import Prep from './Prep.jsx';
+import Reruns from './Reruns.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
@@ -91,8 +93,12 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
         <Versions game={game} sessions={state.sessions} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
+      ) : current === 'pulls' && view === 'luck' ? (
+        <Luck game={game} value={state.pulls?.[game.id]} />
       ) : current === 'pulls' && view === 'pity' ? (
         <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v) => setPulls(game.id, v)} /></div>
+      ) : current === 'pulls' && view === 'reruns' ? (
+        <Reruns game={game} mod={mod} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} runs={state.banners?.[game.id + 'Runs']} wish={wish} />
       ) : current === 'pulls' ? (
         <Banners game={game} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} owned={owned} wish={wish} setWish={setWish} />
       ) : (

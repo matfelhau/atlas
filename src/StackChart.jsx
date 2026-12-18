@@ -4,10 +4,10 @@ import { duration, niceMax, HOUR } from './time.js';
 const axis = (ms) => (ms >= HOUR ? `${+(ms / HOUR).toFixed(1)}h` : `${Math.round(ms / 60_000)}m`);
 
 // Stablede søyler per spill (i spillets farge). Brukes på tvers av spill: Library og Wrapped.
-// bars: [{ key, tick, title, ms, by: { spill: ms }, now, future }]
+// bars: [{ key, tick, title, ms, by: { spill: ms }, now, future, ghost? }] (ghost: strek for samme dag forrige måned)
 export default function StackChart({ title, note, bars, games, height = 190 }) {
   const [hover, setHover] = useState(null);
-  const top = niceMax(Math.max(...bars.map((b) => b.ms), HOUR / 2));
+  const top = niceMax(Math.max(...bars.map((b) => Math.max(b.ms, b.ghost || 0)), HOUR / 2));
   const grid = [1, 0.5];
   const h = hover !== null ? bars[hover] : null;
   const readout = h && (h.future ? h.title : `${h.title} · ${h.ms ? duration(h.ms) : 'No play'}`);
@@ -35,6 +35,7 @@ export default function StackChart({ title, note, bars, games, height = 190 }) {
               ) : (
                 <div className={b.future ? 'b none future' : 'b none'} />
               )}
+              {b.ghost ? <i className="ghost" style={{ bottom: `${(b.ghost / top) * 100}%` }} /> : null}
               <span className="tick">{b.tick}</span>
             </div>
           ))}

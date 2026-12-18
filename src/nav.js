@@ -32,7 +32,7 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
       if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${game.short || game.name} character`, href: `#/game/${game.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
-  const pages = [['Library', '#/'], ['Collection', '#/collection'], ['Pulls', '#/pulls'], ['Compare', '#/compare'], ['Profile', '#/profile'], ['Achievements', '#/achievements'], ['Timeline', '#/timeline'], ['Settings', '#/settings'], [`${year} Wrapped`, `#/wrapped/${year}`]];
+  const pages = [['Library', '#/'], ['Collection', '#/collection'], ['Pulls', '#/pulls'], ['Compare', '#/compare'], ['Profile', '#/profile'], ['Achievements', '#/achievements'], ['Timeline', '#/timeline'], ['Settings', '#/settings'], ['Monthly report', '#/report'], [`${year} Wrapped`, `#/wrapped/${year}`]];
   for (const [name, href] of pages) {
     const r = rank([name]);
     if (r >= 0) hits.push({ r, kind: 2, label: name, hint: 'Page', href });
@@ -86,5 +86,11 @@ export function homeView(route) {
 }
 
 // Settings har egne sider under "#/settings/<seksjon>". Andre ledd (f.eks. "games") er bare et anker på hovedsiden.
-export const SETTINGS_SECTIONS = ['notifications'];
+// Seksjonene i venstremenyen. "#/settings" åpner den første (general).
+export const SETTINGS_SECTIONS = ['general', 'tracking', 'interface', 'notifications', 'games', 'data'];
 export const settingsSection = (route) => (route[0] === 'settings' && SETTINGS_SECTIONS.includes(route[1]) ? route[1] : null);
+// Aktiv seksjon for en settings-rute: ukjente ledd faller tilbake til general.
+export const settingsPage = (route) => (route[0] === 'settings' ? settingsSection(route) || SETTINGS_SECTIONS[0] : null);
+
+// Startside-innstillingen -> hash å åpne ved oppstart, eller null (Home, eller et spill som er borte).
+export const startRoute = (startPage, gameIds = []) => (startPage && startPage !== 'home' && gameIds.includes(startPage) ? `#/game/${startPage}` : null);

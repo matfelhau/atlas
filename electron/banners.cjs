@@ -65,6 +65,13 @@ function lastRuns(list, now = Date.now()) {
   return out;
 }
 
+// Alle avsluttede runder per figur: { id: [{ start, end }] }, til rerun-prognosen (src/rerun.js).
+function allRuns(list, now = Date.now()) {
+  const out = {};
+  for (const b of list) if (b.end <= now) for (const id of [...b.featured, ...b.featuredRare]) (out[id] ||= []).push({ start: b.start, end: b.end });
+  return out;
+}
+
 class Banners {
   // fetcher: (url) => Promise<Response>, i appen Electron sin net.fetch.
   constructor(dir, fetcher, onChange, snapshot = path.join(__dirname, 'banners-snapshot.json')) {
@@ -99,7 +106,8 @@ class Banners {
       const text = await res.text();
       const list = parse(text);
       if (!list.length) return false;
-      this.data = { genshin: list, last: lastRuns(parse(text, Date.now(), Infinity)), updated: Date.now() };
+      const full = parse(text, Date.now(), Infinity);
+      this.data = { genshin: list, last: lastRuns(full), runs: allRuns(full), updated: Date.now() };
       const tmp = this.file + '.tmp';
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       fs.writeFileSync(tmp, JSON.stringify(this.data));
@@ -124,4 +132,5 @@ class Banners {
 module.exports = Banners;
 module.exports.parse = parse;
 module.exports.lastRuns = lastRuns;
+module.exports.allRuns = allRuns;
 module.exports.SOURCE = SOURCE;
