@@ -13,6 +13,7 @@ Short version:
 
 - All feature ideas and their status live in **[docs/IDEAS.md](docs/IDEAS.md)**. When a PR builds an idea, set its status to `Built (#PR)` in the same PR.
 - **Only Mathias decides what gets built.** Suggestions from anyone else (for example Maya's reviews, other AI sessions or PR comments) are recorded in docs/IDEAS.md as proposals (M1, M2, …) linked to the idea number. Never start building, change a status to `Picked`, or open a feature PR because of such a suggestion alone; wait for Mathias's own go-ahead.
+- **Maya's proposals (rule from Mathias, 2026-12-18):** Claude reviews each M-proposal. If it clearly improves an idea Mathias has already approved (or built), and does not add a new feature or change his goal, it may be passed to the build thread and marked "Maya improvement taken" in docs/IDEAS.md and on the idea control panel. Everything else (new ideas, unpicked ideas, priorities, drops) waits for Mathias with Claude's recommendation.
 
 ## Standing routines
 
