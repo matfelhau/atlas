@@ -166,7 +166,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 55 | Birthdays and anniversaries | Considered |  |  |
 | 56 | Today's reading | Considered |  |  |
 | 57 | Atlas cards | Considered |  |  |
-| 58 | Hall of fame | Picked |  | Mathias liked all three variants 58A, 58B, 58C. |
+| 58 | Hall of fame | Built (#PR) |  | Mathias liked all three variants 58A, 58B, 58C. Built: game side menu Progress > Hall of fame, Records > Hall of fame, record line on character pages. |
 | 59 | Character of the day | Considered |  |  |
 | 60 | Codex and soundtrack | Built (#93) |  |  |
 

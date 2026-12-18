@@ -287,3 +287,9 @@ test('every command palette page resolves to a valid route', () => {
   assert.ok(pageHits.some((h) => h.href === '#/game/pp/collection'));
   assert.ok(!pageHits.some((h) => h.href === '#/game/pp/pulls'));
 });
+
+test('search finds Hall of fame: all games and per game (only games with records)', () => {
+  const games = [{ id: 'genshin', name: 'Genshin Impact', short: 'Genshin', features: ['records'] }, { id: 'hsr', name: 'Star Rail', features: [] }];
+  const hits = search('hall of', games, []);
+  assert.deepEqual(hits.map((h) => h.href).sort(), ['#/game/genshin/hall-of-fame', '#/records/hall-of-fame']);
+});

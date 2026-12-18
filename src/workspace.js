@@ -32,6 +32,7 @@ const TEMPLATES = {
         { key: 'upgrades', label: 'Upgrades', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
       ] },
+      { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
     ] },
   ],
   'life-sim': [

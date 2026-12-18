@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { elementIcon, loadDetails, ELEMENT_TONE, CHARACTERS } from '../games/genshin.js';
 import {
   CHAR_TABS, charTab, switchList, neighbours, charHref, switchKey, artSources, enkaIcon, setBonuses,
   talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consIconSources, CONS_ARC, consArcPath, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, boldParts, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
-import { COMPARE_TAB, snapshotsFor, canCompare } from '../compare.js';
+import { COMPARE_TAB, snapshotsFor, canCompare, snapDate } from '../compare.js';
+import { gameModule } from '../games/index.js';
+import { entriesFor, characterRecords, recordLine } from '../records.js';
 import Compare from './Compare.jsx';
 import PRESETS from '../data/genshin-targets.json';
 import { TARGET_STATS, cleanTargets, mergeTargets, targetRows, metCount, targetText, editForm, setField, commitForm } from '../targets.js';
@@ -47,6 +49,13 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
   const snapshots = snapshotsFor(history, details ? [details.enka, ...(details.alt || [])] : []);
   const others = d ? CHARACTERS.filter((x) => x.id !== c.id).map((x) => ({ id: x.id, name: x.name, build: buildFor(builds, d.characters?.[x.id]) })).filter((x) => x.build) : [];
   const comparable = canCompare(snapshots, others.length);
+  // 58C: rekorder i rosteret (bare spill med `records` i modulen): kronen for førsteplass og avstand til rekorden.
+  const recs = gameModule(game.id)?.records;
+  const records = useMemo(() => {
+    if (!recs || !d) return [];
+    return characterRecords(entriesFor(CHARACTERS, builds, history, (x) => d.characters?.[x.id]), recs.stats, c.id);
+  }, [recs, d, builds, history, c.id]);
+  const recLine = recordLine(records, snapDate);
 
   const tabs = (
     <div className="tabs char-tabs">
@@ -79,6 +88,7 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
         </div>
         <h1 title={c.name}>{c.name}</h1>
         {details?.title && <div className="hero-title muted">{details.title}</div>}
+        {recLine && <a className={recLine.first ? 'char-record first' : 'char-record'} href={`#/game/${game.id}/hall-of-fame`} title="Open Hall of fame"><span aria-hidden="true">{recLine.first ? '♛' : '↑'}</span>{recLine.text}</a>}
         {build && (
           <>
             <div className="hero-nums">

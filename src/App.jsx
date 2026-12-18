@@ -214,7 +214,7 @@ export default function App() {
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (
-          <Achievements state={state} />
+          <Achievements state={state} view={route[1] || ''} />
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
