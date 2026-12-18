@@ -145,7 +145,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'pulls' ? (
         <Banners game={game} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} owned={owned} wish={wish} setWish={setWish} />
       ) : (
-        <Overview game={game} mod={mod} feats={feats} state={state} list={s.list} owned={owned} menu={menu} setCheck={setCheck} />
+        <Overview view={view} game={game} mod={mod} feats={feats} state={state} list={s.list} owned={owned} menu={menu} setCheck={setCheck} />
       )}
         </div>
       </div>

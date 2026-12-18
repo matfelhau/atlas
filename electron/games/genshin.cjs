@@ -13,7 +13,7 @@ module.exports = {
   features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes'],
   tags: ['Story', 'Exploration', 'Dailies', 'Abyss', 'Event', 'Farming', 'Wishes'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).
-  pulls: { currency: 'Primogems', item: 'Intertwined Fate', rate: 160, banners: [
+  pulls: { currency: 'Primogems', item: 'Intertwined Fate', rate: 160, ranks: { 5: '5★', 4: '4★' }, banners: [
     { id: 'character', name: 'Character banner', hard: 90, soft: 74, guarantee: true },
     { id: 'weapon', name: 'Weapon banner', hard: 80, soft: 63, guarantee: true },
   ] },

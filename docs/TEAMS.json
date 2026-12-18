@@ -25,7 +25,9 @@
           },
           "updated": "2026-12-18T07:45:00Z"
         }
-      ]
+      ],
+      "now": "Har bygget alt som var klart. Venter på nye spesifikasjoner fra Plan-teamet.",
+      "waiting": null
     },
     {
       "id": "ide",
@@ -40,7 +42,7 @@
           "now": "Ny takt: én runde hver 3. time, også når Mathias er aktiv.",
           "last": {
             "text": "Runde 12, ideene 149–153",
-            "pr": null,
+            "pr": 188,
             "at": "2026-12-18T12:43:44Z"
           },
           "next": {
@@ -49,7 +51,9 @@
           },
           "updated": "2026-12-18T12:43:44Z"
         }
-      ]
+      ],
+      "now": "Hviler mellom rundene. Lager en ny runde ideer hver tredje time.",
+      "waiting": null
     },
     {
       "id": "plan",
@@ -73,7 +77,9 @@
           },
           "updated": "2026-12-18T02:57:00Z"
         }
-      ]
+      ],
+      "now": "Skriver spesifikasjoner for ideene du har godkjent, så Bygg-teamet kan bygge dem.",
+      "waiting": null
     },
     {
       "id": "maya",
@@ -97,7 +103,9 @@
           },
           "updated": "2026-12-18T13:30:00Z"
         }
-      ]
+      ],
+      "now": "Har ført inn Mayas siste innspill og vurdert dem.",
+      "waiting": "Si ja eller nei til Mayas forslag M11–M14 på idékontrollpanelet."
     },
     {
       "id": "test",
@@ -206,7 +214,9 @@
           },
           "updated": "2026-12-18T02:40:00Z"
         }
-      ]
+      ],
+      "now": "Siste testrunde er ferdig uten feil i klikktesten. Neste runde går av seg selv.",
+      "waiting": "Fire valg om hvor komplett hvert spill skal være (fra datatesten)."
     },
     {
       "id": "drift",
@@ -235,19 +245,21 @@
           "name": "Backup og kodehelse",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY3GmULCgn1VKqxPGU4pXVa3",
           "status": "hviler",
-          "now": "Rutinene går av seg selv: daglig sikkerhet og kodehelse, ukentlige avhengigheter og søndagsrapport.",
+          "now": "Daglig runde ferdig. Neste: sikkerhet og kodehelse i morgen tidlig.",
           "last": {
-            "text": "Kodehelserapport, faste rutiner og tryggere gjenoppretting",
-            "pr": 108,
-            "at": "2026-12-18T02:12:37Z"
+            "text": "Sikkerhet: lenker åpnes bare som vanlige nettadresser (133). Kodehelse: riktigere rapport (136).",
+            "pr": 136,
+            "at": "2026-12-18T04:50:00Z"
           },
           "next": {
             "text": "Daglig sikkerhet og kodehelse",
-            "at": "2026-12-18T03:23:00Z"
+            "at": "2026-12-19T03:23:00Z"
           },
-          "updated": "2026-12-18T02:45:00Z"
+          "updated": "2026-12-18T04:50:00Z"
         }
-      ]
+      ],
+      "now": "Dagens rutiner er kjørt. Neste runde med sikkerhet og kodehelse går i morgen tidlig.",
+      "waiting": null
     },
     {
       "id": "design",
@@ -258,20 +270,22 @@
           "id": "design",
           "name": "Designsystem og designreview",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJBHL7ZZ3BEC7HuLh2ULT5Y",
-          "status": "aktiv",
-          "now": "Designsystemet er i PR 126 (venter på CI). Har gått gjennom Plan-teamets 16 specs: alle Design OK med små endringer.",
+          "status": "hviler",
+          "now": "Designmalen er merget. Ser over nye specs og UI-PR-er når de kommer.",
           "last": {
-            "text": "Felles designsystem: én knappestil, fargetokens, designsjekk i testene og referanseside",
+            "text": "Felles designsystem merget; 22 specs gjennomgått (alle Design OK)",
             "pr": 126,
-            "at": "2026-12-18T02:55:00Z"
+            "at": "2026-12-18T04:52:00Z"
           },
           "next": {
-            "text": "Ser over Plan-teamets specs (PR 121) og alle nye UI-PR-er",
+            "text": "Neste spec-batch fra Plan-teamet og UI-PR-er fra Bygg-teamet",
             "at": null
           },
-          "updated": "2026-12-18T02:47:00Z"
+          "updated": "2026-12-18T04:52:00Z"
         }
-      ]
+      ],
+      "now": "Ser over nye spesifikasjoner og skjermendringer etter hvert som de kommer.",
+      "waiting": null
     },
     {
       "id": "codex",
@@ -295,7 +309,9 @@
           },
           "updated": "2026-12-18T13:30:00Z"
         }
-      ]
+      ],
+      "now": "Bygger «This week in this game» og skannerens sist-lest-stempel, og ser over Claude-teamenes PR-er.",
+      "waiting": null
     }
   ],
   "external": [

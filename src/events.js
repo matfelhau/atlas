@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 // Rene hjelpere for kortet "Event rewards" på Library. Testes i test/events.test.mjs.
 // Spillspesifikt (valutanavn) ligger i spillmodulen: gameModule(id).events i src/games/.
 // Lagret form per spill: se electron/events.cjs (manual, claimed, rewards). Rensingen er delt med main.cjs.
@@ -54,7 +55,7 @@ export function endLabel(end, now = Date.now(), timeZone) {
   const t = Math.round(end / 60_000) * 60_000;
   const near = t - now < 7 * DAY;
   const d = new Date(t);
-  const day = d.toLocaleDateString('en-GB', near ? { weekday: 'short', timeZone } : { day: 'numeric', month: 'short', timeZone });
+  const day = uiDate(d, near ? { weekday: 'short', timeZone } : { day: 'numeric', month: 'short', timeZone });
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
   return `Ends ${day} ${time}`;
 }

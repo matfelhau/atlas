@@ -19,7 +19,7 @@
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
 //   savings                   inntektsmodell for Savings-fanen: { income: [{ id, name, amount, unit, per, on?, toggle? }] }. Se electron/savings.cjs.
 //   spending                  valgfritt, krever pulls: { presets: [{ id, type, name }] } = forslag til kjøp i Spending-fanen. Bare navn og type, aldri pris. Se electron/spending.cjs.
-//   pulls                     bare for gacha-spill: { currency, item, rate, banners: [{ id, name, hard, soft, guarantee }] }.
+//   pulls                     bare for gacha-spill: { currency, item, rate, ranks: { 5, 4 }, banners: [{ id, name, hard, soft, guarantee }] }.
 //   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
 //                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
@@ -78,6 +78,7 @@ function validate(g) {
   if (g.pulls !== undefined) {
     const u = g.pulls;
     if (!u || typeof u !== 'object' || !u.currency || !u.item || typeof u.currency !== 'string' || typeof u.item !== 'string') bad('pulls needs currency and item names');
+    if (u.ranks !== undefined && ![5, 4].every((n) => typeof u.ranks?.[n] === 'string' && u.ranks[n].trim())) bad('pulls.ranks needs both rank labels');
     if (u.rate !== undefined && !(Number.isInteger(u.rate) && u.rate > 0)) bad('pulls.rate must be a whole number');
     if (!Array.isArray(u.banners) || !u.banners.length) bad('pulls.banners needs at least one banner');
     const ids = new Set();

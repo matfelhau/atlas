@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 import shared from '../electron/scanlog.cjs';
 
 // Rene hjelpere for Scanner › Health (docs/specs/76.md). Alt kommer fra skannerloggen; ingenting gjettes.
@@ -15,7 +16,7 @@ export const NO_TEST = 'Nothing to read. Open a character screen in Genshin.';
 
 const READS = ['saved', 'unchanged', 'unsure', 'failed']; // alt som regnes som en lesing (rettelser er ikke lesinger)
 const isRead = (e) => READS.includes(e.status);
-const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const date = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 
 // Sjekkene som vises øverst. log: { entries } (nyeste først). ctx: { scannerOn, running, size: [w, h]|null, sizeAt?: ms }.
 // state: 'ok' = chip up, 'warn' = chip down, 'unknown' = vanlig chip. Når Genshin ikke kjører beholdes siste kjente verdi med "last seen".
@@ -72,4 +73,4 @@ export function testSummary(res) {
 }
 
 // Fast klokkeslett for en lesing, aldri "for 3 minutter siden" som tikker.
-export const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const when = (t) => uiDate(t, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

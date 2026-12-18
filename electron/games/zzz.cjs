@@ -11,7 +11,7 @@ module.exports = {
   features: ['journal', 'versions', 'goals'],
   tags: ['Story', 'Dailies', 'Shiyu Defense', 'Event', 'Farming', 'Signal Search'],
   // Pulls: valuta, pull-gjenstand og bannertyper (S-rank: hard 90/80, myk start ca. 74/65).
-  pulls: { currency: 'Polychrome', item: 'Encrypted Master Tape', rate: 160, banners: [
+  pulls: { currency: 'Polychrome', item: 'Encrypted Master Tape', rate: 160, ranks: { 5: 'S-Rank', 4: 'A-Rank' }, banners: [
     { id: 'character', name: 'Agent banner', hard: 90, soft: 74, guarantee: true },
     { id: 'weapon', name: 'W-Engine banner', hard: 80, soft: 65, guarantee: true },
   ] },

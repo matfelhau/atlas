@@ -1,8 +1,9 @@
+import { uiDate, shortGame } from './labels.js';
 import { totals, quickGames, upcoming } from './tray.js';
 import { hours, ago } from './time.js';
 import Logo from './Logo.jsx';
 
-const when = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const when = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 
 // Lite panel som åpnes fra systemstatusfeltet (#/tray). Samme tilstand som hovedvinduet.
 export default function TrayPanel({ state, setState }) {
@@ -25,7 +26,7 @@ export default function TrayPanel({ state, setState }) {
         <Logo />
         <b>Atlas</b>
         {paused ? <span className="status-chip paused">Tracking paused</span>
-          : playing.length ? <span className="status-chip on"><i />Playing {playing[0].short || playing[0].name}</span>
+          : playing.length ? <span className="status-chip on"><i />Playing {shortGame(playing[0])}</span>
             : <span className="status-chip"><i />Tracking</span>}
       </header>
 
@@ -42,7 +43,7 @@ export default function TrayPanel({ state, setState }) {
           {quick.map(({ game: g, last }) => (
             <a key={g.id} className="tray-game" href={`#/game/${g.id}`} onClick={(e) => { e.preventDefault(); window.atlas.openMain(`#/game/${g.id}`); }}>
               <img src={g.icon} alt="" />
-              <b>{g.short || g.name}</b>
+              <b>{shortGame(g)}</b>
               <span className="muted">{playing.some((p) => p.id === g.id) ? 'Running' : last ? ago(last) : 'No sessions'}</span>
             </a>
           ))}

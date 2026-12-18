@@ -1,3 +1,4 @@
+import { uiDate as fmt, shortGame } from '../labels.js';
 import { useEffect, useMemo, useState } from 'react';
 import { characterGroups, gameModule } from '../games/index.js';
 import { evaluate } from '../achievements.js';
@@ -5,7 +6,6 @@ import { collectionItems } from '../collection.js';
 import { weeklyTracks, milestones, monthAgo, heatLevel, showMonthAgo } from '../timeline.js';
 import { duration, dayKey } from '../time.js';
 
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const KINDS = { version: 'Version', character: 'Character', achievement: 'Achievement', note: 'Note' };
 
 // Hele året som spor per spill. Rute: #/timeline eller #/timeline/2026.
@@ -66,7 +66,7 @@ export default function Timeline({ state, year: wanted }) {
               const g = byId[t.game];
               return (
                 <div key={t.game} className="tlw-row" style={{ '--accent': g?.accent }}>
-                  <span className="tlw-name" title={g?.name || t.game}>{g?.icon ? <img src={g.icon} alt="" /> : null}{g?.short || g?.name || t.game}</span>
+                  <span className="tlw-name" title={g?.name || t.game}>{g?.icon ? <img src={g.icon} alt="" /> : null}{shortGame(g) || t.game}</span>
                   <div className="tlw-strip">
                     {t.weeks.map((ms, i) => (
                       <span key={i} className={`tlw-cell l${heatLevel(ms, t.max)}`} title={`Week of ${fmt(weeks[i].from, { day: 'numeric', month: 'short' })} · ${ms ? duration(ms) : 'No play'}`} />
@@ -100,7 +100,7 @@ export default function Timeline({ state, year: wanted }) {
           {ago && !ago.played.length && !ago.note && !ago.milestones.length && <div className="empty muted">Nothing played or noted on {dayKey(ago.at)}.</div>}
           {ago?.note && <div className="tlw-note">{ago.note}</div>}
           {ago?.played.map((p) => (
-            <div key={p.game} className="tlw-item"><b>{byId[p.game]?.short || byId[p.game]?.name || p.game}</b><span className="muted">{duration(p.ms)}</span></div>
+            <div key={p.game} className="tlw-item"><b>{shortGame(byId[p.game]) || p.game}</b><span className="muted">{duration(p.ms)}</span></div>
           ))}
           {ago?.milestones.map((m, i) => (
             <div key={i} className="tlw-item"><i className={`tlw-mark ${m.kind}`} /><b>{m.label}</b><span className="muted">{KINDS[m.kind]}</span></div>

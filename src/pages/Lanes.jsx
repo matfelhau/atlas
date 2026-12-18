@@ -1,8 +1,9 @@
+import { uiDate, shortGame } from '../labels.js';
 import { useMemo } from 'react';
 import { lanes } from '../lanes.js';
 import { clock } from '../time.js';
 
-const dayText = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayText = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 const KIND = { 'banner-end': 'Banner ends', event: 'Event ends', patch: 'Patch', reset: 'Reset' };
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 
@@ -12,7 +13,7 @@ export default function Lanes({ state }) {
   const day = new Date().toDateString(); // regnes på nytt over midnatt
   const r = useMemo(() => lanes(state, Date.now()), [state.games, state.banners, state.events, state.eventFeed, day]);
   if (!r.lanes.length) return null;
-  const name = (id) => { const g = state.games.find((x) => x.id === id); return g.short || g.name; };
+  const name = (id) => { const g = state.games.find((x) => x.id === id); return shortGame(g); };
   const next = r.busy[0];
 
   return (
@@ -24,7 +25,7 @@ export default function Lanes({ state }) {
           <div className="lanes-cols">
             {r.days.map((d) => (
               <span key={d.index} className={`lanes-day${d.today ? ' today' : ''}${d.busy ? ' busy' : ''}`} title={dayText(d.day)}>
-                <b>{new Date(d.day).toLocaleDateString('en-GB', { weekday: 'short' })}</b>{new Date(d.day).getDate()}
+                <b>{uiDate(d.day, { weekday: 'short' })}</b>{new Date(d.day).getDate()}
               </span>
             ))}
           </div>
@@ -35,7 +36,7 @@ export default function Lanes({ state }) {
           <div key={l.game.id} className="lanes-row" role="row" style={{ '--accent': l.game.accent }}>
             <a className="lanes-game" href={`#/game/${l.game.id}`}>
               <span className="thumb"><img src={l.game.icon} alt="" /></span>
-              <span><b>{l.game.short || l.game.name}</b>{l.daily && <span className="muted small">Daily reset {l.daily}</span>}</span>
+              <span><b>{shortGame(l.game)}</b>{l.daily && <span className="muted small">Daily reset {l.daily}</span>}</span>
             </a>
             <div className="lanes-cols">
               {r.days.map((d) => <i key={d.index} className={`lanes-bg${d.busy ? ' busy' : ''}`} style={{ gridColumn: d.index + 1 }} />)}

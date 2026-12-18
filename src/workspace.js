@@ -8,7 +8,7 @@ export const GENRES = ['gacha', 'life-sim'];
 const TEMPLATES = {
   gacha: [
     { key: 'play', label: 'Play', pages: [
-      { key: 'overview', label: 'Overview' },
+      { key: 'overview', label: 'Overview', views: [{ key: 'now', label: 'Now' }, { key: 'week', label: 'This week' }] },
       { key: 'today', label: 'Today', needs: ['realm', 'cooldowns'] },
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
@@ -51,7 +51,7 @@ const TEMPLATES = {
   ],
   'life-sim': [
     { key: 'play', label: 'Play', pages: [
-      { key: 'overview', label: 'Overview' },
+      { key: 'overview', label: 'Overview', views: [{ key: 'now', label: 'Now' }, { key: 'week', label: 'This week' }] },
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
@@ -122,7 +122,7 @@ export function resolve(rest = [], game = null) {
     const [page, view] = legacy;
     return { page, view, item: '', sub: '', redirect: game ? `${base(game)}/${page}/${view}` : `#/game/${page}/${view}` };
   }
-  if (!p || p === 'overview') return { page: 'overview', view: '', item: '', sub: '', redirect: null };
+  if (!p || p === 'overview') return { page: 'overview', view: a, item: '', sub: '', redirect: null };
   if (p === 'characters') return CHARACTER_VIEWS.includes(a) ? { page: p, view: a, item: '', sub: '', redirect: null } : { page: p, view: '', item: a, sub: b, redirect: null };
   // Plan › Goals har en tredje del: målets id (eller 'new').
   return { page: p, view: a, item: p === 'plan' ? b : '', sub: '', redirect: null };

@@ -1,3 +1,4 @@
+import { uiDate as fmt, shortGame } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
   stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, DAY,
@@ -24,7 +25,6 @@ import NextCycle from './NextCycle.jsx';
 import LayoutArea from '../LayoutArea.jsx';
 import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
@@ -97,7 +97,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
                   <span className={g.focus ? 'game-thumb full' : 'game-thumb'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus, transformOrigin: g.focus } : undefined} /></span>
                   <div className="game-info">
                     <div className="game-meta">
-                      <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{g.short || g.name}</span></span>
+                      <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{shortGame(g)}</span></span>
                       {s.last && <span className="muted">{ago(s.last)}</span>}
                     </div>
                     <div className="game-meta">
@@ -262,7 +262,7 @@ function FavouritesWidget({ state, toggleFavourite }) {
       {ordered.map((g) => (
         <div key={g.id} className="pin-row">
           <img src={g.icon} alt="" />
-          <span className="pin-row-main"><b>{g.name}</b></span>
+          <span className="pin-row-main" title={g.name}><b>{shortGame(g)}</b></span>
           <button className="btn small" aria-pressed={isFavouriteGame(state.pins, g.id)} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => toggleFavourite(g.id)}>{isFavouriteGame(state.pins, g.id) ? '★' : '☆'}</button>
         </div>
       ))}
@@ -281,7 +281,7 @@ function StatusLines({ state }) {
       {lines.map(({ game: g, parts, empty }) => (
         <a key={g.id} className="status-line" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
           <span className="thumb"><img src={g.icon} alt="" /></span>
-          <b>{g.short || g.name}</b>
+          <b>{shortGame(g)}</b>
           <span className="status-parts muted">
             {empty ? 'Nothing tracked yet' : parts.map((p, i) => <span key={i} className={p.strong ? 'strong' : ''}>{p.text}</span>)}
           </span>
@@ -317,7 +317,7 @@ function Kpis({ games, sessions, days: d, next }) {
       <div className="stat">
         <div className="stat-value">{best?.current ? days(best.current) : '–'}</div>
         <div className="label">Current streak</div>
-        {best?.current > 0 && <span className="chip">{best.g.name}</span>}
+        {best?.current > 0 && <span className="chip" title={best.g.name}>{shortGame(best.g)}</span>}
       </div>
       <div className="stat">
         <div className="stat-value">{hours(y.total)}</div>
@@ -327,7 +327,7 @@ function Kpis({ games, sessions, days: d, next }) {
       <div className="stat">
         <div className="stat-value">{next ? `${next.expected ? '~' : ''}${shortDate(next.day)}` : '–'}</div>
         <div className="label">Next update</div>
-        {g && <span className="chip">{g.short || g.name} {next.version ?? ''} · {inDays === 0 ? 'today' : inDays === 1 ? 'tomorrow' : `in ${inDays} days`}</span>}
+        {g && <span className="chip">{shortGame(g)} {next.version ?? ''} · {inDays === 0 ? 'today' : inDays === 1 ? 'tomorrow' : `in ${inDays} days`}</span>}
       </div>
     </div>
   );
@@ -426,7 +426,7 @@ function Streaks({ games, sessions }) {
             <span>Today</span>
           </div>
           {top?.best > 0 && (
-            <div className="kv streak-best"><span className="muted">Best streak</span><b>{days(top.best)} · {top.g.short || top.g.name}</b></div>
+            <div className="kv streak-best"><span className="muted">Best streak</span><b>{days(top.best)} · {shortGame(top.g)}</b></div>
           )}
         </>
       )}
@@ -506,7 +506,7 @@ export function CheckinWidget({ games, data, setCheckin, now }) {
         return (
           <div key={r.game.id} className="set-row">
             <div>
-              <div className="set-title">{r.game.short || r.game.name}{' '}{r.done ? <span className="chip up">Done today</span> : <span>Not marked today</span>}</div>
+              <div className="set-title">{shortGame(r.game)}{' '}{r.done ? <span className="chip up">Done today</span> : <span>Not marked today</span>}</div>
               <div className="set-text">{count}{' '}<span className="muted">{`New day ${hhmm(r.resetAt)}`}</span></div>
             </div>
             <div className="set-buttons">

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { timeByTag, entryFor, toggleTag, recentNotes, applyJournal, sessionKey, tagsFor, GENERIC_TAGS, MAX_NOTE } from '../src/journal.js';
+import { timeByTag, entryFor, entryStart, toggleTag, recentNotes, applyJournal, sessionKey, tagsFor, GENERIC_TAGS, MAX_NOTE } from '../src/journal.js';
 import { features } from '../src/games/registry.js';
 
 const H = 3_600_000;
@@ -111,4 +111,17 @@ test('emptyTagText: demo-only, untagged own sessions, nothing', async () => {
   assert.equal(emptyTagText([{ demo: true }, { start: 1, end: 2 }]), 'Tag a session to see where the time went.');
   assert.equal(emptyTagText([]), 'Nothing to show yet.');
   assert.equal(emptyTagText(null), 'Nothing to show yet.');
+});
+
+test('a merged session finds the journal entry of a later part', () => {
+  const later = { tags: ['Story'], note: 'part 2' };
+  const merged = { game: 'genshin', start: 1000, end: 9000, starts: [5000] };
+  assert.equal(entryFor({ [sessionKey('genshin', 5000)]: later }, merged), later);
+  const first = { tags: [], note: 'part 1' };
+  assert.equal(entryFor({ [sessionKey('genshin', 1000)]: first, [sessionKey('genshin', 5000)]: later }, merged), first);
+  assert.equal(entryFor({}, merged), null);
+  // lagring skal treffe delen som viste oppføringen
+  assert.equal(entryStart({ [sessionKey('genshin', 5000)]: later }, merged), 5000);
+  assert.equal(entryStart({}, merged), 1000);
+  assert.equal(entryStart({ [sessionKey('genshin', 1000)]: first, [sessionKey('genshin', 5000)]: later }, merged), 1000);
 });

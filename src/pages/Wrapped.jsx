@@ -1,10 +1,9 @@
+import { uiDate as fmt, shortGame, MONTHS } from '../labels.js';
 import { useMemo } from 'react';
 import { wrapped, daily, hours, duration, clock } from '../time.js';
 import StackChart from '../StackChart.jsx';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FULL = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const pad = (h) => String(h % 24).padStart(2, '0');
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
@@ -116,7 +115,7 @@ export default function Wrapped({ state, period }) {
                     return (
                       <a key={b.game} className="share-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
                         <span className="thumb"><img src={g.icon} alt="" /></span>
-                        <span className="share-name">{g.name}<span className="meter"><i style={{ width: `${(b.ms / w.total) * 100}%` }} /></span></span>
+                        <span className="share-name" title={g.name}>{shortGame(g)}<span className="meter"><i style={{ width: `${(b.ms / w.total) * 100}%` }} /></span></span>
                         <b>{hours(b.ms)}<span className="muted"> · {Math.round((b.ms / w.total) * 100)}%</span></b>
                       </a>
                     );
