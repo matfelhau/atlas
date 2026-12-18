@@ -11,6 +11,7 @@ import { parseRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
+import { applyStamina } from './stamina.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -87,6 +88,12 @@ export default function App() {
     if (events) setState({ ...state, events });
     window.atlas.setEvents(gameId, value);
   };
+  const setStamina = (gameId, value) => {
+    const stamina = applyStamina(state.stamina, state.games, gameId, value);
+    if (!stamina) return;
+    setState({ ...state, stamina });
+    window.atlas.setStamina(gameId, value);
+  };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
     if (next) setState({ ...state, targets: next });
@@ -128,7 +135,7 @@ export default function App() {
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} setNote={setNote} setEvents={setEvents} />
+          <Home state={state} setNote={setNote} setEvents={setEvents} setNote={setNote} />
         )}
       </main>
     </div>

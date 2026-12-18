@@ -793,3 +793,14 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .event-rewards .evr-end { white-space: nowrap; font-size: 12px; }
 .event-rewards .w-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .event-rewards .evr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+/* Stamina (Home) */
+.stamina { display: grid; gap: 14px; }
+.stamina-row { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.stamina-main { display: grid; gap: 6px; min-width: 0; }
+.stamina-top { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.stamina-top .stamina-name { flex: 1; font-weight: 600; }
+.stamina-top b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.stamina-sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.stamina-row.over .meter i { background: #ff8a8a; }
+.stamina-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.stamina-form input { width: 92px; padding: 6px 8px; border-radius: 6px; background: var(--raised); border: 1px solid #2e3237; color: var(--text); font: inherit; font-size: 13px; }

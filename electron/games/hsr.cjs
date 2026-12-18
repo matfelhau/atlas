@@ -8,6 +8,7 @@ module.exports = {
   art: 'hkrpg-hero.jpg',
   accent: '#A6B0F2',
   features: [],
+  stamina: { name: 'Trailblaze Power', max: 300, minutes: 6 },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 21, phase2At: '12:00 UTC+1', known: [['4.7', '2026-11-11'], ['4.8', '2026-12-23']] },
   resets: [
     { name: 'Apocalyptic Shadow', every: 42, from: '2026-12-28', at: '04:00 UTC+1' },
