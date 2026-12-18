@@ -37,7 +37,7 @@ test('unknown game returns null', () => {
 test('cleanGear drops bad entries', () => {
   assert.deepEqual(G.cleanGear(null), {});
   assert.deepEqual(G.cleanGear([]), {});
-  assert.deepEqual(G.cleanGear({ genshin: { last: { relic: {} } }, hsr: 3 }), { genshin: { last: null } });
+  assert.deepEqual(G.cleanGear({ genshin: { last: { relic: {} } }, hsr: 3 }), { genshin: { last: null, weapons: [] } });
   assert.deepEqual(G.cleanGear({ genshin: { last: last() } }).genshin.last, last());
 });
 

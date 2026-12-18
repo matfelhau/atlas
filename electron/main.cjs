@@ -594,14 +594,16 @@ ipcMain.handle('set-checkin', (_e, gameId, done) => {
   store.save();
   return true;
 });
-// Gear › Artifacts: bare eieren ({ owner }) kan settes fra renderer, og den må stå i eide figurer (electron/gear.cjs).
+// Gear: only manual weapons and artifact owner changes come from the renderer.
 ipcMain.handle('set-gear', (_e, gameId, value) => {
-  if (!value || typeof value !== 'object' || Object.keys(value).some((k) => k !== 'owner')) return false;
+  if (!value || typeof value !== 'object' || Object.keys(value).length !== 1 ||
+      !['owner', 'addWeapon', 'editWeapon', 'removeWeapon'].includes(Object.keys(value)[0]) ||
+      !games.find(g => g.id === gameId)?.features?.includes('gear')) return false;
   const next = Gear.applyGear(store.data.gear, games.map((g) => g.id), gameId, value, store.data.owned?.[gameId] || []);
   if (!next) return false;
   store.data.gear = next;
   store.save();
-  return true;
+  return next[gameId].weapons;
 });
 // Bag counts: et heltall lagrer tallet for hånd, null fjerner det, 'dismiss' fjerner bare den holdte verdien (electron/bag.cjs).
 ipcMain.handle('set-bag', (_e, gameId, id, value) => {

@@ -16,6 +16,7 @@ import Luck from './Luck.jsx';
 import Odds from './Odds.jsx';
 import Goals from './Goals.jsx';
 import Endgame from './Endgame.jsx';
+import GearWeapons from './GearWeapons.jsx';
 import GearArtifacts from './GearArtifacts.jsx';
 import GameToday from './GameToday.jsx';
 import Prep from './Prep.jsx';
@@ -110,6 +111,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Savings game={game} walletLog={state.walletLog?.[game.id]} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'plan' ? (
         <Prep game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wishlist={wish} plan={state.plan?.[game.id]} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
+      ) : current === 'gear' && view === 'weapons' ? (
+        <GearWeapons game={game} mod={mod} builds={state.builds?.[game.id]} weapons={state.gear?.[game.id]?.weapons || []} setGear={setGear} />
       ) : current === 'gear' ? (
         <GearArtifacts game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} />
       ) : current === 'teams' ? (

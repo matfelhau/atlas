@@ -1,6 +1,6 @@
 // Gear (Genshin › Account › Gear › Artifacts): siste skannede artefakt og hvem den er sett på. Delt mellom main
 // (skanneren og set-gear) og renderer (src/gear.js), så validering og signatur finnes ett sted. Testes i test/gear-store.test.cjs.
-// Lagret form (store-nøkkel "gear"): { [spillId]: { last: { relic, char, at, owner } | null } }
+// Lagret form (store-nøkkel "gear"): { [spillId]: { last: { relic, char, at, owner } | null, weapons: [] } }
 // relic er slik scan-parse.cjs gir den: { slot, set, setName, level, rarity, main: {prop, value}, subs: [{prop, value}] }.
 // owner er bare et merke brukeren har satt ("Mark as"); uten merke utledes eieren fra den siste skanningen.
 const SLOTS = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
@@ -39,13 +39,74 @@ function cleanLast(l) {
   return { relic, char: id(l.char) ? l.char : null, at: l.at, owner: id(l.owner) ? l.owner : null };
 }
 
-// Hele lagrede data: { spill: { last } }. Alt ugyldig droppes.
+const MAX_WEAPONS = 500;
+const within = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
+
+function cleanWeapon(w) {
+  if (!plain(w) || !id(w.id) || !Number.isSafeInteger(w.weapon) || w.weapon < 1 ||
+      !num(w.at) || w.at < 0 || !['manual', 'scan'].includes(w.src)) return null;
+  const { weapon, refinement = null, level = null, at, src } = w;
+  if (refinement !== null && !within(refinement, 5) || level !== null && !within(level, 90)) return null;
+  return { id: w.id, weapon, refinement, level, at, src };
+}
+
+function capped(list) {
+  if (list.length <= MAX_WEAPONS) return list;
+  const newest = new Set([...list].reverse().sort((a, b) => b.at - a.at).slice(0, MAX_WEAPONS));
+  return list.filter(w => newest.has(w));
+}
+
+function nextId(list, at) {
+  const used = new Set(list.map(w => w.id));
+  let n = 0;
+  while (used.has('w-' + at + '-' + n)) n++;
+  return 'w-' + at + '-' + n;
+}
+
+const sameWeapon = (a, b) => a.weapon === b.weapon && a.level === b.level && a.refinement === b.refinement;
+
+function upsertWeapon(list, read, now) {
+  const w = cleanWeapon({ ...read, id: nextId(list, now), src: 'scan', at: now });
+  if (!w) return null;
+  const match = list.find(x => sameWeapon(x, w));
+  if (read.char) return list.filter(x => x !== match);
+  if (match) return list.map(x => x === match ? { ...x, at: now } : x);
+  const candidates = list.filter(x => x.weapon === w.weapon && x.level <= w.level && x.refinement <= w.refinement);
+  if (candidates.length === 1) return list.map(x => x === candidates[0] ? { ...w, id: x.id } : x);
+  return capped([...list, w]);
+}
+
+function recordWeapon(all, gameIds, gameId, read, now) {
+  if (!gameIds?.includes(gameId)) return null;
+  const base = cleanGear(all);
+  const entry = base[gameId] || { last: null, weapons: [] };
+  const weapons = upsertWeapon(entry.weapons, read, now);
+  return weapons && { ...base, [gameId]: { ...entry, weapons } };
+}
+
+function manualWeapons(list, value, at) {
+  if ('removeWeapon' in value) {
+    const next = list.filter(w => w.id !== value.removeWeapon);
+    return next.length < list.length ? next : null;
+  }
+  const edit = 'editWeapon' in value;
+  const change = edit ? value.editWeapon : value.addWeapon;
+  if (!plain(change) || !within(change.refinement, 5) || !within(change.level, 90)) return null;
+  const prev = edit && list.find(w => w.id === change.id);
+  if (edit && !prev) return null;
+  const w = cleanWeapon({ ...change, weapon: prev ? prev.weapon : change.weapon,
+    id: prev ? prev.id : nextId(list, at), at, src: 'manual' });
+  if (!w) return null;
+  return edit ? list.map(x => x === prev ? w : x) : capped([...list, w]);
+}
+
 function cleanGear(value) {
   const out = {};
   if (!plain(value)) return out;
   for (const [gameId, e] of Object.entries(value)) {
     if (!id(gameId) || !plain(e)) continue;
-    out[gameId] = { last: cleanLast(e.last) };
+    const weapons = Array.isArray(e.weapons) ? e.weapons.map(cleanWeapon).filter(Boolean) : [];
+    out[gameId] = { last: cleanLast(e.last), weapons: capped([...new Map(weapons.map(w => [w.id, w])).values()]) };
   }
   return out;
 }
@@ -53,22 +114,25 @@ function cleanGear(value) {
 // Samme artefakt (sett, slot, hovedstat, substats, nivå)? Brukes for å se om en karakter fortsatt har den på seg.
 const signature = (r) => (r ? JSON.stringify([r.set ?? null, r.slot, r.main?.prop, r.main?.value, (r.subs || []).map((s) => [s.prop, s.value]), r.level ?? null]) : null);
 
-// Setter siste skanning ({ last }) eller bare eier ({ owner }, må stå i owned). Ren funksjon, endrer ikke input.
+// Apply one artifact or weapon change without overwriting the other collection.
 // Gir hele det nye objektet, eller null ved ukjent spill, ugyldig artefakt eller eier som ikke er eid.
 function applyGear(all, gameIds, gameId, value, owned = []) {
   if (!Array.isArray(gameIds) || !gameIds.includes(gameId) || !plain(value)) return null;
+  if (Object.keys(value).length !== 1) return null;
   const base = cleanGear(all);
+  const entry = base[gameId] || { last: null, weapons: [] };
   if ('last' in value) {
     const last = cleanLast(value.last);
     if (!last) return null;
-    return { ...base, [gameId]: { last } };
+    return { ...base, [gameId]: { ...entry, last } };
   }
   if ('owner' in value) {
     const prev = base[gameId]?.last;
     if (!prev || !id(value.owner) || !Array.isArray(owned) || !owned.includes(value.owner)) return null;
-    return { ...base, [gameId]: { last: { ...prev, owner: value.owner } } };
+    return { ...base, [gameId]: { ...entry, last: { ...prev, owner: value.owner } } };
   }
-  return null;
+  const weapons = manualWeapons(entry.weapons, value, Date.now());
+  return weapons && { ...base, [gameId]: { ...entry, weapons } };
 }
 
 // Skanneren har lest en artefakt (result fra parseScan). Samme artefakt på samme karakter beholder eier-merket;
@@ -82,4 +146,4 @@ function recordScan(all, gameIds, gameId, result, now) {
   return applyGear(all, gameIds, gameId, { last: { relic, char, at: now, owner: keep } });
 }
 
-module.exports = { SLOTS, cleanRelic, cleanLast, cleanGear, applyGear, recordScan, signature };
+module.exports = { MAX_WEAPONS, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, applyGear, recordScan, signature };

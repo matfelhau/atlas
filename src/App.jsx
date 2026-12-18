@@ -264,11 +264,19 @@ export default function App() {
     setState({ ...state, pins });
     window.atlas.setPins(pins);
   };
-  const setGear = (gameId, value) => {
+  const setGear = async (gameId, value) => {
+    // Main assigns copy IDs. Keep demo-only edits local, and drop examples on the first real addition.
+    const demoEdit = (value.editWeapon?.id || value.removeWeapon)?.startsWith('demo-');
+    if (!value.owner && !demoEdit) {
+      const weapons = await window.atlas.setGear(gameId, value);
+      if (Array.isArray(weapons)) setState(prev => ({ ...prev, gear: { ...prev.gear,
+        [gameId]: { ...prev.gear?.[gameId], weapons } } }));
+      return;
+    }
     const gear = applyGear(state.gear, state.games.map((g) => g.id), gameId, value, state.owned[gameId] || []);
     if (!gear) return;
     setState({ ...state, gear });
-    window.atlas.setGear(gameId, value);
+    if (!demoEdit) window.atlas.setGear(gameId, value);
   };
   const setBag = (gameId, id, value) => {
     const bag = applyBagCount(state.bag, state.games.map((g) => g.id), gameId, id, value);
