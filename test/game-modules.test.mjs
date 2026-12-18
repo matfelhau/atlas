@@ -165,3 +165,32 @@ test('exploration needs kinds in the game config, not a module', () => {
   assert.deepEqual(features({ ...game, exploration: undefined }, {}), []);
   assert.deepEqual(features({ id: 'genshin', features: ['exploration'] }, {}), []);
 });
+
+test('Gaps uses verified role keys and roster ids, including a populated demo', async () => {
+  const { createRequire } = await import('node:module');
+  const load = createRequire(import.meta.url);
+  const data = load('../src/data/genshin-roles.json');
+  const chars = load('../electron/genshin-roster.cjs')(load('../src/data/genshin-characters.json'));
+  const { ROLES } = await import('../src/games/genshin-roles.js');
+  const { matrix, gapKpis, biggestGaps } = await import('../src/gaps.js');
+  const { buildsByChar } = await import('../src/roster.js');
+  assert.match(data.updated, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(Number.isFinite(Date.parse(data.updated)));
+  for (const [id, keys] of Object.entries(data.roles)) {
+    assert.ok(chars.some(c => c.id === id), id);
+    assert.ok(keys.length >= 1 && keys.length <= 2 && new Set(keys).size === keys.length);
+    assert.ok(keys.every(k => ROLES.list.some(([key]) => key === k)));
+    assert.deepEqual(ROLES.of(id), keys);
+  }
+  assert.deepEqual(ROLES.of('missing'), []);
+  const g = { ...genshin, features:['gaps'] };
+  assert.deepEqual(features(g, modules), []);
+  const elements = [...new Set(chars.map(c => c.element).filter(Boolean))].map(e => [e]);
+  assert.deepEqual(features(g, { genshin: { characters: chars, elements, roles: ROLES, loadDetails: () => {} } }), ['gaps']);
+  const demo = load('../electron/demo.cjs');
+  const details = load('../src/data/genshin-details.json');
+  const builds = buildsByChar(chars, { chars:demo.BUILDS }, c => details.characters[c.id]);
+  const m = matrix(chars, demo.OWNED, builds, ROLES, elements);
+  assert.ok(gapKpis(m).filled >= 6);
+  assert.ok(biggestGaps(m, ROLES, elements, [], {}, Date.now()).length >= 3);
+});

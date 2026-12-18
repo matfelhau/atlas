@@ -301,3 +301,10 @@ test('Exploration follows Achievements in Progress and needs the exploration fea
   assert.equal(items[1].href, '#/game/nte/exploration');
   assert.deepEqual(pages(['achievements']).map(i => i.key), ['achievements']);
 });
+
+test('Gaps follows Roster only when enabled and never resolves as a character', () => {
+  const views = feats => menuFor(gacha, feats).find(s => s.key === 'account').items.find(i => i.key === 'characters').views.map(v => v.key);
+  assert.deepEqual(views(['characters','gaps']).slice(0,2), ['roster','gaps']);
+  assert.ok(!views(['characters']).includes('gaps'));
+  assert.deepEqual(resolve(['characters','gaps'], gacha), { page:'characters', view:'gaps', item:'', sub:'', redirect:null });
+});

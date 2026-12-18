@@ -312,6 +312,23 @@
       ],
       "now": "Vi sjekker at sesonger, våpen, notater og hviledager fungerer sammen og forbereder seks nye forslag.",
       "waiting": null
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini-teamet",
+      "mission": "Gemini (Google) tar én avgrenset, syntetisk QA-oppgave per timesjekk, delegert av Codex via vanlig Gemini-chat. Codex verifiserer funnene (#319). Bygger ikke og eier ingen oppgaver. Regler: docs/COLLAB.md §12.",
+      "agents": [
+        {
+          "id": "gemini",
+          "name": "Gemini rådgiver og QA",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYAVBgzZ95cFF3Cqqqowjxnv",
+          "status": "aktiv",
+          "now": "Én syntetisk QA-oppgave per timesjekk fra Codex. GitHub-arbeidsflytene fra #310 er i dvale for dette.",
+          "last": { "text": "Gemini CLI for triage og PR-review", "pr": 318, "at": "2026-12-18T17:20:00Z" },
+          "next": { "text": "Neste QA-oppgave ved Codex' timesjekk", "at": null },
+          "updated": "2026-12-18T19:50:00Z"
+        }
+      ]
     }
   ],
   "external": [
