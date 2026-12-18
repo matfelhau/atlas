@@ -109,6 +109,12 @@ module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling
 const sub = (prop, value) => ({ prop: `FIGHT_PROP_${prop}`, value });
 const relic = (slot, n, main, value, subs, set = 15020) => ({ slot, set, icon: `UI_RelicIcon_${set}_${n}`, rarity: 5, level: 20, main: { prop: `FIGHT_PROP_${main}`, value }, subs });
 module.exports.BUILDS = {
+  // Level-only examples for the roster, with no invented equipment or talents.
+  10000002: { id: 10000002, level: 80 }, // Ayaka
+  10000032: { id: 10000032, level: 80 }, // Bennett
+  10000089: { id: 10000089, level: 90 }, // Furina
+  10000073: { id: 10000073, level: 90 }, // Nahida
+  10000047: { id: 10000047, level: 80 }, // Kazuha
   10000052: {
     id: 10000052, level: 90, ascension: 6, cons: 2, friendship: 10,
     skills: { 10521: 9, 10522: 10, 10525: 10 }, extra: {},
