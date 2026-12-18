@@ -1,0 +1,99 @@
+name: Atlas Gemini CLI
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  prepare:
+    if: >-
+      github.repository == 'matfelhau/atlas' && github.ref == 'refs/heads/main' &&
+      github.actor == 'matfelhau' && github.run_attempt == 1 &&
+      (github.event.comment.body == '@gemini-cli /triage' || github.event.comment.body == '@gemini-cli /review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    concurrency:
+      group: atlas-gemini-310
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    outputs:
+      prompt: ${{ steps.task.outputs.prompt }}
+      revision: ${{ steps.task.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/gemini-cli.mjs
+            scripts/gemini-direct.mjs
+            scripts/gemini-advice.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@v8
+        id: task
+        with:
+          script: |
+            const {prepare} = await import(process.cwd() + '/scripts/gemini-cli.mjs');
+            const task = await prepare(github,context.payload);
+            if (!task) return;
+            core.setOutput('prompt',task.prompt);
+            core.setOutput('revision',task.sha);
+
+  analyze:
+    needs: prepare
+    if: needs.prepare.outputs.prompt != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions: {}
+    outputs:
+      answer: ${{ steps.gemini.outputs.summary }}
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - id: gemini
+        uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_cli_version: '0.74.1'
+          gemini_model: gemini-4-hydrogen
+          upload_artifacts: 'false'
+          gemini_debug: 'false'
+          settings: |
+            {
+              "tools": {"core": []},
+              "model": {"maxSessionTurns": 1},
+              "telemetry": {"enabled": false},
+              "security": {"enablePermanentToolApproval": false}
+            }
+          prompt: ${{ needs.prepare.outputs.prompt }}
+
+  reply:
+    needs: [prepare, analyze]
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.prompt != '' && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/gemini-cli.mjs
+            scripts/gemini-direct.mjs
+            scripts/gemini-advice.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@v8
+        env:
+          ANSWER: ${{ needs.analyze.result == 'success' && needs.analyze.outputs.answer || '' }}
+          REVISION: ${{ needs.prepare.outputs.revision }}
+        with:
+          script: |
+            const {publish} = await import(process.cwd() + '/scripts/gemini-cli.mjs');
+            await publish(github,context.payload,process.env.ANSWER,process.env.REVISION);
