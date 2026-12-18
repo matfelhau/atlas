@@ -34,6 +34,22 @@ module.exports = function demo() {
   ];
 };
 
+// Én kilde per visning. En eksplisitt tom samling ([]) betyr at brukeren har valgt selv.
+module.exports.activity = function activity(data, demoOn, samples, builds) {
+  const owned = { ...data.owned };
+  if (demoOn && !owned.genshin && !builds?.scan?.count) owned.genshin = module.exports.OWNED;
+  return { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
+};
+
+// Bruk kun det ene valget fra vinduet, aldri hele listen det viser.
+module.exports.changeOwned = function changeOwned(stored, id, selected) {
+  if (typeof id !== 'string' || !id.trim() || typeof selected !== 'boolean') return null;
+  const ids = new Set(Array.isArray(stored) ? stored : []);
+  if (selected) ids.add(id);
+  else ids.delete(id);
+  return [...ids];
+};
+
 module.exports.PATCH_CHANGES = [
   { char: 'furina', kind: 'adjustment', text: 'Sample change. Demo data, not from the patch notes.' },
   { char: 'nahida', kind: 'fix', text: 'Sample change. Demo data, not from the patch notes.' },

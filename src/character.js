@@ -202,7 +202,9 @@ export function statList(stats, element) {
 // Builden til en karakter, ut fra spillets karakter-id (`enka`) i genshin-details.json.
 export function buildFor(builds, details) {
   if (!details?.enka || !builds?.chars) return null;
-  for (const id of [details.enka, ...(details.alt || [])]) if (builds.chars[id]) return builds.chars[id];
+  for (const id of [details.enka, ...(details.alt || [])]) if (builds.chars[id]) {
+    return builds.demo ? { ...builds.chars[id], demo: true } : builds.chars[id];
+  }
   return null;
 }
 
@@ -242,7 +244,7 @@ export function manualValues(form) {
 
 // Startverdiene i skjemaet: det som vises nå (talents slik spillet viser dem).
 export function manualForm(build, levels) {
-  if (!build) return { level: '', cons: '', t0: '', t1: '', t2: '' };
+  if (!build || build.demo) return { level: '', cons: '', t0: '', t1: '', t2: '' };
   const t = (i) => (levels?.[i]?.level ? String(levels[i].level) : '');
   return { level: String(build.level ?? ''), cons: String(build.cons ?? ''), t0: t(0), t1: t(1), t2: t(2) };
 }
