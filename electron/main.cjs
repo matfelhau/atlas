@@ -10,6 +10,8 @@ const demo = require('./demo.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
 const Banners = require('./banners.cjs');
+const EventFeed = require('./event-feed.cjs');
+const Events = require('./events.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
@@ -37,6 +39,7 @@ let tracker;
 let demoSessions = null;
 let updater = null;
 let banners = null;
+let eventFeed = null;
 let scanner = null;
 let history = null;
 
@@ -56,6 +59,8 @@ function state() {
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
+    eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
@@ -211,6 +216,14 @@ ipcMain.handle('set-teams', (_e, gameId, teams) => {
   store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
   store.save();
 });
+// Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
+ipcMain.handle('set-events', (_e, gameId, value) => {
+  const next = Events.applyEvents(store.data.events, games.map((g) => g.id), gameId, value);
+  if (!next) return false;
+  store.data.events = next;
+  store.save();
+  return true;
+});
 // Sjekkliste: kryss av/fra én oppgave. Validering og periodenøkler ligger i electron/checklist.cjs (delt med src/checklist.js).
 ipcMain.handle('set-check', (_e, gameId, itemId, checked) => {
   const next = Checklist.applyCheck(store.data.checklist, games, gameId, itemId, checked, Date.now());
@@ -316,7 +329,7 @@ async function screenshots() {
 
 app.on('second-instance', () => createWindow());
 app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
-app.on('before-quit', () => { tracker?.stop(); banners?.stop(); scanner?.stop(); });
+app.on('before-quit', () => { tracker?.stop(); banners?.stop(); eventFeed?.stop(); scanner?.stop(); });
 
 app.whenReady().then(() => {
   if (!SHOT && app.isPackaged && preview.isPreview(app.getVersion())) {
@@ -325,6 +338,7 @@ app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);
+  eventFeed = new EventFeed(app.getPath('userData'), (url) => net.fetch(url), push);
   Builds.removeStale(app.getPath('userData'));
   history = new History(app.getPath('userData'));
   if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
@@ -337,6 +351,7 @@ app.whenReady().then(() => {
   updater = new Updater(push);
   updater.start();
   banners.start();
+  eventFeed.start();
   try {
     startScanner();
   } catch (e) {
