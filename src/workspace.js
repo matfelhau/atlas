@@ -13,15 +13,16 @@ const TEMPLATES = {
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
+        { key: 'livestream', label: 'Livestream', needs: 'versions' },
         { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
       { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
       { key: 'gallery', label: 'Gallery', needs: 'gallery' },
     ] },
     { key: 'account', label: 'Account', pages: [
-      { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }, { key: 'story', label: 'Story', needs: 'story' }] },
+      { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'notes', label: 'Notes', needs: 'characters' }, { key: 'most-used', label: 'Most used', needs: 'teams' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }, { key: 'story', label: 'Story', needs: 'story' }] },
       { key: 'teams', label: 'Teams', needs: 'teams' },
-      { key: 'gear', label: 'Gear', needs: 'gear', views: [{ key: 'artifacts', label: 'Artifacts', needs: 'gear' }] },
+      { key: 'gear', label: 'Gear', needs: 'gear', views: [{ key: 'weapons', label: 'Weapons', needs: 'gear' }, { key: 'artifacts', label: 'Artifacts', needs: 'gear' }] },
       { key: 'collection', label: 'Collection', needs: 'characters' },
       { key: 'codex', label: 'Codex', needs: 'codex' },
       { key: 'scanner', label: 'Scanner', needs: 'scanner', views: [{ key: 'health', label: 'Health', needs: 'scanner' }, { key: 'activity', label: 'Activity', needs: 'scanner' }, { key: 'review', label: 'Review', needs: 'scanner' }] },
@@ -43,9 +44,11 @@ const TEMPLATES = {
         { key: 'sources', label: 'By source', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
         { key: 'goals', label: 'Goals', needs: 'goals' },
+        { key: 'bag', label: 'Bag', needs: 'bag' },
         { key: 'waste', label: 'Wasted resin', needs: 'waste' },
       ] },
       { key: 'endgame', label: 'Endgame', needs: 'endgame' },
+      { key: 'achievements', label: 'Achievements', needs: 'achievements' },
       { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
     ] },
   ],
@@ -55,6 +58,7 @@ const TEMPLATES = {
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
+        { key: 'livestream', label: 'Livestream', needs: 'versions' },
         { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
       { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
@@ -111,7 +115,7 @@ export function menuFor(game, features, counts = {}) {
 export const LEGACY = { banners: ['pulls', 'banners'], savings: ['pulls', 'savings'], prep: ['plan', 'prep'] };
 
 // Visninger av Characters: er delen etter characters/ en av disse, er det en visning og ikke en karakter.
-export const CHARACTER_VIEWS = ['roster', 'patch-changes', 'story'];
+export const CHARACTER_VIEWS = ['roster', 'notes', 'most-used', 'patch-changes', 'story'];
 
 // rest = delene etter spill-id: [side, visning|karakter, underfane]. Gir { page, view, item, sub, redirect }.
 // redirect er den nye hashen når ruten er gammel (ellers null). Ukjent side gir page 'overview'.

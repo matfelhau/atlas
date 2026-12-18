@@ -9,7 +9,9 @@ module.exports = {
   focus: '42% 22%',
   accent: '#7FE0D0',
   genre: 'gacha',
-  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'gallery'],
+  // Feature 'bag' (idea 99) is built but stays off until Mathias has supplied real inventory screenshots and the regions are checked (docs/specs/99.md, open question 2).
+  achievements: { reader: false }, // Leave minReward unset pending confirmation (spec 102).
+  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'gallery'],
   windowTitles: ['Genshin Impact'],
   gallery: { wishReader: false },
   story: { reader: false },

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  duration, hours, startOfDay, ago, stats, buckets, summary, rhythm, niceMax,
+  streak, streakStrip, duration, hours, startOfDay, ago, stats, buckets, summary, rhythm, niceMax,
   groupByDay, dayBlocks, activeDays, cumulative, playedLast, DAY, HOUR,
 } from '../src/time.js';
 
@@ -219,4 +219,19 @@ test('new games: NTE projects patches every 42 days, Petit Planet only shows kno
   const ev = gameEvents(nte, until).filter((e) => e.version === '1.6');
   assert.deepEqual(ev.map((e) => e.kind), ['update']);
   assert.equal(ev[0].at, Date.UTC(2026, 11, 23, 3, 0));
+});
+
+test('rest bridges only covered gaps, never adds played days', () => {
+  const d = i => new Date(2026, 11, i).getTime();
+  const list = [1, 2, 4].map(i => s('g', d(i), HOUR));
+  const rest = new Set([3, 4, 5, 6].map(d));
+  assert.equal(streak(list, d(4)).current, 1);
+  const st = streakStrip(list, 7, d(7), rest);
+  assert.deepEqual([st.current, st.best, st.rested], [3, 3, 3]);
+  assert.deepEqual(st.cells.map(c => c.rest), [false,false,true,false,true,true,false]);
+  assert.equal(st.cells.filter(c => c.run).length, 3);
+  assert.equal(streak([], d(3), rest).current, 0);
+  assert.equal(streak(list.slice(0, 1), d(3), rest).current, 0);
+  assert.equal(streak(list, d(8), rest).rested, 0);
+  assert.equal(streak(list, d(5), rest).current, 3);
 });

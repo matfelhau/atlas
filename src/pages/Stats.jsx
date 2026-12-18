@@ -1,3 +1,4 @@
+import { restDays } from '../breaks.js';
 import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
@@ -14,7 +15,7 @@ const dayTitle = (t) => {
   return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
-export default function Stats({ game, mod, list, owned }) {
+export default function Stats({ breaks, game, mod, list, owned }) {
   const [period, setPeriod] = useState('30d');
   const bars = useMemo(() => buckets(list, period), [list, period]);
   const sum = useMemo(() => summary(list, period, bars), [list, period, bars]);
@@ -30,7 +31,7 @@ export default function Stats({ game, mod, list, owned }) {
   return (
     <div className="stats">
       <aside className="side">
-        <AllTime list={list} from={period === 'all' ? 0 : sum.from} />
+        <AllTime breaks={breaks} list={list} from={period === 'all' ? 0 : sum.from} />
         <Rhythm list={list} from={period === 'all' ? 0 : sum.from} />
         <HowYouPlay list={list} />
         {mod && <Roster gameId={game.id} mod={mod} owned={owned} />}
@@ -46,7 +47,7 @@ export default function Stats({ game, mod, list, owned }) {
 
 /* ---------- venstre kolonne ---------- */
 
-function AllTime({ list, from }) {
+function AllTime({ breaks, list, from }) {
   const all = useMemo(() => cumulative(list), [list]);
   const total = all.length ? all[all.length - 1].v : 0;
   const first = Math.min(...list.map((s) => s.start));
@@ -102,7 +103,7 @@ function AllTime({ list, from }) {
           </>
         )}
       </div>
-      <Streak list={list} />
+      <Streak breaks={breaks} list={list} />
       <div className="kv">
         <span className="muted">Avg session</span><b>{duration(list.reduce((n, s) => n + s.end - s.start, 0) / list.length)}</b>
       </div>
@@ -110,8 +111,8 @@ function AllTime({ list, from }) {
   );
 }
 
-function Streak({ list }) {
-  const st = useMemo(() => streak(list), [list]);
+function Streak({ breaks, list }) {
+  const st = streak(list, Date.now(), restDays(breaks, list[0]?.game));
   const d = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
   return (
     <div className="kv">

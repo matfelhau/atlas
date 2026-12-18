@@ -1,4 +1,4 @@
-// Bell filter groups (spec 126): electron/notifygroups.cjs. Specs 129 (checkin) and 104 (livestream event) join these groups later.
+// Bell filter groups (spec 126): electron/notifygroups.cjs. Spec 129 (checkin) joins these groups later; spec 104 (livestream) uses the existing version type.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const G = require('../electron/notifygroups.cjs');

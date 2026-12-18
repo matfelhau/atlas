@@ -11,6 +11,17 @@
   "obtained": {},
   "plan": {},
   "pulls": {},
+  "seasons": {
+    "2026": {
+      "names": {
+        "2026-01-03": "Start"
+      },
+      "splits": [
+        "2026-01-05"
+      ],
+      "merges": []
+    }
+  },
   "checklist": {},
   "updateDay": {},
   "events": {},
@@ -36,16 +47,6 @@
     "current": 0
   },
   "weeklyBosses": {},
-  "story": {
-    "genshin": {
-      "imperatrix-umbrosa": {
-        "done": 1,
-        "locked": false,
-        "at": 1765000000000,
-        "src": "manual"
-      }
-    }
-  },
   "eventLog": {},
   "gear": {},
   "sessionPlan": {},
@@ -64,13 +65,5 @@
   "walletLog": {},
   "shelf": {},
   "played": {},
-  "gallery": {
-    "genshin": {
-      "folders": [
-        "C:\\Example\\Shots"
-      ],
-      "tags": {},
-      "shots": {}
-    }
-  }
+  "story": {}
 }
