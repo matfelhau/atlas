@@ -9,7 +9,9 @@ import Versions from './Versions.jsx';
 import Journal from './Journal.jsx';
 import Savings from './Savings.jsx';
 import Luck from './Luck.jsx';
+import Odds from './Odds.jsx';
 import Goals from './Goals.jsx';
+import Endgame from './Endgame.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
@@ -22,7 +24,7 @@ import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setGoals, setJournal, setPulls, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setGoals, toggleBoss, setJournal, setPulls, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -90,6 +92,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Goals game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
         <Plan gameId={game.id} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} />
+      ) : current === 'endgame' ? (
+        <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} />
       ) : current === 'pulls' && view === 'savings' ? (
         <Savings game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} />
       ) : current === 'plan' ? (
@@ -108,6 +112,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
       ) : current === 'pulls' && view === 'luck' ? (
         <Luck game={game} value={state.pulls?.[game.id]} />
+      ) : current === 'pulls' && view === 'odds' ? (
+        <Odds game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wish={wish} />
       ) : current === 'pulls' && view === 'pity' ? (
         <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v) => setPulls(game.id, v)} /></div>
       ) : current === 'pulls' && view === 'reruns' ? (

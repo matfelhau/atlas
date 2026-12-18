@@ -25,6 +25,7 @@ const TEMPLATES = {
         { key: 'pity', label: 'Pity', needs: 'pulls' },
         { key: 'reruns', label: 'Reruns', needs: 'banners' },
         { key: 'luck', label: 'Luck', needs: 'pulls' },
+        { key: 'odds', label: 'Odds', needs: 'odds' },
       ] },
     ] },
     { key: 'progress', label: 'Progress', pages: [
@@ -34,6 +35,7 @@ const TEMPLATES = {
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
         { key: 'goals', label: 'Goals', needs: 'goals' },
       ] },
+      { key: 'endgame', label: 'Endgame', needs: 'endgame' },
       { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
     ] },
   ],

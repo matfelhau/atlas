@@ -35,4 +35,5 @@ export const CODEX = codexData;
 
 // Teams-fanen (lagmoduser, resonans, Theater-sesonger) ligger i genshin-teams.js så den kan testes uten JSON-importene.
 export { PLAN } from './genshin-plan.js';
+export { PULLS } from './genshin-pulls.js';
 export { TEAMS, THEATER_SEASONS, resonanceTags, CANOPY } from './genshin-teams.js';

@@ -19,6 +19,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 11 | Team control panel: each team reports its status | end of every run | every team thread | `docs/TEAMS.json`, section 11 below |
 | 12 | Specs before building: every approved idea gets a concrete spec before the build team starts it | continuously, in small batches | Plan team | `docs/specs/`, section 12 below |
 | 13 | Security review of new changes (storage, screen reading, network) | daily (04:23 Oslo, same run as 10) | routines thread (scheduled task) | `/security-review`, section 13 below |
+| 14 | Team handoffs: questions and answers between the idea, plan, design, build and test teams | on every question | Plan team (coordinator) | `docs/HANDOFFS.md`, section 14 below |
 | 15 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 15 below |
 
 Every scheduled run writes one line about what it did to the shared log
@@ -91,6 +92,12 @@ Rules every recurring agent follows:
 - Always cheap by default: small models for sub-agents, no full test suite reruns without a reason,
   no polling, and skip a run that has nothing new to do.
 - Work Mathias asks for directly is never slowed down by this; the budget only applies to recurring work.
+- `stopp` (full stop) is a fourth level the coordinator sets when the quota is almost gone: no new
+  runs, specs or builds for any team; only PRs that are already open may finish CI and merge.
+- **Models (Mathias 2026-12-18):** the heaviest teams (Plan and Build) run on `claude-fable-5-2`,
+  which has its own quota, and are exempt from the level while they run on Fable. When the Fable
+  limit is reached they switch to `claude-opus-5-5` and follow the level like everyone else. The
+  file carries this as `models` (`heavy_teams`, `primary`, `fallback`) and `exempt`.
 
 ## 6. Backups
 
@@ -199,6 +206,13 @@ task given to a developer should be so concrete that they can "just build it". R
 The Plan team writes specs in the order the build team asks for, a few per PR, and keeps 5–10 specs ready ahead of the
 build team. It follows the token budget (section 5): on `spar` at most one batch a day, on `pause` none.
 
+Mathias (2026-12-18) wants plenty of planning capacity so developers get a clear recipe early, with fewer bugs.
+The Plan team runs several spec writers in parallel, one per theme (for example Today and savings, scanner,
+account and roster, pulls), and keeps a buffer of **3–5 specs marked Klar til bygging** so the build team rarely waits.
+Quality comes before pace. Flow per spec: written → **design review** by the Design team (`docs/DESIGN.md`) →
+fixes → merged and marked `klar: true` on the panel. A new spec's status line says "Spec written, waiting for design review"
+until the Design team has signed off; then it says "Ready to build".
+
 ## 13. Security review of new changes
 
 Runs daily in the same scheduled run as code health, also at `spar` (skipped at `pause`). It runs
@@ -211,6 +225,20 @@ Runs daily in the same scheduled run as code health, also at `spar` (skipped at 
 
 Small real findings are fixed in a PR "Security: …" with a test. Bigger ones go to the backlog in
 `docs/QA.md`; Mathias only hears about serious ones (one short line in Norwegian).
+
+## 14. Team handoffs
+
+Mathias (2026-12-18): the idea, plan, design, build and test teams must always have someone to talk to, so nothing is
+built from a mismatch. The Plan team is the coordination point.
+
+- **Ask directly.** Any team can message another team's thread. Threads: Idea `cmsg_01CR6wEzp9rCBUccXQmPF1KYHhTbeZy632vX3YSHpXGjCd`,
+  Plan `cmsg_01CR6wEzp9rCBUccXQmPF1KYNFfqacFyJCeGn64kcPN6BG`, Design `cmsg_01CR6wEzp9rCBUccXQmPF1KYJBHL7ZZ3BEC7HuLh2ULT5Y`,
+  Build `cmsg_01CR6wEzp9rCBUccXQmPF1KYJUwKka8FLJA7FYDtXnmsDj`, Test `cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT`.
+- **Log it.** Every question that changes what gets built goes as one row in `docs/HANDOFFS.md` (date, from, to, idea,
+  question, answer, status). The team that answers fills in the answer; the Plan team folds the answer into the spec.
+- **Typical routes.** Idea → Plan: "is this new or part of #X?". Plan → Design: spec review. Build → Plan: "the spec is
+  unclear or wrong" (the build team asks instead of guessing). Test → Plan/Build: a flow that breaks a spec's acceptance criteria.
+- **Escalate only big questions to Mathias** (goal changes, new features). Everything else is settled between teams.
 
 ## 15. Design review
 
