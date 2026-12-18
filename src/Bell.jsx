@@ -1,0 +1,62 @@
+import { useEffect, useRef, useState } from 'react';
+import { unreadCount, list, applyRead, FILTERS, ago } from './inbox.js';
+
+// Varselklokka i tittellinjen: prikk for uleste og et lite panel med de siste varslene.
+// Tilstanden (state.inbox) kommer fra main; lest-status settes via applyRead, delt med main.
+export default function Bell({ inbox, setInbox }) {
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState('all');
+  const box = useRef(null);
+  const unread = unreadCount(inbox);
+  const groups = list(inbox, { type, now: Date.now() });
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  const mark = (value) => {
+    const next = applyRead(inbox, value);
+    if (!next) return;
+    setInbox(next);
+    window.atlas.setInboxRead(value);
+  };
+
+  return (
+    <span className="bell" ref={box}>
+      <button className="icon-btn" onClick={() => setOpen(!open)} title="Notifications" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
+        {unread > 0 && <i className="bell-dot" />}
+      </button>
+      {open && (
+        <div className="bell-panel">
+          <div className="bell-head">
+            <b>Notifications</b>
+            {unread > 0 && <span className="muted">{unread} new</span>}
+            <button disabled={!unread} onClick={() => mark('all')}>Mark all read</button>
+          </div>
+          <div className="bell-tabs">
+            {FILTERS.map(([id, label]) => <button key={id} className={type === id ? 'on' : ''} onClick={() => setType(id)}>{label}</button>)}
+          </div>
+          {groups.length ? groups.map((g) => (
+            <div key={g.label}>
+              <div className="bell-day">{g.label}</div>
+              {g.items.map((i) => (
+                <button key={i.key} className="bell-item" onClick={() => i.unread && mark([i.key])}>
+                  <span><b>{i.title}</b><span className="muted">{i.body}{i.status === 'held' ? ' · held until you stop playing' : ''}</span></span>
+                  {i.unread && <i className="bell-dot inline" />}
+                  <span className="muted">{ago(i.at, Date.now())}</span>
+                </button>
+              ))}
+            </div>
+          )) : <div className="muted bell-none">Nothing here yet. Notifications show up once they are turned on in Settings.</div>}
+          <a className="bell-foot" href="#/settings" onClick={() => setOpen(false)}>Notification settings</a>
+        </div>
+      )}
+    </span>
+  );
+}

@@ -13,7 +13,7 @@ import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import TrayPanel from './TrayPanel.jsx';
-import { parseRoute, isTrayRoute } from './nav.js';
+import { parseRoute, isTrayRoute, railActive } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
@@ -54,6 +54,10 @@ const HomeIcon = () => (
   </svg>
 );
 
+const PlusIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+);
+
 const GearIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="3" />
@@ -69,6 +73,7 @@ export default function App() {
   if (isTrayRoute(location.hash)) return <TrayPanel state={state} setState={setState} />;
 
   const [page, id, tab, extra, sub] = route;
+  const active = railActive(route, state.games.map((g) => g.id));
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
 
   const setOwned = (gameId, ids) => {
@@ -154,21 +159,23 @@ export default function App() {
     <div className="app">
       <nav className="rail">
         <a href="#/" className="logo" title="Atlas"><Logo /></a>
-        <a href="#/" className={!game && page !== 'settings' ? 'on' : ''} title="Library"><HomeIcon /></a>
+        <a href="#/" className={active === 'home' ? 'on' : ''} title="Home"><HomeIcon /></a>
         <div className="rail-sep" />
         {state.games.map((g) => (
-          <a key={g.id} href={`#/game/${g.id}`} className={game?.id === g.id ? 'on' : ''} title={g.name}>
+          <a key={g.id} href={`#/game/${g.id}`} className={active === g.id ? 'on' : ''} title={g.name}>
             <img src={g.icon} alt="" />
           </a>
         ))}
+        {/* Ingen egen "legg til spill"-flyt finnes ennå: lenker til spilllista i Settings. */}
+        <a href="#/settings/games" title="Add game"><PlusIcon /></a>
         <div className="rail-fill" />
         <a href="#/settings" className={page === 'settings' ? 'on' : ''} title="Settings"><GearIcon /></a>
       </nav>
-      <TopBar state={state} scrolled={scrolled} />
+      <TopBar state={state} scrolled={scrolled} setInbox={(inbox) => setState({ ...state, inbox })} />
       <UpdateBar update={state.update} />
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
         {page === 'settings' ? (
-          <Settings state={state} />
+          <Settings state={state} anchor={id || ''} />
         ) : game ? (
           <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} />
         ) : page === 'collection' ? (
