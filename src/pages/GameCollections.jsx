@@ -7,7 +7,7 @@ const dateOf = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const stamp = (t) => `${dateOf(t)} ${clock(t)}`;
 const num = (n) => n.toLocaleString('en-GB');
 // Collections (idea 70): the game's own collection book, counts per category. Atlas stores only the numbers.
-export default function GameCollections({ game, dex, setDex, readDex }) {
+export default function GameCollections({ game, dex, sample = false, setDex, readDex }) {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const read = async () => {
@@ -15,12 +15,13 @@ export default function GameCollections({ game, dex, setDex, readDex }) {
     try { setResult(await readDex(game.id)); } catch { setResult({ ok: false, status: 'none', saved: [], error: 'Could not start.' }); }
     setBusy(false);
   };
-  return <GameCollectionsView config={game.collections} dex={dex} busy={busy} result={result} onRead={read} onSave={(value) => setDex(game.id, value)} />;
+  return <GameCollectionsView config={game.collections} dex={dex} sample={sample} busy={busy} result={result} onRead={read} onSave={(value) => setDex(game.id, value)} />;
 }
 
 // result: { ok, status, saved, error } from readDex, or null. Presentational, so the render test can check the classes.
-export function GameCollectionsView({ config, dex, result, busy = false, onRead, onSave }) {
+export function GameCollectionsView({ config, dex, sample = false, result, busy = false, onRead, onSave }) {
   const [editing, setEditing] = useState(null);
+  const [refused, setRefused] = useState('');
   const [have, setHave] = useState('');
   const [total, setTotal] = useState('');
   const cats = config?.categories || [];
@@ -32,9 +33,15 @@ export function GameCollectionsView({ config, dex, result, busy = false, onRead,
   const nHave = /^\d{1,4}$/.test(have.trim()) ? Number(have) : null;
   const nTotal = total.trim() === '' ? null : /^\d{1,4}$/.test(total.trim()) ? Number(total) : NaN;
   const ok = nHave !== null && nHave <= MAX_COUNT && (nTotal === null || (Number.isInteger(nTotal) && nTotal >= 1 && nTotal <= MAX_COUNT && nHave <= nTotal));
-  const edit = (r) => { setEditing(r.id); setHave(r.have === null ? '' : String(r.have)); setTotal(r.total === null ? '' : String(r.total)); };
-  const save = () => { if (ok) { onSave({ cat: editing, have: nHave, total: nTotal }); setEditing(null); } };
-  const step = (r, by) => onSave({ cat: r.id, have: r.have + by, total: r.total });
+  // Sample numbers are read-only: Edit starts blank, and what is typed is the user's own first count.
+  const edit = (r) => { setEditing(r.id); setRefused(''); setHave(r.have === null || sample ? '' : String(r.have)); setTotal(r.total === null || sample ? '' : String(r.total)); };
+  // The page only reports success once the main process has accepted the count.
+  const send = (value, done) => Promise.resolve(onSave(value)).then((saved) => {
+    if (saved === false) { setRefused('Could not save that count.'); return; }
+    setRefused(''); done?.();
+  });
+  const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, () => setEditing(null)); };
+  const step = (r, by) => send({ cat: r.id, have: r.have + by, total: r.total });
 
   return (
     <div className="plan">
@@ -61,6 +68,9 @@ export function GameCollectionsView({ config, dex, result, busy = false, onRead,
           <div className="label">Last read</div>
         </div>
       </div>
+
+      {sample && <p className="muted">These are sample numbers. Press Edit on a category to type your own.</p>}
+      {refused && <p className="muted" role="alert">{refused}</p>}
 
       {!hasValues(dex) && (
         <div className="empty">
@@ -95,9 +105,9 @@ export function GameCollectionsView({ config, dex, result, busy = false, onRead,
                 ) : (
                   <>
                     <button className="btn ghost small" onClick={() => edit(r)}>Edit</button>
-                    {r.have !== null && (
+                    {r.have !== null && !sample && (
                       <>
-                        {' '}<button className="btn ghost small" disabled={r.total !== null && r.have >= r.total} onClick={() => step(r, 1)}>Add one</button>
+                        {' '}<button className="btn ghost small" disabled={r.have >= MAX_COUNT || (r.total !== null && r.have >= r.total)} onClick={() => step(r, 1)}>Add one</button>
                         {' '}<button className="btn ghost small" disabled={r.have <= 0} onClick={() => step(r, -1)}>Remove one</button>
                       </>
                     )}

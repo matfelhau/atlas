@@ -96,7 +96,9 @@ function parseBag(text, words, cell, materials) {
   return { id: String(mat.id), count: hits[0].count, conf: hits[0].conf };
 }
 
-module.exports = { parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
+const { parseAchievements, parseMapProgress } = require('./progress-text.cjs');
+
+module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
 
 // --- Collections (idea 70): the collection book's home screen, e.g. "Creatures 96/160" ---
 // Only the numbers are read. The label format and the count position are guesses until real screenshots exist (docs/specs/70.md).

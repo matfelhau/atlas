@@ -6,6 +6,13 @@ const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;
 const e = (over = {}) => ({ at: NOW - 1000, char: 'mualani', screen: 'attributes', status: 'saved', changed: 1, fields: ['level'], ms: 800, size: [1920, 1080], error: '', ...over });
 
+test('progress entries identify a category or region without a character', () => {
+  for (const field of ['ach.wonders', 'map.mondstadt']) {
+    const row = e({ char: null, screen: 'progress', fields: [field] });
+    assert.deepEqual(L.cleanEntry(row), row);
+  }
+});
+
 test('read gives an empty log for anything that is not a log', () => {
   for (const v of [null, undefined, 3, 'x', [], {}, { entries: 'x' }]) assert.deepEqual(L.read(v, NOW), { entries: [] });
 });

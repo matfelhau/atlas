@@ -282,6 +282,20 @@ module.exports.played = (now = Date.now()) => ({
 const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
 module.exports.stamina = (now = Date.now()) => ({ value: 142, at: demoStaminaAt(now) });
 module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
+module.exports.progress = (now = Date.now()) => {
+  const { slug } = require('./gameprogress.cjs');
+  const stamp = { src: 'scan', at: now, conf: 95 };
+  const categories = [
+    ['Wonders of the World', 44, 58], ['Memories of the Heart', 62, 68], ['Mortal Travails', 31, 40],
+    ['Challenger', 24, 38], ['Meetings in Outrealm', 46, 50], ['Hero’s Journey', 51, 58], ['Domains and Spiral Abyss', 28, 34],
+  ];
+  const ach = Object.fromEntries(categories.map(([name, done, total]) => [slug(name), { name, done, total, ...stamp }]));
+  const regions = { mondstadt: 100, liyue: 98, inazuma: 84, sumeru: 71 };
+  const map = Object.fromEntries(Object.entries(regions).map(([id, pct]) => [id, { pct, ...stamp }]));
+  const done = categories.reduce((sum, [, count]) => sum + count, 0);
+  return { ach, map, log: [{ day: dayStr(now - 14 * DAY), done: done - 9 }, { day: dayStr(now), done }] };
+};
+
 module.exports.goals = (now = Date.now()) => {
   const { cleanGoal } = require('./goals.cjs');
   const created = now - 14 * DAY;
@@ -341,6 +355,17 @@ module.exports.cooldowns = (now = Date.now()) => ({
     transformer: { readyAt: now - 2 * H, at: now - 168 * H, src: 'manual' },
   },
 });
+
+module.exports.passes = (now = Date.now()) => {
+  const { dayNum, keyOf } = require('./checklist.cjs');
+  const games = require('./games/index.cjs');
+  const day = id => dayNum(now, games.find(g => g.id === id).checklist.reset);
+  const g = day('genshin'), h = day('hsr');
+  return {
+    genshin: { welkin: { last: keyOf(g + 11), days: [5, 4, 3, 2, 1].map(n => keyOf(g - n)) } },
+    hsr: { 'supply-pass': { last: keyOf(h + 1), days: [keyOf(h)] } },
+  };
+};
 
 // Daily check-in in the shape electron/checkin.cjs stores: Genshin with every day of the month so far marked except two (2 missed) and
 // today open, HSR with today marked, ZZZ with no entry (Unknown). Days follow the game's own check-in day (00:00 UTC+8).
@@ -404,20 +429,11 @@ module.exports.charNotes = function charNotes(now = Date.now()) {
   return { genshin: { tiers, notes: { furina: { text: 'Plays every team I have. Stop at C2.', at: now } } } };
 };
 
-const noCharNotes = data => empty(data?.tiers) && empty(data?.notes);
-
-// Apply individual edits to the stored maps, never to the example rows.
-module.exports.stripDemoCharNotes = function stripDemoCharNotes(all, stored, demoOn) {
-  if (!demoOn || !noCharNotes(stored?.genshin)) return all;
-  const result = { ...all };
-  delete result.genshin;
-  return result;
-};
-
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now(), builds = null) {
   const out = {};
   if (!demoOn) return out;
-  if (usesSampleRoster(data, builds) && noCharNotes(data?.charNotes?.genshin)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
+  // Replace can remove ownership without removing private rankings. Always pair samples.
+  if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.dex?.['petit-planet']?.cats)) out.dex = { ...(data?.dex || {}), 'petit-planet': module.exports.dex(now) };
@@ -433,8 +449,10 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
+  if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
+  if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };

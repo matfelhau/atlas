@@ -114,3 +114,20 @@ test('only shared classes: no btn primary, no new classes, Omnidex only through 
   const fs = await import('node:fs');
   for (const f of ['../src/pages/GameCollections.jsx', '../src/dex.js']) assert.equal(/omnidex/i.test(fs.readFileSync(new URL(f, import.meta.url), 'utf8')), false, f);
 });
+
+test('sample numbers are read-only: no Add one or Remove one, a clear note, Edit stays', async () => {
+  const html = await view({ dex: demo.dex(NOW), sample: true });
+  assert.match(html, /These are sample numbers\. Press Edit on a category to type your own\./);
+  assert.equal(/Add one|Remove one/.test(html), false);
+  assert.match(html, />Edit</);
+  const own = await view({ dex: demo.dex(NOW), sample: false });
+  assert.match(own, /Add one/);
+  assert.equal(/sample numbers/.test(own), false);
+});
+
+test('Add one is disabled at 9999 with total unknown', async () => {
+  const html = await view({ dex: { cats: { creatures: { have: 9999, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } });
+  assert.match(html, /<button class="btn ghost small" disabled="">Add one<\/button>/);
+  const below = await view({ dex: { cats: { creatures: { have: 9998, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } });
+  assert.match(below, /<button class="btn ghost small">Add one<\/button>/);
+});

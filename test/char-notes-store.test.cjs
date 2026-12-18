@@ -38,8 +38,9 @@ test('demo samples never enter a saved edit', () => {
   const sample = demo.withDemoData({}, true).charNotes;
   assert.deepEqual(Object.values(sample.genshin.tiers).sort(), [...'AAAABBSSS']);
   assert.ok(sample.genshin.notes.furina);
-  assert.deepEqual(demo.stripDemoCharNotes(sample, {}, true), {});
-  assert.equal(demo.withDemoData({ charNotes: sample }, true).charNotes, undefined);
+  const personal = { genshin: { tiers: { furina: 'A' } } };
+  assert.equal(demo.withDemoData({ charNotes: personal, owned: { genshin: ['furina'] } }, true).charNotes, undefined);
+  assert.equal(demo.withDemoData({ charNotes: personal }, true).charNotes.genshin.tiers.furina, 'S');
 });
 
 test('main accepts the same Traveler id as the roster, not individual elements', () => {

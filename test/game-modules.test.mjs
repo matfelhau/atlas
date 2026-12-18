@@ -51,6 +51,12 @@ test('characterNames maps ids to names, empty for games without characters', () 
   assert.deepEqual(characterNames('nte', modules), {});
 });
 
+test('game achievements need a codex for the regions', () => {
+  const game = { ...genshin, features: ['achievements'] };
+  assert.deepEqual(features(game, modules), []);
+  assert.deepEqual(features(game, { genshin: { codex: { regions: [] } } }), ['achievements']);
+});
+
 test('teams tab needs both a characters module and a teams config', () => {
   const g = { id: 'genshin', features: ['characters', 'teams'] };
   const cfg = { groups: [{ title: 'T', slots: [{ key: 'a', title: 'A' }] }] };
