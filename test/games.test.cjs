@@ -79,3 +79,11 @@ test("features accept 'plan' and reject unknown features", () => {
   assert.doesNotThrow(() => validate({ ...base(), features: ['characters', 'plan'] }));
   assert.throws(() => validate({ ...base(), features: ['plan', 'nope'] }), /features must be among/);
 });
+
+test("features accept 'journal'; tags are validated; real games have a journal", () => {
+  assert.doesNotThrow(() => validate({ ...base(), features: ['journal'], tags: ['Story', 'Event'] }));
+  for (const tags of [[], 'x', ['a', 'a'], [''], [5], ['x'.repeat(21)], Array.from({ length: 13 }, (_, i) => `t${i}`)])
+    assert.throws(() => validate({ ...base(), tags }), /tags must be/);
+  assert.ok(games.find((g) => g.id === 'genshin').features.includes('journal'));
+  assert.ok(games.find((g) => g.id === 'genshin').tags.includes('Story'));
+});

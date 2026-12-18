@@ -75,3 +75,13 @@ test('store has an empty checklist, also for data files from before it, and it r
   s.flush();
   assert.deepEqual(new Store(dir).data.checklist, { checks: { genshin: { resin: '2026-12-17' } }, days: ['2026-12-17'] });
 });
+
+test('store has an empty journal, also for data files from before it, and it round-trips', () => {
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify({ version: 1, sessions: [] }));
+  const s = new Store(dir);
+  assert.deepEqual(s.data.journal, {});
+  s.data.journal['genshin:5'] = { tags: ['Story'], note: 'act 1' };
+  s.flush();
+  assert.deepEqual(new Store(dir).data.journal, { 'genshin:5': { tags: ['Story'], note: 'act 1' } });
+});

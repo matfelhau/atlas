@@ -12,6 +12,7 @@ import { parseRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyPulls } from './pulls.js';
+import { applyJournal } from './journal.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 
@@ -87,6 +88,12 @@ export default function App() {
     setState({ ...state, pulls });
     window.atlas.setPulls(gameId, value);
   };
+  const setJournal = (gameId, start, value) => {
+    const journal = applyJournal(state.journal, state.games, state.sessions, gameId, start, value);
+    if (!journal) return;
+    setState({ ...state, journal });
+    window.atlas.setJournal(gameId, start, value);
+  };
   const setTeams = (gameId, teams) => {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
@@ -137,7 +144,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setJournal={setJournal} />
         ) : page === 'collection' ? (
           <Collection state={state} setObtained={setObtained} />
         ) : page === 'pulls' ? (

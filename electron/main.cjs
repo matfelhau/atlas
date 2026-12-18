@@ -16,6 +16,7 @@ const History = require('./history.cjs');
 const { applyPlan } = require('./plan.cjs');
 const { applyObtained } = require('./obtained.cjs');
 const { applyPulls } = require('./pulls.cjs');
+const { applyJournal } = require('./journal.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
@@ -56,6 +57,7 @@ function state() {
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
@@ -202,6 +204,13 @@ ipcMain.handle('set-pulls', (_e, gameId, value) => {
   const next = applyPulls(store.data.pulls, games, gameId, value);
   if (!next) return;
   store.data.pulls = next;
+  store.save();
+});
+// Øktjournal: merkelapper og notat for én ekte økt. Validering i electron/journal.cjs (delt med src/journal.js); demo-økter avvises.
+ipcMain.handle('set-journal', (_e, gameId, start, value) => {
+  const next = applyJournal(store.data.journal, games, store.data.sessions, gameId, start, value);
+  if (!next) return;
+  store.data.journal = next;
   store.save();
 });
 // Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).
