@@ -204,3 +204,7 @@ test('startRoute opens a game only when it exists', async () => {
   assert.equal(startRoute('genshin', ['genshin', 'hsr']), '#/game/genshin');
   assert.equal(startRoute('gone', ['genshin']), null);
 });
+
+test('search finds the monthly report page', () => {
+  assert.deepEqual(search('monthly', games, chars, { year: 2026 }).map((x) => x.href), ['#/report']);
+});

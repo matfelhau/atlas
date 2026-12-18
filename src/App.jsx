@@ -3,6 +3,7 @@ import Home from './pages/Home.jsx';
 import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
+import Report from './pages/Report.jsx';
 import Collection from './pages/Collection.jsx';
 import Pulls from './pages/Pulls.jsx';
 import Achievements from './pages/Achievements.jsx';
@@ -199,6 +200,8 @@ export default function App() {
           <Profile state={state} setProfile={setProfile} />
         ) : page === 'compare' ? (
           <ComparePlay state={state} />
+        ) : page === 'report' ? (
+          <Report key={id || ''} state={state} month={id} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (

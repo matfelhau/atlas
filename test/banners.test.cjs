@@ -121,3 +121,21 @@ test('refresh stores last runs from the whole history', async () => {
   assert.ok(b.data.last.zibai, 'an old banner outside the 60-day list still gives a last run');
   assert.ok(!b.data.genshin.some((x) => x.featured.includes('zibai')));
 });
+
+test('allRuns lists every ended run with start and end, per character', () => {
+  const now = Date.UTC(2026, 11, 17);
+  const b = (start, end, featured, featuredRare = []) => ({ start, end, featured, featuredRare });
+  const r = Banners.allRuns([b(1, 5, ['furina'], ['bennett']), b(10, 15, ['furina']), b(now + 1, now + 9, ['nahida'])], now);
+  assert.deepEqual(r.furina, [{ start: 1, end: 5 }, { start: 10, end: 15 }]);
+  assert.deepEqual(r.bennett, [{ start: 1, end: 5 }]);
+  assert.equal(r.nahida, undefined);
+});
+
+test('refresh stores the full run history', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-banners-'));
+  const old = SAMPLE.replace("start: '2026-11-24 18:00:00'", "start: '2020-01-01 18:00:00'").replace("end: '2026-12-15 14:59:59'", "end: '2020-01-20 14:59:59'");
+  const b = new Banners(dir, async () => ({ ok: true, text: async () => old }), null, path.join(dir, 'none.json'));
+  await b.refresh();
+  assert.equal(b.data.runs.zibai.length, 1);
+  assert.ok(b.data.runs.zibai[0].start < b.data.runs.zibai[0].end);
+});
