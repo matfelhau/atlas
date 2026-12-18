@@ -33,6 +33,12 @@ module.exports = function demo() {
   ];
 };
 
+module.exports.PATCH_CHANGES = [
+  { char: 'furina', kind: 'adjustment', text: 'Sample change. Demo data, not from the patch notes.' },
+  { char: 'nahida', kind: 'fix', text: 'Sample change. Demo data, not from the patch notes.' },
+  { char: 'bennett', kind: 'optimization', text: 'Sample change. Demo data, not from the patch notes.' },
+];
+
 module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan'];
 
 // Demo-builds for karaktersiden (samme form som electron/scanner.cjs mergeBuilds gir). Vises bare

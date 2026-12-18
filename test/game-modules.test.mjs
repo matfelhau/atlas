@@ -130,3 +130,10 @@ test("waste (idea 118) needs the game's stamina, not a module", () => {
   assert.deepEqual(features({ id: 'hsr', features: ['waste'] }, {}), [], 'no stamina, no wasted resin');
   assert.deepEqual(features({ id: 'hsr', features: [], stamina: res }, {}), [], 'a game must list the feature');
 });
+
+test('patch-changes needs the patchChanges field on the module (idea 98)', () => {
+  const g = { id: 'genshin', features: ['characters', 'patch-changes'] };
+  const mod = { characters: [furina], find: () => null };
+  assert.deepEqual(features(g, { genshin: mod }), ['characters']);
+  assert.deepEqual(features(g, { genshin: { ...mod, patchChanges: { updated: null, versions: {} } } }), ['characters', 'patch-changes']);
+});
