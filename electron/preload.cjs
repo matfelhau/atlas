@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setGoals: (gameId, list) => ipcRenderer.invoke('set-goals', gameId, list),
   setTeams: (gameId, teams) => ipcRenderer.invoke('set-teams', gameId, teams),
   setEvents: (gameId, value) => ipcRenderer.invoke('set-events', gameId, value),
+  setProgress: (gameId, value) => ipcRenderer.invoke('set-progress', gameId, value),
   setSessionPlan: (gameId, value) => ipcRenderer.invoke('set-session-plan', gameId, value),
   setCheck: (gameId, itemId, checked) => ipcRenderer.invoke('set-check', gameId, itemId, checked),
   setLivestream: (gameId, version, board) => ipcRenderer.invoke('set-livestream', gameId, version, board),
