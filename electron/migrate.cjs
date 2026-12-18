@@ -7,11 +7,12 @@
 const VERSION = 1;
 
 const EMPTY = {
+  breaks: { rest: [], trips: [] },
   version: VERSION, sessions: [], active: {}, owned: {}, notes: {}, wishlist: {}, goals: {}, teams: {}, targets: {}, obtained: {}, plan: {}, pulls: {},
   seasons: {},
   checklist: {}, updateDay: {}, events: {}, stamina: {}, savings: {}, spending: {}, notified: {}, journal: {}, versionNotes: {}, profile: {}, inbox: { items: [], read: [] },
-  pins: { version: 1, pinned: [], recents: [], favourites: [] }, visit: { last: 0, current: 0 }, weeklyBosses: {}, story: {}, eventLog: {}, gear: {}, bag: {}, sessionPlan: {}, resinLog: {}, realm: {},
-  scanlog: { entries: [] }, review: { items: [], choices: {} }, valuehist: {}, cooldowns: {}, checkin: {}, walletLog: {}, shelf: {}, played: {}, livestream: {},
+  pins: { version: 1, pinned: [], recents: [], favourites: [] }, visit: { last: 0, current: 0 }, weeklyBosses: {}, story: {}, eventLog: {}, gear: {}, charNotes: {}, bag: {}, sessionPlan: {}, resinLog: {}, realm: {},
+  scanlog: { entries: [] }, review: { items: [], choices: {} }, valuehist: {}, cooldowns: {}, checkin: {}, walletLog: {}, shelf: {}, played: {}, livestream: {}, welcome: {},
 };
 
 const kind = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
