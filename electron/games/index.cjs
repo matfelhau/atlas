@@ -13,7 +13,7 @@
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
-const FEATURES = ['characters', 'banners', 'plan'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

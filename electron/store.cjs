@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const EMPTY = { version: 1, sessions: [], active: {}, owned: {}, notes: {}, wishlist: {}, targets: {}, plan: {} };
+const EMPTY = { version: 1, sessions: [], active: {}, owned: {}, notes: {}, wishlist: {}, teams: {}, targets: {}, plan: {} };
 
 class Store {
   constructor(dir) {

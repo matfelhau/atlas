@@ -57,3 +57,10 @@ test('store has an empty plan, also for data files from before the plan', () => 
   s.flush();
   assert.deepEqual(new Store(dir).data.plan, { genshin: [{ id: 'a', char: 'furina', kind: 'level', from: 1, to: 20 }] });
 });
+
+test('store has empty teams, also for data files from before the team builder', () => {
+  const dir = tmpDir();
+  assert.deepEqual(new Store(dir).data.teams, {});
+  fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify({ version: 1, sessions: [] }));
+  assert.deepEqual(new Store(dir).data.teams, {});
+});
