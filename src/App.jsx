@@ -14,6 +14,7 @@ import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
 import { applyPulls } from './pulls.js';
+import { applySavings } from './savings.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 
@@ -89,6 +90,12 @@ export default function App() {
     setState({ ...state, pulls });
     window.atlas.setPulls(gameId, value);
   };
+  const setSavings = (gameId, value) => {
+    const savings = applySavings(state.savings, state.games, gameId, value);
+    if (!savings) return;
+    setState({ ...state, savings });
+    window.atlas.setSavings(gameId, value);
+  };
   const setTeams = (gameId, teams) => {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
@@ -144,7 +151,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} />
         ) : page === 'collection' ? (
           <Collection state={state} setObtained={setObtained} />
         ) : page === 'pulls' ? (

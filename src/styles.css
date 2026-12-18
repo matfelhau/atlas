@@ -857,6 +857,22 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .cp-bar i { display: block; height: 100%; background: var(--dim); }
 .cp-cell.win .cp-bar i { background: var(--accent, #6fe3c8); }
 
+
+/* ---------- Savings ---------- */
+.savings { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.savings-cols { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+.savings-note { font-size: 12.5px; margin: 8px 0 0; }
+.savings-target { margin-top: 12px; }
+.savings-row { display: flex; align-items: baseline; gap: 12px; font-size: 13.5px; }
+.savings-row .muted { flex: 1; font-size: 12px; }
+.savings-row .chip { margin: 0; }
+.savings-extra { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
+.savings-extra input { width: 92px; }
+.savings-chart { display: flex; align-items: flex-end; gap: 10px; height: 140px; margin-top: 12px; }
+.savings-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; font-size: 11.5px; }
+.savings-bar i { display: block; width: 100%; max-width: 34px; border-radius: 4px 4px 0 0; background: var(--select); opacity: .55; }
+.savings-bar:first-child i { opacity: 1; }
+@media (max-width: 900px) { .savings-cols { grid-template-columns: 1fr; } }
 /* ---------- How you play (session mix) ---------- */
 .mixbar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
 .mixbar i { display: block; min-width: 2px; }
