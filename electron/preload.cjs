@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('atlas', {
   state: () => ipcRenderer.invoke('state'),
-  setOwned: (gameId, ids) => ipcRenderer.invoke('set-owned', gameId, ids),
+  setOwned: (gameId, id, selected) => ipcRenderer.invoke('set-owned', gameId, id, selected),
   setPlan: (gameId, items) => ipcRenderer.invoke('set-plan', gameId, items),
   setWishlist: (gameId, ids) => ipcRenderer.invoke('set-wishlist', gameId, ids),
   setObtained: (gameId, charId, values) => ipcRenderer.invoke('set-obtained', gameId, charId, values),
@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setPlayed: (gameId, value) => ipcRenderer.invoke('set-played', gameId, value),
   setTargets: (gameId, charId, targets) => ipcRenderer.invoke('set-targets', gameId, charId, targets),
   setProfile: (value) => ipcRenderer.invoke('set-profile', value),
+  setStory: (gameId, value) => ipcRenderer.invoke('set-story', gameId, value),
   weeklyBosses: { toggle: (gameId, bossId) => ipcRenderer.invoke('weeklyBosses:toggle', gameId, bossId) },
   setPins: (value) => ipcRenderer.invoke('set-pins', value),
   setInboxRead: (value) => ipcRenderer.invoke('set-inbox-read', value),

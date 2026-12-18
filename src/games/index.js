@@ -33,6 +33,7 @@ const MODULES = {
   genshin: {
     characters: genshin.CHARACTERS,
     find: genshin.findCharacter,
+    story: genshin.story,
     label: genshin.shortName,
     elements: genshin.ELEMENTS,
     elementIcon: genshin.elementIcon,

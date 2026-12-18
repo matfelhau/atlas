@@ -32,6 +32,41 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  windows-qa:
+    name: Windows QA
+    runs-on: windows-latest
+    needs: test
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Click Settings and Home, then check demo and empty profiles
+        run: node scripts/qa/run.mjs --click --smoke --first-run --a11y --shots qa/windows --report qa/windows.md
+      - name: Summarize Windows QA
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path qa/windows.md) {
+            Get-Content qa/windows.md | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          } else {
+            "Windows QA stopped before producing a report. See job logs." >> $env:GITHUB_STEP_SUMMARY
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-qa
+          path: qa/
+          retention-days: 7
+
   # Klikker gjennom appen som en bruker (scripts/qa/run.mjs): smoke-test med demo-data, første start uten data,
   # oppstartstid og minne mot scripts/qa/budget.json, lett tilgjengelighetssjekk, og skjermbilder av hver side
   # sammenlignet med main. Se docs/QA.md.
@@ -211,7 +246,7 @@ jobs:
 
   merge:
     name: Auto-merge
-    needs: [test, qa, review]
+    needs: [test, qa, windows-qa, review]
     if: >-
       needs.review.outputs.verdict == 'approve' &&
       github.event_name == 'pull_request' &&

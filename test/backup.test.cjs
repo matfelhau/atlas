@@ -20,7 +20,7 @@ test('fileName and parseName round-trip for every kind', () => {
     assert.equal(Backup.parseName(name).day, '2026-12-18');
   }
   assert.equal(Backup.fileName('daily', at(18)), 'atlas-backup-2026-12-18.json');
-  assert.equal(Backup.fileName('manual', at(18, 2, 5)), 'atlas-backup-2026-12-18-0205-manual.json');
+  assert.equal(Backup.fileName('manual', at(18, 2, 5) + 40123), 'atlas-backup-2026-12-18-020540123-manual.json');
   assert.throws(() => Backup.fileName('weird', at(18)));
 });
 
@@ -55,6 +55,45 @@ test('create: bundles the user files, skips missing and corrupt ones', () => {
   assert.deepEqual(Object.keys(b.files).sort(), ['atlas-data.json', 'history.json']);
   assert.deepEqual(b.files['atlas-data.json'], DATA);
   assert.ok(!files(dir).some((f) => f.endsWith('.tmp')));
+});
+
+test('same-minute manual backups and their before-restore copies can each be recovered', () => {
+  const dir = tmp();
+  const first = at(18, 10, 1) + 2000;
+  const second = at(18, 10, 1) + 40000;
+  const other = { ...DATA, sessions: [] };
+  write(dir, 'atlas-data.json', DATA);
+  const one = Backup.create(dir, 'manual', { at: first });
+  write(dir, 'atlas-data.json', other);
+  const two = Backup.create(dir, 'manual', { at: second });
+  assert.notEqual(one, two);
+  assert.deepEqual(Backup.list(dir).map((b) => b.name), [two, one]);
+  assert.equal(Backup.restore(dir, one, { at: first + 60000 }), true);
+  assert.deepEqual(read(dir, 'atlas-data.json'), DATA);
+  assert.equal(Backup.restore(dir, two, { at: second + 60000 }), true);
+  assert.deepEqual(read(dir, 'atlas-data.json'), other);
+  const undo = Backup.list(dir).filter((b) => b.kind === 'restore');
+  assert.deepEqual(undo.map((b) => Backup.load(dir, b.name).files['atlas-data.json']), [DATA, other]);
+});
+
+test('legacy minute filenames still restore alongside new backups', () => {
+  const dir = tmp();
+  const legacy = 'atlas-backup-2026-12-18-1001-manual.json';
+  fs.mkdirSync(path.join(dir, Backup.DIR));
+  fs.copyFileSync(path.join(__dirname, 'fixtures', 'backup-format-1.json'), path.join(dir, Backup.DIR, legacy));
+  write(dir, 'atlas-data.json', DATA);
+  Backup.create(dir, 'manual', { at: at(18, 10, 1) + 40000 });
+  assert.equal(Backup.restore(dir, legacy, { at: at(19) }), true);
+  assert.equal(read(dir, 'atlas-data.json').sessions.length, 2);
+});
+
+test('even identical timestamps preserve the most recent restore points up to retention', () => {
+  const dir = tmp();
+  for (let i = 0; i < Backup.KEEP.update + 8; i++) {
+    write(dir, 'atlas-data.json', DATA);
+    Backup.create(dir, 'update', { at: at(18), version: String(i) });
+  }
+  assert.deepEqual(Backup.list(dir).map((b) => b.version), ['12', '11', '10', '9', '8']);
 });
 
 test('auto: one daily backup per day', () => {

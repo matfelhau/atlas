@@ -46,3 +46,14 @@ test('preview-oppsettet tar med release notes når workflowen gir en fil', () =>
   delete process.env.ATLAS_NOTES_FILE;
   assert.equal(require(file).releaseInfo, undefined);
 });
+
+test('Preview rests its scanner while the official Atlas is running; the official app never yields', () => {
+  const { yieldsScanner, STABLE_EXE } = require('../electron/preview.cjs');
+  const both = new Set(['genshinimpact.exe', 'atlas.exe', 'atlas preview.exe']);
+  assert.equal(STABLE_EXE, `${require('../package.json').build.productName.toLowerCase()}.exe`);
+  assert.equal(yieldsScanner('0.1.3-preview.197', both), true);
+  assert.equal(yieldsScanner('0.1.3-preview.197', new Set(['genshinimpact.exe', 'atlas preview.exe'])), false);
+  assert.equal(yieldsScanner('0.1.2', both), false);
+  assert.equal(yieldsScanner('0.1.3-preview.1', null), false, 'no process list yet');
+  assert.equal(yieldsScanner('0.1.3-preview.1', undefined), false);
+});

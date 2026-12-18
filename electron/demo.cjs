@@ -34,6 +34,33 @@ module.exports = function demo() {
   ];
 };
 
+// Én kilde per visning. En eksplisitt tom samling ([]) betyr at brukeren har valgt selv.
+module.exports.activity = function activity(data, demoOn, samples, builds) {
+  const owned = { ...data.owned };
+  if (demoOn && !owned.genshin && !builds?.scan?.count) owned.genshin = module.exports.OWNED;
+  return { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
+};
+
+// Bruk kun det ene valget fra vinduet, aldri hele listen det viser.
+module.exports.changeOwned = function changeOwned(stored, id, selected) {
+  if (typeof id !== 'string' || !id.trim() || typeof selected !== 'boolean') return null;
+  const ids = new Set(Array.isArray(stored) ? stored : []);
+  if (selected) ids.add(id);
+  else ids.delete(id);
+  return [...ids];
+};
+
+module.exports.story = function story(now = Date.now()) {
+  const tick = (done, locked = false) => ({ done, locked, src: 'manual', at: now });
+  return {
+    'imperatrix-umbrosa': tick(1),
+    'historia-antiqua': tick(2),
+    'animula-choragi': tick(1),
+    'fantastic-voyage': tick(3),
+    'umbrabilis-orchis': tick(0, true),
+  };
+};
+
 module.exports.PATCH_CHANGES = [
   { char: 'furina', kind: 'adjustment', text: 'Sample change. Demo data, not from the patch notes.' },
   { char: 'nahida', kind: 'fix', text: 'Sample change. Demo data, not from the patch notes.' },
@@ -270,6 +297,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (!demoOn) return out;
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };

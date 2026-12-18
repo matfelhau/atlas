@@ -39,6 +39,9 @@ const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
 const { applySpending } = require('./spending.cjs');
 const { applyGoals } = require('./goals.cjs');
+const Story = require('./story.cjs');
+const storyQuests = require('../src/data/genshin-story.json').quests;
+const storyGames = games.filter(g => g.features.includes('story')).map(g => g.id);
 const WeeklyBosses = require('./weeklybosses.cjs');
 const Gear = require('./gear.cjs');
 const Bag = require('./bag.cjs');
@@ -71,6 +74,7 @@ let panel = null; // lite tray-panel (#/tray)
 let store;
 let tracker;
 let demoSessions = null;
+let storyEdited = false;
 let updater = null;
 let banners = null;
 let eventFeed = null;
@@ -107,14 +111,15 @@ function state() {
   const s = settings.read(store.data);
   if (s.demo && !demoSessions) demoSessions = demo();
   const useDemo = s.demo;
-  const owned = { ...store.data.owned };
-  if (useDemo && !owned.genshin?.length) owned.genshin = demo.OWNED;
+  const builds = Builds.builds(s, scanner, store.data.owned);
+  const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const dd = demo.withDemoData(store.data, useDemo); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
+  const storyDemo = !storyEdited && !!dd.story;
   return {
     games,
     // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
-    sessions: [...SessionMerge.mergeSessions(store.data.sessions, SessionMerge.gapMs(s.mergeGap)), ...(useDemo ? SessionMerge.mergeSessions(demoSessions, SessionMerge.gapMs(s.mergeGap)) : [])],
+    sessions: SessionMerge.mergeSessions(sessions, SessionMerge.gapMs(s.mergeGap)),
     owned,
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
@@ -136,6 +141,8 @@ function state() {
     stamina: dd.stamina || store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
     resinLog: ResinLog.readLog(store.data.resinLog, games, Date.now()), // alle leste resin-verdier per spill (electron/resinlog.cjs), for Wasted resin
     profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
+    story: { genshin: Story.cleanStory((storyDemo ? dd.story : store.data.story).genshin, storyQuests) },
+    storyDemo,
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
@@ -164,11 +171,13 @@ function state() {
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
     scanlog: ScanLog.read(store.data.scanlog), // skannerloggen (electron/scanlog.cjs), bare ekte lesinger
-    scanner: { genshin: { running: !!tracker?.running.has('genshin'), size: scanner?.size || null, sizeAt: scanner?.sizeAt || null } }, // Scanner › Health
-    builds: { genshin: Builds.builds(s, scanner) },
+    scanner: { genshin: { running: !!tracker?.running.has('genshin'), size: scanner?.size || null, sizeAt: scanner?.sizeAt || null, yields: scannerYields(), cost: scanner?.cost || null } }, // Scanner › Health
+    builds: { genshin: builds },
     history: { genshin: history ? history.data.chars : {} }, // daterte build-bilder (electron/history.cjs)
   };
 }
+
+const scannerYields = () => preview.yieldsScanner(app.getVersion(), tracker?.names);
 
 // Bilde av hver skjerm i full oppløsning, som BGRA-piksler. Brukes bare av skanneren, bare
 // mens Genshin kjører, og bildene lagres aldri.
@@ -191,7 +200,8 @@ function startScanner() {
     ocr: Scanner.tesseract(),
     data: Scanner.namesFrom(characters, details),
     // Uavhengig av tidsmålingen: skanner også når målingen er på pause eller slått av for Genshin.
-    enabled: () => settings.read(store.data).scanner && !!tracker?.running.has('genshin'),
+    // Preview lar skanneren hvile mens den offisielle Atlas også kjører, så ikke to apper leser skjermen samtidig.
+    enabled: () => settings.read(store.data).scanner && !!tracker?.running.has('genshin') && !scannerYields(),
     onRelic: (result) => {
       const next = Gear.recordScan(store.data.gear, games.map((g) => g.id), 'genshin', result, Date.now());
       if (next) { store.data.gear = next; store.save(); }
@@ -414,10 +424,13 @@ ipcMain.handle('set-inbox-read', (_e, value) => {
   store.data.inbox = next;
   store.save();
 });
-ipcMain.handle('set-owned', (_e, gameId, ids) => {
-  if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
-  store.data.owned[gameId] = ids.filter((x) => typeof x === 'string');
+ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
+  if (!games.some((g) => g.id === gameId)) return;
+  const next = demo.changeOwned(store.data.owned[gameId], id, selected);
+  if (!next) return;
+  store.data.owned[gameId] = next;
   store.save();
+  push();
 });
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
@@ -485,6 +498,16 @@ ipcMain.handle('set-goals', (_e, gameId, list) => {
   store.data.goals = next;
   store.save();
 });
+ipcMain.handle('set-story', (_e, gameId, value) => {
+  const next = Story.setQuest(store.data.story, storyGames, gameId, storyQuests, value, Date.now());
+  if (!next) return false;
+  storyEdited = true; // Keep samples hidden when the player unticks the last part.
+  store.data.story = next;
+  store.save();
+  push();
+  return true;
+});
+
 // Ukentlige bosser (Progress › Endgame): kryss av/fra én boss for denne uka. Valideringen ligger i electron/weeklybosses.cjs.
 ipcMain.handle('weeklyBosses:toggle', (_e, gameId, bossId) => {
   const next = WeeklyBosses.applyToggle(store.data.weeklyBosses, games, gameId, bossId, Date.now());

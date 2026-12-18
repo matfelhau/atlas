@@ -15,6 +15,7 @@ const ValueHist = require('./valuehist.cjs');
 const INTERVAL = 2500; // så ofte skjermen sjekkes mens en karakterskjerm er åpen
 const MAX_DELAY = 10_000; // uten karakterskjerm dobles ventetiden opp til dette (2,5 → 5 → 10 s)
 const RESIN_REPEAT = 10 * 60 * 1000; // samme resin-verdi sendes på nytt først etter så lang tid (full resin blir stående)
+const HUD_REST = 60 * 1000; // etter at resin er lagret, leses HUD-en ikke på nytt før det har gått så lang tid (resin øker hvert 8. minutt)
 const IDLE = 2 * 60 * 1000; // OCR-motoren lukkes etter to minutter uten bruk
 
 // Klipp ut et område av et BGRA-bilde.
@@ -55,6 +56,7 @@ class Scanner {
     this.sizeAt = null; // når
     this.realmSig = {}; // sist sette utseende per område (teapot, shop), og om det er lest
     this.hud = { pending: null, sent: null }; // resin-verdi sett én gang, og sist sendte verdi
+    this.cost = null; // { capture, total, at }: ms brukt på siste sjekk (Scanner › Health)
     this.busy = false;
     this.sig = null; // hvordan panelet så ut ved forrige sjekk
     this.read = false; // om det bildet allerede er lest
@@ -128,7 +130,9 @@ class Scanner {
     if (!this.enabled()) return null;
     this.busy = true;
     try {
+      const started = Date.now();
       const frames = (await this.capture()) || [];
+      this.cost = { capture: Date.now() - started, total: null, at: now, started };
       for (const frame of frames) {
         const { width: W, height: H, bgra } = frame;
         const hr = img.rect(W, H, img.REGIONS.head);
@@ -177,6 +181,7 @@ class Scanner {
     } catch {
       return null;
     } finally {
+      if (this.cost?.started) { const { started, ...c } = this.cost; this.cost = { ...c, total: Date.now() - started }; }
       this.busy = false;
     }
   }
@@ -389,6 +394,8 @@ class Scanner {
   // Ingen karakterskjerm: se etter resin-tallet. Samme verdi må leses to sjekker på rad før den lagres,
   // og en verdi som allerede er sendt sendes ikke igjen før det har gått ti minutter.
   async readHud(frames, now) {
+    // Nettopp lagret: ingen grunn til å kjøre OCR på HUD-en hver sjekk det neste minuttet.
+    if (this.hud.sent && this.hud.pending === null && now - this.hud.sent.at >= 0 && now - this.hud.sent.at < HUD_REST) return;
     for (const frame of frames) {
       const r = img.rect(frame.width, frame.height, img.REGIONS.hud);
       const { resin } = hud.parseHud(await this.text(crop(frame, r), r.width, r.height, 'bright', '6'));
@@ -397,6 +404,7 @@ class Scanner {
       if (h.pending !== resin.value) { h.pending = resin.value; return; }
       if (h.sent && h.sent.value === resin.value && now - h.sent.at < RESIN_REPEAT) return;
       h.sent = { value: resin.value, at: now };
+      h.pending = null;
       this.onResin(resin.value, now);
       return;
     }
@@ -684,4 +692,5 @@ module.exports.tesseract = tesseract;
 module.exports.wordsOf = wordsOf;
 module.exports.crop = crop;
 module.exports.INTERVAL = INTERVAL;
+module.exports.HUD_REST = HUD_REST;
 module.exports.MAX_DELAY = MAX_DELAY;

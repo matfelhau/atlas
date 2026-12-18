@@ -1,7 +1,7 @@
 // Rene hjelpere for spillmodulene (testes i test/game-modules.test.mjs). MODULES ligger i ./index.js.
 
 // Hvilke felt en modul må ha for hver "feature" i electron/games/.
-const NEEDS = { characters: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], events: ['events'], savings: ['characters'], prep: ['characters', 'loadDetails', 'plan'], journal: [], versions: [], codex: ['characters', 'find', 'codex'], records: ['characters', 'loadDetails', 'records'], goals: [], odds: [], endgame: ['characters', 'loadDetails', 'plan'], gear: ['characters', 'loadDetails'], realm: [], waste: [], scanner: [], cooldowns: [], 'patch-changes': ['characters', 'find', 'patchChanges'], bag: ['characters', 'loadDetails', 'plan'] };
+const NEEDS = { story: ['characters', 'find', 'story'], characters: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], events: ['events'], savings: ['characters'], prep: ['characters', 'loadDetails', 'plan'], journal: [], versions: [], codex: ['characters', 'find', 'codex'], records: ['characters', 'loadDetails', 'records'], goals: [], odds: [], endgame: ['characters', 'loadDetails', 'plan'], gear: ['characters', 'loadDetails'], realm: [], waste: [], scanner: [], cooldowns: [], 'patch-changes': ['characters', 'find', 'patchChanges'], bag: ['characters', 'loadDetails', 'plan'] };
 // Features som bare trenger data på selve spillet (ingen modul i src/games/): Versions trenger patchdatoer.
 const GAME_ONLY = { versions: (g) => !!g.patches?.known?.length, realm: (g) => !!g.realm, waste: (g) => !!g.stamina, cooldowns: (g) => !!g.cooldowns?.length };
 

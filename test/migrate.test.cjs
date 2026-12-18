@@ -72,6 +72,11 @@ for (const f of FIXTURES) {
   });
 }
 
+test('story is empty on old profiles and preserved after restart', () => {
+  assert.deepEqual(migrate(raw('0.1.31-played.json')).story, {});
+  assert.equal(migrate(raw('0.1.32-story.json')).story.genshin['imperatrix-umbrosa'].done, 1);
+});
+
 test('the newest fixture has every key the store knows (add a fixture when the data shape changes)', () => {
   const r = raw(newest);
   const missing = Object.keys(EMPTY).filter((k) => !(k in r));
@@ -181,7 +186,7 @@ test('bag: older files get an empty store, the newest fixture keeps its counts a
   const Bag = require('../electron/bag.cjs');
   assert.deepEqual(load('0.1.18-valuehist.json').store.data.bag, {});
   assert.deepEqual(EMPTY.bag, {});
-  const d = load('0.1.32-bag.json').store.data;
+  const d = load('0.1.33-bag.json').store.data;
   assert.equal(Object.keys(d.bag.genshin.items).length, 3);
   assert.deepEqual(Bag.cleanBag(d.bag), d.bag);
   assert.deepEqual(migrate({ bag: [] }).bag, {}, 'a wrong type falls back to an empty store');

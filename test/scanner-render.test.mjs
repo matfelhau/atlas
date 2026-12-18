@@ -12,10 +12,12 @@ const base = { log: { entries: [] }, now: NOW, ctx, result: null, setScanner: no
 
 test('checks are set-rows with chip up, chip down or a plain chip', async () => {
   const reads = [e('failed'), e('failed'), e('failed'), e('saved')];
-  const html = await render(page, { ...base, log: { entries: reads }, ctx: { ...ctx, size: [1024, 768] } }, 'Health');
+  const html = await render(page, { ...base, log: { entries: reads }, ctx: { ...ctx, size: [1024, 768], cost: { capture: 120, total: 2400 }, yields: true } }, 'Health');
   const c = classes(html);
   for (const k of ['widget', 'w-head', 'set-row', 'chip', 'up', 'down', 'roster', 'roster-wrap', 'btn', 'danger']) assert.ok(c.has(k), `uses .${k}`);
-  assert.equal((html.match(/class="set-row"/g) || []).length, 4);
+  assert.equal((html.match(/class="set-row"/g) || []).length, 6);
+  assert.match(html, /<span class="chip down">2400 ms, screen capture 120 ms<\/span>/);
+  assert.match(html, /Paused while Atlas is open\. Only one app reads the screen at a time\./);
   assert.match(html, /<span class="chip up">Running<\/span>/);
   assert.match(html, /<span class="chip down">1024 × 768<\/span>/);
   assert.match(html, /<span class="chip down">May not match<\/span>/);

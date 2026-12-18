@@ -9,6 +9,7 @@ const green = [
   { id: 1, name: 'Build and test', status: 'completed', conclusion: 'success' },
   { id: 2, name: 'QA (click-through, first run, performance, screenshots)', status: 'completed', conclusion: 'success' },
   { id: 3, name: 'Claude review', status: 'completed', conclusion: 'success' },
+  { id: 4, name: 'Windows QA', status: 'completed', conclusion: 'success' },
 ];
 const base = (over = {}) => ({
   pr: { additions: 40, deletions: 10, draft: false, mergeable_state: 'clean', head: { ref: 'claude/x' }, created_at: SINCE },
@@ -120,4 +121,14 @@ test('the wait starts when the head reached the PR, not at the commit date', () 
   assert.equal(decide(base({ headAt: headTime(runs, HEAD), now: at(SMALL_WAIT_H + 1) })).action, 'wait');
   // A Codex approval of the previous head (before the push) does not count for the new one.
   assert.equal(codexVerdict([codex({ state: 'APPROVED', at: at(6) })], headTime(runs, HEAD)), null);
+});
+
+test('Windows must independently pass before cross-review can merge', () => {
+  const linuxOnly = green.filter(r => r.name !== 'Windows QA');
+  assert.equal(checksState(linuxOnly), 'pending');
+  for (const [status, conclusion, expected] of [['queued', null, 'pending'], ['completed', 'failure', 'failure'], ['completed', 'cancelled', 'failure']]) {
+    const runs = [...linuxOnly, { id: 10, name: 'Windows QA', status, conclusion }];
+    assert.equal(checksState(runs), expected);
+    assert.equal(decide(base({ runs, items: [codex({ state: 'APPROVED' })] })).action, 'wait');
+  }
 });
