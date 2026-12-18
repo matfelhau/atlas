@@ -18,7 +18,8 @@ const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const all = !args.some((a) => ['--smoke', '--first-run', '--perf', '--a11y', '--shots'].includes(a));
 const want = (k) => all || args.includes(k);
-const MAX_PAGES = Number(opt('--max')) || 150;
+const EXTRA_ROUTES = ['#/home/week', '#/game/genshin/characters/friendship'];
+const MAX_PAGES = Number(opt('--max')) || 250;
 const BUDGET = JSON.parse(fs.readFileSync(path.join(HERE, 'scripts/qa/budget.json'), 'utf8'));
 
 // Ny, tom datamappe per start: som en helt ny bruker.
@@ -80,6 +81,8 @@ async function crawl({ page, errors }, { shots } = {}) {
     visited.push(hash);
     if (shots) await page.screenshot({ path: path.join(shots, `${shotName(hash)}.png`) });
     queue.push(...nextRoutes(info.links, seen, queued));
+    // Sider som nås med en knapp, ikke en lenke (crawleren følger bare lenker).
+    if (hash === '#/') queue.push(...nextRoutes(EXTRA_ROUTES, seen, queued));
   }
   return { issues, visited };
 }

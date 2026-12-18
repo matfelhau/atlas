@@ -32,7 +32,7 @@ export function overflowSince(value, at, now, cfg) {
 const pad = (n) => String(n).padStart(2, '0');
 const hm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 // Kalenderdager mellom to tidspunkt i lokal tid. Bruker dato-deler (ikke ms / 24t) så sommertid ikke gir feil dag.
-const dayDiff = (t, now) => {
+export const dayDiff = (t, now) => {
   const a = new Date(t), b = new Date(now);
   return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86_400_000);
 };
@@ -44,7 +44,9 @@ export function format(t, now, short = false) {
   if (d === 0) return short ? hm(t) : `Today ${hm(t)}`;
   if (d === 1) return `Tomorrow ${hm(t)}`;
   if (d === -1) return `Yesterday ${hm(t)}`;
-  return `${new Date(t).toLocaleDateString('en-GB', { weekday: 'short' })} ${hm(t)}`;
+  // Bare ukedag er tvetydig når det er mer enn seks dager til (eller siden): ta med datoen.
+  const far = Math.abs(d) > 6;
+  return `${new Date(t).toLocaleDateString('en-GB', far ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short' })} ${hm(t)}`;
 }
 
 // Raden for ett spill: tall, andel og en fast tekst ("Full at Today 21:40" / "Overflowing since Today 19:20").

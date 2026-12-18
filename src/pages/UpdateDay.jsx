@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { nextVersion, lastVersion, updateWindow, windowLabel, defaultChecklist, nextStep, history, pastVersions, dayRows, clockIn, dateIn, dayLabel, serverLabel, daysAway, pullsFor, serverOf } from '../updateDay.js';
+import { nextVersion, lastVersion, updateWindow, windowLabel, defaultChecklist, nextStep, history, pastVersions, dayRows, clockIn, dateIn, dayLabel, serverLabel, daysToUpdate, pullsFor, serverOf } from '../updateDay.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const num = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -48,7 +48,7 @@ export default function UpdateDay({ game, mod, ticks, setTick }) {
   const done = ticks?.[next.name] || {};
   const started = !win || now >= win.start;
   const first = nextStep(items, done, started);
-  const away = daysAway(next, now, tz);
+  const away = daysToUpdate(next, win, now, tz);
   const length = win ? Math.round(((win.end - win.start) / 3_600_000) * 10) / 10 : null;
   const pulls = pullsFor(next.compensation, game.pulls?.rate);
 

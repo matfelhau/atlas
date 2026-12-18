@@ -116,3 +116,27 @@ Merged ideas 111, 117 and 107 were tested against their specs; the mismatches ar
 | Q25 | Settings › Tracking › Day starts at | The setting is saved but nothing uses it yet: streaks and day views still change at midnight (the row says so) | big | open: ordinary bug for the Build team (Plan, 2026-12-18), no spec needed |
 | Q26 | Demo data | No upgrade plan or wishlist in the demo data, so Shared farming, Weekly bosses and Pull odds only show empty states in screenshots | small | open: Build adds it with the 111/117/107 fixes |
 | Q27 | Weekly bosses (117) | No boss rows can appear yet: the data has no material-to-boss links (waiting for the Drift team's data script) | big | open, with Drift (see HANDOFFS) |
+
+### Round 3 (2026-12-18)
+
+QA scripts: 0 problems on 117 pages (demo) and 115 pages (first run). Niche tester: data per game (`test-spilldata`).
+20 merged PRs (#138–#160) were tested against their specs; mismatches are in `docs/HANDOFFS.md`.
+The crawler now also visits pages reached by a button (Home › Week, Characters › Friendship).
+
+| # | Where | Problem | Size | Status |
+|---|---|---|---|---|
+| Q28 | HSR Pulls, Insights › Pulls | "Star Rail Special Passs" (plural built by adding "s") | small | fixed (#163) |
+| Q29 | Game Overview › Next up, Home | Dates more than six days away showed only a weekday ("Wed 03:00" for 13 Jan) | small | fixed (#163) |
+| Q30 | Versions › Update day | Headline said "Tue 22 Dec" but the chip said "5 days away" on 18 Dec (counted to the server date) | small | fixed (#163) |
+| Q31 | Versions › Recap and other pages | `.kv-row` had no shared style, so name and date ran together ("Hour of Ruin15 Dec") | small | fixed (#163) |
+| Q32 | Pulls › Spending (empty) | "Add purchase" stretched across the whole page; a button directly in `.empty` now keeps its normal width | small | fixed (#163) |
+| Q33 | Genshin config | Welkin pass had two names ("Blessing of the Welkin" / "... Moon") | small | fixed (#163) |
+| Q34 | CI screenshots | Compared with the newest `main`, so other PRs' changes showed up as differences (81 false changes on #137); now compares with the base the run was merged with | small | fixed (#163) |
+| Q35 | HSR Pulls › Odds | "By next patch" shows "–" although 4.8 is in the config: the patch is only looked up when the game has a savings model (`src/odds.js:97`) | small | open |
+| Q36 | Genshin Savings | Spiral Abyss income is counted twice a month (`on: [1, 16]`) but the reset is monthly (`monthly: 16`); amount needs checking against the game | small | open, with Drift (data) |
+| Q37 | ZZZ Pulls | Pages say "5★" although ZZZ uses S-Rank (hard-coded in `Pulls.jsx`, `Luck.jsx`); needs a label in the pulls config | small | open |
+| Q38 | Weekly bosses | Each row has an empty grey icon square (`Endgame.jsx:49`); "resets Monday 04:00" is server time while Home shows 03:00 local | small | open, with Build |
+| Q39 | Demo data | Still no teams, scans, artifacts or spending in the demo data, so Next upgrade (M3), Who should wear this (130) and all scanner pages have only been seen as empty states | small | open, with Build |
+| Q40 | Character pages (screenshots) | Remote character art loads or not depending on the network, which makes screenshot comparisons flicker | small | open |
+| Q41 | ZZZ, NTE, HSR | ZZZ has pity numbers but no Odds tab; NTE is a gacha game with no pulls, stamina, checklist or resets behind it; HSR/ZZZ have stamina but no "wasted" view; NTE's maintenance window is a generic 5 h guess | big | Needs Mathias: how complete should each game be? |
+| Q42 | Value history (77) | Nothing stops a manual entry in demo mode from being recorded as a "You" row; the spec says nothing is recorded for demo data, and no test covers it | small | open, with Build |

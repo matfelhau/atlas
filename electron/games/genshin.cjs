@@ -21,7 +21,7 @@ module.exports = {
   // Ekstra inntekt (events, oppdrag) legger brukeren inn selv i fanen.
   savings: { income: [
     { id: 'daily', name: 'Daily commissions', amount: 60, unit: 'currency', per: 'day' },
-    { id: 'welkin', name: 'Blessing of the Welkin', amount: 90, unit: 'currency', per: 'day', toggle: 'welkin' },
+    { id: 'welkin', name: 'Blessing of the Welkin Moon', amount: 90, unit: 'currency', per: 'day', toggle: 'welkin' },
     { id: 'abyss', name: 'Spiral Abyss', amount: 600, unit: 'currency', per: 'month', on: [1, 16] },
     { id: 'theater', name: 'Imaginarium Theater', amount: 800, unit: 'currency', per: 'month', on: [1] },
     { id: 'shop', name: 'Shop fates', amount: 5, unit: 'pull', per: 'month', on: [1] },

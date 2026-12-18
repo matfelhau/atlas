@@ -141,6 +141,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .session + .session { border-top: 1px solid var(--line); }
 .session b { text-align: right; }
 .empty { padding: 48px 0; text-align: center; display: grid; gap: 4px; }
+/* En knapp rett i tomtilstanden skal ha sin vanlige bredde, ikke strekkes over hele siden. */
+.empty > .btn { justify-self: center; margin-top: 8px; }
 
 /* ---------- karakterer ---------- */
 .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -414,6 +416,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .b.none.future { background: transparent; border-top: 2px dashed var(--raised); }
 .week .widget { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .endgame .widget + .widget, .endgame + .endgame { margin-top: 12px; }
+/* Felles grunnstil: navn til venstre, verdi til høyre. Sidene over/under justerer bare detaljer. */
+.kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
 .endgame .kv-row, .next-cycle .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
 .endgame .widget p { margin: 6px 0; font-size: 13px; }
 .next-cycle { margin-top: 12px; }

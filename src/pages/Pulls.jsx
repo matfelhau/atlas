@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addPull, combined, pityStatus, recent, stats, totalPulls } from '../pulls.js';
+import { addPull, combined, pityStatus, recent, stats, totalPulls, itemPlural } from '../pulls.js';
 
 const pct = (r) => (r === null ? '–' : `${Math.round(r * 100)}%`);
 const avg = (a) => (a === null ? '–' : Math.round(a));
@@ -51,7 +51,7 @@ export function Column({ game, value = {}, save }) {
         const p = pityStatus(value.pity?.[b.id], b);
         return <div key={b.id} className="pulls-row"><span className="muted">{b.name}</span><b>{p.pity} / {p.hard}{b.guarantee && value.guaranteed?.[b.id] ? ' · guaranteed' : ''}</b></div>;
       })}
-      <div className="pulls-row"><span className="muted">{cfg.item}s and {cfg.currency}</span><b>{totalPulls(value.wallet, cfg.rate) ?? <span className="muted">Unknown pulls</span>}{totalPulls(value.wallet, cfg.rate) !== null && ' pulls'}</b></div>
+      <div className="pulls-row"><span className="muted">{itemPlural(cfg.item)} and {cfg.currency}</span><b>{totalPulls(value.wallet, cfg.rate) ?? <span className="muted">Unknown pulls</span>}{totalPulls(value.wallet, cfg.rate) !== null && ' pulls'}</b></div>
       <div className="label pulls-sub">Last 5★</div>
       {!st.count && <div className="muted pulls-empty">No 5★ logged yet.</div>}
       {recent(value.log).map((e, i) => (
@@ -81,7 +81,7 @@ function EditForm({ cfg, value, save }) {
   return (
     <div className="pulls-form">
       <label className="muted">{cfg.currency}<input className="search" type="number" min="0" value={d.currency} onChange={(e) => setD({ ...d, currency: e.target.value })} /></label>
-      <label className="muted">{cfg.item}s<input className="search" type="number" min="0" value={d.items} onChange={(e) => setD({ ...d, items: e.target.value })} /></label>
+      <label className="muted">{itemPlural(cfg.item)}<input className="search" type="number" min="0" value={d.items} onChange={(e) => setD({ ...d, items: e.target.value })} /></label>
       {cfg.banners.map((b) => (
         <div key={b.id} className="pulls-form-row">
           <label className="muted">{b.name} pity<input className="search" type="number" min="0" max={b.hard - 1} value={d.pity[b.id] ?? ''} onChange={(e) => setD({ ...d, pity: { ...d.pity, [b.id]: e.target.value } })} /></label>
