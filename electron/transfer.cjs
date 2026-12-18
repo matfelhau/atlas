@@ -10,7 +10,7 @@ const EXT = 'atlas';
 
 // Nøkler i atlas-data.json som tas med. sessions er en liste, resten er objekter per spill.
 const LIST_KEYS = ['sessions'];
-const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'targets', 'savings', 'journal', 'events'];
+const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'targets', 'savings', 'journal', 'events', 'sessionPlan'];
 const CHAR_KEYS = ['owned', 'wishlist', 'plan', 'obtained', 'targets', 'teams'];
 const SCOPES = ['all', 'characters'];
 const SKIP_SETTINGS = ['demo', 'startWithWindows']; // demo lagres aldri; Windows-oppstart er maskinens

@@ -13,7 +13,7 @@ const TEMPLATES = {
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
       ] },
-      { key: 'journal', label: 'Journal', needs: 'journal' },
+      { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
     ] },
     { key: 'account', label: 'Account', pages: [
       { key: 'characters', label: 'Characters', needs: 'characters' },
@@ -49,7 +49,7 @@ const TEMPLATES = {
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
       ] },
-      { key: 'journal', label: 'Journal', needs: 'journal' },
+      { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
     ] },
     { key: 'season', label: 'Season', pages: [
       { key: 'plan', label: 'Plan', views: [

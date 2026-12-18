@@ -7,6 +7,7 @@ import Plan from './Plan.jsx';
 import Teams from './Teams.jsx';
 import Versions from './Versions.jsx';
 import Journal from './Journal.jsx';
+import SessionPlan from './SessionPlan.jsx';
 import Savings from './Savings.jsx';
 import Luck from './Luck.jsx';
 import Odds from './Odds.jsx';
@@ -24,7 +25,7 @@ import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setSessionPlan, setCheck, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -108,6 +109,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Codex gameId={game.id} mod={mod} owned={owned} region={route.view} />
       ) : current === 'hall-of-fame' ? (
         <HallOfFame state={state} gameId={game.id} />
+      ) : current === 'journal' && view === 'plan' ? (
+        <SessionPlan game={game} value={state.sessionPlan?.[game.id]} sessions={s.list} checks={state.checklist?.checks} setPlan={(v) => setSessionPlan(game.id, v)} setCheck={setCheck} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
       ) : current === 'pulls' && view === 'luck' ? (

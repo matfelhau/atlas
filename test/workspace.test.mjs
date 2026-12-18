@@ -119,3 +119,17 @@ test('Progress has Endgame after Plan, only with the endgame feature (idea 117)'
   assert.deepEqual(keys(['plan', 'records']), ['plan', 'hall-of-fame']);
   assert.equal(menuFor(g, ['endgame']).find((s) => s.key === 'progress').items[0].href, '#/game/genshin/endgame');
 });
+
+test('Sessions (ideas 113 and 125): Journal and Plan views, old journal links open Journal', () => {
+  const m = menuFor(gacha, ['journal']);
+  const s = m[0].items.find((i) => i.key === 'journal');
+  assert.equal(s.label, 'Sessions');
+  assert.deepEqual(s.views.map((v) => [v.key, v.label, v.href]), [['journal', 'Journal', '#/game/genshin/journal/journal'], ['plan', 'Plan', '#/game/genshin/journal/plan']]);
+  assert.equal(s.view, 'journal');
+  assert.equal(s.href, '#/game/genshin/journal');
+  const r = resolve(['journal'], gacha);
+  assert.equal(pick(m, r).view, 'journal');
+  assert.equal(pick(m, resolve(['journal', 'plan'], gacha)).view, 'plan');
+  assert.equal(menuFor({ id: 'x', genre: 'life-sim' }, ['journal'])[0].items.find((i) => i.key === 'journal').views.length, 2);
+  assert.equal(menuFor(gacha, []).flatMap((x) => x.items).some((i) => i.key === 'journal'), false);
+});
