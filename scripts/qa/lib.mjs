@@ -4,9 +4,11 @@
 // Ruter med id-er (karakter, codex-oppføring, måned, år) teller som samme side: bare den første besøkes.
 // "#/game/genshin/characters/albedo/talents" -> "game/genshin/characters/*/talents". Visninger (pulls/luck) beholdes.
 export const ITEM_TABS = ['characters', 'codex'];
+// Egne visninger under en item-fane (ikke id-er): f.eks. #/game/genshin/characters/scan-status (idé 75, 119).
+export const ITEM_VIEWS = ['scan-status', 'friendship'];
 export function routeKey(hash) {
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
-  if (parts[0] === 'game' && parts.length >= 4 && ITEM_TABS.includes(parts[2])) parts[3] = '*';
+  if (parts[0] === 'game' && parts.length >= 4 && ITEM_TABS.includes(parts[2]) && !ITEM_VIEWS.includes(parts[3])) parts[3] = '*';
   return parts.map((p) => (/^\d[\d-]*$/.test(p) ? '#' : p)).join('/') || 'home';
 }
 
