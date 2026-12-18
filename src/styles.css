@@ -279,6 +279,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .sum-gauge .small { margin-top: 4px; }
 .sum-cell { padding: 4px 18px; border-left: 1px solid var(--line); text-align: center; }
 .sum-cell .label { margin-top: 4px; }
+.sum-cell .chip { white-space: normal; overflow-wrap: anywhere; }
 
 .chart2 { display: grid; grid-template-columns: 36px 1fr; height: 190px; padding-bottom: 20px; }
 .y { position: relative; }
@@ -1106,6 +1107,12 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .tray-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* ---------- Timeline (#/timeline) ---------- */
+.seasons-grid { margin-top: 12px; }
+.seasons-grid .tl-track { margin-bottom: 8px; }
+.seasons-grid .widget { min-width: 0; overflow-wrap: anywhere; }
+.seasons-grid .w-head > :first-child { white-space: normal; }
+.seasons-grid .w-head .w-note { flex: none; max-width: 65%; }
+.seasons-grid .tlw-lower .widget > :last-child, .seasons-grid label { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .timeline-page .page-head .seg { margin-left: auto; }
 .tlw-grid { display: grid; gap: 6px; margin-top: 12px; overflow-x: auto; }
 .tlw-row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; min-width: 640px; }
