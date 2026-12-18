@@ -231,6 +231,10 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .chip.up { background: color-mix(in srgb, var(--pos) 12%, transparent); color: var(--pos); }
 .chip.down { background: color-mix(in srgb, var(--neg) 12%, transparent); color: var(--neg); }
 .chip.strong { color: var(--text); }
+/* Chip you can pick (the documented `on` modifier): Livestream version and verdict choices. */
+button.chip { cursor: pointer; border: 1px solid transparent; }
+button.chip + button.chip { margin-left: 6px; }
+button.chip.on { color: var(--text); border-color: var(--select); }
 
 .alltime { margin-bottom: 8px; }
 .gains { display: flex; gap: 16px; font-size: 12px; color: var(--muted); }

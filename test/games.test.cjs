@@ -9,6 +9,18 @@ test('all games load in the listed order with the new games included', () => {
   assert.deepEqual(games.map((g) => g.id), ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte']);
 });
 
+test('livestream config is validated when a game file loads (idea 104)', () => {
+  const g = (livestream, patches = { known: [['1.0', '2026-01-01']] }) => ({ ...base(), patches, livestream });
+  assert.doesNotThrow(() => validate(g({ known: [{ version: '1.1', date: '2026-02-01', at: '20:00 UTC+8', confirmed: true }] })));
+  assert.doesNotThrow(() => validate(g({ known: [] })));
+  assert.throws(() => validate(g({ known: [{ version: '1.1', date: '2026-02-31' }] })), /real day/);
+  assert.throws(() => validate(g({ known: [{ version: '1.1', date: '2026-02-01', confirmed: true }] })), /needs at/);
+  assert.throws(() => validate(g({ known: [{ version: '1.1', date: '2026-02-01', at: 'late' }] })), /at must/);
+  assert.throws(() => validate(g({ known: [{ version: 'x', date: '2026-02-01' }] })), /not a version/);
+  assert.throws(() => validate(g('soon')), /array/);
+  assert.throws(() => validate({ ...base(), livestream: { known: [] } }), /needs patches/);
+});
+
 test('Petit Planet and NTE are tracked by their game process, not the launcher', () => {
   const by = Object.fromEntries(games.map((g) => [g.id, g]));
   assert.deepEqual(by['petit-planet'].processes, ['PetitPlanet.exe']);

@@ -40,6 +40,35 @@ function checkPatches(g, today) {
   return out;
 }
 
+// Livestream (spec 104): the next version starts within 21 days, so its stream date must be in livestream.known (official announcement).
+const LIVESTREAM_SOON = 21;
+function checkLivestream(g, today) {
+  const known = g.patches?.known;
+  if (!known?.length) return [];
+  const cur = known.filter(([, d]) => dayMs(d) <= today).map(([v]) => v).sort(cmp).pop() || null;
+  const entries = g.livestream?.known || [];
+  const out = [];
+  // Next version: the first known one that has not started, or the one predicted with patches.cycle.
+  const upcoming = known.filter(([, d]) => dayMs(d) > today).sort((a, b) => (a[1] < b[1] ? -1 : 1))[0];
+  let nextStart = upcoming ? dayMs(upcoming[1]) : null;
+  let nextName = upcoming ? upcoming[0] : null;
+  if (nextStart === null && g.patches.cycle) {
+    const last = known[known.length - 1];
+    nextStart = dayMs(last[1]) + g.patches.cycle * DAY;
+    nextName = last[0];
+  }
+  const after = (v) => (cur === null ? true : cmp(v, cur) > 0);
+  const hasEntry = entries.some((e) => after(e.version));
+  if (nextStart !== null && nextStart >= today && daysBetween(today, nextStart) <= LIVESTREAM_SOON && !hasEntry) {
+    out.push({ level: 'warn', game: g.id, what: 'livestream', text: `No livestream date after ${cur ?? nextName}. Check the official announcement.` });
+  }
+  for (const e of entries) {
+    if (e.at && e.confirmed !== true && dayMs(e.date) >= today) out.push({ level: 'info', game: g.id, what: 'livestream', text: `Livestream time for ${e.version} is not confirmed.` });
+    else if (e.at && e.confirmed === true && dayMs(e.date) >= today) out.push({ level: 'ok', game: g.id, what: 'livestream', text: `Livestream time for ${e.version} is confirmed.` });
+  }
+  return out;
+}
+
 function checkResets(g, today) {
   const out = [];
   for (const r of g.resets || []) {
@@ -119,7 +148,7 @@ function checkSnapshot(name, snap, now, gameIds) {
 function checkData({ games, banners, events, endgame, patchChanges, now = Date.now() }) {
   const today = dayMs(isoDay(now));
   const out = [];
-  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today));
+  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today), ...checkLivestream(g, today));
   out.push(...checkEndgame(endgame, games, today));
   for (const g of games || []) out.push(...checkPatchChanges(g, patchChanges?.[g.id], today));
   const has = (f) => (games || []).filter((g) => g.features?.includes(f)).map((g) => g.id);

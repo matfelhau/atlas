@@ -13,7 +13,7 @@ const games = [{ id: 'genshin', pulls: {} }];
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['cooldowns', 'gear', 'shelf', 'spending', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['cooldowns', 'gear', 'livestream', 'shelf', 'spending', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -25,6 +25,7 @@ test('demo data never replaces what the user has', () => {
     cooldowns: { genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
+    livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
 });
@@ -98,4 +99,19 @@ test('demo wallet log is added only with demo on and an empty real log', () => {
   const real = { genshin: [{ at: NOW - 1000, currency: 10, items: 0, src: 'manual' }] };
   assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined);
   assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
+});
+
+test('demo livestream (idea 104): marked as demo, valid for the shared validator, newest version, keeps other games', () => {
+  const Livestream = require('../electron/livestream.cjs');
+  const genshin = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
+  const d = demo.withDemoData({ livestream: { hsr: { '1.0': { codes: [{ code: 'HSRCODE01', used: false }], reveals: [] } } } }, true, NOW).livestream;
+  const newest = Livestream.versionList(genshin).filter((v) => genshin.patches.known.some((k) => k[0] === v))[0];
+  assert.deepEqual(Object.keys(d.genshin), [newest]);
+  assert.ok(d.hsr['1.0'], 'the user keeps other games');
+  const b = d.genshin[newest];
+  assert.deepEqual(Livestream.cleanBoard(b), b);
+  assert.deepEqual(b.codes, [{ code: 'DEMOCODE01', used: true }, { code: 'DEMOCODE02', used: false }]);
+  assert.deepEqual(b.reveals.map((r) => [r.name, r.verdict]), [['Demo character A', 'want'], ['Demo character B', 'maybe'], ['Demo weapon', 'skip'], ['Demo event', null]]);
+  assert.equal(b.reveals.filter((r) => r.note).length, 1);
+  assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
 });

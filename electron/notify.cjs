@@ -229,6 +229,23 @@ function versionEvents(games, now) {
   return out;
 }
 
+// Livestream (spec 104): ett varsel det siste døgnet før en bekreftet stream. Uten bekreftet klokkeslett (at og confirmed) varsles ingenting.
+// Typen er den eksisterende "version" (bjella viser den under Versions, se electron/notifygroups.cjs).
+function livestreamEvents(games, now) {
+  const out = [];
+  for (const g of games || []) {
+    for (const k of (g && g.livestream && Array.isArray(g.livestream.known) ? g.livestream.known : [])) {
+      if (!k || k.confirmed !== true) continue;
+      const at = patchStart(k.date, k.at);
+      if (at === null || !(at - DAY <= now && now < at)) continue;
+      const when = new Date(at);
+      const hh = String(when.getHours()).padStart(2, '0') + ':' + String(when.getMinutes()).padStart(2, '0');
+      out.push({ key: `livestream:${g.id}:${k.version}`, type: 'version', game: g.id, expires: at, title: `${g.name || g.id} ${k.version} livestream today`, body: `Starts ${hh} your time.` });
+    }
+  }
+  return out;
+}
+
 // Events fra den hentede listen og brukerens egne, uten de som er avhaket som hentet. Samme rensing som kortet "Event rewards".
 function eventList(feed, user) {
   const v = require('./events.cjs').cleanEvents(user);
@@ -347,4 +364,4 @@ function conflictEvents(records, names, now) {
   return out;
 }
 
-module.exports = { cooldownEvents, conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };
+module.exports = { cooldownEvents, conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, livestreamEvents, eventList, eventEndEvents, staminaEvents };

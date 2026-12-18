@@ -65,6 +65,13 @@ A scheduled task runs every Monday. Each run:
    `adjustment`, `fix` or `optimization`; `text` is the official sentence, at most 300 characters;
    `char` is the id from `src/games/`). A version without character changes is `checked: true` with
    empty `changes`. `npm test` validates the file (`electron/patchchanges.cjs`).
+   For a `livestream` line ("No livestream date after {v}"), it reads the official livestream
+   announcement (Genshin and HSR: the official HoYoLAB account; ZZZ: zenless.hoyoverse.com news;
+   Maya M8, official notices only) and adds `livestream: { known: [{ version, date, at, confirmed }] }`
+   to `electron/games/<game>.cjs`: `date` (`YYYY-MM-DD`) is required, `at` ("20:00 UTC+8", server time
+   as announced) only when the post states it, and `confirmed: true` only when the official post
+   states the time. An `info` line "Livestream time for {v} is not confirmed" means the time must
+   be checked again until it is. Never project a stream date from the patch cycle.
 4. Opens one PR "Weekly data update (YYYY-MM-DD)" with the changes and the report in the
    description. Tests must stay green (`npm test` checks the game files). If nothing changed, no PR.
 5. Posts one short line in Norwegian to Mathias only if something changed.
