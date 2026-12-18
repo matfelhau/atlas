@@ -165,3 +165,12 @@ test('today catalog includes pins, recents and favourites widgets', () => {
   const old = L.defaultLayout('today').filter((e) => !['pins', 'recents', 'favourites'].includes(e.id));
   assert.ok(L.normalize('today', old).some((e) => e.id === 'pins'));
 });
+
+test('week has pull-savings right after kpis, size L, and normalize appends it for old layouts', () => {
+  const d = L.defaultLayout('week');
+  const i = d.findIndex((e) => e.id === 'kpis');
+  assert.deepEqual(d[i + 1], { id: 'pull-savings', size: 'L', hidden: false });
+  const saved = d.filter((e) => e.id !== 'pull-savings');
+  const n = L.normalize('week', saved);
+  assert.deepEqual(n[n.length - 1], { id: 'pull-savings', size: 'L', hidden: false });
+});

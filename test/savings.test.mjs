@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween, walletValue, netByVersion, averageNet } from '../src/savings.js';
+import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween, walletValue, netByVersion, averageNet, crossGame } from '../src/savings.js';
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const MODEL = { income: [
@@ -266,4 +266,48 @@ test('averageNet uses ended full versions only and returns null with none', () =
   assert.equal(averageNet([]), null);
   assert.equal(averageNet(undefined), null);
   assert.equal(averageNet([row({ net: -600 }), row({ net: 100 })]), -250);
+});
+
+// ---- crossGame (Home › Pull savings) ----
+const CG_NOW = at(2026, 12, 18);
+const cgGame = (id, extra = {}) => ({ id, name: id, pulls: { rate: 160, currency: 'Primogems', item: 'Intertwined Fate' }, ...extra });
+const cgMods = { a: { characters: [{ id: 'furina', name: 'Furina' }], features: ['savings'] }, b: { features: [] } };
+const cgState = (extra = {}) => ({ games: [cgGame('a'), cgGame('b'), { id: 'c', name: 'c' }], sessions: [], pulls: { a: { wallet: { currency: 3840, items: 0 } } }, ...extra });
+
+test('crossGame: games with pulls only, in order', () => {
+  assert.deepEqual(crossGame(cgState(), cgMods, CG_NOW).map((r) => r.game.id), ['a', 'b']);
+});
+test('crossGame: have, currency and items, missing wallet is null', () => {
+  const [a, b] = crossGame(cgState(), cgMods, CG_NOW);
+  assert.equal(a.have, 24); assert.equal(a.currency, 3840); assert.equal(a.items, 0);
+  assert.equal(a.currencyName, 'Primogems'); assert.equal(a.itemName, 'Intertwined Fates');
+  assert.equal(b.have, null); assert.equal(b.currency, null); assert.equal(b.items, null);
+  const [only] = crossGame(cgState({ pulls: { a: { wallet: { items: 3 } } } }), cgMods, CG_NOW);
+  assert.equal(only.have, 3); assert.equal(only.currency, null);
+});
+test('crossGame: at is the newest log entry', () => {
+  const log = { a: [{ at: 5 }, { at: 90 }, { at: 40 }], b: [] };
+  const [a, b] = crossGame(cgState({ walletLog: log }), cgMods, CG_NOW);
+  assert.equal(a.at, 90); assert.equal(b.at, null);
+});
+test('crossGame: target from first wishlist id', () => {
+  const rows = (w) => crossGame(cgState({ wishlist: w }), cgMods, CG_NOW);
+  assert.equal(rows({ a: ['furina', 'x'] })[0].target, 'Furina');
+  assert.equal(rows({ a: [] })[0].target, null);
+  assert.equal(rows({ a: ['nobody'] })[0].target, null);
+  assert.equal(rows({ b: ['furina'] })[1].target, null);
+});
+test('crossGame: href by savings feature', () => {
+  const [a, b] = crossGame(cgState(), cgMods, CG_NOW);
+  assert.equal(a.href, '#/game/a/pulls/savings'); assert.equal(b.href, '#/game/b/pulls/pity');
+});
+test('crossGame: hidden games are left out, reserve is null without #135', () => {
+  const rows = crossGame(cgState({ shelf: { a: { status: 'dropped', at: 1 } } }), cgMods, CG_NOW);
+  assert.deepEqual(rows.map((r) => r.game.id), ['b']);
+  assert.equal(rows[0].reserve, null);
+});
+test('crossGame: bad input never throws', () => {
+  for (const s of [null, undefined, {}, { games: 'x' }]) assert.deepEqual(crossGame(s, {}, CG_NOW), []);
+  const rows = crossGame({ games: [cgGame('a'), null], pulls: 'x', walletLog: 5, wishlist: 5 }, undefined, CG_NOW);
+  assert.equal(rows.length, 1); assert.equal(rows[0].have, null);
 });
