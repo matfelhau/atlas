@@ -1,0 +1,139 @@
+# Standing routines
+
+Mathias decided (2026-12-18) that these routines always run, without anyone having to ask.
+Every AI session that works on Atlas follows them. Each routine has one owner thread in the
+Claude project "Atlas Releases"; the owner keeps it running and fixes it when it breaks.
+
+| # | Routine | How often | Owner | Where it lives |
+|---|---------|-----------|-------|----------------|
+| 1 | Release notes for every Preview build | every push to `main` | release thread | `scripts/release.cjs preview-notes`, `.github/workflows/preview.yml`, `electron/release-notes.cjs` |
+| 2 | Check and update patch dates, banners and resets for all games | weekly (Monday) | release thread (scheduled task) | `npm run data:check`, `electron/data-check.cjs`, `electron/games/*.cjs` |
+| 3 | Screenshot tests that compare the pages between versions | every Preview build | QA thread | see `docs/QA.md` |
+| 4 | Local error and crash log in Atlas, reviewed by the test agent | on every QA run | QA thread | see `docs/QA.md` |
+| 5 | Token budget: slow down when Mathias's quota runs low | before every recurring run | every recurring agent | section 5 below |
+| 6 | Automatic backup of the user's data, with restore | daily in the app + before each new version | the app itself | `electron/backup.cjs`, Settings › Data |
+| 7 | Data migration tests: old data files against every new version | every PR (CI) | every PR | `test/migrate.test.cjs`, `test/fixtures/data/` |
+| 8 | Dependency updates and security audit | weekly (Saturday 04:17 Oslo) | routines thread (scheduled task) | section 8 below |
+| 9 | Weekly summary to Mathias | weekly (Sunday 18:37 Oslo) | routines thread (scheduled task) | section 9 below |
+| 10 | Code health: dead code and oversized files | weekly (Wednesday 04:23 Oslo) | routines thread (scheduled task) | `npm run health`, section 10 below |
+
+Every scheduled run writes one line about what it did to the shared log
+`/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.
+
+## 1. Release notes for every Preview build
+
+- `preview.yml` runs `node scripts/release.cjs preview-notes release-notes.md` before it builds.
+- The notes are the PR titles merged since the commit the previous preview was built from. That
+  commit is stored as a hidden `<!-- atlas-commit: … -->` marker in each preview release's body.
+  Without a marker (older previews) the newest 10 commits are listed.
+- Merge, release, `docs:`/`ci:`/`chore:` commits and idea-register rounds are left out. At most 12
+  items; the rest becomes "…and N more changes".
+- The notes go on the GitHub release (body) and into `preview.yml` (`ATLAS_NOTES_FILE` →
+  `releaseInfo.releaseNotesFile` in `build/preview.config.cjs`). The app reads them through
+  electron-updater and shows them under **What's new** in the update bar.
+- Full releases use the same format (`npm run release:notes`), listing everything since the previous `v*` tag.
+- Because the notes are PR titles: **write PR titles as short, user-facing sentences in English**
+  ("Pins, recents and favourite games (idea 46)"), not as internal jargon.
+
+## 2. Weekly data check (patch dates, banners, resets)
+
+A scheduled task runs every Monday. Each run:
+
+1. Reads the token budget (section 5). At `pause`, only steps 2 and 3 run, without web research.
+2. `npm run data:check -- --refresh`: fetches Genshin banners and events from paimon.moe into
+   `electron/banners-snapshot.json` and `electron/events-snapshot.json`, then prints a report of
+   what is out of date (`Out of date`, `Check this week`, `Good to know`).
+3. For every `Out of date` or `Check this week` line about patches or resets, it checks official
+   sources (HoYoverse news and livestream announcements, the publisher's site, or reliable game
+   press) and updates `patches.known` and `resets` in `electron/games/<game>.cjs`, with the source
+   in the file's comment. Never guess a date: a predicted date stays predicted (the app already
+   shows it as "Expected") until it is announced.
+4. Opens one PR "Weekly data update (YYYY-MM-DD)" with the changes and the report in the
+   description. Tests must stay green (`npm test` checks the game files). If nothing changed, no PR.
+5. Posts one short line in Norwegian to Mathias only if something changed.
+
+The thresholds are in `electron/data-check.cjs`: an unconfirmed patch less than 14 days away,
+snapshots older than 14 days or running out within 7 days, and reset anchors that leave a gap.
+
+## 3 and 4. Screenshot tests and crash log
+
+Owned by the QA thread; documented in `docs/QA.md`.
+
+## 5. Token budget
+
+Recurring agents (idea agent, QA agent, weekly data check, release notes follow-up) must not use
+up Mathias's Claude quota. The current level is in the project's shared file
+`/mnt/project-files/rutiner/budsjett.json`:
+
+```json
+{ "level": "normal", "until": null, "reason": "", "set_by": "", "set_at": "" }
+```
+
+| Level | Idea agent | QA agent | Weekly data check |
+|-------|------------|----------|-------------------|
+| `normal` | as scheduled | as scheduled, may use sub-agents | full run |
+| `spar` (save) | at most one round per 24 h, no variant B mockups | one smoke run per day, no sub-agents, only fix what is broken | full run, no sub-agents |
+| `pause` | skip | skip, except a red `main` | snapshots + report only |
+
+Rules every recurring agent follows:
+
+- Read the file at the start of every scheduled run. A missing or unreadable file means `normal`.
+  If `until` has passed, treat the level as `normal` and write it back.
+- **Switch to `spar` automatically** for 24 hours when a run was cut off by a usage limit (an
+  auto-continue note that mentions the usage limit) or a rate-limit error. Write `reason` and `until`.
+- Switch to `pause` when Mathias says so, or when a run is cut off by the usage limit again while at `spar`.
+- Mathias can always set the level himself by saying "spar tokens", "pause agentene" or "full fart"
+  in the project chat; the coordinator writes the file.
+- Always cheap by default: small models for sub-agents, no full test suite reruns without a reason,
+  no polling, and skip a run that has nothing new to do.
+- Work Mathias asks for directly is never slowed down by this; the budget only applies to recurring work.
+
+## 6. Backups
+
+- At start (before the data is loaded) and every hour while Atlas runs, `Backup.auto()` makes one
+  **daily** backup if today has none. The last 14 are kept.
+- The first time a new Atlas version starts, it makes a **before update** backup (5 kept), so an
+  update that breaks something never loses data.
+- **Manual** (Settings › Data › Back up now, 10 kept) and **before restore** (5 kept) backups.
+- A backup is one JSON bundle (`format: 1`) with `atlas-data.json`, `history.json` and `scans.json`
+  in `<userData>/backups/`. It is self-contained so it can be uploaded to cloud save later.
+- **Restore** (Settings › Data) asks first, backs up the current data, writes the files back and restarts.
+- If `atlas-data.json` cannot be read, the store keeps it as `atlas-data.corrupt-<time>.json` and
+  loads the newest backup instead of starting empty.
+
+## 7. Data migration tests
+
+- All loading goes through `electron/migrate.cjs`. `test/migrate.test.cjs` loads every file in
+  `test/fixtures/data/` through the store and every reader the app uses at start, on every PR.
+- When the data shape changes, add a new fixture `<version>-<what>.json`; never edit old ones. A
+  test fails when the store gains a key that the newest fixture lacks.
+- `test/fixtures/backup-format-1.json` is a frozen backup that later versions must still restore.
+
+## 8. Dependency updates and security audit
+
+A scheduled task runs every Saturday. Each run:
+
+1. Reads the token budget (section 5). `spar`: only security fixes. `pause`: only `npm audit`, noted in the log.
+2. `npm outdated`, `npm update` (inside the ranges in `package.json`) and `npm audit fix` without
+   `--force`. Major upgrades (Electron, Vite, React …) are never automatic; they are listed in the log.
+3. `npm test` and `npm run build`. If `package-lock.json` changed: one PR
+   "Dependencies: weekly update (YYYY-MM-DD)", merged when green. No change: no PR.
+4. Mathias only hears about it if a high or critical vulnerability could not be fixed.
+
+## 9. Weekly summary
+
+Every Sunday evening one short message in Norwegian to Mathias (about 120 words): what was built
+(in plain words, not PR titles), tests (count and change), and anything found or waiting for him.
+Sources: merged PRs of the week, releases, `docs/QA.md`, and the week's lines in `ukelogg.md`.
+At `pause` it still runs, with numbers only.
+
+## 10. Code health
+
+A scheduled task runs every Wednesday, skipped at `spar` and `pause`. Each run:
+
+1. `npm run health` lists exports nothing uses, code only tests use, files nothing imports and
+   files over 400 lines. It is a report only; check every hit with `grep` before removing anything.
+2. Picks **one** small, safe cleanup: remove dead code, or split one oversized file into modules.
+   Skips files that open PRs touch.
+3. No behaviour change: no new features, no UI changes, the existing tests pass unchanged.
+4. One PR "Code health: …", merged when green.

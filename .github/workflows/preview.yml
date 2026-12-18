@@ -28,6 +28,8 @@ jobs:
       HAS_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # release notes list the commits since the previous preview
 
       - uses: actions/setup-node@v4
         with:
@@ -47,6 +49,14 @@ jobs:
           npm version "$v" --no-git-tag-version --allow-same-version
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
+      # Short "What's new" list: commits since the commit the previous preview was built from.
+      # It goes on the GitHub release and into preview.yml, where the app's update bar reads it.
+      - name: Write release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
+        run: node scripts/release.cjs preview-notes release-notes.md
+
       # Create the draft up front. electron-builder then uploads into it; otherwise its
       # parallel uploads each create their own release (422s and duplicate drafts).
       - name: Create the draft release
@@ -55,7 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
           TAG: v${{ steps.version.outputs.version }}
-        run: gh api repos/matfelhau/atlas-releases/releases -f tag_name="$TAG" -f name="${TAG#v}" -F draft=true -F prerelease=true --jq .id
+        run: gh api repos/matfelhau/atlas-releases/releases -f tag_name="$TAG" -f name="${TAG#v}" -F body=@release-notes.md -F draft=true -F prerelease=true --jq .id
 
       # Without the ATLAS_RELEASES_TOKEN secret the installer is still built and kept
       # as a workflow artifact, it just isn't published (and Preview can't auto-update).
@@ -71,6 +81,7 @@ jobs:
           npx electron-builder --win nsis --publish "$publish" --config build/preview.config.cjs
         env:
           GH_TOKEN: ${{ secrets.ATLAS_RELEASES_TOKEN }}
+          ATLAS_NOTES_FILE: release-notes.md
 
       # electron-builder uploads into a draft. Only once the installer and preview.yml
       # are all there does the draft become a prerelease that Preview can update to.
@@ -88,7 +99,7 @@ jobs:
           for f in preview.yml "Atlas-Preview-Setup-${TAG#v}.exe" "Atlas-Preview-Setup-${TAG#v}.exe.blockmap"; do
             [[ " $assets " == *" $f "* ]] || { echo "::error::$f is missing from the $TAG draft"; exit 1; }
           done
-          gh api -X PATCH "repos/matfelhau/atlas-releases/releases/$id" -F draft=false -F prerelease=true -f make_latest=false --jq '.html_url'
+          gh api -X PATCH "repos/matfelhau/atlas-releases/releases/$id" -F draft=false -F prerelease=true -f make_latest=false -F body=@release-notes.md --jq '.html_url'
 
       - uses: actions/upload-artifact@v4
         with:
