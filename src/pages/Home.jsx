@@ -1,7 +1,7 @@
 import { uiDate as fmt, shortGame } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
-  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, DAY,
+  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, dayKey, DAY,
 } from '../time.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
@@ -10,6 +10,10 @@ import Lanes from './Lanes.jsx';
 import VersionDiary from '../VersionDiary.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
 import DoNow from '../DoNow.jsx';
+import BusyDay from '../BusyDay.jsx';
+import { Toggle } from '../settingsParts.jsx';
+import { busyDay, isOn } from '../busyDay.js';
+import { gameModule } from '../games/index.js';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
@@ -45,6 +49,9 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
     setDraft(null);
   };
   const { games, sessions } = state;
+  // Busy day (spec 144): a mode on Today only. On for the local day it was switched on; off again by itself the next day.
+  const busyAvailable = useMemo(() => busyDay(state, Object.fromEntries(games.map((g) => [g.id, gameModule(g.id)])), Date.now()).available, [state, games]);
+  const busy = tab === 'today' && busyAvailable && isOn(state.settings?.busyDay, Date.now());
   const rows = games
     .map((g) => ({ g, s: stats(sessions, g.id) }))
     .sort((a, b) => startOfDay(b.s.last) - startOfDay(a.s.last) || b.s.total - a.s.total);
@@ -73,6 +80,12 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           <button className={tab === 'week' ? 'on' : ''} disabled={editing} onClick={() => { location.hash = '#/home/week'; }}>Week</button>
         </div>
         {editing && <span className="muted">Editing layout</span>}
+        {tab === 'today' && busyAvailable && (
+          <span className="busy-switch">
+            <span className="muted">Busy day</span>
+            <Toggle on={busy} disabled={editing} label="Busy day" onChange={(v) => window.atlas?.setSetting('busyDay', v ? dayKey(Date.now()) : '')} />
+          </span>
+        )}
         <div className="head-actions">
           {!editing && HOME_LINKS.map(([name, href]) => <a key={name} className="btn" href={href}>{name}</a>)}
           {editing ? (
@@ -81,7 +94,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
               <button className="btn primary" onClick={done}>Done</button>
             </>
           ) : (
-            <button className="btn" onClick={() => setDraft(saved)}>Edit layout</button>
+            <button className="btn" disabled={busy} title={busy ? 'Turn off Busy day to edit the layout' : undefined} onClick={() => setDraft(saved)}>Edit layout</button>
           )}
         </div>
       </header>
@@ -124,8 +137,10 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         }} />
       ) : (
         <>
-          <div className="home-urgent"><DoNow state={state} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} /></div>
-          <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
+          <div className="home-urgent">
+            {busy ? <BusyDay state={state} setCheck={setCheck} setEvents={setEvents} setCheckin={setCheckin} /> : <DoNow state={state} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} />}
+          </div>
+          {!busy && <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
             'streak-warning': <StreakWarning state={state} />,
             since: <SinceWidget state={state} />,
             next24: <Next24Widget state={state} />,
@@ -139,7 +154,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
             coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
             calendar: <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />,
-          }} />
+          }} />}
         </>
       )}
     </div>

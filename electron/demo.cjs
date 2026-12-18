@@ -337,6 +337,12 @@ module.exports.checkin = (now = Date.now()) => {
   return out;
 };
 
+// Busy day (spec 144): a Genshin Session plan template with typed minutes, so the demo list shows a total. In memory only, never saved.
+module.exports.sessionPlan = () => ({ genshin: { template: [
+  { id: 'commissions', label: 'Daily commissions', minutes: 8, check: 'commissions' },
+  { id: 'resin', label: 'Spend resin', minutes: 4, check: 'resin' },
+], plans: [] } });
+
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now()) {
   const out = {};
   if (!demoOn) return out;
@@ -358,12 +364,23 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };
+  if (empty(data?.sessionPlan)) out.sessionPlan = module.exports.sessionPlan();
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };
 
 // Fjerner demo-mål (id "demo-*") før lagring.
 module.exports.stripDemoGoals = (list) => (Array.isArray(list) ? list.filter((g) => !(typeof g?.id === 'string' && g.id.startsWith('demo-'))) : list);
+
+// Removes the demo Session plan template before saving: only when demo is on, the user has no stored plan for the game and the value
+// still holds the demo template. Plans the user made stay. Returns the value to save (null when nothing is left).
+module.exports.stripDemoSessionPlan = function stripDemoSessionPlan(value, stored, gameId, demoOn) {
+  if (!demoOn || !value || typeof value !== 'object' || !empty(stored)) return value;
+  const demo = module.exports.sessionPlan()[gameId]?.template;
+  if (!demo || JSON.stringify(value.template) !== JSON.stringify(demo)) return value;
+  const { template, ...rest } = value;
+  return Array.isArray(rest.plans) && rest.plans.length ? rest : null;
+};
 
 // Fjerner demo-resin før lagring: bare når demo er på, brukeren ikke har egen verdi, og verdien er den som ble vist (denne eller forrige time).
 module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameId, demoOn, now = Date.now()) {

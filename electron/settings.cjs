@@ -19,6 +19,7 @@ const DEFAULTS = {
   currency: 'NOK',        // valuta for Spending-sidene (bare visning, ingenting regnes om)
   mergeGap: DEFAULT_GAP,  // minutter: økter i samme spill med kortere pause enn dette blir én økt (0 = av)
   dayRollover: 4,         // timen (0-23) da "i dag" starter; lagres nå, brukes av dagsvelgere etter hvert
+  busyDay: '',            // Busy day: '' (av) eller lokal dag 'YYYY-MM-DD' bryteren ble slått på; er av igjen neste dag
   whatsNewSeen: '',       // What's new: siste endringslogg brukeren har åpnet ("versjon:antall"), styrer prikken i footeren
   ...OVERVIEW.defaults,   // spilloversikt: Compact/Rich og siste side per spill
   ...LAYOUT.defaults,     // Home: rekkefølge, størrelse og skjulte widgets per fane
@@ -40,6 +41,7 @@ const VALID = {
   keepRunning: (v) => typeof v === 'boolean',
   paused: (v) => typeof v === 'boolean',
   demo: (v) => typeof v === 'boolean',
+  busyDay: (v) => v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)),
   whatsNewSeen: (v) => typeof v === 'string' && v.length <= 40,
   scanner: (v) => typeof v === 'boolean',
   ...OVERVIEW.valid,

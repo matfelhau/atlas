@@ -138,7 +138,7 @@ function state() {
     eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
-    sessionPlan: store.data.sessionPlan || {}, // Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
+    sessionPlan: dd.sessionPlan || store.data.sessionPlan || {}, // demo-mal bare i minnet (Busy day); Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     updateDay: UpdateDay.read(store.data.updateDay), // Update day: avkrysninger per spill og versjon (electron/updateday.cjs)
     livestream: dd.livestream || Livestream.read(store.data.livestream), // Livestream day: koder og reveals per spill og versjon (electron/livestream.cjs); demo-rader bare i minnet
@@ -538,7 +538,7 @@ ipcMain.handle('set-events', (_e, gameId, value) => {
 });
 // Session plan (Sessions › Plan): hele planen for ett spill. Rensingen ligger i electron/sessionplan.cjs (delt med src/sessionPlan.js).
 ipcMain.handle('set-session-plan', (_e, gameId, value) => {
-  const next = SessionPlan.applySessionPlan(store.data.sessionPlan, games, gameId, value);
+  const next = SessionPlan.applySessionPlan(store.data.sessionPlan, games, gameId, demo.stripDemoSessionPlan(value, store.data.sessionPlan, gameId, settings.read(store.data).demo));
   if (!next) return;
   store.data.sessionPlan = next;
   store.save();
