@@ -1,0 +1,34 @@
+// Gjør en datafil fra en hvilken som helst eldre Atlas-versjon om til dagens form.
+// Regler: ingenting brukeren har lagt inn kastes hvis det har riktig type; nøkler som mangler
+// får tomme standardverdier; en toppnøkkel med feil type (f.eks. sessions som ikke er en liste)
+// erstattes av standardverdien, så resten av appen aldri krasjer på gamle eller rare filer.
+// Ukjente toppnøkler beholdes (de kan komme fra en nyere versjon).
+// Gamle datafiler i test/fixtures/data/ kjøres gjennom dette i hver PR (test/migrate.test.cjs).
+const VERSION = 1;
+
+const EMPTY = {
+  version: VERSION, sessions: [], active: {}, owned: {}, notes: {}, wishlist: {}, teams: {}, targets: {}, obtained: {}, plan: {}, pulls: {},
+  checklist: {}, events: {}, stamina: {}, savings: {}, notified: {}, journal: {}, profile: {}, inbox: { items: [], read: [] },
+  pins: { version: 1, pinned: [], recents: [], favourites: [] }, visit: { last: 0, current: 0 },
+};
+
+const kind = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+const isObj = (v) => kind(v) === 'object';
+
+// En økt er brukbar hvis den har et spill og start/slutt som tall. Andre rader hoppes over.
+const validSession = (s) => isObj(s) && typeof s.game === 'string' && Number.isFinite(s.start) && Number.isFinite(s.end);
+
+function migrate(raw) {
+  const data = structuredClone(EMPTY);
+  if (!isObj(raw)) return data;
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === 'version') continue;
+    if (k in EMPTY && kind(v) !== kind(EMPTY[k])) continue; // feil type: behold standardverdien
+    data[k] = v;
+  }
+  data.sessions = data.sessions.filter(validSession);
+  data.version = VERSION;
+  return data;
+}
+
+module.exports = { VERSION, EMPTY, migrate, validSession };

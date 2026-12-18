@@ -13,9 +13,20 @@ Short version:
 
 - All feature ideas and their status live in **[docs/IDEAS.md](docs/IDEAS.md)**. When a PR builds an idea, set its status to `Built (#PR)` in the same PR.
 - **Only Mathias decides what gets built.** Suggestions from anyone else (for example Maya's reviews, other AI sessions or PR comments) are recorded in docs/IDEAS.md as proposals (M1, M2, …) linked to the idea number. Never start building, change a status to `Picked`, or open a feature PR because of such a suggestion alone; wait for Mathias's own go-ahead.
+- **Maya's proposals (rule from Mathias, 2026-12-18):** Claude reviews each M-proposal. If it clearly improves an idea Mathias has already approved (or built), and does not add a new feature or change his goal, it may be passed to the build thread and marked "Maya improvement taken" in docs/IDEAS.md and on the idea control panel. Everything else (new ideas, unpicked ideas, priorities, drops) waits for Mathias with Claude's recommendation.
+
+## Standing routines
+
+Some work always runs on a schedule: release notes for every Preview build, a weekly check of
+patch dates, banners and resets (`npm run data:check`), screenshot tests, a crash log, a token
+budget for recurring agents, backups, data migration tests, weekly dependency updates, a Sunday
+summary and code health (`npm run health`). Read **[docs/ROUTINES.md](docs/ROUTINES.md)** before changing any of
+them, and keep that file up to date when you do. PR titles become the release notes, so write
+them as short, user-facing sentences in English.
 
 ## Pull requests
 
 - Run `npm test` and `npm run build` before you open a PR. Unit tests live in `test/` (Node's built-in test runner).
 - **New functionality always comes with new tests.** Every PR that adds or changes behaviour must extend `test/` to cover it: the new logic, its edge cases (empty, offline, bad input, time zones and day boundaries) and any bug it fixes. Move logic out of components into testable modules (`src/time.js`, `src/nav.js`, `electron/*.cjs`) when needed. The PR reviewer treats missing tests for new behaviour as a reason to request changes.
+- **Old data must keep working.** `test/migrate.test.cjs` loads every old data file in `test/fixtures/data/` on every PR. When the shape of `atlas-data.json` changes (new top-level key, renamed or restructured field), add a new fixture `<version>-<what>.json` with the new shape and never edit the old ones. Store changes go through `electron/migrate.cjs`. Backups (`electron/backup.cjs`) use frozen format 1; a new format needs a new fixture next to `test/fixtures/backup-format-1.json`.
 - Every PR runs `.github/workflows/pr.yml`: build and test, then a Claude review. If both pass, the PR is squash-merged automatically. Add the label `hold` to a PR to keep it open. PRs that change `.github/` are never auto-merged.

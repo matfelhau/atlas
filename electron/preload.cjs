@@ -21,12 +21,20 @@ contextBridge.exposeInMainWorld('atlas', {
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
   notifyTest: () => ipcRenderer.invoke('notify-test'),
   openMain: (hash) => ipcRenderer.invoke('open-main', hash),
-  exportData: () => ipcRenderer.invoke('export-data'),
+  exportAtlas: (scope) => ipcRenderer.invoke('export-atlas', scope),
+  exportCsv: () => ipcRenderer.invoke('export-csv'),
+  importPick: () => ipcRenderer.invoke('import-pick'),
+  importText: (text, name) => ipcRenderer.invoke('import-text', text, name),
+  importCancel: () => ipcRenderer.invoke('import-cancel'),
+  importApply: (opts) => ipcRenderer.invoke('import-apply', opts),
   clearHistory: () => ipcRenderer.invoke('clear-history'),
   setManual: (id, values) => ipcRenderer.invoke('set-manual', id, values),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
+  backupNow: () => ipcRenderer.invoke('backup-now'),
+  restoreBackup: (name) => ipcRenderer.invoke('restore-backup', name),
+  openBackupsFolder: () => ipcRenderer.invoke('open-backups-folder'),
   onState: (fn) => {
     const handler = (_e, s) => fn(s);
     ipcRenderer.on('state', handler);

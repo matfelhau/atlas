@@ -6,13 +6,17 @@
 //   npm run release:notes              print the notes the next release will get (no changes made)
 //   npm run release:notes -- 0.1.2     print the notes for an existing version
 //   npm run release:sync-notes -- 0.1.2  write those notes into the existing GitHub release
+//   node scripts/release.cjs preview-notes <file>   notes for the next Atlas Preview (used by preview.yml)
 //
-// Notes are built from the commit subjects since the previous v* tag.
-// Commits named "Release x.y.z" and merge commits are left out.
+// Notes are built from the commit subjects since the previous v* tag (for Preview: since the
+// commit the newest preview release was built from). Merge, release and docs-only commits are
+// left out; see electron/release-notes.cjs.
 
 const { execSync, execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+
+const { formatNotes, commitFromBody } = require("../electron/release-notes.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
@@ -57,11 +61,48 @@ function commitSubjects(from, to) {
 function buildNotes(version, ref = "HEAD") {
   const prev = previousTag(ref);
   const subjects = commitSubjects(prev, ref);
-  const lines = [`## What's changed`, ""];
-  if (subjects.length === 0) lines.push("- Maintenance release.");
-  else for (const s of subjects) lines.push(`- ${s}`);
-  if (prev) lines.push("", `_Changes since ${prev}._`);
-  return { prev, text: lines.join("\n") + "\n" };
+  return { prev, text: formatNotes(subjects, { since: prev }) };
+}
+
+// Notes for a preview build: everything since the commit the newest preview release was built
+// from (read from the hidden marker in its body). Without a marker, or when that commit is not in
+// this checkout, only the newest commits are listed. The marker for this build is added at the end.
+const PREVIEW_FALLBACK = 10;
+
+async function previewNotes(file) {
+  const head = git("rev-parse", "HEAD");
+  let since = null;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=30`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "atlas-release-script",
+        ...(process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {}),
+      },
+    });
+    if (res.ok) {
+      // N in x.y.z-preview.N is the workflow run number, which only grows, so it orders previews
+      // across base versions too (created_at is the tag commit's date and the same for all).
+      const previews = (await res.json())
+        .filter((r) => !r.draft && /-preview\.\d+$/.test(r.tag_name))
+        .sort((a, b) => Number(b.tag_name.split(".").pop()) - Number(a.tag_name.split(".").pop()));
+      for (const r of previews) {
+        const sha = commitFromBody(r.body);
+        if (sha && tryGit("merge-base", "--is-ancestor", sha, head) !== null) {
+          since = sha;
+          break;
+        }
+      }
+    }
+  } catch {
+    // offline or rate-limited: fall back to the newest commits
+  }
+  const subjects = since
+    ? commitSubjects(since, head)
+    : git("log", "--no-merges", "--reverse", `-${PREVIEW_FALLBACK}`, "--format=%s", head).split("\n").filter(Boolean);
+  const text = formatNotes(subjects, { commit: head });
+  if (file) fs.writeFileSync(file, text);
+  process.stdout.write(text);
 }
 
 async function gh(method, url, body) {
@@ -154,6 +195,7 @@ async function release() {
 async function main() {
   const [cmd, arg] = process.argv.slice(2);
   if (!cmd) return release();
+  if (cmd === "preview-notes") return previewNotes(arg);
 
   if (cmd === "notes" || cmd === "sync-notes") {
     const version = (arg || pkg.version).replace(/^v/, "");
@@ -165,7 +207,7 @@ async function main() {
     return syncNotes(version, text);
   }
 
-  fail(`Unknown command "${cmd}". Use: (none), notes [version], sync-notes <version>.`);
+  fail(`Unknown command "${cmd}". Use: (none), notes [version], sync-notes <version>, preview-notes [file].`);
 }
 
 main().catch((e) => fail(e.stack || e.message));
