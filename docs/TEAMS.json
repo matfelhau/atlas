@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T02:35:00Z",
+  "updated": "2026-12-18T02:37:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -14,8 +14,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJUwKka8FLJA7FYDtXnmsDj",
           "status": "venter",
           "now": "Alt påbegynt er merget. Venter på spesifikasjoner i docs/specs/ (Klar til bygging) fra Idé-teamet.",
-          "last": { "text": "Mål med tempo og maler (79, 83, 84); også Hall of fame, tilgjengelighet og oppstart merget", "pr": 114, "at": "2026-12-18T02:29:00Z" },
-          "next": { "text": "Bygger neste idé med ferdig spec, først 111, 93, 103, 107 og 117", "at": null },
+          "last": {
+            "text": "Mål med tempo og maler (79, 83, 84); også Hall of fame, tilgjengelighet og oppstart merget",
+            "pr": 114,
+            "at": "2026-12-18T02:29:00Z"
+          },
+          "next": {
+            "text": "Bygger neste idé med ferdig spec, først 111, 93, 103, 107 og 117",
+            "at": null
+          },
           "updated": "2026-12-18T02:35:00Z"
         }
       ]
@@ -23,7 +30,7 @@
     {
       "id": "ide",
       "name": "Idé-teamet",
-      "mission": "Finner nye ideer, holder idékontrollpanelet oppdatert og vurderer innspill fra Maya.",
+      "mission": "Finner nye ideer og legger dem på idékontrollpanelet. Bygger ikke og skriver ikke spesifikasjoner.",
       "agents": [
         {
           "id": "nye-ideer",
@@ -31,19 +38,40 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYHhTbeZy632vX3YSHpXGjCd",
           "status": "venter",
           "now": "Venter på at runde 7 og 8 blir vurdert før neste runde.",
-          "last": { "text": "Runde 8, ideene 129–133", "pr": 116, "at": "2026-12-18T02:20:01Z" },
-          "next": { "text": "Ny runde (hoppes over hvis 3+ runder er uvurdert)", "at": "2026-12-18T02:35:00Z" },
+          "last": {
+            "text": "Runde 8, ideene 129–133",
+            "pr": 116,
+            "at": "2026-12-18T02:20:01Z"
+          },
+          "next": {
+            "text": "Ny runde (hoppes over hvis 3+ runder er uvurdert)",
+            "at": "2026-12-18T02:35:00Z"
+          },
           "updated": "2026-12-18T02:30:00Z"
-        },
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "name": "Plan-teamet",
+      "mission": "Gjør godkjente ideer om til konkrete spesifikasjoner som passer i helheten, vurderer Mayas innspill, holder kontrollpanelet oppdatert og avtaler rekkefølgen med Bygg-teamet.",
+      "agents": [
         {
           "id": "kontrollpanel-maya",
-          "name": "Kontrollpanel og Maya",
+          "name": "Spesifikasjoner, Maya og kontrollpanel",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYNFfqacFyJCeGn64kcPN6BG",
-          "status": "hviler",
-          "now": "Ferdig med M1–M9. Våkner når Maya sender nye innspill.",
-          "last": { "text": "Maya-innspill M1–M9 vurdert", "pr": 113, "at": "2026-12-18T02:13:37Z" },
-          "next": { "text": "Når Maya sender noe nytt", "at": null },
-          "updated": "2026-12-18T02:30:00Z"
+          "status": "aktiv",
+          "now": "Skriver spesifikasjoner for de første godkjente ideene (111, 93, 103, 107, 117).",
+          "last": {
+            "text": "Fem første spesifikasjoner i docs/specs",
+            "pr": null,
+            "at": "2026-12-18T02:36:00Z"
+          },
+          "next": {
+            "text": "Neste puljer i byggeteamets rekkefølge: M1, M9, M2, M3, skannerbølgen",
+            "at": null
+          },
+          "updated": "2026-12-18T02:36:00Z"
         }
       ]
     },
@@ -58,8 +86,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "aktiv",
           "now": "Får feillogg og QA-sjekker inn i CI.",
-          "last": { "text": "Fikset krasj på varslingsinnstillinger", "pr": 106, "at": "2026-12-18T02:08:13Z" },
-          "next": { "text": "QA-runde hver 4. time", "at": "2026-12-18T04:17:00Z" },
+          "last": {
+            "text": "Fikset krasj på varslingsinnstillinger",
+            "pr": 106,
+            "at": "2026-12-18T02:08:13Z"
+          },
+          "next": {
+            "text": "QA-runde hver 4. time",
+            "at": "2026-12-18T04:17:00Z"
+          },
           "updated": "2026-12-18T02:30:00Z"
         }
       ]
@@ -75,8 +110,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYCyikPZZ2RTLmSu2ugNhRRE",
           "status": "venter",
           "now": "Sjekker at release notes kom med i siste Preview.",
-          "last": { "text": "Release notes i oppdateringslinjen og ukentlig datasjekk", "pr": 103, "at": "2026-12-18T02:07:04Z" },
-          "next": { "text": "Ukentlig datasjekk (mandag)", "at": "2026-12-21T06:17:00Z" },
+          "last": {
+            "text": "Release notes i oppdateringslinjen og ukentlig datasjekk",
+            "pr": 103,
+            "at": "2026-12-18T02:07:04Z"
+          },
+          "next": {
+            "text": "Ukentlig datasjekk (mandag)",
+            "at": "2026-12-21T06:17:00Z"
+          },
           "updated": "2026-12-18T02:30:00Z"
         },
         {
@@ -85,8 +127,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY3GmULCgn1VKqxPGU4pXVa3",
           "status": "hviler",
           "now": "Rutinene er satt opp og går av seg selv.",
-          "last": { "text": "Kodehelserapport, faste rutiner og tryggere gjenoppretting", "pr": 108, "at": "2026-12-18T02:12:37Z" },
-          "next": { "text": "Avhengigheter og sikkerhet (lørdag)", "at": "2026-12-19T03:17:00Z" },
+          "last": {
+            "text": "Kodehelserapport, faste rutiner og tryggere gjenoppretting",
+            "pr": 108,
+            "at": "2026-12-18T02:12:37Z"
+          },
+          "next": {
+            "text": "Avhengigheter og sikkerhet (lørdag)",
+            "at": "2026-12-19T03:17:00Z"
+          },
           "updated": "2026-12-18T02:30:00Z"
         }
       ]
@@ -99,8 +148,18 @@
       "kind": "Ekstern · ChatGPT",
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
-      "last_input": { "id": "M9", "text": "«Do first» fra Versions på spilloversikten", "at": "2026-12-18T02:13:37Z" },
-      "inputs": { "total": 9, "taken": 6, "covered": 1, "waiting": 2, "dropped": 0 },
+      "last_input": {
+        "id": "M9",
+        "text": "«Do first» fra Versions på spilloversikten",
+        "at": "2026-12-18T02:13:37Z"
+      },
+      "inputs": {
+        "total": 9,
+        "taken": 6,
+        "covered": 1,
+        "waiting": 2,
+        "dropped": 0
+      },
       "updated": "2026-12-18T02:30:00Z"
     }
   ]
