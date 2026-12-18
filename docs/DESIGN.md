@@ -158,7 +158,7 @@ Mathias's rule: **buttons look the same everywhere in the app.** Every `<button>
 |---|---|---|
 | `.btn` | `primary` (gold, max one per view), `danger`, `dark` (on gold), `small` (12 px, in widget headers and toolbars), `ghost` (no fill until hover, secondary header actions), `block` (full width, "Show more"), `aria-pressed="true"` (on state: periwinkle border) | Every action |
 | `.icon-btn` | `on-gold`, `badge` | Arrows and close × |
-| `.chip` | `up`, `down`, `strong`, `on` | Pick from a set of small items (characters, targets) |
+| `.chip` | `up`, `down`, `strong`, `on` | Pick from a set of small items (characters, targets). A `button.chip` gets the pointer and hover by itself, and the picked one takes `on` (periwinkle outline) plus `aria-pressed`. `.chip.on` is styled once in the shared CSS; a page never restyles it |
 | `.toggle` | `on` | On/off settings |
 | `.text-btn` | | A clickable meta line |
 

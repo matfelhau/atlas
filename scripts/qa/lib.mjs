@@ -5,7 +5,7 @@
 // "#/game/genshin/characters/albedo/talents" -> "game/genshin/characters/*/talents". Visninger (pulls/luck) beholdes.
 export const ITEM_TABS = ['characters', 'codex'];
 // Egne visninger under en item-fane (ikke id-er): f.eks. #/game/genshin/characters/scan-status (idé 75, 119).
-export const ITEM_VIEWS = ['scan-status', 'friendship'];
+export const ITEM_VIEWS = ['roster', 'scan-status', 'friendship', 'patch-changes'];
 export function routeKey(hash) {
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === 'game' && parts.length >= 4 && ITEM_TABS.includes(parts[2]) && !ITEM_VIEWS.includes(parts[3])) parts[3] = '*';

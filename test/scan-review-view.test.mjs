@@ -30,6 +30,12 @@ test('parseInput validates with the field ranges', () => {
   assert.equal(parseInput('cons', '0'), 0);
   assert.equal(parseInput('cons', '7'), null);
   assert.equal(parseInput('stat.cr', '45,2'), 45.2);
+  // Tusenskille slik spillet viser det, ikke desimal.
+  assert.equal(parseInput('stat.hp', '38,041'), 38041);
+  assert.equal(parseInput('stat.em', '2,150'), 2150);
+  assert.equal(parseInput('stat.hp', '1,234,567'), 1234567);
+  assert.equal(parseInput('stat.hp', '38,04,1'), null);
+  assert.equal(parseInput('level', '1,000'), null);
   assert.equal(parseInput('stat.cr', '-3'), null);
   assert.deepEqual(parseInput('talents', '8/8/9'), [8, 8, 9]);
   assert.deepEqual(parseInput('talents', '8 8 9'), [8, 8, 9]);

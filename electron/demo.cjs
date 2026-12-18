@@ -218,6 +218,22 @@ module.exports.cooldowns = (now = Date.now()) => ({
   },
 });
 
+// Daily check-in in the shape electron/checkin.cjs stores: Genshin with every day of the month so far marked except two (2 missed) and
+// today open, HSR with today marked, ZZZ with no entry (Unknown). Days follow the game's own check-in day (00:00 UTC+8).
+module.exports.checkin = (now = Date.now()) => {
+  const Checklist = require('./checklist.cjs');
+  const reset = { hour: 0, utcOffset: 8 };
+  const today = Checklist.gameDay(now, reset);
+  const month = today.slice(0, 7);
+  const upTo = Number(today.slice(8));
+  const past = Array.from({ length: upTo - 1 }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+  const skip = new Set(past.slice(-3, -1)); // two missed days, the newest past day is marked
+  const days = past.length >= 3 ? past.filter((d) => !skip.has(d)) : past;
+  const out = { hsr: { since: today, days: [today] } };
+  if (days.length) out.genshin = { since: days[0], days };
+  return out;
+};
+
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now()) {
   const out = {};
   if (!demoOn) return out;
@@ -229,6 +245,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
+  if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
