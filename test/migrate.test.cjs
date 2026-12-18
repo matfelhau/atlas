@@ -241,8 +241,8 @@ test('livestream: older files get an empty store key and the newest fixture keep
 });
 
 test('the savings reserve fixture loads unchanged and the reserve is kept after restart', () => {
-  const d = load('0.1.60-savings-reserve.json').store.data;
-  assert.deepEqual(d.savings.genshin, { welkin: true, reserve: 90 });
+  const d = load('0.1.65-reserve.json').store.data;
+  assert.deepEqual(d.savings.genshin, { welkin: true, extra: 0, reserve: 90 });
   assert.deepEqual(migrate(raw('0.1.39-gear-weapons.json')).savings.genshin.reserve, undefined);
 });
 
