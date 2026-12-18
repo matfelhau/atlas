@@ -29,3 +29,4 @@ From the Design team review (`design/spec-review-1.md`). Every spec follows thes
 - **No dashes inside a sentence.** Split it into two short sentences.
 
 Every spec needs a **Components** section (after UI text) and Design team sign-off before it can say **Ready to build**. The status line then reads "Ready to build · Design OK (design/spec-review-1.md)".
+- Chip colour is meaning (red only when something is wrong). Button text is words, no arrows. At most six choices in a filter row (`.seg`); group them if there are more.
