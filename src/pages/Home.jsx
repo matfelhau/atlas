@@ -5,6 +5,7 @@ import {
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
 import EventRewards from './EventRewards.jsx';
+import Lanes from './Lanes.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
@@ -60,6 +61,7 @@ export default function Home({ state, route = [], setNote, setEvents, setCheck, 
       {tab === 'week' ? (
         <>
           <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />
+          <Lanes state={state} />
           <div className="games compact">
             {rows.map(({ g, s }) => (
               <a key={g.id} className="game-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>

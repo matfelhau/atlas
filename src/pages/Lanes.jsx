@@ -1,0 +1,72 @@
+import { useMemo } from 'react';
+import { lanes } from '../lanes.js';
+import { clock } from '../time.js';
+
+const dayText = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const KIND = { 'banner-end': 'Banner ends', event: 'Event ends', patch: 'Patch', reset: 'Reset' };
+const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+
+// Two-week lanes on Home > Week: one lane per game with banners, event ends, patch day and resets on one day axis.
+// Days where two or more games have a deadline are highlighted. Logic: src/lanes.js.
+export default function Lanes({ state }) {
+  const day = new Date().toDateString(); // regnes på nytt over midnatt
+  const r = useMemo(() => lanes(state, Date.now()), [state.games, state.banners, state.events, state.eventFeed, day]);
+  if (!r.lanes.length) return null;
+  const name = (id) => { const g = state.games.find((x) => x.id === id); return g.short || g.name; };
+  const next = r.busy[0];
+
+  return (
+    <section className="widget lanes">
+      <div className="w-head">Reset lanes<span className="w-note">Next two weeks</span></div>
+      <div className="lanes-grid" role="table" aria-label="Reset lanes, next two weeks">
+        <div className="lanes-row lanes-days" role="row">
+          <span />
+          <div className="lanes-cols">
+            {r.days.map((d) => (
+              <span key={d.index} className={`lanes-day${d.today ? ' today' : ''}${d.busy ? ' busy' : ''}`} title={dayText(d.day)}>
+                <b>{new Date(d.day).toLocaleDateString('en-GB', { weekday: 'short' })}</b>{new Date(d.day).getDate()}
+              </span>
+            ))}
+          </div>
+        </div>
+        {r.lanes.map((l) => {
+          const markRow = l.bars.reduce((n, b) => Math.max(n, b.row + 1), 0) + 1;
+          return (
+          <div key={l.game.id} className="lanes-row" role="row" style={{ '--accent': l.game.accent }}>
+            <a className="lanes-game" href={`#/game/${l.game.id}`}>
+              <span className="thumb"><img src={l.game.icon} alt="" /></span>
+              <span><b>{l.game.short || l.game.name}</b>{l.daily && <span className="muted small">Daily reset {l.daily}</span>}</span>
+            </a>
+            <div className="lanes-cols">
+              {r.days.map((d) => <i key={d.index} className={`lanes-bg${d.busy ? ' busy' : ''}`} style={{ gridColumn: d.index + 1 }} />)}
+              {l.empty && <span className="lanes-empty muted small">Nothing tracked yet</span>}
+              {l.bars.map((b, i) => (
+                <span key={i} className={`lanes-bar${b.cutStart ? ' cut-s' : ''}${b.cutEnd ? ' cut-e' : ''}`} style={{ gridColumn: `${b.from + 1} / ${b.to + 2}`, gridRow: b.row + 1 }}>{b.label}</span>
+              ))}
+              {l.marks.map((m, k) => (
+                <span key={m.index} className="lanes-mark" style={{ gridColumn: `${m.index + 1} / span ${Math.min(3, (l.marks[k + 1]?.index ?? r.days.length) - m.index, r.days.length - m.index)}`, gridRow: markRow }}
+                  title={m.items.map((i) => `${KIND[i.kind]}: ${i.label}${i.at ? ` ${clock(i.at)}` : ''}`).join('\n')}>
+                  {m.items.map((i) => i.label).join(' · ')}
+                </span>
+              ))}
+            </div>
+          </div>
+          );
+        })}
+      </div>
+      <div className="lanes-key muted small">
+        <span><i className="lanes-sw bar" />Banner</span>
+        <span><i className="lanes-sw mark" />Event end, patch or reset</span>
+        <span><i className="lanes-sw busy" />Busy day: 2+ games</span>
+      </div>
+      {next ? (
+        <div className="lanes-note">
+          <span className="chip down">Busy day</span>
+          <b>{dayText(next.day)}</b>
+          <span className="muted">{list([...new Set(next.items.map((i) => `${name(i.game)} ${i.label}`))])}</span>
+          {r.busy.length > 1 && <span className="muted small">+{r.busy.length - 1} more busy {r.busy.length === 2 ? 'day' : 'days'}</span>}
+        </div>
+      ) : <div className="lanes-note muted small">No day with deadlines in two games.</div>}
+    </section>
+  );
+}
