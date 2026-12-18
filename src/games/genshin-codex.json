@@ -1,0 +1,44 @@
+{
+  "game": "genshin",
+  "regions": [
+    { "id": "mondstadt", "name": "Mondstadt", "element": "Anemo", "version": "1.0",
+      "blurb": "City of freedom in the north-west of Teyvat, known for wind and wine.",
+      "characters": ["amber", "jean", "venti", "diluc", "klee", "kaeya", "lisa", "barbara", "razor", "noelle", "sucrose", "bennett", "diona", "rosaria", "eula", "mika"],
+      "factions": [
+        { "name": "Knights of Favonius", "blurb": "The order that protects Mondstadt.", "characters": ["jean", "kaeya", "amber", "lisa", "noelle", "eula"] }
+      ] },
+    { "id": "liyue", "name": "Liyue", "element": "Geo", "version": "1.0",
+      "blurb": "Harbour nation of commerce and contracts, shaped by stone.",
+      "characters": ["zhongli", "ganyu", "xiao", "hu-tao", "keqing", "ningguang", "xingqiu", "xiangling", "beidou", "qiqi", "yanfei", "yelan", "xinyan", "chongyun", "shenhe", "yun-jin", "gaming", "xianyun", "baizhu", "yaoyao", "lan-yan"],
+      "factions": [] },
+    { "id": "inazuma", "name": "Inazuma", "element": "Electro", "version": "2.0",
+      "blurb": "Island nation of eternity and lightning.",
+      "characters": ["raiden-shogun", "kamisato-ayaka", "kamisato-ayato", "yae-miko", "kaedehara-kazuha", "sayu", "yoimiya", "sangonomiya-kokomi", "kujou-sara", "arataki-itto", "gorou", "thoma", "kuki-shinobu", "shikanoin-heizou", "kirara", "chiori"],
+      "factions": [
+        { "name": "Kamisato Clan", "blurb": "One of the three commissions' great houses.", "characters": ["kamisato-ayaka", "kamisato-ayato", "thoma"] }
+      ] },
+    { "id": "sumeru", "name": "Sumeru", "element": "Dendro", "version": "3.0",
+      "blurb": "Nation of wisdom, with rainforests and deserts.",
+      "characters": ["nahida", "tighnari", "cyno", "nilou", "collei", "dori", "candace", "layla", "faruzan", "alhaitham", "dehya", "kaveh"],
+      "factions": [] },
+    { "id": "fontaine", "name": "Fontaine", "element": "Hydro", "version": "4.0",
+      "blurb": "Nation of justice, where people stand trial in the Opera Epiclese.",
+      "characters": ["furina", "neuvillette", "wriothesley", "navia", "lyney", "lynette", "freminet", "charlotte", "chevreuse", "clorinde", "sigewinne", "emilie"],
+      "factions": [] },
+    { "id": "natlan", "name": "Natlan", "element": "Pyro", "version": "5.0",
+      "blurb": "Nation of war, home of the tribes and of the flame.",
+      "characters": ["mavuika", "citlali", "mualani", "kinich", "xilonen", "ororon", "kachina", "chasca"],
+      "factions": [] }
+  ],
+  "glossary": [
+    { "term": "Archon", "text": "A god who rules one of the nations of Teyvat." },
+    { "term": "Vision", "text": "A gem-like device that lets its bearer channel one of the seven elements." },
+    { "term": "Teyvat", "text": "The world where Genshin Impact takes place." },
+    { "term": "Traveler", "text": "The player character, who travels Teyvat in search of a lost sibling." }
+  ],
+  "ost": {
+    "title": "HOYO-MiX",
+    "note": "Official soundtrack channel",
+    "links": [ { "label": "YouTube", "url": "https://www.youtube.com/@HOYOMIX" } ]
+  }
+}

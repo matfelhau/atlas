@@ -168,7 +168,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 57 | Atlas cards | Considered |  |  |
 | 58 | Hall of fame | Picked |  | Mathias liked all three variants 58A, 58B, 58C. |
 | 59 | Character of the day | Considered |  |  |
-| 60 | Codex and soundtrack | Picked |  |  |
+| 60 | Codex and soundtrack | Built (#PR) |  |  |
 
 ## Runde 3 · Star Rail og Zenless
 
