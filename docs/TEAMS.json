@@ -84,18 +84,18 @@
           "id": "maya-innspill",
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
-          "status": "hviler",
-          "now": "Venter på neste innspill fra Maya.",
+          "status": "venter",
+          "now": "M11–M14 venter på svar fra Mathias.",
           "last": {
-            "text": "Maya-innspill M1–M9 vurdert",
-            "pr": 113,
-            "at": "2026-12-18T02:13:37Z"
+            "text": "Mayas samlede gjennomgang ført inn som M11–M14",
+            "pr": null,
+            "at": "2026-12-18T13:30:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-18T02:57:00Z"
+          "updated": "2026-12-18T13:30:00Z"
         }
       ]
     },
@@ -284,8 +284,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYAVBgzZ95cFF3Cqqqowjxnv",
           "status": "aktiv",
           "now": "Startet 18.12. Eier spec 94 This week in this game (issue #191) og skannerens sist-lest-stempel (#193). Reviewer PR-er med needs-review.",
-          "last": { "text": "Samarbeid satt opp: issues, labels og kryssreview", "pr": null, "at": "2026-12-18T13:30:00Z" },
-          "next": { "text": "Wave G (HSR/ZZZ) når Plan-teamet har specene klare (#198)", "at": null },
+          "last": {
+            "text": "Samarbeid satt opp: issues, labels og kryssreview",
+            "pr": null,
+            "at": "2026-12-18T13:30:00Z"
+          },
+          "next": {
+            "text": "Wave G (HSR/ZZZ) når Plan-teamet har specene klare (#198)",
+            "at": null
+          },
           "updated": "2026-12-18T13:30:00Z"
         }
       ]
@@ -299,18 +306,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M10",
-        "text": "Vis hvem som mister artefakten i «Who should wear this?» (#130)",
-        "at": "2026-12-18T02:23:30Z"
+        "id": "M14",
+        "text": "×2-merke på farmanbefalingen bare når belønningen hjelper et aktivt mål (#150)",
+        "at": "2026-12-18T13:21:15Z"
       },
       "inputs": {
-        "total": 10,
+        "total": 14,
         "taken": 8,
         "covered": 1,
-        "waiting": 1,
+        "waiting": 5,
         "dropped": 0
       },
-      "updated": "2026-12-18T02:27:40Z"
+      "updated": "2026-12-18T13:30:00Z"
     }
   ]
 }
