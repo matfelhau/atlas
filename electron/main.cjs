@@ -144,7 +144,7 @@ function state() {
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
-    sampleTeams: dd.teams?.genshin === demo.TEAMS ? { genshin: true } : {},
+    sampleTeams: demo.sampleTeamGames(dd),
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
     sessionPlan: store.data.sessionPlan || {}, // Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
@@ -539,7 +539,7 @@ ipcMain.handle('set-teams', (_e, gameId, teams) => {
   store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
   store.save();
   // Refresh the team source after main strips sample slots from the first save.
-  if (submitted !== teams && Object.values(clean).some(ids => ids.some(Boolean))) push();
+  if (demo.replacedSampleTeams(teams, submitted, clean)) push();
 });
 // Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
 ipcMain.handle('set-events', (_e, gameId, value) => {

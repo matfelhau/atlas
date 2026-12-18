@@ -324,6 +324,14 @@ module.exports.livestream = () => {
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
 
+// The injected teams retain their object identity until the IPC snapshot is sent.
+module.exports.sampleTeamGames = ({ teams }) => Object.fromEntries(
+  Object.entries(teams || {}).filter(([, slots]) => slots === module.exports.TEAMS).map(([id]) => [id, true])
+);
+
+// stripDemoTeams returns the input unchanged for an existing personal roster.
+module.exports.replacedSampleTeams = (teams, submitted, clean) => submitted !== teams && hasTeams(clean);
+
 // Demo-lag, -historikk, -artefakt og -kjøp i det vinduet ser: bare når demo er på og brukeren ikke har egne for Genshin.
 // Endrer aldri data. Gir bare nøklene som skal byttes ut.
 // Cooldowns i samme form som electron/cooldowns.cjs lagrer dem: en som er klar om 5 timer og en som ble klar for 2 timer siden.
