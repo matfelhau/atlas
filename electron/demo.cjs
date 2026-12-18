@@ -25,6 +25,17 @@ function sessions(game, { seed, days, chance, length }) {
   return out;
 }
 
+// Petit Planet: spilt for 40 til 25 dager siden, så igjen i går kveld. Brukes av Welcome back i demo-modus.
+const DAY0 = 24 * H;
+function petitPlanet() {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const at = (daysAgo, hour, min) => +midnight - daysAgo * DAY0 + hour * H + min * 60_000;
+  const out = [40, 36, 32, 28, 25].map((d) => ({ game: 'petit-planet', start: at(d, 19, 30), end: at(d, 19, 30) + 45 * 60_000, demo: true }));
+  out.push({ game: 'petit-planet', start: at(1, 19, 30), end: at(1, 20, 30), demo: true });
+  return out;
+}
+
 // NTE er på dag 12 av sine første 30: én økt på 10 av de siste 12 dagene (11 dager siden er første dag), 1 til 3 timer hver.
 // Dagene 5 siden og i dag er hoppet over, så "i dag" aldri får en økt som ligger fram i tid.
 function nteStart() {
@@ -45,6 +56,7 @@ module.exports = function demo() {
   const now = Date.now();
   const history = sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 });
   return [
+    ...petitPlanet(),
     ...nteStart(),
     ...history.map(s => {
       const age = (now - s.start) / (24 * H);
@@ -52,7 +64,6 @@ module.exports = function demo() {
     }),
     ...sessions('hsr', { seed: 21, days: 60, chance: 0.25, length: 1.2 }),
     ...sessions('zzz', { seed: 42, days: 20, chance: 0.2, length: 0.9 }),
-    ...sessions('petit-planet', { seed: 63, days: 14, chance: 0.5, length: 0.8 }),
   ];
 };
 
@@ -91,7 +102,7 @@ module.exports.PATCH_CHANGES = [
   { char: 'bennett', kind: 'optimization', text: 'Sample change. Demo data, not from the patch notes.' },
 ];
 
-module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan'];
+module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan', 'mualani'];
 
 // Demo-builds for karaktersiden (samme form som electron/scanner.cjs mergeBuilds gir). Vises bare
 // når demo er på og ingenting er skannet, og lagres aldri.
@@ -312,6 +323,14 @@ module.exports.livestream = () => {
 
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
+
+// The injected teams retain their object identity until the IPC snapshot is sent.
+module.exports.sampleTeamGames = ({ teams }) => Object.fromEntries(
+  Object.entries(teams || {}).filter(([, slots]) => slots === module.exports.TEAMS).map(([id]) => [id, true])
+);
+
+// stripDemoTeams returns the input unchanged for an existing personal roster.
+module.exports.replacedSampleTeams = (teams, submitted, clean) => submitted !== teams && hasTeams(clean);
 
 // Demo-lag, -historikk, -artefakt og -kjøp i det vinduet ser: bare når demo er på og brukeren ikke har egne for Genshin.
 // Endrer aldri data. Gir bare nøklene som skal byttes ut.

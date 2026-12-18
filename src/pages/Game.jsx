@@ -4,6 +4,7 @@ import Characters from './Characters.jsx';
 import Overview from './Overview.jsx';
 import Banners from './Banners.jsx';
 import Plan from './Plan.jsx';
+import MostUsed from './MostUsed.jsx';
 import Teams from './Teams.jsx';
 import Versions from './Versions.jsx';
 import Recap from './Recap.jsx';
@@ -101,6 +102,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
 
       {current === 'characters' && view === 'notes' ? (
         <CharacterNotes gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
+      ) : current === 'characters' && view === 'most-used' ? (
+        <MostUsed key={game.id} gameId={game.id} mod={mod} owned={owned} teams={state.teams?.[game.id]} builds={state.builds?.[game.id]} sampleTeams={state.sampleTeams?.[game.id]} />
       ) : current === 'characters' && view === 'patch-changes' ? (
         <PatchChanges game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} demoRows={state.settings?.demo ? state.patchChangesDemo : null} />
       ) : current === 'characters' ? (
