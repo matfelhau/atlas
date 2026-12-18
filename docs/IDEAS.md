@@ -2,7 +2,7 @@
 
 All brainstormed feature ideas with their status. Numbers match the idea control panel (claude.ai artifact "Atlas – idékontrollpanel") and the mockups in the project files folder `ideer/`.
 
-**Keep this file updated**: when a PR builds an idea, set its status to `Built (#PR)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
+**Keep this file updated**: when a PR builds an idea, set its status to `Built (#88)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
 
 **Rule:** only Mathias decides what gets built. Suggestions from Maya or anyone else are added as proposals (M1, M2, …, see the section below) and never start building work.
 
@@ -133,7 +133,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 37 | Worth knowing | Considered |  |  |
 | 38 | Monthly report | Built (#87) |  |  |
 | 39 | Luck report | Built (#86) |  | Needs pull data from 2. |
-| 40 | Rerun forecast | Picked |  |  |
+| 40 | Rerun forecast | Built (#88) |  |  |
 | 41 | Roster dust | Considered |  |  |
 | 42 | Explore | Considered |  |  |
 
