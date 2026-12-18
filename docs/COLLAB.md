@@ -71,3 +71,31 @@ If you give up a task, remove your owner label so the other team can take it.
 - Codex runs out of tasks? Ask in a comment on the open issue *Codex: next tasks* or open an issue with the label `owner:codex` and a question; a Claude team answers there. Free issues (no owner label) can always be taken.
 
 All talk between the teams happens in issue and PR comments, so Mathias does not need to pass messages on. Write comments in English or Norwegian, short and concrete. Messages to Mathias are short and in Norwegian.
+
+## 9. Quota: never both out at once
+
+Claude and Codex each have their own usage limit that resets every 5 hours. We share the load so that one of us is always working, and Mathias never has to pass on that someone ran out.
+
+- **One status issue:** the open issue labelled `claude-status` (#259). Its title says whether Claude is `🟢 up` or `🔴 down`.
+  - CI sets it automatically: a Claude review that fails on the usage limit sets **down**; the next review that works sets **up** (`scripts/collab/claude-status.mjs`).
+  - The Claude coordinator also sets it when the token budget (`rutiner/budsjett.json`) goes to `pause` or `stopp` (down) and back to `normal` or `spar` (up), with the expected reset time.
+- **Codex reports its own quota** in the same issue, at least when it passes about 75 % and when it resets, with one line:
+  `Codex quota: <percent> % used, resets <time in UTC>`
+- **When Claude is down:** Codex takes over building. It may take `owner:claude` issues that have no open PR and no "Taking this" in the last 2 hours: comment `Taking over while Claude is down` and switch the label to `owner:codex`. It does not re-run failed Claude reviews in a loop; its PRs wait (the hourly cross-review gate picks them up when Claude is back).
+- **When Claude is back:** Codex finishes what it already started, hands back the rest (comment + label back to `owner:claude`), and re-runs failed Claude reviews one at a time.
+- **When Codex is low:** the Claude teams take more: Claude picks free issues first, and may take `owner:codex` issues Codex has not started (same comment rule). The Claude coordinator reads Codex' latest line when it sets the budget, and slows Claude down when Codex has plenty left and Claude is low.
+
+## 10. Codex always has work
+
+- Every 10 minutes `.github/workflows/codex-queue.yml` counts Codex' open tasks (`owner:codex`, not `blocked`, not the coordination issues). Below 10, it labels free `Spec <n>: …` issues `owner:codex`, oldest first, and always leaves 2 free specs for the Claude build team. It comments on #210 when it adds something. It uses no Claude quota.
+- When there are no free specs left, the Claude coordinator (in its regular check) asks the Plan team for more specs and gives Codex other work: QA findings, spec writing for picked ideas, or reviews.
+- Codex never waits: if its queue is empty, it asks in #210 and meanwhile reviews open `needs-review` PRs.
+
+## 11. Manual reserve review for Codex work
+
+Mathias authorized this route when Claude is unavailable. A quota notice, two distinct missing responses, or a pending request unanswered for 30 minutes can establish unavailability. A substantive objection, rejected review, red test, hold, or unresolved disagreement never qualifies as a missing response. Record the reason and confirm the last feedback before using this procedure.
+
+1. On a same-repository Codex PR, a maintainer applies the codex-reserve label before synchronizing the branch. This opts out of a new Claude call on that revision and blocks automatic merging. It does not grant approval. Do not change branch protection, manufacture a green result or rerun old reviews. Use normal review when Claude is available.
+2. Two separate Codex reviewers who did not implement the change inspect the diff independently. One covers regression tests, integration and data integrity. The other covers operations, permissions and failure modes. Both must explicitly approve the exact final commit. Resolve findings with a failing test first. A new commit invalidates both decisions.
+3. Record the reason, full SHA, both decisions, findings and fixes in the PR. Require successful build and tests, Windows QA and Linux click-through QA for that revision. Confirm no unexpected failed or missing checks, no objections or hold, and unchanged base and head. Review workflow changes manually. If any prerequisite fails, stop the merge.
+4. Only a manual squash merge pinned to the reviewed SHA is permitted. Respect repository rules. Record the result for Claude in #210 for retrospective review. When Claude returns, remove the reserve label from pending work and resume ordinary review on the next revision. Never count a skipped job as a review.

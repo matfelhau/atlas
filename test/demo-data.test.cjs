@@ -28,16 +28,21 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['checkin', 'cooldowns', 'gear', 'goals', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'passes', 'played', 'progress', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
+    owned: { genshin: ['x'] },
+    charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
+    breaks: { rest: ['2026-12-17'], trips: [] },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
-    gear: { genshin: { last: { relic: {} } } },
+    gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
+    bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
+    progress: { genshin: { ach: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
     pulls: { genshin: { pity: { character: 3 } } },
@@ -45,9 +50,23 @@ test('demo data never replaces what the user has', () => {
     cooldowns: { genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
+    livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
+    passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
+});
+
+test('sample progress is clean and real entries replace the sample as a whole', () => {
+  const { cleanProgress } = require('../electron/gameprogress.cjs');
+  const sample = demo.progress(NOW);
+  assert.deepEqual(cleanProgress(sample), sample);
+  assert.equal(Object.keys(sample.ach).length, 7);
+  assert.deepEqual(Object.values(sample.map).map(r => r.pct), [100, 98, 84, 71]);
+  assert.equal(sample.log.length, 2);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).progress.genshin, sample);
+  const real = { progress: { genshin: { map: { liyue: { pct: 1 } } } } };
+  assert.equal(demo.withDemoData(real, true, NOW).progress, undefined);
 });
 
 test('demo teams, history, gear and purchases survive the shared validators', () => {
@@ -97,6 +116,45 @@ test('withDemoData does not change its input', () => {
   const copy = JSON.stringify(data);
   demo.withDemoData(data, true, NOW);
   assert.equal(JSON.stringify(data), copy);
+});
+
+test('demo sessions put nte on day 12 of its first 30 days (First 30 days)', async () => {
+  const { summary, curve } = await import('../src/first30.js');
+  const sessions = demo();
+  const nte = sessions.filter((s) => s.game === 'nte');
+  assert.equal(nte.length, 10);
+  assert.ok(nte.every((s) => s.demo === true && s.end - s.start >= 3_600_000 && s.end - s.start <= 3 * 3_600_000));
+  const s = summary(sessions, 'nte', Date.now());
+  assert.equal(s.day, 12);
+  assert.equal(s.played, 10);
+  assert.ok(s.pace > 0);
+  assert.equal(curve(sessions, 'nte', Date.now()).length, 12);
+  assert.ok(nte.every((x) => x.end <= Date.now()), 'no demo session lies in the future');
+  assert.ok(['genshin', 'hsr', 'zzz'].every((g) => sessions.some((x) => x.game === g)));
+});
+
+// Idea 99: demo bag counts
+test('demo.bag passes cleanBag and has two short, one enough, one held and one typed row', async () => {
+  const Bag = require('../electron/bag.cjs');
+  const b = demo.bag(NOW);
+  assert.deepEqual(Bag.cleanBag({ genshin: b }).genshin, b, 'nothing is dropped');
+  const { rows, kpis } = await import('../src/bag.js').then(async (m) => ({ rows: m.rows, kpis: m.kpis }));
+  const details = require('../src/data/genshin-details.json');
+  const { needByMaterial } = await import('../src/bag.js');
+  const list = rows(b, needByMaterial(demo.PLAN, details), details);
+  assert.ok(list.length >= 5);
+  assert.equal(list.filter((r) => r.state === 'short').length, 2);
+  assert.equal(list.filter((r) => r.state === 'enough').length, 2, 'one scanned and one typed count are enough');
+  assert.equal(list.filter((r) => r.held).length, 1);
+  assert.equal(list.filter((r) => r.level === 'typed').length, 1);
+  assert.deepEqual(kpis(list), { items: 4, short: 2, check: 1 });
+});
+
+test('demo bag is added only with demo on and no stored counts, and never replaces them', () => {
+  assert.equal(demo.withDemoData({}, false, NOW).bag, undefined);
+  assert.ok(demo.withDemoData({}, true, NOW).bag.genshin.items);
+  const own = { bag: { genshin: { items: { 104342: { count: 3, at: 1, conf: null, src: 'manual' } }, held: {} } } };
+  assert.equal(demo.withDemoData(own, true, NOW).bag, undefined);
 });
 
 test('demo played log has one Playing, one Finished with a rating and one Backlog, and passes the cleaner', () => {
@@ -170,4 +228,47 @@ test('demo wallet log is added only with demo on and an empty real log', () => {
   const real = { genshin: [{ at: NOW - 1000, currency: 10, items: 0, src: 'manual' }] };
   assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined);
   assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
+});
+
+test('five demo weapons exist in details and preserve a real artifact', () => {
+  const details = require('../src/data/genshin-details.json');
+  const last = demo.gearLast(NOW);
+  const gear = demo.withDemoData({ gear: { genshin: { last } } }, true, NOW).gear.genshin;
+  assert.deepEqual(gear.last, last);
+  assert.equal(gear.weapons.length, 5);
+  assert.equal(gear.weapons.filter(w => details.weapons[w.weapon].rarity === 5).length, 2);
+});
+
+test('demo livestream (idea 104): marked as demo, valid for the shared validator, newest version, keeps other games', () => {
+  const Livestream = require('../electron/livestream.cjs');
+  const genshin = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
+  const d = demo.withDemoData({ livestream: { hsr: { '1.0': { codes: [{ code: 'HSRCODE01', used: false }], reveals: [] } } } }, true, NOW).livestream;
+  const newest = Livestream.versionList(genshin).filter((v) => genshin.patches.known.some((k) => k[0] === v))[0];
+  assert.deepEqual(Object.keys(d.genshin), [newest]);
+  assert.ok(d.hsr['1.0'], 'the user keeps other games');
+  const b = d.genshin[newest];
+  assert.deepEqual(Livestream.cleanBoard(b), b);
+  assert.deepEqual(b.codes, [{ code: 'DEMOCODE01', used: true }, { code: 'DEMOCODE02', used: false }]);
+  assert.deepEqual(b.reveals.map((r) => [r.name, r.verdict]), [['Demo character A', 'want'], ['Demo character B', 'maybe'], ['Demo weapon', 'skip'], ['Demo event', null]]);
+  assert.equal(b.reveals.filter((r) => r.note).length, 1);
+  assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
+});
+
+test('demo breaks stay separate', () => {
+  const b = demo.breaks(NOW);
+  assert.equal(b.rest.length, 2);
+  assert.equal(b.trips.length, 2);
+  assert.deepEqual(require('../electron/breaks.cjs').cleanBreaks(b, ['genshin']), b);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).breaks, b);
+  const real = { rest: ['2026-12-01'], trips: [] };
+  assert.deepEqual(demo.withDemoData({ breaks: real }, true, NOW).breaks, undefined);
+});
+
+test('sample passes only appear for an empty store in demo', () => {
+  const stored = { passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } } };
+  assert.equal(demo.withDemoData({}, false, NOW).passes, undefined);
+  assert.equal(demo.withDemoData(stored, true, NOW).passes, undefined);
+  const sample = demo.withDemoData({}, true, NOW).passes;
+  assert.equal(sample.genshin.welkin.days.length, 5);
+  assert.deepEqual(sample, demo.passes(NOW));
 });

@@ -1,0 +1,66 @@
+name: Gemini issue queue
+on:
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  respond:
+    if: >-
+      github.repository == 'matfelhau/atlas' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 &&
+      (github.event_name != 'issue_comment' ||
+       (github.event.issue.number == 310 && github.actor == 'matfelhau' &&
+        startsWith(github.event.comment.body, '/gemini ')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    concurrency:
+      group: atlas-gemini-310
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/gemini-direct.mjs
+            scripts/gemini-advice.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@v8
+        id: check
+        with:
+          script: |
+            const { channel, reserve } = await import(process.cwd() + '/scripts/gemini-direct.mjs');
+            const task = await reserve(channel(github));
+            if (!task) return;
+            require('node:fs').writeFileSync('task.json', JSON.stringify(task), { flag:'wx', mode:0o600 });
+            core.setOutput('ready', 'yes');
+      - name: Request advice once
+        id: advice
+        if: steps.check.outputs.ready == 'yes'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { runTask } from './scripts/gemini-direct.mjs';
+          const task = JSON.parse(readFileSync('task.json','utf8'));
+          const answer = await runTask(task,process.env.GEMINI_API_KEY);
+          writeFileSync('answer.txt',answer,{ flag:'wx', mode:0o600 });
+          NODE
+      - uses: actions/github-script@v8
+        if: always() && steps.check.outputs.ready == 'yes'
+        env:
+          RESULT: ${{ steps.advice.outcome }}
+        with:
+          script: |
+            const { channel, finish } = await import(process.cwd() + '/scripts/gemini-direct.mjs');
+            const fs = require('node:fs');
+            const task = JSON.parse(fs.readFileSync('task.json','utf8'));
+            const answer = process.env.RESULT === 'success' ? fs.readFileSync('answer.txt','utf8') : null;
+            await finish(channel(github),task,answer);

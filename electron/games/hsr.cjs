@@ -16,6 +16,7 @@ module.exports = {
     { id: 'weapon', name: 'Light cone banner', hard: 80, soft: 66, guarantee: true },
   ] },
   // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
+  passes: [{ id: 'supply-pass', name: 'Express Supply Pass' }],
   checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
   stamina: { name: 'Trailblaze Power', max: 300, minutes: 6 },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 21, phase2At: '12:00 UTC+1', known: [['4.7', '2026-11-11'], ['4.8', '2026-12-23']] },

@@ -6,6 +6,13 @@ const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;
 const e = (over = {}) => ({ at: NOW - 1000, char: 'mualani', screen: 'attributes', status: 'saved', changed: 1, fields: ['level'], ms: 800, size: [1920, 1080], error: '', ...over });
 
+test('progress entries identify a category or region without a character', () => {
+  for (const field of ['ach.wonders', 'map.mondstadt']) {
+    const row = e({ char: null, screen: 'progress', fields: [field] });
+    assert.deepEqual(L.cleanEntry(row), row);
+  }
+});
+
 test('read gives an empty log for anything that is not a log', () => {
   for (const v of [null, undefined, 3, 'x', [], {}, { entries: 'x' }]) assert.deepEqual(L.read(v, NOW), { entries: [] });
 });
@@ -88,4 +95,11 @@ test('screenOf maps each field to its screen', () => {
   for (const [f, s] of Object.entries(m)) assert.equal(L.screenOf(f), s, f);
   assert.equal(L.screenOf('stat.cr'), 'attributes');
   assert.equal(L.screenOf('updated'), null);
+});
+
+test('screen bag is accepted with no character, and its field is kept', () => {
+  const entry = L.cleanEntry({ at: NOW - 5, char: null, screen: 'bag', status: 'unsure', changed: 0, fields: ['bag.104302'], ms: 40, size: [1920, 1080], error: '' });
+  assert.deepEqual([entry.screen, entry.char, entry.status, entry.fields], ['bag', null, 'unsure', ['bag.104302']]);
+  assert.ok(L.SCREENS.includes('bag'));
+  assert.equal(L.cleanEntry({ at: NOW - 5, screen: 'inventory', status: 'saved' }), null);
 });

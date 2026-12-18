@@ -14,7 +14,13 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Track achievement counts and map exploration in Genshin Impact' },
+      { type: 'new', area: 'Characters', text: 'Rank your characters and add a personal note for each one' },
+      { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
       // Home
+      { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
+      { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
+      { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },
       { type: 'new', area: 'Home', text: 'Version diary on the Week tab' },
       { type: 'new', area: 'Home', text: 'Today and Week tabs, with one status line per game' },
@@ -30,6 +36,8 @@ export const CHANGELOG = [
 
       // Games
       { type: 'new', area: 'Games', text: 'Genshin: track story quests and hangout endings' },
+      { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },
+      { type: 'new', area: 'Games', text: 'See equipped and unused weapons in Genshin Gear' },
       { type: 'new', area: 'Games', text: 'This week in each game\'s overview' },
       { type: 'new', area: 'Games', text: 'Petit Planet and Neverness to Everness, with real art' },
       { type: 'new', area: 'Games', text: 'Each game has its own side menu, built from its genre' },
@@ -56,6 +64,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Games', text: 'Zenless Zone Zero pulls use S-Rank labels' },
 
       // Characters
+      { type: 'fixed', area: 'Characters', text: 'Keep personal notes and rankings separate from demo characters after an import' },
       { type: 'new', area: 'Characters', text: 'Character page for Genshin characters, with art behind every tab' },
       { type: 'new', area: 'Characters', text: 'Constellation tab drawn like the in-game screen' },
       { type: 'new', area: 'Characters', text: 'Edit level, constellation and talents by hand' },
@@ -84,6 +93,8 @@ export const CHANGELOG = [
 
       // Stats and records
       { type: 'new', area: 'Stats and records', text: 'Your gaming year in chapters you can rename, split and merge' },
+      { type: 'new', area: 'Stats and records', text: 'First 30 days in Insights: how a new game went, with day-by-day play and milestones' },
+      { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
       { type: 'fixed', area: 'Stats and records', text: 'Joining short breaks keeps your separate Journal entries' },
       { type: 'new', area: 'Stats and records', text: 'Insights: monthly report, luck report and compare two games or months' },
