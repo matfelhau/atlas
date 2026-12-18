@@ -58,6 +58,10 @@ export default function DesignReference() {
             <div><div className="big">12h 40m</div><div className="label">This week</div></div>
             <div><div className="big">7</div><div className="label">Streak</div></div>
           </div>
+          <div className="kv-row"><span>Row label</span><span className="chip">Value</span></div>
+          <button className="row-btn" aria-pressed="true"><span>Selected row</span><span className="muted">2 of 5</span></button>
+          <button className="row-btn"><span>Row button</span><span className="muted">Not started</span></button>
+          <div className="kv-row faded"><span>Faded row</span><span className="muted">On break</span></div>
           <div className="dr-row">
             <span className="chip">3 days</span><span className="chip up">▲ 2h</span><span className="chip down">▼ 1h</span><span className="chip strong">5★</span>
           </div>

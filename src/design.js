@@ -46,6 +46,7 @@ export const BUTTON_CLASSES = {
     'team-slot': 'Team builder slot (character portrait)',
     'sky-node': 'Constellation node on the character art',
     'bell-item': 'Row in the notification list',
+    'row-btn': 'Shared selectable list row (use this for new lists instead of a new class)',
     widget: 'Whole widget is the button (goal templates)',
     'goal-tpl': 'Goal template card',
   },

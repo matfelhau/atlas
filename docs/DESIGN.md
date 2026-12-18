@@ -127,6 +127,10 @@ The scales live in `src/design.js` (`FONT_SIZES`, `RADII`, `SPACING`). Change th
 | `.icon-btn` (+ `.on-gold`, `.badge`) | 26 px square icon button: back/forward, calendar arrows, close ×. `.badge` is the round remove button on a tile corner. |
 | `.text-btn` | A muted line of text you can click (e.g. "Set date" under a portrait). |
 | `.empty` | Empty state: one line, plus a muted hint line. |
+| `.kv-row` | Shared row: text on the left, value, chip or small button on the right. Global, never restyled per page (only padding may be tightened). |
+| `.set-row` | Row with a title and a muted description on the left and a control on the right (Settings, and widgets that need a description line). |
+| `.row-btn` | A whole list row you can select (project lists, pick lists). The selected row has `aria-pressed="true"`. Use this instead of a new per-feature row button. |
+| `.faded` | Something that exists but is not active (a game on a break, a skipped reveal): 55% opacity, images in greyscale. |
 | `.tabs` | Page tabs: muted links, the active one white with a 2 px accent underline. |
 | `.search` / `select.btn` | Text input and dropdown. A dropdown is a `select` with the `.btn` class so it matches the buttons. |
 | `.card` (`.r5` / `.r4`, `.owned`) | Character card. A square portrait on the rarity gradient with the art's bottom-right corner rounded 18 px, an element icon in the top-left and a short name below. **Not owned means greyscale at 0.32 opacity with a dim name**. A click opens the character page. |
@@ -188,6 +192,9 @@ The Design team reviews every UI PR and every spec in `docs/specs/` with this li
 7. New pages get a place in the game side menu (`src/workspace.js`) or on Home.
 8. English UI text, sentence case, short, no exclamation marks or emojis.
 9. dpm.lol is the reference for how stats and data are presented.
+10. Chip colour is meaning, not decoration: `chip up` for done or good, `chip down` only when something is wrong or missing and the user should act, `chip strong` for emphasis, plain `chip` for everything neutral. When Atlas does not judge a value (more or less play, fodder, a patch change), the chip is plain.
+11. Buttons say what they do in words ("Open plan"), with no arrows or symbols in the label.
+12. A filter row (`.seg`) holds at most six choices. Past that, group the choices or use a `select.btn`.
 
 ## 5. Data and behaviour rules
 
