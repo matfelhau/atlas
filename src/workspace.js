@@ -68,6 +68,7 @@ const TEMPLATES = {
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
         { key: 'goals', label: 'Goals', needs: 'goals' },
       ] },
+      { key: 'home-journal', label: 'Home journal', needs: 'homes' },
     ] },
     { key: 'collect', label: 'Collect', pages: [
       { key: 'collections', label: 'Collections', needs: 'collections' },

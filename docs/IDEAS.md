@@ -205,7 +205,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 69 | Season board | Picked |  |  |
 | 70 | Collections | Built (#308) |  | Mathias picked 70A: OCR the Omnidex home page, manual +/- fallback (ideer/detaljer/70-omnidex.md). |
 | 71 | Exploration progress | Picked |  | Mathias was lukewarm but wants it included. |
-| 72 | Home journal | Picked |  |  |
+| 72 | Home journal | Built (#182) |  |  |
 
 ## Runde 3 · Skanneren og dataene dine
 
