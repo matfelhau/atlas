@@ -36,12 +36,28 @@ function petitPlanet() {
   return out;
 }
 
+// NTE er på dag 12 av sine første 30: én økt på 10 av de siste 12 dagene (11 dager siden er første dag), 1 til 3 timer hver.
+// Dagene 5 siden og i dag er hoppet over, så "i dag" aldri får en økt som ligger fram i tid.
+function nteStart() {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const out = [];
+  for (const d of [11, 10, 9, 8, 7, 6, 4, 3, 2, 1]) {
+    const day = new Date(+midnight);
+    day.setDate(day.getDate() - d);
+    const start = +day + 18 * H;
+    out.push({ game: 'nte', start, end: start + (1 + (d % 3)) * H, demo: true });
+  }
+  return out;
+}
+
 module.exports = function demo() {
   // A few Star Rail weeks between Genshin stretches, without adding more play time.
   const now = Date.now();
   const history = sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 });
   return [
     ...petitPlanet(),
+    ...nteStart(),
     ...history.map(s => {
       const age = (now - s.start) / (24 * H);
       return age >= 21 && age < 49 ? { ...s, game: 'hsr' } : s;
