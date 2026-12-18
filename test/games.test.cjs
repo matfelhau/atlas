@@ -79,3 +79,7 @@ test("features accept 'plan' and reject unknown features", () => {
   assert.doesNotThrow(() => validate({ ...base(), features: ['characters', 'plan'] }));
   assert.throws(() => validate({ ...base(), features: ['plan', 'nope'] }), /features must be among/);
 });
+
+test("features accept 'versions'", () => {
+  assert.doesNotThrow(() => validate({ ...base(), features: ['versions'] }));
+});
