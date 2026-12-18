@@ -2,10 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { auditButtons, auditCss, auditRepo, classTokens, openTag } from '../scripts/design/lint.mjs';
 import { BUTTON_CLASSES, FONT_SIZES, RADII } from '../src/design.js';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 
 test('the whole app follows the design system', () => {
   const { buttons, css } = auditRepo(root);

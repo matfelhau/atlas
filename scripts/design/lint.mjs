@@ -2,6 +2,7 @@
 // og skriftstørrelser/hjørneradier utenfor skalaen. Kjøres av test/design.test.mjs og `npm run design:check`.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { BUTTON_CLASSES, FONT_SIZES, RADII } from '../../src/design.js';
 
 // Den åpne <button ...>-taggen fra posisjon i, med klammer telt slik at `=>` i onClick ikke avslutter den.
@@ -117,12 +118,12 @@ function walk(dir) {
 
 export function auditRepo(root) {
   const buttons = walk(join(root, 'src')).filter((f) => f.endsWith('.jsx'))
-    .flatMap((f) => auditButtons(readFileSync(f, 'utf8'), relative(root, f)));
+    .flatMap((f) => auditButtons(readFileSync(f, 'utf8'), relative(root, f).split('\\').join('/')));
   const css = auditCss(readFileSync(join(root, 'src/styles.css'), 'utf8'));
   return { buttons, css };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { buttons, css } = auditRepo(process.cwd());
   for (const b of buttons) console.log(`${b.file}:${b.line}  button class not in src/design.js: ${b.classes.join(', ')}`);
   for (const c of css) console.log(`src/styles.css:${c.line}  ${c.kind} ${c.value} is outside the design scale (docs/DESIGN.md)`);
