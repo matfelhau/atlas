@@ -40,6 +40,17 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
   return hits.sort((a, b) => a.r - b.r || a.kind - b.kind).slice(0, max).map(({ r, kind, ...h }) => h);
 }
 
+// Ctrl+K (Cmd+K på Mac) fokuserer søkefeltet.
+export const isSearchKey = (e) => !!e && !!(e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key || '').toLowerCase() === 'k';
+
+// Rail-lenke til et sted er aktiv: "settings" for innstillinger, spill-id for spillsider, ellers bibliotek (Home).
+export const railActive = (route, gameIds = []) => {
+  const [page, id] = route;
+  if (page === 'settings') return 'settings';
+  if (page === 'game' && gameIds.includes(id)) return id;
+  return 'home';
+};
+
 // Egen historikk for tilbake/frem-knappene, siden nettleseren ikke sier om det finnes noe å gå til.
 // { stack: [hash...], i: posisjon }. Rene funksjoner; TopBar holder tilstanden.
 const LIMIT = 100;
@@ -65,3 +76,15 @@ export function move(h, d) {
 
 export const canBack = (h) => h.i > 0;
 export const canForward = (h) => h.i < h.stack.length - 1;
+
+// Home har to faner: "#/" og "#/home" er Today, "#/home/week" er Week. Alle gamle ruter fortsetter å virke.
+export const HOME_TABS = ['today', 'week'];
+export function homeView(route) {
+  if (route.length === 0) return { home: true, tab: 'today' };
+  if (route[0] !== 'home') return { home: false, tab: 'today' };
+  return { home: true, tab: route[1] === 'week' ? 'week' : 'today' };
+}
+
+// Settings har egne sider under "#/settings/<seksjon>". Andre ledd (f.eks. "games") er bare et anker på hovedsiden.
+export const SETTINGS_SECTIONS = ['notifications'];
+export const settingsSection = (route) => (route[0] === 'settings' && SETTINGS_SECTIONS.includes(route[1]) ? route[1] : null);

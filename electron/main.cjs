@@ -25,6 +25,7 @@ const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
 const Profile = require('./profile.cjs');
 const Notify = require('./notify.cjs');
+const Inbox = require('./inbox.cjs');
 const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
 
@@ -76,6 +77,7 @@ function state() {
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
     profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
+    inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
@@ -191,19 +193,24 @@ function togglePanel() {
   panel.focus();
 }
 
-// Varsler: hendelsene avledes på nytt hver gang, schedule() (electron/notify.cjs) avgjør send/hold/dropp.
+// Varsler: hendelsene avledes på nytt hver gang, schedule() (electron/notify.cjs) avgjør Bell, Windows, hold og dropp.
 function notifyTick() {
-  if (!store || !Notification.isSupported()) return;
+  if (!store) return;
   const now = Date.now();
   const s = settings.read(store.data);
   const wishes = games.flatMap((g) => Notify.wishEvents(g.id, store.data.wishlist?.[g.id], banners?.data?.[g.id], now));
-  const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now)];
-  const { send, hold } = Notify.schedule(events, { settings: s, playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
+  const endings = games.flatMap((g) => Notify.eventEndEvents(g.id, Notify.eventList(g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [], store.data.events?.[g.id]), now));
+  const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now), ...endings, ...Notify.staminaEvents(games, store.data.stamina, now)];
+  const { hold, toasts, bell, done } = Notify.schedule(events, { settings: s, playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
   pending = new Map(hold.map((e) => [e.key, e]));
-  if (!send.length) return;
-  store.data.notified = Notify.markSent(store.data.notified, send, now);
+  const before = store.data.inbox;
+  store.data.inbox = Inbox.record(Inbox.record(before, bell.held, 'held', now), bell.sent, 'sent', now);
+  if (store.data.inbox !== before) { store.save(); push(); }
+  if (!done.length) return;
+  store.data.notified = Notify.markSent(store.data.notified, done, now);
   store.save();
-  for (const e of send) show(e);
+  if (!Notification.isSupported()) return;
+  for (const e of toasts) show(e);
 }
 
 function show(e) {
@@ -242,6 +249,12 @@ function change(key, value) {
 }
 
 ipcMain.handle('state', () => state());
+ipcMain.handle('set-inbox-read', (_e, value) => {
+  const next = Inbox.applyRead(store.data.inbox, value);
+  if (!next) return;
+  store.data.inbox = next;
+  store.save();
+});
 ipcMain.handle('set-owned', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
   store.data.owned[gameId] = ids.filter((x) => typeof x === 'string');

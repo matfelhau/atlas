@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { menuFor, resolve, pick, LEGACY, GENRES } from '../src/workspace.js';
+
+const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
+const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions'];
+const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
+
+test('gacha with every feature has the four sections', () => {
+  const m = menuFor(gacha, ALL);
+  assert.deepEqual(keys(m), [
+    ['play', ['overview', 'versions', 'journal']],
+    ['account', ['characters', 'teams', 'collection']],
+    ['pulls', ['pulls']],
+    ['progress', ['plan']],
+  ]);
+  const pulls = m[2].items[0];
+  assert.deepEqual(pulls.views.map((v) => v.href), ['#/game/genshin/pulls/banners', '#/game/genshin/pulls/savings', '#/game/genshin/pulls/pity']);
+  assert.deepEqual(m[3].items[0].views.map((v) => v.key), ['upgrades', 'prep']);
+  assert.equal(m[0].items[0].href, '#/game/genshin');
+  assert.equal(m[1].items[2].href, '#/collection');
+  assert.equal(m[1].items[2].external, true);
+});
+
+test('pages whose feature the game lacks are hidden, and empty sections are dropped', () => {
+  const m = menuFor({ id: 'hsr', genre: 'gacha' }, ['journal', 'versions']);
+  assert.deepEqual(keys(m), [['play', ['overview', 'versions', 'journal']]]);
+  assert.deepEqual(keys(menuFor({ id: 'x' }, [])), [['play', ['overview']]]);
+});
+
+test('single view means no sub-tabs but the item still knows its view', () => {
+  const m = menuFor(gacha, ['plan']);
+  const plan = m.find((s) => s.key === 'progress').items[0];
+  assert.deepEqual(plan.views, []);
+  assert.equal(plan.view, 'upgrades');
+  // Pity needs a pulls setup on the game itself.
+  const noPulls = menuFor({ id: 'z', genre: 'gacha' }, ['banners', 'savings']).find((s) => s.key === 'pulls').items[0];
+  assert.deepEqual(noPulls.views.map((v) => v.key), ['banners', 'savings']);
+  const onlyPity = menuFor(gacha, []).find((s) => s.key === 'pulls').items[0];
+  assert.deepEqual([onlyPity.views, onlyPity.view], [[], 'pity']);
+});
+
+test('life-sim template has Play, Season and Collect', () => {
+  const g = { id: 'pp', genre: 'life-sim' };
+  assert.deepEqual(keys(menuFor(g, ALL)), [
+    ['play', ['overview', 'versions', 'journal']],
+    ['season', ['plan']],
+    ['collect', ['characters', 'collection']],
+  ]);
+  assert.deepEqual(keys(menuFor(g, ['journal'])), [['play', ['overview', 'journal']]]);
+});
+
+test('unknown genre falls back to gacha; bad input gives an empty menu', () => {
+  assert.deepEqual(keys(menuFor({ id: 'a', genre: 'moba' }, ['teams'])).map((x) => x[0]), ['play', 'account']);
+  assert.deepEqual(menuFor(null, ALL), []);
+  assert.deepEqual(menuFor({}, ALL), []);
+  assert.deepEqual(menuFor(gacha, undefined).map((s) => s.key), ['play', 'pulls']);
+  assert.deepEqual(GENRES, ['gacha', 'life-sim']);
+});
+
+test('counts show only when positive numbers', () => {
+  const m = menuFor(gacha, ALL, { characters: 62, teams: 0, plan: undefined, journal: NaN });
+  const all = m.flatMap((s) => s.items);
+  assert.equal(all.find((i) => i.key === 'characters').count, 62);
+  for (const k of ['teams', 'plan', 'journal']) assert.equal('count' in all.find((i) => i.key === k), false);
+});
+
+test('resolve: new routes, default page and character detail', () => {
+  assert.deepEqual(resolve([], gacha), { page: 'overview', view: '', item: '', sub: '', redirect: null });
+  assert.deepEqual(resolve(['overview'], gacha).page, 'overview');
+  assert.deepEqual(resolve(['pulls', 'savings'], gacha), { page: 'pulls', view: 'savings', item: '', sub: '', redirect: null });
+  assert.deepEqual(resolve(['plan'], gacha).view, '');
+  assert.deepEqual(resolve(['characters', 'furina', 'build'], gacha), { page: 'characters', view: '', item: 'furina', sub: 'build', redirect: null });
+  assert.deepEqual(resolve(['characters', undefined, ''], gacha).item, '');
+});
+
+test('resolve: old tab routes map to their new place', () => {
+  assert.equal(resolve(['banners'], gacha).redirect, '#/game/genshin/pulls/banners');
+  assert.equal(resolve(['savings'], gacha).redirect, '#/game/genshin/pulls/savings');
+  assert.equal(resolve(['prep'], gacha).redirect, '#/game/genshin/plan/prep');
+  assert.deepEqual(Object.keys(LEGACY).sort(), ['banners', 'prep', 'savings']);
+  // Old tabs that kept their name are not redirected.
+  for (const t of ['overview', 'characters', 'teams', 'plan', 'journal', 'versions']) assert.equal(resolve([t], gacha).redirect, null, t);
+  // A game id is never confused with prototype keys.
+  assert.equal(resolve(['constructor'], gacha).redirect, null);
+});
+
+test('every old tab lands on a page that the menu has', () => {
+  const m = menuFor(gacha, ALL);
+  for (const t of ['overview', 'characters', 'teams', 'plan', 'banners', 'savings', 'prep', 'journal', 'versions']) {
+    const r = resolve([t], gacha);
+    const { item, view, known } = pick(m, r);
+    assert.ok(known, t);
+    assert.equal(item.key, r.page);
+    if (r.view) assert.equal(view, r.view);
+  }
+});
+
+test('pick falls back to the overview for unknown or hidden pages and to the first view', () => {
+  const m = menuFor({ id: 'hsr', genre: 'gacha' }, ['journal']);
+  assert.equal(pick(m, resolve(['teams'], gacha)).item.key, 'overview');
+  assert.equal(pick(m, resolve(['teams'], gacha)).known, false);
+  assert.equal(pick(m, resolve(['nope'], gacha)).section.key, 'play');
+  const full = menuFor(gacha, ALL);
+  assert.equal(pick(full, { page: 'pulls', view: 'zzz' }).view, 'banners');
+  assert.equal(pick(full, { page: 'pulls', view: 'pity' }).view, 'pity');
+  // The external Collection link is not a route inside the game.
+  assert.equal(pick(full, { page: 'collection' }).item.key, 'overview');
+  assert.deepEqual(pick([], { page: 'overview' }), { item: null, view: '', section: null });
+});

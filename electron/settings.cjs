@@ -1,6 +1,6 @@
 // Alle innstillinger på ett sted: standardverdier og validering.
 // Nye innstillinger legges til her; ukjente nøkler avvises.
-const { SETTINGS: NOTIFY } = require('./notify.cjs');
+const { SETTINGS: NOTIFY, migrate } = require('./notify.cjs');
 
 const DEFAULTS = {
   keepRunning: true,      // lukk vindu = fortsett i systemstatusfeltet
@@ -8,7 +8,7 @@ const DEFAULTS = {
   disabledGames: [],      // spill som ikke skal måles
   demo: true,             // vis demo-data (midlertidig, til ekte data finnes)
   scanner: true,          // les karakterskjermene i Genshin mens spillet er åpent (bare skjermen)
-  ...NOTIFY.defaults,     // varsler: hovedbryter, typer, hold mens man spiller, stille timer
+  ...NOTIFY.defaults,     // varsler: Windows-hovedbryter, Bell/Windows per type, gruppering, dempede spill, hold, stille timer
 };
 
 const VALID = {
@@ -22,7 +22,7 @@ const VALID = {
 
 // Bare kjente nøkler: gamle innstillinger som ikke finnes lenger (f.eks. genshinUid) hoppes over.
 function read(data) {
-  const saved = data.settings || {};
+  const saved = migrate(data.settings || {}); // gamle varselnøkler får samme betydning i nye
   return Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, Object.hasOwn(saved, k) ? saved[k] : v]));
 }
 

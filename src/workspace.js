@@ -1,0 +1,111 @@
+// Ren logikk for spillets arbeidsflate: sidemenyen og rutene (testes i test/workspace.test.mjs).
+// Menyen kommer fra en mal per sjanger (game.genre). Bare sider hvis feature spillet har, vises.
+
+export const GENRES = ['gacha', 'life-sim'];
+
+// Krav: et feature-navn fra features(game), eller 'pulls' (spillet har et pulls-oppsett). Uten krav: alltid med.
+// href: ekstern side (ikke en del av spillets egne ruter). views: undersider som vises som understrekede faner.
+const TEMPLATES = {
+  gacha: [
+    { key: 'play', label: 'Play', pages: [
+      { key: 'overview', label: 'Overview' },
+      { key: 'versions', label: 'Versions', needs: 'versions' },
+      { key: 'journal', label: 'Journal', needs: 'journal' },
+    ] },
+    { key: 'account', label: 'Account', pages: [
+      { key: 'characters', label: 'Characters', needs: 'characters' },
+      { key: 'teams', label: 'Teams', needs: 'teams' },
+      { key: 'collection', label: 'Collection', needs: 'characters', href: '#/collection' },
+    ] },
+    { key: 'pulls', label: 'Pulls', pages: [
+      { key: 'pulls', label: 'Pulls', views: [
+        { key: 'banners', label: 'Banners', needs: 'banners' },
+        { key: 'savings', label: 'Savings', needs: 'savings' },
+        { key: 'pity', label: 'Pity', needs: 'pulls' },
+      ] },
+    ] },
+    { key: 'progress', label: 'Progress', pages: [
+      { key: 'plan', label: 'Plan', views: [
+        { key: 'upgrades', label: 'Upgrades', needs: 'plan' },
+        { key: 'prep', label: 'Patch prep', needs: 'prep' },
+      ] },
+    ] },
+  ],
+  'life-sim': [
+    { key: 'play', label: 'Play', pages: [
+      { key: 'overview', label: 'Overview' },
+      { key: 'versions', label: 'Versions', needs: 'versions' },
+      { key: 'journal', label: 'Journal', needs: 'journal' },
+    ] },
+    { key: 'season', label: 'Season', pages: [
+      { key: 'plan', label: 'Plan', views: [
+        { key: 'upgrades', label: 'Upgrades', needs: 'plan' },
+        { key: 'prep', label: 'Patch prep', needs: 'prep' },
+      ] },
+    ] },
+    { key: 'collect', label: 'Collect', pages: [
+      { key: 'characters', label: 'Characters', needs: 'characters' },
+      { key: 'collection', label: 'Collection', needs: 'characters', href: '#/collection' },
+    ] },
+  ],
+};
+
+export const templateFor = (game) => TEMPLATES[game?.genre] || TEMPLATES.gacha;
+
+const has = (game, features, need) => !need || (need === 'pulls' ? !!game?.pulls : (features || []).includes(need));
+const base = (game) => `#/game/${game.id}`;
+
+// Sidemenyen: [{ key, label, items: [{ key, label, href, external?, count?, views: [{ key, label, href }] }] }].
+// features: features(game) fra src/games/. counts: valgfritt { <sidenøkkel>: tall } for merkene i menyen.
+// Tomme seksjoner utelates. Sider med flere visninger får underfaner; med én visning vises ingen faner.
+export function menuFor(game, features, counts = {}) {
+  if (!game?.id) return [];
+  const out = [];
+  for (const s of templateFor(game)) {
+    const items = [];
+    for (const p of s.pages) {
+      if (!has(game, features, p.needs)) continue;
+      let views = [];
+      if (p.views) {
+        views = p.views.filter((v) => has(game, features, v.needs)).map((v) => ({ key: v.key, label: v.label, href: `${base(game)}/${p.key}/${v.key}` }));
+        if (!views.length) continue;
+      }
+      const item = { key: p.key, label: p.label, href: p.href || (p.key === 'overview' ? base(game) : `${base(game)}/${p.key}`), views: views.length > 1 ? views : [] };
+      if (p.href) item.external = true;
+      if (p.views) item.view = views[0].key;
+      if (Number.isFinite(counts[p.key]) && counts[p.key] > 0) item.count = counts[p.key];
+      items.push(item);
+    }
+    if (items.length) out.push({ key: s.key, label: s.label, items });
+  }
+  return out;
+}
+
+// Gamle faner som har fått ny plass: gammel fane -> [side, visning].
+export const LEGACY = { banners: ['pulls', 'banners'], savings: ['pulls', 'savings'], prep: ['plan', 'prep'] };
+
+// rest = delene etter spill-id: [side, visning|karakter, underfane]. Gir { page, view, item, sub, redirect }.
+// redirect er den nye hashen når ruten er gammel (ellers null). Ukjent side gir page 'overview'.
+// Karakterruten #/game/<id>/characters/<karakter>/<fane> har karakteren der visningen ellers står.
+export function resolve(rest = [], game = null) {
+  const [p = '', a = '', b = ''] = rest.map((x) => String(x ?? ''));
+  const legacy = Object.prototype.hasOwnProperty.call(LEGACY, p) ? LEGACY[p] : null;
+  if (legacy) {
+    const [page, view] = legacy;
+    return { page, view, item: '', sub: '', redirect: game ? `${base(game)}/${page}/${view}` : `#/game/${page}/${view}` };
+  }
+  if (!p || p === 'overview') return { page: 'overview', view: '', item: '', sub: '', redirect: null };
+  if (p === 'characters') return { page: p, view: '', item: a, sub: b, redirect: null };
+  return { page: p, view: a, item: '', sub: '', redirect: null };
+}
+
+// Sjekker en løst rute mot menyen: ukjent eller skjult side -> oversikten, ukjent visning -> første visning.
+export function pick(menu, route) {
+  const items = menu.flatMap((s) => s.items).filter((i) => !i.external);
+  const item = items.find((i) => i.key === route.page) || items.find((i) => i.key === 'overview') || items[0] || null;
+  if (!item) return { item: null, view: '', section: null };
+  const section = menu.find((s) => s.items.includes(item));
+  const views = item.views || [];
+  const view = views.some((v) => v.key === route.view) ? route.view : (item.view || '');
+  return { item, view, section, known: item.key === route.page };
+}

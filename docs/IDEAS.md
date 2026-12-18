@@ -1,6 +1,6 @@
 # Atlas idea register
 
-All brainstormed feature ideas with their status. Numbers match the ideas page (claude.ai artifact "Atlas – 90 nye ideer") and the mockups in the project files folder `ideer/`.
+All brainstormed feature ideas with their status. Numbers match the idea control panel (claude.ai artifact "Atlas – idékontrollpanel") and the mockups in the project files folder `ideer/`.
 
 **Keep this file updated**: when a PR builds an idea, set its status to `Built (#PR)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
 
@@ -8,7 +8,7 @@ All brainstormed feature ideas with their status. Numbers match the ideas page (
 
 Statuses: `Built (#PR)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Not picked` (shown, not chosen yet).
 
-**Ideas page:** the claude.ai artifact "Atlas – idéregister" shows the same statuses with all mockups and variants. Whenever this file changes (new ideas, Maya proposals, statuses), update that page too; its source is in project files `ideer/side/` (page.json + tpl.html, render with render.py).
+**Idea control panel:** the claude.ai artifact "Atlas – idékontrollpanel" (https://claude.ai/artifact/DbKrzPtnJBaN5F2AxNhX6z) is where Mathias steers the ideas (e.g. "D7, fix it" or "build 35"). It shows the same statuses with all mockups and variants. Whenever this file changes (new ideas, Maya proposals, statuses), update that page too; its source is in project files `ideer/side/` (page.json + tpl.html, render with render.py).
 
 ## Build waves
 
@@ -20,8 +20,8 @@ Where development stands. The build thread updates this table and the idea rows 
 | A | Samling | 13, 14, 15, 16, 17, 18 | Done |
 | B | Planlegging | 1, 2, 3, 4, 5, 6 | Done |
 | C | Spilletid | 8, 9, 11, 12 | Done |
-| D | Appen | 19, 20, 22, 29, 30 | In progress, 3/5 built |
-| S | Struktur D | Sidemeny per spill, felles Home, varslingsbjelle. Venter på ditt ja. | Waiting for Mathias's yes |
+| D | Appen | 19, 20, 22, 29, 30 | Done |
+| S | Struktur D | Sidemeny per spill, felles Home, varslingsbjelle, Settings › Notifications. | Approved 2026-12-18, next to build |
 | E | Hverdag og innsikt | 35, 38, 39, 40, 43, 44, 45, 46, 48, 60, 49, 50, 54 | Not started |
 | F | Hall of fame | 58 | Not started |
 | G | Star Rail og ZZZ | 61, 62, 63, 64, 65, 66 | Not started |
@@ -31,11 +31,16 @@ Where development stands. The build thread updates this table and the idea rows 
 
 Dropped: 7 (Play budget). Later: 21 (Share cards). Waiting for sign-in: 49, 50, 54 (sharing part).
 
-## App structure: proposal D (waiting for Mathias's yes)
+## App structure: D (approved)
 
 Mathias reviewed concepts A, B and C (mockups in project files `ideer/struktur-A|B|C/`). He liked B2 (Today/Week dashboard), B3/B4 (side menu per game), C4 (notification bell), A3 and A4 (underlined sub-tabs); A2 needs improvement; A1 (text sitemap) was not useful; C3 (cross-game Planner hub) was unclear, because planning belongs per game.
 
-**D combines those** (mockups `ideer/struktur-D/D1–D7`, D5A/D5B = two improved Patch prep designs (pick one), D8B = map of where things live; spec in this section). Mathias 2026-12-18: likes D so far; D5 should be developed further (done: D5A/D5B; D5A Built (#83)); original D8 was unclear (replaced by D8B).
+**D combines those** (mockups `ideer/struktur-D/D1–D7`, D5A/D5B = two improved Patch prep designs (D5A picked, cleaned up in D5A2), D7B + D9 = bell and Settings › Notifications, D8B = map of where things live; spec in this section). Mathias 2026-12-18: likes D so far; D5 should be developed further (done: D5A/D5B); original D8 was unclear (replaced by D8B).
+**Approved by Mathias 2026-12-18:** D1, D2, D3, D4, D5A, D6, D7B, D8B and D9. All 21 picked round 1 ideas are built (PR 52–77), so structure D (wave S) is next.
+- **D5A** (Plan › Patch prep, mockup `D5A2-genshin-plan.png`): one clear headline with the action ("Farm talent books on Thursday"), small status chips (Pulls · on track, Materials · 1 farm day left), one line of explanation, and the day strip up to the patch (he likes the date boxes). No two-colour "Bottleneck" headline. D5B and the original D5 are not used. **Built (#83)**
+- **D7B** (bell panel): only the notifications list, filters and "Mark all read", plus a "Notification settings" shortcut at the bottom. No toggles in the panel. **Built (#80)**; the shortcut opens Settings › Notifications (D9).
+- **D9** (new, Settings › Notifications): per type a Bell and a Windows toggle (scanner reads, values to check, resets, banners, patch updates, events ending, stamina full), quiet hours, hold while playing, group into one popup, and per-game overrides. All notification settings live here. **Built (#84)**
+- **D8B** is a map, not a screen: left column = what is on Home for all games, right column = what is in each game's side menu; the chips are idea numbers.
 - One shared **Home** for all games (B2 with Today | Week). Today shows at most three actions (proposal M1), one status line per game, then pinned widgets. Calm when nothing is urgent.
 - Every game has its **own workspace and dashboard**: a left side menu (≈200 px) with sections from the genre template (gacha: Play, Account, Pulls, Progress; life-sim: Play, Season, Collect). Pages with several views use underlined sub-tabs (Pulls: Banners | Savings | Pity | Luck; Plan: Upgrades | Patch prep | Goals).
 - Planning lives **per game**; cross-game only as summaries on Home.
@@ -105,8 +110,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 26 | Redeem codes | Not picked |  |  |
 | 27 | What to play now | Not picked |  |  |
 | 28 | Game news | Not picked |  |  |
-| 29 | Atlas achievements | Built (#68) |  |  |
-| 30 | Timeline | Built (#77) |  | Build after 29 and 18. |
+| 29 | Atlas achievements | Built (#68) | v0.1.3-preview.69 |  |
+| 30 | Timeline | Built (#77) | v0.1.3-preview.73 | Build after 29 and 18. |
 
 ## Runde 2 · Mange spill
 
@@ -270,7 +275,7 @@ Rules for every wave: one parallel agent per idea, each its own PR; new behaviou
 - **Waves 0, A, B (partly), C (11)**: built, see statuses above. Remaining from B: 5 Patch prep (after 1 and 16).
 - **Wave C, play time**: 8 Versions tab, 9 Session journal, 12 Compare. Pure functions in `src/time.js` with tests per function.
 - **Wave D, app**: 19 Tray panel, 20 + 73 notifications (pure scheduler module, quiet while a game runs), 22 Profile, 29 Achievements (one test per rule), 30 Timeline (after 29, 18).
-- **Wave S, structure**: build the chosen concept (A/B/C): navigation, Library/Home, game page grouping. Tests for route/nav helpers in `src/nav.js`.
+- **Wave S, structure**: build the chosen concept (A/B/C): navigation, Library/Home, game page grouping. Tests for route/nav helpers in `src/nav.js`. Status: structure D chosen; Home Today/Week (D1–D3) built in #79, rail + bell (D7B) in #80, game workspace side menu (D4, D6) in #81.
 - **Wave E, round 2 picks**: 35 Reset lanes, 38 Monthly report, 40 Rerun forecast, 39 Luck report, 43 Edit layout (layout store first), 44 Today, 45 Game overview, 46 Pins and recents, 48 Settings sections, 60 Codex. 49/50/54 wait for sign-in (54 local model first).
 - **Wave F, Hall of fame**: 58A page per game, 58B across games, 58C records on character pages. Shared `src/records.js` (record log, per-game score) with tests.
 - **Wave G, Star Rail and ZZZ**: 61 Relics, 62 W-engines and Bangboo, 63 Universe, 64 HSR endgame (+ zero-cycle), 65 Eidolons, 66 ZZZ endgame. Needs scanner support per game first (one agent: HSR/ZZZ screen layouts + parse fixtures), then one agent per idea. Tests: parse fixtures, roll counting, zero-cycle flag.
