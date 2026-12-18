@@ -15,6 +15,7 @@ const DEFAULTS = {
   scanner: true,          // les karakterskjermene i Genshin mens spillet er åpent (bare skjermen)
   density: 'comfortable', // 'comfortable' | 'compact': klasse på app-roten
   startPage: 'home',      // 'home' eller et spill-id: siden Atlas åpner på
+  currency: 'NOK',        // valuta for Spending-sidene (bare visning, ingenting regnes om)
   dayRollover: 4,         // timen (0-23) da "i dag" starter; lagres nå, brukes av dagsvelgere etter hvert
   ...OVERVIEW.defaults,   // spilloversikt: Compact/Rich og siste side per spill
   ...LAYOUT.defaults,     // Home: rekkefølge, størrelse og skjulte widgets per fane
@@ -25,10 +26,12 @@ const DEFAULTS = {
 };
 
 const DENSITIES = ['comfortable', 'compact'];
+const CURRENCIES = ['NOK', 'SEK', 'DKK', 'EUR', 'USD', 'GBP'];
 
 const VALID = {
   density: (v) => DENSITIES.includes(v),
   startPage: (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,40}$/.test(v),
+  currency: (v) => CURRENCIES.includes(v),
   dayRollover: (v) => Number.isInteger(v) && v >= 0 && v <= 23,
   keepRunning: (v) => typeof v === 'boolean',
   paused: (v) => typeof v === 'boolean',
@@ -59,4 +62,4 @@ function write(data, key, value) {
   return true;
 }
 
-module.exports = { read, write, valid, DEFAULTS, DENSITIES };
+module.exports = { read, write, valid, DEFAULTS, DENSITIES, CURRENCIES };

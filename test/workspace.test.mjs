@@ -15,7 +15,7 @@ test('gacha with every feature has the four sections', () => {
     ['progress', ['plan']],
   ]);
   const pulls = m[2].items[0];
-  assert.deepEqual(pulls.views.map((v) => v.href), ['#/game/genshin/pulls/banners', '#/game/genshin/pulls/savings', '#/game/genshin/pulls/pity', '#/game/genshin/pulls/reruns', '#/game/genshin/pulls/luck', '#/game/genshin/pulls/odds']);
+  assert.deepEqual(pulls.views.map((v) => v.href), ['#/game/genshin/pulls/banners', '#/game/genshin/pulls/savings', '#/game/genshin/pulls/pity', '#/game/genshin/pulls/reruns', '#/game/genshin/pulls/luck', '#/game/genshin/pulls/spending', '#/game/genshin/pulls/odds']);
   assert.deepEqual(m[3].items[0].views.map((v) => v.key), ['upgrades', 'sources', 'prep']);
   assert.equal(m[0].items[0].href, '#/game/genshin');
   assert.equal(m[1].items[2].href, '#/game/genshin/collection');
@@ -37,10 +37,10 @@ test('single view means no sub-tabs but the item still knows its view', () => {
   const noPulls = menuFor({ id: 'z', genre: 'gacha' }, ['banners', 'savings']).find((s) => s.key === 'pulls').items[0];
   assert.deepEqual(noPulls.views.map((v) => v.key), ['banners', 'savings', 'reruns']);
   const onlyPity = menuFor(gacha, []).find((s) => s.key === 'pulls').items[0];
-  assert.deepEqual([onlyPity.views.map((v) => v.key), onlyPity.view], [['pity', 'luck'], 'pity']);
+  assert.deepEqual([onlyPity.views.map((v) => v.key), onlyPity.view], [['pity', 'luck', 'spending'], 'pity']);
   // Odds (idea 107) only shows for games that list the 'odds' feature (ZZZ has no checked rates).
   const withOdds = menuFor(gacha, ['odds']).find((s) => s.key === 'pulls').items[0];
-  assert.deepEqual(withOdds.views.map((v) => v.key), ['pity', 'luck', 'odds']);
+  assert.deepEqual(withOdds.views.map((v) => v.key), ['pity', 'luck', 'spending', 'odds']);
 });
 
 test('life-sim template has Play, Season and Collect', () => {
@@ -131,4 +131,14 @@ test('Versions has the Recap view in both templates, and an unknown view falls b
     assert.equal(pick(m, { page: 'versions', view: 'zzz' }).view, 'timeline');
   }
   assert.equal(menuFor({ id: 'x', genre: 'gacha' }, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false, 'no versions feature, no Recap');
+});
+
+test('Spending is a Pulls view for every game with a pulls config, and for none without', () => {
+  const withPulls = menuFor({ id: 'genshin', genre: 'gacha', pulls: {} }, []).find((s) => s.key === 'pulls').items[0];
+  assert.ok(withPulls.views.some((v) => v.key === 'spending' && v.label === 'Spending' && v.href === '#/game/genshin/pulls/spending'));
+  const keys = withPulls.views.map((v) => v.key);
+  assert.equal(keys.indexOf('spending'), keys.indexOf('luck') + 1, 'right after Luck');
+  const none = menuFor({ id: 'z', genre: 'gacha' }, ['banners']).find((s) => s.key === 'pulls').items[0];
+  assert.equal((none.views || []).some((v) => v.key === 'spending'), false);
+  assert.deepEqual(resolve(['pulls', 'spending'], { id: 'genshin', genre: 'gacha', pulls: {} }), { page: 'pulls', view: 'spending', item: '', sub: '', redirect: null });
 });

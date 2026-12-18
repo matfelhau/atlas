@@ -103,3 +103,27 @@ test('the real game files and snapshots can be checked', () => {
   assert.ok(findings.length >= games.length - 1);
   for (const f of findings) assert.ok(['ok', 'info', 'warn', 'stale'].includes(f.level));
 });
+
+test('endgame lineups: warn when the next reset is within 14 days and has no cycle, info further out, ok when present', () => {
+  const { checkEndgame } = require('../electron/data-check.cjs');
+  const TODAY = Date.UTC(2026, 11, 18);
+  const g = game({ features: ['endgame'], resets: [{ name: 'Spiral Abyss', monthly: 16 }, { name: 'Imaginarium Theater', monthly: 1 }] });
+  const none = checkEndgame({ cycles: [] }, [g], TODAY);
+  assert.deepEqual(none.map((f) => [f.level, f.text]), [
+    ['info', 'No lineup for the Spiral Abyss reset on 2027-01-16'],
+    ['warn', 'No lineup for the Imaginarium Theater reset on 2027-01-01'],
+  ]);
+  const some = checkEndgame({ cycles: [{ mode: 'Imaginarium Theater', start: '2027-01-01' }] }, [g], TODAY);
+  assert.equal(some[1].level, 'ok');
+  assert.equal(some[0].level, 'info');
+  // A cycle for another date or mode does not count; a reset today still counts as upcoming.
+  assert.equal(checkEndgame({ cycles: [{ mode: 'Spiral Abyss', start: '2027-01-01' }] }, [g], TODAY)[1].level, 'warn');
+  assert.equal(checkEndgame({ cycles: [] }, [g], Date.UTC(2026, 11, 16))[0].text, 'No lineup for the Spiral Abyss reset on 2026-12-16');
+  // "every" resets, bad input and games without the feature.
+  const e = game({ features: ['endgame'], resets: [{ name: 'Cycle', every: 10, from: '2026-12-10' }] });
+  assert.equal(checkEndgame(undefined, [e], TODAY)[0].text, 'No lineup for the Cycle reset on 2026-12-20');
+  assert.deepEqual(checkEndgame(null, [game({ resets: [{ name: 'X', monthly: 1 }] })], TODAY), []);
+  assert.deepEqual(checkEndgame(null, undefined, TODAY), []);
+  // checkData runs it too.
+  assert.ok(checkData({ games: [g], endgame: { cycles: [] }, now: NOW }).some((f) => f.what === 'endgame'));
+});

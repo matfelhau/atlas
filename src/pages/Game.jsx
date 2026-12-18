@@ -9,6 +9,7 @@ import Versions from './Versions.jsx';
 import Recap from './Recap.jsx';
 import Journal from './Journal.jsx';
 import Savings from './Savings.jsx';
+import Spending from './Spending.jsx';
 import Luck from './Luck.jsx';
 import Odds from './Odds.jsx';
 import Goals from './Goals.jsx';
@@ -25,7 +26,7 @@ import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -92,9 +93,9 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'plan' && view === 'goals' ? (
         <Goals game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
-        <Plan gameId={game.id} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} />
+        <Plan gameId={game.id} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} weekly={state.weeklyBosses?.[game.id]} reset={game.checklist?.reset} />
       ) : current === 'endgame' ? (
-        <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} />
+        <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} />
       ) : current === 'pulls' && view === 'savings' ? (
         <Savings game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} />
       ) : current === 'plan' ? (
@@ -113,6 +114,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <HallOfFame state={state} gameId={game.id} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
+      ) : current === 'pulls' && view === 'spending' ? (
+        <Spending game={game} games={state.games} all={state.spending} currency={state.settings?.currency} setValue={(v) => setSpending(game.id, v)} />
       ) : current === 'pulls' && view === 'luck' ? (
         <Luck game={game} value={state.pulls?.[game.id]} />
       ) : current === 'pulls' && view === 'odds' ? (

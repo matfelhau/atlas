@@ -1,70 +1,64 @@
+import { useState } from 'react';
 import { oddsSummary } from '../odds.js';
 import { pullRates } from '../games/index.js';
 
 // 99.6% skal ikke bli "100%" og 0.3% ikke "0%".
-const pct = (p) => (p === null ? '–' : p >= 1 ? '100%' : p <= 0 ? '0%' : p < 0.005 ? '<1%' : Math.round(p * 100) >= 100 ? '>99%' : `${Math.round(p * 100)}%`);
+export const pct = (p) => (p === null || p === undefined ? '–' : p >= 1 ? '100%' : p <= 0 ? '0%' : p < 0.005 ? '<1%' : Math.round(p * 100) >= 100 ? '>99%' : `${Math.round(p * 100)}%`);
 const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
-// Ett mål: to tall (nå og ved patch) og pulls som trengs for 50 % / 90 %.
-function Track({ title, s }) {
-  const patchLabel = s.patch ? `BY ${s.patch.version || fmt(s.patch.day).toUpperCase()}` : 'BY NEXT PATCH';
-  const rows = s.branches ? [['If guaranteed', s.branches.guaranteed], ['If 50/50', s.branches.fifty]] : [[null, s]];
-  const cols = [
-    ['now', 'NOW', `${s.have} pulls`],
-    ['byPatch', patchLabel, s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'],
-  ];
+// Ett mål (docs/specs/107.md): Now og By {patch} som .kpis, linjen med 50 % / 90 % og ev. ukjent garanti i en .widget.
+// Med ukjent garanti viser tallene 50/50 (det sikre anslaget), og linjen gir begge.
+function Track({ s }) {
+  const r = s.branches ? s.branches.fifty : s;
+  const patchLabel = s.patch ? `By ${s.patch.version || fmt(s.patch.day)}` : 'By next patch';
   return (
-    <section className="widget odds-track">
-      <div className="label">{title}</div>
-      <p className="muted odds-sub">Chance to get {s.name} with the pulls you have.</p>
-      {s.branches && <p className="muted odds-sub">Guarantee unknown – showing both: If guaranteed {pct(s.branches.guaranteed.now)} · If 50/50 {pct(s.branches.fifty.now)}</p>}
+    <>
+      <p className="muted">Chance to get {s.name} with the pulls you have.</p>
       <div className="statbar kpis">
-        {cols.map(([k, label, note]) => (
-          <div key={k} className="stat">
-            {rows.map(([name, r]) => (
-              <div key={name || 'one'}><span className="stat-value">{k === 'byPatch' && !s.patch ? '–' : pct(r[k])}</span>{name && <span className="muted"> {name}</span>}</div>
-            ))}
-            <div className="label">{label}</div>
-            <span className="chip">{note}</span>
-          </div>
-        ))}
+        <div className="stat"><div className="big">{pct(r.now)}</div><div className="label">Now</div><span className="chip">{s.have} pulls</span></div>
+        <div className="stat"><div className="big">{s.patch ? pct(r.byPatch) : '–'}</div><div className="label">{patchLabel}</div><span className="chip">{s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'}</span></div>
       </div>
-      {rows.map(([name, r]) => (
-        <div key={name || 'one'} className="pulls-row">{name && <span className="muted">{name}</span>}<b>50% at {r.need50 ?? '–'} pulls · 90% at {r.need90 ?? '–'} pulls</b></div>
-      ))}
-      <div className="muted odds-note">Pity {s.pity}{s.known ? (s.guaranteed ? ' · guaranteed' : ' · 50/50') : ''}. Includes soft pity and the 50/50. Rates are community estimates.</div>
-    </section>
+      <section className="widget">
+        <div className="w-head">Odds<span className="w-note">Estimate</span></div>
+        <div className="kv-row"><b>50% at {r.need50 ?? '–'} pulls, 90% at {r.need90 ?? '–'} pulls</b></div>
+        {s.branches && <div className="kv-row">Guarantee unknown. If guaranteed {pct(s.branches.guaranteed.now)}. If 50/50 {pct(s.branches.fifty.now)}.</div>}
+        <div className="muted small">Pity {s.pity}{s.known ? (s.guaranteed ? ', guaranteed' : ', 50/50') : ''}. Includes soft pity and the 50/50. Rates are community estimates.</div>
+      </section>
+    </>
   );
 }
 
-export default function Odds({ game, mod, value, settings, wish = [] }) {
+export default function Odds({ game, mod, value, settings, wish = [], now = Date.now() }) {
   const rates = pullRates(game.id);
-  if (!rates) return null;
-  const g = { ...game, rates };
-  const banners = game.pulls.banners;
+  const banners = game.pulls?.banners || [];
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
-  const now = Date.now();
   const first = wish[0];
-  // Spill med karakterliste (Genshin): målet er første på ønskelisten, og ønskelisten rommer bare karakterer, så bare
-  // karakterbanneret vises. Spill uten (HSR): begge pity-tellerne vises hver for seg, uten navngitt mål.
+  // Spill med karakterliste (Genshin): målet er første på ønskelisten (bare karakterbanneret). Spill uten (HSR): et
+  // .seg.small bytter mellom karakter- og Light Cone-sporet på samme side.
   const targets = mod?.characters
-    ? (first ? [{ id: first, name: names[first] || first, track: banners[0].id }] : [])
-    : banners.map((b, i) => ({ id: b.id, name: i === 0 ? 'the featured character' : `the featured ${b.name.replace(/ banner$/i, '').toLowerCase()}`, track: b.id }));
+    ? (first ? [{ id: first, name: names[first] || first, track: banners[0]?.id, label: 'Character' }] : [])
+    : banners.slice(0, 2).map((b, i) => ({ id: b.id, name: i === 0 ? 'the featured character' : `the featured ${b.name.replace(/ banner$/i, '').toLowerCase()}`, track: b.id, label: b.name.replace(/ banner$/i, '').replace(/\b\w/g, (c) => c.toUpperCase()) }));
+  const [pick, setPick] = useState(0);
+  if (!rates) return null;
   if (!targets.length) {
     return (
-      <div className="widget odds-page">
-        <div className="muted pulls-empty">Pick a target on your wishlist.</div>
-        <a className="btn" href={`#/game/${game.id}/pulls/banners`}>Open Wishlist</a>
+      <div className="empty">
+        <span>Pick a target on your wishlist.</span>
+        <span className="muted">Odds use the first character on it.</span>
+        <span><a className="btn" href={`#/game/${game.id}/pulls/banners`}>Open wishlist</a></span>
       </div>
     );
   }
+  const t = targets[Math.min(pick, targets.length - 1)];
+  const s = oddsSummary({ ...game, rates }, value, settings, t, now);
   return (
-    <div className="odds-page" style={{ '--accent': game.accent }}>
-      <h3 className="odds-h">Odds <span className="chip">Estimate</span></h3>
-      {targets.map((t) => {
-        const s = oddsSummary(g, value, settings, t, now);
-        return s && <Track key={t.track} title={banners.find((b) => b.id === t.track).name} s={s} />;
-      })}
+    <div className="odds-page">
+      {targets.length > 1 && (
+        <div className="seg small" role="group" aria-label="Banner">
+          {targets.map((x, i) => <button key={x.track} className={x === t ? 'on' : ''} onClick={() => setPick(i)}>{x.label}</button>)}
+        </div>
+      )}
+      {s && <Track s={s} />}
     </div>
   );
 }

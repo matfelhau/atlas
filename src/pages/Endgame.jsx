@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import Readiness from './Readiness.jsx';
 import { bossNeeds, bossList, allBosses, discountLeft, weekKey, DISCOUNTED_RUNS, UNKNOWN } from '../weeklyBosses.js';
 
 const CHIP = { needed: 'Needed', skip: 'Skip', done: 'Done' };
@@ -6,7 +7,7 @@ const CHIP_CLASS = { needed: 'strong', skip: '', done: 'up' };
 export const list = (names) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', '));
 
 // Progress › Endgame: ukentlige bosser. Bossene kommer fra oppgraderingsplanen (talentsteg som bruker bossmateriale).
-export default function Endgame({ game, mod, plan, weekly, toggle }) {
+export default function Endgame({ game, mod, plan, weekly, toggle, state, wish, setWish }) {
   const [details, setDetails] = useState(null);
   useEffect(() => { let live = true; mod.loadDetails().then((d) => live && setDetails(d)); return () => { live = false; }; }, [mod]);
 
@@ -19,7 +20,12 @@ export default function Endgame({ game, mod, plan, weekly, toggle }) {
   const name = (id) => details?.materials?.[id]?.name || id;
   const who = (id) => mod.find(id)?.name || id;
 
-  return <WeeklyBosses game={game} rows={rows} empty={needs.length === 0} left={left} name={name} who={who} toggle={toggle} />;
+  return (
+    <>
+      <WeeklyBosses game={game} rows={rows} empty={needs.length === 0} left={left} name={name} who={who} toggle={toggle} />
+      {mod.endgame && state && details && <Readiness game={game} mod={mod} details={details} state={state} wish={wish} setWish={setWish} />}
+    </>
+  );
 }
 
 // Selve tabellen, skilt ut så render-testen kan sjekke klassene uten spilldata (test/endgame-render.test.mjs).

@@ -116,7 +116,7 @@ test('validSession: needs a game and numeric start and end', () => {
 test('eventLog: older files get an empty archive and the newest fixture keeps its rows', () => {
   assert.deepEqual(load('0.1.5-update-day.json').store.data.eventLog, {});
   assert.deepEqual(EMPTY.eventLog, {});
-  const d = load('0.1.6-eventlog.json').store.data;
+  const d = load('0.1.7-eventlog.json').store.data;
   assert.equal(d.eventLog.genshin.length, 3);
   assert.equal(require('../electron/eventlog.cjs').cleanEventLog(d.eventLog).genshin.length, 3);
   const bad = migrate({ eventLog: [] });
