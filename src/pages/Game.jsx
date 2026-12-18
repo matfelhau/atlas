@@ -28,6 +28,7 @@ import Codex from './Codex.jsx';
 import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
 import Scanner from './Scanner.jsx';
+import RosterGaps from './RosterGaps.jsx';
 import CharacterNotes from './CharacterNotes.jsx';
 import PatchChanges from './PatchChanges.jsx';
 import Character from './Character.jsx';
@@ -101,7 +102,10 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
             </div>
           )}
 
-      {current === 'characters' && view === 'notes' ? (
+      {current === 'characters' && view === 'gaps' ? (
+        <RosterGaps gameId={game.id} mod={mod} owned={owned} builds={state.builds?.[game.id]}
+          banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} />
+      ) : current === 'characters' && view === 'notes' ? (
         <CharacterNotes key={state.charNotesDemo === game.id ? 'sample' : 'owned'} sample={state.charNotesDemo === game.id} gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
       ) : current === 'characters' && view === 'most-used' ? (
         <MostUsed key={game.id} gameId={game.id} mod={mod} owned={owned} teams={state.teams?.[game.id]} builds={state.builds?.[game.id]} sampleTeams={state.sampleTeams?.[game.id]} />
