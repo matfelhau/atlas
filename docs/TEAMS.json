@@ -78,24 +78,67 @@
     {
       "id": "test",
       "name": "Test-teamet",
-      "mission": "Klikker seg gjennom appen, fikser småfeil og legger større funn i neste iterasjon.",
+      "mission": "Hovedtesteren tester hele flyten hver 4. time; nisjetestere tar ett fokusområde hver på rotasjon. Små feil fikses, større funn går til docs/QA.md.",
       "agents": [
         {
           "id": "test",
-          "name": "Test og fiks",
+          "name": "Hovedtester: hele flyten",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
-          "status": "aktiv",
-          "now": "Får feillogg og QA-sjekker inn i CI.",
-          "last": {
-            "text": "Fikset krasj på varslingsinnstillinger",
-            "pr": 106,
-            "at": "2026-12-18T02:08:13Z"
-          },
-          "next": {
-            "text": "QA-runde hver 4. time",
-            "at": "2026-12-18T04:17:00Z"
-          },
-          "updated": "2026-12-18T02:30:00Z"
+          "status": "hviler",
+          "now": "Ferdig med runde 1. Neste runde tester hele appen og kjører én nisjetester.",
+          "last": { "text": "Feillogg, QA-sjekker i CI og 9 småfikser", "pr": 115, "at": "2026-12-18T02:26:10Z" },
+          "next": { "text": "QA-runde med nisjetester «Tid og resets»", "at": "2026-12-18T04:17:00Z" },
+          "updated": "2026-12-18T02:40:00Z"
+        },
+        {
+          "id": "test-tid",
+          "name": "Nisjetester: tid og resets",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
+          "status": "hviler",
+          "now": "Fokus: Tidssoner, dagsskifte, «Day starts at», resets per spill, sommertid.",
+          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
+          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T04:17:00Z" },
+          "updated": "2026-12-18T02:40:00Z"
+        },
+        {
+          "id": "test-spilldata",
+          "name": "Nisjetester: data per spill",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
+          "status": "hviler",
+          "now": "Fokus: Patch-datoer, banners, karakterer og ikoner per spill, likt oppsett på tvers av spill.",
+          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
+          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T08:17:00Z" },
+          "updated": "2026-12-18T02:40:00Z"
+        },
+        {
+          "id": "test-skanner",
+          "name": "Nisjetester: skanneren",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
+          "status": "hviler",
+          "now": "Fokus: Skjermlesing av builds og talenter, manuelle verdier, feillesing og karaktersider med data.",
+          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
+          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T12:17:00Z" },
+          "updated": "2026-12-18T02:40:00Z"
+        },
+        {
+          "id": "test-tilgjengelighet",
+          "name": "Nisjetester: tilgjengelighet",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
+          "status": "hviler",
+          "now": "Fokus: Tastatur, kontrast, zoom 200 %, kompakt visning og smalt vindu (900 px).",
+          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
+          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T16:17:00Z" },
+          "updated": "2026-12-18T02:40:00Z"
+        },
+        {
+          "id": "test-data",
+          "name": "Nisjetester: data og oppgradering",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
+          "status": "hviler",
+          "now": "Fokus: Gamle datafiler, eksport/import, backup og gjenoppretting, demo av/på, ødelagte filer.",
+          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
+          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T20:17:00Z" },
+          "updated": "2026-12-18T02:40:00Z"
         }
       ]
     },
