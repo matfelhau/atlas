@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T15:00:00Z",
+  "updated": "2026-12-18T15:05:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -90,18 +90,18 @@
           "id": "maya-innspill",
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
-          "status": "venter",
-          "now": "M11–M17 venter på svar fra Mathias.",
+          "status": "hviler",
+          "now": "Venter på neste innspill fra Maya.",
           "last": {
-            "text": "Mayas innspill om gjenoppretting og spoilere ført inn som M16–M17",
+            "text": "M16–M17 ført inn. Mathias valgte: M11–M16 tas med, M17 falt bort med #159",
             "pr": 260,
-            "at": "2026-12-18T15:00:00Z"
+            "at": "2026-12-18T15:05:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-18T15:00:00Z"
+          "updated": "2026-12-18T15:05:00Z"
         }
       ],
       "now": "Har ført inn Mayas siste innspill og vurdert dem.",
@@ -328,12 +328,12 @@
       },
       "inputs": {
         "total": 17,
-        "taken": 8,
+        "taken": 14,
         "covered": 1,
-        "waiting": 8,
-        "dropped": 0
+        "waiting": 1,
+        "dropped": 1
       },
-      "updated": "2026-12-18T15:00:00Z"
+      "updated": "2026-12-18T15:05:00Z"
     }
   ]
 }
