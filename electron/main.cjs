@@ -434,6 +434,21 @@ async function screenshots() {
   await snap('character-talents-short', '#/game/genshin/characters/raiden-shogun/talents', 1280, 800);
   await snap('character-tall', '#/game/genshin/characters/raiden-shogun', 1280, 1100);
   await snap('character-empty', '#/game/genshin/characters/furina', 1280, 800);
+  // Ideas 85 and 87: shortcuts overlay and right-click menus.
+  for (const [w, h] of [[1280, 800], [900, 620]]) {
+    await snap(`shortcuts-${w}`, '#/', w, h);
+    await win.webContents.executeJavaScript("window.dispatchEvent(new Event('atlas:shortcuts'))");
+    await snap(`shortcuts-${w}`, '#/', w, h);
+    await win.webContents.executeJavaScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+    await snap(`menu-char-${w}`, '#/game/genshin/characters', w, h);
+    await win.webContents.executeJavaScript("document.querySelector('.cards .card').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 260 }))");
+    await new Promise((r) => setTimeout(r, 300));
+    fs.writeFileSync(path.join(out, `menu-char-${w}.png`), (await win.webContents.capturePage()).toPNG());
+    await win.webContents.executeJavaScript("document.querySelector('.rail a[title=\"Genshin Impact\"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 30, clientY: 150 }))");
+    await new Promise((r) => setTimeout(r, 300));
+    fs.writeFileSync(path.join(out, `menu-game-${w}.png`), (await win.webContents.capturePage()).toPNG());
+    await win.webContents.executeJavaScript("document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))");
+  }
   await snap('character-scanned', '#/game/genshin/characters/mualani', 1280, 900);
   await snap('character-scanned-talents', '#/game/genshin/characters/mualani/talents', 1280, 900);
   await snap('settings-tall', '#/settings', 1280, 1300);

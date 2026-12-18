@@ -57,6 +57,8 @@ export default function Settings({ state, section = 'general', toggleFavourite }
     { id: 'rollover', section: 'tracking', title: 'Day starts at', text: 'When a new day begins for daily things. Play after midnight but before this hour can still count for the day before. Saved now; day views will use it step by step.', control: (
       <HourSelect label="Day starts at" value={s.dayRollover} onChange={(v) => set('dayRollover', v)} />) },
 
+    { id: 'shortcuts', section: 'interface', title: 'Keyboard shortcuts', text: 'See every shortcut. You can also press ? anywhere.', control: (
+      <button className="btn" onClick={() => window.dispatchEvent(new Event('atlas:shortcuts'))}>Show shortcuts</button>) },
     { id: 'density', section: 'interface', title: 'Density', text: 'Comfortable has more room around things. Compact fits more on screen.', control: (
       <div className="seg small" role="group" aria-label="Density">
         {['comfortable', 'compact'].map((d) => (

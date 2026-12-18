@@ -218,9 +218,9 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 85 | Keyboard shortcuts page | Picked |  |  |
+| 85 | Keyboard shortcuts page | Built (#PR) |  |  |
 | 86 | What's new in Atlas | Picked |  |  |
-| 87 | Right-click menus | Picked |  |  |
+| 87 | Right-click menus | Built (#PR) |  |  |
 | 88 | Multi-select on characters | Picked |  |  |
 | 89 | Accessibility | Picked |  |  |
 | 90 | Startup and running status | Picked |  |  |
