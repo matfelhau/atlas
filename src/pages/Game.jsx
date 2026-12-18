@@ -4,12 +4,13 @@ import Stats from './Stats.jsx';
 import Banners from './Banners.jsx';
 import Plan from './Plan.jsx';
 import Teams from './Teams.jsx';
+import Savings from './Savings.jsx';
 import Character from './Character.jsx';
 import { gameModule, features } from '../games/index.js';
 
-const TABS = { overview: 'Overview', characters: 'Characters', teams: 'Teams', plan: 'Plan', banners: 'Banners' };
+const TABS = { overview: 'Overview', characters: 'Characters', teams: 'Teams', plan: 'Plan', banners: 'Banners', savings: 'Savings' };
 
-export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTeams, setTargets, setPlan }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTeams, setTargets, setPlan, setSavings }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const tabs = ['overview', ...features(game).filter((f) => TABS[f])];
@@ -47,6 +48,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
         <Characters key={item} gameId={game.id} mod={mod} query={item} owned={owned} builds={state.builds?.[game.id]} />
       ) : current === 'plan' ? (
         <Plan gameId={game.id} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} />
+      ) : current === 'savings' ? (
+        <Savings game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} />
       ) : current === 'teams' ? (
         <Teams mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
       ) : current === 'banners' ? (
