@@ -5,6 +5,7 @@ import Settings from './pages/Settings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
 import Collection from './pages/Collection.jsx';
 import Pulls from './pages/Pulls.jsx';
+import Profile from './pages/Profile.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
@@ -15,6 +16,7 @@ import { applyEvents } from './events.js';
 import { applyPulls } from './pulls.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
+import { applyProfile } from './profile.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -108,6 +110,12 @@ export default function App() {
     setState({ ...state, stamina });
     window.atlas.setStamina(gameId, value);
   };
+  const setProfile = (value) => {
+    const profile = applyProfile(state.profile, state.games, state.owned, value);
+    if (!profile) return;
+    setState({ ...state, profile });
+    window.atlas.setProfile(value);
+  };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
     if (next) setState({ ...state, targets: next });
@@ -148,6 +156,8 @@ export default function App() {
           <Collection state={state} setObtained={setObtained} />
         ) : page === 'pulls' ? (
           <Pulls state={state} setPulls={setPulls} />
+        ) : page === 'profile' ? (
+          <Profile state={state} setProfile={setProfile} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (

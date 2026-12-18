@@ -22,6 +22,7 @@ const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
+const Profile = require('./profile.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -64,6 +65,7 @@ function state() {
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
+    profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
@@ -246,6 +248,14 @@ ipcMain.handle('set-targets', (_e, gameId, charId, targets) => {
   const all = Targets.applyTargets(store.data.targets, gameId, charId, targets);
   if (!all) return false;
   store.data.targets = all;
+  store.save();
+  return true;
+});
+// Profil: navn, avatar, banner, favoritter og UID-er. Valideres mot eide figurer (ekte data, aldri demo) i electron/profile.cjs.
+ipcMain.handle('set-profile', (_e, value) => {
+  const next = Profile.applyProfile(store.data.profile, games, store.data.owned, value);
+  if (!next) return false;
+  store.data.profile = next;
   store.save();
   return true;
 });

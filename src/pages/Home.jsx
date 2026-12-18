@@ -42,6 +42,7 @@ export default function Home({ state, setNote, setEvents, setCheck, setStamina }
         <span className="muted">{fmt(Date.now(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
         <a className="btn coll-link" href="#/pulls">Pulls</a>
         <a className="btn" href="#/collection">Collection</a>
+        <a className="btn" href="#/profile">Profile</a>
       </header>
 
       <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />
