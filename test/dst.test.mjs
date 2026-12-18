@@ -46,3 +46,9 @@ test('goal deadlines never spill past the end of the month', () => {
     console.log(JSON.stringify([deadlineFor('3m', at(2026, 11, 30)), deadlineFor('6m', at(2026, 8, 31)), deadlineFor('3m', at(2027, 11, 30)), deadlineFor('3m', at(2026, 12, 18)), deadlineFor('6m', at(2026, 12, 31))]));`);
   assert.deepEqual(r, ['2027-02-28', '2027-02-28', '2028-02-29', '2027-03-18', '2027-06-30']);
 });
+
+test('rest bridges spring DST', () => {
+  assert.equal(run('Europe/Oslo', `import { streak } from './src/time.js';
+    const s = ${evenings(2026, 3, 28, 3)};
+    console.log(streak([s[0],s[2]],s[2].end,new Set([+new Date(2026,2,29)])).current)`), 2);
+});

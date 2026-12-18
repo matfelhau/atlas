@@ -28,13 +28,14 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'charNotes', 'checkin', 'cooldowns', 'dex', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'dex', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
     charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
+    breaks: { rest: ['2026-12-17'], trips: [] },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
@@ -263,4 +264,14 @@ test('a click on a demo row is refused by set-dex (showsDemo), real data is neve
   const pp = require('../electron/games/index.cjs').find((g) => g.id === 'petit-planet');
   assert.equal(Dex.showsDemo({}, pp, true), true);
   assert.equal(Dex.showsDemo(demo.withDemoData({}, true, NOW).dex, pp, false), false, 'with demo off nothing is refused');
+});
+
+test('demo breaks stay separate', () => {
+  const b = demo.breaks(NOW);
+  assert.equal(b.rest.length, 2);
+  assert.equal(b.trips.length, 2);
+  assert.deepEqual(require('../electron/breaks.cjs').cleanBreaks(b, ['genshin']), b);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).breaks, b);
+  const real = { rest: ['2026-12-01'], trips: [] };
+  assert.deepEqual(demo.withDemoData({ breaks: real }, true, NOW).breaks, undefined);
 });

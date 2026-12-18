@@ -237,11 +237,17 @@ test('dex: older files get an empty store key and the newest fixture keeps its c
   const Dex = require('../electron/dex.cjs');
   assert.deepEqual(load('0.1.40-char-notes.json').store.data.dex, {});
   assert.deepEqual(EMPTY.dex, {});
-  const d = load('0.1.53-dex.json').store.data;
+  const d = load('0.1.56-dex.json').store.data;
   const pp = require('../electron/games/index.cjs').find((g) => g.id === 'petit-planet');
   const clean = Dex.cleanAll(d.dex, [pp]);
   assert.deepEqual(clean, d.dex);
   assert.equal(clean['petit-planet'].cats.creatures.have, 96);
   assert.equal(clean['petit-planet'].cats.other.total, null);
   assert.deepEqual(migrate({ dex: [] }).dex, {}, 'a wrong type falls back to {}');
+});
+
+test('missing breaks start empty and stored dates survive migration', () => {
+  const file = '0.1.51-breaks.json';
+  assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
+  assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
 });

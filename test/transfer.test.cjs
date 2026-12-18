@@ -250,3 +250,25 @@ test('file names include the date', () => {
   assert.equal(T.fileName(NOW, 'csv'), 'atlas-2026-12-17.csv');
   assert.equal(T.fileName(NOW, 'atlas', 'characters'), 'atlas-characters-2026-12-17.atlas');
 });
+
+test('breaks are included in full exports only', () => {
+  const data = { breaks: { rest: ['2026-12-18'], trips: [] } };
+  const file = parsed(exported({ data }));
+  assert.deepEqual(file.data.breaks, data.breaks);
+  const current = { data: { breaks: { rest: ['2026-12-17'], trips: [] } } };
+  assert.deepEqual(T.merge(file, current, {}).data.breaks.rest, ['2026-12-17', '2026-12-18']);
+  assert.equal(exported({ data, scope: 'characters' }).data.breaks, undefined);
+});
+
+test('distinct trips sharing an id survive import and repeated import is stable', () => {
+  const { applyBreaks } = require('../electron/breaks.cjs');
+  const plan = (name, day) => applyBreaks({}, [], { trip: { name, from: day, to: day, game: null } }, '2026-12-18');
+  const current = { data: { breaks: plan('Home', '2026-12-20') } };
+  const file = parsed(exported({ data: { breaks: plan('Visit', '2026-12-27') } }));
+  assert.equal(T.preview(file, current).sections.find(x => x.key === 'breaks').add, 1);
+  const merged = T.merge(file, current, {});
+  const trips = merged.data.breaks.trips;
+  assert.deepEqual(trips.map(t => t.name), ['Home', 'Visit']);
+  assert.notEqual(trips[0].id, trips[1].id);
+  assert.deepEqual(T.merge(file, merged, {}).data.breaks.trips, trips);
+});
