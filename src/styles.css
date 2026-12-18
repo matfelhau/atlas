@@ -1018,6 +1018,25 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .tlw-note { padding: 10px 12px; margin: 10px 0; background: var(--raised); border-left: 3px solid var(--select); border-radius: 6px; font-size: 13.5px; }
 @media (max-width: 1000px) { .tlw-lower { grid-template-columns: 1fr; } }
 
+/* Rail + varsler i tittellinjen (struktur D) */
+.bell { position: relative; -webkit-app-region: no-drag; display: inline-flex; }
+.bell .icon-btn { position: relative; display: grid; place-items: center; }
+.bell-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+.bell-dot.inline { position: static; flex: none; }
+.bell-panel { position: absolute; top: 32px; right: 0; width: 340px; max-height: 70vh; overflow-y: auto; z-index: 30; padding: 8px; border-radius: 8px; background: var(--surface); border: 1px solid #2e3237; box-shadow: 0 12px 32px #0008; animation: in .12s ease-out; }
+.bell-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px; font-size: 13px; }
+.bell-head button { margin-left: auto; font-size: 12px; }
+.bell-tabs { display: flex; gap: 2px; padding: 0 0 6px; }
+.bell-tabs button { font-size: 12px; padding: 3px 8px; border-radius: 5px; color: var(--muted); }
+.bell-tabs button.on { background: var(--raised); color: var(--text); }
+.bell-day { padding: 8px 6px 2px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.bell-item { width: 100%; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 6px; border-radius: 5px; text-align: left; font-size: 13px; color: var(--text); }
+.bell-item:hover { background: var(--raised); }
+.bell-item > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.bell-item .muted { font-size: 11.5px; }
+.bell-none { padding: 12px 6px; font-size: 12.5px; }
+.bell-foot { display: block; padding: 8px 6px 2px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 6px; }
+
 /* Home: Today | Week (struktur D) */
 .home-tabs { margin-left: auto; }
 .home-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 18px; font-size: 13px; }

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { characterGroups } from './games/index.js';
-import { search, history, visit, move, canBack, canForward } from './nav.js';
+import { search, history, visit, move, canBack, canForward, isSearchKey } from './nav.js';
+import Bell from './Bell.jsx';
 
 const MAX = 8;
 
 // Tittellinjen: søk i hele appen (Ctrl+K) og status for tidsmålingen.
-export default function TopBar({ state, scrolled }) {
+export default function TopBar({ state, scrolled, setInbox }) {
   const playing = (state.playing || []).map((p) => state.games.find((g) => g.id === p)).filter(Boolean);
 
   return (
@@ -13,6 +14,7 @@ export default function TopBar({ state, scrolled }) {
       <span className="bar-fill"><NavButtons /></span>
       <Search games={state.games} />
       <span className="bar-status">
+        <Bell inbox={state.inbox} setInbox={setInbox} />
         {state.settings.demo && <a className="demo-chip" href="#/settings" title="Sample data is shown. Turn it off in Settings.">Demo data</a>}
         {state.settings.paused ? (
           <a className="status-chip paused" href="#/settings" title="No new sessions are recorded">Tracking paused</a>
@@ -85,7 +87,7 @@ function Search({ games }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (isSearchKey(e)) {
         e.preventDefault();
         input.current?.focus();
         input.current?.select();
