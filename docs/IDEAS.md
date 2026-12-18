@@ -387,7 +387,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 161 | Tower of Adversity (Wuthering Waves) | Not picked |  | From Claude. Tower of Adversity stars per floor, team used and stars/Astrite still open before reset. Lives in D: Wuthering Waves › Endgame. |
 | 162 | Drive disc goals (ZZZ) | Not picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. |
 | 163 | Atlas storage | Not picked |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. |
-| 164 | Tray quick view | Not picked |  | From Claude. Tray pop-up with what is left today in each game, without opening Atlas. Lives in D: Windows system tray. |
+| 164 | Tray quick view | Not picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. |
 
 ## Build plan for picked ideas
 
