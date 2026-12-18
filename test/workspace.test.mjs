@@ -212,6 +212,19 @@ test('Scanner has Health, Activity and Review, and the Scanner item shows the op
   assert.equal(menuFor(gacha, ['scanner'], { scanner: undefined }).find((s) => s.key === 'account').items[0].count, undefined);
 });
 
+test('Home journal (idea 72) is under Season after Plan, only with the homes feature, life-sim only', () => {
+  const pp = { id: 'petit-planet', genre: 'life-sim' };
+  const season = (f, g = pp) => menuFor(g, f).find((s) => s.key === 'season');
+  assert.deepEqual(season([...ALL, 'homes']).items.map((i) => i.key), ['board', 'plan', 'home-journal']);
+  const item = season(['homes']).items[0];
+  assert.deepEqual([item.key, item.label, item.href, item.views], ['home-journal', 'Home journal', '#/game/petit-planet/home-journal', []]);
+  assert.equal(menuFor(pp, ALL).flatMap((s) => s.items).some((i) => i.key === 'home-journal'), false, 'no homes feature, no page');
+  assert.equal(menuFor({ id: 'genshin', genre: 'gacha' }, [...ALL, 'homes']).flatMap((s) => s.items).some((i) => i.key === 'home-journal'), false);
+  const m = menuFor(pp, ['homes']);
+  assert.equal(pick(m, resolve(['home-journal'], pp)).item.key, 'home-journal');
+  assert.equal(pick(menuFor(pp, ALL), resolve(['home-journal'], pp)).item.key, 'overview', 'a hidden page falls back to the overview');
+});
+
 test('Bag (idea 99) is a Plan view after Goals, and only for a game with the bag feature', () => {
   const views = (feats) => menuFor(gacha, feats).find((s) => s.key === 'progress').items[0].views.map((v) => v.key);
   assert.deepEqual(views(['plan', 'goals', 'bag']), ['upgrades', 'sources', 'goals', 'bag']);
