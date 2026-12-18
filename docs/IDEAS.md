@@ -53,6 +53,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 **Fixed rule (Mathias, 2026-12-18):** Maya regularly checks Atlas against this register and sends suggestions. If an idea already exists, she sends a concrete improvement with its idea number. Each suggestion is added here as the next proposal number (M4, M5, …), triaged as below, and the affected idea rows get a note pointing to it. Suggestions never start new building work on their own: only Mathias picks what gets built.
 
+**Recommendations (Mathias, 2026-12-18):** every undecided idea has one recommendation line on the control panel ("Yes", "No" or "Merge with X"). When Mathias says yes or "good" to an idea, the recommendation is followed (e.g. it is merged into X) unless he says otherwise.
+
 **Triage (Mathias, 2026-12-18):** Claude reviews every proposal. One that clearly improves an idea Mathias already approved is passed to the build thread and marked **Taken** ("Maya improvement taken"). Anything else (new or unpicked ideas, priorities, drops) is marked **Waiting for Mathias** with Claude's recommendation. **Covered** means main already does it.
 
 
@@ -305,10 +307,10 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 123 | Domain drops | Picked |  | From Claude. Variants 123A–123B. Log every artifact domain run from the reward screen with luck charts. Lives in D: Genshin › Account › Gear › Domain drops (ny lenke under Gear i sidemenyen). Maya M5: fold into 96 (waiting for Mathias). Picked 2026-12-18: build as part of Artifact inventory (#96), no own tab. |
-| 124 | Primogem income | Picked |  | From Claude. Variants 124A–124B. Primogem income by source per version, from scanner readings. Lives in D: Genshin › Pulls › Income (ny lenke under Pulls). Maya M5: overlaps 1 (waiting for Mathias). Picked 2026-12-18. Net income; unknown changes as unknown (M5). |
-| 125 | Daily routine time | Picked |  | From Claude. How long dailies take per day, from session time and scanner. Lives in D: Genshin › Play › Sessions (egen graf). Maya M5: belongs with 113/101 (waiting for Mathias). Picked 2026-12-18. |
+| 124 | Primogem income | Picked |  | From Claude. Variants 124A–124B. Primogem income by source per version, from scanner readings. Lives in D: Genshin › Pulls › Income (ny lenke under Pulls). Maya M5: overlaps 1 (waiting for Mathias). Picked 2026-12-18: build as part of Pull savings (#1); net income, unknown changes as unknown (M5). |
+| 125 | Daily routine time | Picked |  | From Claude. How long dailies take per day, from session time and scanner. Lives in D: Genshin › Play › Sessions (egen graf). Maya M5: belongs with 113/101 (waiting for Mathias). Picked 2026-12-18: build as part of Session plan (#113). |
 | 126 | Cooldowns | Picked |  | From Claude. Variants 126A–126B. Expeditions, transformer and other cooldowns read from screen. Lives in D: Genshin › Play › Today, og samlet på Home › Today. Maya M5: only with an action in 35/44 (waiting for Mathias). Picked 2026-12-18. Show "last confirmed", never guess (M5). |
-| 127 | Event history | Picked |  | From Claude. Completed events and rewards per version with completion chart. Lives in D: Genshin › Play › Versions › Events. Maya M5: belongs in 105 (waiting for Mathias). Picked 2026-12-18. Unknown is not "not completed" (M5). |
+| 127 | Event history | Picked |  | From Claude. Completed events and rewards per version with completion chart. Lives in D: Genshin › Play › Versions › Events. Maya M5: belongs in 105 (waiting for Mathias). Picked 2026-12-18: build as part of Version recap (#105); unknown is not "not completed" (M5). |
 | 128 | Progress per hour | Dropped ✕ |  | From Claude. Upgrades, primos and resin used per hour of play, weekly trend. Lives in D: Genshin › Play › Sessions › Efficiency. Maya M5: set aside (waiting for Mathias). Dropped 2026-12-18. |
 
 ## Runde 8 · Fra idé-agenten
