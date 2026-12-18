@@ -13,6 +13,7 @@ const preview = require('./preview.cjs');
 const Banners = require('./banners.cjs');
 const EventFeed = require('./event-feed.cjs');
 const Events = require('./events.cjs');
+const EventLog = require('./eventlog.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
@@ -23,6 +24,7 @@ const { applyJournal } = require('./journal.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
+const SessionPlan = require('./sessionplan.cjs');
 const UpdateDay = require('./updateday.cjs');
 const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
@@ -33,8 +35,10 @@ const Notify = require('./notify.cjs');
 const Inbox = require('./inbox.cjs');
 const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
+const { applySpending } = require('./spending.cjs');
 const { applyGoals } = require('./goals.cjs');
 const WeeklyBosses = require('./weeklybosses.cjs');
+const Gear = require('./gear.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
 const { isSafeExternal } = require('./links.cjs');
@@ -73,6 +77,19 @@ process.on('uncaughtException', (e) => logError('main', e));
 process.on('unhandledRejection', (e) => logError('promise', e, 'main'));
 const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
 
+// Legger ferdige events i arkivet (Version recap). Kalles ved oppstart, når feeden oppdateres og når brukeren endrer events.
+// Lagrer bare når noe endret seg; skjermbilder og tester rører ikke arkivet.
+function archiveEvents() {
+  if (SHOT) return;
+  const ids = games.map((g) => g.id);
+  for (const g of games) {
+    if (!(g.features || []).includes('events')) continue;
+    const feed = g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [];
+    const next = EventLog.archiveEnded(store.data.eventLog, ids, g.id, feed, store.data.events?.[g.id], Date.now());
+    if (next) { store.data.eventLog = next; store.save(); }
+  }
+}
+
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 function state() {
   const s = settings.read(store.data);
@@ -80,27 +97,32 @@ function state() {
   const useDemo = s.demo;
   const owned = { ...store.data.owned };
   if (useDemo && !owned.genshin?.length) owned.genshin = demo.OWNED;
+  const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   return {
     games,
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
     owned,
     notes: store.data.notes || {},
-    plan: store.data.plan || {}, // oppgraderingsplan per spill
+    plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
-    wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    spending: store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
+    wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     versionNotes: store.data.versionNotes || {}, // Version diary: { spill: { versjon: notat } } (electron/versionNotes.cjs)
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
+    eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
+    sessionPlan: store.data.sessionPlan || {}, // Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     updateDay: UpdateDay.read(store.data.updateDay), // Update day: avkrysninger per spill og versjon (electron/updateday.cjs)
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
     profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
+    gear: Gear.cleanGear(store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
     pins: Pins.readPins(store.data.pins), // pins, nylig besøkt og favorittspill (electron/pins.cjs)
     visit: Visit.readVisit(store.data.visit), // sist åpnet, for Today › Since last time (electron/visit.cjs)
     inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
@@ -138,6 +160,10 @@ function startScanner() {
     data: Scanner.namesFrom(characters, details),
     // Uavhengig av tidsmålingen: skanner også når målingen er på pause eller slått av for Genshin.
     enabled: () => settings.read(store.data).scanner && !!tracker?.running.has('genshin'),
+    onRelic: (result) => {
+      const next = Gear.recordScan(store.data.gear, games.map((g) => g.id), 'genshin', result, Date.now());
+      if (next) { store.data.gear = next; store.save(); }
+    },
     onChange: () => { recordHistory(); push(); },
   });
   recordHistory();
@@ -302,12 +328,13 @@ ipcMain.handle('set-owned', (_e, gameId, ids) => {
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
+  ids = demo.stripDemoWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo);
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
 });
 // Oppgraderingsplan: kø av { id, char, kind, slot, from, to } per spill (rekkefølgen er prioriteten).
 ipcMain.handle('set-plan', (_e, gameId, items) => {
-  const next = applyPlan(store.data.plan, games.map((g) => g.id), gameId, items);
+  const next = applyPlan(store.data.plan, games.map((g) => g.id), gameId, demo.stripDemoPlan(items));
   if (!next) return;
   store.data.plan = next;
   store.save();
@@ -349,6 +376,13 @@ ipcMain.handle('set-savings', (_e, gameId, value) => {
   store.data.savings = next;
   store.save();
 });
+// Spending: kjøplogg og månedsbudsjett for ett spill. Valideringen ligger i electron/spending.cjs (delt med src/spending.js).
+ipcMain.handle('set-spending', (_e, gameId, value) => {
+  const next = applySpending(store.data.spending, games, gameId, value);
+  if (!next) return;
+  store.data.spending = next;
+  store.save();
+});
 // Mål (Plan › Goals): hele listen for ett spill. Rensingen ligger i electron/goals.cjs (delt med src/goals.js).
 ipcMain.handle('set-goals', (_e, gameId, list) => {
   const next = applyGoals(store.data.goals, games, gameId, list);
@@ -375,14 +409,23 @@ ipcMain.handle('set-events', (_e, gameId, value) => {
   const next = Events.applyEvents(store.data.events, games.map((g) => g.id), gameId, value);
   if (!next) return false;
   store.data.events = next;
+  archiveEvents();
   store.save();
   return true;
+});
+// Session plan (Sessions › Plan): hele planen for ett spill. Rensingen ligger i electron/sessionplan.cjs (delt med src/sessionPlan.js).
+ipcMain.handle('set-session-plan', (_e, gameId, value) => {
+  const next = SessionPlan.applySessionPlan(store.data.sessionPlan, games, gameId, value);
+  if (!next) return;
+  store.data.sessionPlan = next;
+  store.save();
 });
 // Sjekkliste: kryss av/fra én oppgave. Validering og periodenøkler ligger i electron/checklist.cjs (delt med src/checklist.js).
 ipcMain.handle('set-check', (_e, gameId, itemId, checked) => {
   const next = Checklist.applyCheck(store.data.checklist, games, gameId, itemId, checked, Date.now());
   if (!next) return false;
   store.data.checklist = next;
+  store.data.sessionPlan = SessionPlan.stampCheck(store.data.sessionPlan, games, gameId, itemId, checked, Date.now());
   store.save();
   return true;
 });
@@ -399,6 +442,15 @@ ipcMain.handle('set-stamina', (_e, gameId, value) => {
   const all = Stamina.applyStamina(store.data.stamina, games, gameId, value);
   if (!all) return false;
   store.data.stamina = all;
+  store.save();
+  return true;
+});
+// Gear › Artifacts: bare eieren ({ owner }) kan settes fra renderer, og den må stå i eide figurer (electron/gear.cjs).
+ipcMain.handle('set-gear', (_e, gameId, value) => {
+  if (!value || typeof value !== 'object' || Object.keys(value).some((k) => k !== 'owner')) return false;
+  const next = Gear.applyGear(store.data.gear, games.map((g) => g.id), gameId, value, store.data.owned?.[gameId] || []);
+  if (!next) return false;
+  store.data.gear = next;
   store.save();
   return true;
 });
@@ -595,7 +647,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
   await snap('version-diary-tall-900', '#/home/week', 900, 1500);
@@ -652,7 +704,7 @@ app.whenReady().then(() => {
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);
-  eventFeed = new EventFeed(app.getPath('userData'), (url) => net.fetch(url), push);
+  eventFeed = new EventFeed(app.getPath('userData'), (url) => net.fetch(url), () => { archiveEvents(); push(); });
   Builds.removeStale(app.getPath('userData'));
   history = new History(app.getPath('userData'));
   if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
@@ -668,6 +720,7 @@ app.whenReady().then(() => {
   updater = new Updater(push);
   updater.start();
   banners.start();
+  archiveEvents();
   eventFeed.start();
   try {
     startScanner();

@@ -1,0 +1,105 @@
+import { useEffect, useMemo, useState } from 'react';
+import PRESETS from '../data/genshin-targets.json';
+import { mergeTargets } from '../targets.js';
+import { buildsByChar } from '../roster.js';
+import { rankFits, ownerStatus, teamConflict, conflictText, abyssTeams, slotName, NOT_SCORED } from '../gear.js';
+
+const propLabel = (prop) => {
+  const names = { CRITICAL: 'CRIT Rate', CRITICAL_HURT: 'CRIT DMG', CHARGE_EFFICIENCY: 'Energy Recharge', ELEMENT_MASTERY: 'Elemental Mastery', HP: 'HP', ATTACK: 'ATK', DEFENSE: 'DEF', HP_PERCENT: 'HP%', ATTACK_PERCENT: 'ATK%', DEFENSE_PERCENT: 'DEF%', HEAL_ADD: 'Healing Bonus' };
+  const k = String(prop).replace('FIGHT_PROP_', '');
+  return names[k] || k.replace(/_ADD_HURT$/, ' DMG Bonus').replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+};
+const PCT = /CRITICAL|CHARGE|_PERCENT|_ADD/;
+const fmt = (s) => `${propLabel(s.prop)} ${PCT.test(s.prop) ? `${Math.round(s.value * 10) / 10}%` : Math.round(s.value).toLocaleString('en-US')}`;
+const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const CHIP = { wears: '', 'wrong-set': 'down', upgrade: 'up', none: '', unscanned: '' };
+
+// Account › Gear › Artifacts. Laster karakterdetaljer (build-id) og gir resten til den rene visningen under.
+export default function GearArtifacts({ game, mod, owned, builds, targets, teams, last, scannerOn, setOwner }) {
+  const [details, setDetails] = useState(null);
+  useEffect(() => { let live = true; mod.loadDetails().then((d) => live && setDetails(d)); return () => { live = false; }; }, [mod]);
+  const byChar = useMemo(() => buildsByChar(mod.characters, builds, (c) => details?.characters?.[c.id]), [mod, builds, details]);
+  return <Artifacts game={game} mod={mod} owned={owned} builds={byChar} targets={targets} teams={teams} last={last} scannerOn={scannerOn} setOwner={setOwner} />;
+}
+
+// Selve siden, uten datalasting (render-test i test/gear-render.test.mjs).
+export function Artifacts({ game, mod, owned = [], builds, targets, teams, last, scannerOn, setOwner }) {
+  const name = (id) => mod.find(id)?.name || id;
+  const relic = last?.relic || null;
+  const fits = useMemo(() => rankFits(relic, builds, owned, (id) => mergeTargets(PRESETS, targets, id).targets, 3, name), [relic, builds, owned, targets]);
+  const { owner, known } = ownerStatus(last, builds);
+  const top = fits[0];
+  const conflict = top && known ? teamConflict(top.char, owner, teams) : null;
+  const rows = abyssTeams(teams);
+  const head = (
+    <>
+      <h3>Who should wear this?</h3>
+      <p className="muted">When the scanner reads a new artifact, Atlas lists which of your characters it fits best, from their build targets.</p>
+    </>
+  );
+  if (!relic) {
+    return (
+      <div className="gear">
+        {head}
+        <div className="empty">
+          <span>No artifact scanned yet</span>
+          <span className="muted">{scannerOn ? 'Open an artifact in the game with the scanner on.' : 'Turn on Read character screens in Settings, then open an artifact in the game.'}</span>
+          {!scannerOn && <span><a className="btn" href="#/settings">Open settings</a></span>}
+        </div>
+      </div>
+    );
+  }
+  const seenOn = last.char ? `Last seen on ${name(last.char)} · scan ${date(last.at)}` : `Scan ${date(last.at)}`;
+  const markable = top && top.char !== owner && owned.includes(top.char);
+  return (
+    <div className="gear">
+      {head}
+      <section className="widget">
+        <div className="w-head">Just scanned<span className="w-note">{seenOn}</span></div>
+        <div className="kv-row"><b>{relic.setName || 'Unknown set'} · {slotName(relic.slot)}{relic.level != null ? ` +${relic.level}` : ''}</b>{!known && <span className="chip">Unknown owner</span>}</div>
+        <div className="kv-row"><span>{fmt(relic.main)}</span><span className="muted">Main stat</span></div>
+        {relic.subs.map((s, i) => <div className="kv-row" key={i}><span>{fmt(s)}</span><span className="muted">Substat</span></div>)}
+        {known && owner && <div className="w-note">Worn by {name(owner)}</div>}
+      </section>
+      <section className="widget">
+        <div className="w-head">Best fits<span className="w-note">{NOT_SCORED}</span></div>
+        {fits.length === 0 && (
+          <div className="empty">
+            <span>No build targets yet</span>
+            <span className="muted">Set targets on a character to see who this piece suits.</span>
+            <span><a className="btn" href={`#/game/${game.id}/characters`}>Open characters</a></span>
+          </div>
+        )}
+        {fits.map((f, i) => (
+          <div className="plan-row" key={f.char}>
+            <span className="ph" />
+            <div className="plan-what">
+              <b>{name(f.char)}</b>
+              {i === 0 && conflict && <span className="chip down">{conflictText(name(owner), conflict)}</span>}
+            </div>
+            <div className="plan-cost">{f.score === null ? <span className="muted">No score</span> : <><div className="meter"><i style={{ width: `${Math.max(0, Math.min(100, f.score))}%` }} /></div><span className="muted">{f.score} points</span></>}</div>
+            <span><span className={`chip ${CHIP[f.kind]}`.trim()}>{f.label}</span></span>
+          </div>
+        ))}
+        {markable && (
+          <>
+            <div><button className="btn" onClick={() => setOwner(top.char)}>Mark as {name(top.char)}'s</button></div>
+            <div className="w-note">Nothing moves in the game. You swap it yourself.</div>
+          </>
+        )}
+      </section>
+      <section className="widget">
+        <div className="w-head">Your Abyss teams</div>
+        {rows.every((r) => !r.ids.length) ? (
+          <div className="empty">
+            <span>No Abyss teams yet</span>
+            <span className="muted">Pick your teams to see who else uses a piece.</span>
+            <span><a className="btn" href={`#/game/${game.id}/teams`}>Open teams</a></span>
+          </div>
+        ) : rows.map((r) => (
+          <div className="kv-row" key={r.team}><b>Team {r.team}</b><span className="muted">{r.ids.length ? r.ids.map(name).join(', ') : 'Empty'} · {r.half} half</span></div>
+        ))}
+      </section>
+    </div>
+  );
+}

@@ -412,6 +412,10 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .col.hover .stack, .col.now .stack { opacity: 1; }
 .b.none.future { background: transparent; border-top: 2px dashed var(--raised); }
 .week .widget { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.endgame .widget + .widget, .endgame + .endgame { margin-top: 12px; }
+.endgame .kv-row, .next-cycle .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
+.endgame .widget p { margin: 6px 0; font-size: 13px; }
+.next-cycle { margin-top: 12px; }
 .week .legend { background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 0 16px 14px; margin-top: -1px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted); }
 .legend b { color: var(--text); margin-left: 6px; font-variant-numeric: tabular-nums; }
@@ -885,7 +889,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .stamina-top .stamina-name { flex: 1; font-weight: 600; }
 .stamina-top b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .stamina-sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-.stamina-row.over .meter i { background: var(--neg); }
+.stamina-row.over .meter i, .meter.over i { background: var(--neg); }
 .stamina-form { display: flex; flex-wrap: wrap; gap: 6px; }
 .stamina-form input { width: 92px; padding: 6px 8px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line-strong); color: var(--text); font: inherit; font-size: 13px; }
 
@@ -1506,20 +1510,15 @@ a.hof-row:hover { color: var(--select); }
 .plan-row.done .plan-what b { color: var(--dim); text-decoration: line-through; }
 
 /* Idea 111: shared farming (By source) */
-.shared-farm .sf-head h3 { margin: 0 0 2px; }
-.shared-farm .sf-head p { margin: 0 0 12px; }
-.sf-stat { padding-bottom: 10px; }
-.sf-stat b { color: var(--text); font-size: 20px; margin-right: 4px; }
-.sf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
-.sf-what { display: grid; gap: 2px; min-width: 0; }
-.sf-what .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sf-chars { display: flex; }
+.shared-farm { display: grid; gap: 14px; }
+.shared-farm > p, .shared-farm > h3 { margin: 0; }
+.shared-farm > h3 + p { margin-top: -10px; }
+.shared-farm .kpis { margin: 0; grid-template-columns: 1fr; }
+.shared-farm .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; font-size: 13px; }
+.shared-farm .kv-row .chip { margin-top: 0; }
+.sf-chars { display: flex; flex-shrink: 0; }
 .sf-chars img, .sf-chars .ph { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--raised); margin-left: -6px; border: 2px solid var(--surface); }
 .sf-chars > :first-child { margin-left: 0; }
-.sf-meta { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-.sf-note { margin: 10px 0 0; font-size: 12px; }
-@media (max-width: 760px) { .sf-row { grid-template-columns: minmax(0, 1fr) auto; } .sf-meta { grid-column: 1 / -1; justify-content: flex-start; } }
-.sf-meta .chip { margin-top: 0; }
 
 /* Idea 107: Pull odds */
 .odds-page { display: grid; gap: 14px; justify-items: stretch; }
@@ -1560,3 +1559,34 @@ a.hof-row:hover { color: var(--select); }
 .vdy-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
 .vdy-edit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .vdy-edit .search { flex: 1; min-width: 200px; }
+/* Idea 113 and 125: session plan and routine time */
+.session-plan > .muted { margin: 0 0 16px; }
+.sp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
+.sp-cols.one { grid-template-columns: 1fr; }
+.session-plan .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
+.session-plan .kv-row .search { height: 30px; width: auto; flex: 1; min-width: 0; }
+.session-plan .kv-row .search.sp-min { flex: 0 0 96px; }
+.sp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.sp-actions .search { height: 34px; width: auto; flex: 1; min-width: 120px; }
+.sp-total { font-size: 12px; margin: 0 0 8px; }
+.sp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-chips .chip { margin-top: 0; cursor: pointer; }
+.sp-kpis { grid-template-columns: repeat(3, 1fr); }
+.sp-kpis .big { font-size: 22px; }
+.routine > .w-head { margin-bottom: 8px; }
+@media (max-width: 1100px) { .sp-cols { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .sp-kpis { grid-template-columns: 1fr; } .sp-kpis .stat + .stat { border-left: 0; border-top: 1px solid var(--line); } }
+/* ---------- Spending ---------- */
+.spending { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.spending .kpis { margin: 0; }
+.spend-cols { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; align-items: start; }
+.spend-cols.even { grid-template-columns: 1fr 1fr; }
+.spend-amount { margin-bottom: 10px; }
+.spend-bar { grid-template-columns: 96px 1fr 84px; }
+.spend-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.spend-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.spend-chips .chip { margin: 0; }
+.spend-error { color: var(--danger); }
+.w-head .chip { margin: 0; }
+.spending .roster tbody tr:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
+@media (max-width: 1100px) { .spend-cols, .spend-cols.even { grid-template-columns: 1fr; } }

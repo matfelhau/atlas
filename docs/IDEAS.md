@@ -268,7 +268,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 103 | Update day | Built (#130) |  | Variants 103A and 103B. Lives in D: Genshin › Play › Versions eller Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M8, M9. |
 | 104 | Livestream day | Picked |  | Variants 104A and 104B. Lives in D: Genshin › Play › Versions › Livestream. Picked 2026-12-18, variant A unless he says otherwise. Maya M8. |
-| 105 | Version recap | Picked |  | Variants 105A and 105B. Lives in D: Genshin › Play › Versions › Recap. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
+| 105 | Version recap | Built (#144) |  | Variants 105A and 105B. Lives in D: Genshin › Play › Versions › Recap. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
 | 106 | Version diary | Built (#147) |  | Variants 106A and 106B. Lives in D: Home › Week. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Villkort
@@ -285,8 +285,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 111 | Shared farming | Built (#127) |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6, M7. |
-| 112 | Spending tracker | Picked |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
-| 113 | Session plan | Picked |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. Maya M5. |
+| 112 | Spending tracker | Built (#143) |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
+| 113 | Session plan | Built (#145) |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. Maya M5. |
 | 114 | Most used characters | Picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
 | 115 | In-game overlay | Later |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). Good, but wait with it (Later). |
 | 116 | Story progress | Picked |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. Picked 2026-12-18. |
@@ -308,9 +308,9 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 123 | Domain drops | Picked |  | From Claude. Variants 123A–123B. Log every artifact domain run from the reward screen with luck charts. Lives in D: Genshin › Account › Gear › Domain drops (ny lenke under Gear i sidemenyen). Maya M5: fold into 96 (waiting for Mathias). Picked 2026-12-18: build as part of Artifact inventory (#96), no own tab. |
 | 124 | Primogem income | Picked |  | From Claude. Variants 124A–124B. Primogem income by source per version, from scanner readings. Lives in D: Genshin › Pulls › Income (ny lenke under Pulls). Maya M5: overlaps 1 (waiting for Mathias). Picked 2026-12-18: build as part of Pull savings (#1); net income, unknown changes as unknown (M5). |
-| 125 | Daily routine time | Picked |  | From Claude. How long dailies take per day, from session time and scanner. Lives in D: Genshin › Play › Sessions (egen graf). Maya M5: belongs with 113/101 (waiting for Mathias). Picked 2026-12-18: build as part of Session plan (#113). |
+| 125 | Daily routine time | Built (#145) |  | From Claude. How long dailies take per day, from session time and scanner. Lives in D: Genshin › Play › Sessions (egen graf). Maya M5: belongs with 113/101 (waiting for Mathias). Picked 2026-12-18: build as part of Session plan (#113). |
 | 126 | Cooldowns | Picked |  | From Claude. Variants 126A–126B. Expeditions, transformer and other cooldowns read from screen. Lives in D: Genshin › Play › Today, og samlet på Home › Today. Maya M5: only with an action in 35/44 (waiting for Mathias). Picked 2026-12-18. Show "last confirmed", never guess (M5). |
-| 127 | Event history | Picked |  | From Claude. Completed events and rewards per version with completion chart. Lives in D: Genshin › Play › Versions › Events. Maya M5: belongs in 105 (waiting for Mathias). Picked 2026-12-18: build as part of Version recap (#105); unknown is not "not completed" (M5). |
+| 127 | Event history | Built (#144) |  | From Claude. Completed events and rewards per version with completion chart. Lives in D: Genshin › Play › Versions › Events. Maya M5: belongs in 105 (waiting for Mathias). Picked 2026-12-18: build as part of Version recap (#105); unknown is not "not completed" (M5). |
 | 128 | Progress per hour | Dropped ✕ |  | From Claude. Upgrades, primos and resin used per hour of play, weekly trend. Lives in D: Genshin › Play › Sessions › Efficiency. Maya M5: set aside (waiting for Mathias). Dropped 2026-12-18. |
 
 ## Runde 8 · Fra idé-agenten
@@ -318,9 +318,9 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 129 | Daily check-in reminder | Picked |  | From Claude. Reminder and link for the HoYoLAB daily check-in per game; no login or automation. Source: popular auto check-in tools on Reddit/GitHub. Lives in D: Home › Today (én linje per spill). Picked 2026-12-18. |
-| 130 | Who should wear this? | Picked |  | From Claude. Variants 130A–130B. After a scan, rank which of your characters a new artifact suits. Source: HSR 2.4 relic recommendations (Siliconera). Lives in D: Genshin › Account › Gear › Artifacts. Maya M10 (taken). Picked 2026-12-18 together with M10 (team conflict). |
+| 130 | Who should wear this? | Built (#146) |  | From Claude. Variants 130A–130B. After a scan, rank which of your characters a new artifact suits. Source: HSR 2.4 relic recommendations (Siliconera). Lives in D: Genshin › Account › Gear › Artifacts. Maya M10 (taken). Picked 2026-12-18 together with M10 (team conflict). |
 | 131 | Card collection (TCG) | Later |  | From Claude. Genius Invokation card collection read from the card book. Source: collection trackers like Paimon.moe. Lives in D: Genshin › Account › Collection › Cards. On hold (2026-12-18). |
-| 132 | Next cycle readiness | Picked |  | From Claude. Variants 132A–132B. Next endgame lineup vs your built teams before reset. Source: pre-reset planning posts on Reddit. Lives in D: Genshin › Progress › Endgame, og én linje per spill på Home › Week. Picked 2026-12-18 and extended: show which bosses/enemies matter, suggest teams against them, a toggle that also shows characters you do not own, and one click adds such a character to the wishlist / pull plan. |
+| 132 | Next cycle readiness | Built (#148) |  | From Claude. Variants 132A–132B. Next endgame lineup vs your built teams before reset. Source: pre-reset planning posts on Reddit. Lives in D: Genshin › Progress › Endgame, og én linje per spill på Home › Week. Picked 2026-12-18 and extended: show which bosses/enemies matter, suggest teams against them, a toggle that also shows characters you do not own, and one click adds such a character to the wishlist / pull plan. |
 | 133 | Monthly shop | Later |  | From Claude. Monthly starglitter shop: this month's 4★ and whether a copy helps you. Lives in D: Genshin › Pulls › Shop. Maybe later (Mathias, 2026-12-18). |
 
 ## Runde 9 · Fra idé-agenten

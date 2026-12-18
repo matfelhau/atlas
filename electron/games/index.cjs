@@ -16,17 +16,19 @@
 //                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
 //   savings                   inntektsmodell for Savings-fanen: { income: [{ id, name, amount, unit, per, on?, toggle? }] }. Se electron/savings.cjs.
+//   spending                  valgfritt, krever pulls: { presets: [{ id, type, name }] } = forslag til kjøp i Spending-fanen. Bare navn og type, aldri pris. Se electron/spending.cjs.
 //   pulls                     bare for gacha-spill: { currency, item, rate, banners: [{ id, name, hard, soft, guarantee }] }.
 //   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
 //                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
 const { validateChecklist } = require('../checklist.cjs');
 const { validateModel } = require('../savings.cjs');
+const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
-const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -76,6 +78,10 @@ function validate(g) {
   if (g.tags !== undefined && (!Array.isArray(g.tags) || !g.tags.length || g.tags.length > 12 || new Set(g.tags).size !== g.tags.length
     || g.tags.some((t) => typeof t !== 'string' || !t.trim() || t.length > 20))) bad('tags must be 1-12 unique names of at most 20 characters');
   if (g.savings !== undefined) validateModel(g.savings, bad);
+  if (g.spending !== undefined) {
+    if (!g.pulls) bad('spending needs pulls');
+    validatePresets(g.spending, bad);
+  }
   if (g.features.includes('savings') && !(g.pulls && g.savings && g.patches)) bad("feature 'savings' needs pulls, savings and patches");
   if (g.features.includes('prep') && !(g.pulls && g.patches && g.features.includes('plan'))) bad("feature 'prep' needs pulls, patches and the plan feature");
   if (g.checklist !== undefined) validateChecklist(g.checklist, bad);

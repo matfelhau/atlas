@@ -16,6 +16,7 @@ import { sinceLast, next24, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
+import NextCycle from './NextCycle.jsx';
 import LayoutArea from '../LayoutArea.jsx';
 import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
@@ -111,7 +112,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
             </div>
           ),
           'version-diary': <VersionDiary games={games} sessions={sessions} notes={state.versionNotes} setNote={setVersionNote} />,
-          week: <Week games={games} sessions={sessions} days={thisWeek} />,
+          week: <Week games={games} sessions={sessions} days={thisWeek} state={state} />,
           streaks: <Streaks games={games} sessions={sessions} />,
           records: sessions.length > 0 && <Records games={games} sessions={sessions} />,
           wrapped: sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />,
@@ -355,7 +356,7 @@ function ComingUp({ games, events }) {
 
 /* ---------- denne uken ---------- */
 
-function Week({ games, sessions, days: d }) {
+function Week({ games, sessions, days: d, state }) {
   const last = useMemo(() => week(sessions, Date.now(), -1), [sessions]);
   const total = d.reduce((n, x) => n + x.ms, 0);
   // Sammenlign med samme antall dager av forrige uke, så mandag ikke ser ut som et stort fall.
@@ -373,10 +374,13 @@ function Week({ games, sessions, days: d }) {
     <>{hours(total)} · <span className={delta >= 0 ? 'up' : 'down'}>{delta >= 0 ? '▲' : '▼'} {Math.abs(Math.round(delta * 100))}%</span> vs last week</>
   );
   return (
-    <div className="week">
-      <StackChart title="This week" note={note} bars={bars} games={games} height={170} />
-      <Legend games={games} by={by} />
-    </div>
+    <>
+      <div className="week">
+        <StackChart title="This week" note={note} bars={bars} games={games} height={170} />
+        <Legend games={games} by={by} />
+      </div>
+      <NextCycle games={games} state={state} />
+    </>
   );
 }
 

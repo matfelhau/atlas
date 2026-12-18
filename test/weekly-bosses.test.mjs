@@ -157,3 +157,13 @@ test('the shipped game data links every weekly boss material to a real boss', as
   assert.equal(rows[0].state, 'needed');
   assert.equal(rows.filter((r) => r.state === 'needed').length, 1);
 });
+
+test('doneThisWeek ignores ticks from another week and missing data', async () => {
+  const { doneThisWeek, weekKey } = await import('../src/weeklyBosses.js');
+  const now = Date.UTC(2026, 11, 16, 12);
+  const week = weekKey(now);
+  assert.deepEqual(doneThisWeek({ week, done: ['a', 'b'] }, now), ['a', 'b']);
+  assert.deepEqual(doneThisWeek({ week: '2020-W01', done: ['a'] }, now), [], 'old week');
+  assert.deepEqual(doneThisWeek({ week }, now), [], 'done missing');
+  assert.deepEqual(doneThisWeek(null, now), []);
+});
