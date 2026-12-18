@@ -29,6 +29,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Do now names the book series to farm' },
 
       // Games
+      { type: 'new', area: 'Games', text: 'Genshin: track story quests and hangout endings' },
       { type: 'new', area: 'Games', text: 'This week in each game\'s overview' },
       { type: 'new', area: 'Games', text: 'Petit Planet and Neverness to Everness, with real art' },
       { type: 'new', area: 'Games', text: 'Each game has its own side menu, built from its genre' },
@@ -82,7 +83,9 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Planning', text: 'Star Rail pull odds show the next patch' },
 
       // Stats and records
+      { type: 'new', area: 'Stats and records', text: 'Your gaming year in chapters you can rename, split and merge' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
+      { type: 'fixed', area: 'Stats and records', text: 'Joining short breaks keeps your separate Journal entries' },
       { type: 'new', area: 'Stats and records', text: 'Insights: monthly report, luck report and compare two games or months' },
       { type: 'new', area: 'Stats and records', text: 'Versions tab with play time per version and patch rhythm' },
       { type: 'new', area: 'Stats and records', text: 'How you play: your mix of short and long sessions' },
@@ -110,6 +113,7 @@ export const CHANGELOG = [
       { type: 'fixed', area: 'Scanner', text: 'Reads numbers like 38,041 correctly' },
       { type: 'fixed', area: 'Scanner', text: 'The activity list keeps its order' },
       { type: 'improved', area: 'Scanner', text: 'Scan notifications name what actually changed' },
+      { type: 'improved', area: 'Scanner', text: 'Lighter screen reading while you play' },
       { type: 'fixed', area: 'Scanner', text: 'Scans stay fresh when the values are the same' },
       { type: 'fixed', area: 'Scanner', text: 'Scanner activity and the roster agree on which scans are out of date' },
 
