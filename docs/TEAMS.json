@@ -36,18 +36,18 @@
           "id": "nye-ideer",
           "name": "Nye ideer løpende",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYHhTbeZy632vX3YSHpXGjCd",
-          "status": "venter",
-          "now": "Venter på at runde 7 og 8 blir vurdert før neste runde.",
+          "status": "hviler",
+          "now": "Spar-modus: maks én runde per døgn.",
           "last": {
-            "text": "Runde 8, ideene 129–133",
-            "pr": 116,
-            "at": "2026-12-18T02:20:01Z"
+            "text": "Runde 10, ideene 139–143 (flere spill)",
+            "pr": 134,
+            "at": "2026-12-18T04:44:39Z"
           },
           "next": {
-            "text": "Ny runde (hoppes over hvis 3+ runder er uvurdert)",
-            "at": "2026-12-18T02:35:00Z"
+            "text": "Runde 11 når spar-perioden er over",
+            "at": "2026-12-19T04:42:00Z"
           },
-          "updated": "2026-12-18T02:30:00Z"
+          "updated": "2026-12-18T04:44:39Z"
         }
       ]
     },
