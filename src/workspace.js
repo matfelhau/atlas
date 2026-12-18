@@ -9,6 +9,7 @@ const TEMPLATES = {
   gacha: [
     { key: 'play', label: 'Play', pages: [
       { key: 'overview', label: 'Overview' },
+      { key: 'today', label: 'Today', needs: 'realm' },
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },

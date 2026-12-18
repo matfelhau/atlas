@@ -206,3 +206,17 @@ test('a character screen is read as before and resin is not looked for', async (
   assert.equal(calls.length, 1);
   assert.deepEqual(got, []);
 });
+
+// Realm (idea 120): ordinary menu text must never be stored as the realm shop.
+test('realm: menu text without quantities or Sold Out does not reach onRealm, a real shop does', async () => {
+  const got = [];
+  const menu = fake(tmp(), ['x', 'x', 'Settings Audio Language', 'Display Brightness Controls'], { onRealm: (r) => got.push(r) });
+  await menu.s.tick(1); await menu.s.tick(2);
+  assert.equal(menu.calls.length, 4, 'the teapot and shop regions were both read');
+  assert.deepEqual(got, [], 'no anchor in the text, nothing saved');
+  const shop = fake(tmp(), ['x', 'x', 'Realm Currency 2140/2400\nTrust Rank 8', 'Fresh Fish x10\nSealed Cabin Plan\nSold Out'], { onRealm: (r) => got.push(r) });
+  await shop.s.tick(1); await shop.s.tick(2);
+  assert.equal(got.length, 2, 'one call for the teapot, one for the shop');
+  assert.equal(got[0].coins.value, 2140);
+  assert.deepEqual(got[1].shop.map((i) => i.name), ['Fresh Fish', 'Sealed Cabin Plan']);
+});

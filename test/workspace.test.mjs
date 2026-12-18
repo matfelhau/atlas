@@ -156,3 +156,12 @@ test('Spending is a Pulls view for every game with a pulls config, and for none 
   assert.equal((none.views || []).some((v) => v.key === 'spending'), false);
   assert.deepEqual(resolve(['pulls', 'spending'], { id: 'genshin', genre: 'gacha', pulls: {} }), { page: 'pulls', view: 'spending', item: '', sub: '', redirect: null });
 });
+
+test('Play › Today appears only for games with the realm feature, after Overview', () => {
+  const play = (f) => menuFor(gacha, f)[0].items.map((i) => i.key);
+  assert.deepEqual(play(['journal', 'realm']), ['overview', 'today', 'journal']);
+  assert.deepEqual(play(['journal']), ['overview', 'journal']);
+  assert.equal(menuFor(gacha, ['realm'])[0].items[1].href, '#/game/genshin/today');
+  assert.equal(pick(menuFor(gacha, ['realm']), resolve(['today'], gacha)).item.key, 'today');
+  assert.equal(pick(menuFor(gacha, []), resolve(['today'], gacha)).item.key, 'overview', 'hidden page falls back to the overview');
+});

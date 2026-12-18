@@ -17,6 +17,7 @@ import Odds from './Odds.jsx';
 import Goals from './Goals.jsx';
 import Endgame from './Endgame.jsx';
 import GearArtifacts from './GearArtifacts.jsx';
+import GameToday from './GameToday.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
@@ -119,6 +120,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <HallOfFame state={state} gameId={game.id} />
       ) : current === 'journal' && view === 'plan' ? (
         <SessionPlan game={game} value={state.sessionPlan?.[game.id]} sessions={s.list} checks={state.checklist?.checks} setPlan={(v) => setSessionPlan(game.id, v)} setCheck={setCheck} />
+      ) : current === 'today' ? (
+        <GameToday game={game} realm={state.realm} demo={!!state.settings?.demo} scannerOn={!!state.settings?.scanner} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
       ) : current === 'pulls' && view === 'spending' ? (

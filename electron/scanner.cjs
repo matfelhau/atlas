@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseScan, applyScan, summary, readHead } = require('./scan-parse.cjs');
 const img = require('./scan-image.cjs');
-const { parseHud } = require('./scan-hud.cjs');
+const hud = require('./scan-hud.cjs');
 
 const INTERVAL = 2500; // så ofte skjermen sjekkes mens en karakterskjerm er åpen
 const MAX_DELAY = 10_000; // uten karakterskjerm dobles ventetiden opp til dette (2,5 → 5 → 10 s)
@@ -31,11 +31,13 @@ class Scanner {
   // encode: (bgra, w, h) => PNG, ocr: (png, psm) => Promise<string>,
   // data: navn på karakterer, våpen, sett, talents og constellations (se scan-parse.cjs),
   // enabled: () => bool (skanning på og Genshin kjører), onChange: () => void,
-  // onRelic: (result) => void, kalt når en enkelt artefakt ble lest (result.patch.relic),
+  // onRelic: (result) => void, kalt når en enkelt artefakt ble lest (result.patch.relic).
+  // onRealm: ({ coins?, rank?, shop? }, now) => void, kalt når teapot- eller butikkskjermen ble lest (Realm currency).
   // onResin: (value, now) => void, kalt når resin er lest to sjekker på rad (uten onResin leses ikke resin).
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onResin }) {
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onResin });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin });
+    this.realmSig = {}; // sist sette utseende per område (teapot, shop), og om det er lest
     this.hud = { pending: null, sent: null }; // resin-verdi sett én gang, og sist sendte verdi
     this.busy = false;
     this.sig = null; // hvordan panelet så ut ved forrige sjekk
@@ -135,6 +137,7 @@ class Scanner {
         return out;
       }
       this.sig = null;
+      if (this.onRealm) for (const frame of frames) await this.realm(frame, now);
       if (this.onResin) await this.readHud(frames, now);
       return null;
     } catch {
@@ -144,12 +147,40 @@ class Scanner {
     }
   }
 
+  // Uten karakterskjerm: er teapot eller realm-butikken åpen? Hvert område leses først når det har stått stille i to
+  // sjekker, og bare én gang per bilde. Teksten må også gi tall (parseTeapot/parseShop), ellers skjer ingenting.
+  async realm(frame, now) {
+    const { width: W, height: H } = frame;
+    for (const key of ['teapot', 'shop']) {
+      const r = img.rect(W, H, img.REGIONS[key]);
+      const part = crop(frame, r);
+      const sig = img.signature(part, r.width, r.height);
+      const prev = this.realmSig[key];
+      if (!prev || !img.same(sig, prev.sig)) {
+        this.realmSig[key] = { sig, read: false };
+        continue;
+      }
+      if (prev.read) continue;
+      const text = await this.text(part, r.width, r.height, 'bright', '6');
+      const out = {};
+      if (key === 'teapot') {
+        const t = hud.parseTeapot(text);
+        if (t) Object.assign(out, { coins: t.coins, rank: t.rank });
+      } else {
+        const items = hud.parseShop(text);
+        if (items.length) out.shop = items;
+      }
+      prev.read = true;
+      if (Object.keys(out).length) this.onRealm(out, now);
+    }
+  }
+
   // Ingen karakterskjerm: se etter resin-tallet. Samme verdi må leses to sjekker på rad før den lagres,
   // og en verdi som allerede er sendt sendes ikke igjen før det har gått ti minutter.
   async readHud(frames, now) {
     for (const frame of frames) {
       const r = img.rect(frame.width, frame.height, img.REGIONS.hud);
-      const { resin } = parseHud(await this.text(crop(frame, r), r.width, r.height, 'bright', '6'));
+      const { resin } = hud.parseHud(await this.text(crop(frame, r), r.width, r.height, 'bright', '6'));
       if (!resin) continue;
       const h = this.hud;
       if (h.pending !== resin.value) { h.pending = resin.value; return; }
