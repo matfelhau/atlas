@@ -72,6 +72,11 @@ for (const f of FIXTURES) {
   });
 }
 
+test('story is empty on old profiles and preserved after restart', () => {
+  assert.deepEqual(migrate(raw('0.1.31-played.json')).story, {});
+  assert.equal(migrate(raw('0.1.32-story.json')).story.genshin['imperatrix-umbrosa'].done, 1);
+});
+
 test('the newest fixture has every key the store knows (add a fixture when the data shape changes)', () => {
   const r = raw(newest);
   const missing = Object.keys(EMPTY).filter((k) => !(k in r));

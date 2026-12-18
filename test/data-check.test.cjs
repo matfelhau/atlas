@@ -3,6 +3,16 @@ const assert = require('node:assert/strict');
 const { checkData, report, needsWork, SOON } = require('../electron/data-check.cjs');
 const games = require('../electron/games/index.cjs');
 
+test('story data checks quest ids, characters and part counts', () => {
+  const { checkQuests } = require('../electron/story.cjs');
+  const { quests } = require('../src/data/genshin-story.json');
+  const chars = require('../src/data/genshin-characters.json');
+  assert.doesNotThrow(() => checkQuests(quests, chars));
+  assert.throws(() => checkQuests([{ ...quests[0], char: 'absent' }], chars), /character/);
+  assert.throws(() => checkQuests([quests[0], quests[0]], chars), /duplicate/);
+  for (const parts of [0, 11, 1.5]) assert.throws(() => checkQuests([{ ...quests[0], parts }], chars), /parts/);
+});
+
 const NOW = Date.UTC(2026, 11, 18, 12); // 18. des. 2026, 12:00 UTC
 const DAY = 86400000;
 const game = (extra) => ({ id: 'g', name: 'G', features: [], ...extra });

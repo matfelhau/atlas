@@ -294,7 +294,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 113 | Session plan | Built (#145) |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. Maya M5. |
 | 114 | Most used characters | Picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
 | 115 | In-game overlay | Later |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). Good, but wait with it (Later). |
-| 116 | Story progress | Picked |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. Picked 2026-12-18. |
+| 116 | Story progress | Built (#252) |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. Picked 2026-12-18. |
 
 ## Runde 6 · Fra idé-agenten
 
