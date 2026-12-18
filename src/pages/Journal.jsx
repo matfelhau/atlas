@@ -1,7 +1,7 @@
 import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
 import { PERIODS, groupByDay, startOfDay, hours, duration, clock, DAY } from '../time.js';
-import { timeByTag, emptyTagText, entryFor, entryStart, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
+import { journalSessions, timeByTag, emptyTagText, entryFor, entryStart, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
 
 const LABEL = { '7d': '7 days', '30d': '30 days', '90d': '90 days', all: 'All time' };
 const day = (t) => {
@@ -10,7 +10,8 @@ const day = (t) => {
 };
 
 // Journal-fanen: merk økter med hva du gjorde, og se hvor tiden gikk. Demo-økter vises, men kan ikke merkes.
-export default function Journal({ game, sessions, journal, setJournal }) {
+export default function Journal({ game, sessions: grouped, journal, setJournal }) {
+  const sessions = useMemo(() => journalSessions(grouped), [grouped]);
   const [period, setPeriod] = useState('30d');
   const [open, setOpen] = useState(null); // start på økten som redigeres
   const tags = tagsFor(game);

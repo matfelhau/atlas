@@ -18,6 +18,8 @@ function mergeSessions(sessions, gap) {
     const key = `${s.game}:${s.demo ? 'demo' : 'real'}`; // demo-økter slås aldri sammen med ekte
     const prev = last[key];
     if (prev && s.start - prev.end <= gap) {
+      // Journalen trenger også første sluttid før den erstattes av gruppens slutt.
+      prev.ends = [...(prev.ends || [prev.end]), s.end];
       prev.end = Math.max(prev.end, s.end);
       prev.parts = (prev.parts || 1) + 1;
       prev.starts = [...(prev.starts || []), s.start]; // starttidene til de senere delene (journalen er knyttet til dem)
