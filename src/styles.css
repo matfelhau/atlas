@@ -843,6 +843,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* Roster table (Characters-fanen, tabellvisning) */
 .roster-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+.roster-wrap .roster { display: table; }
 .roster { width: 100%; border-collapse: collapse; font-size: 14px; }
 .roster th { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .roster th button { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -1653,6 +1654,8 @@ a.hof-row:hover { color: var(--select); }
 .spend-amount { margin-bottom: 10px; }
 .spend-bar { grid-template-columns: 96px 1fr 84px; }
 .spend-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.ls-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ls-chips .chip { margin-top: 0; }
 .spend-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .spend-chips .chip { margin: 0; }
 .spend-error { color: var(--danger); }

@@ -100,6 +100,18 @@ test('last time in the future (clock skew) shows nothing new', () => {
 
 /* ---------- next 24 hours ---------- */
 
+test('a confirmed livestream inside the window is listed, an unconfirmed one is not (idea 104)', () => {
+  // 20:00 UTC+8 = 12:00 UTC = 13:00 Oslo on the 18th, one hour after now (12:00 Oslo)
+  const ls = (extra) => ({ ...G, livestream: { known: [{ version: '7.4', date: '2026-12-18', at: '20:00 UTC+8', ...extra }] } });
+  const r = next24(st({ games: [ls({ confirmed: true })] }), now);
+  const item = r.items.find((i) => i.kind === 'livestream');
+  assert.equal(item.title, 'G 7.4 livestream');
+  assert.equal(item.at, Date.UTC(2026, 11, 18, 12, 0));
+  assert.equal(next24(st({ games: [ls({})] }), now).items.some((i) => i.kind === 'livestream'), false);
+  assert.equal(next24(st({ games: [ls({ confirmed: true, date: '2026-12-20' })] }), now).items.some((i) => i.kind === 'livestream'), false, 'outside the window');
+  assert.equal(next24(st({ games: [ls({ confirmed: true, date: '2026-12-17' })] }), now).items.some((i) => i.kind === 'livestream'), false, 'already past');
+});
+
 test('daily reset and full stamina in the window, ordered by time', () => {
   // reset at 04:00 UTC+1 = 04:00 Oslo (winter) on the 19th = 16h after 12:00
   const s = st({ stamina: { g: { value: 190, at: now } } }); // 10 points * 8 min = 80 min
