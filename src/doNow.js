@@ -4,7 +4,7 @@ import { shortGame } from './labels.js';
 // "Do now" på Home › Today (forslag M1): høyst tre handlinger fra sjekklisten, event-belønninger og oppgraderingsplanen.
 // Ren logikk, testes i test/do-now.test.mjs. Ingen nedtelling: alle tider er faste klokkeslett.
 import { overview, read, resetLabel, resetTime } from './checklist.js';
-import { build, open } from './events.js';
+import { build, cleanEvents, open } from './events.js';
 import { domainOpen, valid } from './upgrades.js';
 import { groupBySource } from './sharedFarming.js';
 
@@ -21,8 +21,13 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
   const push = (game, kind, key, title, reason, act) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act });
 
   // A sample pass alone should not activate three untouched checklists on first run.
-  // As soon as any checklist history exists, all daily and weekly priorities apply.
-  const sampleOnly = state?.passesDemo?.length && !Object.keys(state.checklist?.checks || {}).length && !state.checklist?.days?.length;
+  // The in-memory demo plan and automatic feed are not personal activity.
+  const sampleOnly = state?.passesDemo?.length && !Object.keys(state.checklist?.checks || {}).length && !state.checklist?.days?.length
+    && !Object.values(state.plan || {}).some(list => Array.isArray(list) && list.some(item => !/^demo-/.test(item?.id)))
+    && !Object.values(state.events || {}).some(value => {
+      const { manual, claimed, rewards } = cleanEvents(value);
+      return manual.length || claimed.length || Object.keys(rewards).length;
+    });
   const o = overview(sampleOnly ? [] : games, state?.checklist, now);
   for (const r of o.rows) {
     const name = shortGame(r.game);

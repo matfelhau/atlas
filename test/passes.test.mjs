@@ -48,3 +48,24 @@ test('fresh demo shows the pass without exceeding three actions or hiding saved 
   const personal = { ...state, checklist: { checks: { genshin: { resin: '2026-12-18' } }, days: [] } };
   assert.deepEqual(doNow(personal, {}, now).rows.map(r => r.kind), ['daily', 'daily', 'daily']);
 });
+
+test('demo passes preserve daily and weekly priorities for personal plans and events', () => {
+  for (const time of [now, Date.UTC(2026, 11, 20, 21)]) {
+    const passes = demo.passes(time);
+    const sample = { passes, passesDemo: Object.keys(passes) };
+    const event = { id: 'mine', name: 'My event', end: time + 3600000, reward: 20 };
+    const fresh = { games, checklist: { checks: {}, days: [] }, plan: demo.withDemoLists({}, true).plan,
+      eventFeed: { genshin: [event] } };
+    assert.ok(doNow({ ...fresh, ...sample }, {}, time).rows.some(r => r.kind === 'pass'));
+    for (const personal of [
+      { plan: { genshin: [{ ...demo.PLAN[0], id: 'own-step' }] } },
+      { plan: { genshin: [{ ...demo.PLAN[0], id: undefined }] } },
+      { events: { genshin: { manual: [event] } } },
+      { events: { genshin: { rewards: { mine: 20 } } } },
+    ]) {
+      const state = { ...fresh, ...personal };
+      const keys = s => doNow(s, {}, time).rows.map(r => r.key);
+      assert.deepEqual(keys({ ...state, ...sample }), keys(state));
+    }
+  }
+});
