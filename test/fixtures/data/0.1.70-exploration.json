@@ -826,5 +826,54 @@
         ]
       }
     }
+  },
+  "homeJournal": {
+    "petit-planet": [
+      {
+        "id": "p-1",
+        "name": "Living room",
+        "started": "2026-12-06",
+        "finished": null,
+        "steps": [
+          {
+            "id": "s-1",
+            "label": "Pick a colour theme",
+            "done": "2026-12-07"
+          },
+          {
+            "id": "s-2",
+            "label": "Place the sofa",
+            "done": null
+          }
+        ],
+        "need": [
+          {
+            "name": "Cozy lamp",
+            "count": 2
+          }
+        ],
+        "shots": [
+          {
+            "path": "C:\\Users\\player\\Pictures\\PetitPlanet\\living-room-1.png",
+            "day": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "id": "p-2",
+        "name": "Herb garden",
+        "started": "2026-12-08",
+        "finished": "2026-12-12",
+        "steps": [
+          {
+            "id": "s-3",
+            "label": "Build the fence",
+            "done": "2026-12-12"
+          }
+        ],
+        "need": [],
+        "shots": []
+      }
+    ]
   }
 }
