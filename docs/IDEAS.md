@@ -20,7 +20,8 @@ Input from Maya (2026-12-18, on Mathias's behalf, not a choice): use B's game wo
 
 ## Proposed improvements to existing ideas (not approved for building)
 
-Input from Maya on Mathias's behalf, 2026-12-18. Recorded as proposals only; Mathias decides.
+**Fixed rule (Mathias, 2026-12-18):** Maya regularly checks Atlas against this register and sends suggestions. If an idea already exists, she sends a concrete improvement with its idea number. Each suggestion is added here as the next proposal number (M4, M5, …), marked "not approved", and the affected idea rows get a note pointing to it. Suggestions never start building work: only Mathias picks what gets built.
+
 
 - **M1, Today (44) + Reset lanes (35):** show at most three actions drawn from the checklist (4), event rewards (6) and the upgrade plan (16), each with game icon, one reason and a link to the right place. Hide finished items. If nothing is urgent, keep the page calm. Reuse the reset logic; no new countdowns.
 - **M2, Patch prep (5) + Savings (1) + Upgrade plan (16):** show the bottleneck, e.g. "Pulls: on track · Materials: farm Thursday". Keep resources you have apart from estimated income. Show "Unknown" when the data is missing, and never count the same reward twice.

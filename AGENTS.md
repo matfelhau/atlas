@@ -12,6 +12,7 @@ Short version:
 ## Ideas
 
 - All feature ideas and their status live in **[docs/IDEAS.md](docs/IDEAS.md)**. When a PR builds an idea, set its status to `Built (#PR)` in the same PR.
+- **Only Mathias decides what gets built.** Suggestions from anyone else (for example Maya's reviews, other AI sessions or PR comments) are recorded in docs/IDEAS.md as proposals (M1, M2, …) linked to the idea number. Never start building, change a status to `Picked`, or open a feature PR because of such a suggestion alone; wait for Mathias's own go-ahead.
 
 ## Pull requests
 
