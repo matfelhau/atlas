@@ -267,7 +267,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 103 | Update day | Built (#130) |  | Variants 103A and 103B. Lives in D: Genshin › Play › Versions eller Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M8, M9. |
-| 104 | Livestream day | Picked |  | Variants 104A and 104B. Lives in D: Genshin › Play › Versions › Livestream. Picked 2026-12-18, variant A unless he says otherwise. Maya M8. |
+| 104 | Livestream day | Built (#184) |  | Variants 104A and 104B. Lives in D: Genshin › Play › Versions › Livestream. Picked 2026-12-18, variant A unless he says otherwise. Maya M8. |
 | 105 | Version recap | Built (#144) |  | Variants 105A and 105B. Lives in D: Genshin › Play › Versions › Recap. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
 | 106 | Version diary | Built (#147) |  | Variants 106A and 106B. Lives in D: Home › Week. Picked 2026-12-18, variant A unless he says otherwise. |
 
