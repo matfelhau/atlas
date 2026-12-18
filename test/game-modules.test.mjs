@@ -118,3 +118,10 @@ test('endgame needs characters and loadDetails, and every ENDGAME mode is a rese
   assert.match(file.updated, /^\d{4}-\d{2}-\d{2}$/);
   for (const c of file.cycles) assert.ok(c.source && /^https:\/\//.test(c.source), 'every shipped cycle names an official source URL');
 });
+
+test("waste (idea 118) needs the game's stamina, not a module", () => {
+  const res = { name: 'Original Resin', max: 200, minutes: 8 };
+  assert.deepEqual(features({ id: 'genshin', features: ['waste'], stamina: res }, {}), ['waste']);
+  assert.deepEqual(features({ id: 'hsr', features: ['waste'] }, {}), [], 'no stamina, no wasted resin');
+  assert.deepEqual(features({ id: 'hsr', features: [], stamina: res }, {}), [], 'a game must list the feature');
+});

@@ -162,3 +162,47 @@ test('the tracker knows which games run even when tracking is paused or off', as
   assert.ok(store2.data.active.genshin);
   assert.ok(t2.running.has('genshin'));
 });
+
+// Resin (idea 118): the HUD counter is read when no character screen is open.
+test('resin is saved only after the same value is read twice in a row, and not repeated within ten minutes', async () => {
+  const got = [];
+  const hud = 'Original Resin 143/200';
+  const { s, calls } = fake(tmp(), ['x', hud, 'x', hud, 'x', hud, 'x', 'Original Resin 144/200', 'x', 'Original Resin 144/200'], { onResin: (v, at) => got.push([v, at]) });
+  await s.tick(1); // first read of 143: pending
+  assert.deepEqual(got, []);
+  await s.tick(2); // second read: saved
+  assert.deepEqual(got, [[143, 2]]);
+  await s.tick(3); // same value again soon: not sent again
+  assert.equal(got.length, 1);
+  await s.tick(4);
+  await s.tick(5); // 144 twice: saved
+  assert.deepEqual(got.at(-1), [144, 5]);
+  assert.equal(calls.length, 10);
+});
+
+test('a different value in between or noise resets the two-in-a-row rule', async () => {
+  const got = [];
+  const { s } = fake(tmp(), ['x', 'Original Resin 50/200', 'x', 'Original Resin 51/200', 'x', 'garbled', 'x', 'Original Resin 51/200', 'x', 'Original Resin 51/200'], { onResin: (v) => got.push(v) });
+  for (let i = 1; i <= 5; i++) await s.tick(i);
+  assert.deepEqual(got, [51]);
+});
+
+test('a repeated value is sent again after ten minutes, and without onResin the HUD is not read', async () => {
+  const got = [];
+  const hud = 'Original Resin 200/200';
+  const { s } = fake(tmp(), ['x', hud, 'x', hud, 'x', hud, 'x', hud], { onResin: (v, at) => got.push(at) });
+  await s.tick(1000); await s.tick(2000);
+  await s.tick(11 * 60_000); await s.tick(11 * 60_000 + 1000);
+  assert.deepEqual(got, [2000, 11 * 60_000]);
+  const none = fake(tmp(), ['x']);
+  await none.s.tick(1);
+  assert.equal(none.calls.length, 1, 'only the head region is read');
+});
+
+test('a character screen is read as before and resin is not looked for', async () => {
+  const got = [];
+  const { s, calls } = fake(tmp(), [fixtures.attributes.head], { onResin: (v) => got.push(v) });
+  await s.tick(1);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(got, []);
+});

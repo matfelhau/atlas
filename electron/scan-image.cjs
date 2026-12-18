@@ -6,6 +6,7 @@
 const REGIONS = {
   head: [0.06, 0, 0.25, 0.08], // "Hydro / Mualani" øverst til venstre
   panel: [0.74, 0.1, 0.985, 0.97], // panelet til høyre med stats, våpen, talents osv.
+  hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
 };
 
 // Midten av de seks constellation-ikonene (høyre side av Constellation-fanen).
