@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       // Home
+      { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Do now shows the next one' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },
       { type: 'new', area: 'Home', text: 'Version diary on the Week tab' },
       { type: 'new', area: 'Home', text: 'Today and Week tabs, with one status line per game' },

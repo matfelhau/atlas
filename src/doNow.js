@@ -2,7 +2,7 @@ import { shortGame } from './labels.js';
 // "Do now" på Home › Today (forslag M1): høyst tre handlinger fra sjekklisten, event-belønninger og oppgraderingsplanen.
 // Ren logikk, testes i test/do-now.test.mjs. Ingen nedtelling: alle tider er faste klokkeslett.
 import { overview, read, resetLabel, resetTime } from './checklist.js';
-import { build, open } from './events.js';
+import { build, listed, nextAction } from './events.js';
 import { domainOpen, valid } from './upgrades.js';
 import { groupBySource } from './sharedFarming.js';
 
@@ -16,7 +16,7 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
   const games = Array.isArray(state?.games) ? state.games : [];
   const order = Object.fromEntries(games.map((g, i) => [g.id, i]));
   const out = [];
-  const push = (game, kind, key, title, reason, act) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act });
+  const push = (game, kind, key, title, reason, act, stage) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act, ...(stage ? { stage } : {}) });
 
   const o = overview(games, state?.checklist, now);
   for (const r of o.rows) {
@@ -34,9 +34,20 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
     const mod = mods[g.id];
     const currency = mod?.events?.currency;
     if (currency) {
-      for (const e of open(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]), now)) {
-        if (e.claimed || !Number.isFinite(e.reward) || e.reward <= 0 || e.end - now > 48 * HOUR) continue;
-        push(g.id, 'event', `event-${e.id}`, `Claim ${e.name}`, `Ends ${resetLabel(e.end)} · ${e.reward.toLocaleString('en-GB')} ${currency}`, { type: 'claim', gameId: g.id, eventId: e.id });
+      for (const e of listed(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]), now)) {
+        const { stage, by } = nextAction(e, now);
+        if (!['play', 'claim', 'shop'].includes(stage) || by - now > 48 * HOUR) continue;
+        if (stage === 'shop') {
+          // Butikkraden trenger kjent valuta igjen (Yes); ukjent gir bare en detalj i Event rewards, aldri en rad her.
+          push(g.id, 'event', `event-shop-${e.id}`, 'Spend event currency', `${e.name} shop closes ${resetLabel(by)}`, { type: 'spent', gameId: g.id, eventId: e.id, name: e.name, end: e.end }, 'shop');
+          continue;
+        }
+        if (e.claimed || !Number.isFinite(e.reward) || e.reward <= 0) continue;
+        const reward = `${e.reward.toLocaleString('en-GB')} ${currency}`;
+        const act = { type: 'claim', gameId: g.id, eventId: e.id };
+        if (stage === 'claim') push(g.id, 'event', `event-${e.id}`, `Claim ${e.name} rewards`, `Claim by ${resetLabel(by)} · ${reward}`, act, 'claim');
+        else if (Number.isFinite(e.claim)) push(g.id, 'event', `event-${e.id}`, `Play ${e.name}`, `Play by ${resetLabel(by)} · Claim by ${resetLabel(e.claim)}`, act, 'play');
+        else push(g.id, 'event', `event-${e.id}`, `Claim ${e.name}`, `Ends ${resetLabel(by)} · ${reward}`, act, 'play'); // uten claim-frist som før (M1)
       }
     }
     const plan = mod?.plan;

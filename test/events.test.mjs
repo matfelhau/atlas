@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, build, open, sortByEnd, remainingReward, atStake, endLabel, toggleClaimed, setReward, addManual, removeManual, localEnd } from '../src/events.js';
+import { parse, build, open, sortByEnd, remainingReward, atStake, endLabel, toggleClaimed, setReward, addManual, removeManual, localEnd, nextAction, lastDeadline, listed, sortByNext, setDeadline, setLeft, deadlineLabel, stageText, claimable } from '../src/events.js';
 import { features } from '../src/games/registry.js';
 import { EVENTS } from '../src/games/genshin-events.js';
 
@@ -94,4 +94,132 @@ test('the events card needs an events module; hidden without it', () => {
   assert.deepEqual(features(g, { genshin: { characters: [] } }), []);
   assert.deepEqual(features(g, {}), []);
   assert.equal(EVENTS.currency, 'Primogems');
+});
+
+/* ---------- idé 136: frister (play by, claim by, shop by) ---------- */
+
+const D = 24 * H;
+const E = (extra = {}) => ({ id: 'x', name: 'X', end: NOW + D, claim: null, shop: null, left: null, claimed: false, reward: 100, ...extra });
+const stage = (e, now = NOW) => nextAction(e, now).stage;
+
+test('nextAction: the five stages', () => {
+  assert.deepEqual(nextAction(E(), NOW), { stage: 'play', by: NOW + D });
+  assert.deepEqual(nextAction(E({ end: NOW - H, claim: NOW + D }), NOW), { stage: 'claim', by: NOW + D });
+  assert.deepEqual(nextAction(E({ end: NOW - H, shop: NOW + D, left: 'yes' }), NOW), { stage: 'shop', by: NOW + D });
+  assert.deepEqual(nextAction(E({ end: NOW - H, shop: NOW + D }), NOW), { stage: 'check', by: NOW + D });
+  assert.deepEqual(nextAction(E({ end: NOW - H }), NOW), { stage: 'none', by: null });
+});
+
+test('nextAction: Maya test, ended event with open shop and currency left is shop, never play', () => {
+  assert.equal(stage(E({ end: NOW - D, shop: NOW + D, left: 'yes', claimed: true })), 'shop');
+  assert.equal(stage(E({ end: NOW - D, shop: NOW + D, left: 'yes' })), 'shop', 'also unclaimed without a claim date');
+});
+
+test('nextAction: claimed and open shop, claim not set after end, shop before end', () => {
+  assert.equal(stage(E({ claimed: true })), 'none', 'claimed, still running, no shop');
+  assert.equal(stage(E({ claimed: true, shop: NOW + D, left: 'yes' })), 'shop');
+  assert.equal(stage(E({ end: NOW - H })), 'none', 'ended, no claim date: never guessed');
+  assert.equal(stage(E({ end: NOW - H, claim: NOW + D, claimed: true })), 'none');
+  assert.equal(stage(E({ end: NOW + D, shop: NOW + H, left: 'yes', claimed: true })), 'shop', 'shop closes with the event');
+  assert.equal(stage(E({ end: NOW - H, shop: NOW + D, left: 'no' })), 'none');
+});
+
+test('nextAction: exact boundaries', () => {
+  assert.equal(stage(E({ end: NOW })), 'none', 'now === end: play is over');
+  assert.equal(stage(E({ end: NOW, claim: NOW + 1 })), 'claim');
+  assert.equal(stage(E({ end: NOW - H, claim: NOW })), 'none', 'now === claim: claim is over');
+  assert.equal(stage(E({ end: NOW - H, shop: NOW, left: 'yes' })), 'none', 'now === shop: shop is over');
+  assert.equal(stage(E({ end: NOW - H, shop: NOW + 1, left: 'yes' })), 'shop');
+  assert.equal(stage(null), 'none');
+});
+
+test('lastDeadline, listed and sortByNext', () => {
+  assert.equal(lastDeadline(E()), NOW + D);
+  assert.equal(lastDeadline(E({ claim: NOW + 3 * D, shop: NOW + 2 * D })), NOW + 3 * D);
+  const list = [E({ id: 'a', end: NOW - H }), E({ id: 'b', end: NOW - H, claim: NOW + D }), E({ id: 'c', end: NOW - H, shop: NOW }), E({ id: 'd' })];
+  assert.deepEqual(listed(list, NOW).map((e) => e.id), ['b', 'd'], 'an event leaves the list at its last deadline');
+  assert.deepEqual(listed(null, NOW), []);
+  const s = [E({ id: 'z', name: 'Z', end: NOW + 3 * D }), E({ id: 'y', name: 'Y', end: NOW - H, claim: NOW + D }), E({ id: 'x', name: 'X', end: NOW + D }), E({ id: 'w', name: 'W', end: NOW - H, shop: NOW + 2 * D })];
+  assert.deepEqual(sortByNext(s, NOW).map((e) => e.id), ['y', 'x', 'w', 'z']);
+  const tie = [E({ id: 'b', name: 'B' }), E({ id: 'a', name: 'A' })];
+  assert.deepEqual(sortByNext(tie, NOW).map((e) => e.id), ['a', 'b']);
+});
+
+test('setDeadline sets and clears claim and shop, rejects bad values', () => {
+  const ev = { id: 'm-1', name: 'Fest', end: NOW + D };
+  const a = setDeadline({}, ev, 'claim', NOW + 2 * D);
+  assert.deepEqual(a.deadlines['m-1'], { name: 'Fest', end: NOW + D, claim: NOW + 2 * D });
+  const b = setDeadline(a, ev, 'shop', NOW + 3 * D);
+  assert.equal(b.deadlines['m-1'].shop, NOW + 3 * D);
+  const c = setDeadline(b, ev, 'claim', null);
+  assert.equal('claim' in c.deadlines['m-1'], false);
+  assert.deepEqual(setDeadline(c, ev, 'shop', null).deadlines, {}, 'nothing left removes the entry');
+  for (const bad of [NaN, 'x', -5, 0, undefined]) assert.equal(setDeadline(a, ev, 'claim', bad), null, String(bad));
+  assert.equal(setDeadline(a, ev, 'play', NOW), null);
+  assert.equal(setDeadline(a, { id: 'bad id', name: 'x', end: 1 }, 'claim', NOW), null);
+});
+
+test('setLeft yes, no and null', () => {
+  const ev = { id: 'g-1', name: 'Fest', end: NOW - D };
+  const a = setLeft({}, ev, 'yes');
+  assert.equal(a.deadlines['g-1'].left, 'yes');
+  assert.equal(setLeft(a, ev, 'no').deadlines['g-1'].left, 'no');
+  assert.deepEqual(setLeft(a, ev, null).deadlines, {}, 'unknown with no dates removes the entry');
+  assert.equal(setLeft(a, ev, 'maybe'), null);
+  const withClaim = setLeft(setDeadline({}, ev, 'claim', NOW + D), ev, 'no');
+  assert.equal(setLeft(withClaim, ev, null).deadlines['g-1'].claim, NOW + D, 'clearing left keeps the dates');
+});
+
+test('build adds claim, shop and left, and keeps a stored-only event the feed has dropped', () => {
+  const feed = [{ id: 'f1', name: 'Feed name', end: NOW + D }];
+  const user = { deadlines: { f1: { name: 'Old name', end: 1, claim: NOW + 2 * D, left: 'yes' }, gone: { name: 'Dropped', end: NOW - 4 * D, shop: NOW + D } }, rewards: { gone: 250 } };
+  const list = build('genshin', feed, user);
+  const f1 = list.find((e) => e.id === 'f1');
+  assert.equal(f1.name, 'Feed name', 'the feed wins for name and end');
+  assert.equal(f1.end, NOW + D);
+  assert.deepEqual([f1.claim, f1.shop, f1.left], [NOW + 2 * D, null, 'yes']);
+  const gone = list.find((e) => e.id === 'gone');
+  assert.deepEqual([gone.name, gone.end, gone.reward, gone.manual, gone.shop], ['Dropped', NOW - 4 * D, 250, false, NOW + D]);
+  assert.deepEqual(listed(list, NOW).map((e) => e.id).sort(), ['f1', 'gone'], 'listed four days after it ended');
+  assert.deepEqual(build('genshin', feed, {}).map((e) => [e.claim, e.shop, e.left]), [[null, null, null]]);
+});
+
+test('deadlineLabel: Unknown, fixed text and rounding', () => {
+  assert.equal(deadlineLabel(null, NOW), 'Unknown');
+  assert.equal(deadlineLabel(NaN, NOW), 'Unknown');
+  const sat = Date.UTC(2026, 11, 19, 3, 59, 59);
+  assert.equal(deadlineLabel(sat, NOW, 'UTC'), 'Sat 04:00');
+  assert.match(deadlineLabel(Date.UTC(2027, 0, 26, 7, 0), NOW, 'UTC'), /^26 Jan 07:00$/);
+  assert.equal(endLabel(sat, NOW, 'UTC'), 'Ends Sat 04:00');
+  assert.equal(endLabel(null, NOW), '');
+});
+
+test('stageText per stage', () => {
+  const t = (e) => stageText(e, NOW, 'UTC');
+  assert.match(t(E()), /^Play by /);
+  assert.match(t(E({ end: NOW - H, claim: NOW + D })), /^Claim by /);
+  assert.match(t(E({ end: NOW - H, shop: NOW + D, left: 'yes' })), /^Shop closes /);
+  assert.match(t(E({ end: NOW - H, shop: NOW + D })), /^Shop closes /);
+  assert.match(t(E({ end: NOW - H })), /^Ended /);
+  assert.match(t(E({ claimed: true })), /^Play by /, 'a claimed event that still runs has not ended');
+});
+
+test('atStake uses claim when set, otherwise end; claimable keeps only play and claim stages', () => {
+  const a = E({ id: 'a', end: NOW + D, reward: 100 });
+  const b = E({ id: 'b', end: NOW + D, claim: NOW + 10 * D, reward: 50 });
+  const c = E({ id: 'c', end: NOW - H, claim: NOW + 2 * D, reward: 30 });
+  const d = E({ id: 'd', end: NOW - H, shop: NOW + D, left: 'yes', reward: 20 });
+  assert.equal(atStake([a, b, c], NOW), 130, 'b claims after the week');
+  assert.equal(atStake([b], NOW, 14), 50);
+  assert.equal(atStake([E({ reward: 5, claimed: true })], NOW), 0);
+  assert.deepEqual(claimable([a, b, c, d], NOW).map((e) => e.id), ['a', 'b', 'c']);
+  assert.equal(remainingReward(claimable([a, b, c, d], NOW)), 180);
+});
+
+test('removeManual drops the deadlines of the event', () => {
+  const added = addManual({}, { name: 'Fest', end: NOW + D, reward: 5 }, NOW);
+  const id = added.manual[0].id;
+  const withDl = setDeadline(added, { id, name: 'Fest', end: NOW + D }, 'claim', NOW + 2 * D);
+  assert.ok(withDl.deadlines[id]);
+  assert.deepEqual(removeManual(withDl, id).deadlines, {});
 });

@@ -337,6 +337,40 @@ module.exports.checkin = (now = Date.now()) => {
   return out;
 };
 
+// Event rewards (idé 136): tre manuelle Genshin-events i hver sin fase: A er i play, B er i claim, C er i check (butikk åpen, valuta ukjent).
+// Id-ene begynner med "demo-"; stripDemoEvents fjerner dem før lagring.
+module.exports.events = (now = Date.now()) => {
+  const H = 3600e3;
+  const t = Math.floor(now / H) * H;
+  const day = 24 * H;
+  return { genshin: {
+    manual: [
+      { id: 'demo-a', name: 'Demo event A', end: t + 2 * day, reward: 420 },
+      { id: 'demo-b', name: 'Demo event B', end: t - day, reward: 300 },
+      { id: 'demo-c', name: 'Demo event C', end: t - day, reward: 0 },
+    ],
+    claimed: [],
+    rewards: {},
+    deadlines: {
+      'demo-b': { name: 'Demo event B', end: t - day, claim: t + 2 * day },
+      'demo-c': { name: 'Demo event C', end: t - day, shop: t + 5 * day },
+    },
+  } };
+};
+
+// Fjerner demo-events (id "demo-*") fra en event-verdi før lagring, i alle delene.
+module.exports.stripDemoEvents = function stripDemoEvents(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const demoId = (id) => typeof id === 'string' && id.startsWith('demo-');
+  const keep = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([id]) => !demoId(id))) : o);
+  const out = { ...value };
+  if (Array.isArray(value.manual)) out.manual = value.manual.filter((e) => !demoId(e?.id));
+  if (Array.isArray(value.claimed)) out.claimed = value.claimed.filter((id) => !demoId(id));
+  if (value.rewards !== undefined) out.rewards = keep(value.rewards);
+  if (value.deadlines !== undefined) out.deadlines = keep(value.deadlines);
+  return out;
+};
+
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now()) {
   const out = {};
   if (!demoOn) return out;
@@ -355,6 +389,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
+  if (empty(data?.events?.genshin)) out.events = { ...(data?.events || {}), ...module.exports.events(now) };
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };

@@ -3,6 +3,8 @@ import { gameEvents, resetEvents, streak } from './time.js';
 import { nextReset } from './checklist.js';
 import { summary, fullAt } from './stamina.js';
 import { cooldownState } from './cooldowns.js';
+import { build, listed } from './events.js';
+import expiring from '../electron/expiring.cjs';
 import visit from '../electron/visit.cjs';
 import notify from '../electron/notify.cjs';
 
@@ -95,6 +97,14 @@ export function next24(state, now = Date.now(), max = 8) {
     const r = reset ? nextReset(now, reset) : null;
     if (r !== null && r >= now && r <= end) items.push({ game: g.id, kind: 'daily-reset', at: r, title: `${name} daily reset` });
     for (const e of timed(state, g, now - 1, end)) items.push({ game: g.id, kind: e.kind, at: e.at, title: e.title });
+    // Claim- og shop-frister på events (idé 136) og faste månedlige frister: bare de som er lagt inn, i vinduet.
+    try {
+      for (const e of listed(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]), now)) {
+        if (num(e.claim) && e.claim >= now && e.claim <= end) items.push({ game: g.id, kind: 'claim', at: e.claim, title: `${e.name} rewards claim ends` });
+        if (num(e.shop) && e.shop >= now && e.shop <= end) items.push({ game: g.id, kind: 'shop', at: e.shop, title: `${e.name} shop closes` });
+      }
+      for (const x of expiring.dates(g, now, end)) items.push({ game: g.id, kind: x.kind, at: x.at, title: x.kind === 'shop' ? `${x.name} shop closes` : `${x.name} rewards claim ends` });
+    } catch { /* ugyldige eventdata */ }
     let rs = [];
     try { rs = resetEvents(g, now, end); } catch { rs = []; }
     for (const e of rs) if (num(e.at) && e.at >= now && e.at <= end) items.push({ game: g.id, kind: 'reset', at: e.at, title: `${e.name} resets` });

@@ -134,7 +134,7 @@ function state() {
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     versionNotes: store.data.versionNotes || {}, // Version diary: { spill: { versjon: notat } } (electron/versionNotes.cjs)
-    events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
+    events: dd.events || store.data.events || {}, // demo-events bare i minnet (set-events fjerner dem); manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
@@ -529,7 +529,7 @@ ipcMain.handle('set-teams', (_e, gameId, teams) => {
 });
 // Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
 ipcMain.handle('set-events', (_e, gameId, value) => {
-  const next = Events.applyEvents(store.data.events, games.map((g) => g.id), gameId, value);
+  const next = Events.applyEvents(store.data.events, games.map((g) => g.id), gameId, demo.stripDemoEvents(value)); // demo-events lagres aldri
   if (!next) return false;
   store.data.events = next;
   archiveEvents();

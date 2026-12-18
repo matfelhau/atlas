@@ -7,6 +7,7 @@ import events from '../electron/events.cjs';
 export const cleanEvents = events.cleanEvents;
 export const applyEvents = events.applyEvents;
 
+const isId = events.isId;
 const MAX_NAME = events.MAX_NAME;
 const MAX_REWARD = events.MAX_REWARD;
 const DAY = 86_400_000;
@@ -27,13 +28,18 @@ export function parse(raw, game = 'genshin') {
   return out;
 }
 
-// Hentede events + brukerens egne for ett spill, med belønning og avhaking lagt på.
+// Hentede events + brukerens egne for ett spill, med belønning, avhaking og frister (claim, shop, left) lagt på.
+// Frister er null til brukeren har lagt dem inn. Events kilden har sluppet, men som har lagrede frister, kommer med til siste frist.
 export function build(game, feed, user) {
   const v = cleanEvents(user);
   const claimed = new Set(v.claimed);
+  const dl = (id) => ({ claim: v.deadlines[id]?.claim ?? null, shop: v.deadlines[id]?.shop ?? null, left: v.deadlines[id]?.left ?? null });
   const fetched = parse(feed, game).map((e) => ({ ...e, reward: v.rewards[e.id] ?? null }));
   const mine = v.manual.map((e) => ({ id: e.id, game, name: e.name, end: e.end, reward: e.reward, manual: true }));
-  return [...fetched, ...mine].map((e) => ({ ...e, claimed: claimed.has(e.id) }));
+  const known = new Set([...fetched, ...mine].map((e) => e.id));
+  const stored = Object.entries(v.deadlines).filter(([id]) => !known.has(id))
+    .map(([id, d]) => ({ id, game, name: d.name, end: d.end, reward: v.rewards[id] ?? null, manual: false }));
+  return [...fetched, ...mine, ...stored].map((e) => ({ ...e, ...dl(e.id), claimed: claimed.has(e.id) }));
 }
 
 // Åpne events: slutter etter nå. Ferdige skjules.
@@ -42,22 +48,72 @@ export const open = (list, now = Date.now()) => (Array.isArray(list) ? list : []
 // Den som slutter først kommer først; lik sluttid sorteres på navn så rekkefølgen er stabil.
 export const sortByEnd = (list) => [...list].sort((a, b) => a.end - b.end || String(a.name).localeCompare(String(b.name)));
 
+// Events der belønningen fortsatt kan hentes: fasen er play eller claim.
+export const claimable = (list, now = Date.now()) => (Array.isArray(list) ? list : []).filter((e) => ['play', 'claim'].includes(nextAction(e, now).stage));
+
 // Premiumvaluta som fortsatt kan hentes: bare events med kjent beløp som ikke er avhaket.
 export const remainingReward = (list) => (list || []).reduce((n, e) => (!e.claimed && Number.isFinite(e.reward) ? n + e.reward : n), 0);
 
 // Hvor mye som går tapt hvis man ikke gjør noe de neste `days` dagene.
-export const atStake = (list, now, days = 7) => remainingReward(open(list, now).filter((e) => e.end <= now + days * DAY));
+// Frist for belønningen er claim når den er satt, ellers end.
+export const atStake = (list, now, days = 7) => remainingReward((Array.isArray(list) ? list : []).filter((e) => {
+  const by = Number.isFinite(e?.claim) ? e.claim : e?.end;
+  return by > now && by <= now + days * DAY;
+}));
 
-// Fast tekst, aldri nedtelling: "Ends Fri 04:00" innen en uke, ellers "Ends 26 Jan 07:00".
-// Sluttider som 03:59:59 rundes til nærmeste minutt (04:00). timeZone er valgfri (tester bruker 'UTC').
-export function endLabel(end, now = Date.now(), timeZone) {
-  if (!Number.isFinite(end)) return '';
-  const t = Math.round(end / 60_000) * 60_000;
+// Fast tekst, aldri nedtelling: "Fri 04:00" innen en uke, ellers "26 Jan 07:00"; "Unknown" når fristen ikke er lagt inn.
+// Tider som 03:59:59 rundes til nærmeste minutt (04:00). timeZone er valgfri (tester bruker 'UTC').
+export function deadlineLabel(ms, now = Date.now(), timeZone) {
+  if (!Number.isFinite(ms)) return 'Unknown';
+  const t = Math.round(ms / 60_000) * 60_000;
   const near = t - now < 7 * DAY;
   const d = new Date(t);
   const day = uiDate(d, near ? { weekday: 'short', timeZone } : { day: 'numeric', month: 'short', timeZone });
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
-  return `Ends ${day} ${time}`;
+  return `${day} ${time}`;
+}
+
+// "Ends Fri 04:00" (tom streng når sluttiden mangler).
+export const endLabel = (end, now = Date.now(), timeZone) => (Number.isFinite(end) ? `Ends ${deadlineLabel(end, now, timeZone)}` : '');
+
+// Neste handling for ett event (idé 136): én av fire faser, i denne rekkefølgen. Grensene er eksklusive for fristen:
+// ved nøyaktig end, claim eller shop er den fasen over.
+//   play   now < end og ikke hentet
+//   claim  end <= now < claim, claim er satt og ikke hentet
+//   shop   shop er satt, now < shop og valuta igjen er Yes
+//   check  shop er satt, now < shop og valuta igjen er ukjent (en detalj, ikke en handling)
+//   none   alt annet
+// by er fristen for fasen (ms), eller null for none.
+export function nextAction(event, now = Date.now()) {
+  const e = event || {};
+  const set = (x) => Number.isFinite(x);
+  if (set(e.end) && now < e.end && !e.claimed) return { stage: 'play', by: e.end };
+  if (set(e.end) && set(e.claim) && e.end <= now && now < e.claim && !e.claimed) return { stage: 'claim', by: e.claim };
+  if (set(e.shop) && now < e.shop && e.left === 'yes') return { stage: 'shop', by: e.shop };
+  if (set(e.shop) && now < e.shop && e.left !== 'no') return { stage: 'check', by: e.shop };
+  return { stage: 'none', by: null };
+}
+
+// Siste frist (ms): den seneste av end, claim og shop.
+export const lastDeadline = (e) => Math.max(e.end, Number.isFinite(e.claim) ? e.claim : 0, Number.isFinite(e.shop) ? e.shop : 0);
+
+// Events som vises: de som har en frist igjen.
+export const listed = (list, now = Date.now()) => (Array.isArray(list) ? list : []).filter((e) => e && Number.isFinite(e.end) && lastDeadline(e) > now);
+
+// Sortert på fristen for fasen (uten fase: siste frist), så slutt, så navn.
+export function sortByNext(list, now = Date.now()) {
+  const by = (e) => nextAction(e, now).by ?? lastDeadline(e);
+  return [...list].sort((a, b) => by(a) - by(b) || a.end - b.end || String(a.name).localeCompare(String(b.name)));
+}
+
+// Tekst for fasen i kortet: "Play by Sat 03:59", "Claim by ...", "Shop closes ...". Uten fase: "Ended ..." (eller "Play by" mens eventet fortsatt går).
+export function stageText(event, now = Date.now(), timeZone) {
+  const { stage, by } = nextAction(event, now);
+  const at = (ms) => deadlineLabel(ms, now, timeZone);
+  if (stage === 'play') return `Play by ${at(by)}`;
+  if (stage === 'claim') return `Claim by ${at(by)}`;
+  if (stage === 'shop' || stage === 'check') return `Shop closes ${at(by)}`;
+  return event.end > now ? `Play by ${at(event.end)}` : `Ended ${at(event.end)}`;
 }
 
 // Neste lagrede verdi for ett spill (brukes av kortet; main.cjs rensker det samme).
@@ -97,7 +153,30 @@ export function addManual(user, { name, end, reward }, now = Date.now()) {
 
 export function removeManual(user, id) {
   const v = next(user);
-  return cleanEvents({ ...v, manual: v.manual.filter((e) => e.id !== id), claimed: v.claimed.filter((x) => x !== id) });
+  const deadlines = { ...v.deadlines };
+  delete deadlines[id];
+  return cleanEvents({ ...v, manual: v.manual.filter((e) => e.id !== id), claimed: v.claimed.filter((x) => x !== id), deadlines });
+}
+
+// Claim- eller shop-frist på et event (ms), eller null for å fjerne den. Ugyldig verdi gir null og ingenting endres.
+// event = { id, name, end }: name og end lagres med, så et hentet event overlever til siste frist.
+export function setDeadline(user, event, kind, ms) {
+  if (!event || !isId(event.id) || !['claim', 'shop'].includes(kind)) return null;
+  if (ms !== null && !(Number.isFinite(ms) && ms > 0)) return null;
+  const v = next(user);
+  const cur = v.deadlines[event.id] || { name: event.name, end: event.end };
+  const d = { ...cur, name: event.name, end: event.end };
+  if (ms === null) delete d[kind]; else d[kind] = ms;
+  return cleanEvents({ ...v, deadlines: { ...v.deadlines, [event.id]: d } });
+}
+
+// Er det valuta igjen? 'yes', 'no' eller null (ukjent).
+export function setLeft(user, event, left) {
+  if (!event || !isId(event.id) || ![null, 'yes', 'no'].includes(left)) return null;
+  const v = next(user);
+  const d = { ...(v.deadlines[event.id] || {}), name: event.name, end: event.end };
+  if (left === null) delete d.left; else d.left = left;
+  return cleanEvents({ ...v, deadlines: { ...v.deadlines, [event.id]: d } });
 }
 
 // Dato fra <input type="date"> + klokkeslett fra <input type="time"> (lokal tid) til millisekunder, eller null.

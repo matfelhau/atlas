@@ -36,6 +36,9 @@ module.exports = {
   ] },
   // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
   checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
+  // Idé 136: monthly shop and claim deadlines. Empty until the weekly data check has confirmed the reset time in the game
+  // (candidate: { id: 'shop', name: "Paimon's Bargains", kind: 'shop', monthly: 1, at: '04:00 UTC+1' }, docs/specs/136.md).
+  expiring: [],
   stamina: { name: 'Original Resin', max: 200, minutes: 8 },
   // Serenitea Pot: coins per time per trust rank. Bare tall bekreftet i spillet (skjermbilde som fixture) fylles inn; resten er null,
   // og da vises bare det skanneren leste. Taket leses fra skjermen, aldri fra en tabell.
