@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { menuFor, resolve, pick, LEGACY, GENRES } from '../src/workspace.js';
 
 const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
-const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions'];
+const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds'];
 const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
 
 test('gacha with every feature has the four sections', () => {
@@ -16,7 +16,7 @@ test('gacha with every feature has the four sections', () => {
   ]);
   const pulls = m[2].items[0];
   assert.deepEqual(pulls.views.map((v) => v.href), ['#/game/genshin/pulls/banners', '#/game/genshin/pulls/savings', '#/game/genshin/pulls/pity', '#/game/genshin/pulls/reruns', '#/game/genshin/pulls/luck', '#/game/genshin/pulls/odds']);
-  assert.deepEqual(m[3].items[0].views.map((v) => v.key), ['upgrades', 'prep']);
+  assert.deepEqual(m[3].items[0].views.map((v) => v.key), ['upgrades', 'sources', 'prep']);
   assert.equal(m[0].items[0].href, '#/game/genshin');
   assert.equal(m[1].items[2].href, '#/game/genshin/collection');
   assert.equal(m[1].items[2].external, undefined, 'Collection is a page inside the workspace');
@@ -31,13 +31,16 @@ test('pages whose feature the game lacks are hidden, and empty sections are drop
 test('single view means no sub-tabs but the item still knows its view', () => {
   const m = menuFor(gacha, ['plan']);
   const plan = m.find((s) => s.key === 'progress').items[0];
-  assert.deepEqual(plan.views, []);
+  assert.deepEqual(plan.views.map((v) => v.key), ['upgrades', 'sources']); // By source (idea 111) shares the plan feature
   assert.equal(plan.view, 'upgrades');
   // Pity needs a pulls setup on the game itself.
   const noPulls = menuFor({ id: 'z', genre: 'gacha' }, ['banners', 'savings']).find((s) => s.key === 'pulls').items[0];
   assert.deepEqual(noPulls.views.map((v) => v.key), ['banners', 'savings', 'reruns']);
   const onlyPity = menuFor(gacha, []).find((s) => s.key === 'pulls').items[0];
-  assert.deepEqual([onlyPity.views.map((v) => v.key), onlyPity.view], [['pity', 'luck', 'odds'], 'pity']);
+  assert.deepEqual([onlyPity.views.map((v) => v.key), onlyPity.view], [['pity', 'luck'], 'pity']);
+  // Odds (idea 107) only shows for games that list the 'odds' feature (ZZZ has no checked rates).
+  const withOdds = menuFor(gacha, ['odds']).find((s) => s.key === 'pulls').items[0];
+  assert.deepEqual(withOdds.views.map((v) => v.key), ['pity', 'luck', 'odds']);
 });
 
 test('life-sim template has Play, Season and Collect', () => {
@@ -107,4 +110,12 @@ test('pick falls back to the overview for unknown or hidden pages and to the fir
   // Collection is an internal page of the game.
   assert.equal(pick(full, { page: 'collection' }).item.key, 'collection');
   assert.deepEqual(pick([], { page: 'overview' }), { item: null, view: '', section: null });
+});
+
+test('Progress has Endgame after Plan, only with the endgame feature (idea 117)', () => {
+  const g = { id: 'genshin', genre: 'gacha' };
+  const keys = (f) => menuFor(g, f).find((s) => s.key === 'progress').items.map((i) => i.key);
+  assert.deepEqual(keys(['plan', 'endgame', 'records']), ['plan', 'endgame', 'hall-of-fame']);
+  assert.deepEqual(keys(['plan', 'records']), ['plan', 'hall-of-fame']);
+  assert.equal(menuFor(g, ['endgame']).find((s) => s.key === 'progress').items[0].href, '#/game/genshin/endgame');
 });

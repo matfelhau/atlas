@@ -108,8 +108,7 @@ test('known guarantee: from the log or the flag', () => {
   near(s.now, chanceWithin(10, 73, true, C), 1e-9);
   assert.equal(s.pullsByPatch, 10 + 10); // 10 days of 160 currency
   near(s.byPatch, chanceWithin(20, 73, true, C), 1e-9);
-  assert.equal(s.goal, 17); // worst case: 90 - 73
-  assert.equal(s.atGoal, 1);
+  assert.equal('atGoal' in s, false, 'there is no savings goal, so no third number');
   assert.equal(s.need50, pullsFor(0.5, 73, true, C));
 });
 
@@ -140,4 +139,14 @@ test('HSR character and Light Cone pity never mix', () => {
 test('unknown track or missing rates gives null', () => {
   assert.equal(oddsSummary(game, {}, {}, { id: 'x', name: 'X', track: 'nope' }, NOW), null);
   assert.equal(oddsSummary({ ...game, rates: null }, {}, {}, { id: 'x', name: 'X' }, NOW), null);
+});
+
+test('only games with checked rates list the odds feature', async () => {
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  const games = require('../electron/games/index.cjs');
+  const has = (id) => games.find((g) => g.id === id).features.includes('odds');
+  assert.equal(has('genshin'), true);
+  assert.equal(has('hsr'), true);
+  assert.equal(has('zzz'), false);
 });

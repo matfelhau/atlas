@@ -5,15 +5,13 @@ import { pullRates } from '../games/index.js';
 const pct = (p) => (p === null ? '–' : p >= 1 ? '100%' : p <= 0 ? '0%' : p < 0.005 ? '<1%' : Math.round(p * 100) >= 100 ? '>99%' : `${Math.round(p * 100)}%`);
 const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
-// Ett mål: tre tall (nå, ved patch, ved sparemålet) og pulls som trengs for 50 % / 90 %.
+// Ett mål: to tall (nå og ved patch) og pulls som trengs for 50 % / 90 %.
 function Track({ title, s }) {
   const patchLabel = s.patch ? `BY ${s.patch.version || fmt(s.patch.day).toUpperCase()}` : 'BY NEXT PATCH';
   const rows = s.branches ? [['If guaranteed', s.branches.guaranteed], ['If 50/50', s.branches.fifty]] : [[null, s]];
-  const goal = rows.map(([, r]) => r.goal).join(' / ');
   const cols = [
     ['now', 'NOW', `${s.have} pulls`],
     ['byPatch', patchLabel, s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'],
-    ['atGoal', 'AT YOUR GOAL', `${goal} pulls, worst case`],
   ];
   return (
     <section className="widget odds-track">
@@ -34,14 +32,14 @@ function Track({ title, s }) {
       {rows.map(([name, r]) => (
         <div key={name || 'one'} className="pulls-row">{name && <span className="muted">{name}</span>}<b>50% at {r.need50 ?? '–'} pulls · 90% at {r.need90 ?? '–'} pulls</b></div>
       ))}
-      <div className="muted odds-note">Pity {s.pity}{s.known ? (s.guaranteed ? ' · guaranteed' : ' · 50/50') : ''}. Includes soft pity and the 50/50.</div>
+      <div className="muted odds-note">Pity {s.pity}{s.known ? (s.guaranteed ? ' · guaranteed' : ' · 50/50') : ''}. Includes soft pity and the 50/50. Rates are community estimates.</div>
     </section>
   );
 }
 
 export default function Odds({ game, mod, value, settings, wish = [] }) {
   const rates = pullRates(game.id);
-  if (!rates) return <div className="widget odds-page"><div className="muted pulls-empty">Pull odds are not available for {game.name} yet.</div></div>;
+  if (!rates) return null;
   const g = { ...game, rates };
   const banners = game.pulls.banners;
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
@@ -62,7 +60,7 @@ export default function Odds({ game, mod, value, settings, wish = [] }) {
   }
   return (
     <div className="odds-page" style={{ '--accent': game.accent }}>
-      <h3 className="odds-h">Odds</h3>
+      <h3 className="odds-h">Odds <span className="chip">Estimate</span></h3>
       {targets.map((t) => {
         const s = oddsSummary(g, value, settings, t, now);
         return s && <Track key={t.track} title={banners.find((b) => b.id === t.track).name} s={s} />;

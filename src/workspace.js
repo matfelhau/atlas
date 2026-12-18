@@ -25,15 +25,17 @@ const TEMPLATES = {
         { key: 'pity', label: 'Pity', needs: 'pulls' },
         { key: 'reruns', label: 'Reruns', needs: 'banners' },
         { key: 'luck', label: 'Luck', needs: 'pulls' },
-        { key: 'odds', label: 'Odds', needs: 'pulls' },
+        { key: 'odds', label: 'Odds', needs: 'odds' },
       ] },
     ] },
     { key: 'progress', label: 'Progress', pages: [
       { key: 'plan', label: 'Plan', views: [
         { key: 'upgrades', label: 'Upgrades', needs: 'plan' },
+        { key: 'sources', label: 'By source', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
         { key: 'goals', label: 'Goals', needs: 'goals' },
       ] },
+      { key: 'endgame', label: 'Endgame', needs: 'endgame' },
       { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
     ] },
   ],

@@ -1,7 +1,7 @@
 // Ren logikk for Odds-visningen: sjansen for å få målet med pullene man har. Eksakt dynamisk programmering over
 // tilstanden (pity, garanti), ingen simulering. Testes i test/odds.test.mjs.
 import { totalPulls } from './pulls.js';
-import { nextPatch, incomeUntil, needFor } from './savings.js';
+import { nextPatch, incomeUntil } from './savings.js';
 
 const EPS = 1e-12;
 const CAP_FACTOR = 12; // pullsFor leter til hard * 12 pulls før den gir opp (null)
@@ -77,14 +77,13 @@ export function guaranteeKnown(pullsState, track, cfg) {
 const numbers = (pulls, pity, g, cfg) => ({
   now: chanceWithin(pulls.now, pity, g, cfg),
   byPatch: pulls.byPatch === null ? null : chanceWithin(pulls.byPatch, pity, g, cfg),
-  atGoal: chanceWithin(pulls.atGoal, pity, g, cfg),
   need50: pullsFor(0.5, pity, g, cfg),
   need90: pullsFor(0.9, pity, g, cfg),
 });
 
 // Alt Odds-siden viser for ett mål. game = spilloppføring (pulls, savings, patches) med rates { <banner-id>: cfg },
 // pullsState = state.pulls[game.id], savings = state.savings[game.id], target = { id, name, track? } (track = banner-id,
-// standard første banner). Mål = verste fall fra Savings (needFor). Er garantien ukjent, er now/byPatch/atGoal null
+// standard første banner). Det finnes ikke noe sparemål, så bare nå og ved patch vises. Er garantien ukjent, er now/byPatch null
 // og begge tilfeller ligger i branches { guaranteed, fifty }.
 export function oddsSummary(game, pullsState, savings, target, now = Date.now(), rates = game?.rates) {
   const banners = game?.pulls?.banners || [];
@@ -99,9 +98,8 @@ export function oddsSummary(game, pullsState, savings, target, now = Date.now(),
   const income = patch ? incomeUntil(game.savings, savings, now, patch.day, rate) : null;
   const known = guaranteeKnown(pullsState, track, cfg);
   const flag = !!pullsState?.guaranteed?.[track];
-  const goal = (g) => needFor({ hard: cfg.hard, soft: cfg.softStart, guarantee: !!cfg.guaranteeAfterLoss }, pity, g).worst;
-  const mk = (g) => numbers({ now: have, byPatch: income ? have + income.pulls : null, atGoal: goal(g) }, pity, g, cfg);
+  const mk = (g) => numbers({ now: have, byPatch: income ? have + income.pulls : null }, pity, g, cfg);
   const out = { track, name: target?.name || banner.name, pity, have, patch, pullsByPatch: income ? have + income.pulls : null, known, guaranteed: known ? flag : null };
-  if (known) return { ...out, goal: goal(flag), ...mk(flag) };
-  return { ...out, goal: goal(false), now: null, byPatch: null, atGoal: null, need50: null, need90: null, branches: { guaranteed: { goal: goal(true), ...mk(true) }, fifty: { goal: goal(false), ...mk(false) } } };
+  if (known) return { ...out, ...mk(flag) };
+  return { ...out, now: null, byPatch: null, need50: null, need90: null, branches: { guaranteed: mk(true), fifty: mk(false) } };
 }

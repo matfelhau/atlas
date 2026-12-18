@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildFor, talentLevels, farmDays } from '../character.js';
 import { move, valid } from '../upgrades.js';
+import SharedFarming from './SharedFarming.jsx';
 
 const day = (key) => new Date(key + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-export default function Plan({ gameId, mod, plan, setPlan, builds }) {
+// By source (idea 111) is a view of the same plan; Upgrades stays the default.
+export default function Plan(props) {
+  return props.view === 'sources' ? <SharedFarming gameId={props.gameId} mod={props.mod} plan={props.plan} /> : <Upgrades {...props} />;
+}
+
+function Upgrades({ gameId, mod, plan, setPlan, builds }) {
   const { kinds, weekdays, unit, perDay, stepCost, finishDates } = mod.plan;
   const label = (i) => (i.kind === 'level' ? 'Level' : kinds[i.slot][1]);
   const [all, setAll] = useState(null);
