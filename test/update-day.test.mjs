@@ -192,7 +192,7 @@ test('game files accept the optional per-patch fields and reject bad ones', () =
 test('Update day is a view of Versions next to Timeline, only for games with versions', () => {
   const m = menuFor({ id: 'genshin', genre: 'gacha' }, ['versions']);
   const item = m[0].items.find((i) => i.key === 'versions');
-  assert.deepEqual(item.views.map((v) => [v.key, v.label, v.href]), [['timeline', 'Timeline', '#/game/genshin/versions/timeline'], ['update', 'Update day', '#/game/genshin/versions/update']]);
+  assert.deepEqual(item.views.map((v) => [v.key, v.label, v.href]), [['timeline', 'Timeline', '#/game/genshin/versions/timeline'], ['update', 'Update day', '#/game/genshin/versions/update'], ['recap', 'Recap', '#/game/genshin/versions/recap']]);
   assert.equal(m[0].items.some((i) => i.key === 'versions'), true);
   assert.equal(menuFor({ id: 'genshin', genre: 'gacha' }, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
 });

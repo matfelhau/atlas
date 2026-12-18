@@ -6,6 +6,7 @@ import Banners from './Banners.jsx';
 import Plan from './Plan.jsx';
 import Teams from './Teams.jsx';
 import Versions from './Versions.jsx';
+import Recap from './Recap.jsx';
 import Journal from './Journal.jsx';
 import Savings from './Savings.jsx';
 import Spending from './Spending.jsx';
@@ -101,6 +102,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Prep game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wishlist={wish} plan={state.plan?.[game.id]} />
       ) : current === 'teams' ? (
         <Teams mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
+      ) : current === 'versions' && view === 'recap' ? (
+        <Recap game={game} state={state} feats={feats} currency={mod?.events?.currency} />
       ) : current === 'versions' ? (
         <Versions game={game} sessions={state.sessions} view={view} mod={mod} ticks={state.updateDay?.[game.id]} setTick={(v, id, done) => setUpdateDay(game.id, v, id, done)} />
       ) : current === 'collection' ? (

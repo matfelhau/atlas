@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "game": "genshin",
+      "start": 1765000000000,
+      "end": 1765007200000
+    },
+    {
+      "game": "petit-planet",
+      "start": 1765090000000,
+      "end": 1765093600000
+    }
+  ],
+  "active": {},
+  "owned": {
+    "genshin": [
+      "raiden-shogun",
+      "furina",
+      "mualani"
+    ]
+  },
+  "notes": {
+    "2025-12-06": "New patch"
+  },
+  "wishlist": {
+    "genshin": [
+      "mavuika"
+    ]
+  },
+  "teams": {},
+  "targets": {},
+  "obtained": {},
+  "plan": {},
+  "pulls": {},
+  "checklist": {
+    "checks": {},
+    "days": {}
+  },
+  "events": {
+    "genshin": {
+      "manual": [],
+      "done": []
+    }
+  },
+  "stamina": {
+    "genshin": {
+      "value": 120,
+      "at": 1765000000000
+    }
+  },
+  "savings": {
+    "genshin": {
+      "welkin": true,
+      "extra": 0
+    }
+  },
+  "notified": {
+    "session:genshin:1765000000000": 1765007300000
+  },
+  "journal": {
+    "genshin:1765000000000": {
+      "tags": [
+        "abyss"
+      ],
+      "note": "Floor 12 done"
+    }
+  },
+  "profile": {
+    "version": 1,
+    "name": "Traveler",
+    "uids": {
+      "genshin": "700000000"
+    }
+  },
+  "inbox": {
+    "items": [],
+    "read": []
+  },
+  "pins": {
+    "version": 1,
+    "pinned": [],
+    "recents": [],
+    "favourites": [
+      "genshin"
+    ]
+  },
+  "visit": {
+    "last": 1765000000000,
+    "current": 1765090000000
+  },
+  "settings": {
+    "keepRunning": true,
+    "demo": false,
+    "startWithWindows": true
+  },
+  "goals": {
+    "genshin": [
+      {
+        "id": "g-1",
+        "template": "hours",
+        "title": "Play 100h in Genshin Impact",
+        "metric": {
+          "kind": "hours"
+        },
+        "target": 100,
+        "created": 1760000000000,
+        "deadline": "2027-03-31",
+        "baseline": 10,
+        "status": "active",
+        "milestones": [
+          25,
+          50,
+          75
+        ]
+      }
+    ]
+  },
+  "weeklyBosses": {
+    "genshin": {
+      "week": "2026-12-14",
+      "done": [
+        "dvalin"
+      ]
+    }
+  },
+  "updateDay": {
+    "genshin": {
+      "7.2": {
+        "compensation": true,
+        "download": true
+      },
+      "7.3": {
+        "download": true
+      }
+    }
+  },
+  "spending": {
+    "genshin": {
+      "budget": 40000,
+      "log": [
+        {
+          "id": "a1b2c3d4",
+          "date": "2026-10-03",
+          "type": "pass",
+          "name": "Blessing of the Welkin Moon",
+          "amount": 5900
+        },
+        {
+          "id": "e5f6g7h8",
+          "date": "2026-11-14",
+          "type": "top-up",
+          "name": "Genesis Crystals",
+          "amount": 9490,
+          "pulls": 50,
+          "note": "Event top-up"
+        },
+        {
+          "id": "i9j0k1l2",
+          "date": "2026-12-02",
+          "type": "battle-pass",
+          "name": "Gnostic Hymn",
+          "amount": 10900
+        },
+        {
+          "id": "m3n4o5p6",
+          "date": "2026-12-10",
+          "type": "pass",
+          "name": "Blessing of the Welkin Moon",
+          "amount": 5900
+        }
+      ]
+    },
+    "hsr": {
+      "log": [
+        {
+          "id": "q7r8s9t0",
+          "date": "2026-11-20",
+          "type": "bundle",
+          "name": "Starter bundle",
+          "amount": 2900,
+          "pulls": 10
+        }
+      ]
+    }
+  },
+  "eventLog": {
+    "genshin": [
+      {
+        "id": "ev-windtrace",
+        "name": "Windtrace",
+        "end": 1762729200000,
+        "reward": 420,
+        "claimed": true
+      },
+      {
+        "id": "ev-ley-line-overflow",
+        "name": "Ley Line Overflow",
+        "end": 1762815600000,
+        "reward": null,
+        "claimed": false
+      },
+      {
+        "id": "m-lzx1k2",
+        "name": "Hoyolab check-in",
+        "end": 1765325940000,
+        "reward": 60,
+        "claimed": true
+      }
+    ]
+  }
+}

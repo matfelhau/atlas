@@ -13,6 +13,7 @@ const preview = require('./preview.cjs');
 const Banners = require('./banners.cjs');
 const EventFeed = require('./event-feed.cjs');
 const Events = require('./events.cjs');
+const EventLog = require('./eventlog.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
@@ -73,6 +74,19 @@ process.on('uncaughtException', (e) => logError('main', e));
 process.on('unhandledRejection', (e) => logError('promise', e, 'main'));
 const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
 
+// Legger ferdige events i arkivet (Version recap). Kalles ved oppstart, når feeden oppdateres og når brukeren endrer events.
+// Lagrer bare når noe endret seg; skjermbilder og tester rører ikke arkivet.
+function archiveEvents() {
+  if (SHOT) return;
+  const ids = games.map((g) => g.id);
+  for (const g of games) {
+    if (!(g.features || []).includes('events')) continue;
+    const feed = g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [];
+    const next = EventLog.archiveEnded(store.data.eventLog, ids, g.id, feed, store.data.events?.[g.id], Date.now());
+    if (next) { store.data.eventLog = next; store.save(); }
+  }
+}
+
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 function state() {
   const s = settings.read(store.data);
@@ -95,6 +109,7 @@ function state() {
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
+    eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
@@ -376,6 +391,7 @@ ipcMain.handle('set-events', (_e, gameId, value) => {
   const next = Events.applyEvents(store.data.events, games.map((g) => g.id), gameId, value);
   if (!next) return false;
   store.data.events = next;
+  archiveEvents();
   store.save();
   return true;
 });
@@ -596,7 +612,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['spending', '#/game/genshin/pulls/spending']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);
@@ -651,7 +667,7 @@ app.whenReady().then(() => {
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);
-  eventFeed = new EventFeed(app.getPath('userData'), (url) => net.fetch(url), push);
+  eventFeed = new EventFeed(app.getPath('userData'), (url) => net.fetch(url), () => { archiveEvents(); push(); });
   Builds.removeStale(app.getPath('userData'));
   history = new History(app.getPath('userData'));
   if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
@@ -667,6 +683,7 @@ app.whenReady().then(() => {
   updater = new Updater(push);
   updater.start();
   banners.start();
+  archiveEvents();
   eventFeed.start();
   try {
     startScanner();

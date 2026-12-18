@@ -120,6 +120,19 @@ test('Progress has Endgame after Plan, only with the endgame feature (idea 117)'
   assert.equal(menuFor(g, ['endgame']).find((s) => s.key === 'progress').items[0].href, '#/game/genshin/endgame');
 });
 
+test('Versions has the Recap view in both templates, and an unknown view falls back to the first (ideas 105 and 127)', () => {
+  for (const g of [{ id: 'genshin', genre: 'gacha' }, { id: 'petit-planet', genre: 'life-sim' }]) {
+    const m = menuFor(g, ['versions']);
+    const v = m[0].items.find((i) => i.key === 'versions');
+    assert.deepEqual(v.views.map((x) => x.key), ['timeline', 'update', 'recap']);
+    assert.equal(v.views[2].href, `#/game/${g.id}/versions/recap`);
+    assert.equal(pick(m, { page: 'versions', view: 'recap' }).view, 'recap');
+    assert.equal(pick(m, { page: 'versions', view: '' }).view, 'timeline', 'plain #/game/<id>/versions still opens the timeline');
+    assert.equal(pick(m, { page: 'versions', view: 'zzz' }).view, 'timeline');
+  }
+  assert.equal(menuFor({ id: 'x', genre: 'gacha' }, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false, 'no versions feature, no Recap');
+});
+
 test('Spending is a Pulls view for every game with a pulls config, and for none without', () => {
   const withPulls = menuFor({ id: 'genshin', genre: 'gacha', pulls: {} }, []).find((s) => s.key === 'pulls').items[0];
   assert.ok(withPulls.views.some((v) => v.key === 'spending' && v.label === 'Spending' && v.href === '#/game/genshin/pulls/spending'));
