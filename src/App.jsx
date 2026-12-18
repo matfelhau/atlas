@@ -1,3 +1,4 @@
+import ErrorBoundary from './ErrorBoundary.jsx';
 import { useEffect, useRef, useState } from 'react';
 import Home from './pages/Home.jsx';
 import Game from './pages/Game.jsx';
@@ -219,6 +220,7 @@ export default function App() {
       <TopBar state={state} scrolled={scrolled} setInbox={(inbox) => setState({ ...state, inbox })} />
       <UpdateBar update={state.update} />
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
+        <ErrorBoundary key={hash}>
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
@@ -232,6 +234,7 @@ export default function App() {
         ) : (
           <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
         )}
+        </ErrorBoundary>
       </main>
       <ShortcutsOverlay />
       <ContextMenu />

@@ -9,7 +9,7 @@ export default function Luck({ game, value }) {
   const rec = r.record;
   const names = Object.fromEntries(cfg.banners.map((b) => [b.id, b.name]));
   if (!r.sample) {
-    return <div className="widget luck-page"><div className="muted pulls-empty">No 5★ logged yet. Add 5★ pulls on the Pity tab and the luck report fills in. Sample size: 0.</div></div>;
+    return <div className="widget luck-page"><div className="muted pulls-empty">No 5★ logged yet. Add 5★ pulls on the Pity tab and the luck report fills in.</div></div>;
   }
   return (
     <div className="luck-page" style={{ '--accent': game.accent }}>

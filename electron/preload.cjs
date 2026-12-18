@@ -35,6 +35,9 @@ contextBridge.exposeInMainWorld('atlas', {
   backupNow: () => ipcRenderer.invoke('backup-now'),
   restoreBackup: (name) => ipcRenderer.invoke('restore-backup', name),
   openBackupsFolder: () => ipcRenderer.invoke('open-backups-folder'),
+  logError: (kind, message, stack, where) => ipcRenderer.invoke('log-error', kind, String(message ?? ''), String(stack ?? ''), String(where ?? '')),
+  errors: () => ipcRenderer.invoke('errors'),
+  clearErrors: () => ipcRenderer.invoke('clear-errors'),
   onState: (fn) => {
     const handler = (_e, s) => fn(s);
     ipcRenderer.on('state', handler);

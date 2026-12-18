@@ -104,3 +104,11 @@ test('journal tab is shown for games without a module, and for a missing module'
   assert.deepEqual(features({ id: 'genshin', features: ['characters', 'journal'] }, {}), ['journal']);
   assert.deepEqual(features({ id: 'nte', features: [] }, {}), []);
 });
+
+test('emptyTagText: demo-only, untagged own sessions, nothing', async () => {
+  const { emptyTagText } = await import('../src/journal.js');
+  assert.match(emptyTagText([{ demo: true }, { demo: true }]), /^Demo sessions are not counted/);
+  assert.equal(emptyTagText([{ demo: true }, { start: 1, end: 2 }]), 'Tag a session to see where the time went.');
+  assert.equal(emptyTagText([]), 'Nothing to show yet.');
+  assert.equal(emptyTagText(null), 'Nothing to show yet.');
+});

@@ -11,6 +11,7 @@ import PrivacySettings from './PrivacySettings.jsx';
 import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
 import { backupLabel, backupSummary } from '../backups.js';
+import { errorLogText, report } from '../errorlog.js';
 import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
 
 const UPDATE_TEXT = {
@@ -28,6 +29,8 @@ export default function Settings({ state, section = 'general', toggleFavourite }
   const backups = state.backups || [];
   const [pick, setPick] = useState('');
   const chosen = backups.some((b) => b.name === pick) ? pick : backups[0]?.name || '';
+  const [errorList, setErrorList] = useState([]);
+  useEffect(() => { window.atlas.errors?.().then((l) => setErrorList(Array.isArray(l) ? l : [])).catch(() => {}); }, [section]);
   const s = state.settings;
   // Samme validering som main bruker; ugyldige verdier sendes aldri.
   const set = (k, v) => { if (settingsLib.valid(k, v)) window.atlas.setSetting(k, v); };
@@ -116,6 +119,11 @@ export default function Settings({ state, section = 'general', toggleFavourite }
       <button className="btn" onClick={() => window.atlas.openDataFolder()}>Open</button>) },
     { id: 'delete', section: 'data', title: 'Delete play history', text: 'Removes all recorded sessions. Asks before deleting.', control: (
       <button className="btn danger" disabled={!state.realSessions} onClick={() => window.atlas.clearHistory()}>Delete</button>) },
+    { id: 'errors', section: 'data', title: 'Error log', text: errorLogText(errorList), control: (
+      <span className="set-buttons">
+        <button className="btn" disabled={!errorList.length} onClick={() => navigator.clipboard.writeText(report(errorList))}>Copy</button>
+        <button className="btn" disabled={!errorList.length} onClick={() => window.atlas.clearErrors().then(() => setErrorList([]))}>Clear</button>
+      </span>) },
     ...EXTRA_ROWS,
   ];
 

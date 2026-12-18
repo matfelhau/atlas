@@ -33,6 +33,7 @@ const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
+const ErrorLog = require('./errorlog.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -58,6 +59,13 @@ let notifyTimer = null;
 let backupTimer = null;
 let backups = []; // Backup.list(), oppdateres når en backup lages eller gjenopprettes
 let pending = new Map(); // holdte varsler (nøkkel -> hendelse), i minnet; avledede hendelser kommer tilbake av seg selv
+let errors = null; // lokal feil- og krasjlogg (errors.json), se electron/errorlog.cjs
+const logError = (kind, err, where = '') => {
+  console.error(kind, where, err);
+  try { errors?.log(kind, err, where); } catch { /* loggen må aldri krasje appen */ }
+};
+process.on('uncaughtException', (e) => logError('main', e));
+process.on('unhandledRejection', (e) => logError('promise', e, 'main'));
 const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
 
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
@@ -150,6 +158,7 @@ function createWindow(hash) {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
   });
   win.setMenu(null);
+  win.webContents.on('render-process-gone', (_e, d) => logError('crash', `Window closed unexpectedly: ${d.reason} (exit code ${d.exitCode})`, 'window'));
   win.loadFile(path.join(DIST, 'index.html'), to ? { hash: to.slice(1) } : undefined);
   win.once('ready-to-show', () => (SHOT ? win.showInactive() : win.show()));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
@@ -401,6 +410,10 @@ ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
 ipcMain.handle('set-manual', (_e, id, values) => (typeof id === 'string' && scanner ? scanner.setManual(id, values) : false));
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
+// Feilloggen: rendereren melder feil (validert i errorlog.cjs), Settings leser og tømmer.
+ipcMain.handle('log-error', (_e, kind, message, stack, where) => (['renderer', 'render', 'promise'].includes(kind) ? errors?.log(kind, { message, stack }, where) : false));
+ipcMain.handle('errors', () => errors?.list || []);
+ipcMain.handle('clear-errors', () => { errors?.clear(); return true; });
 ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
 // Idea 78: eksport og import (logikken ligger i electron/transfer.cjs).
 const MAX_IMPORT = 50 * 1024 * 1024;
@@ -590,6 +603,8 @@ app.whenReady().then(() => {
   }
   // Backup før dataene lastes, så en ny versjon aldri rører en fil uten at det finnes en kopi.
   if (!SHOT) { try { Backup.auto(app.getPath('userData'), { version: app.getVersion() }); } catch (e) { console.error('backup', e); } }
+  errors = new ErrorLog.ErrorLog(app.getPath('userData'), app.getVersion());
+  app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') logError('crash', `${d.type} process ${d.reason} (exit code ${d.exitCode})`, d.type); });
   store = new Store(app.getPath('userData'));
   if (!SHOT) backups = Backup.list(app.getPath('userData'));
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }

@@ -33,6 +33,13 @@ export function timeByTag(sessions, journal, range = {}) {
   return out;
 }
 
+// Tekst når "Where the time went" er tom: demo-økter telles aldri, så si det i stedet for "ingenting".
+export function emptyTagText(sessions) {
+  const l = Array.isArray(sessions) ? sessions.filter(Boolean) : [];
+  if (l.length && l.every((s) => s.demo)) return 'Demo sessions are not counted. Tag your own sessions to see where the time went.';
+  return l.length ? 'Tag a session to see where the time went.' : 'Nothing to show yet.';
+}
+
 // Siste notater (nyeste først), for sidepanelet: [{ key, start, note }].
 export function recentNotes(sessions, journal, n = 5) {
   return (Array.isArray(sessions) ? sessions : [])

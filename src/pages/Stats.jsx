@@ -79,8 +79,8 @@ function AllTime({ list, from }) {
         </div>
       </div>
       <div className="gains">
-        <span>Last 30d <b className="up">▲ {hours(playedLast(list, 30))}</b></span>
-        <span>Last 7d <b className="up">▲ {hours(playedLast(list, 7))}</b></span>
+        <span>Last 30d <b>{hours(playedLast(list, 30))}</b></span>
+        <span>Last 7d <b>{hours(playedLast(list, 7))}</b></span>
       </div>
       <div className="area-wrap" onMouseMove={xy.length > 1 ? onMove : undefined} onMouseLeave={() => setHover(null)}>
         <svg className="area" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
