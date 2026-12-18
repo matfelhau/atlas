@@ -5,7 +5,7 @@ const { TYPE_INFO, SETTINGS, pref, withType, withMute } = notify;
 
 // Settings › Notifications (#/settings/notifications): all notification settings live here.
 // Bell = the list inside Atlas, Windows = a popup outside it. Rows without a data source yet stay off and say so.
-export default function NotificationSettings({ state }) {
+export default function NotificationSettings({ state, embedded = false }) {
   const s = { ...SETTINGS.defaults, ...state.settings };
   const set = (k, v) => window.atlas.setSetting(k, v);
   const setType = (type, channel, v) => { const next = withType(s.notifyTypes, type, channel, v); if (next) set('notifyTypes', next); };
@@ -13,7 +13,7 @@ export default function NotificationSettings({ state }) {
 
   return (
     <div className="page settings notif-settings">
-      <header className="page-head"><a className="muted" href="#/settings">Settings</a><h1>Notifications</h1></header>
+      {!embedded && <header className="page-head"><a className="muted" href="#/settings">Settings</a><h1>Notifications</h1></header>}
       <p className="set-text notif-intro">Choose what Atlas tells you about. The bell keeps a list inside Atlas, Windows shows a popup outside it.</p>
 
       <div className="notif-grid">

@@ -1,0 +1,68 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const settings = require('../electron/settings.cjs');
+const Store = require('../electron/store.cjs');
+
+test('new keys have defaults', () => {
+  const s = settings.read({});
+  assert.equal(s.density, 'comfortable');
+  assert.equal(s.startPage, 'home');
+  assert.equal(s.dayRollover, 4);
+});
+
+test('old settings files get the new defaults and keep their values', () => {
+  const s = settings.read({ settings: { paused: true, keepRunning: false, genshinUid: '1' } });
+  assert.equal(s.paused, true);
+  assert.equal(s.keepRunning, false);
+  assert.equal(s.density, 'comfortable');
+  assert.equal(s.dayRollover, 4);
+  assert.equal('genshinUid' in s, false);
+});
+
+test('invalid saved values fall back to defaults', () => {
+  const s = settings.read({ settings: { density: 'huge', dayRollover: 99, startPage: 'Not A Game!' } });
+  assert.equal(s.density, 'comfortable');
+  assert.equal(s.dayRollover, 4);
+  assert.equal(s.startPage, 'home');
+});
+
+test('density validation', () => {
+  assert.equal(settings.valid('density', 'compact'), true);
+  assert.equal(settings.valid('density', 'comfortable'), true);
+  assert.equal(settings.valid('density', 'tiny'), false);
+  assert.equal(settings.valid('density', null), false);
+});
+
+test('startPage validation', () => {
+  for (const v of ['home', 'genshin', 'petit-planet', 'nte']) assert.equal(settings.valid('startPage', v), true, v);
+  for (const v of ['', 'Genshin', '../x', 'a b', 5, null, 'x'.repeat(60)]) assert.equal(settings.valid('startPage', v), false, String(v));
+});
+
+test('dayRollover validation covers 0 to 23 whole hours', () => {
+  for (const v of [0, 4, 23]) assert.equal(settings.valid('dayRollover', v), true, String(v));
+  for (const v of [-1, 24, 3.5, '4', NaN, null, undefined]) assert.equal(settings.valid('dayRollover', v), false, String(v));
+});
+
+test('unknown keys are never valid and write rejects them', () => {
+  assert.equal(settings.valid('nope', true), false);
+  assert.equal(settings.valid('toString', true), false);
+  const d = {};
+  assert.equal(settings.write(d, 'density', 'huge'), false);
+  assert.equal(d.settings, undefined);
+  assert.equal(settings.write(d, 'density', 'compact'), true);
+  assert.equal(settings.read(d).density, 'compact');
+});
+
+test('new settings survive a store round trip', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-set-'));
+  const a = new Store(dir);
+  assert.equal(settings.write(a.data, 'density', 'compact'), true);
+  assert.equal(settings.write(a.data, 'startPage', 'genshin'), true);
+  assert.equal(settings.write(a.data, 'dayRollover', 6), true);
+  a.flush();
+  const s = settings.read(new Store(dir).data);
+  assert.deepEqual([s.density, s.startPage, s.dayRollover], ['compact', 'genshin', 6]);
+});
