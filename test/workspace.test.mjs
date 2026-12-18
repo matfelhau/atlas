@@ -252,6 +252,13 @@ test('resolve: the views of Characters are not character ids (idea 98)', () => {
   assert.equal(pick(menu, resolve(['characters', 'patch-changes'], gacha)).view, 'patch-changes');
 });
 
+test('gear defaults to weapons', () => {
+  const menu = menuFor(gacha, ['gear']);
+  const { item, view } = pick(menu, resolve(['gear'], gacha));
+  assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts']);
+  assert.equal(view, 'weapons');
+});
+
 test('Versions has a Livestream view after Update day for every game with patches, and none without (idea 104)', () => {
   for (const g of [{ id: 'genshin', genre: 'gacha' }, { id: 'petit-planet', genre: 'life-sim' }]) {
     const m = menuFor(g, ['versions']);

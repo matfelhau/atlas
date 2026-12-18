@@ -36,7 +36,7 @@ test('demo data never replaces what the user has', () => {
     story: { genshin: { x: { done: 1 } } },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
-    gear: { genshin: { last: { relic: {} } } },
+    gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
     played: { zzz: { status: 'backlog' } },
@@ -196,6 +196,15 @@ test('demo wallet log is added only with demo on and an empty real log', () => {
   const real = { genshin: [{ at: NOW - 1000, currency: 10, items: 0, src: 'manual' }] };
   assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined);
   assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
+});
+
+test('five demo weapons exist in details and preserve a real artifact', () => {
+  const details = require('../src/data/genshin-details.json');
+  const last = demo.gearLast(NOW);
+  const gear = demo.withDemoData({ gear: { genshin: { last } } }, true, NOW).gear.genshin;
+  assert.deepEqual(gear.last, last);
+  assert.equal(gear.weapons.length, 5);
+  assert.equal(gear.weapons.filter(w => details.weapons[w.weapon].rarity === 5).length, 2);
 });
 
 test('demo livestream (idea 104): marked as demo, valid for the shared validator, newest version, keeps other games', () => {

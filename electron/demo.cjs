@@ -204,7 +204,14 @@ module.exports.walletLog = (now = Date.now()) => {
   return { genshin: out };
 };
 
-// Siste skannede artefakt for Gear › Artifacts, slik electron/gear.cjs lagrer den.
+// Sample weapons are generated in memory only.
+module.exports.gearWeapons = (at = Date.now()) => {
+  const { weapons } = require('../src/data/genshin-details.json');
+  const ids = new Map(Object.entries(weapons).map(([id, w]) => [w.name, Number(id)]));
+  return [['Skyward Atlas', 1], ['Aquila Favonia', 1], ['Favonius Sword', 5], ['The Flute', 3], ['Sacrificial Bow', 2]]
+    .map(([name, refinement], i) => ({ id: 'demo-' + i, weapon: ids.get(name), refinement, level: 90 - i * 10, at, src: 'manual' }));
+};
+
 module.exports.gearLast = (now = Date.now()) => ({
   relic: { slot: 'circlet', set: 15038, setName: 'Nymph\u2019s Dream', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_CRITICAL_HURT', value: 62.2 }, subs: [sub('CRITICAL', 7.8), sub('HP_PERCENT', 10.5), sub('ATTACK', 33), sub('ELEMENT_MASTERY', 23)] },
   char: 'mualani', at: now - 2 * H, owner: null,
@@ -332,7 +339,11 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
-  if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
+  const gear = data?.gear?.genshin || {};
+  if (!gear.last || !gear.weapons?.length) {
+    out.gear = { ...data?.gear, genshin: { ...gear, last: gear.last || module.exports.gearLast(now),
+      weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now) } };
+  }
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
   if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
