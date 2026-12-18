@@ -17,7 +17,7 @@ export default function DoNow({ state, setCheck, setCheckMany, setEvents }) {
   const mods = useMemo(() => Object.fromEntries(state.games.map((g) => [g.id, gameModule(g.id)])), [state.games]);
   const d = doNow(state, mods, Date.now(), 3, details);
   if (d.hidden) return null;
-  if (d.calm) return <p className="muted do-now-calm">Nothing urgent.</p>;
+  if (d.calm) return <section className="widget do-now"><div className="w-head">Do now</div><p className="muted">Nothing urgent.</p></section>;
   const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
   const act = (r) => {
     const a = r.act;

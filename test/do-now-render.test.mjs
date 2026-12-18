@@ -29,3 +29,16 @@ test('card is a .widget with .w-head Do now, rows have .btn.small buttons and no
   assert.equal(/ in \d+ ?h/.test(html), false);
   if (html.includes('more<')) assert.match(html, /<button class="text-btn">\d+ more<\/button>/);
 });
+
+test('calm line is muted text inside the widget, with no calm class', async () => {
+  const html = await run({ games: [] });
+  assert.match(html, /<section class="widget do-now"><div class="w-head">Do now<\/div><p class="muted">Nothing urgent\.<\/p><\/section>/);
+  assert.equal(html.includes('do-now-calm'), false);
+});
+
+test('rows keep the row classes and the first row is the top one', async () => {
+  const html = await run({ games: [genshin] });
+  const rows = html.match(/class="do-now-row"/g) || [];
+  assert.ok(rows.length >= 1 && rows.length <= 3);
+  assert.equal(html.indexOf('do-now-row') < html.indexOf('btn small'), true);
+});

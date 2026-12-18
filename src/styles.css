@@ -1179,7 +1179,6 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .do-now-row img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; flex: none; }
 .do-now-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .do-now-what .muted { font-size: 12px; }
-.do-now-calm { margin: 0 0 14px; }
 .status-line { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .status-line:first-of-type { border-top: 0; }
 .status-line > b { width: 90px; flex: none; }
