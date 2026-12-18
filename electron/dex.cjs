@@ -110,7 +110,7 @@ function setCount(all, game, value, now = Date.now()) {
 }
 
 // True while the page shows demo rows instead of the user's own: demo is on and nothing is stored for the game.
-// set-dex refuses to write then, so a click on a demo row never turns into a real count.
+// Sample rows never reach store.data.dex: the page keeps +1/-1 off for them, and set-dex saves only a count the user types.
 function showsDemo(all, game, demoOn) {
   if (!demoOn) return false;
   return !Object.keys(mine(all, game).cats).length;
