@@ -4,6 +4,7 @@ import {
 } from '../time.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
+import EventRewards from './EventRewards.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
@@ -14,7 +15,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, setNote, setCheck, setStamina }) {
+export default function Home({ state, setNote, setEvents, setCheck, setStamina }) {
   const { games, sessions } = state;
   const rows = games
     .map((g) => ({ g, s: stats(sessions, g.id) }))
@@ -39,7 +40,8 @@ export default function Home({ state, setNote, setCheck, setStamina }) {
       <header className="page-head">
         <h1>Library</h1>
         <span className="muted">{fmt(Date.now(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-        <a className="btn coll-link" href="#/pulls">Pulls</a>
+        <a className="btn coll-link" href="#/compare">Compare</a>
+        <a className="btn" href="#/pulls">Pulls</a>
         <a className="btn" href="#/collection">Collection</a>
       </header>
 
@@ -75,6 +77,7 @@ export default function Home({ state, setNote, setCheck, setStamina }) {
         <div className="span2"><Week games={games} sessions={sessions} days={thisWeek} /></div>
         <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />
         <ComingUp games={games} events={events} />
+        {setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />}
         <Streaks games={games} sessions={sessions} />
         {sessions.length > 0 && <Records games={games} sessions={sessions} />}
         {sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />}

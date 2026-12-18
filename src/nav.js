@@ -7,6 +7,9 @@ export function parseRoute(hash) {
   });
 }
 
+// Tray-panelet laster samme app på "#/tray" og viser bare den lille visningen.
+export const isTrayRoute = (hash) => parseRoute(hash || '')[0] === 'tray';
+
 // Søk: spill, karakterer (for spill med "characters"-fanen) og sider. Treff i starten av navnet først.
 // groups: [{ game, characters, label }] fra characterGroups() i src/games/, ett per spill med karakterer.
 export function search(query, games, groups = [], { year = new Date().getFullYear(), max = 8 } = {}) {
@@ -29,7 +32,7 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
       if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${game.short || game.name} character`, href: `#/game/${game.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
-  const pages = [['Library', '#/'], ['Collection', '#/collection'], ['Pulls', '#/pulls'], ['Settings', '#/settings'], [`${year} Wrapped`, `#/wrapped/${year}`]];
+  const pages = [['Library', '#/'], ['Collection', '#/collection'], ['Pulls', '#/pulls'], ['Compare', '#/compare'], ['Settings', '#/settings'], [`${year} Wrapped`, `#/wrapped/${year}`]];
   for (const [name, href] of pages) {
     const r = rank([name]);
     if (r >= 0) hits.push({ r, kind: 2, label: name, hint: 'Page', href });

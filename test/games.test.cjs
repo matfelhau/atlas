@@ -83,3 +83,19 @@ test("features accept 'plan' and reject unknown features", () => {
 test("features accept 'versions'", () => {
   assert.doesNotThrow(() => validate({ ...base(), features: ['versions'] }));
 });
+
+test("features accept 'journal'; tags are validated; real games have a journal", () => {
+  assert.doesNotThrow(() => validate({ ...base(), features: ['journal'], tags: ['Story', 'Event'] }));
+  for (const tags of [[], 'x', ['a', 'a'], [''], [5], ['x'.repeat(21)], Array.from({ length: 13 }, (_, i) => `t${i}`)])
+    assert.throws(() => validate({ ...base(), tags }), /tags must be/);
+  assert.ok(games.find((g) => g.id === 'genshin').features.includes('journal'));
+  assert.ok(games.find((g) => g.id === 'genshin').tags.includes('Story'));
+});
+
+test("feature 'prep' is accepted only with pulls, patches and the plan feature", () => {
+  const ok = { ...base(), features: ['characters', 'plan', 'prep'], pulls: { currency: 'Gems', item: 'Wish', banners: [{ id: 'c', name: 'C', hard: 90, soft: 74 }] }, patches: { known: [['1.0', '2026-12-04']] } };
+  assert.doesNotThrow(() => validate(ok));
+  assert.throws(() => validate({ ...ok, features: ['characters', 'prep'] }), /needs pulls, patches and the plan/);
+  assert.throws(() => validate({ ...ok, patches: undefined }), /needs pulls, patches and the plan/);
+  assert.throws(() => validate({ ...ok, pulls: undefined }), /needs pulls, patches and the plan/);
+});

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog, net, desktopCapturer, screen } = require('electron');
+const { app, BrowserWindow, Tray, globalShortcut, Menu, ipcMain, nativeImage, shell, Notification, dialog, net, desktopCapturer, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -10,16 +10,22 @@ const demo = require('./demo.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
 const Banners = require('./banners.cjs');
+const EventFeed = require('./event-feed.cjs');
+const Events = require('./events.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
 const { applyPlan } = require('./plan.cjs');
 const { applyObtained } = require('./obtained.cjs');
 const { applyPulls } = require('./pulls.cjs');
+const { applyJournal } = require('./journal.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
+const Notify = require('./notify.cjs');
+const TrayPanel = require('./tray-panel.cjs');
+const { applySavings } = require('./savings.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -32,13 +38,18 @@ else if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
 let tray = null;
+let panel = null; // lite tray-panel (#/tray)
 let store;
 let tracker;
 let demoSessions = null;
 let updater = null;
 let banners = null;
+let eventFeed = null;
 let scanner = null;
 let history = null;
+let notifyTimer = null;
+let pending = new Map(); // holdte varsler (nøkkel -> hendelse), i minnet; avledede hendelser kommer tilbake av seg selv
+const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
 
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 function state() {
@@ -55,7 +66,11 @@ function state() {
     plan: store.data.plan || {}, // oppgraderingsplan per spill
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
+    savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
+    events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
+    eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
@@ -98,11 +113,13 @@ function startScanner() {
   scanner.start();
 }
 
-function createWindow() {
+function createWindow(hash) {
+  const to = typeof hash === 'string' ? TrayPanel.openHash(hash) : null;
   if (win) {
     if (win.isMinimized()) win.restore();
     win.show();
     win.focus();
+    if (to) win.webContents.executeJavaScript(`location.hash=${JSON.stringify(to)}`).catch(() => {});
     return;
   }
   win = new BrowserWindow({
@@ -119,7 +136,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
   });
   win.setMenu(null);
-  win.loadFile(path.join(DIST, 'index.html'));
+  win.loadFile(path.join(DIST, 'index.html'), to ? { hash: to.slice(1) } : undefined);
   win.once('ready-to-show', () => (SHOT ? win.showInactive() : win.show()));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   // Lukking ødelegger vinduet (frigjør minne); målingen fortsetter fra systemstatusfeltet,
@@ -141,13 +158,63 @@ function recordHistory() {
 
 function push() {
   if (win) win.webContents.send('state', state());
+  if (panel && !panel.isDestroyed()) panel.webContents.send('state', state());
+}
+
+// Lite panel ved siden av systemstatusfeltet. Skjules når det mister fokus.
+function togglePanel() {
+  if (panel && !panel.isDestroyed() && panel.isVisible()) return panel.hide();
+  const size = { width: 360, height: 480 };
+  const b = tray?.getBounds();
+  // Uten ikonposisjon (f.eks. Linux) brukes musepekeren.
+  const at = b && b.width > 0 && b.height > 0 ? b : { ...screen.getCursorScreenPoint(), width: 0, height: 0 };
+  const work = screen.getDisplayNearestPoint({ x: at.x, y: at.y }).workArea;
+  const pos = TrayPanel.panelPosition(at, work, size) || { x: work.x + Math.round((work.width - size.width) / 2), y: work.y + Math.round((work.height - size.height) / 2) };
+  if (!panel || panel.isDestroyed()) {
+    panel = new BrowserWindow({
+      ...size, ...pos, show: false, frame: false, resizable: false, movable: false, maximizable: false, minimizable: false,
+      skipTaskbar: true, alwaysOnTop: true, fullscreenable: false, backgroundColor: '#16191D',
+      webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false },
+    });
+    panel.setMenu(null);
+    panel.loadFile(path.join(DIST, 'index.html'), { hash: '/tray' });
+    panel.on('blur', () => panel?.hide());
+    panel.on('closed', () => { panel = null; });
+    panel.once('ready-to-show', () => { panel.show(); panel.focus(); });
+    return;
+  }
+  panel.setBounds({ ...pos, ...size });
+  panel.webContents.send('state', state());
+  panel.show();
+  panel.focus();
+}
+
+// Varsler: hendelsene avledes på nytt hver gang, schedule() (electron/notify.cjs) avgjør send/hold/dropp.
+function notifyTick() {
+  if (!store || !Notification.isSupported()) return;
+  const now = Date.now();
+  const s = settings.read(store.data);
+  const wishes = games.flatMap((g) => Notify.wishEvents(g.id, store.data.wishlist?.[g.id], banners?.data?.[g.id], now));
+  const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now)];
+  const { send, hold } = Notify.schedule(events, { settings: s, playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
+  pending = new Map(hold.map((e) => [e.key, e]));
+  if (!send.length) return;
+  store.data.notified = Notify.markSent(store.data.notified, send, now);
+  store.save();
+  for (const e of send) show(e);
+}
+
+function show(e) {
+  const n = new Notification({ title: e.title, body: e.body, silent: true });
+  n.on('click', createWindow);
+  n.show();
 }
 
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(DIST, `tray${ICON}.png`)));
   tray.setToolTip(app.getName());
   const menu = () => Menu.buildFromTemplate([
-    { label: 'Open Atlas', click: createWindow },
+    { label: 'Open Atlas', click: () => createWindow() },
     {
       label: 'Pause tracking',
       type: 'checkbox',
@@ -157,7 +224,8 @@ function createTray() {
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
   ]);
-  tray.on('click', createWindow);
+  tray.on('click', togglePanel);
+  tray.on('double-click', () => { panel?.hide(); createWindow(); });
   tray.on('right-click', () => tray.popUpContextMenu(menu()));
 }
 
@@ -204,12 +272,35 @@ ipcMain.handle('set-pulls', (_e, gameId, value) => {
   store.data.pulls = next;
   store.save();
 });
+// Øktjournal: merkelapper og notat for én ekte økt. Validering i electron/journal.cjs (delt med src/journal.js); demo-økter avvises.
+ipcMain.handle('set-journal', (_e, gameId, start, value) => {
+  const next = applyJournal(store.data.journal, games, store.data.sessions, gameId, start, value);
+  if (!next) return;
+  store.data.journal = next;
+  store.save();
+});
+
+// Savings-innstillinger (Welkin, ekstra inntekt). Valideringen ligger i electron/savings.cjs (delt med src/savings.js).
+ipcMain.handle('set-savings', (_e, gameId, value) => {
+  const next = applySavings(store.data.savings, games, gameId, value);
+  if (!next) return;
+  store.data.savings = next;
+  store.save();
+});
 // Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).
 ipcMain.handle('set-teams', (_e, gameId, teams) => {
   const clean = Teams.sanitizeForGame(games, gameId, teams);
   if (!clean) return;
   store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
   store.save();
+});
+// Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
+ipcMain.handle('set-events', (_e, gameId, value) => {
+  const next = Events.applyEvents(store.data.events, games.map((g) => g.id), gameId, value);
+  if (!next) return false;
+  store.data.events = next;
+  store.save();
+  return true;
 });
 // Sjekkliste: kryss av/fra én oppgave. Validering og periodenøkler ligger i electron/checklist.cjs (delt med src/checklist.js).
 ipcMain.handle('set-check', (_e, gameId, itemId, checked) => {
@@ -246,6 +337,14 @@ ipcMain.handle('set-note', (_e, day, text) => {
   store.data.notes = notes;
   store.save();
 });
+// Test-varsel fra Innstillinger: går utenom reglene, men bare når varsler er slått på.
+ipcMain.handle('notify-test', () => {
+  if (!settings.read(store.data).notify || !Notification.isSupported()) return false;
+  show({ title: 'Atlas notifications are on', body: 'This is how they look.' });
+  return true;
+});
+// Fra tray-panelet: åpne hovedvinduet (på en gitt side) og skjul panelet.
+ipcMain.handle('open-main', (_e, hash) => { panel?.hide(); createWindow(TrayPanel.openHash(hash)); });
 ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
 // Level, cons og talents lagt inn for hånd på karaktersiden (id = karakter-id, f.eks. 'mualani').
 ipcMain.handle('set-manual', (_e, id, values) => (typeof id === 'string' && scanner ? scanner.setManual(id, values) : false));
@@ -316,7 +415,8 @@ async function screenshots() {
 
 app.on('second-instance', () => createWindow());
 app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
-app.on('before-quit', () => { tracker?.stop(); banners?.stop(); scanner?.stop(); });
+app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('before-quit', () => { clearInterval(notifyTimer); tracker?.stop(); banners?.stop(); eventFeed?.stop(); scanner?.stop(); });
 
 app.whenReady().then(() => {
   if (!SHOT && app.isPackaged && preview.isPreview(app.getVersion())) {
@@ -325,6 +425,7 @@ app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);
+  eventFeed = new EventFeed(app.getPath('userData'), (url) => net.fetch(url), push);
   Builds.removeStale(app.getPath('userData'));
   history = new History(app.getPath('userData'));
   if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
@@ -334,14 +435,17 @@ app.whenReady().then(() => {
   };
   tracker = new Tracker(store, games, push, skip);
   tracker.start();
+  notifyTimer = setInterval(notifyTick, 30_000);
   updater = new Updater(push);
   updater.start();
   banners.start();
+  eventFeed.start();
   try {
     startScanner();
   } catch (e) {
     console.error('scanner', e); // uten skanner virker resten av appen som før
   }
   createTray();
+  globalShortcut.register('Control+Alt+A', togglePanel);
   if (!HIDDEN) createWindow();
 });

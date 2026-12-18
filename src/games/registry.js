@@ -1,7 +1,7 @@
 // Rene hjelpere for spillmodulene (testes i test/game-modules.test.mjs). MODULES ligger i ./index.js.
 
 // Hvilke felt en modul må ha for hver "feature" i electron/games/.
-const NEEDS = { characters: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], versions: [] };
+const NEEDS = { characters: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], events: ['events'], savings: ['characters'], prep: ['characters', 'loadDetails', 'plan'], journal: [], versions: [] };
 // Features som bare trenger data på selve spillet (ingen modul i src/games/): Versions trenger patchdatoer.
 const GAME_ONLY = { versions: (g) => !!g.patches?.known?.length };
 
@@ -9,7 +9,7 @@ const GAME_ONLY = { versions: (g) => !!g.patches?.known?.length };
 // i stedet for å krasje siden.
 export function features(game, modules) {
   const mod = modules[game.id];
-  return (game.features || []).filter((f) => NEEDS[f] && (GAME_ONLY[f] ? GAME_ONLY[f](game) : mod && NEEDS[f].every((k) => mod[k])));
+  return (game.features || []).filter((f) => NEEDS[f] && (GAME_ONLY[f] ? GAME_ONLY[f](game) : NEEDS[f].every((k) => mod?.[k])));
 }
 
 // Karakterer per spill, for søket: [{ game, characters, label }].

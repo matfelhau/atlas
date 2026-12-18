@@ -5,13 +5,18 @@ import Settings from './pages/Settings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
 import Collection from './pages/Collection.jsx';
 import Pulls from './pages/Pulls.jsx';
+import ComparePlay from './pages/ComparePlay.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
-import { parseRoute } from './nav.js';
+import TrayPanel from './TrayPanel.jsx';
+import { parseRoute, isTrayRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
+import { applyEvents } from './events.js';
 import { applyPulls } from './pulls.js';
+import { applyJournal } from './journal.js';
+import { applySavings } from './savings.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 
@@ -57,6 +62,7 @@ export default function App() {
   const [state, setState] = useAtlas();
   const [scrolled, setScrolled] = useState(false);
   if (!state) return <div className="app" />;
+  if (isTrayRoute(location.hash)) return <TrayPanel state={state} setState={setState} />;
 
   const [page, id, tab, extra, sub] = route;
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
@@ -87,9 +93,26 @@ export default function App() {
     setState({ ...state, pulls });
     window.atlas.setPulls(gameId, value);
   };
+  const setJournal = (gameId, start, value) => {
+    const journal = applyJournal(state.journal, state.games, state.sessions, gameId, start, value);
+    if (!journal) return;
+    setState({ ...state, journal });
+    window.atlas.setJournal(gameId, start, value);
+  };
+  const setSavings = (gameId, value) => {
+    const savings = applySavings(state.savings, state.games, gameId, value);
+    if (!savings) return;
+    setState({ ...state, savings });
+    window.atlas.setSavings(gameId, value);
+  };
   const setTeams = (gameId, teams) => {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
+  };
+  const setEvents = (gameId, value) => {
+    const events = applyEvents(state.events, state.games.map((g) => g.id), gameId, value);
+    if (events) setState({ ...state, events });
+    window.atlas.setEvents(gameId, value);
   };
   const setCheck = (gameId, itemId, checked) => {
     const next = applyCheck(state.checklist, state.games, gameId, itemId, checked, Date.now());
@@ -137,15 +160,17 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} />
         ) : page === 'collection' ? (
           <Collection state={state} setObtained={setObtained} />
         ) : page === 'pulls' ? (
           <Pulls state={state} setPulls={setPulls} />
+        ) : page === 'compare' ? (
+          <ComparePlay state={state} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} setNote={setNote} setCheck={setCheck} setStamina={setStamina} />
+          <Home state={state} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
         )}
       </main>
     </div>

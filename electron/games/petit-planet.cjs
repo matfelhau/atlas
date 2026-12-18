@@ -8,6 +8,6 @@ module.exports = {
   short: 'Petit Planet',
   processes: ['PetitPlanet.exe'],
   accent: '#F7A8C4',
-  features: [],
+  features: ['journal'],
   patches: { open: '09:00 UTC+8', known: [['1.0', '2026-12-04']] },
 };
