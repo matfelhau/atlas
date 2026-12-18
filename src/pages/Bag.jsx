@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { needByMaterial, rows as bagRows, kpis as bagKpis, MAX_COUNT } from '../bag.js';
 import { valid } from '../upgrades.js';
+import { uiDate } from '../labels.js';
 
-const dateOf = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const dateOf = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const timeOf = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const LEVEL = { high: ['chip up', 'High'], medium: ['chip', 'Medium'], unrated: ['chip', 'Not rated'], typed: ['chip', 'Typed'] };
 const STATE = { enough: ['chip up', 'Enough'], 'not-needed': ['chip', 'Not needed'], 'not-read': ['chip', 'Not read'] };

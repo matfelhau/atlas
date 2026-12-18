@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { groupBySource, resinSaved } from '../sharedFarming.js';
 import { doneThisWeek, discountLeft } from '../weeklyBosses.js';
 import { valid } from '../upgrades.js';
+import { uiDate } from '../labels.js';
 import { bagHint } from '../bag.js';
 
-const scanned = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const scanned = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 
 // By source (idea 111): the upgrade plan grouped by where the materials drop.
 export default function SharedFarming({ gameId, mod, plan, weekly, reset, bag }) {
