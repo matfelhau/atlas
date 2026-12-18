@@ -4,6 +4,7 @@ import ComparePlay from './ComparePlay.jsx';
 import Timeline from './Timeline.jsx';
 import Wrapped from './Wrapped.jsx';
 import Pulls from './Pulls.jsx';
+import First30 from './First30.jsx';
 
 // Tverrspill-innsikt: én side med understrekede faner. Rute: #/insights/<visning>[/<param>] (se insightsView i src/nav.js).
 export default function Insights({ state, route, setPulls }) {
@@ -20,6 +21,7 @@ export default function Insights({ state, route, setPulls }) {
       <div className="insights-body">
         {view === 'report' ? <Report key={param} state={state} month={param || undefined} />
           : view === 'compare' ? <ComparePlay state={state} />
+          : view === 'first30' ? <First30 state={state} param={param} />
           : view === 'timeline' ? <Timeline key={param} state={state} year={/^\d{4}$/.test(param) ? Number(param) : undefined} />
           : view === 'wrapped' ? <Wrapped key={param} state={state} period={param || undefined} />
           : <Pulls state={state} setPulls={setPulls} />}

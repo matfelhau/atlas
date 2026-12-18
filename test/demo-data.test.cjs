@@ -75,3 +75,18 @@ test('withDemoData does not change its input', () => {
   demo.withDemoData(data, true, NOW);
   assert.equal(JSON.stringify(data), copy);
 });
+
+test('demo sessions put nte on day 12 of its first 30 days (First 30 days)', async () => {
+  const { summary, curve } = await import('../src/first30.js');
+  const sessions = demo();
+  const nte = sessions.filter((s) => s.game === 'nte');
+  assert.equal(nte.length, 10);
+  assert.ok(nte.every((s) => s.demo === true && s.end - s.start >= 3_600_000 && s.end - s.start <= 3 * 3_600_000));
+  const s = summary(sessions, 'nte', Date.now());
+  assert.equal(s.day, 12);
+  assert.equal(s.played, 10);
+  assert.ok(s.pace > 0);
+  assert.equal(curve(sessions, 'nte', Date.now()).length, 12);
+  assert.ok(nte.every((x) => x.end <= Date.now()), 'no demo session lies in the future');
+  assert.ok(['genshin', 'hsr', 'zzz'].every((g) => sessions.some((x) => x.game === g)));
+});
