@@ -1540,6 +1540,23 @@ a.hof-row:hover { color: var(--select); }
 .dr-type { line-height: 1.3; }
 .dr-radius { width: 52px; height: 40px; display: grid; place-items: center; background: var(--raised); border: 1px solid var(--line-strong); font-size: 12px; color: var(--muted); }
 
+/* Idea 113 and 125: session plan and routine time */
+.session-plan > .muted { margin: 0 0 16px; }
+.sp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
+.sp-cols.one { grid-template-columns: 1fr; }
+.session-plan .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
+.session-plan .kv-row .search { height: 30px; width: auto; flex: 1; min-width: 0; }
+.session-plan .kv-row .search.sp-min { flex: 0 0 96px; }
+.sp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.sp-actions .search { height: 34px; width: auto; flex: 1; min-width: 120px; }
+.sp-total { font-size: 12px; margin: 0 0 8px; }
+.sp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-chips .chip { margin-top: 0; cursor: pointer; }
+.sp-kpis { grid-template-columns: repeat(3, 1fr); }
+.sp-kpis .big { font-size: 22px; }
+.routine > .w-head { margin-bottom: 8px; }
+@media (max-width: 1100px) { .sp-cols { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .sp-kpis { grid-template-columns: 1fr; } .sp-kpis .stat + .stat { border-left: 0; border-top: 1px solid var(--line); } }
 /* ---------- Spending ---------- */
 .spending { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
 .spending .kpis { margin: 0; }
