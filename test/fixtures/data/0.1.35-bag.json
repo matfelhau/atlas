@@ -66,6 +66,42 @@
   "shelf": {},
   "played": {},
   "story": {},
+  "livestream": {
+    "genshin": {
+      "7.3": {
+        "codes": [
+          {
+            "code": "GENSHINGIFT",
+            "used": true
+          },
+          {
+            "code": "STREAMCODE2",
+            "used": false
+          }
+        ],
+        "reveals": [
+          {
+            "id": "new-hero",
+            "name": "Example hero",
+            "verdict": "want",
+            "note": "Looks fun with my current team"
+          },
+          {
+            "id": "new-weapon",
+            "name": "Example weapon",
+            "verdict": "maybe",
+            "note": ""
+          },
+          {
+            "id": "new-event",
+            "name": "Example event",
+            "verdict": null,
+            "note": ""
+          }
+        ]
+      }
+    }
+  },
   "bag": {
     "genshin": {
       "items": {

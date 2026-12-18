@@ -167,3 +167,31 @@ test('patch changes: nothing for a game without the feature or without a started
   assert.deepEqual(only(checkData({ games: [game({ features: ['patch-changes'], patches: { known: [['7.4', '2027-01-12']] } })], now: NOW }), 'patch-changes'), []);
   assert.deepEqual(only(checkData({ games: [game({ features: ['patch-changes'] })], now: NOW }), 'patch-changes'), []);
 });
+
+test('livestream: warns within 21 days with no entry, quiet beyond, info for an unconfirmed time, ok when confirmed (idea 104)', () => {
+  const g = (known, livestream) => game({ patches: { cycle: 42, known }, ...(livestream ? { livestream: { known: livestream } } : {}) });
+  const ls = (games) => only(checkData({ games, now: NOW }), 'livestream');
+  // current 7.3 (started 2026-12-16), next 7.4 on 2027-01-06 is 19 days away
+  const near = ls([g([['7.3', '2026-12-16'], ['7.4', '2027-01-06']])]);
+  assert.equal(near.length, 1);
+  assert.equal(near[0].level, 'warn');
+  assert.equal(near[0].text, 'No livestream date after 7.3. Check the official announcement.');
+  // predicted next version (cycle 42) is 40 days away
+  assert.deepEqual(ls([g([['7.3', '2026-12-16']])]), []);
+  // predicted next version within 21 days
+  assert.equal(ls([g([['7.3', '2026-11-20']])])[0].level, 'warn');
+  // 22 days away is still quiet
+  assert.deepEqual(ls([g([['7.3', '2026-12-16'], ['7.4', '2027-01-09']])]), []);
+  // an entry for a version newer than the current one silences the warning; an unconfirmed time is info
+  const info = ls([g([['7.3', '2026-12-16'], ['7.4', '2027-01-06']], [{ version: '7.4', date: '2027-01-01', at: '20:00 UTC+8' }])]);
+  assert.deepEqual(info.map((f) => f.level), ['info']);
+  assert.match(info[0].text, /Livestream time for 7\.4 is not confirmed\./);
+  const ok = ls([g([['7.3', '2026-12-16'], ['7.4', '2027-01-06']], [{ version: '7.4', date: '2027-01-01', at: '20:00 UTC+8', confirmed: true }])]);
+  assert.deepEqual(ok.map((f) => f.level), ['ok']);
+  // an entry for the current or an older version does not count
+  assert.equal(ls([g([['7.3', '2026-12-16'], ['7.4', '2027-01-06']], [{ version: '7.3', date: '2026-12-10' }])])[0].level, 'warn');
+  // a date only entry (no time) is quiet
+  assert.deepEqual(ls([g([['7.3', '2026-12-16'], ['7.4', '2027-01-06']], [{ version: '7.4', date: '2027-01-01' }])]), []);
+  // no patches: nothing to check
+  assert.deepEqual(ls([game({})]), []);
+});

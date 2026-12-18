@@ -1654,6 +1654,8 @@ a.hof-row:hover { color: var(--select); }
 .spend-amount { margin-bottom: 10px; }
 .spend-bar { grid-template-columns: 96px 1fr 84px; }
 .spend-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.ls-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ls-chips .chip { margin-top: 0; }
 .spend-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .spend-chips .chip { margin: 0; }
 .spend-error { color: var(--danger); }
