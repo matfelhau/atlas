@@ -122,7 +122,7 @@ function state() {
   const builds = Builds.builds(s, scanner, store.data.owned);
   const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
-  const dd = demo.withDemoData(store.data, useDemo); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
+  const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   const storyDemo = !storyEdited && !!dd.story;
   return {
     games,

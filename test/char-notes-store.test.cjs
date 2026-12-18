@@ -48,3 +48,13 @@ test('main accepts the same Traveler id as the roster, not individual elements',
   const clean = cleanCharNotes({ genshin: { tiers: { traveler: 'B', 'lumine-anemo': 'S' } } }, { genshin: ids });
   assert.deepEqual(clean.genshin.tiers, { traveler: 'B' });
 });
+
+test('sample rankings only accompany the sample roster', () => {
+  for (const [owned, count] of [[['furina'], 0], [[], 0], [undefined, 1], [undefined, 0]]) {
+    const data = { owned: { genshin: owned }, sessions: [], charNotes: {} };
+    const builds = { scan: { count } };
+    const roster = demo.activity(data, true, [], builds).owned.genshin;
+    const notes = demo.withDemoData(data, true, 123, builds).charNotes;
+    assert.equal(!!notes, roster === demo.OWNED);
+  }
+});

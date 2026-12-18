@@ -40,10 +40,12 @@ module.exports = function demo() {
   ];
 };
 
+const usesSampleRoster = (data, builds) => !data?.owned?.genshin && !builds?.scan?.count;
+
 // Én kilde per visning. En eksplisitt tom samling ([]) betyr at brukeren har valgt selv.
 module.exports.activity = function activity(data, demoOn, samples, builds) {
   const owned = { ...data.owned };
-  if (demoOn && !owned.genshin && !builds?.scan?.count) owned.genshin = module.exports.OWNED;
+  if (demoOn && usesSampleRoster(data, builds)) owned.genshin = module.exports.OWNED;
   return { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
 };
 
@@ -341,10 +343,10 @@ module.exports.stripDemoCharNotes = function stripDemoCharNotes(all, stored, dem
   return result;
 };
 
-module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now()) {
+module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now(), builds = null) {
   const out = {};
   if (!demoOn) return out;
-  if (noCharNotes(data?.charNotes?.genshin)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
+  if (usesSampleRoster(data, builds) && noCharNotes(data?.charNotes?.genshin)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
