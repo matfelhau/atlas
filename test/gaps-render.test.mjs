@@ -56,3 +56,41 @@ test('no known role cells leave coverage unknown and retain the character names'
   assert.match(html,/Role unknown: u\./);
   assert.doesNotMatch(html,/No gaps|Every element and role has a built character|0 of 0/);
 });
+
+test('HP-only scan has unknown level in the cell and suggestion, behind a real level 1', async () => {
+  const { default: Scanner } = await import('../electron/scanner.cjs');
+  const { buildsByChar } = await import('../src/roster.js');
+  const ayaka = { id: 'kamisato-ayaka', name: 'Ayaka', element: 'Ice' };
+  const other = { id: 'other', name: 'Zed', element: 'Ice' };
+  const details = { [ayaka.id]: { enka: 10000002 }, other: { enka: 42 } };
+  const roster = [ayaka, other];
+  const merged = Scanner.mergeBuilds({}, {
+    [ayaka.id]: { enka: 10000002, stats: { hp: 1234 } },
+    other: { enka: 42, level: 1 },
+  });
+  const byId = buildsByChar(roster, { chars: merged }, c => details[c.id]);
+  assert.equal(byId[ayaka.id].level, 1);
+  assert.equal(byId[ayaka.id].cover.attributes, false);
+  const m = matrix(roster, [ayaka.id], byId, roles, elements);
+  const gaps = biggestGaps(m, roles, elements, [], {}, 1);
+  const html = await render('../../src/pages/RosterGaps.jsx', {
+    gameId: 'sample', m, roles, elements, gaps, nameOf: id => m.byId[id].name,
+  }, 'GapsView');
+  assert.match(html, /Ayaka<\/a> is owned\. Level unknown\./);
+  assert.match(html, /Ayaka<\/a><span class="muted">Level unknown<\/span>/);
+  assert.doesNotMatch(html, /level 1\b/i);
+  assert.deepEqual(m.cells.d.Ice.unread, [ayaka.id]);
+  const both = matrix(roster, [ayaka.id, other.id], byId, roles, elements);
+  assert.deepEqual(biggestGaps(both, roles, elements, [], {}, 1)[0].fill, { kind: 'owned', id: other.id, level: 1 });
+});
+
+test('manual and legacy level 1 and a known base level remain readable', async () => {
+  const { default: Scanner } = await import('../electron/scanner.cjs');
+  const manual = Scanner.mergeBuilds({}, { a: { enka: 1, manual: { level: 1 } } })[1];
+  const base = Scanner.mergeBuilds({ 1: { level: 80 } }, { a: { enka: 1, stats: { hp: 500 } } })[1];
+  for (const build of [manual, { level: 1 }, { level: 1, cover: {} }, base]) {
+    const m = matrix(chars, ['a'], { a: build }, roles, elements);
+    assert.equal(m.byId.a.level, build.level);
+    assert.equal(m.byId.a.kind, build.level === 80 ? 'built' : 'owned');
+  }
+});

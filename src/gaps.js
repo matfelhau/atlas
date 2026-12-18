@@ -1,10 +1,16 @@
 import { bannerId, wishStatus } from './banners.js';
 import { uiDate } from './labels.js';
 
+// mergeBuilds falls back to 1 on partial scans. Older builds have no coverage flag.
+function rosterLevel(build) {
+  if (build?.level === 1 && build.cover?.attributes === false) return null;
+  return Number.isFinite(build?.level) ? build.level : null;
+}
+
 export function status(c, owned, builds, builtLevel) {
   if (!owned.includes(c.id)) return 'missing';
-  const level = builds?.[c.id]?.level;
-  if (!Number.isFinite(level)) return 'unread';
+  const level = rosterLevel(builds?.[c.id]);
+  if (level == null) return 'unread';
   return level >= builtLevel ? 'built' : 'owned';
 }
 
@@ -24,7 +30,7 @@ export function matrix(characters, owned, builds, roles, elements) {
   }
   for (const c of characters) {
     const kind = status(c, owned, builds, roles.builtLevel);
-    byId[c.id] = { name: c.name, kind, level: builds?.[c.id]?.level ?? null };
+    byId[c.id] = { name: c.name, kind, level: rosterLevel(builds?.[c.id]) };
     if (!c.element) { noElement++; continue; }
     const keys = roles.of(c.id);
     if (!keys.length) unknownRole.push(c.id);
