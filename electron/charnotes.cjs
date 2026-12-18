@@ -55,4 +55,15 @@ function applyCharNote(all, gameIds, gameId, value, now) {
   return next;
 }
 
-module.exports = { TIERS, MAX_NOTE, cleanCharNotes, applyCharNote };
+// Check persisted ownership at write time, even if the renderer predates a Replace import.
+function ownedChange(data, known, gameId, value, now) {
+  if (typeof gameId !== 'string' || !Object.hasOwn(known, gameId)) return null;
+  const owned = data.owned?.[gameId];
+  if (!Array.isArray(owned) || !owned.some(id => known[gameId].has(id))) return null;
+  const id = value?.tier?.char ?? value?.note?.char;
+  if (id !== undefined && (!known[gameId].has(id) || !owned.includes(id))) return null;
+  const next = applyCharNote(data.charNotes, Object.keys(known), gameId, value, now);
+  return next && cleanCharNotes(next, known);
+}
+
+module.exports = { TIERS, MAX_NOTE, cleanCharNotes, applyCharNote, ownedChange };
