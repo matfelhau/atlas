@@ -13,7 +13,7 @@ const games = [{ id: 'genshin', pulls: {} }];
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['checkin', 'cooldowns', 'gear', 'goals', 'pulls', 'shelf', 'spending', 'stamina', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['checkin', 'cooldowns', 'gear', 'goals', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -22,6 +22,7 @@ test('demo data never replaces what the user has', () => {
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
     gear: { genshin: { last: { relic: {} } } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
+    played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
     pulls: { genshin: { pity: { character: 3 } } },
     goals: { 'petit-planet': [{ id: 'mine' }] },
@@ -80,6 +81,15 @@ test('withDemoData does not change its input', () => {
   const copy = JSON.stringify(data);
   demo.withDemoData(data, true, NOW);
   assert.equal(JSON.stringify(data), copy);
+});
+
+test('demo played log has one Playing, one Finished with a rating and one Backlog, and passes the cleaner', () => {
+  const Played = require('../electron/played.cjs');
+  const d = demo.withDemoData({}, true, NOW).played;
+  assert.deepEqual(Played.cleanPlayed(d, [{ id: 'zzz' }, { id: 'hsr' }, { id: 'nte' }]), d);
+  assert.deepEqual(Object.values(d).map((e) => e.status).sort(), ['backlog', 'finished', 'playing']);
+  assert.equal(d.zzz.rating, 4);
+  assert.equal(d.zzz.finishedOn, '2026-12-08');
 });
 
 test('demo resin, pulls and goals fill only empty values and are stripped before saving (#91, #92)', () => {
