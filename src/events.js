@@ -30,8 +30,8 @@ export function parse(raw, game = 'genshin') {
 
 // Hentede events + brukerens egne for ett spill, med belønning, avhaking og frister (claim, shop, left) lagt på.
 // Frister er null til brukeren har lagt dem inn. Events kilden har sluppet, men som har lagrede frister, kommer med til siste frist.
-export function build(game, feed, user) {
-  const v = cleanEvents(user);
+export function build(game, feed, user, now = Date.now()) {
+  const v = cleanEvents(user, now);
   const claimed = new Set(v.claimed);
   const dl = (id) => ({ claim: v.deadlines[id]?.claim ?? null, shop: v.deadlines[id]?.shop ?? null, left: v.deadlines[id]?.left ?? null });
   const fetched = parse(feed, game).map((e) => ({ ...e, reward: v.rewards[e.id] ?? null }));
@@ -117,66 +117,66 @@ export function stageText(event, now = Date.now(), timeZone) {
 }
 
 // Neste lagrede verdi for ett spill (brukes av kortet; main.cjs rensker det samme).
-const next = (user) => cleanEvents(user);
+const next = (user, now) => cleanEvents(user, now);
 
-export function toggleClaimed(user, id) {
-  const v = next(user);
+export function toggleClaimed(user, id, now = Date.now()) {
+  const v = next(user, now);
   const claimed = v.claimed.includes(id) ? v.claimed.filter((x) => x !== id) : [...v.claimed, id];
-  return cleanEvents({ ...v, claimed });
+  return cleanEvents({ ...v, claimed }, now);
 }
 
 // Belønning på et hentet event, eller på et manuelt. Tomt eller ugyldig fjerner beløpet.
-export function setReward(user, id, amount) {
-  const v = next(user);
+export function setReward(user, id, amount, now = Date.now()) {
+  const v = next(user, now);
   const n = typeof amount === 'string' && amount.trim() !== '' ? Number(amount) : amount;
   const ok = Number.isInteger(n) && n >= 0 && n <= MAX_REWARD;
   if (v.manual.some((e) => e.id === id)) {
-    return cleanEvents({ ...v, manual: v.manual.map((e) => (e.id === id ? { ...e, reward: ok ? n : 0 } : e)) });
+    return cleanEvents({ ...v, manual: v.manual.map((e) => (e.id === id ? { ...e, reward: ok ? n : 0 } : e)) }, now);
   }
   const rewards = { ...v.rewards };
   if (ok) rewards[id] = n;
   else delete rewards[id];
-  return cleanEvents({ ...v, rewards });
+  return cleanEvents({ ...v, rewards }, now);
 }
 
 // Nytt manuelt event. Ugyldig navn, dato eller beløp gir null (ingenting endres).
 export function addManual(user, { name, end, reward }, now = Date.now()) {
-  const v = next(user);
+  const v = next(user, now);
   const clean = typeof name === 'string' ? name.trim() : '';
   const amount = typeof reward === 'string' && reward.trim() !== '' ? Number(reward) : reward;
   if (!clean || !Number.isFinite(end) || !Number.isInteger(amount) || amount < 0 || amount > MAX_REWARD) return null;
   let id = `m-${now.toString(36)}`;
   for (let i = 2; v.manual.some((e) => e.id === id); i++) id = `m-${now.toString(36)}-${i}`;
-  const out = cleanEvents({ ...v, manual: [...v.manual, { id, name: clean, end, reward: amount }] });
+  const out = cleanEvents({ ...v, manual: [...v.manual, { id, name: clean, end, reward: amount }] }, now);
   return out.manual.some((e) => e.id === id) ? out : null; // null når grensen for manuelle events er nådd
 }
 
-export function removeManual(user, id) {
-  const v = next(user);
+export function removeManual(user, id, now = Date.now()) {
+  const v = next(user, now);
   const deadlines = { ...v.deadlines };
   delete deadlines[id];
-  return cleanEvents({ ...v, manual: v.manual.filter((e) => e.id !== id), claimed: v.claimed.filter((x) => x !== id), deadlines });
+  return cleanEvents({ ...v, manual: v.manual.filter((e) => e.id !== id), claimed: v.claimed.filter((x) => x !== id), deadlines }, now);
 }
 
 // Claim- eller shop-frist på et event (ms), eller null for å fjerne den. Ugyldig verdi gir null og ingenting endres.
 // event = { id, name, end }: name og end lagres med, så et hentet event overlever til siste frist.
-export function setDeadline(user, event, kind, ms) {
+export function setDeadline(user, event, kind, ms, now = Date.now()) {
   if (!event || !isId(event.id) || !['claim', 'shop'].includes(kind)) return null;
   if (ms !== null && !(Number.isFinite(ms) && ms > 0)) return null;
-  const v = next(user);
+  const v = next(user, now);
   const cur = v.deadlines[event.id] || { name: event.name, end: event.end };
   const d = { ...cur, name: event.name, end: event.end };
   if (ms === null) delete d[kind]; else d[kind] = ms;
-  return cleanEvents({ ...v, deadlines: { ...v.deadlines, [event.id]: d } });
+  return cleanEvents({ ...v, deadlines: { ...v.deadlines, [event.id]: d } }, now);
 }
 
 // Er det valuta igjen? 'yes', 'no' eller null (ukjent).
-export function setLeft(user, event, left) {
+export function setLeft(user, event, left, now = Date.now()) {
   if (!event || !isId(event.id) || ![null, 'yes', 'no'].includes(left)) return null;
-  const v = next(user);
+  const v = next(user, now);
   const d = { ...(v.deadlines[event.id] || {}), name: event.name, end: event.end };
   if (left === null) delete d.left; else d.left = left;
-  return cleanEvents({ ...v, deadlines: { ...v.deadlines, [event.id]: d } });
+  return cleanEvents({ ...v, deadlines: { ...v.deadlines, [event.id]: d } }, now);
 }
 
 // Dato fra <input type="date"> + klokkeslett fra <input type="time"> (lokal tid) til millisekunder, eller null.

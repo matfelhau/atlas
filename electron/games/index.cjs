@@ -23,10 +23,12 @@
 //   pulls                     bare for gacha-spill: { currency, item, rate, ranks: { 5, 4 }, banners: [{ id, name, hard, soft, guarantee }] }.
 //   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
 //                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
+//   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
 //   expiring                  [{ id, name, kind: 'claim' | 'shop', monthly: 1-28, at: '04:00 UTC+1' }]: faste månedlige frister (idé 136), vises i Reset lanes og Next 24 hours. Valgfri, kan være tom. Legges til først når den ukentlige datasjekken har bekreftet dem. Se electron/expiring.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
 const { validateChecklist } = require('../checklist.cjs');
+const { validateConfig: validatePasses } = require('../passes.cjs');
 const { validateConfig: validateCheckin } = require('../checkin.cjs');
 const { validateConfig: validateCooldowns } = require('../cooldowns.cjs');
 const { validateModel } = require('../savings.cjs');
@@ -37,7 +39,7 @@ const { validateConfig: validateLivestream } = require('../livestream.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
-const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -106,6 +108,7 @@ function validate(g) {
   if (g.features.includes('savings') && !(g.pulls && g.savings && g.patches)) bad("feature 'savings' needs pulls, savings and patches");
   if (g.features.includes('prep') && !(g.pulls && g.patches && g.features.includes('plan'))) bad("feature 'prep' needs pulls, patches and the plan feature");
   if (g.checklist !== undefined) validateChecklist(g.checklist, bad);
+  if (g.passes !== undefined) validatePasses(g.passes, g, bad);
   if (g.checkin !== undefined) validateCheckin(g.checkin, bad);
   if (g.expiring !== undefined) validateExpiring(g.expiring, bad);
   if (g.cooldowns !== undefined) validateCooldowns(g.cooldowns, (g.checklist?.weekly || []).map((i) => i.id), bad);

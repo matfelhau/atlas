@@ -74,7 +74,7 @@ export function lane(game, state, now, win = windowOf(now)) {
   for (const b of banners) mark(b.end, 'banner-end', 'Banner ends', b.end);
 
   let list = [];
-  try { list = build(game.id, state?.eventFeed?.[game.id], state?.events?.[game.id]); } catch { list = []; }
+  try { list = build(game.id, state?.eventFeed?.[game.id], state?.events?.[game.id], now); } catch { list = []; }
   for (const e of open(list, now)) if (e.end >= win.from && e.end < win.to) mark(e.end, 'event', e.name, e.end);
   // Claim- og shop-frister (idé 136): bare de brukeren har lagt inn, og bare de som ikke er over.
   for (const e of listed(list, now)) {

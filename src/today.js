@@ -100,7 +100,7 @@ export function next24(state, now = Date.now(), max = 8) {
     for (const e of timed(state, g, now - 1, end)) items.push({ game: g.id, kind: e.kind, at: e.at, title: e.title });
     // Claim- og shop-frister på events (idé 136) og faste månedlige frister: bare de som er lagt inn, i vinduet.
     try {
-      for (const e of listed(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]), now)) {
+      for (const e of listed(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id], now), now)) {
         if (num(e.claim) && e.claim >= now && e.claim <= end) items.push({ game: g.id, kind: 'claim', at: e.claim, title: `${e.name} rewards claim ends` });
         if (num(e.shop) && e.shop >= now && e.shop <= end) items.push({ game: g.id, kind: 'shop', at: e.shop, title: `${e.name} shop closes` });
       }

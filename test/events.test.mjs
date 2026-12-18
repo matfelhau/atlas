@@ -45,7 +45,7 @@ test('claimed flags and rewards come from user data and survive a round trip', (
   const feed = [ev('g1', NOW + H), ev('g2', NOW + 2 * H)];
   let user = setReward(undefined, 'g1', '420');
   user = toggleClaimed(user, 'g2');
-  const list = build('genshin', feed, user);
+  const list = build('genshin', feed, user, NOW);
   assert.deepEqual(list.map((e) => [e.id, e.reward, e.claimed]), [['g1', 420, false], ['g2', null, true]]);
   assert.equal(remainingReward(list), 420);
   assert.deepEqual(toggleClaimed(user, 'g2').claimed, []); // andre trykk fjerner avhakingen
@@ -147,13 +147,13 @@ test('lastDeadline, listed and sortByNext', () => {
 
 test('setDeadline sets and clears claim and shop, rejects bad values', () => {
   const ev = { id: 'm-1', name: 'Fest', end: NOW + D };
-  const a = setDeadline({}, ev, 'claim', NOW + 2 * D);
+  const a = setDeadline({}, ev, 'claim', NOW + 2 * D, NOW);
   assert.deepEqual(a.deadlines['m-1'], { name: 'Fest', end: NOW + D, claim: NOW + 2 * D });
-  const b = setDeadline(a, ev, 'shop', NOW + 3 * D);
+  const b = setDeadline(a, ev, 'shop', NOW + 3 * D, NOW);
   assert.equal(b.deadlines['m-1'].shop, NOW + 3 * D);
-  const c = setDeadline(b, ev, 'claim', null);
+  const c = setDeadline(b, ev, 'claim', null, NOW);
   assert.equal('claim' in c.deadlines['m-1'], false);
-  assert.deepEqual(setDeadline(c, ev, 'shop', null).deadlines, {}, 'nothing left removes the entry');
+  assert.deepEqual(setDeadline(c, ev, 'shop', null, NOW).deadlines, {}, 'nothing left removes the entry');
   for (const bad of [NaN, 'x', -5, 0, undefined]) assert.equal(setDeadline(a, ev, 'claim', bad), null, String(bad));
   assert.equal(setDeadline(a, ev, 'play', NOW), null);
   assert.equal(setDeadline(a, { id: 'bad id', name: 'x', end: 1 }, 'claim', NOW), null);
@@ -161,19 +161,19 @@ test('setDeadline sets and clears claim and shop, rejects bad values', () => {
 
 test('setLeft yes, no and null', () => {
   const ev = { id: 'g-1', name: 'Fest', end: NOW - D };
-  const a = setLeft({}, ev, 'yes');
+  const a = setLeft({}, ev, 'yes', NOW);
   assert.equal(a.deadlines['g-1'].left, 'yes');
-  assert.equal(setLeft(a, ev, 'no').deadlines['g-1'].left, 'no');
-  assert.deepEqual(setLeft(a, ev, null).deadlines, {}, 'unknown with no dates removes the entry');
+  assert.equal(setLeft(a, ev, 'no', NOW).deadlines['g-1'].left, 'no');
+  assert.deepEqual(setLeft(a, ev, null, NOW).deadlines, {}, 'unknown with no dates removes the entry');
   assert.equal(setLeft(a, ev, 'maybe'), null);
-  const withClaim = setLeft(setDeadline({}, ev, 'claim', NOW + D), ev, 'no');
-  assert.equal(setLeft(withClaim, ev, null).deadlines['g-1'].claim, NOW + D, 'clearing left keeps the dates');
+  const withClaim = setLeft(setDeadline({}, ev, 'claim', NOW + D, NOW), ev, 'no', NOW);
+  assert.equal(setLeft(withClaim, ev, null, NOW).deadlines['g-1'].claim, NOW + D, 'clearing left keeps the dates');
 });
 
 test('build adds claim, shop and left, and keeps a stored-only event the feed has dropped', () => {
   const feed = [{ id: 'f1', name: 'Feed name', end: NOW + D }];
   const user = { deadlines: { f1: { name: 'Old name', end: 1, claim: NOW + 2 * D, left: 'yes' }, gone: { name: 'Dropped', end: NOW - 4 * D, shop: NOW + D } }, rewards: { gone: 250 } };
-  const list = build('genshin', feed, user);
+  const list = build('genshin', feed, user, NOW);
   const f1 = list.find((e) => e.id === 'f1');
   assert.equal(f1.name, 'Feed name', 'the feed wins for name and end');
   assert.equal(f1.end, NOW + D);
@@ -181,7 +181,7 @@ test('build adds claim, shop and left, and keeps a stored-only event the feed ha
   const gone = list.find((e) => e.id === 'gone');
   assert.deepEqual([gone.name, gone.end, gone.reward, gone.manual, gone.shop], ['Dropped', NOW - 4 * D, 250, false, NOW + D]);
   assert.deepEqual(listed(list, NOW).map((e) => e.id).sort(), ['f1', 'gone'], 'listed four days after it ended');
-  assert.deepEqual(build('genshin', feed, {}).map((e) => [e.claim, e.shop, e.left]), [[null, null, null]]);
+  assert.deepEqual(build('genshin', feed, {}, NOW).map((e) => [e.claim, e.shop, e.left]), [[null, null, null]]);
 });
 
 test('deadlineLabel: Unknown, fixed text and rounding', () => {
@@ -219,7 +219,25 @@ test('atStake uses claim when set, otherwise end; claimable keeps only play and 
 test('removeManual drops the deadlines of the event', () => {
   const added = addManual({}, { name: 'Fest', end: NOW + D, reward: 5 }, NOW);
   const id = added.manual[0].id;
-  const withDl = setDeadline(added, { id, name: 'Fest', end: NOW + D }, 'claim', NOW + 2 * D);
+  const withDl = setDeadline(added, { id, name: 'Fest', end: NOW + D }, 'claim', NOW + 2 * D, NOW);
   assert.ok(withDl.deadlines[id]);
-  assert.deepEqual(removeManual(withDl, id).deadlines, {});
+  assert.deepEqual(removeManual(withDl, id, NOW).deadlines, {});
+});
+
+test('retention follows the clock passed in, not the wall clock (30 days either side)', () => {
+  const end = NOW - 4 * D;
+  const user = { deadlines: { gone: { name: 'Dropped', end, claim: NOW + D } } };
+  assert.equal(build('genshin', [], user, NOW).length, 1, 'kept at the test clock');
+  // A wall clock months later must not matter when a clock is passed.
+  const real = Date.now; Date.now = () => Date.UTC(2027, 2, 1);
+  try {
+    assert.equal(build('genshin', [], user, NOW).length, 1, 'wall clock ignored');
+    const ev = { id: 'gone', name: 'Dropped', end };
+    assert.ok(setDeadline({}, ev, 'claim', NOW + D, NOW).deadlines.gone, 'setDeadline uses the given clock');
+    assert.equal(setLeft(user, ev, 'yes', NOW).deadlines.gone.left, 'yes');
+  } finally { Date.now = real; }
+  const last = NOW - 30 * D;
+  const at = (t) => build('genshin', [], { deadlines: { x: { name: 'X', end: t, shop: t } } }, NOW).length;
+  assert.equal(at(last + 1), 1, 'one ms inside 30 days is kept');
+  assert.equal(at(last - 1), 0, 'one ms past 30 days is dropped');
 });
