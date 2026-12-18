@@ -1,6 +1,6 @@
 # Team handoffs
 
-Questions and answers between the idea, plan, design, build and test teams (routine 13 in `docs/ROUTINES.md`).
+Questions and answers between the idea, plan, design, build and test teams (routine 14 in `docs/ROUTINES.md`).
 One row per question that changes what gets built. The team that answers fills in the answer; the Plan team folds it
 into the spec. Newest at the bottom. Status: `open`, `answered`, `in spec`.
 
