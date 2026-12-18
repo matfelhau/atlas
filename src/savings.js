@@ -188,7 +188,9 @@ export function crossGame(state, mods = {}, now = Date.now()) {
     const have = totalPulls(wallet, game.pulls.rate);
     const log = Array.isArray(state.walletLog?.[game.id]) ? state.walletLog[game.id] : [];
     const at = log.reduce((m, r) => (Number.isFinite(r?.at) && r.at > (m ?? 0) ? r.at : m), null);
-    const first = Array.isArray(state.wishlist?.[game.id]) ? state.wishlist[game.id][0] : null;
+    // A demo wishlist or demo log never goes with a wallet the user saved: demo and own data stay apart.
+    const demoList = (state.wishlistDemo || []).includes(game.id) && !(state.pullsDemo || []).includes(game.id);
+    const first = Array.isArray(state.wishlist?.[game.id]) && !demoList ? state.wishlist[game.id][0] : null;
     const target = first ? ((mods?.[game.id]?.characters || []).find((c) => c.id === first)?.name ?? null) : null;
     const feats = mods?.[game.id]?.features || game.features || [];
     return {

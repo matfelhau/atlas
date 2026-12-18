@@ -28,11 +28,12 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'passes', 'played', 'progress', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
+    owned: { genshin: ['x'] },
     charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
     breaks: { rest: ['2026-12-17'], trips: [] },
@@ -41,6 +42,7 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
+    progress: { genshin: { ach: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
     pulls: { genshin: { pity: { character: 3 } } },
@@ -49,9 +51,22 @@ test('demo data never replaces what the user has', () => {
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
+    passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
+});
+
+test('sample progress is clean and real entries replace the sample as a whole', () => {
+  const { cleanProgress } = require('../electron/gameprogress.cjs');
+  const sample = demo.progress(NOW);
+  assert.deepEqual(cleanProgress(sample), sample);
+  assert.equal(Object.keys(sample.ach).length, 7);
+  assert.deepEqual(Object.values(sample.map).map(r => r.pct), [100, 98, 84, 71]);
+  assert.equal(sample.log.length, 2);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).progress.genshin, sample);
+  const real = { progress: { genshin: { map: { liyue: { pct: 1 } } } } };
+  assert.equal(demo.withDemoData(real, true, NOW).progress, undefined);
 });
 
 test('demo teams, history, gear and purchases survive the shared validators', () => {
@@ -239,6 +254,14 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
 });
 
+test('demo wallet log only comes with the demo wallet, so a saved wallet has no made-up date', () => {
+  const own = { genshin: { wallet: { currency: 1600, items: 2 } } };
+  assert.equal(demo.withDemoData({ pulls: own }, true, NOW).walletLog, undefined, 'saved wallet, empty log');
+  assert.equal(demo.withDemoData({ pulls: { genshin: { pity: { character: 3 } } } }, true, NOW).walletLog, undefined, 'partly filled profile');
+  assert.ok(demo.withDemoData({}, true, NOW).walletLog.genshin.length > 0, 'pure demo still has the sample log');
+  assert.ok(demo.withDemoData({ pulls: own, walletLog: { genshin: [{ at: 5 }] } }, true, NOW).walletLog === undefined, 'own log is left alone');
+});
+
 test('demo breaks stay separate', () => {
   const b = demo.breaks(NOW);
   assert.equal(b.rest.length, 2);
@@ -247,4 +270,13 @@ test('demo breaks stay separate', () => {
   assert.deepEqual(demo.withDemoData({}, true, NOW).breaks, b);
   const real = { rest: ['2026-12-01'], trips: [] };
   assert.deepEqual(demo.withDemoData({ breaks: real }, true, NOW).breaks, undefined);
+});
+
+test('sample passes only appear for an empty store in demo', () => {
+  const stored = { passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } } };
+  assert.equal(demo.withDemoData({}, false, NOW).passes, undefined);
+  assert.equal(demo.withDemoData(stored, true, NOW).passes, undefined);
+  const sample = demo.withDemoData({}, true, NOW).passes;
+  assert.equal(sample.genshin.welkin.days.length, 5);
+  assert.deepEqual(sample, demo.passes(NOW));
 });

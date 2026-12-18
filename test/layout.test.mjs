@@ -175,7 +175,10 @@ test('week has pull-savings right after kpis, size L, and normalize appends it f
   assert.deepEqual(n[n.length - 1], { id: 'pull-savings', size: 'L', hidden: false });
 });
 
-test('time off follows streaks', () => {
+test('monthly passes and time off follow streaks', () => {
   const week = ids(L.WIDGETS.week);
-  assert.equal(week[week.indexOf('streaks') + 1], 'time-off');
+  const start = week.indexOf('streaks') + 1;
+  assert.deepEqual(week.slice(start, start + 2), ['passes', 'time-off']);
+  const old = L.defaultLayout('week').filter(x => x.id !== 'passes');
+  assert.equal(L.normalize('week', old).at(-1).id, 'passes');
 });

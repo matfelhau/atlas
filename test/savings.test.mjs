@@ -297,11 +297,18 @@ test('crossGame: target from first wishlist id', () => {
   assert.equal(rows({ a: ['nobody'] })[0].target, null);
   assert.equal(rows({ b: ['furina'] })[1].target, null);
 });
+test('crossGame: a demo wishlist is not a target next to a wallet the user saved, but is with the demo wallet', () => {
+  const own = crossGame(cgState({ wishlist: { a: ['furina'] }, wishlistDemo: ['a'], pullsDemo: [] }), cgMods, CG_NOW);
+  assert.equal(own[0].target, null);
+  const sample = crossGame(cgState({ wishlist: { a: ['furina'] }, wishlistDemo: ['a'], pullsDemo: ['a'] }), cgMods, CG_NOW);
+  assert.equal(sample[0].target, 'Furina');
+  assert.equal(crossGame(cgState({ wishlist: { a: ['furina'] }, wishlistDemo: [], pullsDemo: [] }), cgMods, CG_NOW)[0].target, 'Furina');
+});
 test('crossGame: href by savings feature', () => {
   const [a, b] = crossGame(cgState(), cgMods, CG_NOW);
   assert.equal(a.href, '#/game/a/pulls/savings'); assert.equal(b.href, '#/game/b/pulls/pity');
 });
-test('crossGame: hidden games are left out, reserve is null without #135', () => {
+test('crossGame: hidden games are left out, reserve stays null until #281 (reserveStatus) is merged', () => {
   const rows = crossGame(cgState({ shelf: { a: { status: 'dropped', at: 1 } } }), cgMods, CG_NOW);
   assert.deepEqual(rows.map((r) => r.game.id), ['b']);
   assert.equal(rows[0].reserve, null);

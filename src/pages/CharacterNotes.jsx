@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { firstPick, MAX_NOTE, noteFor, tierRows, writtenText } from '../charNotes.js';
 
-function NoteField({ note, save }) {
+function NoteField({ note, save, sample }) {
   const [draft, setDraft] = useState(null);
   const text = draft ?? note?.text ?? '';
   return <>
@@ -11,12 +11,12 @@ function NoteField({ note, save }) {
         if (text.trim() !== (note?.text ?? '')) save(text);
         setDraft(null);
       }} />
-    <div className="muted">{note?.at ? writtenText(note.at) + '. ' : ''}Notes stay on this PC.</div>
+    <div className="muted">{note?.at ? writtenText(note.at) + '. ' : ''}{sample ? 'Demo changes are temporary.' : 'Notes stay on this PC.'}</div>
     {text.length > 240 && <div className="muted">{text.length} of {MAX_NOTE}</div>}
   </>;
 }
 
-export default function CharacterNotes({ gameId, mod, owned, data, setCharNote }) {
+export default function CharacterNotes({ gameId, mod, owned, data, setCharNote, sample }) {
   const rows = tierRows(mod.characters, owned, data?.tiers);
   const [picked, pick] = useState(() => firstPick(rows));
   const [confirm, setConfirm] = useState(false);
@@ -61,7 +61,7 @@ export default function CharacterNotes({ gameId, mod, owned, data, setCharNote }
         {rows.map(({ tier }) => <button key={tier ?? 'unranked'} className={current === tier ? 'chip on' : 'chip'}
           aria-pressed={current === tier} onClick={() => move(id, tier)}>{tier ?? 'Unranked'}</button>)}
       </div>
-      <NoteField key={id} note={noteFor(data?.notes, id)} save={text => setCharNote(gameId, { note: { char: id, text } })} />
+      <NoteField key={id} sample={sample} note={noteFor(data?.notes, id)} save={text => setCharNote(gameId, { note: { char: id, text } })} />
     </section>
   </div>;
 }
