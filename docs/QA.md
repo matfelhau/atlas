@@ -30,6 +30,31 @@ Code: `scripts/qa/run.mjs` (drives the built app with Playwright's Electron supp
 New page types are found automatically by following the links in the app, so a new page is covered
 as soon as something links to it.
 
+## Testers
+
+- **Main tester** (the QA thread): tests the whole flow on every scheduled run, every 4 hours.
+- **Niche testers**: sub-agents with one focus each. Each run takes the next one in the rotation
+  (state in the project's `qa/rotation.json`) and reports its findings to the main tester, who fixes
+  small ones and adds the rest to the backlog with the tester's name. Listed in `docs/TEAMS.json`.
+
+| Niche tester | Focus | How |
+|---|---|---|
+| Time and resets (`test-tid`) | time zones, day boundaries, "Day starts at", resets per game, daylight saving | run the app with `TZ=` set to Tokyo, New York and Oslo near midnight and the reset hour; read `src/time.js`, `checklist.js`, `today.js` and their tests for missing edge cases |
+| Game data (`test-spilldata`) | patch dates, banners, characters and icons per game; the same layout across games | compare every game's pages side by side; check `electron/games/*.cjs` dates against the calendar |
+| Scanner (`test-skanner`) | screen reading of builds and talents, manual values, misreads, character pages with data | scanner tests and fixtures, manual entry flows, characters with and without builds |
+| Accessibility (`test-tilgjengelighet`) | keyboard, contrast, 200% zoom, compact density, narrow window (900 px) | `run.mjs --a11y`, plus screenshots at 900 px, zoom 2 and compact |
+| Data and upgrades (`test-data`) | old data files, export/import, backup and restore, demo on/off, corrupt files | `test/fixtures/data/`, start the app on an old or broken data file, round-trip export/import |
+
+At budget level `spar` no niche tester runs (docs/ROUTINES.md section 5).
+
+## Testing against the plan
+
+When an idea is merged, the main tester tests it against its spec, `docs/specs/<nr>.md`: every
+acceptance criterion and every case in its test plan, in the built app (and the unit tests the spec
+asks for). The result goes in the run's report. A mismatch between the spec and what was built is not
+fixed silently: it is reported to the Plan team's thread and logged in `docs/HANDOFFS.md` (date, idea,
+criterion, what the app does, who it went to). Ideas without a spec are tested as before.
+
 ## Error and crash log (routine 4)
 
 Atlas keeps a local log of errors and crashes in `errors.json` in the data folder
