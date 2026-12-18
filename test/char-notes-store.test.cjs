@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { cleanCharNotes, applyCharNote } = require('../electron/charnotes.cjs');
 const { migrate } = require('../electron/migrate.cjs');
 const demo = require('../electron/demo.cjs');
-const fixture = require('./fixtures/data/0.1.35-char-notes.json');
+const fixture = require('./fixtures/data/0.1.40-char-notes.json');
 const apply = (all, value) => applyCharNote(all, ['g'], 'g', value, 123);
 
 test('clean bounded, known ids and valid fields only', () => {
