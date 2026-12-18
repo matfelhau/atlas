@@ -9,11 +9,15 @@ const cases = new Map([
 
 export async function requestAdvice(task, key, send = fetch) {
   if (!cases.has(task)) throw new Error('Unknown scenario');
+  return askGemini(cases.get(task), key, send);
+}
+
+export async function askGemini(scenario, key, send = fetch) {
   if (!key?.trim()) throw new Error('Configure GEMINI_API_KEY in Actions secrets first');
   const input = 'You are an independent QA advisor for an offline-first game archive. '
     + 'This scenario is synthetic. Answer in Norwegian with three ranked risks and reproducible test cases. '
     + 'Separate expected UI and persisted data after restart. Label assumptions. Do not claim you ran tests. '
-    + cases.get(task);
+    + scenario;
   const response = await send('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     redirect: 'error',

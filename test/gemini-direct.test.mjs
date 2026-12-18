@@ -25,19 +25,93 @@ test('advice is bounded inert text, not mentions or rendered images', () => {
   assert.ok(out.includes('    ~~~\n    ＠someone ![x]'));
   assert.match(out,/avkortet/);
 });
-test('direct workflow avoids reruns, arbitrary text, duplicate IDs and token persistence', () => {
-  const y = readFileSync(new URL('../.github/workflows/gemini-direct.yml', import.meta.url),'utf8');
-  assert.match(y,/issue_comment:\s+types: \[created\]/);
-  for (const token of ['github.run_attempt == 1','github.event.issue.number == 310','persist-credentials: false','pending(context.payload, pages)','listComments','createComment','issues: write']) assert.ok(y.includes(token),token);
+
+import { reserve, finish, runTask } from '../scripts/gemini-direct.mjs';
+const now = new Date('2026-12-18T15:00Z');
+const owner = (body,id=5) => ({body,id,user:event.comment.user,created_at:now.toISOString(),updated_at:now.toISOString()});
+function queue(...items) {
+  const posted = [];
+  return {
+    posted, items, open:true,
+    async active() { return this.open; },
+    async *comments() { for (const item of items) yield item; },
+    async post(body) {
+      const entry = {...owner(body,100+posted.length), user:{login:'github-actions[bot]',type:'Bot'}};
+      items.push(entry); posted.push(entry); return entry.id;
+    },
+    async update(id,body) { posted.find(x=>x.id===id).body=body; }
+  };
+}
+test('oldest pending owner request wins across pages, independent of other conversations', async () => {
+  const q=queue(owner('private discussion'), owner('/gemini G04 ask Test demo isolation?',8),
+    owner('/gemini G03 sync',7),owner('/gemini G03 profiles',9));
+  const first=await reserve(q,now);
+  assert.equal(first.id,'G03');
+  assert.equal(q.posted.length,1);
+  await finish(q,first,'hello @someone');
+  assert.match(q.posted[0].body,/hello ＠someone/);
+  const second=await reserve(q,now);
+  assert.equal(second.id,'G04');
+  assert.equal(second.question,'Test demo isolation?');
+  assert.equal(await reserve(q,now),null);
+});
+test('failure and interrupted runs count once and enforce rolling quota',async()=>{
+  const q=queue(...[3,4,5,6].map(n=>owner('/gemini G0'+n+' restore',n)));
+  await finish(q,await reserve(q,now),null);
+  assert.match(q.posted[0].body,/feilet/);
+  for (const id of ['G04','G05']) assert.equal((await reserve(q,now)).id,id);
+  assert.equal(await reserve(q,now),null);
+  assert.equal((await reserve(q,new Date(+now+86401000))).id,'G06');
+});
+test('closed queue, outsiders, forged replies, edited or sensitive input',async()=>{
+  const q=queue({...owner('/gemini G03 sync'),user:{login:'somebody',type:'User'}},
+    {...owner('/gemini G04 sync'),updated_at:'later'},owner('/gemini G05 ask API_KEY=abcd'),
+    owner('/gemini G06 ask see https://example.org'),owner('/gemini G07 ask a@b.example'),
+    owner('/gemini G08 ask '+ 'z'.repeat(601)),owner('/gemini G09 ask private\nmore'),
+    owner('**Gemini · G10 · sync**'));
+  assert.equal(await reserve(q,now),null);
+  q.items.push(owner('/gemini G10 sync',10));
+  q.open=false;
+  assert.equal(await reserve(q,now),null);
+  q.open=true;
+  assert.equal((await reserve(q,now)).id,'G10');
+});
+test('one API request contains only selected question and no other issue data',async()=>{
+  const q=queue(owner('never disclose'),owner('/gemini G11 ask Hvordan teste demo?',6));
+  const task=await reserve(q,now);
+  let calls=0;
+  const result=await runTask(task,'dummy',async(url,init)=>{
+    calls++;
+    assert.match(init.body,/Hvordan teste demo/);
+    assert.doesNotMatch(init.body,/never disclose|dummy|tools/);
+    return Response.json({status:'completed',steps:[{type:'model_output',content:[{type:'text',text:'OK'}]}]});
+  });
+  assert.equal(result,'OK'); assert.equal(calls,1);
+});
+test('workflow serializes queue, excludes reruns and separates credentials',()=>{
+  const y=readFileSync(new URL('../.github/workflows/gemini-direct.yml',import.meta.url),'utf8');
+  for(const token of ['schedule:', 'issue_comment:', 'github.run_attempt == 1','github.event.issue.number == 310',
+    'persist-credentials: false','cancel-in-progress: false','reserve(channel(github))','finish(channel(github)','issues: write','group: atlas-gemini-310']) assert.ok(y.includes(token),token);
   assert.equal(y.match(/secrets\.GEMINI_API_KEY/g)?.length,1);
-  assert.doesNotMatch(y,/\$\{\{[^}]*comment.body|contents: write|schedule:/);
+  assert.doesNotMatch(y,/\$\{\{[^}]*comment.body|contents: write|pull_request_target/);
 });
 
-test('duplicate command or earlier answer on later page suppresses the API call', async () => {
-  const {pending} = await import('../scripts/gemini-direct.mjs');
-  async function* pages(c) { yield {data:[]}; yield {data:[c]}; }
-  const current = {...event,comment:{...event.comment,id:123}};
-  assert.equal(await pending(current,pages({...event.comment,id:100})),null);
-  assert.equal(await pending(current,pages({user:{login:'github-actions[bot]'},body:'**Gemini · G03 · sync**'})),null);
-  assert.deepEqual(await pending(current,pages(current.comment)), {id:'G03',topic:'sync'});
+test('real channel adapter reads only issue 310 and updates only its own reservation',async()=>{
+  const {channel}=await import('../scripts/gemini-direct.mjs');
+  const issue={owner:'matfelhau',repo:'atlas',issue_number:310};
+  const calls=[];
+  const issues={
+    get:async args=>{assert.deepEqual(args,issue);return {data:{state:'open'}};},
+    listComments(){},
+    createComment:async args=>{calls.push(args);return {data:{id:55}};},
+    updateComment:async args=>calls.push(args)
+  };
+  const q=channel({rest:{issues},paginate:{async *iterator(method,args){
+    assert.equal(method,issues.listComments); assert.deepEqual(args,{...issue,per_page:100});
+    yield {data:[owner('other')]}; yield {data:[owner('/gemini G03 ask Test demo?')]};
+  }}});
+  const t=await reserve(q,now);
+  await finish(q,t,'test');
+  assert.deepEqual(calls[0],{...issue,body:calls[0].body});
+  assert.deepEqual(calls[1],{owner:issue.owner,repo:issue.repo,comment_id:55,body:report('G03','ask','test')});
 });
