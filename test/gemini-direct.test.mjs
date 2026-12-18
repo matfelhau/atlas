@@ -35,6 +35,7 @@ function queue(...items) {
     posted, items, open:true,
     async active() { return this.open; },
     async *comments() { for (const item of items) yield item; },
+    async read(id) { return items.find(c=>c.id===id); },
     async post(body) {
       const entry = {...owner(body,100+posted.length), user:{login:'github-actions[bot]',type:'Bot'}};
       items.push(entry); posted.push(entry); return entry.id;
@@ -102,6 +103,10 @@ test('real channel adapter reads only issue 310 and updates only its own reserva
   const calls=[];
   const issues={
     get:async args=>{assert.deepEqual(args,issue);return {data:{state:'open'}};},
+    getComment:async args=>{
+      assert.deepEqual(args,{owner:issue.owner,repo:issue.repo,comment_id:5});
+      return {data:{...owner('/gemini G03 ask Test demo?'),issue_url:'https://api.github.com/repos/matfelhau/atlas/issues/310'}};
+    },
     listComments(){},
     createComment:async args=>{calls.push(args);return {data:{id:55}};},
     updateComment:async args=>calls.push(args)
@@ -114,4 +119,31 @@ test('real channel adapter reads only issue 310 and updates only its own reserva
   await finish(q,t,'test');
   assert.deepEqual(calls[0],{...issue,body:calls[0].body});
   assert.deepEqual(calls[1],{owner:issue.owner,repo:issue.repo,comment_id:55,body:report('G03','ask','test')});
+});
+
+test('synthetic key-shaped questions never reserve or call the API', async()=>{
+  for(const key of ['AIza'+'Z'.repeat(35),'x'.repeat(33),'AIza'+'3'.repeat(20)]) {
+    const q=queue(owner('/gemini G03 ask '+key));
+    assert.equal(await reserve(q,now),null);
+    assert.equal(q.posted.length,0);
+  }
+});
+
+test('withdrawals between listing and reservation never reach Google',async()=>{
+  for(const change of ['edit','deleted','locked','foreign','replaced']) {
+    const source=owner('/gemini G03 ask Test demo?');
+    const q=queue(source);
+    const post=q.post.bind(q);
+    q.post=async body=>{
+      const id=await post(body);
+      if(change==='locked') q.open=false;
+      if(change==='edit') source.body='cancelled';
+      if(change==='deleted') q.read=async()=>null;
+      if(change==='foreign') source.user={login:'other',type:'User'};
+      if(change==='replaced') source.body='/gemini G03 ask Another task?';
+      return id;
+    };
+    assert.equal(await reserve(q,now),null,change);
+    assert.match(q.posted[0].body,/avbrutt/i);
+  }
 });

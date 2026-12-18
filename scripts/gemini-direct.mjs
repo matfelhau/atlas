@@ -9,7 +9,7 @@ function parse(comment) {
   if (topic !== 'ask') return question ? null : {id,topic};
   // Deliberately narrow: a single synthetic question, never links, files or credentials.
   if (!question?.trim() || !/^[\p{L}\p{N} .,?!():–-]+$/u.test(question)
-    || /https?:|www\.|\S{40}|\d{7}|password|passord|secret|token|api[ -]?key|nøkkel/i.test(question)) return null;
+    || /https?:|www\.|AIza|\S{32}|\d{7}|password|passord|secret|token|api[ -]?key|nøkkel/i.test(question)) return null;
   return {id,topic,question};
 }
 
@@ -41,7 +41,7 @@ export async function reserve(queue, now = new Date()) {
       }
     } else {
       const task = parse(c);
-      if (task) requests.push({task, source:c.id});
+      if (task) requests.push({task, source:c.id, body:c.body, created:c.created_at});
     }
   }
   if (recent >= 3) return null;
@@ -50,6 +50,12 @@ export async function reserve(queue, now = new Date()) {
   const {id,topic} = next.task;
   const receipt = await queue.post('**Gemini · ' + id + ' · ' + topic + '**\n\nReservert. Ved avbrudd, sjekk Actions før nytt oppdrag.');
   if (!Number.isSafeInteger(receipt)) throw new Error('Missing reservation');
+  const current = await queue.read(next.source);
+  if (!current || current.id !== next.source || current.body !== next.body
+    || current.created_at !== next.created || !parse(current) || !await queue.active()) {
+    await queue.update(receipt, '**Gemini · ' + id + ' · ' + topic + '**\n\nAvbrutt før sending.');
+    return null;
+  }
   return {...next.task, receipt};
 }
 
@@ -76,6 +82,15 @@ export function channel(github) {
     },
     async *comments() {
       for await (const page of github.paginate.iterator(api.listComments,{...issue,per_page:100})) yield* page.data;
+    },
+    async read(comment_id) {
+      try {
+        const {data} = await api.getComment({...repo,comment_id});
+        return data.issue_url === 'https://api.github.com/repos/matfelhau/atlas/issues/310' ? data : null;
+      } catch (error) {
+        if (error.status === 404) return null;
+        throw error;
+      }
     },
     async post(body) {
       return (await api.createComment({...issue,body})).data.id;
