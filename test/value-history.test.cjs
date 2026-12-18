@@ -177,12 +177,27 @@ test('a read after a manual value is stamped even when nothing changed, so a con
   s.setManual('mualani', { level: 90 }, 50);
   assert.deepEqual(V.conflicts(s.chars.mualani), [], 'nothing read since');
   s.apply({ char: 'mualani', enka: 10000102, patch: { level: 80 } }, 60);
-  assert.equal(s.chars.mualani.updated, 60);
+  assert.equal(s.chars.mualani.updated, 1);
+  assert.equal(s.chars.mualani.lastRead, 60);
+  assert.equal(Scanner.read(s.file).mualani.lastRead, 60);
   assert.deepEqual(V.conflicts(s.chars.mualani), [{ field: 'level', mine: 90, scanned: 80 }]);
   s.setMeta('mualani', { keep: { level: 80 } });
   assert.deepEqual(V.conflicts(s.chars.mualani), []);
   s.apply({ char: 'mualani', enka: 10000102, patch: { level: 75 } }, 70);
   assert.equal(V.conflicts(s.chars.mualani).length, 1, 'a different scanned value asks again');
+});
+
+test('accepting a held read after a manual edit refreshes the roster and surfaces conflicts', () => {
+  const s = make();
+  seed(s, { level: 80 });
+  s.setManual('mualani', { level: 90 }, 50);
+  assert.equal(s.resolveField('mualani', 'level', 85, '85', 60), true);
+  const chars = Scanner.read(s.file);
+  assert.equal(Scanner.mergeBuilds({}, chars)[10000102].scanned, 60);
+  assert.deepEqual(V.conflicts(chars.mualani), [{ field: 'level', mine: 90, scanned: 85 }]);
+  assert.equal(V.readTime({ updated: 60, lastRead: 'bad' }), 60);
+  assert.equal(V.readTime({ updated: Infinity, lastRead: 70 }), 70);
+  assert.equal(V.readTime({ updated: -1, lastRead: NaN }), null);
 });
 
 test('useScanned removes only that manual field and logs it as scan; restore sets it as restore', () => {
