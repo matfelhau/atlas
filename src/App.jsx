@@ -2,19 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import Home from './pages/Home.jsx';
 import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
-import Wrapped from './pages/Wrapped.jsx';
-import Report from './pages/Report.jsx';
-import Collection from './pages/Collection.jsx';
-import Pulls from './pages/Pulls.jsx';
 import Achievements from './pages/Achievements.jsx';
-import Timeline from './pages/Timeline.jsx';
 import Profile from './pages/Profile.jsx';
-import ComparePlay from './pages/ComparePlay.jsx';
+import Insights from './pages/Insights.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import TrayPanel from './TrayPanel.jsx';
-import { parseRoute, isTrayRoute, railActive, settingsPage, startRoute } from './nav.js';
+import { parseRoute, isTrayRoute, railActive, settingsPage, startRoute, legacyRedirect } from './nav.js';
+import { characterGroups, gameModule } from './games/index.js';
+import { readProfile, profileView } from './profile.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
@@ -84,9 +81,12 @@ export default function App() {
   const latest = useRef(state);
   latest.current = state;
   const hash = route.join('/');
+  // Gamle toppnivå-ruter (#/collection, #/pulls, #/compare ...) flyttes til ny plass.
+  const redirect = state ? legacyRedirect(route, state.games, (g) => characterGroups([g]).length > 0) : null;
+  useEffect(() => { if (redirect) location.replace(redirect); }, [redirect]);
   useEffect(() => {
     const st = latest.current;
-    if (!st || isTrayRoute(location.hash)) return;
+    if (!st || isTrayRoute(location.hash) || legacyRedirect(parseRoute(location.hash), st.games)) return;
     const next = recordVisit(st.pins, location.hash, Date.now(), st.games);
     if (next.recents === st.pins?.recents) return;
     setState((cur) => cur && { ...cur, pins: next });
@@ -97,6 +97,7 @@ export default function App() {
 
   const [page, id, tab, extra, sub] = route;
   const active = railActive(route, state.games.map((g) => g.id));
+  const me = profileView(readProfile(state.profile), state.games, gameModule);
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
 
   const setOwned = (gameId, ids) => {
@@ -198,6 +199,9 @@ export default function App() {
         {/* Ingen egen "legg til spill"-flyt finnes ennå: lenker til spilllista i Settings. */}
         <a href="#/settings/games" title="Add game"><PlusIcon /></a>
         <div className="rail-fill" />
+        <a href="#/profile" className={active === 'profile' ? 'on' : ''} title={me.name}>
+          {me.avatar ? <img className="rail-avatar" src={me.avatar.icon || me.avatar.remote} alt="" /> : <span className="avatar rail-initial">{me.name[0].toUpperCase()}</span>}
+        </a>
         <a href="#/settings" className={page === 'settings' ? 'on' : ''} title="Settings"><GearIcon /></a>
       </nav>
       <TopBar state={state} scrolled={scrolled} setInbox={(inbox) => setState({ ...state, inbox })} />
@@ -206,23 +210,13 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} setPulls={setPulls} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
-        ) : page === 'collection' ? (
-          <Collection state={state} setObtained={setObtained} />
-        ) : page === 'timeline' ? (
-          <Timeline key={id || ''} state={state} year={/^\d{4}$/.test(id || '') ? Number(id) : undefined} />
-        ) : page === 'achievements' ? (
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} setPulls={setPulls} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+        ) : page === 'insights' ? (
+          <Insights state={state} route={route} setPulls={setPulls} />
+        ) : page === 'records' ? (
           <Achievements state={state} />
-        ) : page === 'pulls' ? (
-          <Pulls state={state} setPulls={setPulls} />
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
-        ) : page === 'compare' ? (
-          <ComparePlay state={state} />
-        ) : page === 'report' ? (
-          <Report key={id || ''} state={state} month={id} />
-        ) : page === 'wrapped' ? (
-          <Wrapped key={id || ''} state={state} period={id} />
         ) : (
           <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
         )}

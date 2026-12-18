@@ -65,10 +65,10 @@ export function describe(href, env) {
     return { title: game.name, sub: env.pageLabel(game, route.slice(2)) || 'Game', icon: game.icon, game: game.id, target: `#/game/${game.id}` };
   }
   const label = PAGE_NAMES[page];
-  return label ? { title: label, sub: 'Page', target: `#/${page}` } : null;
+  return label ? { title: label, sub: 'Page', target: page === 'insights' && route[1] ? `#/insights/${route[1]}` : `#/${page}` } : null;
 }
 
-const PAGE_NAMES = { collection: 'Collection', pulls: 'Pulls', achievements: 'Achievements', profile: 'Profile', compare: 'Compare', timeline: 'Timeline', report: 'Monthly report', wrapped: 'Wrapped' };
+const PAGE_NAMES = { insights: 'Insights', records: 'Records', collection: 'Collection', pulls: 'Pulls', achievements: 'Achievements', profile: 'Profile', compare: 'Compare', timeline: 'Timeline', report: 'Monthly report', wrapped: 'Wrapped' };
 
 // Pinnede figurer som finnes: [{ game, id, href, title, sub, icon }]. Fjernede spill og figurer ignoreres.
 // charHref(gameId, id) bygger lenken.

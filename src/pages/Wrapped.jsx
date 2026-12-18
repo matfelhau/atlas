@@ -61,13 +61,13 @@ export default function Wrapped({ state, period }) {
         <span className="wrapped-pick">
           {years.length > 1 && (
             <span className="seg small">
-              {years.map((i) => <a key={i} className={i === year && month === null ? 'on' : ''} href={`#/wrapped/${i}`}>{i}</a>)}
+              {years.map((i) => <a key={i} className={i === year && month === null ? 'on' : ''} href={`#/insights/wrapped/${i}`}>{i}</a>)}
             </span>
           )}
           <span className="seg small">
-            <a className={month === null ? 'on' : ''} href={`#/wrapped/${year}`}>Year</a>
+            <a className={month === null ? 'on' : ''} href={`#/insights/wrapped/${year}`}>Year</a>
             {months.map((x) => x.open
-              ? <a key={x.i} className={month === x.i ? 'on' : ''} href={`#/wrapped/${year}-${pad(x.i + 1)}`}>{x.name}</a>
+              ? <a key={x.i} className={month === x.i ? 'on' : ''} href={`#/insights/wrapped/${year}-${pad(x.i + 1)}`}>{x.name}</a>
               : <span key={x.i} className="off">{x.name}</span>)}
           </span>
         </span>

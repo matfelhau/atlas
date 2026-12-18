@@ -15,7 +15,7 @@ const TEMPLATES = {
     { key: 'account', label: 'Account', pages: [
       { key: 'characters', label: 'Characters', needs: 'characters' },
       { key: 'teams', label: 'Teams', needs: 'teams' },
-      { key: 'collection', label: 'Collection', needs: 'characters', href: '#/collection' },
+      { key: 'collection', label: 'Collection', needs: 'characters' },
       { key: 'codex', label: 'Codex', needs: 'codex' },
     ] },
     { key: 'pulls', label: 'Pulls', pages: [
@@ -48,7 +48,7 @@ const TEMPLATES = {
     ] },
     { key: 'collect', label: 'Collect', pages: [
       { key: 'characters', label: 'Characters', needs: 'characters' },
-      { key: 'collection', label: 'Collection', needs: 'characters', href: '#/collection' },
+      { key: 'collection', label: 'Collection', needs: 'characters' },
       { key: 'codex', label: 'Codex', needs: 'codex' },
     ] },
   ],

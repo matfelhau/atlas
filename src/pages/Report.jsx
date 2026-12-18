@@ -35,10 +35,10 @@ export default function Report({ state, month }) {
         <h1>{monthLabel(key)} report</h1>
         <span className="report-pick">
           <span className="seg small">
-            {options.includes(prev) ? <a href={`#/report/${prev}`} title="Previous month">‹</a> : <span className="off">‹</span>}
-            {next <= cur ? <a href={`#/report/${next}`} title="Next month">›</a> : <span className="off">›</span>}
+            {options.includes(prev) ? <a href={`#/insights/report/${prev}`} title="Previous month">‹</a> : <span className="off">‹</span>}
+            {next <= cur ? <a href={`#/insights/report/${next}`} title="Next month">›</a> : <span className="off">›</span>}
           </span>
-          <select value={key} aria-label="Month" onChange={(e) => { location.hash = `#/report/${e.target.value}`; }}>
+          <select value={key} aria-label="Month" onChange={(e) => { location.hash = `#/insights/report/${e.target.value}`; }}>
             {[...options].reverse().map((k) => <option key={k} value={k}>{monthLabel(k)}</option>)}
           </select>
         </span>

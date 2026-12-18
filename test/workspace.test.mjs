@@ -18,8 +18,8 @@ test('gacha with every feature has the four sections', () => {
   assert.deepEqual(pulls.views.map((v) => v.href), ['#/game/genshin/pulls/banners', '#/game/genshin/pulls/savings', '#/game/genshin/pulls/pity', '#/game/genshin/pulls/reruns', '#/game/genshin/pulls/luck']);
   assert.deepEqual(m[3].items[0].views.map((v) => v.key), ['upgrades', 'prep']);
   assert.equal(m[0].items[0].href, '#/game/genshin');
-  assert.equal(m[1].items[2].href, '#/collection');
-  assert.equal(m[1].items[2].external, true);
+  assert.equal(m[1].items[2].href, '#/game/genshin/collection');
+  assert.equal(m[1].items[2].external, undefined, 'Collection is a page inside the workspace');
 });
 
 test('pages whose feature the game lacks are hidden, and empty sections are dropped', () => {
@@ -104,7 +104,7 @@ test('pick falls back to the overview for unknown or hidden pages and to the fir
   const full = menuFor(gacha, ALL);
   assert.equal(pick(full, { page: 'pulls', view: 'zzz' }).view, 'banners');
   assert.equal(pick(full, { page: 'pulls', view: 'pity' }).view, 'pity');
-  // The external Collection link is not a route inside the game.
-  assert.equal(pick(full, { page: 'collection' }).item.key, 'overview');
+  // Collection is an internal page of the game.
+  assert.equal(pick(full, { page: 'collection' }).item.key, 'collection');
   assert.deepEqual(pick([], { page: 'overview' }), { item: null, view: '', section: null });
 });

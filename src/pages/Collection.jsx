@@ -4,9 +4,11 @@ import { collectionItems, groupByMonth, HOWS, howLabel } from '../collection.js'
 
 const monthName = (m) => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
-export default function Collection({ state, setObtained }) {
+// gameId: vises inne i et spills arbeidsflate (bare det spillet, uten egen tittel og spillvelger).
+export default function Collection({ state, setObtained, gameId = '' }) {
   const groups = useMemo(() => characterGroups(state.games), [state.games]);
-  const [only, setOnly] = useState('');
+  const [pick, setOnly] = useState('');
+  const only = gameId || pick;
   const [edit, setEdit] = useState('');
   // Byggbildene er nøklet på spillets egen id (enka for Genshin); detaljfilen er stor og lastes her.
   const [keys, setKeys] = useState({});
@@ -29,14 +31,14 @@ export default function Collection({ state, setObtained }) {
   const months = groupByMonth(items);
 
   return (
-    <div className="page collection-page">
-      <header className="page-head">
+    <div className={gameId ? 'collection-page embedded' : 'page collection-page'}>
+      {!gameId && <header className="page-head">
         <h1>Collection</h1>
         <span className="muted">{only ? groups.find((g) => g.game.id === only)?.game.name : 'All games'}</span>
-      </header>
+      </header>}
       <div className="toolbar">
         <div className="count"><b>{items.length}</b><span className="muted"> characters{only ? '' : ` in ${shown.length} ${shown.length === 1 ? 'game' : 'games'}`}</span></div>
-        {groups.length > 1 && (
+        {!gameId && groups.length > 1 && (
           <div className="seg">
             <button className={only ? '' : 'on'} onClick={() => setOnly('')}>All games</button>
             {groups.map(({ game }) => (

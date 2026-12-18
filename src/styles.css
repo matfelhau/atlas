@@ -1090,7 +1090,12 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 
 /* Home: Today | Week (struktur D) */
 .home-tabs { margin-left: auto; }
-.home-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 18px; font-size: 13px; }
+.insights-page .tabs { margin-top: 4px; }
+.insights-body .page { padding: 0; max-width: none; animation: none; }
+.insights-body .page-head { margin-top: 0; }
+.collection-page.embedded .toolbar { margin-top: 0; }
+.rail a .rail-avatar { opacity: 1; border-radius: 50%; width: 32px; height: 32px; }
+.rail a .rail-initial { width: 32px; height: 32px; font-size: 14px; }
 .home-urgent:empty { display: none; } /* plass for urgent actions (M1, ikke godkjent) */
 .status-line { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .status-line:first-of-type { border-top: 0; }
