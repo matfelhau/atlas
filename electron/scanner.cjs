@@ -4,7 +4,7 @@
 // aldri nettverkstrafikken. Bildene lagres ikke, de leses i minnet og kastes.
 const fs = require('fs');
 const path = require('path');
-const { parseScan, applyScan, summary, readHead } = require('./scan-parse.cjs');
+const { parseScan, applyScan, summary, readHead, scanCoverage } = require('./scan-parse.cjs');
 const img = require('./scan-image.cjs');
 const hud = require('./scan-hud.cjs');
 const ScanLog = require('./scanlog.cjs');
@@ -383,6 +383,7 @@ function mergeBuilds(base, scans) {
       ...(s.sets ? { sets: s.sets } : {}),
       stats: { ...(e.stats || {}), ...(s.stats || {}) },
       scanned: s.updated || null,
+      cover: scanCoverage(s),
     };
     out[s.enka] = withManual(out[s.enka], s.manual);
   }

@@ -142,6 +142,8 @@ function detectScreen(text, names = {}) {
   if (!(names.talents || []).length && /Combat\s*Talent/i.test(t)) return 'talents';
   if (/Max\s*HP/i.test(t) && levelOf(t)) return 'attributes';
   if (Object.keys(readStats(t)).length >= 4) return 'attributes';
+  // Profile/Details-fanen: bare gjenkjent når en lesbar vennskapsverdi står der. Aldri gjetting.
+  if (FRIENDSHIP.test(t)) return 'profile';
   return null;
 }
 
@@ -152,6 +154,13 @@ const levelOf = (text) => {
 };
 // Ascension ut fra maks-nivået i "Lv. 80/90": 20 -> 0, 40 -> 1 … 90 -> 6.
 const ASC = { 20: 0, 40: 1, 50: 2, 60: 3, 70: 4, 80: 5, 90: 6, 95: 6, 100: 6 };
+
+// "Friendship 9" eller "Companionship 9" (0 til 10). Større tall er OCR-støy og ignoreres.
+const FRIENDSHIP = /(?:Friendship|Companionship)\s*(\d{1,2})\b/i;
+function readFriendship(text) {
+  const f = FRIENDSHIP.exec(String(text || ''));
+  return f && +f[1] <= 10 ? +f[1] : null;
+}
 
 const LABELS_LONGEST = [...STAT_LABELS].sort((a, b) => b[0].length - a[0].length);
 
@@ -177,11 +186,11 @@ function readStats(text) {
 function parseAttributes(text) {
   const lv = levelOf(text);
   const stats = readStats(text);
-  const f = /Friendship\s*(\d{1,2})\b/i.exec(text);
+  const f = readFriendship(text);
   if (!lv && !Object.keys(stats).length) return null;
   return {
     ...(lv ? { level: lv.level, ascension: ASC[lv.max] ?? null } : {}),
-    ...(f && +f[1] <= 10 ? { friendship: +f[1] } : {}),
+    ...(f != null ? { friendship: f } : {}),
     stats,
   };
 }
@@ -302,6 +311,9 @@ function parseScan(scan, data) {
       patch = parts.reduce((a, b) => ({ ...b, ...a, stats: { ...b.stats, ...a.stats } }));
       if (patch.level == null && !Object.keys(patch.stats).length) patch = null;
     }
+  } else if (screen === 'profile') {
+    const f = first(readFriendship);
+    patch = f != null ? { friendship: f } : null;
   } else if (screen === 'weapon') {
     const ws = passes.map((p) => parseWeapon(p, data.weapons)).filter(Boolean);
     if (ws.length) {
@@ -327,6 +339,33 @@ function parseScan(scan, data) {
   }
   if (!patch) return { screen, char: c.id, error: 'Could not read this screen' };
   return { screen, char: c.id, enka: c.enka, patch };
+}
+
+// Hvilke trinn av en karakter som er lest, ut fra den rå skannposten (aldri fra standardverdiene i
+// mergeBuilds). Verdier lagt inn for hånd (record.manual) teller som lest; hand lister dem.
+const int = Number.isInteger;
+function scanCoverage(record) {
+  const r = record || {};
+  const m = r.manual && typeof r.manual === 'object' ? r.manual : {};
+  const own = {
+    attributes: r.level != null,
+    talents: Array.isArray(r.talents) && r.talents.length === 3,
+    cons: int(r.cons),
+  };
+  const typed = {
+    attributes: m.level != null,
+    talents: Array.isArray(m.talents) && m.talents.length === 3,
+    cons: int(m.cons),
+  };
+  return {
+    attributes: own.attributes || typed.attributes,
+    weapon: !!r.weapon,
+    artifacts: (Array.isArray(r.relics) && r.relics.length >= 5) || (Array.isArray(r.sets) && r.sets.length > 0),
+    talents: own.talents || typed.talents,
+    cons: own.cons || typed.cons,
+    friendship: int(r.friendship),
+    hand: ['attributes', 'talents', 'cons'].filter((k) => typed[k] && !own[k]),
+  };
 }
 
 const ORDER = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
@@ -359,8 +398,8 @@ function summary(result, name) {
   if (result.error) return result.error;
   const p = result.patch;
   const what = p.relic ? `${p.relic.slot[0].toUpperCase()}${p.relic.slot.slice(1)}` : p.weapon ? 'Weapon' : p.talents ? 'Talents'
-    : p.cons != null ? 'Constellations' : p.sets ? 'Artifact sets' : 'Level and stats';
+    : p.cons != null ? 'Constellations' : p.friendship != null && p.level == null ? 'Friendship' : p.sets ? 'Artifact sets' : 'Level and stats';
   return `${name}: ${what} saved`;
 }
 
-module.exports = { norm, similar, findName, fixDigits, lineHas, readHead, readProp, readStats, levelOf, detectScreen, parseAttributes, parseWeapon, parseArtifact, parseSets, parseTalents, parseScan, applyScan, summary, SLOTS };
+module.exports = { norm, similar, findName, fixDigits, lineHas, readHead, readProp, readStats, levelOf, detectScreen, parseAttributes, readFriendship, scanCoverage, parseWeapon, parseArtifact, parseSets, parseTalents, parseScan, applyScan, summary, SLOTS };
