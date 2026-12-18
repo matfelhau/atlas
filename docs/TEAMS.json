@@ -37,15 +37,15 @@
           "name": "Nye ideer løpende",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYHhTbeZy632vX3YSHpXGjCd",
           "status": "hviler",
-          "now": "Spar-modus: maks én runde per døgn.",
+          "now": "Vanlig tempo: ny runde hver 6. time, oftere når Mathias er aktiv.",
           "last": {
             "text": "Runde 10, ideene 139–143 (flere spill)",
             "pr": 134,
             "at": "2026-12-18T04:44:39Z"
           },
           "next": {
-            "text": "Runde 11 når spar-perioden er over",
-            "at": "2026-12-19T04:42:00Z"
+            "text": "Runde 11",
+            "at": "2026-12-18T06:42:00Z"
           },
           "updated": "2026-12-18T04:44:39Z"
         }
