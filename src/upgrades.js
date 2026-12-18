@@ -23,9 +23,10 @@ export function levelExp(from, to) {
   return sum;
 }
 
-// Bøker (104301-104318) kommer i tre trinn per serie; regn alt om til grønne (1 / 3 / 9).
-const isBook = (id) => id >= 104301 && id <= 104318;
-const bookTier = (id) => [1, 3, 9][(id - 104301) % 3];
+// Talentbøker kommer i tre trinn per serie (Teachings / Guide / Philosophies); regn alt om til
+// grønne (1 / 3 / 9). Kjennes igjen på navnet i materials, så nye serier (104320 og oppover) virker.
+const BOOK_TIER = { Teachings: 1, Guide: 3, Philosophies: 9 };
+export const bookTier = (id, materials) => BOOK_TIER[String(materials?.[id]?.name || '').split(' ')[0]] || 0;
 // Ukentlig boss-materiale i talentkostnader (113xxx).
 const isBoss = (id) => id >= 113000 && id < 114000;
 
@@ -42,8 +43,9 @@ export function stepCost(item, details) {
   let days = null;
   for (let l = item.from + 1; l <= item.to; l++) {
     for (const [id, n] of costs[`lvl${l}`] || []) {
-      if (isBook(id)) {
-        books += n * bookTier(id);
+      const tier = bookTier(id, details?.materials);
+      if (tier) {
+        books += n * tier;
         const d = details?.materials?.[id]?.days;
         if (!days && d?.length && d.length < 7) days = d.map((x) => dayNum[x]).filter((x) => x != null);
       } else if (isBoss(id)) boss += 1;

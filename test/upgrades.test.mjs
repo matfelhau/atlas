@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stepCost, domainOpen, finishDates, move, serverDay, valid, levelExp, DOMAIN_RUN, SERVER } from '../src/upgrades.js';
+import { bookTier, stepCost, domainOpen, finishDates, move, serverDay, valid, levelExp, DOMAIN_RUN, SERVER } from '../src/upgrades.js';
 
 const details = {
-  materials: { 104304: { days: ['Tuesday', 'Friday', 'Sunday'] }, 104306: { days: ['Tuesday', 'Friday', 'Sunday'] } },
+  materials: {
+    104304: { name: 'Teachings of Resistance', days: ['Tuesday', 'Friday', 'Sunday'] },
+    104305: { name: 'Guide to Resistance', days: ['Tuesday', 'Friday', 'Sunday'] },
+    104306: { name: 'Philosophies of Resistance', days: ['Tuesday', 'Friday', 'Sunday'] },
+  },
   characters: { bennett: { costs: { talent: {
     lvl2: [[202, 12500], [104304, 3]],
     lvl3: [[202, 17500], [104305, 2]],
@@ -92,4 +96,19 @@ test('move swaps neighbours and ignores invalid moves', () => {
   assert.deepEqual(move([], 0, 'down'), []);
   assert.deepEqual(move(null, 0, 'down'), []);
   assert.deepEqual(l, ['a', 'b', 'c'], 'input is not mutated');
+});
+
+test('newer book series (id 104320 and up) count, using the real data', async () => {
+  const { readFileSync } = await import('node:fs');
+  const real = JSON.parse(readFileSync(new URL('../src/data/genshin-details.json', import.meta.url)));
+  // Crown of Insight (104319) er ikke en bok.
+  assert.equal(bookTier(104319, real.materials), 0);
+  assert.equal(bookTier(104320, real.materials), 1);
+  assert.equal(bookTier(104322, real.materials), 9);
+  assert.equal(bookTier(104359, real.materials), 1);
+  assert.equal(bookTier(104361, real.materials), 9);
+  const aino = stepCost({ id: 'x', char: 'aino', kind: 'talent', slot: 1, from: 1, to: 10 }, real);
+  assert.ok(aino.resin > 0);
+  assert.ok(aino.days && aino.days.length === 3 && aino.days.includes(0));
+  assert.equal(bookTier(1, null), 0);
 });
