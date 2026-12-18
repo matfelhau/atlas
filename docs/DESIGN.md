@@ -192,14 +192,15 @@ The Design team reviews every UI PR and every spec in `docs/specs/` with this li
 7. New pages get a place in the game side menu (`src/workspace.js`) or on Home.
 8. English UI text, sentence case, short, no exclamation marks or emojis.
 9. dpm.lol is the reference for how stats and data are presented.
-10. Chip colour is meaning, not decoration: `chip up` for done or good, `chip down` only when something is wrong or missing and the user should act, `chip strong` for emphasis, plain `chip` for everything neutral. When Atlas does not judge a value (more or less play, fodder, a patch change), the chip is plain.
-11. Buttons say what they do in words ("Open plan"), with no arrows or symbols in the label.
+10. Chip colour is meaning, not decoration: `chip up` for done or good, `chip down` only when something is wrong or missing and the user should act (Check, Scan again, Unreadable; a logged outcome such as Failed or Missed is plain), `chip strong` for emphasis, plain `chip` for everything neutral. When Atlas does not judge a value (more or less play, fodder, a patch change), the chip is plain.
+11. Buttons and chips say it in words ("Open plan", "Double"), with no arrows or symbols as the label (no "›", "×2", "+", "▲").
 12. A filter row (`.seg`) holds at most six choices. Past that, group the choices or use a `select.btn`.
 13. The same six-choice limit holds for `.tabs`. A page with more views uses the side menu with sections, like a game page, not a longer tab row.
 14. Buttons in a widget header sit at the right end of the `.w-head` itself. `.w-note` is for text (a hint or a hover readout), never for buttons.
 15. Picked has one look: the periwinkle outline (`--select`). A picked chip is `.chip.on`, a picked card is `box-shadow: 0 0 0 2px var(--select)`, a pressed button is `aria-pressed="true"`.
-16. A state that is neither good nor bad is shown with a pattern or an outline, not a new colour: a paused or rest cell is hatched (`repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px)`), a not counted cell is outline only (`inset 0 0 0 1px var(--line)`). Gold is never used for data.
+16. A state that is neither good nor bad is shown with a pattern or an outline, not a new colour: a paused or rest cell is hatched (`repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px)`), a not counted cell is outline only (`inset 0 0 0 1px var(--line)`). Gold is the brand, the primary action and a **personal best or record** (rank 1 in Hall of fame, a 0-cycle clear: `.b.best`). It is never an ordinary data series or a status.
 17. Nothing pops over the page: previews and confirmations are panels in the page flow. Inline `left`, `width` or `height` for data positions is fine; inline colours and sizes are not.
+18. A destructive action (delete, restore over current data) is `.btn.danger`, never `.btn.primary`. Gold never confirms a loss.
 
 ## 5. Data and behaviour rules
 

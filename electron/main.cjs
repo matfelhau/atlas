@@ -27,6 +27,9 @@ const { applyJournal } = require('./journal.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
+const GameProgress = require('./gameprogress.cjs');
+const progressRegions = require('../src/games/genshin-codex.json').regions;
+const progressGames = games.filter(g => g.features.includes('achievements')).map(g => g.id);
 const SessionPlan = require('./sessionplan.cjs');
 const UpdateDay = require('./updateday.cjs');
 const Livestream = require('./livestream.cjs');
@@ -55,11 +58,15 @@ const knownCharacters = Object.fromEntries(builtIn.filter(g => g.features?.inclu
 }));
 const Gear = require('./gear.cjs');
 const Bag = require('./bag.cjs');
+const Breaks = require('./breaks.cjs');
+const breakIds = games.map(g => g.id);
 const Played = require('./played.cjs');
 const Shelf = require('./shelf.cjs');
 const Welcome = require('./welcome.cjs');
 const Realm = require('./realm.cjs');
 const Cooldowns = require('./cooldowns.cjs');
+const Passes = require('./passes.cjs');
+let samplePasses = null;
 const Checkin = require('./checkin.cjs');
 const ScanLog = require('./scanlog.cjs');
 const Review = require('./review.cjs');
@@ -84,6 +91,7 @@ let tray = null;
 let panel = null; // lite tray-panel (#/tray)
 let store;
 let tracker;
+let progressPreview = null;
 let demoSessions = null;
 let storyEdited = false;
 let updater = null;
@@ -138,6 +146,8 @@ function state() {
   const sessions = [...act.sessions, ...(showDemoGame ? demo.customSessions() : [])].filter((x) => ids.has(x.game));
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
+  if (!dd.passes) samplePasses = null;
+  const passes = Passes.read(samplePasses ?? dd.passes ?? store.data.passes, games, Date.now());
   const storyDemo = !storyEdited && !!dd.story;
   return {
     games: shown,
@@ -159,7 +169,10 @@ function state() {
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
+    sampleTeams: demo.sampleTeamGames(dd),
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
+    progress: { genshin: GameProgress.cleanProgress(dd.progress ? progressPreview || dd.progress.genshin : store.data.progress.genshin) },
+    progressDemo: !!dd.progress,
     sessionPlan: store.data.sessionPlan || {}, // Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     updateDay: UpdateDay.read(store.data.updateDay), // Update day: avkrysninger per spill og versjon (electron/updateday.cjs)
@@ -175,12 +188,15 @@ function state() {
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
+    breaks: Breaks.cleanBreaks(dd.breaks || store.data.breaks, breakIds),
     played: Played.cleanPlayed(dd.played || store.data.played, games), // Records › Played log (electron/played.cjs); demo-rader bare i minnet
     patchChangesDemo: useDemo ? demo.PATCH_CHANGES : [], // Patch changes: prøverader, bare i minnet i demo-modus (docs/specs/98.md)
     shelf: Shelf.cleanShelf(dd.shelf || store.data.shelf, games), // Game shelf: status per spill (electron/shelf.cjs), demo-status bare i minnet
     welcome: Welcome.cleanWelcome(store.data.welcome, games), // Welcome back: når hvert spill sist ble markert som tatt igjen (electron/welcome.cjs)
     realm: useDemo ? {} : Realm.cleanRealm(store.data.realm, Date.now()), // siste leste coins og butikkvarer i teapot (electron/realm.cjs), aldri demo-data
     cooldowns: Cooldowns.read(dd.cooldowns || store.data.cooldowns, games, Date.now()), // siste bekreftede ventetider (electron/cooldowns.cjs); demo-verdier bare i minnet
+    passes,
+    passesDemo: dd.passes ? Object.keys(passes) : [],
     checkin: Checkin.read(dd.checkin || store.data.checkin, games, Date.now()), // dager markert som incheckede per spill (electron/checkin.cjs); demo-verdier bare i minnet
     checkinDemo: Object.keys(dd.checkin || {}), // spill der checkin over er demo-data
     cooldownsDemo: Object.keys(dd.cooldowns || {}), // spill der cooldowns over er demo-data
@@ -383,14 +399,20 @@ function manualRecords() {
 // Karakternavn per atlas-id for varslene fra skanneren.
 const scanNames = () => Object.fromEntries((scanner?.data?.characters || []).map((c) => [c.id, c.name]));
 
+let lastLocalDay = Breaks.localDay(Date.now());
 function notifyTick() {
   if (!store) return;
+  const day = Breaks.localDay(Date.now());
+  if (day !== lastLocalDay) {
+    lastLocalDay = day;
+    push();
+  }
   const now = Date.now();
   const s = settings.read(store.data);
   const wishes = games.flatMap((g) => Notify.wishEvents(g.id, store.data.wishlist?.[g.id], banners?.data?.[g.id], now));
   const endings = games.flatMap((g) => Notify.eventEndEvents(g.id, Notify.eventList(g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [], store.data.events?.[g.id]), now));
   const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now), ...Notify.livestreamEvents(games, now), ...endings, ...Notify.staminaEvents(games, store.data.stamina, now), ...Notify.cooldownEvents(games, store.data.cooldowns, now), ...Notify.checkinEvents(games, store.data.checkin, now), ...Notify.scanEvents(store.data.scanlog, scanNames(), now), ...Notify.checkEvents(store.data.review, scanNames(), now), ...Notify.conflictEvents(manualRecords(), scanNames(), now)];
-  const { hold, toasts, bell, done } = Notify.schedule(events, { settings: s, playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
+  const { hold, toasts, bell, done } = Notify.schedule(events, { settings: s, breaks: Breaks.cleanBreaks(store.data.breaks, breakIds), playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
   pending = new Map(hold.map((e) => [e.key, e]));
   const before = store.data.inbox;
   store.data.inbox = Inbox.record(Inbox.record(before, bell.held, 'held', now), bell.sent, 'sent', now);
@@ -547,10 +569,13 @@ ipcMain.handle('weeklyBosses:toggle', (_e, gameId, bossId) => {
 });
 // Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).
 ipcMain.handle('set-teams', (_e, gameId, teams) => {
-  const clean = Teams.sanitizeForGame(games, gameId, demo.stripDemoTeams(teams, store.data.teams?.[gameId], gameId, settings.read(store.data).demo));
+  const submitted = demo.stripDemoTeams(teams, store.data.teams?.[gameId], gameId, settings.read(store.data).demo);
+  const clean = Teams.sanitizeForGame(games, gameId, submitted);
   if (!clean) return;
   store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
   store.save();
+  // Refresh the team source after main strips sample slots from the first save.
+  if (demo.replacedSampleTeams(teams, submitted, clean)) push();
 });
 // Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
 ipcMain.handle('set-events', (_e, gameId, value) => {
@@ -561,6 +586,22 @@ ipcMain.handle('set-events', (_e, gameId, value) => {
   store.save();
   return true;
 });
+// Delete sample rows in memory. A typed value always starts from the real store.
+ipcMain.handle('set-progress', (_e, gameId, value) => {
+  const now = Date.now();
+  const sample = demo.withDemoData(store.data, settings.read(store.data).demo, now).progress;
+  const preview = sample && (progressPreview || sample[gameId]);
+  const next = GameProgress.editProgress(store.data.progress, preview, progressGames, gameId, value, now, progressRegions);
+  if (!next) return false;
+  progressPreview = next.preview;
+  if (next.all !== store.data.progress) {
+    store.data.progress = next.all;
+    store.save();
+  }
+  push();
+  return true;
+});
+
 // Session plan (Sessions › Plan): hele planen for ett spill. Rensingen ligger i electron/sessionplan.cjs (delt med src/sessionPlan.js).
 ipcMain.handle('set-session-plan', (_e, gameId, value) => {
   const next = SessionPlan.applySessionPlan(store.data.sessionPlan, games, gameId, value);
@@ -611,6 +652,21 @@ ipcMain.handle('set-cooldown', (_e, gameId, id, action) => {
   store.save();
   return true;
 });
+ipcMain.handle('set-pass', (_e, gameId, passId, change) => {
+  const now = Date.now();
+  const sample = settings.read(store.data).demo && !Object.keys(store.data.passes).length;
+  const data = sample ? (samplePasses ?? demo.passes(now)) : store.data.passes;
+  const next = Passes.changePass(data, sample, games, gameId, passId, change, now);
+  if (!next) return false;
+  if (next.demo) samplePasses = next.passes;
+  else {
+    samplePasses = null;
+    store.data.passes = next.passes;
+    store.save();
+  }
+  push();
+  return true;
+});
 // Daily check-in: marker eller fjern bare dagens dag (main regner ut nøkkelen, rendereren sender ingen dag). Se electron/checkin.cjs.
 ipcMain.handle('set-checkin', (_e, gameId, done) => {
   const next = Checkin.applyCheckin(store.data.checkin, games, gameId, done, Date.now());
@@ -639,18 +695,26 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   return true;
 });
 ipcMain.handle('set-char-note', (_e, gameId, value) => {
-  if (typeof gameId !== 'string' || !Object.hasOwn(knownCharacters, gameId)) return false;
-  const id = value?.tier?.char ?? value?.note?.char;
-  if (id !== undefined && !knownCharacters[gameId].has(id)) return false;
-  const stored = store.data.charNotes;
-  const base = demo.stripDemoCharNotes(stored, stored, settings.read(store.data).demo);
-  const next = CharNotes.applyCharNote(base, Object.keys(knownCharacters), gameId, value, Date.now());
+  const next = CharNotes.ownedChange(store.data, knownCharacters, gameId, value, Date.now());
   if (!next) return false;
-  store.data.charNotes = CharNotes.cleanCharNotes(next, knownCharacters);
+  store.data.charNotes = next;
   store.save();
   return true;
 });
 
+ipcMain.handle('set-breaks', (_e, action) => {
+  if (settings.read(store.data).demo) return false;
+  const now = Date.now();
+  const start = new Date(now).setHours(0, 0, 0, 0);
+  const played = Object.keys(store.data.active).length > 0 ||
+    store.data.sessions.some(s => s.start <= now && s.end > start && s.end > s.start);
+  const next = Breaks.applyBreaks(store.data.breaks, breakIds, action, Breaks.localDay(now), played);
+  if (!next) return false;
+  store.data.breaks = next;
+  store.save();
+  push();
+  return true;
+});
 // Records › Played log: { status?, finishedOn?, rating?, at? } eller null for å fjerne. Lagrer aldri demo-rader.
 ipcMain.handle('set-played', (_e, gameId, value) => {
   if (settings.read(store.data).demo && !Object.keys(store.data.played || {}).length) return false;
@@ -790,50 +854,34 @@ ipcMain.handle('clear-scanlog', async () => {
 });
 // Egne spill: main validerer alt på nytt (checkEntry), lagrer, bygger spillisten og sier fra til tracker og vindu.
 // Demospillet finnes bare i minnet: det kan ikke redigeres eller fjernes, og det lagres aldri.
-function saveCustomGames(list) {
-  store.data.customGames = list;
+function saveCustomGames() {
   store.save();
   rebuildGames();
   tracker?.setGames(games);
   push();
 }
+// Bare lagrede spill kan endres eller fjernes: demospillet ligger ikke i store.data, så det avvises som ukjent.
 ipcMain.handle('custom-game:add', (_e, input) => {
-  const stored = CustomGames.cleanCustomGames(store.data.customGames, builtIn);
-  const i = input && typeof input === 'object' ? input : {};
-  const clean = { name: i.name, process: i.process, template: i.template, accent: i.accent }; // source settes bare av Atlas selv
-  const r = CustomGames.checkEntry(clean, games);
-  if (!r.ok) return { ok: false, field: r.field, error: r.error };
-  const next = CustomGames.applyAdd(stored, builtIn, clean, Date.now());
-  if (!next) return { ok: false, field: 'name', error: 'empty' };
-  saveCustomGames(next);
-  return { ok: true, id: next[next.length - 1].id };
+  const r = CustomGames.add(store.data, builtIn, games, input, Date.now());
+  if (r.ok) saveCustomGames();
+  return r;
 });
 ipcMain.handle('custom-game:edit', (_e, id, input) => {
-  const stored = CustomGames.cleanCustomGames(store.data.customGames, builtIn);
-  const old = stored.find((e) => e.id === id);
-  if (typeof id !== 'string' || demo.customGameIsDemo(id) || !old) return { ok: false, field: 'name', error: 'unknown' };
-  const i = input && typeof input === 'object' ? input : {};
-  const clean = { name: i.name, process: i.process, accent: i.accent, template: old.template };
-  const r = CustomGames.checkEntry(clean, games.filter((g) => g.id !== id));
-  if (!r.ok) return { ok: false, field: r.field, error: r.error };
-  const next = CustomGames.applyEdit(stored, builtIn, id, clean);
-  if (!next) return { ok: false, field: 'name', error: 'unknown' };
-  saveCustomGames(next);
-  return { ok: true, id };
+  const r = CustomGames.edit(store.data, builtIn, games, id, input);
+  if (r.ok) saveCustomGames();
+  return r;
 });
 ipcMain.handle('custom-game:remove', async (_e, id) => {
-  const stored = CustomGames.cleanCustomGames(store.data.customGames, builtIn);
-  const old = stored.find((e) => e.id === id);
-  if (typeof id !== 'string' || demo.customGameIsDemo(id) || !old) return false;
+  const old = typeof id === 'string' ? CustomGames.cleanCustomGames(store.data.customGames, builtIn).find((e) => e.id === id) : null;
+  if (!old) return false;
   const r = await dialog.showMessageBox(win, {
     type: 'warning', buttons: ['Remove', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Remove game',
     message: `Remove ${old.name}?`,
-    detail: 'Its play history stays in your data file.',
+    detail: 'Its play history stays in your data file. Adding the game again with the same name brings it back.',
   });
   if (r.response !== 0) return false;
-  const next = CustomGames.applyRemove(stored, id);
-  if (!next) return false;
-  saveCustomGames(next);
+  if (!CustomGames.remove(store.data, builtIn, id, Date.now())) return false;
+  saveCustomGames();
   return true;
 });
 ipcMain.handle('check-update', () => updater?.check());

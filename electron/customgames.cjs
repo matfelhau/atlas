@@ -129,11 +129,12 @@ function toGame(entry) {
 const others = (builtIn, list, exceptId) => [...builtIn, ...list.filter((e) => e.id !== exceptId).map((e) => ({ id: e.id, name: e.name, processes: [e.process], custom: true }))];
 
 // Legger til: neste liste, eller null når input er ugyldig. now settes som `added`.
-function applyAdd(list, builtIn, input, now) {
+// reserved: id-er som aldri skal brukes på nytt; id: en bestemt id (et fjernet spill som kommer tilbake).
+function applyAdd(list, builtIn, input, now, { reserved = [], id: want = null } = {}) {
   const cur = cleanCustomGames(list, builtIn);
   const r = checkEntry(input, others(builtIn, cur));
   if (!r.ok) return null;
-  const id = slugId(r.entry.name, [...builtIn.map((g) => g.id), ...cur.map((e) => e.id)]);
+  const id = want || slugId(r.entry.name, [...builtIn.map((g) => g.id), ...cur.map((e) => e.id), ...reserved]);
   return [...cur, { id, ...r.entry, added: Number.isFinite(now) ? now : 0 }];
 }
 
@@ -153,4 +154,74 @@ function applyRemove(list, id) {
   return list.filter((e) => e?.id !== id);
 }
 
-module.exports = { MAX, NAME_MAX, PROCESS_MAX, SOURCES, TEMPLATES, ACCENTS, BLOCKED, cleanName, cleanProcess, slugId, checkEntry, fieldErrors, cleanCustomGames, gameShape, toGame, applyAdd, applyEdit, applyRemove };
+// Fjernede spill (store.customGamesRemoved): { id, name, removed }. De husker hvilken id et spill hadde, så et spill som
+// legges til igjen får tilbake økter og mål, og en ny, urelatert oppføring aldri arver dem ved et tilfelle.
+const REMOVED_MAX = 50;
+function cleanRemoved(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const e of raw) {
+    if (!isObj(e) || typeof e.id !== 'string' || !ID.test(e.id) || seen.has(e.id)) continue;
+    const name = cleanName(e.name);
+    if (!name) continue;
+    seen.add(e.id);
+    out.push({ id: e.id, name, removed: Number.isFinite(e.removed) ? e.removed : 0 });
+  }
+  return out.slice(-REMOVED_MAX);
+}
+
+// Alle u-id-er som allerede er brukt av data: fjernede spill og alt som er lagret under en spill-id (økter, mål, journal ...).
+function reservedIds(data) {
+  const out = new Set(cleanRemoved(data?.customGamesRemoved).map((e) => e.id));
+  if (!isObj(data)) return out;
+  if (Array.isArray(data.sessions)) for (const x of data.sessions) if (typeof x?.game === 'string' && ID.test(x.game)) out.add(x.game);
+  for (const v of Object.values(data)) if (isObj(v)) for (const k of Object.keys(v)) if (ID.test(k)) out.add(k);
+  return out;
+}
+
+// Legger til i data (store.data). Gir { ok: true, id } eller { ok: false, field, error }. games: alle nåværende spill.
+// Et navn som matcher et fjernet spill får tilbake den gamle id-en; ellers hoppes det over id-er som er brukt før.
+function add(data, builtIn, games, input, now) {
+  const i = isObj(input) ? input : {};
+  const clean = { name: i.name, process: i.process, template: i.template, accent: i.accent }; // source settes bare av Atlas selv
+  const r = checkEntry(clean, games);
+  if (!r.ok) return { ok: false, field: r.field, error: r.error };
+  const cur = cleanCustomGames(data.customGames, builtIn);
+  const gone = cleanRemoved(data.customGamesRemoved);
+  const taken = new Set([...builtIn.map((g) => g.id), ...cur.map((e) => e.id)]);
+  const back = gone.find((e) => e.name.toLowerCase() === r.entry.name.toLowerCase() && !taken.has(e.id));
+  const next = applyAdd(cur, builtIn, clean, now, { reserved: [...reservedIds(data)], id: back?.id || null });
+  if (!next) return { ok: false, field: 'name', error: 'empty' };
+  const id = next[next.length - 1].id;
+  data.customGames = next;
+  data.customGamesRemoved = gone.filter((e) => e.id !== id);
+  return { ok: true, id };
+}
+
+// Endrer navn, prosess og farge. Bare lagrede spill kan endres (aldri demospillet, som ikke ligger i dataene).
+function edit(data, builtIn, games, id, input) {
+  const cur = cleanCustomGames(data.customGames, builtIn);
+  const old = typeof id === 'string' ? cur.find((e) => e.id === id) : null;
+  if (!old) return { ok: false, field: 'name', error: 'unknown' };
+  const i = isObj(input) ? input : {};
+  const r = checkEntry({ name: i.name, process: i.process, accent: i.accent, template: old.template }, games.filter((g) => g.id !== id));
+  if (!r.ok) return { ok: false, field: r.field, error: r.error };
+  const next = applyEdit(cur, builtIn, id, i);
+  if (!next) return { ok: false, field: 'name', error: 'unknown' };
+  data.customGames = next;
+  return { ok: true, id };
+}
+
+// Fjerner et lagret spill og husker navn og id. Økter og mål blir liggende i dataene.
+function remove(data, builtIn, id, now) {
+  const cur = cleanCustomGames(data.customGames, builtIn);
+  const old = typeof id === 'string' ? cur.find((e) => e.id === id) : null;
+  const next = old ? applyRemove(cur, id) : null;
+  if (!next) return false;
+  data.customGames = next;
+  data.customGamesRemoved = [...cleanRemoved(data.customGamesRemoved).filter((e) => e.id !== id), { id, name: old.name, removed: Number.isFinite(now) ? now : 0 }].slice(-REMOVED_MAX);
+  return true;
+}
+
+module.exports = { MAX, NAME_MAX, PROCESS_MAX, SOURCES, TEMPLATES, ACCENTS, BLOCKED, cleanName, cleanProcess, slugId, checkEntry, fieldErrors, cleanCustomGames, gameShape, toGame, applyAdd, applyEdit, applyRemove, cleanRemoved, reservedIds, add, edit, remove };

@@ -1,4 +1,18 @@
 {
+  "breaks": {
+    "rest": [
+      "2026-12-18"
+    ],
+    "trips": [
+      {
+        "id": "1",
+        "name": "Trip",
+        "from": "2026-12-24",
+        "to": "2026-12-27",
+        "game": null
+      }
+    ]
+  },
   "version": 1,
   "sessions": [
     {
@@ -384,6 +398,34 @@
       ]
     }
   },
+  "progress": {
+    "genshin": {
+      "ach": {
+        "wonders": {
+          "name": "Wonders",
+          "done": 44,
+          "total": 58,
+          "at": 1765000000000,
+          "src": "manual",
+          "conf": null
+        }
+      },
+      "map": {
+        "inazuma": {
+          "pct": 84,
+          "at": 1765000000000,
+          "src": "manual",
+          "conf": null
+        }
+      },
+      "log": [
+        {
+          "day": "2025-12-06",
+          "done": 44
+        }
+      ]
+    }
+  },
   "resinLog": {
     "genshin": [
       {
@@ -735,40 +777,12 @@
       }
     }
   },
+  "welcome": {
+    "genshin": 1765200000000
+  },
   "settings": {
     "keepRunning": true,
     "demo": false,
     "startWithWindows": true
-  },
-  "welcome": {
-    "genshin": 1765200000000
-  },
-  "customGames": [
-    {
-      "id": "u-wuthering-waves",
-      "name": "Wuthering Waves",
-      "process": "Client-Win64-Shipping.exe",
-      "template": "gacha",
-      "accent": "#75C0FF",
-      "added": 1766000000000,
-      "source": "manual"
-    },
-    {
-      "id": "u-stardew-valley",
-      "name": "Stardew Valley",
-      "process": "Stardew Valley.exe",
-      "template": "life-sim",
-      "accent": "#B2D976",
-      "added": 1766100000000,
-      "source": "manual"
-    },
-    {
-      "id": "Not an id",
-      "name": "",
-      "process": "steam.exe",
-      "template": "nope",
-      "accent": "red",
-      "added": "yesterday"
-    }
-  ]
+  }
 }

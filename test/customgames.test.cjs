@@ -188,6 +188,7 @@ test('the demo game is valid, in the clean form and refused by id', () => {
   assert.doesNotThrow(() => CG.toGame(demo.CUSTOM_GAMES[0]));
   assert.equal(demo.customGameIsDemo('u-hearthgrove-valley'), true);
   assert.equal(demo.customGameIsDemo('u-foo'), false);
+  assert.equal(demo.customGameIsDemo('u-hearthgrove-valley', [{ id: 'u-hearthgrove-valley' }]), false, 'a stored entry with the same id is a real game');
 });
 
 test('demo list shows only without real games and only with demo on', () => {
@@ -216,8 +217,77 @@ test('demo sessions for the custom game: twelve, in the past, on different days'
 test('main refuses demo ids on edit and remove, never takes source from the window, and rebuilds the tracker list', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../electron/main.cjs'), 'utf8');
   const block = (name) => src.slice(src.indexOf(`ipcMain.handle('${name}'`)).split('\nipcMain.handle(')[0];
-  assert.match(block('custom-game:edit'), /demo\.customGameIsDemo\(id\)/);
-  assert.match(block('custom-game:remove'), /demo\.customGameIsDemo\(id\)/);
+  assert.doesNotMatch(block('custom-game:edit'), /customGameIsDemo\(id\)/, 'a real game is never refused by id alone');
+  assert.doesNotMatch(block('custom-game:remove'), /customGameIsDemo\(id\)/);
   assert.doesNotMatch(block('custom-game:add'), /source:\s*i\.source/);
   assert.match(src, /function saveCustomGames[^]*rebuildGames\(\);[^]*tracker\?\.setGames\(games\);[^]*push\(\);/);
+});
+
+// ---- Codex review fixes (PR 309): the handlers' logic on a synthetic store, with a reload through migrate ----
+const { migrate } = require('../electron/migrate.cjs');
+const reload = (data) => migrate(JSON.parse(JSON.stringify(data)));
+const world = () => ({ data: migrate({}), builtIn, all(d) { return [...builtIn, ...CG.cleanCustomGames(d.customGames, builtIn).map(CG.gameShape)]; } });
+const addG = (w, name, proc, now = 1) => CG.add(w.data, builtIn, w.all(w.data), { name, process: proc, template: 'life-sim', accent: '#B2D976' }, now);
+
+test('IPC: with demo off a real game named like the sample can be added, edited and removed', () => {
+  const w = world();
+  const r = addG(w, 'Hearthgrove Valley', 'Synthetic.exe');
+  assert.deepEqual(r, { ok: true, id: 'u-hearthgrove-valley' });
+  w.data = reload(w.data);
+  assert.equal(demo.customGameIsDemo(r.id, w.data.customGames), false);
+  const e = CG.edit(w.data, builtIn, w.all(w.data), r.id, { name: 'Hearthgrove Valley 2', process: 'Synthetic.exe', accent: '#FF9A72' });
+  assert.deepEqual(e, { ok: true, id: r.id });
+  assert.equal(w.data.customGames[0].name, 'Hearthgrove Valley 2');
+  assert.equal(CG.remove(w.data, builtIn, r.id, 5), true);
+  assert.deepEqual(w.data.customGames, []);
+});
+
+test('IPC: the in-memory sample is not stored, so edit and remove refuse it', () => {
+  const w = world();
+  assert.deepEqual(CG.edit(w.data, builtIn, w.all(w.data), 'u-hearthgrove-valley', { name: 'X', process: 'x.exe', accent: '#FF9A72' }), { ok: false, field: 'name', error: 'unknown' });
+  assert.equal(CG.remove(w.data, builtIn, 'u-hearthgrove-valley', 1), false);
+  assert.deepEqual(w.data.customGames, []);
+  assert.deepEqual(w.data.customGamesRemoved, []);
+});
+
+test('IPC: rename, remove and add the new name again brings back the old id and its sessions', () => {
+  const w = world();
+  const a = addG(w, 'Alpha', 'alpha.exe');
+  assert.equal(a.id, 'u-alpha');
+  w.data.sessions.push({ game: 'u-alpha', start: 1000, end: 2000 });
+  assert.equal(CG.edit(w.data, builtIn, w.all(w.data), 'u-alpha', { name: 'Beta', process: 'alpha.exe', accent: '#B2D976' }).ok, true);
+  assert.equal(CG.remove(w.data, builtIn, 'u-alpha', 5), true);
+  w.data = reload(w.data);
+  const b = addG(w, 'Beta', 'beta.exe', 6);
+  assert.equal(b.id, 'u-alpha', 'the removed game keeps its identity');
+  assert.deepEqual(w.data.customGamesRemoved, []);
+  assert.equal(w.data.sessions.filter((x) => x.game === b.id).length, 1);
+});
+
+test('IPC: an unrelated game never inherits a removed game\'s id, sessions after a reload', () => {
+  const w = world();
+  addG(w, 'Alpha', 'alpha.exe');
+  w.data.sessions.push({ game: 'u-alpha', start: 1000, end: 2000 });
+  CG.edit(w.data, builtIn, w.all(w.data), 'u-alpha', { name: 'Beta', process: 'alpha.exe', accent: '#B2D976' });
+  CG.remove(w.data, builtIn, 'u-alpha', 5);
+  w.data = reload(w.data);
+  const other = addG(w, 'Alpha!', 'alpha2.exe', 6);
+  assert.equal(other.id, 'u-alpha-2');
+  assert.equal(w.data.sessions.filter((x) => x.game === other.id).length, 0, 'no inherited sessions');
+});
+
+test('IPC: ids used by sessions are reserved even when the removed-games list is gone', () => {
+  const w = world();
+  w.data.sessions.push({ game: 'u-gamma', start: 1, end: 2 });
+  w.data.goals = { 'u-delta': [] };
+  assert.equal(addG(w, 'Gamma', 'gamma.exe').id, 'u-gamma-2');
+  assert.equal(addG(w, 'Delta', 'delta.exe').id, 'u-delta-2');
+});
+
+test('cleanRemoved drops broken rows and keeps the newest 50', () => {
+  assert.deepEqual(CG.cleanRemoved('x'), []);
+  assert.deepEqual(CG.cleanRemoved([{ id: 'u-a', name: ' A ', removed: 3 }, { id: 'u-a', name: 'A', removed: 4 }, { id: 'bad', name: 'B' }, { id: 'u-c', name: '' }, null]), [{ id: 'u-a', name: 'A', removed: 3 }]);
+  const many = Array.from({ length: 60 }, (_, n) => ({ id: `u-g${n}`, name: `G${n}`, removed: n }));
+  assert.equal(CG.cleanRemoved(many).length, 50);
+  assert.equal(CG.cleanRemoved(many)[49].id, 'u-g59');
 });

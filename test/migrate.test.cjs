@@ -120,6 +120,13 @@ test('validSession: needs a game and numeric start and end', () => {
   assert.equal(validSession(null), false);
 });
 
+test('game achievement counts and map values survive migration', () => {
+  assert.deepEqual(migrate(raw('0.1.31-played.json')).progress, {});
+  const { progress } = migrate(raw('0.1.52-progress.json'));
+  assert.equal(progress.genshin.ach.wonders.done, 44);
+  assert.equal(progress.genshin.map.inazuma.pct, 84);
+});
+
 test('eventLog: older files get an empty archive and the newest fixture keeps its rows', () => {
   assert.deepEqual(load('0.1.5-update-day.json').store.data.eventLog, {});
   assert.deepEqual(EMPTY.eventLog, {});
@@ -238,11 +245,26 @@ test('customGames: older files get an empty list and the newest fixture keeps it
   const builtIn = require('../electron/games/index.cjs');
   assert.deepEqual(EMPTY.customGames, []);
   assert.deepEqual(load('0.1.49-welcome.json').store.data.customGames, []);
-  const f = load('0.1.51-custom-games.json').store.data.customGames;
+  const f = load('0.1.60-custom-games.json').store.data.customGames;
   assert.equal(f.length, 3);
   assert.deepEqual(CG.cleanCustomGames(f, builtIn).map((e) => e.id), ['u-wuthering-waves', 'u-stardew-valley'], 'the broken entry is dropped');
   assert.equal(JSON.stringify(f).includes(':\\\\'), false, 'no file path is stored');
   assert.deepEqual(migrate({ customGames: {} }).customGames, []);
   assert.deepEqual(migrate({ customGames: 'x' }).customGames, []);
   assert.deepEqual(migrate({ customGames: null }).customGames, []);
+  assert.deepEqual(EMPTY.customGamesRemoved, []);
+  assert.deepEqual(CG.cleanRemoved(load('0.1.60-custom-games.json').store.data.customGamesRemoved), [{ id: 'u-old-game', name: 'Old Game', removed: 1766200000000 }], 'the broken row is dropped');
+  assert.deepEqual(migrate({ customGamesRemoved: 'x' }).customGamesRemoved, []);
+});
+
+test('missing breaks start empty and stored dates survive migration', () => {
+  const file = '0.1.51-breaks.json';
+  assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
+  assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
+});
+
+test('old installs have no passes and the new fixture preserves pass days', () => {
+  assert.deepEqual(migrate({}).passes, {});
+  const f = '0.1.59-passes.json';
+  assert.deepEqual(load(f).store.data.passes, raw(f).passes);
 });
