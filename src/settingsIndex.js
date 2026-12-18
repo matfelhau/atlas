@@ -1,5 +1,10 @@
 // Seksjoner og søk i innstillinger (ren logikk, testes i test/settings-index.test.mjs).
 
+export const GALLERY_ROW = {
+  id: 'auto-shots', section: 'games', title: 'Automatic screenshots at highlights',
+  text: 'Saves one picture of the game window at a 5★ pull or an endgame result, in its own Atlas folder. Screen only. Atlas never reads game memory, never injects anything and never presses keys for you. Your UID may be visible in the pictures.',
+};
+
 export const SECTION_LABELS = {
   general: 'General',
   tracking: 'Tracking',

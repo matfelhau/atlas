@@ -883,5 +883,14 @@
       "name": "",
       "removed": "x"
     }
-  ]
+  ],
+  "gallery": {
+    "genshin": {
+      "folders": [
+        "C:\\Example\\Shots"
+      ],
+      "tags": {},
+      "shots": {}
+    }
+  }
 }
