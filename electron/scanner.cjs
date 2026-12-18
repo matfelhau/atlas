@@ -28,10 +28,11 @@ class Scanner {
   // capture: () => Promise<[{ width, height, bgra }]> (ett bilde per skjerm),
   // encode: (bgra, w, h) => PNG, ocr: (png, psm) => Promise<string>,
   // data: navn på karakterer, våpen, sett, talents og constellations (se scan-parse.cjs),
-  // enabled: () => bool (skanning på og Genshin kjører), onChange: () => void.
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange }) {
+  // enabled: () => bool (skanning på og Genshin kjører), onChange: () => void,
+  // onRelic: (result) => void, kalt når en enkelt artefakt ble lest (result.patch.relic).
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic });
     this.busy = false;
     this.sig = null; // hvordan panelet så ut ved forrige sjekk
     this.read = false; // om det bildet allerede er lest
@@ -152,6 +153,7 @@ class Scanner {
     }
     const name = this.data.characters.find((c) => c.id === result.char)?.name || '';
     this.last = { at: now, char: result.char, text: summary(result, name) };
+    if (result.patch.relic) this.onRelic?.(result);
     this.onChange?.();
     return result;
   }

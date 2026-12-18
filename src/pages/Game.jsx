@@ -15,6 +15,7 @@ import Luck from './Luck.jsx';
 import Odds from './Odds.jsx';
 import Goals from './Goals.jsx';
 import Endgame from './Endgame.jsx';
+import GearArtifacts from './GearArtifacts.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
@@ -27,7 +28,7 @@ import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setSessionPlan, setCheck, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setSessionPlan, setCheck, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -101,6 +102,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Savings game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} />
       ) : current === 'plan' ? (
         <Prep game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wishlist={wish} plan={state.plan?.[game.id]} />
+      ) : current === 'gear' ? (
+        <GearArtifacts game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} />
       ) : current === 'teams' ? (
         <Teams mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
       ) : current === 'versions' && view === 'recap' ? (

@@ -37,6 +37,7 @@ const { applySavings } = require('./savings.cjs');
 const { applySpending } = require('./spending.cjs');
 const { applyGoals } = require('./goals.cjs');
 const WeeklyBosses = require('./weeklybosses.cjs');
+const Gear = require('./gear.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
 const { isSafeExternal } = require('./links.cjs');
@@ -119,6 +120,7 @@ function state() {
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
     profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
+    gear: Gear.cleanGear(store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
     pins: Pins.readPins(store.data.pins), // pins, nylig besøkt og favorittspill (electron/pins.cjs)
     visit: Visit.readVisit(store.data.visit), // sist åpnet, for Today › Since last time (electron/visit.cjs)
     inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
@@ -156,6 +158,10 @@ function startScanner() {
     data: Scanner.namesFrom(characters, details),
     // Uavhengig av tidsmålingen: skanner også når målingen er på pause eller slått av for Genshin.
     enabled: () => settings.read(store.data).scanner && !!tracker?.running.has('genshin'),
+    onRelic: (result) => {
+      const next = Gear.recordScan(store.data.gear, games.map((g) => g.id), 'genshin', result, Date.now());
+      if (next) { store.data.gear = next; store.save(); }
+    },
     onChange: () => { recordHistory(); push(); },
   });
   recordHistory();
@@ -429,6 +435,15 @@ ipcMain.handle('set-stamina', (_e, gameId, value) => {
   store.save();
   return true;
 });
+// Gear › Artifacts: bare eieren ({ owner }) kan settes fra renderer, og den må stå i eide figurer (electron/gear.cjs).
+ipcMain.handle('set-gear', (_e, gameId, value) => {
+  if (!value || typeof value !== 'object' || Object.keys(value).some((k) => k !== 'owner')) return false;
+  const next = Gear.applyGear(store.data.gear, games.map((g) => g.id), gameId, value, store.data.owned?.[gameId] || []);
+  if (!next) return false;
+  store.data.gear = next;
+  store.save();
+  return true;
+});
 // Byggemål for én figur: { stat: { min?, max? } }. Tom eller ugyldig fjerner målene (validering i electron/targets.cjs).
 ipcMain.handle('set-targets', (_e, gameId, charId, targets) => {
   if (!games.some((g) => g.id === gameId)) return false;
@@ -622,7 +637,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);

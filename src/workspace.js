@@ -19,6 +19,7 @@ const TEMPLATES = {
     { key: 'account', label: 'Account', pages: [
       { key: 'characters', label: 'Characters', needs: 'characters' },
       { key: 'teams', label: 'Teams', needs: 'teams' },
+      { key: 'gear', label: 'Gear', needs: 'gear', views: [{ key: 'artifacts', label: 'Artifacts', needs: 'gear' }] },
       { key: 'collection', label: 'Collection', needs: 'characters' },
       { key: 'codex', label: 'Codex', needs: 'codex' },
     ] },
