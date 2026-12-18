@@ -277,9 +277,7 @@ class Scanner {
     if (this.busy) return none('The scanner is busy. Try again in a moment.');
     this.busy = true;
     try {
-      const started = Date.now();
       const frames = (await this.capture()) || [];
-      this.cost = { capture: Date.now() - started, total: null, at: now, started };
       for (const frame of frames) {
         const { width: W, height: H, bgra } = frame;
         const hr = img.rect(W, H, img.REGIONS.head);

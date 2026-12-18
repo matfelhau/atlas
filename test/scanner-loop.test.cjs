@@ -532,3 +532,15 @@ test('a disabled scanner (other Atlas app reading, or the game closed) takes no 
   for (let i = 0; i < 20; i++) await s.tick(i * 2500);
   assert.equal(captures, 0);
 });
+
+test('a manual test read (probe) leaves the last check time alone, also when it returns early', async () => {
+  const s = new Scanner(tmp(), { capture: async () => [], encode: (b) => b, ocr: async () => 'x', data });
+  await s.tick(1000);
+  const cost = s.cost;
+  assert.ok(Number.isFinite(cost.total));
+  await s.probe(2000);
+  assert.deepEqual(s.cost, cost);
+  const never = new Scanner(tmp(), { capture: async () => [frame()], encode: (b) => b, ocr: async () => 'x', data });
+  await never.probe(1);
+  assert.equal(never.cost, null, 'no automatic check yet: still unknown');
+});
