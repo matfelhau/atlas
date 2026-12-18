@@ -13,6 +13,7 @@ const Banners = require('./banners.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
+const { applyObtained } = require('./obtained.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -172,15 +173,9 @@ ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
 });
 // Når og hvordan en figur ble eid, rettet av brukeren. date "YYYY-MM" og how er valgfrie; tomme felt fjernes.
 ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
-  if (!games.some((g) => g.id === gameId) || typeof charId !== 'string' || !charId || !values || typeof values !== 'object') return;
-  const date = typeof values.date === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(values.date) ? values.date : null;
-  const how = ['banner', 'rerun', 'standard', 'event', 'lost'].includes(values.how) ? values.how : null;
-  const all = { ...(store.data.obtained || {}) };
-  const game = { ...(all[gameId] || {}) };
-  if (date || how) game[charId] = { ...(date && { date }), ...(how && { how }) };
-  else delete game[charId];
-  all[gameId] = game;
-  store.data.obtained = all;
+  const next = applyObtained(store.data.obtained, games.map((g) => g.id), gameId, charId, values);
+  if (!next) return;
+  store.data.obtained = next;
   store.save();
 });
 // Kalendernotat for én dag ("YYYY-MM-DD"). Tom tekst sletter notatet.

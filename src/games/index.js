@@ -7,6 +7,7 @@
 //   find(id)        én karakter eller null
 //   label(name)     kort visningsnavn ("Kamisato Ayaka" -> "Ayaka")
 //   elements        [[navn, ikonnavn]], elementIcon(navn) og tone { navn: farge } for filtre og fordeling
+//   loadDetails()   valgfritt: lastes for rostertabellen (karakterdetaljer med build-id og settnavn)
 import * as genshin from './genshin.js';
 import * as R from './registry.js';
 

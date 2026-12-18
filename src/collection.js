@@ -1,13 +1,10 @@
 // Ren logikk for samlingstidslinjen: når en karakter ble eid og hvordan. Testes i test/collection.test.mjs.
 import { bannerId } from './banners.js';
 
-// Hvordan man fikk karakteren. Bare "lost" (tapt 50/50) kommer aldri av seg selv; brukeren må sette den.
-export const HOWS = [['banner', 'Banner'], ['rerun', 'Rerun'], ['standard', 'Standard'], ['event', 'Event'], ['lost', 'Lost 50/50']];
+// Validering og lagring er delt med main-prosessen (electron/obtained.cjs). Bare "lost" kommer aldri av seg selv.
+import obtained from '../electron/obtained.cjs';
+export const { HOWS, validMonth, validHow, cleanValues, applyObtained } = obtained;
 export const howLabel = (how) => (HOWS.find(([k]) => k === how) || [])[1] || null;
-
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-export const validMonth = (s) => typeof s === 'string' && MONTH.test(s);
-export const validHow = (s) => HOWS.some(([k]) => k === s);
 
 // Tidspunkt (ms) -> "YYYY-MM" i lokal tid, så månedsskifter følger brukerens klokke og ikke UTC.
 export function monthOf(ms) {

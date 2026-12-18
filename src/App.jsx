@@ -8,6 +8,7 @@ import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import { parseRoute } from './nav.js';
+import { applyObtained } from './collection.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -66,10 +67,9 @@ export default function App() {
   };
 
   const setObtained = (gameId, charId, values) => {
-    const game = { ...state.obtained?.[gameId] };
-    if (values.date || values.how) game[charId] = values;
-    else delete game[charId];
-    setState({ ...state, obtained: { ...state.obtained, [gameId]: game } });
+    const obtained = applyObtained(state.obtained, state.games.map((g) => g.id), gameId, charId, values);
+    if (!obtained) return;
+    setState({ ...state, obtained });
     window.atlas.setObtained(gameId, charId, values);
   };
 

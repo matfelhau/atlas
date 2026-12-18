@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { obtainedDate, groupByMonth, collectionItems, monthOf, validMonth } from '../src/collection.js';
+import { obtainedDate, groupByMonth, collectionItems, monthOf, validMonth, validHow, cleanValues, applyObtained } from '../src/collection.js';
 
 const local = (y, m, d, h = 12, mi = 0) => new Date(y, m - 1, d, h, mi).getTime();
 const char = { gameId: 'genshin', id: 'hu-tao', rarity: 5 };
@@ -83,4 +83,37 @@ test('flere spill i samme tidslinje', () => {
 
 test('ingen eide karakterer gir tom tidslinje', () => {
   assert.deepEqual(groupByMonth(collectionItems([{ game: { id: 'genshin' }, characters: [{ id: 'a', name: 'A' }] }], {}, {})), []);
+});
+
+const IDS = ['genshin', 'hsr'];
+
+test('applyObtained rejects invalid month and unknown how', () => {
+  assert.equal(validMonth('2022-13'), false);
+  assert.equal(validMonth('2022-00'), false);
+  assert.equal(validHow('gacha'), false);
+  assert.deepEqual(cleanValues({ date: '2022-13', how: 'banner' }), { how: 'banner' });
+  assert.deepEqual(cleanValues({ date: '2022-05', how: 'nope' }), { date: '2022-05' });
+  assert.deepEqual(applyObtained({}, IDS, 'genshin', 'a', { date: '2022-13', how: 'x' }), { genshin: {} });
+});
+
+test('applyObtained saves valid values and keeps other characters', () => {
+  const before = { genshin: { b: { how: 'event' } }, hsr: { z: { date: '2023-01' } } };
+  const after = applyObtained(before, IDS, 'genshin', 'a', { date: '2022-05', how: 'lost' });
+  assert.deepEqual(after, { genshin: { b: { how: 'event' }, a: { date: '2022-05', how: 'lost' } }, hsr: { z: { date: '2023-01' } } });
+  assert.deepEqual(before.genshin, { b: { how: 'event' } }, 'input is not mutated');
+});
+
+test('applyObtained removes the entry when both fields are empty or invalid', () => {
+  const before = { genshin: { a: { date: '2022-05' }, b: { how: 'rerun' } } };
+  assert.deepEqual(applyObtained(before, IDS, 'genshin', 'a', {}), { genshin: { b: { how: 'rerun' } } });
+  assert.deepEqual(applyObtained(before, IDS, 'genshin', 'a', { date: '', how: null }), { genshin: { b: { how: 'rerun' } } });
+});
+
+test('applyObtained ignores unknown game, bad charId and bad values', () => {
+  assert.equal(applyObtained({}, IDS, 'zzz', 'a', { how: 'banner' }), null);
+  for (const id of [5, '', null, undefined, {}]) assert.equal(applyObtained({}, IDS, 'genshin', id, { how: 'banner' }), null);
+  assert.equal(applyObtained({}, IDS, 'genshin', 'a', null), null);
+  assert.equal(applyObtained({}, IDS, 'genshin', 'a', 'x'), null);
+  assert.equal(applyObtained({}, null, 'genshin', 'a', { how: 'banner' }), null);
+  assert.deepEqual(applyObtained(undefined, IDS, 'hsr', 'a', { how: 'event' }), { hsr: { a: { how: 'event' } } });
 });
