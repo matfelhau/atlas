@@ -30,6 +30,7 @@ module.exports = function demo() {
     ...sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 }),
     ...sessions('hsr', { seed: 21, days: 60, chance: 0.25, length: 1.2 }),
     ...sessions('zzz', { seed: 42, days: 20, chance: 0.2, length: 0.9 }),
+    ...sessions('petit-planet', { seed: 63, days: 14, chance: 0.5, length: 0.8 }),
   ];
 };
 
@@ -148,6 +149,20 @@ module.exports.spending = (now = Date.now()) => ({
   ],
 });
 
+// Overview-kort (#91, #92): demo-resin og -pulls for Genshin, og to demo-mål for Petit Planet. Bare i minnet, strippes før lagring.
+// Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
+const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
+module.exports.stamina = (now = Date.now()) => ({ value: 142, at: demoStaminaAt(now) });
+module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
+module.exports.goals = (now = Date.now()) => {
+  const { cleanGoal } = require('./goals.cjs');
+  const created = now - 14 * DAY;
+  return [
+    cleanGoal({ id: 'demo-hours', template: 'hours', title: 'Play 20h in Petit Planet', metric: { kind: 'hours' }, target: 20, created, deadline: dayStr(now + 45 * DAY), baseline: 0, status: 'active', milestones: [10] }),
+    cleanGoal({ id: 'demo-days', template: 'days', title: 'Play 30 days in Petit Planet', metric: { kind: 'days' }, target: 30, created, deadline: null, baseline: 0, status: 'active', milestones: [10, 20] }),
+  ];
+};
+
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
 
@@ -160,7 +175,37 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
+  if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
+  if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
+  if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
   return out;
+};
+
+// Fjerner demo-mål (id "demo-*") før lagring.
+module.exports.stripDemoGoals = (list) => (Array.isArray(list) ? list.filter((g) => !(typeof g?.id === 'string' && g.id.startsWith('demo-'))) : list);
+
+// Fjerner demo-resin før lagring: bare når demo er på, brukeren ikke har egen verdi, og verdien er den som ble vist (denne eller forrige time).
+module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameId, demoOn, now = Date.now()) {
+  if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object') return value;
+  const shown = [now, now - H].map((t) => module.exports.stamina(t));
+  return shown.some((d) => d.value === value.value && d.at === value.at) ? null : value;
+};
+
+// Fjerner demo-pulls før lagring: bare feltene som fortsatt har demo-verdien, og bare når brukeren ikke har egne pulls for spillet.
+// Gir null når ingenting er igjen.
+module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, demoOn) {
+  if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const d = module.exports.pulls();
+  const out = { ...value };
+  if (out.wallet && out.wallet.currency === d.wallet.currency && out.wallet.items === d.wallet.items) delete out.wallet;
+  const drop = (key) => {
+    if (!out[key] || typeof out[key] !== 'object' || out[key].character !== d[key].character) return;
+    const { character, ...rest } = out[key];
+    if (Object.keys(rest).length) out[key] = rest; else delete out[key];
+  };
+  drop('pity');
+  drop('guaranteed');
+  return Object.keys(out).length ? out : null;
 };
 
 // Fjerner demo-kjøp (id "demo-*") før lagring.

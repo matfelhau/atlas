@@ -1,20 +1,27 @@
 import { useState } from 'react';
 import Stats from './Stats.jsx';
 import VersionDay from './VersionDay.jsx';
+import AccountCards from './AccountCards.jsx';
+import LifeCards from './LifeCards.jsx';
+import { resources } from '../account.js';
+import { isLifeSim } from '../lifeOverview.js';
 import { versionDayState } from '../versionDay.js';
 import { kpis, nextUp, jumpBack, doFirstRow, modeFor, withMode, MODES } from '../overview.js';
 
 const LABEL = { compact: 'Compact', rich: 'Rich' };
 
 // Spillets Overview: nøkkeltall, Next up, Jump back in, og de tunge widgetene (Stats) etter valgt visning.
-export default function Overview({ game, mod, feats, state, list, owned, menu }) {
+export default function Overview({ game, mod, feats, state, list, owned, menu, setCheck }) {
   const modes = state.settings?.overviewMode;
   const mode = modeFor(modes, game.id);
   const [open, setOpen] = useState(false);
   const now = Date.now();
+  const life = isLifeSim(game);
+  // Resources-kortet viser staminaen, så den hoppes over i tallraden (ikke vist to ganger).
+  const skip = !life && resources(game, state, now)?.stamina ? ['stamina'] : [];
   const keys = kpis(game, feats, {
     sessions: list, owned, total: mod?.characters?.length || 0, stamina: state.stamina?.[game.id],
-  }, now);
+  }, now, 4, skip);
   const next = nextUp(game, { banners: state.banners?.[game.id] }, now);
   const currency = mod?.updateDay?.currency || game.pulls?.currency?.toLowerCase() || null;
   const day = feats.includes('versions') ? versionDayState(game, now, state.settings?.dismissedVersion?.[game.id]) : null;
@@ -54,6 +61,9 @@ export default function Overview({ game, mod, feats, state, list, owned, menu })
           </section>
         </div>
       )}
+      {life
+        ? <LifeCards game={game} feats={feats} state={state} list={list} owned={owned} setCheck={setCheck} now={now} />
+        : <AccountCards game={game} mod={mod} feats={feats} state={state} owned={owned} />}
       <div className="ov-cards">
         <section className="widget">
           <div className="w-head">Next up</div>

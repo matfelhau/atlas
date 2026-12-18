@@ -1208,6 +1208,21 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .vd-part { margin-top: 14px; }
 .vd-part .label { margin-bottom: 4px; }
 .vd .text-btn.vd-link { width: auto; }
+/* #91 / #92: Overview-kort. Bare oppsett; rader er det delte .kv-row (kun padding strammes). */
+.ov-cards > .widget { display: flex; flex-direction: column; min-width: 0; }
+.ov-cards > .widget > .btn { align-self: flex-start; }
+.acct-stamina { display: grid; gap: 4px; margin-bottom: 8px; }
+.acct-pulls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.acct-pity { display: grid; gap: 4px; }
+.acct-show { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ov-cards .empty { padding: 16px 0; }
+.life-row { justify-content: flex-start; cursor: pointer; }
+.life-row > input[type="checkbox"] { accent-color: var(--select); width: 15px; height: 15px; margin: 0; flex: none; }
+.life-text { display: grid; gap: 2px; min-width: 0; }
+.life-goal { display: grid; gap: 4px; padding: 6px 0; }
+.life-note { margin: 0 0 8px; }
+.life-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+@media (max-width: 1100px) { .acct-show { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1100px) { .ov-kpis { grid-template-columns: repeat(2, 1fr); } .ov-cards { grid-template-columns: 1fr; } }
 
 /* ---------- idé 48: innstillinger med seksjoner ---------- */
