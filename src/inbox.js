@@ -5,7 +5,7 @@ export const { applyRead } = inboxLogic;
 const read = inboxLogic.read;
 
 // Faner i panelet: [id, etikett, hendelsestype]. Typene kommer fra electron/notify.cjs.
-export const FILTERS = [['all', 'All', null], ['session', 'Sessions', 'session'], ['reset', 'Resets', 'reset'], ['wish', 'Banners', 'wish'], ['version', 'Patches', 'version']];
+export const FILTERS = [['all', 'All', null], ['session', 'Sessions', 'session'], ['reset', 'Resets', 'reset'], ['wish', 'Banners', 'wish'], ['version', 'Patches', 'version'], ['events', 'Events', 'events'], ['stamina', 'Stamina', 'stamina']];
 
 // Antall uleste (alle typer, også holdte).
 export function unreadCount(inbox) {

@@ -10,18 +10,79 @@ const WISH_WINDOW = DAY; // "ny banner" varsles bare det første døgnet; "slutt
 const KEEP_KEYS = 90 * DAY; // hvor lenge en varslet nøkkel huskes
 const MAX_KEYS = 500;
 
-const TYPES = ['session', 'reset', 'wish', 'version'];
-const TYPE_KEY = { session: 'notifySession', reset: 'notifyReset', wish: 'notifyWish', version: 'notifyVersion' };
+// Typer med data i dag. Bell = den lille innboksen i Atlas, Windows = popup utenfor appen.
+const TYPES = ['session', 'reset', 'wish', 'version', 'events', 'stamina'];
+// Raden per type i Settings › Notifications. available: false = ingen datakilde ennå (raden vises avslått, ingenting oppdiktes).
+const TYPE_INFO = [
+  { id: 'scan', label: 'Scanner reads', text: 'A build or talents were read', available: false },
+  { id: 'check', label: 'Values to check', text: 'The scanner was unsure about a number', available: false },
+  { id: 'reset', label: 'Resets', text: 'Daily reminder if checklist items are open', available: true },
+  { id: 'wish', label: 'Banners', text: 'A banner starts or one on your wishlist ends', available: true },
+  { id: 'version', label: 'Patch updates', text: 'A new version is out', available: true },
+  { id: 'events', label: 'Events ending', text: 'An event with unclaimed rewards ends soon', available: true },
+  { id: 'stamina', label: 'Stamina full', text: 'The stamina you entered has reached its cap', available: true },
+  { id: 'session', label: 'Session summary', text: 'When a game closes: how long you played', available: true },
+];
+const CHANNELS = ['bell', 'windows'];
+const DEFAULT_PREF = { bell: true, windows: true };
+const STAMINA_PREF = { bell: true, windows: false };
 
 const hourOk = (v) => Number.isInteger(v) && v >= 0 && v <= 23;
 const bool = (v) => typeof v === 'boolean';
-// Innstillingene som hører til varsler (delt med settings.cjs).
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+
+const defaultTypes = () => Object.fromEntries(TYPES.map((t) => [t, { ...(t === 'stamina' ? STAMINA_PREF : DEFAULT_PREF) }]));
+// Alle typer med begge kanaler som boolean, ingen ukjente typer.
+const typesOk = (v) => isObj(v) && Object.keys(v).every((k) => TYPES.includes(k)) && TYPES.every((t) => isObj(v[t]) && CHANNELS.every((c) => bool(v[t][c])) && Object.keys(v[t]).length === CHANNELS.length);
+// Dempede spill: { spill-id: true }. Et spill som ikke er dempet har ingen oppføring.
+const muteOk = (v) => isObj(v) && Object.keys(v).length <= 50 && Object.entries(v).every(([k, x]) => k.length > 0 && k.length <= 60 && x === true);
+
+// Innstillingene som hører til varsler (delt med settings.cjs og rendereren).
+//   notify       hovedbryter for Windows-popups (av til brukeren slår på); Bell trenger den ikke
+//   notifyTypes  per type { bell, windows }
+//   notifyGroup  flere popups samtidig blir én
+//   notifyMute   dempede spill (ingen Bell, ingen popup)
 const SETTINGS = {
-  defaults: { notify: false, notifySession: true, notifyReset: true, notifyWish: true, notifyVersion: true, notifyHold: true, quietHours: true, quietFrom: 23, quietTo: 8 },
-  valid: { notify: bool, notifySession: bool, notifyReset: bool, notifyWish: bool, notifyVersion: bool, notifyHold: bool, quietHours: bool, quietFrom: hourOk, quietTo: hourOk },
+  defaults: { notify: false, notifyTypes: defaultTypes(), notifyGroup: true, notifyMute: {}, notifyHold: true, quietHours: true, quietFrom: 23, quietTo: 8 },
+  valid: { notify: bool, notifyTypes: typesOk, notifyGroup: bool, notifyMute: muteOk, notifyHold: bool, quietHours: bool, quietFrom: hourOk, quietTo: hourOk },
 };
 
-const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+// Gamle nøkler (notifySession, notifyReset, notifyWish, notifyVersion) før Bell/Windows ble delt per type.
+// Av betydde "ingen varsel", så begge kanaler slås av; på betyr begge på. Nye nøkler vinner hvis de finnes.
+const OLD_KEYS = { session: 'notifySession', reset: 'notifyReset', wish: 'notifyWish', version: 'notifyVersion' };
+function migrate(saved) {
+  const s = isObj(saved) ? saved : {};
+  if (Object.hasOwn(s, 'notifyTypes') || !Object.values(OLD_KEYS).some((k) => bool(s[k]))) return s;
+  const types = defaultTypes();
+  for (const [t, k] of Object.entries(OLD_KEYS)) if (s[k] === false) types[t] = { bell: false, windows: false };
+  return { ...s, notifyTypes: types };
+}
+
+// Én type sine kanaler, med standard for det som mangler (gamle eller delvis lagrede data).
+function pref(settings, type) {
+  const base = defaultTypes()[type];
+  const v = isObj(settings) && isObj(settings.notifyTypes) ? settings.notifyTypes[type] : null;
+  return { bell: isObj(v) && bool(v.bell) ? v.bell : base.bell, windows: isObj(v) && bool(v.windows) ? v.windows : base.windows };
+}
+
+// Ny notifyTypes med én bryter endret. null ved ukjent type/kanal/verdi.
+function withType(types, type, channel, value) {
+  if (!TYPES.includes(type) || !CHANNELS.includes(channel) || !bool(value)) return null;
+  const all = defaultTypes();
+  for (const t of TYPES) all[t] = pref({ notifyTypes: types }, t);
+  all[type] = { ...all[type], [channel]: value };
+  return all;
+}
+
+// Ny notifyMute med ett spill dempet eller ikke. null ved ugyldig input.
+function withMute(mute, game, muted) {
+  if (typeof game !== 'string' || !game || !bool(muted)) return null;
+  const next = { ...(isObj(mute) ? mute : {}) };
+  if (muted) next[game] = true;
+  else delete next[game];
+  return next;
+}
+
 const validNow = (n) => typeof n === 'number' && Number.isFinite(n);
 
 // Time på døgnet (0-23) hos brukeren. utcOffsetMin gis av kalleren (minutter fra UTC); uten den brukes maskinens tid.
@@ -36,31 +97,51 @@ function inQuiet(hour, from, to) {
   return from < to ? hour >= from && hour < to : hour >= from || hour < to;
 }
 
-// Hva som skal sendes nå og hva som skal holdes igjen (til spillet er lukket / de stille timene er over).
+// Én felles popup for flere: "3 new notifications" med de første titlene.
+function groupToast(list) {
+  const shown = list.slice(0, 3).map((e) => e.title);
+  const more = list.length - shown.length;
+  return { key: `group:${list.map((e) => e.key).join('|')}`.slice(0, 200), type: 'group', title: `${list.length} new notifications`, body: shown.join('\n') + (more > 0 ? `\n+${more} more` : '') };
+}
+
+// Hva som går til Bell (innboksen) og til Windows (popup), og hva som holdes.
 // state: { settings, playing: [spill-id] | boolean, notified: { nøkkel: tid }, utcOffsetMin? }.
-// Avslåtte typer, allerede varslede nøkler, duplikater og utløpte hendelser droppes (de holdes ikke).
+// Resultat:
+//   bell   { sent, held }  hendelser til innboksen; held = Windows-popupen venter (spillet kjører / stille timer)
+//   send   hendelser som vises som Windows-popup nå      toasts  det som faktisk vises (én gruppert hvis notifyGroup)
+//   hold   hendelser der popupen venter                  done    hendelser som er ferdig behandlet (markSent)
+// Stille timer og "hold while playing" gjelder bare Windows. Dempede spill, avslåtte typer (begge kanaler av),
+// allerede varslede nøkler, duplikater og utløpte hendelser droppes (de holdes ikke).
 function schedule(events, state, now) {
-  const out = { send: [], hold: [] };
+  const out = { send: [], hold: [], toasts: [], bell: { sent: [], held: [] }, done: [] };
   if (!Array.isArray(events) || !events.length || !validNow(now)) return out;
   const st = isObj(state) ? state : {};
   const s = { ...SETTINGS.defaults, ...(isObj(st.settings) ? st.settings : {}) };
-  if (s.notify !== true) return out;
   const done = isObj(st.notified) ? st.notified : {};
+  const muted = isObj(s.notifyMute) ? s.notifyMute : {};
   const playing = Array.isArray(st.playing) ? st.playing.length > 0 : st.playing === true;
   const quiet = s.quietHours === true && inQuiet(hourOf(now, st.utcOffsetMin), s.quietFrom, s.quietTo);
   const hold = quiet || (s.notifyHold !== false && playing);
   const seen = new Set();
   for (const e of events) {
-    if (!isObj(e) || typeof e.key !== 'string' || !e.key || !TYPES.includes(e.type) || s[TYPE_KEY[e.type]] !== true) continue;
+    if (!isObj(e) || typeof e.key !== 'string' || !e.key || !TYPES.includes(e.type)) continue;
+    if (typeof e.game === 'string' && muted[e.game] === true) continue;
     if (Object.hasOwn(done, e.key) || seen.has(e.key)) continue;
     if (validNow(e.expires) && now >= e.expires) continue;
+    const p = pref(s, e.type);
+    const windows = s.notify === true && p.windows;
+    if (!p.bell && !windows) continue;
     seen.add(e.key);
-    (hold ? out.hold : out.send).push(e);
+    const held = windows && hold;
+    if (windows) (held ? out.hold : out.send).push(e);
+    if (p.bell) (held ? out.bell.held : out.bell.sent).push(e);
+    if (!held) out.done.push(e);
   }
+  out.toasts = s.notifyGroup !== false && out.send.length > 1 ? [groupToast(out.send)] : out.send;
   return out;
 }
 
-// Nytt notified-kart etter at hendelser er sendt; gamle nøkler og overskudd fjernes.
+// Nytt notified-kart etter at hendelser er behandlet (schedule().done); gamle nøkler og overskudd fjernes.
 function markSent(notified, sent, now) {
   const next = {};
   for (const [k, t] of Object.entries(isObj(notified) ? notified : {})) if (typeof t === 'number' && now - t < KEEP_KEYS) next[k] = t;
@@ -139,4 +220,47 @@ function versionEvents(games, now) {
   return out;
 }
 
-module.exports = { TYPES, SETTINGS, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents };
+// Events fra den hentede listen og brukerens egne, uten de som er avhaket som hentet. Samme rensing som kortet "Event rewards".
+function eventList(feed, user) {
+  const v = require('./events.cjs').cleanEvents(user);
+  const claimed = new Set(v.claimed);
+  const seen = new Set();
+  const out = [];
+  for (const e of [...(Array.isArray(feed) ? feed : []), ...v.manual]) {
+    if (!isObj(e) || typeof e.id !== 'string' || !e.id || seen.has(e.id) || claimed.has(e.id)) continue;
+    const name = typeof e.name === 'string' ? e.name.trim() : '';
+    if (!name || !Number.isFinite(e.end) || e.end <= 0) continue;
+    seen.add(e.id);
+    out.push({ id: e.id, name, end: e.end });
+  }
+  return out;
+}
+
+// Event som slutter det neste døgnet (list fra eventList). Nøkkelen har sluttiden, så en endret sluttid varsles på nytt.
+function eventEndEvents(gameId, list, now) {
+  const out = [];
+  for (const e of Array.isArray(list) ? list : []) {
+    if (!isObj(e) || typeof e.id !== 'string' || !e.id || typeof e.name !== 'string' || !Number.isFinite(e.end)) continue;
+    if (!(now < e.end && e.end - now <= DAY)) continue;
+    out.push({ key: `eventend:${gameId}:${e.id}:${e.end}`, type: 'events', game: gameId, expires: e.end, title: `${e.name} ends soon`, body: 'Unclaimed rewards may be left.' });
+  }
+  return out;
+}
+
+// Stamina (resin m.m.) har nådd taket, ut fra siste verdi du la inn. Varsles i et døgn etter at den ble full.
+// Var den full da den ble lest, er det ingen ny hendelse.
+function staminaEvents(games, stamina, now) {
+  const Stamina = require('./stamina.cjs');
+  const out = [];
+  for (const g of games || []) {
+    const cfg = g && g.stamina;
+    const e = cfg && isObj(stamina) ? Stamina.cleanStamina(stamina[g.id], cfg.max, now) : null;
+    if (!e || e.value >= cfg.max || !(cfg.minutes > 0)) continue;
+    const full = e.at + (cfg.max - e.value) * cfg.minutes * 60e3;
+    if (!(full <= now && now - full < DAY)) continue;
+    out.push({ key: `stamina:${g.id}:${full}`, type: 'stamina', game: g.id, expires: full + DAY, title: `${cfg.name} is full`, body: `${cfg.max} / ${cfg.max}, from the value you entered.` });
+  }
+  return out;
+}
+
+module.exports = { TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };

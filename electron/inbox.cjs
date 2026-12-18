@@ -3,7 +3,7 @@
 const MAX_ITEMS = 20;
 const MAX_READ = 100;
 const STATUS = ['sent', 'held'];
-const TYPES = ['session', 'reset', 'wish', 'version'];
+const { TYPES } = require('./notify.cjs');
 
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');

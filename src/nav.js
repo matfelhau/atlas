@@ -84,3 +84,7 @@ export function homeView(route) {
   if (route[0] !== 'home') return { home: false, tab: 'today' };
   return { home: true, tab: route[1] === 'week' ? 'week' : 'today' };
 }
+
+// Settings har egne sider under "#/settings/<seksjon>". Andre ledd (f.eks. "games") er bare et anker på hovedsiden.
+export const SETTINGS_SECTIONS = ['notifications'];
+export const settingsSection = (route) => (route[0] === 'settings' && SETTINGS_SECTIONS.includes(route[1]) ? route[1] : null);
