@@ -272,7 +272,7 @@ test('every command palette page resolves to a valid route', () => {
   for (const q of ['a', 'e', 'i', 'o', 'u', 's', 'r', 'p', 'c', 't', 'h', 'm']) hits.push(...search(q, g, groups, { year: 2026, max: 100 }));
   const pageHits = hits.filter((h) => h.hint === 'Page');
   assert.ok(pageHits.length >= 10);
-  const top = new Set(['insights', 'records', 'profile', 'settings', 'home', undefined]);
+  const top = new Set(['insights', 'records', 'profile', 'settings', 'home', 'whats-new', undefined]);
   for (const h of pageHits) {
     if (h.href === SHORTCUTS_HREF) continue; // overlay, not a route
     const r = parseRoute(h.href);

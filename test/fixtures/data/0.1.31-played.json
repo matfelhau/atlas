@@ -591,40 +591,42 @@
       }
     }
   },
-  "livestream": {
+  "checkin": {
     "genshin": {
-      "7.3": {
-        "codes": [
-          {
-            "code": "GENSHINGIFT",
-            "used": true
-          },
-          {
-            "code": "STREAMCODE2",
-            "used": false
-          }
-        ],
-        "reveals": [
-          {
-            "id": "new-hero",
-            "name": "Example hero",
-            "verdict": "want",
-            "note": "Looks fun with my current team"
-          },
-          {
-            "id": "new-weapon",
-            "name": "Example weapon",
-            "verdict": "maybe",
-            "note": ""
-          },
-          {
-            "id": "new-event",
-            "name": "Example event",
-            "verdict": null,
-            "note": ""
-          }
-        ]
-      }
+      "since": "2026-12-01",
+      "days": [
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-04",
+        "2026-12-05"
+      ]
+    },
+    "hsr": {
+      "since": "2026-12-10",
+      "days": [
+        "2026-12-10",
+        "2026-12-11"
+      ]
+    }
+  },
+  "played": {
+    "zzz": {
+      "status": "finished",
+      "finishedOn": "2026-11-20",
+      "rating": 4,
+      "at": 1760000000000
+    },
+    "hsr": {
+      "status": "playing",
+      "finishedOn": null,
+      "rating": null,
+      "at": 1762000000000
+    },
+    "nte": {
+      "status": "backlog",
+      "finishedOn": null,
+      "rating": null,
+      "at": 1764000000000
     }
   }
 }

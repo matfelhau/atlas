@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { versionList, streamInfo, sortReveals, addCode, addReveal, setVerdict, setNote, toggleUsed, removeCode, removeReveal, counts, emptyBoard, MAX_CODES, MAX_REVEALS } from '../livestream.js';
 import { dayLabel } from '../updateDay.js';
+import { uiDate } from '../labels.js';
 
-const dateOf = (ms) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(ms);
+const dateOf = (ms) => uiDate(ms, { weekday: 'short', day: 'numeric', month: 'short' });
 const clockOf = (ms) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms);
 const VERDICTS = [['want', 'Want'], ['maybe', 'Maybe'], ['skip', 'Skip']];
 const copy = (text) => { try { navigator.clipboard?.writeText(text); } catch { /* clipboard not available */ } };
@@ -36,7 +37,7 @@ export default function Livestream({ game, boards, setBoard, initial }) {
 
   return (
     <div className="ud">
-      <div>
+      <div className="ls-chips">
         {list.slice(0, 4).map((v) => (
           <button key={v} className={`chip${v === picked ? ' on' : ''}`} aria-pressed={v === picked} onClick={() => setPicked(v)}>{v}</button>
         ))}
@@ -89,7 +90,7 @@ export default function Livestream({ game, boards, setBoard, initial }) {
             <div key={r.id}>
               <div className="kv-row">
                 <b className={r.verdict === 'skip' ? 'muted' : ''}>{r.name}</b>
-                <span>
+                <span className="ls-chips">
                   {VERDICTS.map(([v, label]) => (
                     <button key={v} className={`chip${r.verdict === v ? ' on' : ''}`} aria-pressed={r.verdict === v} onClick={() => save(setVerdict(board, r.id, v))}>{label}</button>
                   ))}{' '}

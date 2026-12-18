@@ -99,6 +99,19 @@ test('every old tab lands on a page that the menu has', () => {
   }
 });
 
+test('Overview keeps its base URL and offers Now and This week for both genres', () => {
+  for (const game of [gacha, { id: 'petit-planet', genre: 'life-sim' }]) {
+    const menu = menuFor(game, []);
+    const first = menu[0].items[0];
+    assert.equal(first.href, '#/game/' + game.id);
+    assert.deepEqual(first.views.map((v) => v.label), ['Now', 'This week']);
+    assert.equal(first.views[1].href, first.href + '/overview/week');
+    assert.equal(resolve(['overview', 'week']).view, 'week');
+    assert.equal(pick(menu, resolve(['overview', 'week'])).view, 'week');
+    for (const path of [[], ['overview'], ['overview', 'unknown']]) assert.equal(pick(menu, resolve(path)).view, 'now');
+  }
+});
+
 test('pick falls back to the overview for unknown or hidden pages and to the first view', () => {
   const m = menuFor({ id: 'hsr', genre: 'gacha' }, ['journal']);
   assert.equal(pick(m, resolve(['teams'], gacha)).item.key, 'overview');
@@ -199,6 +212,18 @@ test('Play › Today shows with realm or cooldowns (a needs list means any of th
   assert.deepEqual(play(['journal']), ['overview', 'journal']);
   assert.equal(pick(menuFor(gacha, ['cooldowns']), resolve(['today'], gacha)).item.key, 'today');
   assert.deepEqual(play([]), ['overview']);
+});
+
+test('Story is a feature-gated Characters view even with a filter in the hash', () => {
+  const menu = menuFor(gacha, ['characters', 'patch-changes', 'story']);
+  const item = menu.find(s => s.key === 'account').items.find(i => i.key === 'characters');
+  assert.deepEqual(item.views.map(v => v.key), ['roster', 'patch-changes', 'story']);
+  assert.equal(item.views[2].href, '#/game/genshin/characters/story');
+  for (const part of ['story', 'story?show=done']) {
+    const route = resolve(['characters', part], gacha);
+    assert.equal(route.view, 'story');
+    assert.equal(route.item, '');
+  }
 });
 
 test('Characters has Roster and Patch changes views only with the patch-changes feature (idea 98)', () => {

@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 import shared from '../electron/scanlog.cjs';
 
 // Rene hjelpere for Scanner › Health (docs/specs/76.md). Alt kommer fra skannerloggen; ingenting gjettes.
@@ -15,7 +16,18 @@ export const NO_TEST = 'Nothing to read. Open a character screen in Genshin.';
 
 const READS = ['saved', 'unchanged', 'unsure', 'failed']; // alt som regnes som en lesing (rettelser er ikke lesinger)
 const isRead = (e) => READS.includes(e.status);
-const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const date = (t) => uiDate(t, { day: 'numeric', month: 'short' });
+
+export const SLOW_CHECK = 1500; // ms: en sjekk som tar lengre enn dette merkes
+export const YIELDS_TEXT = 'Paused while Atlas is open. Only one app reads the screen at a time.';
+// Hvor lang tid siste sjekk av skjermen tok (bilde + lesing). cost: { capture, total } i ms, fra electron/scanner.cjs.
+export function costCheck(cost) {
+  const ms = (v) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : null);
+  const total = ms(cost?.total);
+  if (total === null) return { id: 'cost', label: 'Check time', state: 'unknown', text: 'Unknown' };
+  const capture = ms(cost.capture);
+  return { id: 'cost', label: 'Check time', state: total > SLOW_CHECK ? 'warn' : 'ok', text: `${total} ms${capture === null ? '' : `, screen capture ${capture} ms`}` };
+}
 
 // Sjekkene som vises øverst. log: { entries } (nyeste først). ctx: { scannerOn, running, size: [w, h]|null, sizeAt?: ms }.
 // state: 'ok' = chip up, 'warn' = chip down, 'unknown' = vanlig chip. Når Genshin ikke kjører beholdes siste kjente verdi med "last seen".
@@ -38,6 +50,8 @@ export function checks(log, ctx = {}) {
     { id: 'size', label: 'Screen size', state: !size ? 'unknown' : small ? 'warn' : 'ok', text: size ? `${size[0]} × ${size[1]}${seen(ctx.sizeAt)}` : 'Unknown' },
     { id: 'layout', label: 'Layout', ...layout, text: `${layout.text}${layout.state === 'unknown' ? '' : seen(lastFive[0]?.at)}` },
     { id: 'language', label: 'Language', state: english ? 'ok' : 'unknown', text: english ? `English text read${seen(lastFive.find((e) => e.status === 'saved' || e.status === 'unchanged')?.at)}` : 'Unknown' },
+    costCheck(ctx.cost),
+    ...(ctx.yields ? [{ id: 'yields', label: 'This app', state: 'unknown', text: YIELDS_TEXT }] : []),
   ];
 }
 
@@ -72,4 +86,4 @@ export function testSummary(res) {
 }
 
 // Fast klokkeslett for en lesing, aldri "for 3 minutter siden" som tikker.
-export const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const when = (t) => uiDate(t, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

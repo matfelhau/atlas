@@ -5,18 +5,20 @@ const checklist = require('./checklist.cjs');
 
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
+const CHECKIN_BEFORE = 6 * HOUR; // daily check-in: reminder in the last hours before the check-in day ends (spec 129)
 const REMIND_BEFORE = 3 * HOUR; // påminnelse om uavkrysset sjekkliste de siste timene før nullstilling
 const WISH_WINDOW = DAY; // "ny banner" varsles bare det første døgnet; "slutter" det siste døgnet
 const KEEP_KEYS = 90 * DAY; // hvor lenge en varslet nøkkel huskes
 const MAX_KEYS = 500;
 
 // Typer med data i dag. Bell = den lille innboksen i Atlas, Windows = popup utenfor appen.
-const TYPES = ['session', 'reset', 'wish', 'version', 'events', 'stamina', 'scan', 'check', 'cooldown'];
+const TYPES = ['session', 'reset', 'wish', 'version', 'events', 'stamina', 'scan', 'check', 'cooldown', 'checkin'];
 // Raden per type i Settings › Notifications. available: false = ingen datakilde ennå (raden vises avslått, ingenting oppdiktes).
 const TYPE_INFO = [
   { id: 'scan', label: 'Scanner reads', text: 'A build or talents were read', available: true },
   { id: 'check', label: 'Values to check', text: 'The scanner was unsure about a number', available: true },
   { id: 'reset', label: 'Resets', text: 'Daily reminder if checklist items are open', available: true },
+  { id: 'checkin', label: 'Daily check-in', text: "Today's check-in is not marked and the day ends soon", available: true },
   { id: 'cooldown', label: 'Cooldowns', text: 'Something you started is ready again', available: true },
   { id: 'wish', label: 'Banners', text: 'A banner starts or one on your wishlist ends', available: true },
   { id: 'version', label: 'Patch updates', text: 'A new version is out', available: true },
@@ -27,7 +29,7 @@ const TYPE_INFO = [
 const CHANNELS = ['bell', 'windows'];
 const DEFAULT_PREF = { bell: true, windows: true };
 const STAMINA_PREF = { bell: true, windows: false }; // også for scan: bell på, Windows-popup av
-const QUIET_TYPES = ['stamina', 'scan', 'check', 'cooldown'];
+const QUIET_TYPES = ['stamina', 'scan', 'check', 'cooldown', 'checkin'];
 
 const hourOk = (v) => Number.isInteger(v) && v >= 0 && v <= 23;
 const bool = (v) => typeof v === 'boolean';
@@ -308,9 +310,30 @@ function cooldownEvents(games, cooldowns, now) {
   return out;
 }
 
+// Daily check-in (spec 129): one event per game with a check-in when the user has marked at least one day before, today is not
+// marked and the check-in day ends within CHECKIN_BEFORE. Never for people who have never marked a day.
+function checkinEvents(games, checkin, now) {
+  const Checkin = require('./checkin.cjs');
+  if (!validNow(now)) return [];
+  const all = Checkin.read(checkin, games, now);
+  const out = [];
+  for (const g of games || []) {
+    const c = g && g.checkin;
+    const e = c && all[g.id];
+    if (!e) continue;
+    const day = checklist.gameDay(now, c.reset);
+    const end = (checklist.dayNum(now, c.reset) + 1) * DAY + c.reset.hour * HOUR - c.reset.utcOffset * HOUR;
+    if (e.days.includes(day) || end - now > CHECKIN_BEFORE) continue;
+    const d = new Date(end);
+    const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    out.push({ key: `checkin:${g.id}:${day}`, type: 'checkin', game: g.id, expires: end, href: '#/', title: `${g.short || g.name || g.id} check-in not marked`, body: `The day ends ${hhmm}. Open the check-in from Home.` });
+  }
+  return out;
+}
+
 // Skanneren: én hendelse per karakter per lokal dag når en lesing lagret noe nytt (status saved med endrede verdier),
 // bare for lesinger de siste 24 timene så en gammel logg ikke fyller klokka første gang. names: { karakter-id: navn }.
-const SCAN_LABEL = { attributes: 'Level', weapon: 'Weapon', artifact: 'Artifact', sets: 'Artifact sets', talents: 'Talents', constellation: 'Constellations' };
+const SCAN_LABEL = { level: 'Level', ascension: 'Ascension', stats: 'Stats', weapon: 'Weapon', artifact: 'Artifact', sets: 'Artifact sets', talents: 'Talents', constellation: 'Constellations' };
 function scanEvents(scanlog, names, now) {
   const ScanLog = require('./scanlog.cjs');
   if (!validNow(now)) return [];
@@ -323,8 +346,10 @@ function scanEvents(scanlog, names, now) {
     const cur = byKey.get(key) || { key, char: e.char, at: e.at, labels: [] };
     cur.at = Math.max(cur.at, e.at);
     for (const f of e.fields) {
-      const l = SCAN_LABEL[ScanLog.screenOf(f)];
-      if (l && !cur.labels.includes(l)) cur.labels.push(l);
+      const screen = ScanLog.screenOf(f);
+      const field = f.startsWith('stat.') ? 'stats' : f;
+      const label = SCAN_LABEL[screen === 'attributes' ? field : screen];
+      if (label && !cur.labels.includes(label)) cur.labels.push(label);
     }
     byKey.set(key, cur);
   }
@@ -345,7 +370,7 @@ function checkEvents(review, names, now) {
 }
 
 // Idé 77: en konflikt (du la inn en verdi, skanneren leste en annen) gir én hendelse av typen check. Ikke for låste felt, og bare
-// når skanningen er fra de siste 24 timene. records: { karakter-id: { level, cons, talents, updated, manual } }.
+// når skanningen er fra de siste 24 timene. records: { karakter-id: { level, cons, talents, updated, lastRead, manual } }.
 function conflictEvents(records, names, now) {
   const Review = require('./review.cjs');
   const ValueHist = require('./valuehist.cjs');
@@ -353,10 +378,11 @@ function conflictEvents(records, names, now) {
   const text = (v) => (Array.isArray(v) ? v.join(' / ') : String(v));
   const out = [];
   for (const [char, rec] of Object.entries(records)) {
-    if (!isObj(rec) || !(now - rec.updated <= DAY)) continue;
+    const readAt = ValueHist.readTime(rec);
+    if (readAt === null || now - readAt > DAY) continue;
     for (const c of ValueHist.conflicts(rec)) {
       out.push({
-        key: `conflict:${char}:${c.field}:${text(c.scanned)}`, type: 'check', game: 'genshin', expires: rec.updated + DAY, href: '#/game/genshin/scanner/review',
+        key: `conflict:${char}:${c.field}:${text(c.scanned)}`, type: 'check', game: 'genshin', expires: readAt + DAY, href: '#/game/genshin/scanner/review',
         title: `Check ${(names && names[char]) || char}'s ${Review.fieldName(c.field)}`, body: `You set ${text(c.mine)}, the scanner read ${text(c.scanned)}`,
       });
     }
@@ -364,4 +390,4 @@ function conflictEvents(records, names, now) {
   return out;
 }
 
-module.exports = { cooldownEvents, conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, livestreamEvents, eventList, eventEndEvents, staminaEvents };
+module.exports = { checkinEvents, CHECKIN_BEFORE, cooldownEvents, conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, livestreamEvents, eventList, eventEndEvents, staminaEvents };

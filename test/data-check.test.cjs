@@ -3,10 +3,32 @@ const assert = require('node:assert/strict');
 const { checkData, report, needsWork, SOON } = require('../electron/data-check.cjs');
 const games = require('../electron/games/index.cjs');
 
+test('story data checks quest ids, characters and part counts', () => {
+  const { checkQuests } = require('../electron/story.cjs');
+  const { quests } = require('../src/data/genshin-story.json');
+  const chars = require('../src/data/genshin-characters.json');
+  assert.doesNotThrow(() => checkQuests(quests, chars));
+  assert.throws(() => checkQuests([{ ...quests[0], char: 'absent' }], chars), /character/);
+  assert.throws(() => checkQuests([quests[0], quests[0]], chars), /duplicate/);
+  for (const parts of [0, 11, 1.5]) assert.throws(() => checkQuests([{ ...quests[0], parts }], chars), /parts/);
+});
+
 const NOW = Date.UTC(2026, 11, 18, 12); // 18. des. 2026, 12:00 UTC
 const DAY = 86400000;
 const game = (extra) => ({ id: 'g', name: 'G', features: [], ...extra });
 const only = (findings, what) => findings.filter((f) => f.what === what);
+
+test('checkin: warn for url null, ok when filled, nothing without checkin (spec 129)', () => {
+  const c = (url) => ({ name: 'HoYoLAB daily check-in', url, reset: { hour: 0, utcOffset: 8 } });
+  const nul = only(checkData({ games: [game({ checkin: c(null) })], now: NOW }), 'checkin');
+  assert.equal(nul.length, 1);
+  assert.equal(nul[0].level, 'warn');
+  assert.equal(nul[0].text, 'checkin.url is not filled. Copy the official check-in address from HoYoLAB.');
+  const filled = only(checkData({ games: [game({ checkin: c('https://act.hoyolab.com/x') })], now: NOW }), 'checkin');
+  assert.deepEqual(filled.map((f) => f.level), ['ok']);
+  assert.deepEqual(only(checkData({ games: [game()], now: NOW }), 'checkin'), []);
+  assert.equal(only(checkData({ games, now: NOW }), 'checkin').filter((f) => f.level === 'warn').length, 3, 'one warning per real game');
+});
 
 test('a known upcoming patch is OK', () => {
   const [f] = checkData({ games: [game({ patches: { cycle: 42, known: [['1.0', '2026-12-01'], ['1.1', '2026-12-23']] } })], now: NOW });

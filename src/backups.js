@@ -1,8 +1,9 @@
+import { uiDate } from './labels.js';
 // Tekst for backup-radene i Settings › Data (ren logikk, testes i test/backups-ui.test.mjs).
 
 const KIND = { daily: 'Daily', update: 'Before update', manual: 'Manual', restore: 'Before restore' };
 
-const date = (at) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const date = (at) => uiDate(at, { day: 'numeric', month: 'short', year: 'numeric' });
 const time = (at) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 // «18 Dec 2026, 02:15 · Daily · 312 sessions»

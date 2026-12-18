@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 import shared from '../electron/realm.cjs';
 import checklist from '../electron/checklist.cjs';
 import { current, fullAt, format } from './stamina.js';
@@ -9,7 +10,7 @@ export const { cleanRealm, applyCoins, applyShop } = shared;
 export const STALE = 7 * 24 * 3600e3;
 export const UNKNOWN_HINT = 'Open Serenitea Pot in game to read your coins.';
 
-const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const day = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const grouped = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
 export const fmtCoins = grouped;
 

@@ -1,10 +1,11 @@
+import { uiDate } from './labels.js';
 import { dayLabel } from './inbox.js';
 import { SCREEN_LABEL, read } from './scannerHealth.js';
+import { STALE_DAYS, scanTime, staleScan } from './roster.js';
 
 // Rene hjelpere for Scanner › Activity (docs/specs/73.md): skannerloggen gruppert per dag, og karakterer som ikke er lest på en stund.
 // Testes i test/scan-feed.test.mjs.
-const DAY = 24 * 3600 * 1000;
-export const STALE_DAYS = 14;
+export { STALE_DAYS };
 
 // Filter: [id, etikett]. Changed tar med rettelser. Unsure er lesinger skanneren var usikker på (chip "Check").
 export const FILTERS = [['all', 'All'], ['changed', 'Changed'], ['unsure', 'Unsure'], ['failed', 'Failed']];
@@ -22,6 +23,7 @@ const hourKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.g
 
 // Loggen som dagsgrupper, nyeste først: [{ label, rows: [{ at, char, screen, status, changed, count }] }].
 // "Uendret" på samme karakter og skjerm i samme time blir én rad med count (bare når det er flere enn én).
+// En annen lesing av samme karakter og skjerm imellom bryter rekken, så rekkefølgen i loggen holder.
 export function feed(log, { filter = 'all', now = Date.now() } = {}) {
   const keep = KEEP[filter] || KEEP.all;
   const groups = [];
@@ -40,6 +42,7 @@ export function feed(log, { filter = 'all', now = Date.now() } = {}) {
       g.rows.push(fresh);
       continue;
     }
+    merged.delete(`${e.char}|${e.screen}|${hourKey(e.at)}`);
     g.rows.push({ at: e.at, char: e.char, screen: e.screen, status: e.status, changed: e.changed, count: 1 });
   }
   return groups;
@@ -58,12 +61,11 @@ export function staleChars(owned, builds, details, now, days = STALE_DAYS, name 
   for (const id of Array.isArray(owned) ? owned : []) {
     const enka = details?.characters?.[id]?.enka;
     if (enka == null) continue;
-    const at = builds?.[enka]?.scanned;
-    const last = Number.isFinite(at) && at > 0 ? at : null;
-    if (last !== null && now - last <= days * DAY) continue;
+    const last = scanTime(builds?.[enka]);
+    if (last !== null && !staleScan(last, now, days)) continue;
     out.push({ id, name: name(id), last });
   }
   return out.sort((a, b) => (a.last === null) - (b.last === null) || (a.last ?? 0) - (b.last ?? 0));
 }
 
-export const staleText = (c) => (c.last === null ? 'Never read' : `Last read ${new Date(c.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`);
+export const staleText = (c) => (c.last === null ? 'Never read' : `Last read ${uiDate(c.last, { day: 'numeric', month: 'short' })}`);

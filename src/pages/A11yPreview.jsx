@@ -1,3 +1,4 @@
+import { shortGame } from '../labels.js';
 import { chartKey, swatchStyle, contrastRows } from '../a11y.js';
 
 // Fast eksempelrekke (ikke dine data): viser hvordan farger og mønstre ser ut i et diagram.
@@ -21,7 +22,7 @@ export default function A11yPreview({ games, settings }) {
         </div>
         <div className="legend">
           {shown.map((g) => (
-            <span key={g.id}><i className="dot" style={swatchStyle(key[g.id].color, key[g.id].pattern)} />{key[g.id].letter && <em className="key-letter">{key[g.id].letter}</em>}{g.name}</span>
+            <span key={g.id} title={g.name}><i className="dot" style={swatchStyle(key[g.id].color, key[g.id].pattern)} />{key[g.id].letter && <em className="key-letter">{key[g.id].letter}</em>}{shortGame(g)}</span>
           ))}
         </div>
       </section>

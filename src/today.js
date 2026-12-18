@@ -1,3 +1,4 @@
+import { shortGame } from './labels.js';
 import { gameEvents, resetEvents, streak } from './time.js';
 import { nextReset } from './checklist.js';
 import { summary, fullAt } from './stamina.js';
@@ -16,7 +17,7 @@ export const MIN_STREAK = 2; // en streak på 1 dag er ikke noe å advare om
 const isObj = (o) => !!o && typeof o === 'object';
 const num = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const gamesOf = (state) => (Array.isArray(state?.games) ? state.games.filter((g) => isObj(g) && typeof g.id === 'string') : []);
-const nameOf = (g) => g.short || g.name || g.id;
+const nameOf = (g) => shortGame(g) || g.id;
 
 // Når appen sist ble åpnet (ms), eller 0 ved første gang. Leser state.visit (renset i electron/visit.cjs).
 export const lastOpened = (state) => visit.readVisit(state?.visit).last;

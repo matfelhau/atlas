@@ -39,6 +39,11 @@ Every scheduled run writes one line about what it did to the shared log
 - Full releases use the same format (`npm run release:notes`), listing everything since the previous `v*` tag.
 - Because the notes are PR titles: **write PR titles as short, user-facing sentences in English**
   ("Pins, recents and favourite games (idea 46)"), not as internal jargon.
+- **What's new page (idea 86):** the app also has a hand-written changelog in `src/changelogData.js`,
+  shown at `#/whats-new` and opened from the footer. Every user-facing PR adds one short line
+  (type `new`/`improved`/`fixed`, an area, plain English, no PR or idea numbers) to the version at
+  the top (`status: 'preview'`). When a version is released, set it to `released` with its date and
+  add the next version on top. `test/changelog.test.mjs` checks the format and that the app version is listed.
 
 ## 2. Weekly data check (patch dates, banners, resets)
 
@@ -48,6 +53,8 @@ A scheduled task runs every Monday. Each run:
 2. `npm run data:check -- --refresh`: fetches Genshin banners and events from paimon.moe into
    `electron/banners-snapshot.json` and `electron/events-snapshot.json`, then prints a report of
    what is out of date (`Out of date`, `Check this week`, `Good to know`).
+   The data check first validates Genshin story quest ids, characters and part counts.
+   Invalid entries fail the command even without `--strict`.
 3. For every `Out of date` or `Check this week` line about patches or resets, it checks official
    sources (HoYoverse news and livestream announcements, the publisher's site, or reliable game
    press) and updates `patches.known` and `resets` in `electron/games/<game>.cjs`, with the source
@@ -72,6 +79,9 @@ A scheduled task runs every Monday. Each run:
    as announced) only when the post states it, and `confirmed: true` only when the official post
    states the time. An `info` line "Livestream time for {v} is not confirmed" means the time must
    be checked again until it is. Never project a stream date from the patch cycle.
+   For a `checkin` line ("checkin.url is not filled"), it copies the official daily check-in address from
+   HoYoLAB (an `https://` address on `hoyolab.com` or `hoyoverse.com`, from the official site, never from memory) into
+   `checkin.url` in `electron/games/<game>.cjs`, and confirms the check-in reset (00:00 UTC+8) on that page (spec 129).
 4. Opens one PR "Weekly data update (YYYY-MM-DD)" with the changes and the report in the
    description. Tests must stay green (`npm test` checks the game files). If nothing changed, no PR.
 5. Posts one short line in Norwegian to Mathias only if something changed.
@@ -194,6 +204,15 @@ At the end of **every run** (scheduled or asked for), each team thread updates i
 - `next`: `{ text, at }`, the next scheduled run (ISO time in UTC, or `null` when it runs on demand).
 - `updated` on the agent and the top-level `updated`: the current time (UTC, ISO).
 
+The page shows one row per team with three plain answers, so Mathias can read it at a glance. Each
+team keeps these **team-level** fields up to date as well (short, simple Norwegian, no jargon, no
+idea or PR numbers unless they help him):
+
+- `now`: one sentence on what the team is doing right now.
+- `waiting`: one sentence on what the team needs from Mathias, or `null` when nothing does. This
+  is shown at the top of the page under "Venter på deg", so clear it as soon as he has answered.
+- The "Gjorde sist" column is taken from the newest `last` among the team's agents.
+
 How to update:
 
 1. Edit `docs/TEAMS.json` in the run's own PR, or in a small `docs:` PR when the run made none.
@@ -215,6 +234,7 @@ Mathias (2026-12-18): ideas should be worked out and testable before we spend ti
 task given to a developer should be so concrete that they can "just build it". Roles:
 
 - **Idea team** only finds new ideas and adds them to the register and the idea control panel. It never builds or writes specs.
+  Pace (Mathias, 2026-12-18): one round every 3 hours, also while Mathias is active, so tokens go to building. Raise it again only if he asks for more ideas.
 - **Plan team** turns ideas Mathias approved into specs in `docs/specs/<number>.md` (template: `docs/specs/README.md`):
   mockup, place in the D structure, files and function signatures, data model, exact UI text, acceptance criteria and
   test cases. It also triages Maya's proposals and keeps the idea control panel in sync, and agrees the order with the build team.

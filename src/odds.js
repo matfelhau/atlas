@@ -94,7 +94,7 @@ export function oddsSummary(game, pullsState, savings, target, now = Date.now(),
   const rate = game.pulls.rate || 160;
   const pity = Math.max(0, pullsState?.pity?.[track] || 0);
   const have = totalPulls(pullsState?.wallet, rate); // null = ingen lommebok: vises som Unknown, aldri 0 (M2)
-  const patch = game.savings && game.patches ? nextPatch(game, now) : null;
+  const patch = game.patches ? nextPatch(game, now) : null;
   const income = patch && have !== null ? incomeUntil(game.savings, savings, now, patch.day, rate) : null;
   const known = guaranteeKnown(pullsState, track, cfg);
   const flag = !!pullsState?.guaranteed?.[track];

@@ -12,6 +12,7 @@ const Profile = require('../electron/profile.cjs');
 const Pins = require('../electron/pins.cjs');
 const Visit = require('../electron/visit.cjs');
 const Inbox = require('../electron/inbox.cjs');
+const Played = require('../electron/played.cjs');
 const WeeklyBosses = require('../electron/weeklybosses.cjs');
 
 const DIR = path.join(__dirname, 'fixtures', 'data');
@@ -58,6 +59,7 @@ for (const f of FIXTURES) {
       Profile.readProfile(d.profile);
       Pins.readPins(d.pins);
       Visit.readVisit(d.visit);
+      Played.cleanPlayed(d.played);
       Inbox.read(d.inbox);
       WeeklyBosses.read(d.weeklyBosses, [], Date.now());
     });
@@ -69,6 +71,11 @@ for (const f of FIXTURES) {
     assert.deepEqual(new Store(dir).data, store.data);
   });
 }
+
+test('story is empty on old profiles and preserved after restart', () => {
+  assert.deepEqual(migrate(raw('0.1.31-played.json')).story, {});
+  assert.equal(migrate(raw('0.1.32-story.json')).story.genshin['imperatrix-umbrosa'].done, 1);
+});
 
 test('the newest fixture has every key the store knows (add a fixture when the data shape changes)', () => {
   const r = raw(newest);
@@ -175,6 +182,16 @@ test('valuehist: older files get an empty history and the newest fixture keeps i
   assert.deepEqual(migrate({ valuehist: [] }).valuehist, {}, 'a wrong type falls back to {}');
 });
 
+test('checkin: older files get an empty store key and the newest fixture keeps its days (spec 129)', () => {
+  assert.deepEqual(load('0.1.25-cooldowns.json').store.data.checkin, {});
+  assert.deepEqual(EMPTY.checkin, {});
+  const C = require('../electron/checkin.cjs');
+  const games = [{ id: 'genshin', checkin: { reset: { hour: 0, utcOffset: 8 } } }, { id: 'hsr', checkin: { reset: { hour: 0, utcOffset: 8 } } }];
+  const d = load('0.1.30-checkin.json').store.data;
+  assert.equal(C.read(d.checkin, games, Date.UTC(2026, 11, 18)).genshin.days.length, 4);
+  assert.deepEqual(migrate({ checkin: [] }).checkin, {}, 'a wrong type falls back to {}');
+});
+
 test('cooldowns: older files get an empty store key and the newest fixture keeps its readings', () => {
   assert.deepEqual(load('0.1.18-valuehist.json').store.data.cooldowns, {});
   assert.deepEqual(EMPTY.cooldowns, {});
@@ -199,7 +216,7 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.deepEqual(EMPTY.livestream, {});
   assert.deepEqual(load('0.1.25-cooldowns.json').store.data.livestream, {});
   const Livestream = require('../electron/livestream.cjs');
-  const b = Livestream.read(load('0.1.31-livestream.json').store.data.livestream);
+  const b = Livestream.read(load('0.1.34-livestream.json').store.data.livestream);
   assert.deepEqual(Object.keys(b.genshin), ['7.3']);
   assert.equal(b.genshin['7.3'].codes.length, 2);
   assert.equal(b.genshin['7.3'].reveals.length, 3);
