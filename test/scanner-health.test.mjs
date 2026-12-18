@@ -15,7 +15,7 @@ test('with no log everything is unknown and nothing is NaN', () => {
     ['genshin', 'unknown', 'Not running'], ['size', 'unknown', 'Unknown'], ['layout', 'unknown', 'Not enough reads yet'], ['language', 'unknown', 'Unknown'],
   ]);
   assert.equal(JSON.stringify(rows).includes('NaN'), false);
-  assert.deepEqual(accuracy(log(), NOW).map((a) => a.pct), [null, null, null, null, null, null]);
+  assert.deepEqual(accuracy(log(), NOW).map((a) => a.pct), [null, null, null, null, null, null, null]);
   assert.deepEqual(checks(undefined, {}).map((r) => r.state), ['unknown', 'unknown', 'unknown', 'unknown']);
 });
 
@@ -93,10 +93,10 @@ test('accuracy ignores entries older than 30 days, future entries and entries wi
   assert.equal(accuracy(log(e('saved', { at: NOW - 29 * DAY })), NOW)[0].reads, 1);
 });
 
-test('accuracy lists the six screens in order, a correction lowers only its screen', () => {
+test('accuracy lists the seven screens in order, a correction lowers only its screen', () => {
   const l = log(...Array.from({ length: 5 }, () => e('saved', { screen: 'weapon' })), e('corrected', { screen: 'weapon' }));
   const a = accuracy(l, NOW);
-  assert.deepEqual(a.map((x) => x.screen), ['attributes', 'weapon', 'artifact', 'sets', 'talents', 'constellation']);
+  assert.deepEqual(a.map((x) => x.screen), ['attributes', 'weapon', 'artifact', 'sets', 'talents', 'constellation', 'bag']);
   assert.equal(a[1].pct, 80);
   assert.equal(a[0].pct, null);
 });

@@ -405,3 +405,37 @@ test('a lower friendship level replaces the stored one', () => {
   assert.equal(parse.applyScan({ friendship: 9 }, { cons: 1 }, 1).friendship, 9);
   assert.equal(parse.applyScan({}, { friendship: 0 }, 1).friendship, 0);
 });
+
+// Idea 99: the selected cell in the inventory grid has a bright frame.
+test('selectedCell finds the bright frame and gives its box', () => {
+  const W = 400;
+  const H = 300;
+  const buf = fill(W, H, [40, 50, 70]);
+  const white = [255, 255, 255];
+  paint(buf, W, 100, 80, 160, 82, white); // top
+  paint(buf, W, 100, 148, 160, 150, white); // bottom (68 tall)
+  paint(buf, W, 100, 80, 102, 150, white); // left
+  paint(buf, W, 158, 80, 160, 150, white); // right
+  assert.deepEqual(img.selectedCell(buf, W, H), { x: 100, y: 80, width: 60, height: 69 });
+});
+
+test('selectedCell gives null without a bright frame, with a broken frame, or with a bright blob', () => {
+  const W = 400;
+  const H = 300;
+  assert.equal(img.selectedCell(fill(W, H, [40, 50, 70]), W, H), null);
+  assert.equal(img.selectedCell(fill(W, H, [255, 255, 255]), W, H), null, 'all white is not a cell');
+  const open = fill(W, H, [40, 50, 70]);
+  paint(open, W, 100, 80, 160, 82, [255, 255, 255]);
+  paint(open, W, 100, 148, 160, 150, [255, 255, 255]);
+  assert.equal(img.selectedCell(open, W, H), null, 'no sides');
+  const tiny = fill(W, H, [40, 50, 70]);
+  paint(tiny, W, 100, 80, 106, 82, [255, 255, 255]);
+  assert.equal(img.selectedCell(tiny, W, H), null, 'too small');
+});
+
+test('the bag regions sit inside the frame', () => {
+  for (const k of ['bagDetail', 'bagGrid']) {
+    const r = img.rect(2560, 1440, img.REGIONS[k]);
+    assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= 2560 && r.y + r.height <= 1440 && r.width > 0 && r.height > 0, k);
+  }
+});
