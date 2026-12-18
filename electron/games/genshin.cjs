@@ -8,7 +8,7 @@ module.exports = {
   art: 'genshin/banner.webp',
   focus: '42% 22%',
   accent: '#7FE0D0',
-  features: ['characters', 'teams', 'banners'],
+  features: ['characters', 'teams', 'plan', 'banners'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).
   pulls: { currency: 'Primogems', item: 'Intertwined Fate', rate: 160, banners: [
     { id: 'character', name: 'Character banner', hard: 90, soft: 74, guarantee: true },
