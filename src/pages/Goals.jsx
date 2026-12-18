@@ -13,8 +13,8 @@ const perWeek = (g, v) => (g.metric.kind === 'hours' ? `${num(v)}h/wk` : `${num(
 const SOURCE = { hours: 'Play time', days: 'Play time', streak: 'Play time', owned: 'Characters', set: 'Characters' };
 const href = (game, rest = '') => `#/game/${game.id}/plan/goals${rest ? `/${rest}` : ''}`;
 
-export default function Goals({ game, mod, feats, sessions, owned, goals, setGoals, goalId }) {
-  const ctx = useMemo(() => ({ sessions, owned }), [sessions, owned]);
+export default function Goals({ breaks, game, mod, feats, sessions, owned, goals, setGoals, goalId }) {
+  const ctx = useMemo(() => ({ sessions, owned, breaks, gameId: game.id }), [sessions, owned, breaks, game.id]);
   const now = Date.now();
   // Mål som har nådd målverdien flyttes til Done (lagres bare når noe endres).
   useEffect(() => {

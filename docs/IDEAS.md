@@ -137,7 +137,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 31 | Game shelf | Built (#172) |  |  |
 | 32 | Attention shift | Built (#179) |  |  |
 | 33 | First 30 days | Built (#180) |  |  |
-| 34 | Welcome back | Picked |  |  |
+| 34 | Welcome back | Built (#181) |  |  |
 | 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. |
 | 36 | Played log | Built (#177) |  |  |
 
@@ -255,7 +255,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 95 | Weapon collection | Built (#253) |  | Variants 95A and 95B. Lives in D: Genshin › Account › Gear › Weapons. Picked 2026-12-18, variant A unless he says otherwise. |
 | 96 | Artifact inventory | Picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
-| 97 | Notes and tiers | Picked |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. Picked 2026-12-18, variant A unless he says otherwise. |
+| 97 | Notes and tiers | Built (#250) |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. Picked 2026-12-18, variant A unless he says otherwise. |
 | 98 | Patch changes for your roster | Built (#173) |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Mer fra skjermen
@@ -283,7 +283,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 107 | Pull odds | Built (#129) |  | Variants 107A and 107B. Lives in D: Genshin › Pulls › Odds. Picked 2026-12-18, variant A unless he says otherwise. Maya M6. Maya M11 (waiting for Mathias). |
 | 108 | Accounts | Dropped ✕ |  | Variants 108A and 108B. Lives in D: Kontovelger øverst i spillets sidemeny. Not needed: Mathias has one account. |
 | 109 | Gallery | Picked |  | Variants 109A and 109B. Lives in D: Genshin › Play › Gallery. Picked 2026-12-18 with auto capture: reads your own screenshot folder, plus one screenshot at highlights (5★ pull, endgame result) taken from the screen like the scanner. Can be turned off. Screen only, never memory or network, so it stays within the games\' terms. |
-| 110 | Breaks and rest days | Picked |  | Variants 110A and 110B. Lives in D: Home › Week og spillets meny. Picked 2026-12-18, variant A unless he says otherwise. |
+| 110 | Breaks and rest days | Built (#255) |  | Variants 110A and 110B. Lives in D: Home › Week og spillets meny. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 5 · Fra idé-agenten
 
@@ -292,7 +292,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 111 | Shared farming | Built (#127) |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6, M7. Maya M14 (waiting for Mathias). |
 | 112 | Spending tracker | Built (#143) |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
 | 113 | Session plan | Built (#145) |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. Maya M5. |
-| 114 | Most used characters | Picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
+| 114 | Most used characters | Built (#304) |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
 | 115 | In-game overlay | Later |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). Good, but wait with it (Later). |
 | 116 | Story progress | Built (#252) |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. Picked 2026-12-18. |
 

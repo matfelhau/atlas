@@ -3,7 +3,7 @@ import { todayCard, goalsCard, lastSession, sessionNote } from '../lifeOverview.
 // Overview-kort for life-sim-spill (#92): Today, Goals og Last session. Ingen gacha-ord.
 export default function LifeCards({ game, feats, state, list, owned, setCheck, now = Date.now() }) {
   const today = todayCard(game, state.checklist, now);
-  const goals = feats.includes('goals') ? goalsCard(state.goals?.[game.id], { sessions: list, owned }, now) : null;
+  const goals = feats.includes('goals') ? goalsCard(state.goals?.[game.id], { sessions: list, owned, breaks: state.breaks, gameId: game.id }, now) : null;
   const last = lastSession(list, state.journal);
   const row = [today && <Today key="t" game={game} card={today} setCheck={setCheck} />, goals && <Goals key="g" game={game} card={goals} />].filter(Boolean);
   return (
