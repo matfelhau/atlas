@@ -791,6 +791,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .team-tags .chip, .team-pool .chip { margin-top: 8px; }
 .team-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .team-pick .search { width: 200px; }
+.team-next { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.team-next .text-btn { width: auto; }
 .team-pool { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; max-height: 150px; overflow-y: auto; }
 .team-pool .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; cursor: pointer; }
 .team-pool span.chip { cursor: default; }

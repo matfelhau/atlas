@@ -1,15 +1,50 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { buildFor, talentLevels, charHref } from '../character.js';
+import { nextUpgrade, addToPlan } from '../teamUpgrade.js';
 import { cleanTeams, setSlot, slotKeys, duplicates, seasonLegal, currentSeason, usage } from '../teams.js';
 
 // Teams-fanen. Spillets lagmoduser, resonans og sesonger kommer fra spillmodulen (mod.teams), ikke herfra.
 // Lagene velges fra figurene man eier.
-export default function Teams({ mod, owned, teams, setTeams }) {
+// Next upgrade row inside the open slot (M3). Presentational: `result` comes from nextUpgrade(), `add` appends it to the plan.
+export function NextUpgrade({ result, href, add }) {
+  const [added, setAdded] = useState(false);
+  let body;
+  if (result.status === 'ready') {
+    body = added ? <span className="chip up">Added to plan</span> : <button className="btn small" onClick={() => { add(result.item); setAdded(true); }}>Add to plan</button>;
+  } else if (result.status === 'inPlan') {
+    body = <span className="chip up">{added ? 'Added to plan' : result.text}</span>;
+  } else if (result.status === 'unknown') {
+    body = <><span className="muted">{result.text}</span><a className="text-btn" href={href}>Open character page</a></>;
+  } else body = <span className="muted">{result.text}</span>;
+  return (
+    <div className="team-next">
+      <span className="label">Next upgrade</span>
+      {result.status === 'ready' && <span>{result.reason}</span>}
+      {body}
+    </div>
+  );
+}
+
+export default function Teams({ mod, owned, teams, setTeams, gameId, builds, plan = [], setPlan }) {
   const { characters, elementIcon = () => null, label = (n) => n } = mod;
   const cfg = mod.teams;
   const keys = useMemo(() => slotKeys(cfg), [cfg]);
   const byId = useMemo(() => Object.fromEntries(characters.map((c) => [c.id, c])), [characters]);
   const data = useMemo(() => cleanTeams(teams, keys, new Set(owned)), [teams, keys, owned]);
   const [pick, setPick] = useState(null); // { slot, index }
+  const planCfg = mod.plan?.levelCaps && mod.plan?.talentGoal && setPlan ? mod.plan : null;
+  const [details, setDetails] = useState(null);
+  useEffect(() => {
+    if (!planCfg || !mod.loadDetails) return undefined;
+    let live = true;
+    mod.loadDetails().then((d) => live && setDetails(d));
+    return () => { live = false; };
+  }, [mod, planCfg]);
+  const suggestion = (id) => {
+    const d = details?.characters?.[id];
+    const build = buildFor(builds, d);
+    return nextUpgrade(id, build, build ? talentLevels(build, d).map((t) => t.base) : null, plan, planCfg);
+  };
   const [query, setQuery] = useState('');
   const groupOf = (slot) => cfg.groups.find((g) => g.slots.some((s) => s.key === slot));
   const seasonOf = (g) => (g.seasons ? currentSeason(g.seasons) : null);
@@ -53,6 +88,10 @@ export default function Teams({ mod, owned, teams, setTeams }) {
           <div className="team-pick">
             <input className="search" autoFocus placeholder="Search owned characters" value={query} onChange={(e) => setQuery(e.target.value)} />
             {ids[pick.index] && <button className="btn" onClick={() => choose(null)}>Clear slot</button>}
+            {planCfg && details && ids[pick.index] && byId[ids[pick.index]] && (
+              <NextUpgrade key={ids[pick.index]} result={suggestion(ids[pick.index])} href={charHref(gameId, ids[pick.index], 'build')}
+                add={(item) => { const next = addToPlan(plan, item, `p${Date.now().toString(36)}`); if (next) setPlan(next); }} />
+            )}
             <div className="team-pool">
               {owned.map((id) => byId[id]).filter((c) => c && c.name.toLowerCase().includes(query.trim().toLowerCase())).map((c) => (
                 <button key={c.id} className={`chip${ids.includes(c.id) ? ' strong' : ''}${flagged(g, c.id) ? ' down' : ''}`} onClick={() => choose(c.id)}>
