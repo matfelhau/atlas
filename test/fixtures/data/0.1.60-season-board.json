@@ -1,4 +1,18 @@
 {
+  "breaks": {
+    "rest": [
+      "2026-12-18"
+    ],
+    "trips": [
+      {
+        "id": "1",
+        "name": "Trip",
+        "from": "2026-12-24",
+        "to": "2026-12-27",
+        "game": null
+      }
+    ]
+  },
   "version": 1,
   "sessions": [
     {
@@ -384,6 +398,34 @@
       ]
     }
   },
+  "progress": {
+    "genshin": {
+      "ach": {
+        "wonders": {
+          "name": "Wonders",
+          "done": 44,
+          "total": 58,
+          "at": 1765000000000,
+          "src": "manual",
+          "conf": null
+        }
+      },
+      "map": {
+        "inazuma": {
+          "pct": 84,
+          "at": 1765000000000,
+          "src": "manual",
+          "conf": null
+        }
+      },
+      "log": [
+        {
+          "day": "2025-12-06",
+          "done": 44
+        }
+      ]
+    }
+  },
   "resinLog": {
     "genshin": [
       {
@@ -735,27 +777,23 @@
       }
     }
   },
+  "welcome": {
+    "genshin": 1765200000000
+  },
   "settings": {
     "keepRunning": true,
     "demo": false,
     "startWithWindows": true
   },
-  "welcome": {
-    "genshin": 1765200000000
-  },
-  "breaks": {
-    "rest": [
-      "2026-12-18"
-    ],
-    "trips": [
-      {
-        "id": "1",
-        "name": "Trip",
-        "from": "2026-12-24",
-        "to": "2026-12-27",
-        "game": null
+  "passes": {
+    "genshin": {
+      "welkin": {
+        "last": "2026-12-29",
+        "days": [
+          "2026-12-17"
+        ]
       }
-    ]
+    }
   },
   "seasonBoard": {
     "petit-planet": {

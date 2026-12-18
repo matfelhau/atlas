@@ -28,25 +28,39 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
   const rows = todoRows(value, id, today);
   const gone = rows.filter((r) => r.state === 'missable' || r.state === 'missed');
   const past = season?.status === 'past';
-  const save = (next) => { if (next) onChange(next); return !!next; };
+  // Sample rows (id "demo-...") are read-only: nothing typed against them is saved. Adding a season starts the user's own board.
+  const sample = list.some((s) => String(s.id).startsWith('demo-'));
+  const base = sample ? null : value;
+  const [refused, setRefused] = useState('');
+  // The page only reports success once the main process has accepted the value.
+  const commit = (next, ok) => {
+    if (!next) return;
+    Promise.resolve(onChange(next)).then((saved) => {
+      if (saved === false) { setRefused('Could not save that change.'); return; }
+      setRefused(''); ok?.();
+    });
+  };
+  const save = (next, ok) => { commit(next, ok); return !!next; };
 
   const pick = (sid) => { onSelect(sid); setForm(null); setError(''); setConfirm(false); };
   const submit = () => {
-    const err = seasonError(value, form, form.id);
+    const err = seasonError(base, form, form.id);
     if (err) { setError(err); return; }
-    const next = form.id ? editSeason(value, form.id, form) : addSeason(value, form);
+    const next = form.id ? editSeason(base, form.id, form) : addSeason(base, form);
     if (!next) { setError(`${MAX_SEASONS} seasons is the limit.`); return; }
-    onChange(next);
-    if (!form.id) onSelect(next.seasons.find((s) => !(value?.seasons || []).some((o) => o.id === s.id))?.id ?? id);
-    setForm(null); setError('');
+    commit(next, () => {
+      if (!form.id) onSelect(next.seasons.find((s) => !(base?.seasons || []).some((o) => o.id === s.id))?.id ?? id);
+      setForm(null); setError('');
+    });
   };
   const addTodoNow = () => {
-    if (!text.trim() || !season) return;
-    if (save(addTodo(value, season.id, { text, missable }))) { setText(''); setMissable(false); }
+    if (!text.trim() || !season || sample || todoLimit) return;
+    save(addTodo(value, season.id, { text, missable }), () => { setText(''); setMissable(false); });
   };
-  const removeNow = () => { if (save(removeSeason(value, id))) { setConfirm(false); onSelect(null); } };
+  const removeNow = () => { save(removeSeason(value, id), () => { setConfirm(false); onSelect(null); }); };
 
-  const atLimit = list.length >= MAX_SEASONS;
+  const todoLimit = (value?.todos || []).length >= MAX_TODOS; // the limit is per game, not per selected season
+  const atLimit = !sample && list.length >= MAX_SEASONS;
   const addBtn = <button className="btn small" disabled={atLimit} title={atLimit ? `${MAX_SEASONS} seasons is the limit.` : undefined} onClick={() => { setForm(BLANK); setError(''); setConfirm(false); }}>Add season</button>;
 
   const formBox = form && (
@@ -110,7 +124,9 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
         )}
         {formBox}
         {error && <div className="muted" role="alert">{error}</div>}
-        {season && !form && !confirm && (
+        {refused && <div className="muted" role="alert">{refused}</div>}
+        {sample && <div className="muted">These are sample seasons and cannot be edited. Add your own season to start.</div>}
+        {season && !sample && !form && !confirm && (
           <div className="kv-row">
             <span>{dm(season.start)} to {dm(season.end)}</span>
             <span>
@@ -135,19 +151,19 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
           <div className="w-head">{season.name} to-dos<span className="w-note">{dm(season.start)} to {dm(season.end)}</span></div>
           <div className="meter" role="img" aria-label={`${stat.done} of ${stat.total} to-dos done`}><i style={{ width: `${stat.total ? (stat.done / stat.total) * 100 : 0}%` }} /></div>
           <div className="kv-row">
-            <input className="search" placeholder="New to-do" aria-label="New to-do" maxLength={MAX_TEXT} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addTodoNow(); }} />
-            <label className="muted"><input type="checkbox" checked={missable} onChange={(e) => setMissable(e.target.checked)} /> Gone when the season ends</label>
-            <button className="btn small" disabled={rows.length >= MAX_TODOS} title={rows.length >= MAX_TODOS ? `${MAX_TODOS} to-dos is the limit.` : undefined} onClick={addTodoNow}>Add</button>
+            <input className="search" placeholder="New to-do" aria-label="New to-do" maxLength={MAX_TEXT} value={text} onChange={(e) => setText(e.target.value)} disabled={sample} onKeyDown={(e) => { if (e.key === 'Enter') addTodoNow(); }} />
+            <label className="muted"><input type="checkbox" disabled={sample} checked={missable} onChange={(e) => setMissable(e.target.checked)} /> Gone when the season ends</label>
+            <button className="btn small" disabled={sample || todoLimit} title={todoLimit ? `${MAX_TODOS} to-dos is the limit.` : undefined} onClick={addTodoNow}>Add</button>
           </div>
           {rows.length ? rows.map((r) => (
             <div key={r.id} className="kv-row">
               <label className={`check-item${r.doneDay ? ' done' : ''}`}>
-                <input type="checkbox" checked={!!r.doneDay} onChange={() => save(toggleTodo(value, r.id, today))} />
+                <input type="checkbox" disabled={sample} checked={!!r.doneDay} onChange={() => save(toggleTodo(value, r.id, today))} />
                 <span>{r.text}</span>
               </label>
               <span>
                 {r.doneDay ? <span className="muted">Done {dm(r.doneDay)}</span> : r.state === 'missable' ? <span className="chip strong">Missable</span> : r.state === 'missed' ? <span className="chip">Missed</span> : null}{' '}
-                <button className="btn ghost small" onClick={() => save(removeTodo(value, r.id))}>Remove</button>
+                {!sample && <button className="btn ghost small" onClick={() => save(removeTodo(value, r.id))}>Remove</button>}
               </span>
             </div>
           )) : <div className="empty"><div>No to-dos in {season.name}</div><div className="muted">Add what you want to finish before {dm(season.end)}.</div></div>}

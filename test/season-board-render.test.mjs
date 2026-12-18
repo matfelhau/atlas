@@ -87,3 +87,26 @@ test('12 seasons disable Add season with the limit as title', async () => {
   assert.match(html, /<button class="btn small" disabled="" title="12 seasons is the limit\.">Add season<\/button>/);
   assert.match(await view(), /<button class="btn small">Add season<\/button>/);
 });
+
+const demoValue = { seasons: [{ id: 'demo-now', name: 'Winter', start: '2026-11-09', end: '2026-12-06' }], todos: [td('demo-n1', 'demo-now', 'Demo to-do E', true)] };
+
+test('sample seasons are read-only: no add to-do, tick, edit or remove, with a clear way to add a real season', async () => {
+  const html = await view({ value: demoValue });
+  assert.match(html, /sample seasons and cannot be edited/);
+  assert.match(html, /<button class="btn small" disabled="" title="[^"]*">Add<\/button>|<button class="btn small" disabled="">Add<\/button>/);
+  assert.doesNotMatch(html, />Edit</);
+  assert.doesNotMatch(html, />Remove</);
+  assert.match(html, /<input type="checkbox" disabled=""/);
+  assert.match(html, /<button class="btn small">Add season<\/button>/, 'Add season stays enabled');
+});
+
+test('with 30 to-dos in each of two seasons the Add button is disabled with the limit title', async () => {
+  const many = (season, n) => Array.from({ length: n }, (_, i) => td(`${season}${i}`, season, `T${i}`, false));
+  const full = { seasons: [A, W], todos: [...many('a', 30), ...many('w', 30)] };
+  for (const selected of ['a', 'w']) {
+    const html = await view({ value: full, selected, today: '2026-11-17' });
+    assert.match(html, /<button class="btn small" disabled="" title="60 to-dos is the limit\.">Add<\/button>/);
+  }
+  const some = await view({ value: { seasons: [A, W], todos: many('a', 30) }, selected: 'w' });
+  assert.doesNotMatch(some, /to-dos is the limit/);
+});

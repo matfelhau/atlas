@@ -147,3 +147,11 @@ test('no function changes its input and ids are unique', () => {
   assert.deepEqual(v, before);
   assert.notEqual(newId(), newId());
 });
+
+test('adding the first real season over sample seasons keeps only the real one', async () => {
+  const { stripDemo } = await import('../src/seasonBoard.js');
+  const next = addSeason(null, { name: 'Mine', start: '2026-11-09', end: '2026-12-06' });
+  assert.deepEqual(stripDemo(next), next);
+  assert.equal(next.seasons.length, 1);
+  assert.ok(!next.seasons.some((s) => s.id.startsWith('demo-')));
+});

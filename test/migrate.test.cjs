@@ -120,6 +120,13 @@ test('validSession: needs a game and numeric start and end', () => {
   assert.equal(validSession(null), false);
 });
 
+test('game achievement counts and map values survive migration', () => {
+  assert.deepEqual(migrate(raw('0.1.31-played.json')).progress, {});
+  const { progress } = migrate(raw('0.1.52-progress.json'));
+  assert.equal(progress.genshin.ach.wonders.done, 44);
+  assert.equal(progress.genshin.map.inazuma.pct, 84);
+});
+
 test('eventLog: older files get an empty archive and the newest fixture keeps its rows', () => {
   assert.deepEqual(load('0.1.5-update-day.json').store.data.eventLog, {});
   assert.deepEqual(EMPTY.eventLog, {});
@@ -235,7 +242,7 @@ test('livestream: older files get an empty store key and the newest fixture keep
 
 test('season board (spec 69): old files load with an empty table, the new fixture keeps its seasons', () => {
   assert.deepEqual(migrate(raw('0.1.40-char-notes.json')).seasonBoard, {});
-  const d = migrate(raw('0.1.55-season-board.json')).seasonBoard['petit-planet'];
+  const d = migrate(raw('0.1.60-season-board.json')).seasonBoard['petit-planet'];
   assert.equal(d.seasons.length, 2);
   assert.equal(d.todos.length, 3);
   assert.ok(require('../electron/seasonboard.cjs').cleanBoard(d));
@@ -245,4 +252,10 @@ test('missing breaks start empty and stored dates survive migration', () => {
   const file = '0.1.51-breaks.json';
   assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
   assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
+});
+
+test('old installs have no passes and the new fixture preserves pass days', () => {
+  assert.deepEqual(migrate({}).passes, {});
+  const f = '0.1.59-passes.json';
+  assert.deepEqual(load(f).store.data.passes, raw(f).passes);
 });
