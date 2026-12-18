@@ -36,3 +36,13 @@ test('gjør ingenting uten offisielle data eller når mappene er like', () => {
   fs.writeFileSync(path.join(dir, 'atlas-data.json'), 'x');
   assert.equal(seedFromStable(dir, dir), false);
 });
+
+test('preview-oppsettet tar med release notes når workflowen gir en fil', () => {
+  const file = require.resolve('../build/preview.config.cjs');
+  delete require.cache[file];
+  process.env.ATLAS_NOTES_FILE = 'release-notes.md';
+  assert.deepEqual(require(file).releaseInfo, { releaseNotesFile: 'release-notes.md' });
+  delete require.cache[file];
+  delete process.env.ATLAS_NOTES_FILE;
+  assert.equal(require(file).releaseInfo, undefined);
+});
