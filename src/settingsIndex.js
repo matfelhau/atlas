@@ -5,6 +5,7 @@ export const SECTION_LABELS = {
   tracking: 'Tracking',
   interface: 'Interface',
   notifications: 'Notifications',
+  privacy: 'Privacy',
   games: 'Games',
   data: 'Data',
 };
@@ -12,6 +13,7 @@ export const SECTION_LABELS = {
 // Rader som ikke ligger i Settings.jsx selv (varsel-siden har egne rader), slik at søk finner dem.
 export const EXTRA_ROWS = [
   { id: 'notify-types', section: 'notifications', title: 'Notification settings', text: 'Bell and Windows popups per type, quiet hours, muted games' },
+  { id: 'privacy', section: 'privacy', title: 'Privacy', text: 'Who can see your status, play time, characters and UID: Nobody, Groups or Friends. Preview what a friend would see.' },
 ];
 
 const norm = (s) => String(s ?? '').toLowerCase();

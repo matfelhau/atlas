@@ -157,7 +157,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 51 | Co-op roster match | Considered |  |  |
 | 52 | Shared build file | Considered |  |  |
 | 53 | Group goals | Considered |  |  |
-| 54 | Sharing and privacy | Picked |  | Local privacy model can come first; sharing needs sign-in. |
+| 54 | Sharing and privacy | Built (#PR) |  | Local privacy model only (Settings > Privacy); sharing and Delete shared data wait for sign-in. |
 
 ## Runde 2 · Moro og stemning
 

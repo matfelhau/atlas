@@ -193,7 +193,7 @@ test('settingsPage defaults to general and covers every section', async () => {
   assert.equal(settingsPage(parseRoute('#/settings')), 'general');
   assert.equal(settingsPage(parseRoute('#/settings/bogus')), 'general');
   assert.equal(settingsPage(parseRoute('#/pulls')), null);
-  assert.deepEqual(SETTINGS_SECTIONS, ['general', 'tracking', 'interface', 'notifications', 'games', 'data']);
+  assert.deepEqual(SETTINGS_SECTIONS, ['general', 'tracking', 'interface', 'notifications', 'privacy', 'games', 'data']);
   for (const id of SETTINGS_SECTIONS) assert.equal(settingsPage(parseRoute(`#/settings/${id}`)), id);
 });
 
