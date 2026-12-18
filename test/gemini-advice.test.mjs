@@ -50,3 +50,10 @@ test('manual main-only workflow keeps credentials limited to one step', () => {
   assert.equal(y.match(/secrets\./g)?.length, 1);
   assert.doesNotMatch(y, /write|pull_request|schedule:|push:|npm (ci|install)/);
 });
+
+test('invalid JSON and oversized reports never expose response excerpts', async () => {
+  for (const body of ['private invalid json', 'x'.repeat(1048577),
+    JSON.stringify({status: 'completed', steps: [{type: 'model_output', content: [{type: 'text', text: 'x'.repeat(65537)}]}]})]) {
+    await assert.rejects(requestAdvice('restore', 'test', async () => new Response(body)), /^Error: Invalid Gemini response$/);
+  }
+});

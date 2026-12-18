@@ -22,11 +22,24 @@ export async function requestAdvice(task, key, send = fetch) {
     body: JSON.stringify({ model: 'gemini-4-hydrogen', input, store: false }),
   });
   if (!response.ok) throw new Error('Gemini HTTP ' + response.status);
-  const data = await response.json();
-  const answer = data.steps?.filter(step => step.type === 'model_output')
-    .flatMap(step => step.content ?? []).filter(block => block.type === 'text')
+  let data;
+  try {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.byteLength;
+      if (size > 1024 * 1024) throw new Error();
+      chunks.push(chunk);
+    }
+    data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new Error('Invalid Gemini response');
+  }
+  const answer = (Array.isArray(data?.steps) ? data.steps : []).filter(step => step?.type === 'model_output')
+    .flatMap(step => step.content ?? []).filter(block => block?.type === 'text' && typeof block.text === 'string')
     .map(block => block.text).join('\n').trim();
-  if (data.status !== 'completed' || !answer) throw new Error('No completed Gemini answer');
+  if (Buffer.byteLength(answer) > 65536) throw new Error('Invalid Gemini response');
+  if (data?.status !== 'completed' || !answer) throw new Error('No completed Gemini answer');
   return answer;
 }
 
