@@ -152,4 +152,4 @@ Click-through: 0 problems on 111 pages with demo data and 110 on first run; star
 | Q45 | QA crawl | Characters › Roster and Patch changes were taken for a character id, so the character pages dropped out of the click-through | small | done (PR 186 and the follow-up) |
 | Q46 | Scanner › Activity, roster | A read that changes nothing never updates "last read" (`scanner.cjs` `apply` only saves on a change), so a character read every day still shows up under "Not read in 14 days" and as stale on the roster. Needs a last-read stamp that does not write the file on every tick | medium | open, with Build |
 | Q47 | Settings › Games | Every game is listed twice with the same look: the tracking switch, then "<Game> favourite" (idea 46). Group them into one row per game | small | open, with Design |
-| Q48 | Scanner notifications | A save that only changed stats is announced as "Level saved" (`notify.scanEvents`, not confirmed by a run) | small | open |
+| Q48 | Scanner notifications | Stats-only saves were announced as "Level saved". Notifications now distinguish level, ascension and stats. | small | fixed (#208) |
