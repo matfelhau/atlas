@@ -5,6 +5,7 @@ import { stepCost, finishDates, RESIN_PER_DAY } from '../upgrades.js';
 export const PLAN = {
   unit: 'resin',
   source: 'domain',     // what the farm days are called in prep texts
+  farmItem: 'talent books', // what the farm days are for, used in the prep headline
   openAllDay: 0,        // weekday (0 = Sunday) when every source is open
   farmLabel: 'Book farm days left',
   notCounted: 'mora, weapon and artifact materials, events and exploration',

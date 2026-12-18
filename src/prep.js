@@ -66,3 +66,78 @@ export function prepSummary(state, mod, now) {
 
   return { patch, daysLeft, pulls: { have: pulls.have, byPatch: pulls.byPatch, worst, short, targets: pulls.targets }, resin, farm, strip, checklist };
 }
+
+const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// "Thu 24 Dec": fast engelsk format uavhengig av systemets locale.
+export const shortDate = (t) => { const d = new Date(t); return `${DAY_LONG[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTH[d.getMonth()]}`; };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Teksten i toppkortet: etikett, overskrift, statuschips og én forklaringslinje. Rene tekster uten spillord:
+// ord som "talent books" og "resin" kommer fra modulen (plan.farmItem, plan.unit); uten dem brukes nøytrale ord.
+// Returnerer null uten patchdato. `summary` er resultatet av prepSummary, `game` gir navn (short/name).
+export function prepHeadline(summary, mod, now, game) {
+  if (!summary?.patch) return null;
+  const plan = mod?.plan;
+  const item = plan?.farmItem || 'materials';
+  const unit = plan?.unit || 'points';
+  const version = summary.patch.version;
+  const patchName = version ? `${game?.short || game?.name || 'game'} ${version}`.trim() : 'next patch';
+  const patchDate = shortDate(summary.patch.day);
+  const farmDays = summary.strip.filter((d) => d.any);
+  const next = farmDays[0] || null;
+  const gap = next ? daysBetween(now, next.day) : null;
+  // Samme uke: "Thursday". Lenger fram: "Thu 24 Dec" så det ikke blir tvetydig.
+  const when = next == null ? '' : gap === 0 ? 'today' : gap === 1 ? 'tomorrow' : gap < 7 ? `on ${DAY_LONG[next.weekday]}` : `on ${shortDate(next.day)}`;
+  const planEmpty = !summary.farm.length;
+  const pullsShort = summary.pulls.short;
+  const resinShort = summary.resin.short;
+
+  const chips = [];
+  if (pullsShort > 0) chips.push({ id: 'pulls', tone: 'gold', text: `Pulls · short by ${pullsShort}` });
+  else if (summary.pulls.targets.length) chips.push({ id: 'pulls', tone: 'up', text: 'Pulls · on track' });
+  else chips.push({ id: 'pulls', tone: '', text: 'Pulls · no wishlist' });
+  if (planEmpty) chips.push({ id: 'materials', tone: '', text: 'Materials · no plan' });
+  else if (resinShort > 0) chips.push({ id: 'materials', tone: 'down', text: `Materials · short by ${resinShort.toLocaleString('en-GB')} ${unit}` });
+  else if (farmDays.length) chips.push({ id: 'materials', tone: 'gold', text: `Materials · ${farmDays.length} farm day${farmDays.length === 1 ? '' : 's'} left` });
+  else chips.push({ id: 'materials', tone: 'up', text: 'Materials · ready' });
+
+  let headline;
+  if (next && !planEmpty) headline = `Farm ${item} ${when}`;
+  else if (!planEmpty && resinShort > 0) headline = `Plan more ${unit} before ${version || 'the patch'}`;
+  else if (pullsShort > 0) headline = `Save more pulls before ${version || 'the patch'}`;
+  else if (planEmpty) headline = `Nothing planned for ${version || 'the patch'} yet`;
+  else headline = `You're ready for ${version || 'the patch'}`;
+
+  const parts = [];
+  if (next && !planEmpty) {
+    const more = farmDays.length - 1;
+    parts.push(`${shortDate(next.day)} is the next ${plan?.farmItem ? `${plan.farmItem.replace(/s$/, '')} day` : 'farm day'}, ${more ? `with ${more} more before ${patchDate}` : `the only one before ${patchDate}`}.`);
+  } else if (planEmpty) parts.push('Add upgrades on the Plan tab to see what to farm.');
+  else if (!resinShort && !pullsShort) parts.push(`Everything in your plan is ready before ${patchDate}.`);
+  if (!planEmpty && resinShort > 0) parts.push(`The queue is ${resinShort.toLocaleString('en-GB')} ${unit} short by patch day.`);
+  if (pullsShort > 0) parts.push(`Pulls are ${pullsShort} short for the full wishlist (worst case).`);
+  if (!summary.pulls.targets.length) parts.push('Your wishlist is empty, so no pulls are counted.');
+
+  return {
+    label: `Before ${patchName} · ${patchDate}`,
+    headline,
+    days: summary.daysLeft,
+    chips,
+    note: parts.join(' '),
+    legend: next ? cap(item) : null,
+    nextFarm: next ? shortDate(next.day) : null,
+  };
+}
+
+// Dagboksene i stripen: én per dag fram til patchen, og en siste for patchdagen.
+export function stripCells(summary, now) {
+  if (!summary?.patch) return [];
+  const first = summary.strip.find((d) => d.any);
+  const cells = summary.strip.map((d) => {
+    const dt = new Date(d.day);
+    return { key: d.day, letter: DAY_LONG[d.weekday][0], num: String(dt.getDate()), farm: d.any, today: daysBetween(now, d.day) === 0, next: d === first, patch: false, title: `${shortDate(d.day)}: ${d.any ? 'farm day' : 'nothing to farm'}` };
+  });
+  cells.push({ key: 'patch', letter: DAY_LONG[new Date(summary.patch.day).getDay()][0], num: summary.patch.version || 'Patch', farm: false, today: false, next: false, patch: true, title: `${shortDate(summary.patch.day)}: patch` });
+  return cells;
+}
