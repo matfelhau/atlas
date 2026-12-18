@@ -372,7 +372,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 154 | Correct play time | Not picked |  | From Codex. Left a game running over dinner? On the original session, mark 18:20–19:05 as away and preview the change to daily and weekly totals. Keep the recorded session, notes and tags intact so the correction can be undone. Lives in D: Game › Play › Sessions › Journal. |
+| 154 | Correct play time | Built (#300) |  | From Codex. Left a game running over dinner? On the original session, mark 18:20–19:05 as away and preview the change to daily and weekly totals. Keep the recorded session, notes and tags intact so the correction can be undone. Lives in D: Game › Play › Sessions › Journal. |
 | 155 | Restore preview | Not picked |  | From Codex. Compare a backup with the current archive before restoring. Show which games, sessions and builds would be added, replaced or removed. Flag unreadable data and let the user cancel without writing anything. Lives in D: Settings › Data › Backups. |
 | 156 | Artifact upgrade history | Not picked |  | From Codex. Follow one artifact from +0 to +20. Pin it and compare recorded substats after each upgrade, even when the wearer changes. Leave missing rolls unknown and ask before linking similar pieces. Extends idea 96. Lives in D: Genshin › Account › Gear. |
 | 157 | First clear | Not picked |  | From Codex. Record attempts against one boss or challenge, including failed runs. After the first win, compare the team and one short change note with the last failed attempt. Count logged attempts only. Lives in D: Game › Progress › Endgame. |
