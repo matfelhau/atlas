@@ -16,7 +16,7 @@ export default function UpdateBar({ update }) {
         <button className="btn dark" aria-expanded={open} onClick={() => setOpen(!open)}>What's new</button>
       )}
       <button className="btn dark" onClick={() => window.atlas.installUpdate()}>Restart to update</button>
-      <button className="update-x" title="Hide until next start" aria-label="Hide" onClick={() => setDismissed(notice.version)}>
+      <button className="icon-btn on-gold" title="Hide until next start" aria-label="Hide" onClick={() => setDismissed(notice.version)}>
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
       </button>
       {open && notice.notes.length > 0 && (

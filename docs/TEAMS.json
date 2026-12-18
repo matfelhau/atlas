@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T02:30:00Z",
+  "updated": "2026-12-18T02:42:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -88,6 +88,23 @@
           "last": { "text": "Kodehelserapport, faste rutiner og tryggere gjenoppretting", "pr": 108, "at": "2026-12-18T02:12:37Z" },
           "next": { "text": "Avhengigheter og sikkerhet (lørdag)", "at": "2026-12-19T03:17:00Z" },
           "updated": "2026-12-18T02:30:00Z"
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "name": "Design-teamet",
+      "mission": "Eier designmalen (docs/DESIGN.md): felles knapper, farger og skala, og ser over alle UI-PR-er og specs.",
+      "agents": [
+        {
+          "id": "design",
+          "name": "Designsystem og designreview",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJBHL7ZZ3BEC7HuLh2ULT5Y",
+          "status": "aktiv",
+          "now": "Lager felles designsystem: én knappestil, farger som tokens, designsjekk i testene.",
+          "last": { "text": "Startet", "pr": null, "at": "2026-12-18T02:33:00Z" },
+          "next": { "text": "Ser over Plan-teamets specs (PR 121) og alle nye UI-PR-er", "at": null },
+          "updated": "2026-12-18T02:42:00Z"
         }
       ]
     }

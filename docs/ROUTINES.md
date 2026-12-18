@@ -17,6 +17,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 9 | Weekly summary to Mathias | weekly (Sunday 18:37 Oslo) | routines thread (scheduled task) | section 9 below |
 | 10 | Code health: dead code and oversized files | weekly (Wednesday 04:23 Oslo) | routines thread (scheduled task) | `npm run health`, section 10 below |
 | 11 | Team control panel: each team reports its status | end of every run | every team thread | `docs/TEAMS.json`, section 11 below |
+| 12 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 12 below |
 
 Every scheduled run writes one line about what it did to the shared log
 `/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.
@@ -169,4 +170,21 @@ Rules: no personal names for agents (team prefixes only). The Idé-team updates 
 entry for Maya (latest M number, counts of taken / covered / waiting / dropped) when it triages her
 input. `npm test` checks the file's shape (`test/teams.test.cjs`). The page marks an agent that is
 `aktiv` or `venter` and has not updated in 24 hours.
+
+## 12. Design review
+
+Owner: Design-teamet (see `docs/DESIGN.md` §10). Mathias's rule is that the app looks the same
+everywhere, buttons first.
+
+- **Every PR, automatically:** `test/design.test.mjs` fails on a one-off button class, a hex colour
+  outside `:root`, or a font size or radius off the scale (`npm run design:check` lists them).
+- **Every spec** in `docs/specs/`: the Plan team sends it to the Design team before it is marked
+  «Klar til bygging». The Design team checks the UI parts against `docs/DESIGN.md` §4.2 and replies
+  with concrete changes, or «Design OK».
+- **Every UI PR** from the Build team or QA: the Design team looks at the QA screenshot diff and the
+  changed components. Small fixes go straight into the PR or a follow-up PR; bigger ones go back to
+  the owning thread.
+- **Each QA screenshot set**: look for drift (misaligned panels, a new grey, a button that looks
+  different) and fix it in a small PR with a before/after screenshot.
+- Keep `docs/DESIGN.md`, `src/design.js` and the reference page `#/design` in step in the same PR.
 

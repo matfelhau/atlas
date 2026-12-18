@@ -15,7 +15,8 @@
     "release:notes": "node scripts/release.cjs notes",
     "release:sync-notes": "node scripts/release.cjs sync-notes",
     "data:check": "node scripts/data-check.cjs",
-    "health": "node scripts/health.cjs"
+    "health": "node scripts/health.cjs",
+    "design:check": "node scripts/design/lint.mjs"
   },
   "keywords": [],
   "author": "Atlas",

@@ -6,6 +6,7 @@ import Settings from './pages/Settings.jsx';
 import Achievements from './pages/Achievements.jsx';
 import Profile from './pages/Profile.jsx';
 import Insights from './pages/Insights.jsx';
+import DesignReference from './pages/DesignReference.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
@@ -236,6 +237,8 @@ export default function App() {
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (
           <Achievements state={state} view={route[1] || ''} />
+        ) : page === 'design' ? (
+          <DesignReference />
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (

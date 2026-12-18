@@ -1,9 +1,10 @@
 # Instructions for AI assistants (ChatGPT / Codex / Claude)
 
-Before you change anything in this project, read **[DESIGN.md](DESIGN.md)** and follow it. It defines the look (dpm.lol-inspired, minimal, dark), the colour tokens, the reusable components and the data rules.
+Before you change anything in this project, read **[docs/DESIGN.md](docs/DESIGN.md)** and follow it. It is the design template for the whole app: the look (dpm.lol-inspired, minimal, dark), the colour tokens, the type and radius scales, the shared components (one button look everywhere) and the data rules. `npm test` enforces the mechanical parts, and the in-app page `#/design` shows every shared piece.
 
 Short version:
-- Keep it minimal and show only necessary info. Reuse the existing CSS classes and tokens in `src/styles.css`.
+- Keep it minimal and show only necessary info. Reuse the existing CSS classes and tokens in `src/styles.css`. Never style a one-off button: use `.btn`, `.icon-btn`, `.chip`, `.toggle` or `.text-btn` with the modifiers in `src/design.js`.
+- UI PRs and specs are reviewed by the Design team against the checklist in docs/DESIGN.md §4.2.
 - Never show live or ticking timers, and never mix demo data with real data.
 - Support many games: one file per game in `electron/games/` (listed in `electron/games/index.cjs`), and game-specific UI data in `src/games/` behind `gameModule(id)`. Never hard-code Genshin into shared UI.
 - Write all UI text in English.

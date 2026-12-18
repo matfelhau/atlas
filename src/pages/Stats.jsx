@@ -332,7 +332,7 @@ function Sessions({ list }) {
         <span />
       </div>
       {groups.length > shown && (
-        <button className="more" onClick={() => setShown(shown + 14)}>Show more</button>
+        <button className="btn block more" onClick={() => setShown(shown + 14)}>Show more</button>
       )}
     </section>
   );
