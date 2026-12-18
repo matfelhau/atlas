@@ -44,7 +44,7 @@ jobs:
 
   analyze:
     needs: prepare
-    if: needs.prepare.outputs.prompt != ''
+    if: github.run_attempt == 1 && needs.prepare.outputs.prompt != ''
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions: {}
@@ -74,7 +74,7 @@ jobs:
 
   reply:
     needs: [prepare, analyze]
-    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.prompt != '' && !cancelled()
+    if: always() && github.run_attempt == 1 && needs.prepare.result == 'success' && needs.prepare.outputs.prompt != '' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:

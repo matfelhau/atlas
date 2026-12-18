@@ -96,3 +96,27 @@ test('new CLI answer is never treated as a second reservation in the shared chan
   await publish(f.github,f.event,'AIza'+'z'.repeat(35));
   assert.doesNotMatch(f.replies[1].body,/AIza/);
 });
+
+test('quoted credentials in raw source never reach Gemini',async()=>{
+  for(const patch of ['+const password = "example123456";','+"token": "example123456"']) {
+    const f=fixture(true);
+    f.api.listFiles=async()=>({data:[{filename:'src/example.js',patch}]});
+    assert.equal(await prepare(f.github,f.event,f.queue,now),null);
+    assert.equal(f.items.length,0);
+  }
+});
+test('partial reruns cannot rerun either the paid step or comment job',()=>{
+  const y=readFileSync(new URL('../.github/workflows/gemini-cli.yml',import.meta.url),'utf8');
+  for(const job of ['prepare','analyze','reply']){
+    const gate=y.split('\n  '+job+':')[1].split('runs-on:')[0];
+    assert.match(gate,/github.run_attempt == 1/);
+  }
+});
+test('moving PR head invalidates both reserved request and stale output',async()=>{
+  const f=fixture(true);
+  const move=()=>{f.api.get=async()=>({data:{...f.event.issue,head:{sha:'b'.repeat(40),repo:{full_name:'matfelhau/atlas'}}}});};
+  f.queue.post=async()=>{move();return 99;};
+  assert.equal(await prepare(f.github,f.event,f.queue,now),null);
+  await publish(f.github,f.event,'stale','a'.repeat(40));
+  assert.equal(f.replies.length,0);
+});
