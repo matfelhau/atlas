@@ -274,12 +274,12 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 111 | Shared farming | Not picked |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. |
-| 112 | Spending tracker | Not picked |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. |
-| 113 | Session plan | Not picked |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. |
-| 114 | Most used characters | Not picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. |
-| 115 | In-game overlay | Not picked |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). |
-| 116 | Story progress | Not picked |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. |
+| 111 | Shared farming | Not picked |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. |
+| 112 | Spending tracker | Picked |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
+| 113 | Session plan | Picked |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. |
+| 114 | Most used characters | Picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
+| 115 | In-game overlay | Later |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). Good, but wait with it (Later). |
+| 116 | Story progress | Picked |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. Picked 2026-12-18. |
 
 ## Runde 6 · Fra idé-agenten
 
@@ -293,6 +293,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 122 | Preload and disk space | Not picked |  | From Claude. Preload dates, size estimate and free disk space per game. Lives in D: Home › Week. |
 
 ## Build plan for picked ideas
+
+- **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
 
 Rules for every wave: one parallel agent per idea, each its own PR; new behaviour comes with new tests in `test/` (AGENTS.md); logic in testable modules; no Genshin in shared UI; follow the mockup PNG; screen-only data.
 
