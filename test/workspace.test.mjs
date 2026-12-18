@@ -176,3 +176,8 @@ test('Account › Scanner appears only with the scanner feature, after Codex, an
   assert.deepEqual(resolve(['scanner', 'health'], gacha), { page: 'scanner', view: 'health', item: '', sub: '', redirect: null });
   assert.equal(pick(menuFor(gacha, []), resolve(['scanner'], gacha)).item.key, 'overview', 'hidden page falls back to the overview');
 });
+
+test('Scanner has the Health and Activity views', () => {
+  const item = menuFor(gacha, ['scanner']).find((s) => s.key === 'account').items[0];
+  assert.deepEqual(item.views.map((v) => [v.key, v.href]), [['health', '#/game/genshin/scanner/health'], ['activity', '#/game/genshin/scanner/activity']]);
+});

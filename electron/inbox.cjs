@@ -7,6 +7,8 @@ const { TYPES } = require('./notify.cjs');
 
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+// Lenke til en side i appen: bare "#/..." godtas, ellers ingen lenke.
+const href = (v) => { const h = str(v, 200); return h.startsWith('#/') ? { href: h } : {}; };
 
 // Leser lagret/ukjent form til { items, read }. Ugyldige oppføringer droppes.
 function read(raw) {
@@ -16,7 +18,7 @@ function read(raw) {
   for (const x of Array.isArray(r.items) ? r.items : []) {
     if (!isObj(x) || typeof x.key !== 'string' || !x.key || seen.has(x.key) || !TYPES.includes(x.type) || !Number.isFinite(x.at) || !STATUS.includes(x.status)) continue;
     seen.add(x.key);
-    items.push({ key: x.key, type: x.type, game: str(x.game, 40), title: str(x.title, 200), body: str(x.body, 400), at: x.at, status: x.status });
+    items.push({ key: x.key, type: x.type, game: str(x.game, 40), title: str(x.title, 200), body: str(x.body, 400), ...href(x.href), at: x.at, status: x.status });
   }
   items.sort((a, b) => b.at - a.at);
   const keep = new Set(items.map((i) => i.key));
@@ -37,7 +39,7 @@ function record(inbox, events, status, now) {
       if (items[at].status === 'held' && status === 'sent') { items[at].status = 'sent'; items[at].at = now; changed = true; }
       continue;
     }
-    items.push({ key: e.key, type: e.type, game: str(e.game, 40), title: str(e.title, 200), body: str(e.body, 400), at: now, status });
+    items.push({ key: e.key, type: e.type, game: str(e.game, 40), title: str(e.title, 200), body: str(e.body, 400), ...href(e.href), at: now, status });
     changed = true;
   }
   if (!changed) return inbox;

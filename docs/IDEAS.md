@@ -206,7 +206,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 73 | Scanner activity feed | Picked |  | Add a notification system (shared with 20). |
+| 73 | Scanner activity feed | Built (#157) |  | Add a notification system (shared with 20). |
 | 74 | Review misreads | Picked |  |  |
 | 75 | Scan my whole roster | Built (#PR) |  | Doubles as a status overview of which characters are scanned. |
 | 76 | Scanner health | Built (#156) |  |  |

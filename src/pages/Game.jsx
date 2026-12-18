@@ -116,7 +116,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'collection' ? (
         <Collection state={state} setObtained={setObtained} gameId={game.id} />
       ) : current === 'scanner' ? (
-        <Scanner game={game} state={state} view={view} />
+        <Scanner game={game} mod={mod} state={state} view={view} owned={owned} />
       ) : current === 'codex' ? (
         <Codex gameId={game.id} mod={mod} owned={owned} region={route.view} />
       ) : current === 'hall-of-fame' ? (

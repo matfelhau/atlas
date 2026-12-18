@@ -73,3 +73,14 @@ test('inbox accepts the events and stamina types and still drops unknown ones', 
   const box = Inbox.record(undefined, [{ key: 'a', type: 'events', game: 'g', title: 't', body: 'b' }, { key: 'b', type: 'stamina', game: 'g', title: 't', body: 'b' }, { key: 'c', type: 'nope', title: 't', body: 'b' }], 'sent', 1000);
   assert.deepEqual(Inbox.read(box).items.map((i) => i.key).sort(), ['a', 'b']);
 });
+
+test('href is kept only when it points inside the app', () => {
+  const box = I.record(undefined, [{ ...ev('a', 'scan'), href: '#/game/genshin/scanner/activity' }, { ...ev('b', 'scan'), href: 'https://example.com' }, { ...ev('c', 'scan'), href: 5 }, ev('d', 'scan')], 'sent', 1);
+  const by = Object.fromEntries(box.items.map((i) => [i.key, i]));
+  assert.equal(by.a.href, '#/game/genshin/scanner/activity');
+  for (const k of ['b', 'c', 'd']) assert.equal('href' in by[k], false, k);
+  assert.equal(I.read(box).items.find((i) => i.key === 'a').href, '#/game/genshin/scanner/activity');
+  const old = I.read({ items: [{ key: 'x', type: 'reset', at: 1, status: 'sent' }], read: [] });
+  assert.equal('href' in old.items[0], false, 'old inboxes without href load unchanged');
+  assert.equal(I.read({ items: [{ key: 'x', type: 'scan', at: 1, status: 'sent', href: '#/' + 'a'.repeat(300) }] }).items[0].href.length, 200);
+});
