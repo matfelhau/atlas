@@ -232,3 +232,17 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.equal(b.genshin['7.3'].reveals.length, 3);
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
+
+test('customGames: older files get an empty list and the newest fixture keeps its games (spec 67)', () => {
+  const CG = require('../electron/customgames.cjs');
+  const builtIn = require('../electron/games/index.cjs');
+  assert.deepEqual(EMPTY.customGames, []);
+  assert.deepEqual(load('0.1.40-char-notes.json').store.data.customGames, []);
+  const f = load('0.1.51-custom-games.json').store.data.customGames;
+  assert.equal(f.length, 3);
+  assert.deepEqual(CG.cleanCustomGames(f, builtIn).map((e) => e.id), ['u-wuthering-waves', 'u-stardew-valley'], 'the broken entry is dropped');
+  assert.equal(JSON.stringify(f).includes(':\\\\'), false, 'no file path is stored');
+  assert.deepEqual(migrate({ customGames: {} }).customGames, []);
+  assert.deepEqual(migrate({ customGames: 'x' }).customGames, []);
+  assert.deepEqual(migrate({ customGames: null }).customGames, []);
+});

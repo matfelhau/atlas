@@ -450,3 +450,21 @@ module.exports.stripDemoLivestream = (board) => {
   if (Array.isArray(board.reveals)) out.reveals = board.reveals.filter((r) => !(typeof r?.id === 'string' && r.id.startsWith('demo-')));
   return out;
 };
+
+// Egne spill (spec 67): ett demospill når Demo data er på og brukeren ikke har lagt til noe selv. Bare i minnet:
+// aldri lagret og aldri målt. Redigering og fjerning avvises (customGameIsDemo), se main.cjs.
+module.exports.CUSTOM_GAMES = [{ id: 'u-hearthgrove-valley', name: 'Hearthgrove Valley', process: 'Hearthgrove.exe', template: 'life-sim', accent: '#B2D976', added: Date.now() - 30 * DAY, source: 'manual' }];
+module.exports.customGameIsDemo = (id) => module.exports.CUSTOM_GAMES.some((g) => g.id === id);
+// 12 økter siste 30 dager, klokka 20, én til to timer hver. Samme dager hver gang.
+module.exports.customSessions = (now = Date.now()) => {
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  return [1, 2, 4, 5, 8, 10, 13, 16, 19, 22, 25, 28].map((d, i) => {
+    const day = new Date(+midnight);
+    day.setDate(day.getDate() - d);
+    const start = +day + 20 * H;
+    return { game: module.exports.CUSTOM_GAMES[0].id, start, end: start + (1 + (i % 2) * 0.5 + (i % 3) * 0.25) * H, demo: true };
+  });
+};
+// Listen vinduet ser: dine egne spill, ellers (med Demo data på) demospillet merket demo.
+module.exports.customGamesView = (stored, demoOn) => (stored.length || !demoOn ? stored : module.exports.CUSTOM_GAMES.map((g) => ({ ...g, demo: true })));

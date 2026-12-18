@@ -5,7 +5,9 @@ const os = require('os');
 const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
 const SessionMerge = require('./sessionmerge.cjs');
-const games = require('./games/index.cjs');
+const builtIn = require('./games/index.cjs');
+const CustomGames = require('./customgames.cjs');
+let games = builtIn; // innebygde spill, så brukerens egne (rebuildGames)
 const settings = require('./settings.cjs');
 const Startup = require('./startup.cjs');
 const demo = require('./demo.cjs');
@@ -43,10 +45,10 @@ const seasons = require('./seasons.cjs').seasonState();
 const { applyGoals } = require('./goals.cjs');
 const Story = require('./story.cjs');
 const storyQuests = require('../src/data/genshin-story.json').quests;
-const storyGames = games.filter(g => g.features.includes('story')).map(g => g.id);
+const storyGames = builtIn.filter(g => g.features.includes('story')).map(g => g.id);
 const WeeklyBosses = require('./weeklybosses.cjs');
 const CharNotes = require('./charnotes.cjs');
-const knownCharacters = Object.fromEntries(games.filter(g => g.features?.includes('characters')).map(g => {
+const knownCharacters = Object.fromEntries(builtIn.filter(g => g.features?.includes('characters')).map(g => {
   const raw = require(`../src/data/${g.id}-characters.json`);
   const chars = g.id === 'genshin' ? require('./genshin-roster.cjs')(raw) : raw;
   return [g.id, new Set(chars.map(c => c.id))];
@@ -116,17 +118,30 @@ function archiveEvents() {
 }
 
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
+// Innebygde spill pluss brukerens egne (electron/customgames.cjs). Kalles etter at filen er lest og etter hver endring.
+function rebuildGames() {
+  games = [...builtIn, ...CustomGames.cleanCustomGames(store.data.customGames, builtIn).map(CustomGames.toGame)];
+}
+
 function state() {
   const s = settings.read(store.data);
   if (s.demo && !demoSessions) demoSessions = demo();
   const useDemo = s.demo;
   const builds = Builds.builds(s, scanner, store.data.owned);
-  const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
+  const stored = CustomGames.cleanCustomGames(store.data.customGames, builtIn);
+  const customGames = demo.customGamesView(stored, useDemo);
+  const showDemoGame = customGames.some((g) => g.demo);
+  const shown = showDemoGame ? [...games, ...customGames.map(CustomGames.toGame)] : games; // demospillet bare i minnet
+  const act = demo.activity(store.data, useDemo, demoSessions, builds);
+  const { owned } = act;
+  const ids = new Set(shown.map((g) => g.id));
+  const sessions = [...act.sessions, ...(showDemoGame ? demo.customSessions() : [])].filter((x) => ids.has(x.game));
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   const storyDemo = !storyEdited && !!dd.story;
   return {
-    games,
+    games: shown,
+    customGames, // [{ id, name, process, template, accent, added, source, demo? }]
     // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
     sessions: SessionMerge.mergeSessions(sessions, SessionMerge.gapMs(s.mergeGap)),
     owned,
@@ -773,6 +788,54 @@ ipcMain.handle('clear-scanlog', async () => {
   push();
   return true;
 });
+// Egne spill: main validerer alt på nytt (checkEntry), lagrer, bygger spillisten og sier fra til tracker og vindu.
+// Demospillet finnes bare i minnet: det kan ikke redigeres eller fjernes, og det lagres aldri.
+function saveCustomGames(list) {
+  store.data.customGames = list;
+  store.save();
+  rebuildGames();
+  tracker?.setGames(games);
+  push();
+}
+ipcMain.handle('custom-game:add', (_e, input) => {
+  const stored = CustomGames.cleanCustomGames(store.data.customGames, builtIn);
+  const i = input && typeof input === 'object' ? input : {};
+  const clean = { name: i.name, process: i.process, template: i.template, accent: i.accent }; // source settes bare av Atlas selv
+  const r = CustomGames.checkEntry(clean, games);
+  if (!r.ok) return { ok: false, field: r.field, error: r.error };
+  const next = CustomGames.applyAdd(stored, builtIn, clean, Date.now());
+  if (!next) return { ok: false, field: 'name', error: 'empty' };
+  saveCustomGames(next);
+  return { ok: true, id: next[next.length - 1].id };
+});
+ipcMain.handle('custom-game:edit', (_e, id, input) => {
+  const stored = CustomGames.cleanCustomGames(store.data.customGames, builtIn);
+  const old = stored.find((e) => e.id === id);
+  if (typeof id !== 'string' || demo.customGameIsDemo(id) || !old) return { ok: false, field: 'name', error: 'unknown' };
+  const i = input && typeof input === 'object' ? input : {};
+  const clean = { name: i.name, process: i.process, accent: i.accent, template: old.template };
+  const r = CustomGames.checkEntry(clean, games.filter((g) => g.id !== id));
+  if (!r.ok) return { ok: false, field: r.field, error: r.error };
+  const next = CustomGames.applyEdit(stored, builtIn, id, clean);
+  if (!next) return { ok: false, field: 'name', error: 'unknown' };
+  saveCustomGames(next);
+  return { ok: true, id };
+});
+ipcMain.handle('custom-game:remove', async (_e, id) => {
+  const stored = CustomGames.cleanCustomGames(store.data.customGames, builtIn);
+  const old = stored.find((e) => e.id === id);
+  if (typeof id !== 'string' || demo.customGameIsDemo(id) || !old) return false;
+  const r = await dialog.showMessageBox(win, {
+    type: 'warning', buttons: ['Remove', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Remove game',
+    message: `Remove ${old.name}?`,
+    detail: 'Its play history stays in your data file.',
+  });
+  if (r.response !== 0) return false;
+  const next = CustomGames.applyRemove(stored, id);
+  if (!next) return false;
+  saveCustomGames(next);
+  return true;
+});
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
 // Feilloggen: rendereren melder feil (validert i errorlog.cjs), Settings leser og tømmer.
@@ -921,6 +984,7 @@ async function screenshots() {
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
   const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/']];
+  routes.push(['your-games', '#/settings/games'], ['custom-game', '#/game/u-hearthgrove-valley']);
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['game-week', '#/game/genshin/overview/week']);
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
@@ -975,6 +1039,7 @@ app.whenReady().then(() => {
   errors = new ErrorLog.ErrorLog(app.getPath('userData'), app.getVersion());
   app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') logError('crash', `${d.type} process ${d.reason} (exit code ${d.exitCode})`, d.type); });
   store = new Store(app.getPath('userData'));
+  rebuildGames();
   if (!SHOT) backups = Backup.list(app.getPath('userData'));
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.

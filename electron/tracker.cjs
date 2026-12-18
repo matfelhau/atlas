@@ -27,7 +27,7 @@ class Tracker {
   constructor(store, games, onChange, skip = () => false) {
     this.skip = skip;
     this.store = store;
-    this.games = games.map((g) => ({ id: g.id, exe: g.processes.map((p) => p.toLowerCase()) }));
+    this.games = Tracker.watch(games);
     this.onChange = onChange;
     this.busy = false;
     this.list = running; // prosesslisten (kan byttes ut i tester)
@@ -37,6 +37,21 @@ class Tracker {
     this.names = null; // hele prosesslisten fra siste sjekk (brukes til å se om en annen Atlas kjører)
     // Økter som var åpne da appen sist ble lukket/krasjet, avsluttes ved siste kjente tidspunkt.
     for (const id of Object.keys(store.data.active)) this.close(id, store.data.active[id].seen);
+  }
+  static watch(games) {
+    return games.map((g) => ({ id: g.id, exe: g.processes.map((p) => p.toLowerCase()) }));
+  }
+  // Bytter listen over spill (et spill er lagt til, fjernet eller har fått ny prosess). Åpne økter for spill som er borte
+  // eller har ny prosess avsluttes først, ved siste gang de ble sett. Andre åpne økter røres ikke.
+  setGames(games) {
+    const next = Tracker.watch(games);
+    for (const id of Object.keys(this.store.data.active)) {
+      const n = next.find((g) => g.id === id);
+      const old = this.games.find((g) => g.id === id);
+      if (!n || !old || n.exe.join() !== old.exe.join()) this.close(id, this.store.data.active[id].seen + INTERVAL / 2);
+    }
+    this.games = next;
+    this.running = new Set([...this.running].filter((id) => next.some((g) => g.id === id)));
   }
   start() {
     this.tick();
