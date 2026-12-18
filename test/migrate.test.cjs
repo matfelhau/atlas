@@ -179,7 +179,7 @@ test('walletLog: older files get an empty log and the newest fixture keeps its r
   assert.deepEqual(load('0.1.18-valuehist.json').store.data.walletLog, {});
   assert.deepEqual(EMPTY.walletLog, {});
   const W = require('../electron/walletlog.cjs');
-  const list = W.readLog(load('0.1.20-walletlog.json').store.data.walletLog, 'genshin', 1767000000000);
+  const list = W.readLog(load('0.1.24-walletlog.json').store.data.walletLog, 'genshin', 1767000000000);
   assert.equal(list.length, 3);
   assert.deepEqual(migrate({ walletLog: [] }).walletLog, {}, 'a wrong type falls back to {}');
 });

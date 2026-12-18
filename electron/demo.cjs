@@ -33,6 +33,12 @@ module.exports = function demo() {
   ];
 };
 
+module.exports.PATCH_CHANGES = [
+  { char: 'furina', kind: 'adjustment', text: 'Sample change. Demo data, not from the patch notes.' },
+  { char: 'nahida', kind: 'fix', text: 'Sample change. Demo data, not from the patch notes.' },
+  { char: 'bennett', kind: 'optimization', text: 'Sample change. Demo data, not from the patch notes.' },
+];
+
 module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan'];
 
 // Demo-builds for karaktersiden (samme form som electron/scanner.cjs mergeBuilds gir). Vises bare
@@ -170,6 +176,20 @@ module.exports.spending = (now = Date.now()) => ({
   ],
 });
 
+// Game shelf i demo-modus: noen spill med annen status enn Main. zzz venter på neste oppdatering (until fra spillets config, hvis kjent).
+module.exports.shelf = (now = Date.now(), until = null) => ({
+  hsr: { status: 'side', at: now - 30 * DAY },
+  zzz: { status: 'waiting', at: now - 10 * DAY, ...(until ? { until } : {}) },
+  'petit-planet': { status: 'break', at: now - 20 * DAY },
+  nte: { status: 'dropped', at: now - 45 * DAY },
+});
+
+// Første kjente oppdateringsdato (YYYY-MM-DD) etter i dag i spillets config, eller null.
+module.exports.nextKnown = (gameId, now) => {
+  const game = require('./games/index.cjs').find((g) => g.id === gameId);
+  return (game?.patches?.known || []).map((k) => k[1]).sort().find((d) => d > dayStr(now)) || null;
+};
+
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
 
@@ -183,6 +203,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
+  if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };
 

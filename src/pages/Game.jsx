@@ -24,6 +24,7 @@ import Codex from './Codex.jsx';
 import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
 import Scanner from './Scanner.jsx';
+import PatchChanges from './PatchChanges.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
@@ -95,7 +96,9 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
             </div>
           )}
 
-      {current === 'characters' ? (
+      {current === 'characters' && view === 'patch-changes' ? (
+        <PatchChanges game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} demoRows={state.settings?.demo ? state.patchChangesDemo : null} />
+      ) : current === 'characters' ? (
         <Characters key={route.item} gameId={game.id} mod={mod} query={route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
       ) : current === 'plan' && view === 'goals' ? (
         <Goals game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />

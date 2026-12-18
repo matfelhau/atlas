@@ -3,6 +3,8 @@
 // electron/games/*.cjs og de innebygde kopiene av bannere og events.
 // Ren funksjon uten nett og filer; scripts/data-check.cjs leser filene og skriver rapporten.
 
+const { cmp } = require('./updateday.cjs');
+
 const DAY = 24 * 60 * 60 * 1000;
 const SOON = 14; // dager: en patch som ikke er bekreftet så tett på, må sjekkes nå
 const OLD_SNAPSHOT = 14; // dager før en innebygd kopi regnes som gammel
@@ -88,6 +90,15 @@ function checkEndgame(endgame, games, today) {
   return out;
 }
 
+// Patch changes (src/data/<spill>-patch-changes.json): nyeste versjon som har startet må være lest i de offisielle notatene.
+function checkPatchChanges(g, data, today) {
+  const started = (g.patches?.known || []).filter(([, d]) => dayMs(d) <= today).map(([v]) => v).sort(cmp);
+  const v = started[started.length - 1];
+  if (!g.features?.includes('patch-changes') || !v) return [];
+  if (data?.versions?.[v]?.checked === true) return [{ level: 'ok', game: g.id, what: 'patch-changes', text: `Patch changes for ${v} are checked.` }];
+  return [{ level: 'warn', game: g.id, what: 'patch-changes', text: `Patch changes for ${v} are not checked. Read the official update details.` }];
+}
+
 function checkSnapshot(name, snap, now, gameIds) {
   const out = [];
   if (!snap || typeof snap !== 'object') return [{ level: 'stale', game: null, what: name, text: `${name} snapshot is missing or unreadable.` }];
@@ -105,11 +116,12 @@ function checkSnapshot(name, snap, now, gameIds) {
 }
 
 // games: liste fra electron/games; banners/events: innholdet i *-snapshot.json; now: ms.
-function checkData({ games, banners, events, endgame, now = Date.now() }) {
+function checkData({ games, banners, events, endgame, patchChanges, now = Date.now() }) {
   const today = dayMs(isoDay(now));
   const out = [];
   for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today));
   out.push(...checkEndgame(endgame, games, today));
+  for (const g of games || []) out.push(...checkPatchChanges(g, patchChanges?.[g.id], today));
   const has = (f) => (games || []).filter((g) => g.features?.includes(f)).map((g) => g.id);
   if (has('banners').length) out.push(...checkSnapshot('banners', banners, now, has('banners')));
   if (has('events').length) out.push(...checkSnapshot('events', events, now, has('events')));
@@ -136,4 +148,4 @@ function report(findings, now = Date.now()) {
 
 const needsWork = (findings) => findings.some((f) => f.level === 'stale' || f.level === 'warn');
 
-module.exports = { SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, report, needsWork };
+module.exports = { SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, checkPatchChanges, report, needsWork };

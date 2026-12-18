@@ -34,7 +34,7 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
       if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${game.short || game.name} character`, href: `#/game/${game.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
-  const pages = [['Home', '#/'], ['Insights', '#/insights'], ...INSIGHTS_VIEWS.map(([k, name]) => [`Insights: ${name}`, k === 'wrapped' ? `#/insights/wrapped/${year}` : `#/insights/${k}`]), ['Records', '#/records'], ['Keyboard shortcuts', SHORTCUTS_HREF], ['Profile', '#/profile'], ['Reset lanes', '#/home/week'], ['Settings', '#/settings']];
+  const pages = [['Home', '#/'], ['Insights', '#/insights'], ...INSIGHTS_VIEWS.map(([k, name]) => [`Insights: ${name}`, k === 'wrapped' ? `#/insights/wrapped/${year}` : `#/insights/${k}`]), ['Records', '#/records'], ['Keyboard shortcuts', SHORTCUTS_HREF], ['Profile', '#/profile'], ['Reset lanes', '#/home/week'], ['Game shelf', '#/home/week'], ['Settings', '#/settings']];
   // Sider inne i spillene: samlingen (spill med karakterer) og pulls (gacha-spill).
   for (const { game } of groups) pages.push([`${game.short || game.name} collection`, `#/game/${game.id}/collection`]);
   for (const g of games) if ((g.features || []).includes('records')) pages.push([`${g.short || g.name} hall of fame`, `#/game/${g.id}/hall-of-fame`]);

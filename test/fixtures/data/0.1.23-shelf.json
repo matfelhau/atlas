@@ -539,26 +539,20 @@
    }
   ]
  },
- "walletLog": {
-  "genshin": [
-   {
-    "at": 1765800000000,
-    "currency": 3200,
-    "items": 2,
-    "src": "manual"
-   },
-   {
-    "at": 1766400000000,
-    "currency": 4100,
-    "items": 3,
-    "src": "manual"
-   },
-   {
-    "at": 1766900000000,
-    "currency": 1500,
-    "items": 1,
-    "src": "manual"
-   }
-  ]
+ "shelf": {
+  "hsr": {
+   "status": "side",
+   "at": 1766000000000
+  },
+  "zzz": {
+   "status": "waiting",
+   "at": 1765000000000,
+   "until": "2026-12-02"
+  },
+  "petit-planet": {
+   "status": "break",
+   "at": 1764000000000,
+   "kept": 1763000000000
+  }
  }
 }

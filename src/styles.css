@@ -1622,3 +1622,18 @@ a.hof-row:hover { color: var(--select); }
 .w-head .chip { margin: 0; }
 .spending .roster tbody tr:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
 @media (max-width: 1100px) { .spend-cols, .spend-cols.even { grid-template-columns: 1fr; } }
+
+/* Patch changes (docs/specs/98.md): versjons- og omfangsvalg som .chip-knapper, lang tekst brytes i listen. */
+.patch-changes-page .set-buttons { flex-wrap: wrap; margin: 12px 0 16px; }
+.patch-changes-page button.chip { margin-top: 0; cursor: pointer; border: 1px solid transparent; }
+.patch-changes-page button.chip.on { color: var(--text); border-color: var(--select); }
+.patch-changes-page .roster td { white-space: normal; }
+.patch-changes-page .roster-name { white-space: nowrap; }
+.patch-changes-page .widget { margin-top: 16px; }
+/* Game shelf (Home › Week): four columns, two under 1100 px, one at 900 px. Cards are the shared .game-row. */
+.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.shelf .game-row { grid-template-columns: 64px 1fr; margin-top: 8px; }
+.shelf-tip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
+.shelf-tip > span:first-child { flex: 1 1 280px; }
+@media (max-width: 1100px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .shelf { grid-template-columns: minmax(0, 1fr); } }

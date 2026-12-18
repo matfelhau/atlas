@@ -20,6 +20,7 @@ const BANNERS = path.join(DIR, 'banners-snapshot.json');
 const EVENTS = path.join(DIR, 'events-snapshot.json');
 const ENDGAME = path.join(__dirname, '..', 'src', 'data', 'genshin-endgame.json');
 
+const patchChangesFile = (id) => path.join(__dirname, '..', 'src', 'data', `${id}-patch-changes.json`);
 const read = (file) => {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -50,7 +51,7 @@ async function refresh(now = Date.now()) {
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--refresh')) await refresh();
-  const findings = checkData({ games, banners: read(BANNERS), events: read(EVENTS), endgame: read(ENDGAME) });
+  const findings = checkData({ games, banners: read(BANNERS), events: read(EVENTS), endgame: read(ENDGAME), patchChanges: Object.fromEntries(games.filter((g) => g.features?.includes('patch-changes')).map((g) => [g.id, read(patchChangesFile(g.id))])) });
   process.stdout.write(report(findings) + '\n');
   if (args.includes('--strict') && needsWork(findings)) process.exitCode = 1;
 }
