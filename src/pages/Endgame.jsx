@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { bossNeeds, bossList, allBosses, discountLeft, weekKey, DISCOUNTED_RUNS, UNKNOWN } from '../weeklyBosses.js';
 
 const CHIP = { needed: 'Needed', skip: 'Skip', done: 'Done' };
-const list = (names) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', '));
+const CHIP_CLASS = { needed: 'strong', skip: '', done: 'up' };
+export const list = (names) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', '));
 
 // Progress › Endgame: ukentlige bosser. Bossene kommer fra oppgraderingsplanen (talentsteg som bruker bossmateriale).
 export default function Endgame({ game, mod, plan, weekly, toggle }) {
@@ -18,30 +19,36 @@ export default function Endgame({ game, mod, plan, weekly, toggle }) {
   const name = (id) => details?.materials?.[id]?.name || id;
   const who = (id) => mod.find(id)?.name || id;
 
+  return <WeeklyBosses game={game} rows={rows} empty={needs.length === 0} left={left} name={name} who={who} toggle={toggle} />;
+}
+
+// Selve tabellen, skilt ut så render-testen kan sjekke klassene uten spilldata (test/endgame-render.test.mjs).
+export function WeeklyBosses({ game, rows, empty, left, name, who, toggle }) {
   return (
     <div className="endgame">
       <section className="widget">
-        <div className="w-head">Weekly bosses</div>
-        <div className="muted eg-sub">{left} of {DISCOUNTED_RUNS} discounted runs left this week · resets Monday 04:00</div>
-        {needs.length === 0 && (
-          <div className="eg-empty">
-            <span className="muted">No build targets yet – every boss is Skip.</span>
-            <a className="btn" href={`#/game/${game.id}/characters`}>Open Characters</a>
+        <div className="w-head">Weekly bosses<span className="w-note">{left} of {DISCOUNTED_RUNS} discounted runs left this week · resets Monday 04:00</span></div>
+        {empty && (
+          <div className="empty">
+            <span>No build targets yet. Every boss shows Skip.</span>
+            <span><a className="btn" href={`#/game/${game.id}/characters`}>Open characters</a></span>
           </div>
         )}
         {rows.map((r) => (
-          <div className={`eg-row ${r.state}`} key={r.bossId}>
-            <div className="eg-what">
+          <div className={`plan-row${r.state === 'done' ? ' done' : ''}`} key={r.bossId}>
+            {r.bossId === UNKNOWN ? <span /> : (
+              <input type="checkbox" checked={r.state === 'done'} onChange={() => toggle(r.bossId)} aria-label={`${r.name} done this week`} />
+            )}
+            <span className="ph" />
+            <div className="plan-what">
               <b>{r.name}</b>
               <span className="muted">
                 {r.needs ? `Drops ${list(r.needs.materials.map((m) => name(m.id)))} for ${list(r.needs.chars.map(who))}` : r.state === 'done' ? 'Done this week' : 'Nothing in your plan needs this boss'}
               </span>
             </div>
-            <span className={`chip eg-chip ${r.state}`}>{CHIP[r.state]}</span>
-            <span className="eg-price">{r.price} resin</span>
-            {r.bossId === UNKNOWN ? <span className="eg-tick" /> : (
-              <label className="eg-tick"><input type="checkbox" checked={r.state === 'done'} onChange={() => toggle(r.bossId)} aria-label={`${r.name} done this week`} /></label>
-            )}
+            <div className="plan-cost"><b>{r.price}</b><span className="muted">resin</span></div>
+            <span><span className={`chip ${CHIP_CLASS[r.state]}`.trim()}>{CHIP[r.state]}</span></span>
+            <span />
           </div>
         ))}
       </section>
