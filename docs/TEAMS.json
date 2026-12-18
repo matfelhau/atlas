@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T02:40:00Z",
+  "updated": "2026-12-18T02:35:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -12,11 +12,11 @@
           "id": "bygg",
           "name": "Bygg godkjente ideer",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJUwKka8FLJA7FYDtXnmsDj",
-          "status": "aktiv",
-          "now": "Bygger mål med tempo og maler (79, 83, 84), Hall of fame (58) og tilgjengelighet (89).",
-          "last": { "text": "Snarveier og høyreklikkmenyer (85, 87)", "pr": 110, "at": "2026-12-18T02:19:58Z" },
-          "next": { "text": "Løpende, neste bølge: ideene 31–36, 72, 91–107, 109–120", "at": null },
-          "updated": "2026-12-18T02:30:00Z"
+          "status": "venter",
+          "now": "Alt påbegynt er merget. Venter på spesifikasjoner i docs/specs/ (Klar til bygging) fra Idé-teamet.",
+          "last": { "text": "Mål med tempo og maler (79, 83, 84); også Hall of fame, tilgjengelighet og oppstart merget", "pr": 114, "at": "2026-12-18T02:29:00Z" },
+          "next": { "text": "Bygger neste idé med ferdig spec, først 111, 93, 103, 107 og 117", "at": null },
+          "updated": "2026-12-18T02:35:00Z"
         }
       ]
     },
