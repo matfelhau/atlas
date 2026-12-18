@@ -120,3 +120,10 @@ test('moving PR head invalidates both reserved request and stale output',async()
   await publish(f.github,f.event,'stale','a'.repeat(40));
   assert.equal(f.replies.length,0);
 });
+
+test('reply can read the current revision but cannot write pull requests or code',()=>{
+  const y=readFileSync(new URL('../.github/workflows/gemini-cli.yml',import.meta.url),'utf8');
+  const job=y.split('\n  reply:')[1];
+  assert.match(job,/pull-requests: read/);
+  assert.doesNotMatch(job,/pull-requests: write|contents: write/);
+});
