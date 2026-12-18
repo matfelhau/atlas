@@ -837,6 +837,24 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .stamina-row.over .meter i { background: #ff8a8a; }
 .stamina-form { display: flex; flex-wrap: wrap; gap: 6px; }
 .stamina-form input { width: 92px; padding: 6px 8px; border-radius: 6px; background: var(--raised); border: 1px solid #2e3237; color: var(--text); font: inherit; font-size: 13px; }
+
+/* ---------- Versions: spilletid per versjon og patch rhythm ---------- */
+.versions { display: grid; gap: 16px; }
+.versions .statbar { margin-top: 0; }
+.roster-wrap.flat { border: 0; background: none; }
+.versions .roster tbody tr { cursor: default; }
+.versions .roster tbody tr:hover { background: none; }
+.vnow { margin-left: 8px; padding: 1px 7px; border-radius: 5px; background: var(--raised); color: var(--muted); font-size: 11px; font-weight: 600; }
+.vbar { width: 160px; }
+.rhythm { display: block; width: 100%; height: 180px; }
+.rhythm .grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.rhythm .avg { fill: color-mix(in srgb, var(--accent) 28%, var(--raised)); }
+.rhythm .cur { fill: var(--accent); }
+.rhythm .p2 { stroke: var(--dim); stroke-dasharray: 3 4; }
+.rhythm-axis { position: relative; display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); }
+.rhythm-axis span:nth-child(2) { position: absolute; transform: translateX(-50%); }
+.w-note .dot.dim { background: color-mix(in srgb, var(--accent) 28%, var(--raised)); margin-left: 12px; }
+
 /* ---------- Journal: merkelapper og notat per økt ---------- */
 .jr-bar { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; }
 .jr-bar b { text-align: right; font-variant-numeric: tabular-nums; }

@@ -7,7 +7,7 @@ module.exports = {
   icon: 'icons/zzz.png',
   art: 'nap-hero.jpg',
   accent: '#FFD47D',
-  features: ['journal'],
+  features: ['journal', 'versions'],
   tags: ['Story', 'Dailies', 'Shiyu Defense', 'Event', 'Farming', 'Signal Search'],
   // Pulls: valuta, pull-gjenstand og bannertyper (S-rank: hard 90/80, myk start ca. 74/65).
   pulls: { currency: 'Polychrome', item: 'Encrypted Master Tape', rate: 160, banners: [

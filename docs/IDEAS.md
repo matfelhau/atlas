@@ -45,7 +45,7 @@ Input from Maya (2026-12-18, on Mathias's behalf, not a choice): use B's game wo
 | # | Idea | Status | Size | Notes |
 |---|---|---|---|---|
 | 7 | Play budget | Dropped | medium | Dropped by Mathias. |
-| 8 | Versions tab | Picked | medium |  |
+| 8 | Versions tab | Built (#66) | medium |  |
 | 9 | Session journal | Built (#65) | medium |  |
 | 10 | Wind-down | Not picked | small |  |
 | 11 | How you play | Built (#63) | small |  |

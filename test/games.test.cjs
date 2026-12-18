@@ -80,6 +80,10 @@ test("features accept 'plan' and reject unknown features", () => {
   assert.throws(() => validate({ ...base(), features: ['plan', 'nope'] }), /features must be among/);
 });
 
+test("features accept 'versions'", () => {
+  assert.doesNotThrow(() => validate({ ...base(), features: ['versions'] }));
+});
+
 test("features accept 'journal'; tags are validated; real games have a journal", () => {
   assert.doesNotThrow(() => validate({ ...base(), features: ['journal'], tags: ['Story', 'Event'] }));
   for (const tags of [[], 'x', ['a', 'a'], [''], [5], ['x'.repeat(21)], Array.from({ length: 13 }, (_, i) => `t${i}`)])
