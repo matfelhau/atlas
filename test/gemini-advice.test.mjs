@@ -57,3 +57,15 @@ test('invalid JSON and oversized reports never expose response excerpts', async 
     await assert.rejects(requestAdvice('restore', 'test', async () => new Response(body)), /^Error: Invalid Gemini response$/);
   }
 });
+
+test('G03 allows a slow response within the four minute job without retrying', async t => {
+  const timeout = t.mock.method(AbortSignal, 'timeout', () => new AbortController().signal);
+  let calls = 0;
+  await assert.rejects(requestAdvice('sync','dummy',async (url,init)=>{
+    calls++;
+    assert.match(JSON.parse(init.body).input,/180 words/);
+    throw new DOMException('timeout','TimeoutError');
+  }), /TimeoutError/);
+  assert.equal(calls,1);
+  assert.equal(timeout.mock.calls[0].arguments[0],180000);
+});
