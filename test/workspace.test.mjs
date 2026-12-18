@@ -197,3 +197,32 @@ test('Bag (idea 99) is a Plan view after Goals, and only for a game with the bag
   assert.deepEqual(views(['plan', 'goals']), ['upgrades', 'sources', 'goals']);
   assert.equal(menuFor(gacha, ['plan', 'bag']).find((s) => s.key === 'progress').items[0].views.find((v) => v.key === 'bag').href, '#/game/genshin/plan/bag');
 });
+
+test('Play › Today shows with realm or cooldowns (a needs list means any of them) and hides with neither', () => {
+  const play = (f) => menuFor(gacha, f)[0].items.map((i) => i.key);
+  assert.deepEqual(play(['cooldowns']), ['overview', 'today']);
+  assert.deepEqual(play(['realm']), ['overview', 'today']);
+  assert.deepEqual(play(['realm', 'cooldowns']), ['overview', 'today']);
+  assert.deepEqual(play(['journal']), ['overview', 'journal']);
+  assert.equal(pick(menuFor(gacha, ['cooldowns']), resolve(['today'], gacha)).item.key, 'today');
+  assert.deepEqual(play([]), ['overview']);
+});
+
+test('Characters has Roster and Patch changes views only with the patch-changes feature (idea 98)', () => {
+  const chars = (feats) => menuFor(gacha, feats).find((x) => x.key === 'account').items.find((i) => i.key === 'characters');
+  const withIt = chars(['characters', 'patch-changes']);
+  assert.deepEqual(withIt.views.map((v) => [v.key, v.href]), [['roster', '#/game/genshin/characters/roster'], ['patch-changes', '#/game/genshin/characters/patch-changes']]);
+  assert.equal(withIt.view, 'roster');
+  assert.deepEqual(chars(['characters']).views, []);
+});
+
+test('resolve: the views of Characters are not character ids (idea 98)', () => {
+  assert.deepEqual(resolve(['characters', 'patch-changes'], gacha), { page: 'characters', view: 'patch-changes', item: '', sub: '', redirect: null });
+  assert.deepEqual(resolve(['characters', 'roster'], gacha), { page: 'characters', view: 'roster', item: '', sub: '', redirect: null });
+  assert.deepEqual(resolve(['characters', 'furina', 'build'], gacha), { page: 'characters', view: '', item: 'furina', sub: 'build', redirect: null });
+  assert.deepEqual(resolve(['characters'], gacha), { page: 'characters', view: '', item: '', sub: '', redirect: null });
+  const menu = menuFor(gacha, ['characters', 'patch-changes']);
+  assert.equal(pick(menu, resolve(['characters'], gacha)).view, 'roster');
+  assert.equal(pick(menu, resolve(['characters', 'furina'], gacha)).view, 'roster');
+  assert.equal(pick(menu, resolve(['characters', 'patch-changes'], gacha)).view, 'patch-changes');
+});

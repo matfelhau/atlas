@@ -1,6 +1,7 @@
 import { gameEvents, resetEvents, streak } from './time.js';
 import { nextReset } from './checklist.js';
 import { summary, fullAt } from './stamina.js';
+import { cooldownState } from './cooldowns.js';
 import visit from '../electron/visit.cjs';
 
 // Ren logikk for Home › Today: "Since last time", "Next 24 hours" og streak-varsel (idé 44). Testes i test/today.test.mjs.
@@ -81,7 +82,7 @@ export function sinceLast(state, now = Date.now(), max = 6) {
   return { first: false, last, items: items.slice(0, max), more: Math.max(0, items.length - max) };
 }
 
-// Hva som skjer de neste 24 timene, i tidsrekkefølge: nullstillinger, banner/event-slutt og -start, patcher, full stamina.
+// Hva som skjer de neste 24 timene, i tidsrekkefølge: nullstillinger, banner/event-slutt og -start, patcher, full stamina, cooldowns som kjører.
 // Vinduet er [now, now + 24 t]: begge kantene er med. Bare hendelser med kjent klokkeslett tas med.
 export function next24(state, now = Date.now(), max = 8) {
   const end = now + WINDOW;
@@ -99,6 +100,11 @@ export function next24(state, now = Date.now(), max = 8) {
     if (g.stamina && entry && summary(entry, now, g.stamina)) {
       const t = fullAt(entry.value, entry.at, g.stamina);
       if (t !== null && t >= now && t <= end) items.push({ game: g.id, kind: 'stamina', at: t, title: `${g.stamina.name} full` });
+    }
+    // Cooldowns (spec 126): bare timere som kjører og blir klare i vinduet. Bounties er ikke med (ukentlig nullstilling står allerede her).
+    for (const c of Array.isArray(g.cooldowns) ? g.cooldowns : []) {
+      const e = Array.isArray(c.hours) ? state?.cooldowns?.[g.id]?.[c.id] : null;
+      if (e && cooldownState(e, now) === 'running' && e.readyAt <= end) items.push({ game: g.id, kind: 'cooldown', at: e.readyAt, title: `${name} ${c.name} ready` });
     }
   }
   const seen = new Set();

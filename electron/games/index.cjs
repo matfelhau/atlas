@@ -12,6 +12,7 @@
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
+//   cooldowns                 [{ id, name, hours: [lengder] }] eller [{ id, name, checklist: id til et ukentlig sjekklisteelement }]: ting med egen ventetid (Today-siden). Valgfri. Se electron/cooldowns.cjs.
 //   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
@@ -21,15 +22,18 @@
 //   pulls                     bare for gacha-spill: { currency, item, rate, banners: [{ id, name, hard, soft, guarantee }] }.
 //   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
 //                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
+//   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
 const { validateChecklist } = require('../checklist.cjs');
+const { validateConfig: validateCheckin } = require('../checkin.cjs');
+const { validateConfig: validateCooldowns } = require('../cooldowns.cjs');
 const { validateModel } = require('../savings.cjs');
 const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
-const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'bag'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'bag'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -93,6 +97,9 @@ function validate(g) {
   if (g.features.includes('savings') && !(g.pulls && g.savings && g.patches)) bad("feature 'savings' needs pulls, savings and patches");
   if (g.features.includes('prep') && !(g.pulls && g.patches && g.features.includes('plan'))) bad("feature 'prep' needs pulls, patches and the plan feature");
   if (g.checklist !== undefined) validateChecklist(g.checklist, bad);
+  if (g.checkin !== undefined) validateCheckin(g.checkin, bad);
+  if (g.cooldowns !== undefined) validateCooldowns(g.cooldowns, (g.checklist?.weekly || []).map((i) => i.id), bad);
+  if (g.features.includes('cooldowns') && !g.cooldowns) bad("feature 'cooldowns' needs cooldowns");
   for (const r of g.resets || []) {
     if (!r.name || !TIME.test(r.at || '')) bad(`reset ${JSON.stringify(r)} needs a name and "at"`);
     const monthly = Number.isInteger(r.monthly) && r.monthly >= 1 && r.monthly <= 28;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unreadCount, list, dayLabel, ago, applyRead } from '../src/inbox.js';
+import { unreadCount, list, dayLabel, ago, applyRead, FILTERS } from '../src/inbox.js';
 
 const T = new Date(2026, 11, 18, 12, 0).getTime();
 const it = (key, type, at, status = 'sent') => ({ key, type, game: 'g', title: key, body: '', at, status });
@@ -16,7 +16,7 @@ test('unreadCount handles empty, junk and read keys', () => {
 test('list groups by local day, newest first, with unread flags', () => {
   const g = list(box, { now: T });
   assert.deepEqual(g.map((x) => [x.label, x.items.map((i) => [i.key, i.unread])]), [['Today', [['a', true], ['b', false]]], ['Yesterday', [['c', true]]]]);
-  assert.deepEqual(list(box, { type: 'wish', now: T }).map((x) => x.items.length), [1]);
+  assert.deepEqual(list(box, { type: 'versions', now: T }).map((x) => x.items.length), [1]);
   assert.deepEqual(list(undefined, { now: T }), []);
 });
 
@@ -33,16 +33,32 @@ test('ago formats minutes and hours', () => {
   assert.equal(ago(T - 2 * 3600e3, T), '2 h');
 });
 
-test('the Scanner tab filters scan items', async () => {
-  const { FILTERS } = await import('../src/inbox.js');
-  assert.ok(FILTERS.some(([id, label, type]) => id === 'scan' && label === 'Scanner' && type === 'scan'));
-  const b = { items: [it('s', 'scan', T - 1000), it('r', 'reset', T - 2000)], read: [] };
-  assert.deepEqual(list(b, { type: 'scan', now: T }).flatMap((g) => g.items.map((i) => i.key)), ['s']);
+test('the bell has exactly five group filters', () => {
+  assert.deepEqual(FILTERS.map(([id, label]) => [id, label]), [['all', 'All'], ['play', 'Play'], ['resets', 'Resets'], ['versions', 'Versions'], ['scanner', 'Scanner']]);
+  assert.ok(FILTERS.length <= 6, 'a .seg holds at most six choices');
+  assert.equal(FILTERS.some(([, label]) => /cooldown/i.test(label)), false, 'no Cooldowns filter');
 });
 
-test('the To check tab filters check items', async () => {
-  const { FILTERS } = await import('../src/inbox.js');
-  assert.ok(FILTERS.some(([id, label, type]) => id === 'check' && label === 'To check' && type === 'check'));
-  const b = { items: [it('c', 'check', T - 1000), it('r', 'reset', T - 2000)], read: [] };
-  assert.deepEqual(list(b, { type: 'check', now: T }).flatMap((g) => g.items.map((i) => i.key)), ['c']);
+test('each group lists only its types', () => {
+  const types = ['session', 'stamina', 'reset', 'cooldown', 'checkin', 'wish', 'version', 'events', 'scan', 'check'];
+  const b = { items: types.map((t, i) => it(t, t === 'checkin' ? 'reset' : t, T - (i + 1) * 1000)), read: [] };
+  const keys = (type) => list(b, { type, now: T }).flatMap((g) => g.items.map((i) => i.key));
+  assert.deepEqual(keys('play'), ['session', 'stamina']);
+  assert.deepEqual(keys('resets'), ['reset', 'cooldown', 'checkin']);
+  assert.deepEqual(keys('versions'), ['wish', 'version', 'events']);
+  assert.deepEqual(keys('scanner'), ['scan', 'check']);
+  assert.equal(keys('all').length, types.length);
+});
+
+test('every notification type is in exactly one group', async () => {
+  const { TYPES } = await import('../electron/notify.cjs').then((m) => m.default);
+  for (const t of TYPES) assert.equal(FILTERS.filter(([, , types]) => types && types.includes(t)).length, 1, t);
+});
+
+test('a cooldown item shows under Resets and All, not under Play', () => {
+  const b = { items: [it('c', 'cooldown', T - 1000), it('s', 'session', T - 2000)], read: [] };
+  const keys = (type) => list(b, { type, now: T }).flatMap((g) => g.items.map((i) => i.key));
+  assert.deepEqual(keys('resets'), ['c']);
+  assert.deepEqual(keys('all'), ['c', 's']);
+  assert.deepEqual(keys('play'), ['s']);
 });

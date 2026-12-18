@@ -130,3 +130,40 @@ test("feature 'prep' is accepted only with pulls, patches and the plan feature",
   assert.throws(() => validate({ ...ok, patches: undefined }), /needs pulls, patches and the plan/);
   assert.throws(() => validate({ ...ok, pulls: undefined }), /needs pulls, patches and the plan/);
 });
+
+test('checkin config is validated (spec 129)', () => {
+  const ok = { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } };
+  assert.doesNotThrow(() => validate({ ...base(), checkin: ok }));
+  assert.doesNotThrow(() => validate({ ...base(), checkin: { ...ok, url: 'https://act.hoyolab.com/ys/event/signin-sea-v3/index.html' } }));
+  for (const [what, c, re] of [
+    ['http', { ...ok, url: 'http://act.hoyolab.com/x' }, /https address/],
+    ['other host', { ...ok, url: 'https://example.com/x' }, /https address/],
+    ['look-alike host', { ...ok, url: 'https://evilhoyolab.com/x' }, /https address/],
+    ['javascript', { ...ok, url: 'javascript:alert(1)' }, /https address/],
+    ['empty url', { ...ok, url: '' }, /https address/],
+    ['missing name', { ...ok, name: '' }, /name/],
+    ['long name', { ...ok, name: 'x'.repeat(61) }, /name/],
+    ['bad reset', { ...ok, reset: { hour: 24, utcOffset: 8 } }, /reset/],
+    ['not an object', 'x', /object/],
+  ]) assert.throws(() => validate({ ...base(), checkin: c }), re, what);
+});
+
+test('Genshin, HSR and ZZZ have a check-in with url null until the data check fills it', () => {
+  for (const id of ['genshin', 'hsr', 'zzz']) {
+    const g = games.find((x) => x.id === id);
+    assert.equal(g.checkin.url, null, id);
+    assert.deepEqual(g.checkin.reset, { hour: 0, utcOffset: 8 });
+  }
+  assert.equal(games.filter((g) => g.checkin).length, 3);
+});
+
+test('cooldowns config is validated (spec 126)', () => {
+  const g = { ...base(), features: ['cooldowns'], checklist: { reset: { hour: 4, utcOffset: 1 }, daily: [], weekly: [{ id: 'bounties', label: 'Bounties' }] } };
+  assert.throws(() => validate(g), /feature 'cooldowns' needs cooldowns/);
+  assert.doesNotThrow(() => validate({ ...g, cooldowns: [{ id: 'a', name: 'A', hours: [4, 8] }, { id: 'b', name: 'B', checklist: 'bounties' }] }));
+  assert.throws(() => validate({ ...g, cooldowns: [{ id: 'a', name: 'A', hours: [0] }] }), /1 to 720/);
+  assert.throws(() => validate({ ...g, cooldowns: [{ id: 'a', name: 'A', checklist: 'missing' }] }), /not a weekly checklist item/);
+  assert.throws(() => validate({ ...g, cooldowns: [{ id: 'a', name: 'A', hours: [1] }, { id: 'a', name: 'B', hours: [2] }] }), /twice/);
+  assert.throws(() => validate({ ...base(), cooldowns: [{ id: 'a', name: 'A', checklist: 'bounties' }] }), /not a weekly checklist item/, 'no checklist at all');
+  assert.ok(games.find((x) => x.id === 'genshin').cooldowns.length === 3, 'Genshin declares its cooldowns');
+});

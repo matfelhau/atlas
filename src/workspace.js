@@ -9,7 +9,7 @@ const TEMPLATES = {
   gacha: [
     { key: 'play', label: 'Play', pages: [
       { key: 'overview', label: 'Overview' },
-      { key: 'today', label: 'Today', needs: 'realm' },
+      { key: 'today', label: 'Today', needs: ['realm', 'cooldowns'] },
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
@@ -18,7 +18,7 @@ const TEMPLATES = {
       { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
     ] },
     { key: 'account', label: 'Account', pages: [
-      { key: 'characters', label: 'Characters', needs: 'characters' },
+      { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }] },
       { key: 'teams', label: 'Teams', needs: 'teams' },
       { key: 'gear', label: 'Gear', needs: 'gear', views: [{ key: 'artifacts', label: 'Artifacts', needs: 'gear' }] },
       { key: 'collection', label: 'Collection', needs: 'characters' },
@@ -76,7 +76,8 @@ const TEMPLATES = {
 
 export const templateFor = (game) => TEMPLATES[game?.genre] || TEMPLATES.gacha;
 
-const has = (game, features, need) => !need || (need === 'pulls' ? !!game?.pulls : (features || []).includes(need));
+// need: ett feature-navn, 'pulls', eller en liste (siden vises når minst ett av dem finnes).
+const has = (game, features, need) => !need || (Array.isArray(need) ? need.some((n) => has(game, features, n)) : need === 'pulls' ? !!game?.pulls : (features || []).includes(need));
 const base = (game) => `#/game/${game.id}`;
 
 // Sidemenyen: [{ key, label, items: [{ key, label, href, external?, count?, views: [{ key, label, href }] }] }].
@@ -108,6 +109,9 @@ export function menuFor(game, features, counts = {}) {
 // Gamle faner som har fått ny plass: gammel fane -> [side, visning].
 export const LEGACY = { banners: ['pulls', 'banners'], savings: ['pulls', 'savings'], prep: ['plan', 'prep'] };
 
+// Visninger av Characters: er delen etter characters/ en av disse, er det en visning og ikke en karakter.
+export const CHARACTER_VIEWS = ['roster', 'patch-changes'];
+
 // rest = delene etter spill-id: [side, visning|karakter, underfane]. Gir { page, view, item, sub, redirect }.
 // redirect er den nye hashen når ruten er gammel (ellers null). Ukjent side gir page 'overview'.
 // Karakterruten #/game/<id>/characters/<karakter>/<fane> har karakteren der visningen ellers står.
@@ -119,7 +123,7 @@ export function resolve(rest = [], game = null) {
     return { page, view, item: '', sub: '', redirect: game ? `${base(game)}/${page}/${view}` : `#/game/${page}/${view}` };
   }
   if (!p || p === 'overview') return { page: 'overview', view: '', item: '', sub: '', redirect: null };
-  if (p === 'characters') return { page: p, view: '', item: a, sub: b, redirect: null };
+  if (p === 'characters') return CHARACTER_VIEWS.includes(a) ? { page: p, view: a, item: '', sub: '', redirect: null } : { page: p, view: '', item: a, sub: b, redirect: null };
   // Plan › Goals har en tredje del: målets id (eller 'new').
   return { page: p, view: a, item: p === 'plan' ? b : '', sub: '', redirect: null };
 }

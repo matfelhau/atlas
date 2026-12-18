@@ -1,13 +1,14 @@
-import { summary } from '../savings.js';
+import { summary, netByVersion, averageNet } from '../savings.js';
+import { versionsFrom } from '../versions.js';
 import { itemPlural } from '../pulls.js';
 import { open, remainingReward } from '../events.js';
 
 const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const STATUS = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'], unknown: ['', 'Unknown'] };
 
-export default function Savings({ game, mod, value, settings = {}, setSettings, wishlist, events = [] }) {
+export default function Savings({ game, mod, value, settings = {}, setSettings, wishlist, events = [], walletLog, now = Date.now() }) {
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
-  const s = summary(game, value, settings, wishlist, names, Date.now(), undefined, events);
+  const s = summary(game, value, settings, wishlist, names, now, undefined, events);
   const rewards = mod?.events ? remainingReward(open(events)) : 0;
   const cfg = game.pulls;
   const banner = cfg.banners[0];
@@ -55,6 +56,63 @@ export default function Savings({ game, mod, value, settings = {}, setSettings, 
           <div className="muted savings-note">Estimated from the income model above. The first bar is what you have.</div>
         </section>
       )}
+      <NetIncome game={game} log={walletLog} settings={settings} events={events} now={now} />
     </div>
+  );
+}
+
+const n = (v) => Math.abs(Math.round(v)).toLocaleString('en-GB');
+const signed = (v) => (v < 0 ? `Down ${n(v)}` : n(v));
+const versionName = (v) => v.name || fmt(v.start);
+
+// Net income by version (docs/specs/124.md): netto endring av lommeboken mellom lagrede avlesninger, aldri en kilde.
+export function NetIncome({ game, log, settings = {}, events = [], now = Date.now() }) {
+  const cfg = game.pulls;
+  const versions = versionsFrom(game, now);
+  const eventIds = new Set((events || []).map((e) => e.id));
+  const first = Math.min(...(log || []).map((r) => r.at));
+  // Versjoner som sluttet før første avlesning er ikke "ukjente", Atlas hadde bare ikke begynt å logge da.
+  const rows = log?.length && versions.length ? netByVersion(log, versions, game.savings, settings, cfg.rate || 160, eventIds).filter((r) => r.end === null || r.end > first) : [];
+  if (!rows.some((r) => r.readings > 0)) {
+    return (
+      <section className="widget">
+        <div className="w-head">Net income by version<span className="w-note">From your saved wallet</span></div>
+        <div className="empty">
+          <span>No wallet history yet.</span>
+          <span className="muted">Save your pulls on the Pulls page. Atlas compares each save with the one before.</span>
+          <span><a className="btn" href={`#/game/${game.id}/pulls/pity`}>Open pulls</a></span>
+        </div>
+      </section>
+    );
+  }
+  const avg = averageNet(rows);
+  const cur = rows.find((r) => r.now);
+  const scale = Math.max(1, ...rows.map((r) => (r.net === null ? 0 : Math.max(Math.abs(r.net), r.est))));
+  const crossing = rows.reduce((t, r) => t + r.crossing, 0);
+  const unknown = <span className="muted">Unknown</span>;
+  return (
+    <section className="widget">
+      <div className="w-head">Net income by version<span className="w-note">From your saved wallet</span></div>
+      <div className="statbar kpis">
+        <div className="stat"><div className="big">{cur && cur.net !== null ? signed(cur.net) : unknown}</div><div className="label">Net this version</div></div>
+        <div className="stat"><div className="big">{avg === null ? unknown : signed(avg)}</div><div className="label">Your average per version</div></div>
+      </div>
+      {rows.map((r) => (
+        <div key={r.start}>
+          <div className="pulls-row">
+            <span>{versionName(r)}</span>
+            {r.state === 'unknown' ? <b className="muted">Unknown</b> : <b>{r.net < 0 ? `Down ${n(r.net)}` : n(r.net)} {cfg.currency}</b>}
+            {r.state !== 'unknown' && <span className="muted">{n(r.est)} est.</span>}
+            {r.state === 'partial' && <span className="chip">Partial</span>}
+          </div>
+          <div className="meter"><i style={{ width: `${r.net === null ? 0 : (Math.abs(r.net) / scale) * 100}%` }} /></div>
+          {r.state === 'unknown' && <div className="muted savings-note">Save your wallet at least twice in a version to see its net change.</div>}
+          {r.state !== 'unknown' && <div className="muted savings-note">{r.diff > 0 ? `${n(r.diff)} more than the model. Source unknown.` : r.diff < 0 ? `${n(r.diff)} less than the model. Spent or not collected, Atlas cannot tell.` : 'Matches the model.'}</div>}
+          {r.state === 'partial' && <div className="muted savings-note">{r.coveredDays} of {r.days} days covered.</div>}
+        </div>
+      ))}
+      {crossing > 0 && <div className="muted savings-note">{crossing === 1 ? '1 change spans two versions and is not counted.' : `${crossing} changes span two versions and are not counted.`}</div>}
+      <div className="muted savings-note">Net change between the wallets you saved. Atlas cannot see where the currency came from.</div>
+    </section>
   );
 }
