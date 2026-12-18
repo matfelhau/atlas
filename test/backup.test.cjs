@@ -605,3 +605,13 @@ test('restoreFlow: the legacy confirm() path restores the verified package even 
   assert.equal(r, true);
   assert.deepEqual(read(dir, 'atlas-data.json').owned, { genshin: ['furina'] });
 });
+
+test('compare: passes (Welkin) count as game data in both directions', () => {
+  const welkin = { passes: { genshin: { welkin: { last: '2026-12-30', days: ['2026-12-14'] } } } };
+  const removed = Backup.compare(pack({}), cur(welkin), nm);
+  assert.deepEqual(removed.groups.removed.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+  assert.equal(removed.groups.added.games.count, 0);
+  const added = Backup.compare(pack(welkin), cur({}), nm);
+  assert.deepEqual(added.groups.added.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+  assert.equal(added.groups.removed.games.count, 0);
+});

@@ -193,7 +193,7 @@ const sessionKey = (s) => `${s.game}|${s.start}`;
 // Seksjoner som endrer seg ved hver oppstart og aldri er noe å varsle om.
 const TRANSIENT = ['version', 'sessions', 'active', 'visit'];
 // Toppnivånøkler i atlas-data.json som er delt opp per spill-id.
-const GAME_SECTIONS = ['owned', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'checklist', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'journal'];
+const GAME_SECTIONS = ['owned', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'checklist', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'journal', 'passes'];
 const OPTIONAL = ['history.json', 'scans.json'];
 
 // Leser en pakke ved navn uten å sjekke innholdet (valid). Gir pakken, eller { error: 'unreadable' }.
