@@ -82,3 +82,7 @@ test('the picked chip has one look: .chip.on is defined once, not per page', () 
   assert.deepEqual(rules.filter((l) => !l.startsWith('.chip.on {')), [], 'style the picked chip only in the shared rule');
   assert.equal(rules.filter((l) => l.startsWith('.chip.on {')).length, 1);
 });
+
+test('a clickable picture is a shared shaped control', () => {
+  assert.match(BUTTON_CLASSES.shaped['tile-btn'], /picture/);
+});

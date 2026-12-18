@@ -32,6 +32,7 @@ export default function DesignReference() {
           <button className="icon-btn" aria-label="Back">‹</button>
           <button className="icon-btn" aria-label="Close">×</button>
           <span><button className="text-btn">Text button</button></span>
+          <button className="tile-btn" style={{ width: 160 }}><img src="./genshin/banner.webp" alt="" /><span>Picture</span></button>
         </div>
         <div className="dr-gold"><span>On gold</span><button className="btn dark">Restart</button><button className="icon-btn on-gold" aria-label="Hide">×</button></div>
         <button className="btn block more">Show more</button>
