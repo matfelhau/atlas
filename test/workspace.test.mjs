@@ -303,6 +303,16 @@ test('Collections is the first Collect page for life-sim and only with the colle
   assert.equal(menuFor({ id: 'gi', genre: 'gacha' }, ['collections', 'characters']).some((s) => s.items.some((i) => i.key === 'collections')), false);
 });
 
+test('Gallery follows Sessions only when enabled in either game template', () => {
+  for (const genre of GENRES) {
+    const game = { id: 'example', genre };
+    const pages = features => menuFor(game, features)[0].items.map(p => p.key);
+    assert.ok(!pages(['journal']).includes('gallery'));
+    const keys = pages(['journal', 'gallery']);
+    assert.equal(keys[keys.indexOf('journal') + 1], 'gallery');
+  }
+});
+
 test('Gaps follows Roster only when enabled and never resolves as a character', () => {
   const views = feats => menuFor(gacha, feats).find(s => s.key === 'account').items.find(i => i.key === 'characters').views.map(v => v.key);
   assert.deepEqual(views(['characters','gaps']).slice(0,2), ['roster','gaps']);

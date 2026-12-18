@@ -878,5 +878,14 @@
         }
       ]
     }
+  },
+  "gallery": {
+    "genshin": {
+      "folders": [
+        "C:\\Example\\Shots"
+      ],
+      "tags": {},
+      "shots": {}
+    }
   }
 }
