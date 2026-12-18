@@ -95,5 +95,5 @@ test('issuesMarkdown', () => {
 test('every Characters view in the menu is a page of its own in the crawl', async () => {
   const { CHARACTER_VIEWS } = await import('../src/workspace.js');
   const { ITEM_VIEWS } = await import('../scripts/qa/lib.mjs');
-  for (const v of CHARACTER_VIEWS.filter((k) => k !== 'roster')) assert.ok(ITEM_VIEWS.includes(v), `${v} must be in ITEM_VIEWS, or it hides the character pages from the crawl`);
+  for (const v of CHARACTER_VIEWS) assert.ok(ITEM_VIEWS.includes(v), `${v} must be in ITEM_VIEWS, or it hides the character pages from the crawl`);
 });
