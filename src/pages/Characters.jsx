@@ -4,6 +4,7 @@ import { openMenu } from '../ContextMenu.jsx';
 import { characterMenu } from '../contextmenu.js';
 import { isPinned } from '../pins.js';
 import { CHAR_TABS } from '../character.js';
+import Story from './Story.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 
@@ -12,7 +13,12 @@ const MODES = { 'scan-status': 'scan', friendship: 'friendship' };
 
 const SHOW = [['all', 'All'], ['owned', 'Owned'], ['missing', 'Missing']];
 
-export default function Characters({ gameId, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
+export default function Characters({ view, story, storyDemo, ...props }) {
+  if (view === 'story') return <Story route={props.query} gameId={props.gameId} mod={props.mod} story={story} demo={storyDemo} />;
+  return <Roster {...props} />;
+}
+
+function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
   const { characters: CHARACTERS, elements: ELEMENTS = [], elementIcon = () => null, label: shortName = (n) => n } = mod;
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
