@@ -132,7 +132,7 @@ The crawler now also visits pages reached by a button (Home › Week, Characters
 | Q32 | Pulls › Spending (empty) | "Add purchase" stretched across the whole page; a button directly in `.empty` now keeps its normal width | small | fixed (#163) |
 | Q33 | Genshin config | Welkin pass had two names ("Blessing of the Welkin" / "... Moon") | small | fixed (#163) |
 | Q34 | CI screenshots | Compared with the newest `main`, so other PRs' changes showed up as differences (81 false changes on #137); now compares with the base the run was merged with | small | fixed (#163) |
-| Q35 | HSR Pulls › Odds | "By next patch" shows "–" although 4.8 is in the config: the patch is only looked up when the game has a savings model (`src/odds.js:97`) | small | open |
+| Q35 | HSR Pulls › Odds | Look up the next patch independently of the savings model so both tracks show the upcoming version and use available pulls. | small | fixed (issue #206) |
 | Q36 | Genshin Savings | Spiral Abyss income is counted twice a month (`on: [1, 16]`) but the reset is monthly (`monthly: 16`); amount needs checking against the game | small | open, with Drift (data) |
 | Q37 | ZZZ Pulls | Pages say "5★" although ZZZ uses S-Rank (hard-coded in `Pulls.jsx`, `Luck.jsx`); needs a label in the pulls config | small | open |
 | Q38 | Weekly bosses | Each row has an empty grey icon square (`Endgame.jsx:49`); "resets Monday 04:00" is server time while Home shows 03:00 local | small | open, with Build |
