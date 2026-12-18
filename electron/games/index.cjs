@@ -7,7 +7,7 @@
 //   icon, art, focus          app-ikon, banner og hvor i banneret ansiktet er. Valgfrie: mangler de,
 //                             lages et ikon og et banner fra navnet og "accent".
 //   accent                    spillets farge (#RRGGBB).
-//   features                  ekstra faner: 'characters', 'banners', 'plan' (krever en modul i src/games/), 'events', 'savings' (premiumvaluta som kan hentes), 'journal'.
+//   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch) (krever en modul i src/games/).
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
@@ -21,7 +21,7 @@ const { validateChecklist } = require('../checklist.cjs');
 const { validateModel } = require('../savings.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
-const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'journal'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -67,6 +67,7 @@ function validate(g) {
     || g.tags.some((t) => typeof t !== 'string' || !t.trim() || t.length > 20))) bad('tags must be 1-12 unique names of at most 20 characters');
   if (g.savings !== undefined) validateModel(g.savings, bad);
   if (g.features.includes('savings') && !(g.pulls && g.savings && g.patches)) bad("feature 'savings' needs pulls, savings and patches");
+  if (g.features.includes('prep') && !(g.pulls && g.patches && g.features.includes('plan'))) bad("feature 'prep' needs pulls, patches and the plan feature");
   if (g.checklist !== undefined) validateChecklist(g.checklist, bad);
   for (const r of g.resets || []) {
     if (!r.name || !TIME.test(r.at || '')) bad(`reset ${JSON.stringify(r)} needs a name and "at"`);

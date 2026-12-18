@@ -1,7 +1,7 @@
 // Rene hjelpere for spillmodulene (testes i test/game-modules.test.mjs). MODULES ligger i ./index.js.
 
 // Hvilke felt en modul må ha for hver "feature" i electron/games/.
-const NEEDS = { characters: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], events: ['events'], savings: ['characters'], journal: [] };
+const NEEDS = { characters: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], events: ['events'], savings: ['characters'], prep: ['characters', 'loadDetails', 'plan'], journal: [] };
 
 // Fanene et spill faktisk kan vise: en feature uten modul (eller med mangelfull modul) skjules
 // i stedet for å krasje siden.
