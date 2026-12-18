@@ -191,6 +191,16 @@ test('Scanner has Health, Activity and Review, and the Scanner item shows the op
   assert.equal(menuFor(gacha, ['scanner'], { scanner: undefined }).find((s) => s.key === 'account').items[0].count, undefined);
 });
 
+test('Play › Today shows with realm or cooldowns (a needs list means any of them) and hides with neither', () => {
+  const play = (f) => menuFor(gacha, f)[0].items.map((i) => i.key);
+  assert.deepEqual(play(['cooldowns']), ['overview', 'today']);
+  assert.deepEqual(play(['realm']), ['overview', 'today']);
+  assert.deepEqual(play(['realm', 'cooldowns']), ['overview', 'today']);
+  assert.deepEqual(play(['journal']), ['overview', 'journal']);
+  assert.equal(pick(menuFor(gacha, ['cooldowns']), resolve(['today'], gacha)).item.key, 'today');
+  assert.deepEqual(play([]), ['overview']);
+});
+
 test('Characters has Roster and Patch changes views only with the patch-changes feature (idea 98)', () => {
   const chars = (feats) => menuFor(gacha, feats).find((x) => x.key === 'account').items.find((i) => i.key === 'characters');
   const withIt = chars(['characters', 'patch-changes']);

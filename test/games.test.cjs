@@ -130,3 +130,14 @@ test("feature 'prep' is accepted only with pulls, patches and the plan feature",
   assert.throws(() => validate({ ...ok, patches: undefined }), /needs pulls, patches and the plan/);
   assert.throws(() => validate({ ...ok, pulls: undefined }), /needs pulls, patches and the plan/);
 });
+
+test('cooldowns config is validated (spec 126)', () => {
+  const g = { ...base(), features: ['cooldowns'], checklist: { reset: { hour: 4, utcOffset: 1 }, daily: [], weekly: [{ id: 'bounties', label: 'Bounties' }] } };
+  assert.throws(() => validate(g), /feature 'cooldowns' needs cooldowns/);
+  assert.doesNotThrow(() => validate({ ...g, cooldowns: [{ id: 'a', name: 'A', hours: [4, 8] }, { id: 'b', name: 'B', checklist: 'bounties' }] }));
+  assert.throws(() => validate({ ...g, cooldowns: [{ id: 'a', name: 'A', hours: [0] }] }), /1 to 720/);
+  assert.throws(() => validate({ ...g, cooldowns: [{ id: 'a', name: 'A', checklist: 'missing' }] }), /not a weekly checklist item/);
+  assert.throws(() => validate({ ...g, cooldowns: [{ id: 'a', name: 'A', hours: [1] }, { id: 'a', name: 'B', hours: [2] }] }), /twice/);
+  assert.throws(() => validate({ ...base(), cooldowns: [{ id: 'a', name: 'A', checklist: 'bounties' }] }), /not a weekly checklist item/, 'no checklist at all');
+  assert.ok(games.find((x) => x.id === 'genshin').cooldowns.length === 3, 'Genshin declares its cooldowns');
+});

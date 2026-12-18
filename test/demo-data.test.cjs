@@ -13,7 +13,7 @@ const games = [{ id: 'genshin', pulls: {} }];
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['gear', 'shelf', 'spending', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['cooldowns', 'gear', 'shelf', 'spending', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -22,6 +22,7 @@ test('demo data never replaces what the user has', () => {
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
     gear: { genshin: { last: { relic: {} } } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
+    cooldowns: { genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
   };
@@ -75,6 +76,16 @@ test('withDemoData does not change its input', () => {
   const copy = JSON.stringify(data);
   demo.withDemoData(data, true, NOW);
   assert.equal(JSON.stringify(data), copy);
+});
+
+test('demo cooldowns: one running timer and one ready two hours ago, valid for the shared cleaner', () => {
+  const C = require('../electron/cooldowns.cjs');
+  const g = [{ id: 'genshin', cooldowns: require('../electron/games/genshin.cjs').cooldowns }];
+  const d = demo.withDemoData({}, true, NOW).cooldowns;
+  assert.deepEqual(C.read(d, g, NOW), d, 'nothing is dropped by the validator');
+  assert.equal(d.genshin.expeditions.readyAt, NOW + 5 * 3600e3);
+  assert.equal(d.genshin.transformer.readyAt, NOW - 2 * 3600e3);
+  assert.deepEqual(demo.withDemoData({ cooldowns: { hsr: { x: 1 } } }, true, NOW).cooldowns.hsr, { x: 1 }, 'other games are kept');
 });
 
 test('demo wallet log is added only with demo on and an empty real log', () => {
