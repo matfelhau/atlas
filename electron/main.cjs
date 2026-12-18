@@ -40,10 +40,13 @@ const { applySpending } = require('./spending.cjs');
 const { applyGoals } = require('./goals.cjs');
 const WeeklyBosses = require('./weeklybosses.cjs');
 const Gear = require('./gear.cjs');
+const Shelf = require('./shelf.cjs');
 const Realm = require('./realm.cjs');
+const Cooldowns = require('./cooldowns.cjs');
 const ScanLog = require('./scanlog.cjs');
 const Review = require('./review.cjs');
 const ValueHist = require('./valuehist.cjs');
+const WalletLog = require('./walletlog.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
 const { isSafeExternal } = require('./links.cjs');
@@ -130,7 +133,11 @@ function state() {
     profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
+    patchChangesDemo: useDemo ? demo.PATCH_CHANGES : [], // Patch changes: prøverader, bare i minnet i demo-modus (docs/specs/98.md)
+    shelf: Shelf.cleanShelf(dd.shelf || store.data.shelf, games), // Game shelf: status per spill (electron/shelf.cjs), demo-status bare i minnet
     realm: useDemo ? {} : Realm.cleanRealm(store.data.realm, Date.now()), // siste leste coins og butikkvarer i teapot (electron/realm.cjs), aldri demo-data
+    cooldowns: Cooldowns.read(dd.cooldowns || store.data.cooldowns, games, Date.now()), // siste bekreftede ventetider (electron/cooldowns.cjs); demo-verdier bare i minnet
+    cooldownsDemo: Object.keys(dd.cooldowns || {}), // spill der cooldowns over er demo-data
     pins: Pins.readPins(store.data.pins), // pins, nylig besøkt og favorittspill (electron/pins.cjs)
     visit: Visit.readVisit(store.data.visit), // sist åpnet, for Today › Since last time (electron/visit.cjs)
     inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
@@ -143,6 +150,7 @@ function state() {
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
     banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
+    walletLog: (() => { const w = dd.walletLog || store.data.walletLog || {}; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
     valuehist: ValueHist.read(dd.valuehist || store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
@@ -322,7 +330,7 @@ function notifyTick() {
   const s = settings.read(store.data);
   const wishes = games.flatMap((g) => Notify.wishEvents(g.id, store.data.wishlist?.[g.id], banners?.data?.[g.id], now));
   const endings = games.flatMap((g) => Notify.eventEndEvents(g.id, Notify.eventList(g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [], store.data.events?.[g.id]), now));
-  const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now), ...endings, ...Notify.staminaEvents(games, store.data.stamina, now), ...Notify.scanEvents(store.data.scanlog, scanNames(), now), ...Notify.checkEvents(store.data.review, scanNames(), now), ...Notify.conflictEvents(manualRecords(), scanNames(), now)];
+  const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now), ...endings, ...Notify.staminaEvents(games, store.data.stamina, now), ...Notify.cooldownEvents(games, store.data.cooldowns, now), ...Notify.scanEvents(store.data.scanlog, scanNames(), now), ...Notify.checkEvents(store.data.review, scanNames(), now), ...Notify.conflictEvents(manualRecords(), scanNames(), now)];
   const { hold, toasts, bell, done } = Notify.schedule(events, { settings: s, playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
   pending = new Map(hold.map((e) => [e.key, e]));
   const before = store.data.inbox;
@@ -418,6 +426,7 @@ ipcMain.handle('set-pulls', (_e, gameId, value) => {
   const next = applyPulls(store.data.pulls, games, gameId, demo.stripDemoPulls(value, store.data.pulls?.[gameId], gameId, settings.read(store.data).demo) || {});
   if (!next) return;
   store.data.pulls = next;
+  store.data.walletLog = WalletLog.appendReading(store.data.walletLog, gameId, next[gameId]?.wallet, 'manual', Date.now()); // idé 124
   store.save();
 });
 // Øktjournal: merkelapper og notat for én ekte økt. Validering i electron/journal.cjs (delt med src/journal.js); demo-økter avvises.
@@ -514,12 +523,28 @@ ipcMain.handle('set-stamina', (_e, gameId, value) => {
   store.save();
   return true;
 });
+// Cooldowns: start en timer ("Started now" med en lengde), "Collected", eller fjern (action null). Validering i electron/cooldowns.cjs.
+ipcMain.handle('set-cooldown', (_e, gameId, id, action) => {
+  const next = Cooldowns.applyCooldown(Cooldowns.read(store.data.cooldowns, games, Date.now()), games, gameId, id, action, Date.now());
+  if (!next) return false;
+  store.data.cooldowns = next;
+  store.save();
+  return true;
+});
 // Gear › Artifacts: bare eieren ({ owner }) kan settes fra renderer, og den må stå i eide figurer (electron/gear.cjs).
 ipcMain.handle('set-gear', (_e, gameId, value) => {
   if (!value || typeof value !== 'object' || Object.keys(value).some((k) => k !== 'owner')) return false;
   const next = Gear.applyGear(store.data.gear, games.map((g) => g.id), gameId, value, store.data.owned?.[gameId] || []);
   if (!next) return false;
   store.data.gear = next;
+  store.save();
+  return true;
+});
+// Game shelf: { status, until?, kept? } per spill. Lagres alltid mot det lagrede objektet, så demo-status aldri havner i dataene.
+ipcMain.handle('set-shelf', (_e, gameId, value) => {
+  const next = Shelf.applyShelf(store.data.shelf, games, gameId, value, Date.now());
+  if (!next) return false;
+  store.data.shelf = next;
   store.save();
   return true;
 });
@@ -775,7 +800,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
   await snap('version-diary-tall-900', '#/home/week', 900, 1500);

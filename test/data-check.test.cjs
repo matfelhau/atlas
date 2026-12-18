@@ -127,3 +127,21 @@ test('endgame lineups: warn when the next reset is within 14 days and has no cyc
   // checkData runs it too.
   assert.ok(checkData({ games: [g], endgame: { cycles: [] }, now: NOW }).some((f) => f.what === 'endgame'));
 });
+
+test('patch changes: warn when the newest started version is not checked, ok when it is (idea 98)', () => {
+  const g = game({ features: ['patch-changes'], patches: { known: [['7.2', '2026-10-01'], ['7.3', '2026-12-01'], ['7.4', '2027-01-12']] } });
+  const [w] = only(checkData({ games: [g], patchChanges: { g: { updated: null, versions: {} } }, now: NOW }), 'patch-changes');
+  assert.equal(w.level, 'warn');
+  assert.match(w.text, /Patch changes for 7\.3 are not checked\. Read the official update details\./);
+  assert.equal(only(checkData({ games: [g], now: NOW }), 'patch-changes')[0].level, 'warn', 'missing file warns too');
+  const old = { g: { versions: { '7.2': { checked: true, source: 'https://x.y/z', changes: [] }, '7.3': { checked: false, changes: [] } } } };
+  assert.equal(only(checkData({ games: [g], patchChanges: old, now: NOW }), 'patch-changes')[0].level, 'warn');
+  const done = { g: { versions: { '7.3': { checked: true, source: 'https://x.y/z', changes: [] } } } };
+  assert.equal(only(checkData({ games: [g], patchChanges: done, now: NOW }), 'patch-changes')[0].level, 'ok');
+});
+
+test('patch changes: nothing for a game without the feature or without a started version', () => {
+  assert.deepEqual(only(checkData({ games: [game({ patches: { known: [['7.3', '2026-12-01']] } })], now: NOW }), 'patch-changes'), []);
+  assert.deepEqual(only(checkData({ games: [game({ features: ['patch-changes'], patches: { known: [['7.4', '2027-01-12']] } })], now: NOW }), 'patch-changes'), []);
+  assert.deepEqual(only(checkData({ games: [game({ features: ['patch-changes'] })], now: NOW }), 'patch-changes'), []);
+});

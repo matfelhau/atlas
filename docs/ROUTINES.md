@@ -57,6 +57,14 @@ A scheduled task runs every Monday. Each run:
    or the in-game lineup once it is live), with the source URL in `source`: `mode`, `start` (the
    reset day, `YYYY-MM-DD`) and `halves` with `slot`, `enemies` and, only if the source names them,
    `elements`. No leaks, no guesses; without an official lineup the app shows "Next lineup not known yet".
+   For a `patch-changes` line ("Patch changes for {v} are not checked"), it reads the official
+   update details for that version (Genshin: the HoYoLAB official account's update details notice,
+   Maya M8; official notices only, never leaks or wikis) and adds the version to
+   `src/data/<game>-patch-changes.json`: `checked: true`, the notice URL in `source`, `updated` set to
+   today, and one `{ char, kind, text }` per character line (`kind` is the notes section:
+   `adjustment`, `fix` or `optimization`; `text` is the official sentence, at most 300 characters;
+   `char` is the id from `src/games/`). A version without character changes is `checked: true` with
+   empty `changes`. `npm test` validates the file (`electron/patchchanges.cjs`).
 4. Opens one PR "Weekly data update (YYYY-MM-DD)" with the changes and the report in the
    description. Tests must stay green (`npm test` checks the game files). If nothing changed, no PR.
 5. Posts one short line in Norwegian to Mathias only if something changed.

@@ -10,7 +10,7 @@ const EMPTY = {
   version: VERSION, sessions: [], active: {}, owned: {}, notes: {}, wishlist: {}, goals: {}, teams: {}, targets: {}, obtained: {}, plan: {}, pulls: {},
   checklist: {}, updateDay: {}, events: {}, stamina: {}, savings: {}, spending: {}, notified: {}, journal: {}, versionNotes: {}, profile: {}, inbox: { items: [], read: [] },
   pins: { version: 1, pinned: [], recents: [], favourites: [] }, visit: { last: 0, current: 0 }, weeklyBosses: {}, eventLog: {}, gear: {}, sessionPlan: {}, resinLog: {}, realm: {},
-  scanlog: { entries: [] }, review: { items: [], choices: {} }, valuehist: {},
+  scanlog: { entries: [] }, review: { items: [], choices: {} }, valuehist: {}, cooldowns: {}, walletLog: {}, shelf: {},
 };
 
 const kind = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);

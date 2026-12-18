@@ -1,6 +1,7 @@
 import { summary, format, fullAt } from './stamina.js';
 import { overview } from './checklist.js';
 import { gameEvents, startOfDay } from './time.js';
+import { effective, visible } from './shelf.js';
 
 // Ren logikk for Home-fanen "Today": én statuslinje per spill. Testes i test/home.test.mjs.
 // Alt er faste tidspunkt og tall regnet ut når siden tegnes, ingen nedtelling.
@@ -24,7 +25,7 @@ export function statusLines(state, now = Date.now()) {
   const games = Array.isArray(state?.games) ? state.games : [];
   const ov = overview(games, state?.checklist, now);
   const byId = new Map(ov.rows.map((r) => [r.game.id, r]));
-  return games.map((game) => {
+  return games.filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now))).map((game) => {
     const parts = [];
     const s = game.stamina ? summary(state?.stamina?.[game.id], now, game.stamina) : null;
     if (s) {
