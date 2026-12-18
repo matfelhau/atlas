@@ -4,6 +4,12 @@ Atlas is a test-driven project. One dedicated QA agent (the "Continuously test A
 click-testing the app like a user, fixes small problems right away and lists bigger ones here for the
 next iteration. Only Mathias decides product questions; those are marked **Needs Mathias**.
 
+## Windows QA
+
+On pull requests and pushes to main, Windows QA runs the built Electron app on a GitHub-hosted Windows runner. It clicks Settings and Home with Playwright in separate demo and empty profiles, checks both page crawls and reports accessibility findings. See the job summary and the windows-qa artifact (7 days). The Linux job retains performance budgets and screenshot comparisons. Both jobs must pass for automatic merging. Older PRs without a Windows check need a fresh PR run after rollout.
+
+Keep desktop checks in Actions. Only use Atlas Preview locally for checks requiring physical hardware or a real game.
+
 ## What runs, and when
 
 | Check | Where | Blocks merge? |
