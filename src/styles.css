@@ -1162,6 +1162,8 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ov-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .ov-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ov-cards { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.ov-cards.one { grid-template-columns: 1fr; }
+.ov-cards.one .kv-row { align-items: center; }
 .ov-cards .kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; }
 @media (max-width: 1100px) { .ov-kpis { grid-template-columns: repeat(2, 1fr); } .ov-cards { grid-template-columns: 1fr; } }
 
@@ -1473,6 +1475,27 @@ a.hof-row:hover { color: var(--select); }
 .crashed { display: grid; gap: 10px; justify-items: start; }
 .crashed-actions { display: flex; gap: 8px; margin-top: 8px; }
 
+/* Idea 103: Versions > Update day */
+.ud { display: grid; gap: 16px; }
+.ud .statbar { margin-top: 0; }
+.ud-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ud-side { display: grid; gap: 16px; }
+.ud-rows { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--line); display: grid; gap: 18px; }
+.ud-rows li { position: relative; display: grid; gap: 2px; }
+.ud-rows li::before { content: ''; position: absolute; left: -29px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--dim); }
+.ud-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ud-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
+.ud-foot .chip { margin-top: 0; }
+.ud-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; margin: 0; border-radius: 0; background: transparent; border-top: 1px solid var(--line); }
+.ud-item:first-of-type { border-top: 0; }
+.ud-item > span:nth-of-type(1) { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ud-item .chip { margin-top: 0; }
+.ud-item.done b { color: var(--muted); text-decoration: line-through; }
+.chip.warn { background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--gold); }
+.ud-hist { display: grid; grid-template-columns: 44px 96px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.ud-hist:first-of-type { border-top: 0; }
+.ud-hist .chip { margin-top: 0; }
+@media (max-width: 1000px) { .ud-cols { grid-template-columns: minmax(0, 1fr); } }
 /* Idea 117: Progress > Endgame, weekly bosses */
 .eg-sub { margin: -4px 0 10px; font-size: 12px; }
 .eg-empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }

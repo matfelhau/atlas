@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Stats from './Stats.jsx';
-import { kpis, nextUp, jumpBack, modeFor, withMode, MODES } from '../overview.js';
+import { kpis, nextUp, jumpBack, doFirstRow, modeFor, withMode, MODES } from '../overview.js';
 
 const LABEL = { compact: 'Compact', rich: 'Rich' };
 
@@ -14,6 +14,7 @@ export default function Overview({ game, mod, feats, state, list, owned, menu })
     sessions: list, owned, total: mod?.characters?.length || 0, stamina: state.stamina?.[game.id],
   }, now);
   const next = nextUp(game, { banners: state.banners?.[game.id] }, now);
+  const first = doFirstRow(game, feats, state.updateDay?.[game.id], now, mod?.updateDay?.currency || game.pulls?.currency?.toLowerCase() || null);
   const back = jumpBack(menu, state.settings?.lastPage, game.id);
   const setMode = (m) => {
     const next = withMode(modes, game.id, m);
@@ -38,6 +39,14 @@ export default function Overview({ game, mod, feats, state, list, owned, menu })
               {k.note && <span className="muted small">{k.note}</span>}
             </section>
           ))}
+        </div>
+      )}
+      {first && (
+        <div className="ov-cards one">
+          <section className="widget">
+            <div className="w-head">Do first<span className="w-note">Version {first.version}</span></div>
+            <div className="kv-row"><span>{first.label}</span><a className="btn" href={first.href}>Update day ›</a></div>
+          </section>
         </div>
       )}
       <div className="ov-cards">
