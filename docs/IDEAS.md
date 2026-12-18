@@ -131,7 +131,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 37 | Worth knowing | Not picked |  |  |
 | 38 | Monthly report | Picked |  |  |
 | 39 | Luck report | Picked |  | Needs pull data from 2. |
-| 40 | Rerun forecast | Picked |  |  |
+| 40 | Rerun forecast | Built (#PR) |  |  |
 | 41 | Roster dust | Not picked |  |  |
 | 42 | Explore | Not picked |  |  |
 

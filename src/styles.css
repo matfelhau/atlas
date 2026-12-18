@@ -1098,3 +1098,15 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .status-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
 .status-parts .strong { color: var(--text); font-weight: 600; }
 .home-status { margin-bottom: 16px; }
+
+/* Idea 40: rerun forecast */
+.rerun-row { display: grid; grid-template-columns: 170px 1fr; gap: 2px 18px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; }
+.rerun-row:first-of-type { border-top: 0; }
+.rerun-who { display: flex; align-items: center; gap: 10px; font-weight: 600; grid-row: span 2; }
+.rerun-who img { width: 36px; height: 36px; border-radius: 50%; }
+.rerun-main { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.rerun-basis { font-size: 12px; color: var(--muted); }
+.rerun-now { color: var(--gold); }
+.rerun-conf { font-size: 12px; color: var(--muted); }
+.rerun-conf.high { color: var(--gold); }
+.rerun-foot { margin-top: 10px; }
