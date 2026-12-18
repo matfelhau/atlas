@@ -122,3 +122,13 @@ test('eventLog: older files get an empty archive and the newest fixture keeps it
   const bad = migrate({ eventLog: [] });
   assert.deepEqual(bad.eventLog, {}, 'a wrong type falls back to an empty archive');
 });
+
+test('resinLog: older files get an empty log and the newest fixture keeps its readings', () => {
+  assert.deepEqual(load('0.1.10-version-notes.json').store.data.resinLog, {});
+  assert.deepEqual(EMPTY.resinLog, {});
+  const d = load('0.1.14-resin-log.json').store.data;
+  assert.equal(d.resinLog.genshin.length, 4);
+  const games = [{ id: 'genshin', stamina: { max: 200, minutes: 8 } }];
+  assert.equal(require('../electron/resinlog.cjs').readLog(d.resinLog, games, d.resinLog.genshin[3].at + 1000).genshin.length, 4);
+  assert.deepEqual(migrate({ resinLog: [] }).resinLog, {}, 'a wrong type falls back to an empty log');
+});

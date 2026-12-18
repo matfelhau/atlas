@@ -6,9 +6,11 @@ const fs = require('fs');
 const path = require('path');
 const { parseScan, applyScan, summary, readHead } = require('./scan-parse.cjs');
 const img = require('./scan-image.cjs');
+const { parseHud } = require('./scan-hud.cjs');
 
 const INTERVAL = 2500; // så ofte skjermen sjekkes mens en karakterskjerm er åpen
 const MAX_DELAY = 10_000; // uten karakterskjerm dobles ventetiden opp til dette (2,5 → 5 → 10 s)
+const RESIN_REPEAT = 10 * 60 * 1000; // samme resin-verdi sendes på nytt først etter så lang tid (full resin blir stående)
 const IDLE = 2 * 60 * 1000; // OCR-motoren lukkes etter to minutter uten bruk
 
 // Klipp ut et område av et BGRA-bilde.
@@ -29,10 +31,12 @@ class Scanner {
   // encode: (bgra, w, h) => PNG, ocr: (png, psm) => Promise<string>,
   // data: navn på karakterer, våpen, sett, talents og constellations (se scan-parse.cjs),
   // enabled: () => bool (skanning på og Genshin kjører), onChange: () => void,
-  // onRelic: (result) => void, kalt når en enkelt artefakt ble lest (result.patch.relic).
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic }) {
+  // onRelic: (result) => void, kalt når en enkelt artefakt ble lest (result.patch.relic),
+  // onResin: (value, now) => void, kalt når resin er lest to sjekker på rad (uten onResin leses ikke resin).
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onResin }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onResin });
+    this.hud = { pending: null, sent: null }; // resin-verdi sett én gang, og sist sendte verdi
     this.busy = false;
     this.sig = null; // hvordan panelet så ut ved forrige sjekk
     this.read = false; // om det bildet allerede er lest
@@ -131,12 +135,30 @@ class Scanner {
         return out;
       }
       this.sig = null;
+      if (this.onResin) await this.readHud(frames, now);
       return null;
     } catch {
       return null;
     } finally {
       this.busy = false;
     }
+  }
+
+  // Ingen karakterskjerm: se etter resin-tallet. Samme verdi må leses to sjekker på rad før den lagres,
+  // og en verdi som allerede er sendt sendes ikke igjen før det har gått ti minutter.
+  async readHud(frames, now) {
+    for (const frame of frames) {
+      const r = img.rect(frame.width, frame.height, img.REGIONS.hud);
+      const { resin } = parseHud(await this.text(crop(frame, r), r.width, r.height, 'bright', '6'));
+      if (!resin) continue;
+      const h = this.hud;
+      if (h.pending !== resin.value) { h.pending = resin.value; return; }
+      if (h.sent && h.sent.value === resin.value && now - h.sent.at < RESIN_REPEAT) return;
+      h.sent = { value: resin.value, at: now };
+      this.onResin(resin.value, now);
+      return;
+    }
+    this.hud.pending = null;
   }
 
   // Lagre det som ble lest. Lagrer og varsler bare når noe faktisk er nytt. Minnet oppdateres

@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { buildFor, talentLevels, farmDays } from '../character.js';
 import { move, valid } from '../upgrades.js';
 import SharedFarming from './SharedFarming.jsx';
+import Waste from './Waste.jsx';
 
 const day = (key) => new Date(key + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 // By source (idea 111) is a view of the same plan; Upgrades stays the default.
 export default function Plan(props) {
+  if (props.view === 'waste') return <Waste game={props.game} log={props.resinLog} />;
   return props.view === 'sources' ? <SharedFarming gameId={props.gameId} mod={props.mod} plan={props.plan} weekly={props.weekly} reset={props.reset} /> : <Upgrades {...props} />;
 }
 
