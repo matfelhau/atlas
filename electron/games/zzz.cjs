@@ -16,6 +16,7 @@ module.exports = {
     { id: 'weapon', name: 'W-Engine banner', hard: 80, soft: 65, guarantee: true },
   ] },
   // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
+  passes: [{ id: 'membership', name: 'Inter-Knot Membership' }],
   checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
   stamina: { name: 'Battery Charge', max: 240, minutes: 6 },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 21, phase2At: '12:00 UTC+1', known: [['3.3', '2026-10-21'], ['3.4', '2026-12-02']] },

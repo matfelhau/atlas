@@ -250,3 +250,19 @@ test('older profiles start without gallery folders and saved folders survive', (
   assert.deepEqual(migrate(raw('0.1.52-progress.json')).gallery, {});
   assert.deepEqual(load('0.1.53-gallery.json').store.data.gallery.genshin.folders, ['C:\\Example\\Shots']);
 });
+
+test('old installs have no passes and the new fixture preserves pass days', () => {
+  assert.deepEqual(migrate({}).passes, {});
+  const f = '0.1.59-passes.json';
+  assert.deepEqual(load(f).store.data.passes, raw(f).passes);
+});
+
+test('Gallery and monthly passes survive together without copying demo rows into old profiles', () => {
+  const oldGallery = raw('0.1.53-gallery.json');
+  const oldPasses = raw('0.1.59-passes.json');
+  assert.deepEqual(migrate(oldGallery).passes, {});
+  assert.deepEqual(migrate(oldPasses).gallery, {});
+  const combined = load('0.1.60-gallery-passes.json').store.data;
+  assert.deepEqual(combined.gallery, oldGallery.gallery);
+  assert.deepEqual(combined.passes, oldPasses.passes);
+});

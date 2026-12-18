@@ -38,6 +38,7 @@ module.exports = {
     { id: 'crystals', type: 'top-up', name: 'Genesis Crystals' },
   ] },
   // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
+  passes: [{ id: 'welkin', name: 'Blessing of the Welkin Moon' }],
   checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
   stamina: { name: 'Original Resin', max: 200, minutes: 8 },
   // Serenitea Pot: coins per time per trust rank. Bare tall bekreftet i spillet (skjermbilde som fixture) fylles inn; resten er null,

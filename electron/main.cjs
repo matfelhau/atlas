@@ -64,6 +64,8 @@ const Shelf = require('./shelf.cjs');
 const Welcome = require('./welcome.cjs');
 const Realm = require('./realm.cjs');
 const Cooldowns = require('./cooldowns.cjs');
+const Passes = require('./passes.cjs');
+let samplePasses = null;
 const Checkin = require('./checkin.cjs');
 const ScanLog = require('./scanlog.cjs');
 const Review = require('./review.cjs');
@@ -131,6 +133,8 @@ function state() {
   const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
+  if (!dd.passes) samplePasses = null;
+  const passes = Passes.read(samplePasses ?? dd.passes ?? store.data.passes, games, Date.now());
   const storyDemo = !storyEdited && !!dd.story;
   return {
     games,
@@ -178,6 +182,8 @@ function state() {
     welcome: Welcome.cleanWelcome(store.data.welcome, games), // Welcome back: når hvert spill sist ble markert som tatt igjen (electron/welcome.cjs)
     realm: useDemo ? {} : Realm.cleanRealm(store.data.realm, Date.now()), // siste leste coins og butikkvarer i teapot (electron/realm.cjs), aldri demo-data
     cooldowns: Cooldowns.read(dd.cooldowns || store.data.cooldowns, games, Date.now()), // siste bekreftede ventetider (electron/cooldowns.cjs); demo-verdier bare i minnet
+    passes,
+    passesDemo: dd.passes ? Object.keys(passes) : [],
     checkin: Checkin.read(dd.checkin || store.data.checkin, games, Date.now()), // dager markert som incheckede per spill (electron/checkin.cjs); demo-verdier bare i minnet
     checkinDemo: Object.keys(dd.checkin || {}), // spill der checkin over er demo-data
     cooldownsDemo: Object.keys(dd.cooldowns || {}), // spill der cooldowns over er demo-data
@@ -631,6 +637,21 @@ ipcMain.handle('set-cooldown', (_e, gameId, id, action) => {
   if (!next) return false;
   store.data.cooldowns = next;
   store.save();
+  return true;
+});
+ipcMain.handle('set-pass', (_e, gameId, passId, change) => {
+  const now = Date.now();
+  const sample = settings.read(store.data).demo && !Object.keys(store.data.passes).length;
+  const data = sample ? (samplePasses ?? demo.passes(now)) : store.data.passes;
+  const next = Passes.changePass(data, sample, games, gameId, passId, change, now);
+  if (!next) return false;
+  if (next.demo) samplePasses = next.passes;
+  else {
+    samplePasses = null;
+    store.data.passes = next.passes;
+    store.save();
+  }
+  push();
   return true;
 });
 // Daily check-in: marker eller fjern bare dagens dag (main regner ut nøkkelen, rendereren sender ingen dag). Se electron/checkin.cjs.
