@@ -9,6 +9,7 @@ const VERSION = 1;
 const EMPTY = {
   passes: {},
   breaks: { rest: [], trips: [] },
+  gallery: {},
   version: VERSION, sessions: [], active: {}, owned: {}, notes: {}, wishlist: {}, goals: {}, teams: {}, targets: {}, obtained: {}, plan: {}, pulls: {},
   seasons: {},
   checklist: {}, updateDay: {}, events: {}, stamina: {}, savings: {}, spending: {}, notified: {}, journal: {}, versionNotes: {}, profile: {}, inbox: { items: [], read: [] },

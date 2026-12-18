@@ -9,6 +9,7 @@ import Teams from './Teams.jsx';
 import Versions from './Versions.jsx';
 import Recap from './Recap.jsx';
 import Journal from './Journal.jsx';
+import Gallery from './Gallery.jsx';
 import SessionPlan from './SessionPlan.jsx';
 import HomeJournal from './HomeJournal.jsx';
 import Savings from './Savings.jsx';
@@ -105,6 +106,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
 
       {current === 'board' ? (
         <SeasonBoard game={game} value={state.seasonBoard?.[game.id]} setValue={(v) => setSeasonBoard(game.id, v)} />
+      ) : current === 'gallery' ? (
+        <Gallery key={game.id} gameId={game.id} mod={mod} state={state} />
       ) : current === 'characters' && view === 'gaps' ? (
         <RosterGaps gameId={game.id} mod={mod} owned={owned} builds={state.builds?.[game.id]}
           banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} />

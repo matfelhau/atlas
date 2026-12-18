@@ -302,6 +302,16 @@ test('Season board (spec 69) is the first Season page and only shows with featur
   assert.equal(menuFor({ id: 'x', genre: 'gacha' }, ['season-board']).some((s) => s.key === 'season'), false);
 });
 
+test('Gallery follows Sessions only when enabled in either game template', () => {
+  for (const genre of GENRES) {
+    const game = { id: 'example', genre };
+    const pages = features => menuFor(game, features)[0].items.map(p => p.key);
+    assert.ok(!pages(['journal']).includes('gallery'));
+    const keys = pages(['journal', 'gallery']);
+    assert.equal(keys[keys.indexOf('journal') + 1], 'gallery');
+  }
+});
+
 test('Gaps follows Roster only when enabled and never resolves as a character', () => {
   const views = feats => menuFor(gacha, feats).find(s => s.key === 'account').items.find(i => i.key === 'characters').views.map(v => v.key);
   assert.deepEqual(views(['characters','gaps']).slice(0,2), ['roster','gaps']);

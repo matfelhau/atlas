@@ -166,6 +166,12 @@ test('feature season-board needs no module and Petit Planet has it', async () =>
   assert.equal(games.filter((g) => g.features.includes('season-board')).length, 1);
 });
 
+test('Gallery only requires the game feature and ships for Genshin', async () => {
+  const { default: games } = await import('../electron/games/index.cjs');
+  assert.deepEqual(games.filter(g => features(g, {}).includes('gallery')).map(g => g.id), ['genshin']);
+  assert.equal(games.find(g => g.id === 'genshin').gallery.wishReader, false);
+});
+
 test('Gaps uses verified role keys and roster ids, including a populated demo', async () => {
   const { createRequire } = await import('node:module');
   const load = createRequire(import.meta.url);
