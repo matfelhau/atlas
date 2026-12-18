@@ -119,9 +119,21 @@ test('an away stretch that ends with the session is not filled back in by the ne
   }
   assert.equal(mergeSessions(Away.cutSessions([S, next], stretch), 0).length, 2);
 });
-test('cleanRanges: whole-minute boundaries, edges within 30 seconds snap to the session and cleaning is idempotent', () => {
+test('cleanRanges: whole-minute boundaries, edges outside the session are clipped and cleaning is idempotent', () => {
   const s = { game: 'genshin', start: T0 + 45_000, end: T0 + 150 * M + 20_000 };
   const r = Away.cleanRanges(s, [{ from: T0, to: at(10) }, { from: at(140), to: at(150) }]);
-  assert.deepEqual(r, [{ from: s.start, to: at(10) }, { from: at(140), to: s.end }]);
+  assert.deepEqual(r, [{ from: s.start, to: at(10) }, { from: at(140), to: at(150) }]);
   assert.deepEqual(Away.cleanRanges(s, r), r);
+  assert.deepEqual(Away.cleanRanges(s, [{ from: at(140), to: at(151) }]), [{ from: at(140), to: s.end }]);
+});
+
+test('cleanRanges: an end inside the session is never extended to the session end', () => {
+  // Økt 17:40:00–17:43:15, borte 17:42–17:43: 60 sekunder, ikke 75.
+  const s = { game: 'genshin', start: at(0), end: at(3) + 15_000 };
+  const r = Away.cleanRanges(s, [{ from: at(2), to: at(3) }]);
+  assert.deepEqual(r, [{ from: at(2), to: at(3) }]);
+  assert.equal(r[0].to - r[0].from, 60_000);
+  // Økt 17:41:15–17:43:15, borte 17:42–17:43: 60 sekunder spilt er igjen, så det godtas.
+  const s2 = { game: 'genshin', start: at(1) + 15_000, end: at(3) + 15_000 };
+  assert.deepEqual(Away.checkRanges(s2, [{ from: at(2), to: at(3) }]), { ranges: [{ from: at(2), to: at(3) }] });
 });

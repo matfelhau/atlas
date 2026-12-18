@@ -99,7 +99,9 @@ test('checkRanges: boundaries are idempotent when the session starts and ends wi
   assert.deepEqual(again, first, 'revalidating the saved stretch changes nothing');
   assert.equal(first[0].from, s.start);
   assert.equal(preview([s], s, first).session.after, preview([s], s, again).session.after);
-  const tail = checkRanges(s, [{ from: local(17, 20, 0), to: parseClock(s, '20:10') }]).ranges;
+  // 20:10 is inside the session (it ends 20:10:20), so it is kept; the minute after the end clips to the end.
+  assert.equal(checkRanges(s, [{ from: local(17, 20, 0), to: parseClock(s, '20:10') }]).ranges[0].to, local(17, 20, 10));
+  const tail = checkRanges(s, [{ from: local(17, 20, 0), to: parseClock(s, '20:11') }]).ranges;
   assert.equal(tail[0].to, s.end);
   assert.deepEqual(checkRanges(s, tail).ranges, tail);
 });
