@@ -65,16 +65,14 @@ export default function App() {
     window.atlas.setWishlist(gameId, ids);
   };
 
-<<<<<<< HEAD
   const setPlan = (gameId, items) => {
     setState({ ...state, plan: { ...state.plan, [gameId]: items } });
     window.atlas.setPlan(gameId, items);
-=======
+  };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
     if (next) setState({ ...state, targets: next });
     window.atlas.setTargets(gameId, charId, targets);
->>>>>>> origin/main
   };
 
   const setNote = (day, text) => {
@@ -106,11 +104,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-<<<<<<< HEAD
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setPlan={setPlan} />
-=======
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTargets={setTargets} />
->>>>>>> origin/main
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTargets={setTargets} setPlan={setPlan} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (

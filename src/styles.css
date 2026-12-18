@@ -681,7 +681,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .wish-add .chip img { width: 20px; height: 20px; border-radius: 50%; }
 .wish-add .chip:hover { background: #262a30; }
 
-<<<<<<< HEAD
 /* ---------- oppgraderingsplan (Plan) ---------- */
 .plan-row { display: grid; grid-template-columns: 22px 40px minmax(0, 1fr) 80px 120px 96px; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .plan-n { color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
@@ -693,7 +692,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .plan-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .plan-add .search { height: 34px; width: auto; }
 .plan-add .search.num { width: 64px; }
-=======
 /* Build targets */
 .hero-btns { display: flex; gap: 8px; }
 .hero-btns .btn[aria-pressed="true"] { border-color: var(--select); color: var(--select); }
@@ -712,7 +710,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .tgt-edit { display: grid; grid-template-columns: 1fr 76px 76px; gap: 8px; align-items: center; padding: 5px 0; font-size: 13px; }
 .tgt-edit span { color: var(--muted); }
 .targets .btn { margin-top: 10px; width: 100%; }
->>>>>>> origin/main
 
 /* Roster table (Characters-fanen, tabellvisning) */
 .roster-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }

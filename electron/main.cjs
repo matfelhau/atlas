@@ -13,11 +13,8 @@ const Banners = require('./banners.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
-<<<<<<< HEAD
 const { cleanPlan } = require('./plan.cjs');
-=======
 const Targets = require('./targets.cjs');
->>>>>>> origin/main
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -176,14 +173,13 @@ ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
 });
-<<<<<<< HEAD
 // Oppgraderingsplan: kø av { id, char, kind, slot, from, to } per spill (rekkefølgen er prioriteten).
 ipcMain.handle('set-plan', (_e, gameId, items) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(items)) return;
   const clean = cleanPlan(items);
   store.data.plan = { ...(store.data.plan || {}), [gameId]: clean };
   store.save();
-=======
+});
 // Byggemål for én figur: { stat: { min?, max? } }. Tom eller ugyldig fjerner målene (validering i electron/targets.cjs).
 ipcMain.handle('set-targets', (_e, gameId, charId, targets) => {
   if (!games.some((g) => g.id === gameId)) return false;
@@ -192,7 +188,6 @@ ipcMain.handle('set-targets', (_e, gameId, charId, targets) => {
   store.data.targets = all;
   store.save();
   return true;
->>>>>>> origin/main
 });
 // Kalendernotat for én dag ("YYYY-MM-DD"). Tom tekst sletter notatet.
 ipcMain.handle('set-note', (_e, day, text) => {

@@ -8,11 +8,7 @@ import { gameModule, features } from '../games/index.js';
 
 const TABS = { overview: 'Overview', characters: 'Characters', plan: 'Plan', banners: 'Banners' };
 
-<<<<<<< HEAD
-export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setPlan }) {
-=======
-export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTargets }) {
->>>>>>> origin/main
+export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTargets, setPlan }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const tabs = ['overview', ...features(game)];
