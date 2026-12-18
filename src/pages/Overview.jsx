@@ -22,7 +22,7 @@ export default function Overview({ game, mod, feats, state, list, owned, menu, s
   // Resources-kortet viser staminaen, så den hoppes over i tallraden (ikke vist to ganger).
   const skip = !life && resources(game, state, now)?.stamina ? ['stamina'] : [];
   const keys = kpis(game, feats, {
-    sessions: list, owned, total: mod?.characters?.length || 0, stamina: state.stamina?.[game.id],
+    sessions: list, owned, breaks: state.breaks, total: mod?.characters?.length || 0, stamina: state.stamina?.[game.id],
   }, now, 4, skip);
   const next = nextUp(game, { banners: state.banners?.[game.id] }, now);
   const currency = mod?.updateDay?.currency || game.pulls?.currency?.toLowerCase() || null;
@@ -49,6 +49,7 @@ export default function Overview({ game, mod, feats, state, list, owned, menu, s
             <section key={k.key} className="widget ov-kpi">
               <div className="big">{k.value}</div>
               <div className="label">{k.label}</div>
+              {k.rest && <span className="chip strong">Rest day today</span>}
               {k.note && <span className="muted small">{k.note}</span>}
             </section>
           ))}
@@ -82,7 +83,7 @@ export default function Overview({ game, mod, feats, state, list, owned, menu, s
       </div>
       {heavy ? (
         <>
-          <Stats game={game} mod={feats.includes('characters') ? mod : null} list={list} owned={owned} />
+          <Stats breaks={state.breaks} game={game} mod={feats.includes('characters') ? mod : null} list={list} owned={owned} />
           {mode === 'compact' && <button className="btn block more" onClick={() => setOpen(false)}>Hide details</button>}
         </>
       ) : (

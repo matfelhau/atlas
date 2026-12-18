@@ -18,6 +18,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
       // Home
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
+      { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },
       { type: 'new', area: 'Home', text: 'Version diary on the Week tab' },
       { type: 'new', area: 'Home', text: 'Today and Week tabs, with one status line per game' },
