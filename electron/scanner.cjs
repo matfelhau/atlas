@@ -4,10 +4,13 @@
 // aldri nettverkstrafikken. Bildene lagres ikke, de leses i minnet og kastes.
 const fs = require('fs');
 const path = require('path');
-const { parseScan, applyScan, summary, readHead, scanCoverage } = require('./scan-parse.cjs');
+const { parseScan, applyScan, summary, readHead, scanCoverage, splitUnsure } = require('./scan-parse.cjs');
 const img = require('./scan-image.cjs');
 const hud = require('./scan-hud.cjs');
 const ScanLog = require('./scanlog.cjs');
+const Conf = require('./scan-confidence.cjs');
+const Review = require('./review.cjs');
+const ValueHist = require('./valuehist.cjs');
 
 const INTERVAL = 2500; // så ofte skjermen sjekkes mens en karakterskjerm er åpen
 const MAX_DELAY = 10_000; // uten karakterskjerm dobles ventetiden opp til dette (2,5 → 5 → 10 s)
@@ -37,9 +40,15 @@ class Scanner {
   // onResin: (value, now) => void, kalt når resin er lest to sjekker på rad (uten onResin leses ikke resin).
   // onRead: (entry) => void, kalt etter hver lesing av en karakterskjerm (også feil) og for hver verdi
   // som er rettet for hånd (se electron/scanlog.cjs). probe() kaller den aldri.
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onRead }) {
+  // onValues(id, changes, src, now): kalt når verdier på en karakter endret seg (src scan, manual, review eller restore), for
+  // verdihistorikken (idé 77, electron/valuehist.cjs). changes: [{ field, from, to, ignored? }].
+  // review: () => lagret review (electron/review.cjs), for husket valg. onReview({ char, screen, at, held }) kalles når usikre
+  // verdier holdes tilbake (idé 74). ocr.words (valgfritt) = ordene fra siste kall: [{ text, conf, box }].
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onRead, review, onReview, onValues }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onRead });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onRead, review, onReview, onValues });
+    this.crops = new Map(); // sak-id -> PNG som data-URL, bare i minnet (maks 30), aldri på disk
+    this.collect = null; // ord fra OCR-passene mens panelet leses
     this.size = null; // [bredde, høyde] på bildet der en karakterskjerm sist ble sett
     this.sizeAt = null; // når
     this.realmSig = {}; // sist sette utseende per område (teapot, shop), og om det er lest
@@ -103,8 +112,10 @@ class Scanner {
     return seen ? INTERVAL : Math.min(delay * 2, MAX_DELAY);
   }
 
-  text(bgra, w, h, mode, psm) {
-    return this.ocr(this.encode(img.binarize(bgra, w, h, mode), w, h), psm);
+  async text(bgra, w, h, mode, psm) {
+    const out = await this.ocr(this.encode(img.binarize(bgra, w, h, mode), w, h), psm);
+    if (this.collect && Array.isArray(this.ocr.words)) this.collect.push(...this.ocr.words);
+    return out;
   }
 
   // Én sjekk: er en karakterskjerm åpen, og har den endret seg? Et nytt bilde leses først når
@@ -133,15 +144,25 @@ class Scanner {
           return null;
         }
         if (this.read) return null;
-        const passes = [
-          await this.text(panel, pr.width, pr.height, 'bright', '6'),
-          await this.text(panel, pr.width, pr.height, 'warm', '3'),
-        ];
+        const words = [];
+        this.collect = words;
+        let passes;
+        try {
+          passes = [
+            await this.text(panel, pr.width, pr.height, 'bright', '6'),
+            await this.text(panel, pr.width, pr.height, 'warm', '3'),
+          ];
+        } finally {
+          this.collect = null;
+        }
         const t0 = Date.now();
-        const result = parseScan({ head, passes, cons: img.consUnlocked(bgra, W, H) }, this.data);
+        const scan = { head, passes, cons: img.consUnlocked(bgra, W, H) };
+        const result = parseScan(scan, this.data);
         const before = this.chars[result.char];
-        const out = this.apply(result, now);
-        this.logRead(result, before, this.chars[result.char], now, Date.now() - t0, [W, H]);
+        const { held, emptied } = this.review || this.onReview ? this.screen(result, scan, words, before, panel, pr) : { held: [], emptied: false };
+        const out = emptied ? result : this.apply(result, now);
+        if (held.length) this.hold(result, held, now, [W, H]);
+        if (!emptied) this.logRead(result, before, this.chars[result.char], now, Date.now() - t0, [W, H]);
         // Merkes som lest først når OCR, tolking og lagring gikk bra; ellers prøves samme bilde igjen.
         this.read = true;
         return out;
@@ -155,6 +176,80 @@ class Scanner {
     } finally {
       this.busy = false;
     }
+  }
+
+  // Idé 74: tar usikre verdier ut av lesingen (result.patch endres). Gir de som holdes, og om det ikke er noe igjen å lagre.
+  screen(result, scan, words, before, panel, pr) {
+    if (!result.patch) return { held: [], emptied: false };
+    const alts = {};
+    for (const p of scan.passes) {
+      const one = parseScan({ ...scan, passes: [p] }, this.data);
+      if (one.patch && one.char === result.char) for (const [f, v] of Object.entries(Conf.fieldValues(one.patch))) (alts[f] = alts[f] || []).push(v);
+    }
+    const info = Conf.fieldInfo(result.patch, words);
+    const conf = Object.fromEntries(Object.entries(info).map(([f, i]) => [f, i ? i.conf : null]));
+    const split = splitUnsure(result.patch, conf, before, {
+      alts,
+      choice: (field, raw) => Review.choiceFor(this.review ? this.review() : null, result.char, field, raw),
+    });
+    result.patch = split.patch;
+    for (const h of split.held) h.crop = this.cropOf(panel, pr, info[h.field]?.box);
+    const left = split.patch;
+    const emptied = split.held.length > 0 && !(left.level != null || left.cons != null || left.talents || left.relic || left.sets || left.friendship != null || left.weapon?.level != null || (left.stats && Object.keys(left.stats).length));
+    return { held: split.held, emptied };
+  }
+
+  // Utsnitt av verdien som PNG (data-URL), bare til minnet. null uten boks eller når koding feiler.
+  cropOf(panel, pr, box) {
+    try {
+      if (!box) return null;
+      const x = Math.max(0, Math.floor(box.x - 4));
+      const y = Math.max(0, Math.floor(box.y - 4));
+      const width = Math.min(pr.width - x, Math.ceil(box.width + 8));
+      const height = Math.min(pr.height - y, Math.ceil(box.height + 8));
+      if (width < 1 || height < 1) return null;
+      const png = this.encode(crop({ width: pr.width, bgra: panel }, { x, y, width, height }), width, height);
+      return Buffer.isBuffer(png) ? `data:image/png;base64,${png.toString('base64')}` : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Lagrer de holdte verdiene i review (via onReview), husker utsnittene (maks 30) og logger en unsure-rad per karakter.
+  hold(result, held, now, size) {
+    for (const h of held) {
+      const id = Review.idOf(result.char, h.field);
+      this.crops.delete(id);
+      if (h.crop) this.crops.set(id, h.crop);
+      while (this.crops.size > 30) this.crops.delete(this.crops.keys().next().value);
+    }
+    this.onReview?.({ char: result.char, screen: result.screen || null, at: now, held: held.map(({ crop, ...rest }) => ({ ...rest, char: result.char, screen: result.screen || null })) });
+    this.onRead?.({ at: now, char: result.char, screen: result.screen || null, status: 'unsure', changed: 0, fields: held.map((h) => h.field).slice(0, ScanLog.MAX_FIELDS), ms: 0, size, error: '' });
+  }
+
+  // Brukeren valgte en verdi i Review: skrives inn i skanningen (ikke som manuell verdi). Logger en corrected-rad når
+  // valget er ulikt det som ble lest. Kaster hvis lagringen feiler. Gir false når verdien ikke kan settes.
+  resolveField(id, field, value, raw, now = Date.now()) {
+    const c = this.data.characters.find((x) => x.id === id);
+    if (!c || !Conf.isField(field) || !Conf.validValue(field, value)) return false;
+    const before = this.chars[id];
+    const patch = {};
+    if (field === 'level') Object.assign(patch, { level: value, ascension: ascensionFor(value, before?.ascension) });
+    else if (field === 'cons' || field === 'talents') patch[field] = value;
+    else if (field === 'weapon.level' || field === 'weapon.refinement') {
+      if (!before?.weapon) return false;
+      patch.weapon = { ...before.weapon, [field.slice(7)]: value };
+    } else patch.stats = { [field.slice(5)]: value };
+    const after = { ...applyScan(before, patch, now), enka: c.enka };
+    const chars = { ...this.chars, [id]: after };
+    this.save(chars);
+    this.chars = chars;
+    this.crops.delete(Review.idOf(id, field));
+    const changes = this.tracked(before, after);
+    if (changes.length) this.onValues?.(id, changes, 'review', now);
+    if (Conf.rawOf(value) !== String(raw)) this.onRead?.({ at: now, char: id, screen: ScanLog.screenOf(field), status: 'corrected', changed: 1, fields: [field], ms: 0, size: null, error: '' });
+    this.onChange?.();
+    return true;
   }
 
   // Skriver lesingen til skannerloggen: saved når noe ble endret, unchanged når alt var likt, failed ved feil.
@@ -266,10 +361,18 @@ class Scanner {
     if (!result || !result.patch) return result;
     const before = this.chars[result.char];
     const after = { ...applyScan(before, result.patch, now), enka: result.enka };
-    if (!same(strip(before), strip(after))) {
+    // Har du lagt inn en verdi for hånd, må neste lesing stemples (updated) selv om den er lik, ellers kan en konflikt aldri oppdages.
+    const stamp = !!before?.manual && !(before.updated > (before.manual.at || 0));
+    const changed = !same(strip(before), strip(after));
+    if (changed || stamp) {
       const chars = { ...this.chars, [result.char]: after };
       this.save(chars);
       this.chars = chars;
+    }
+    if (changed) {
+      const locked = before?.manual?.locked || [];
+      const changes = this.tracked(before, after).map((c) => (locked.includes(c.field) ? { ...c, ignored: true } : c));
+      if (changes.length) this.onValues?.(result.char, changes, 'scan', now);
     }
     const name = this.data.characters.find((c) => c.id === result.char)?.name || '';
     this.last = { at: now, char: result.char, text: summary(result, name) };
@@ -278,10 +381,21 @@ class Scanner {
     return result;
   }
 
+  // Endringene verdihistorikken fører: alt changedFields ser, uten stats og settbonuser.
+  tracked(before, after) {
+    return ScanLog.changedFields(before, after).filter((c) => c.field !== 'stats' && c.field !== 'sets');
+  }
+
+  // Verdien som gjelder nå for level, cons og talents: det du la inn, ellers det som ble skannet, ellers null.
+  static effective(rec) {
+    return Object.fromEntries(ValueHist.EDITABLE.map((f) => [f, rec?.manual?.[f] ?? rec?.[f] ?? null]));
+  }
+
   // Verdier lagt inn for hånd på karaktersiden (level, cons, talents slik spillet viser dem).
   // De vinner over skanneren. values: { level, cons, talents } der null fjerner
   // feltet; null for alt fjerner det manuelle helt.
-  setManual(id, values, now = Date.now()) {
+  // src: hvem endringen føres på i historikken (manual, restore eller scan når du velger skannerens verdi).
+  setManual(id, values, now = Date.now(), src = 'manual') {
     const c = this.data.characters.find((x) => x.id === id);
     const manual = cleanManual(values);
     if (!c || manual === false) return false;
@@ -289,10 +403,16 @@ class Scanner {
     // som er lagt inn vises.
     const before = this.chars[id] || { relics: [], stats: {}, updated: 0 };
     const after = { ...before, enka: c.enka };
-    if (manual) after.manual = { ...manual, at: now };
-    else delete after.manual;
+    if (manual) {
+      // Lås og "Keep mine" følger med for felt som fortsatt er satt; et fjernet felt mister dem.
+      const prev = before.manual || {};
+      const locked = manual.locked || (prev.locked || []).filter((f) => manual[f] != null);
+      const keep = manual.keep || Object.fromEntries(Object.entries(prev.keep || {}).filter(([f]) => manual[f] != null));
+      const { locked: _l, keep: _k, ...vals } = manual;
+      after.manual = { ...vals, ...(locked.length ? { locked } : {}), ...(Object.keys(keep).length ? { keep } : {}), at: now };
+    } else delete after.manual;
     // Rettet for hånd = en verdi som er skannet fra før og nå er endret (nye felt på en uskannet karakter er ikke en rettelse).
-    const fixed = before.updated && manual ? Object.keys(manual).filter((k) => JSON.stringify(manual[k]) !== JSON.stringify(before.manual?.[k])) : [];
+    const fixed = before.updated && manual ? Object.keys(manual).filter((k) => ValueHist.EDITABLE.includes(k) && JSON.stringify(manual[k]) !== JSON.stringify(before.manual?.[k])) : [];
     const chars = { ...this.chars, [id]: after };
     if (!manual && !after.updated) delete chars[id]; // ingenting skannet: fjern hele oppføringen
     this.save(chars);
@@ -300,8 +420,49 @@ class Scanner {
     for (const f of fixed) {
       this.onRead?.({ at: now, char: id, screen: ScanLog.screenOf(f), status: 'corrected', changed: 1, fields: [f], ms: 0, size: null, error: '' });
     }
+    const was = Scanner.effective(before);
+    const is = Scanner.effective(after);
+    const changes = ValueHist.EDITABLE.filter((f) => !same(was[f], is[f])).map((f) => ({ field: f, from: was[f], to: is[f] }));
+    if (changes.length) this.onValues?.(id, changes, src, now);
     this.onChange?.();
     return true;
+  }
+
+  // Lås og "Keep mine" for verdier som er lagt inn for hånd. meta: { locked?: [felt], keep?: { felt: skannet verdi } } erstatter
+  // hele listen. Endrer ikke tidspunktet for den manuelle verdien. false når det ikke finnes noen manuell verdi eller input er ugyldig.
+  setMeta(id, meta) {
+    const rec = this.chars[id];
+    const m = rec?.manual;
+    if (!m || !meta || typeof meta !== 'object') return false;
+    const clean = cleanManual({ ...Scanner.manualValues(m), ...(meta.locked !== undefined ? { locked: meta.locked } : {}), ...(meta.keep !== undefined ? { keep: meta.keep } : {}) });
+    if (!clean) return false;
+    const { locked: _l, keep: _k, ...vals } = m;
+    const next = { ...vals, ...(meta.locked !== undefined ? (clean.locked ? { locked: clean.locked } : {}) : (m.locked ? { locked: m.locked } : {})),
+      ...(meta.keep !== undefined ? (clean.keep ? { keep: clean.keep } : {}) : (m.keep ? { keep: m.keep } : {})) };
+    const chars = { ...this.chars, [id]: { ...rec, manual: next } };
+    this.save(chars);
+    this.chars = chars;
+    this.onChange?.();
+    return true;
+  }
+
+  static manualValues(m) {
+    return Object.fromEntries(ValueHist.EDITABLE.filter((f) => m?.[f] != null).map((f) => [f, m[f]]));
+  }
+
+  // "Use scanner's value": tar bort din verdi for ett felt, så skanneren gjelder igjen (føres som scan).
+  useScanned(id, field, now = Date.now()) {
+    const m = this.chars[id]?.manual;
+    if (!ValueHist.EDITABLE.includes(field) || !m || m[field] == null) return false;
+    const rest = Scanner.manualValues(m);
+    delete rest[field];
+    return this.setManual(id, Object.keys(rest).length ? rest : null, now, 'scan');
+  }
+
+  // Restore: setter verdien tilbake til en tidligere (føres som restore). Går via cleanManual som vanlig.
+  restore(id, field, value, now = Date.now()) {
+    if (!ValueHist.EDITABLE.includes(field) || value == null) return false;
+    return this.setManual(id, { ...Scanner.manualValues(this.chars[id]?.manual), [field]: value }, now, 'restore');
   }
 
   forget(id) {
@@ -338,7 +499,20 @@ function cleanManual(values) {
     if (!Array.isArray(values.talents) || values.talents.length !== 3 || !values.talents.every((t) => int(t, 1, 15))) return false;
     out.talents = [...values.talents];
   }
-  return Object.keys(out).length ? out : null;
+  // Lås (liste med felt) og "Keep mine" (felt -> skannet verdi) hører til feltene som er satt.
+  const fields = ['level', 'cons', 'talents'];
+  if (values.locked != null) {
+    if (!Array.isArray(values.locked) || !values.locked.every((f) => fields.includes(f))) return false;
+    const locked = [...new Set(values.locked)].filter((f) => out[f] != null);
+    if (locked.length) out.locked = locked;
+  }
+  if (values.keep != null) {
+    const k = values.keep;
+    if (typeof k !== 'object' || Array.isArray(k) || !Object.entries(k).every(([f, v]) => fields.includes(f) && Conf.validValue(f, v))) return false;
+    const keep = Object.fromEntries(Object.entries(k).filter(([f]) => out[f] != null));
+    if (Object.keys(keep).length) out.keep = keep;
+  }
+  return fields.some((f) => out[f] != null) ? out : null;
 }
 
 // Det som er lagt inn for hånd legges øverst, uansett hvor resten kom fra.
@@ -418,7 +592,7 @@ function tesseract() {
   let worker = null;
   let timer = null;
   const unpacked = (p) => p.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
-  return async (png, psm = '3') => {
+  const fn = async (png, psm = '3') => {
     if (!worker) {
       const { createWorker } = require('tesseract.js');
       const langPath = unpacked(path.dirname(require.resolve('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz')));
@@ -435,9 +609,22 @@ function tesseract() {
       throw e;
     }
     await w.setParameters({ tessedit_pageseg_mode: psm });
-    const { data } = await w.recognize(png);
+    const { data } = await w.recognize(png, {}, { text: true, blocks: true });
+    fn.words = wordsOf(data);
     return data.text;
   };
+  fn.words = [];
+  return fn;
+}
+
+// Ordene med sikkerhet (0-100) og boks fra et tesseract-svar: [{ text, conf, box: { x, y, width, height } }].
+function wordsOf(data) {
+  const list = Array.isArray(data?.words) ? data.words
+    : (data?.blocks || []).flatMap((b) => b.paragraphs || []).flatMap((p) => p.lines || []).flatMap((l) => l.words || []);
+  return list.filter((w) => w && typeof w.text === 'string' && Number.isFinite(w.confidence)).map((w) => ({
+    text: w.text, conf: w.confidence,
+    box: w.bbox ? { x: w.bbox.x0, y: w.bbox.y0, width: w.bbox.x1 - w.bbox.x0, height: w.bbox.y1 - w.bbox.y0 } : null,
+  }));
 }
 
 module.exports = Scanner;
@@ -446,6 +633,7 @@ module.exports.cleanManual = cleanManual;
 module.exports.ascensionFor = ascensionFor;
 module.exports.namesFrom = namesFrom;
 module.exports.tesseract = tesseract;
+module.exports.wordsOf = wordsOf;
 module.exports.crop = crop;
 module.exports.INTERVAL = INTERVAL;
 module.exports.MAX_DELAY = MAX_DELAY;

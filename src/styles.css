@@ -913,6 +913,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .scanner button.chip { cursor: pointer; margin-top: 0; border: 1px solid transparent; }
 .scanner button.chip.on { color: var(--text); border-color: var(--select); }
 .scanner .jr-day { margin-top: 12px; }
+.scanner .review-crop { display: block; max-height: 40px; margin: 8px 0; border-radius: 4px; background: var(--raised); image-rendering: pixelated; }
+.scanner .search { width: auto; flex: 1; min-width: 0; max-width: 220px; }
 .scanner .act-end { display: inline-flex; align-items: center; gap: 10px; }
 .scanner .act-end .chip { margin-top: 0; }
 .scanner .kv-row .chip { margin-top: 0; }

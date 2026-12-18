@@ -363,7 +363,6 @@ test('pref: every row in TYPE_INFO works, also types without a data source (Sett
     if (!N.TYPES.includes(t.id)) assert.deepEqual(p, { bell: false, windows: false });
   }
   assert.deepEqual(N.pref({}, 'nope'), { bell: false, windows: false });
-  assert.deepEqual(N.pref(null, 'check'), { bell: false, windows: false });
   assert.deepEqual(N.pref(null, 'scan'), { bell: true, windows: false });
 });
 
@@ -375,7 +374,6 @@ test('scan is a notification type, bell on and Windows off by default, and avail
   assert.ok(N.TYPES.includes('scan'));
   assert.deepEqual(N.SETTINGS.defaults.notifyTypes.scan, { bell: true, windows: false });
   assert.equal(N.TYPE_INFO.find((t) => t.id === 'scan').available, true);
-  assert.equal(N.TYPE_INFO.find((t) => t.id === 'check').available, false);
 });
 
 test('scanEvents: one event per character per day with a stable key, href and merged labels', () => {
@@ -422,4 +420,71 @@ test('saved notification settings from before scan existed keep their choices an
   assert.deepEqual(s.notifyTypes.reset, { bell: false, windows: false });
   assert.deepEqual(s.notifyTypes.scan, { bell: true, windows: false });
   assert.deepEqual(N.migrate({ notifyTypes: { reset: { bell: 1 } } }).notifyTypes, { reset: { bell: 1 } }, 'junk is left for validation');
+});
+
+// Idea 74: values to check reach the bell.
+const reviewItem = (over = {}) => ({ id: 'mualani|level', char: 'mualani', field: 'level', screen: 'attributes', at: SCAN_NOW - 60e3, raw: '90', value: 90, conf: 55, options: [80], ...over });
+
+test('check is a notification type, bell on and Windows off by default, and available', () => {
+  assert.ok(N.TYPES.includes('check'));
+  assert.deepEqual(N.SETTINGS.defaults.notifyTypes.check, { bell: true, windows: false });
+  assert.equal(N.TYPE_INFO.find((t) => t.id === 'check').available, true);
+  assert.deepEqual(N.pref(null, 'check'), { bell: true, windows: false });
+});
+
+test('checkEvents: stable key per character, field and raw text, with title, body and link', () => {
+  const ev = N.checkEvents({ items: [reviewItem(), reviewItem({ id: 'furina|talents', char: 'furina', field: 'talents', raw: '8/8/9', value: [8, 8, 9] })], choices: {} }, { mualani: 'Mualani' }, SCAN_NOW);
+  const by = Object.fromEntries(ev.map((e) => [e.key, e]));
+  const e = by['check:mualani:level:90'];
+  assert.equal(e.type, 'check');
+  assert.equal(e.title, "Check Mualani's level");
+  assert.equal(e.body, 'Read as \u201c90\u201d');
+  assert.equal(e.href, '#/game/genshin/scanner/review');
+  assert.equal(by['check:furina:talents:8/8/9'].title, "Check furina's talents");
+  assert.deepEqual(N.checkEvents({ items: [reviewItem()], choices: {} }, {}, SCAN_NOW).map((x) => x.key), ['check:mualani:level:90'], 'same key every time');
+});
+
+test('checkEvents: nothing for old items, bad input or a closed case', () => {
+  assert.deepEqual(N.checkEvents({ items: [reviewItem({ at: SCAN_NOW - 25 * 3600e3 })], choices: {} }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.checkEvents(undefined, {}, SCAN_NOW), []);
+  assert.deepEqual(N.checkEvents({ items: [], choices: {} }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.checkEvents({ items: [reviewItem()], choices: {} }, {}, NaN), []);
+});
+
+test('schedule sends check to the bell only by default and only once per key', () => {
+  const ev = N.checkEvents({ items: [reviewItem()], choices: {} }, { mualani: 'Mualani' }, SCAN_NOW);
+  const r = N.schedule(ev, { settings: { notify: true, quietHours: false }, playing: [], notified: {} }, SCAN_NOW);
+  assert.equal(r.bell.sent.length, 1);
+  assert.deepEqual(r.send, []);
+  const again = N.schedule(ev, { settings: { notify: true }, playing: [], notified: { [ev[0].key]: 1 } }, SCAN_NOW);
+  assert.deepEqual(again.bell.sent, []);
+});
+
+test('saved settings from before check existed keep their choices and get the check default', () => {
+  const old = Object.fromEntries(['session', 'reset', 'wish', 'version', 'events', 'stamina', 'scan'].map((t) => [t, { bell: false, windows: false }]));
+  const s = settings.read({ settings: { notifyTypes: old } });
+  assert.deepEqual(s.notifyTypes.scan, { bell: false, windows: false });
+  assert.deepEqual(s.notifyTypes.check, { bell: true, windows: false });
+});
+
+// Idea 77: a conflict between your value and a scan reaches the bell as a check event.
+const confRec = (over = {}, m = {}) => ({ level: 80, cons: 1, talents: [8, 8, 8], updated: SCAN_NOW - 60e3, manual: { level: 90, at: SCAN_NOW - 3600e3, ...m }, ...over });
+
+test('conflictEvents: one check event per conflict with a stable key, text and link', () => {
+  const ev = N.conflictEvents({ mualani: confRec() }, { mualani: 'Mualani' }, SCAN_NOW);
+  assert.equal(ev.length, 1);
+  assert.deepEqual([ev[0].key, ev[0].type, ev[0].title, ev[0].body, ev[0].href], ['conflict:mualani:level:80', 'check', "Check Mualani's level", 'You set 90, the scanner read 80', '#/game/genshin/scanner/review']);
+  const t = N.conflictEvents({ mualani: confRec({}, { level: undefined, talents: [8, 8, 9] }) }, {}, SCAN_NOW);
+  assert.deepEqual([t[0].key, t[0].body], ['conflict:mualani:talents:8 / 8 / 8', 'You set 8 / 8 / 9, the scanner read 8 / 8 / 8']);
+  assert.deepEqual(N.conflictEvents({ mualani: confRec() }, {}, SCAN_NOW).map((e) => e.key), [ev[0].key], 'same key every time');
+});
+
+test('conflictEvents: none for locked, kept or equal values, old scans or bad input', () => {
+  assert.deepEqual(N.conflictEvents({ a: confRec({}, { locked: ['level'] }) }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents({ a: confRec({}, { keep: { level: 80 } }) }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents({ a: confRec({ level: 90 }) }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents({ a: confRec({ updated: SCAN_NOW - 25 * 3600e3 }) }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents(undefined, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents({ a: confRec() }, {}, NaN), []);
+  assert.deepEqual(N.conflictEvents({ a: null }, {}, SCAN_NOW), []);
 });

@@ -30,6 +30,8 @@ import { menuFor, resolve, pick } from '../workspace.js';
 import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
+import { badge } from '../scanReview.js';
+import { allConflicts } from '../valueHistory.js';
 
 export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setSessionPlan, setCheck, togglePin }) {
   const s = stats(state.sessions, game.id);
@@ -37,7 +39,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
   const feats = features(game);
   const route = resolve([tab, item, sub], game);
   const owned = state.owned[game.id] || [];
-  const counts = { characters: owned.length, teams: state.teams?.[game.id]?.length, plan: state.plan?.[game.id]?.length };
+  const counts = { characters: owned.length, teams: state.teams?.[game.id]?.length, plan: state.plan?.[game.id]?.length, scanner: badge(state.review, allConflicts(state.manuals)) };
   const menu = menuFor(game, feats, counts);
   const { item: entry, view, section } = pick(menu, route);
   const current = entry?.key || 'overview';
@@ -57,7 +59,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
 
   // #/game/<spill>/characters/<id>/<fane>: egen side for én karakter.
   const char = current === 'characters' && route.item ? mod.find(route.item) : null;
-  if (char) return <Character key={char.id} game={game} c={char} tab={route.sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} scannerOn={!!state.settings?.scanner} pinned={isPinned(state.pins, game.id, char.id)} togglePin={() => togglePin(game.id, char.id)} targets={state.targets?.[game.id]} setTargets={(id, t) => setTargets(game.id, id, t)} />;
+  if (char) return <Character key={char.id} game={game} c={char} tab={route.sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} valuehist={state.valuehist} manual={state.manuals?.[char.id]} scannerOn={!!state.settings?.scanner} pinned={isPinned(state.pins, game.id, char.id)} togglePin={() => togglePin(game.id, char.id)} targets={state.targets?.[game.id]} setTargets={(id, t) => setTargets(game.id, id, t)} />;
 
   return (
     <div className="page game-page" style={{ '--accent': game.accent }}>

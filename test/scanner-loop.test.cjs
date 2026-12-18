@@ -330,3 +330,157 @@ test('size is the frame size where a character screen was last seen', async () =
   await s.tick(2);
   assert.deepEqual([s.size, s.sizeAt], [[W, H], 2]);
 });
+
+// Idea 74: unsure values are held for review instead of saved.
+const lowWords = (conf) => [{ text: '90', conf, box: { x: 20, y: 10, width: 30, height: 12 } }, { text: '38,041', conf: 95, box: { x: 5, y: 40, width: 40, height: 12 } }];
+
+async function unsureRead(opts = {}, { stored = { level: 80 }, conf = 40, replies } = {}) {
+  const head = fixtures.attributes.head;
+  const reviews = [];
+  const reads = [];
+  const dir = tmp();
+  const { s } = fake(dir, replies || [head, head, ...attrs()], { onReview: (r) => reviews.push(r), onRead: (e) => reads.push(e), ...opts });
+  s.ocr.words = lowWords(conf);
+  if (stored) s.apply({ char: 'mualani', enka: 10000102, patch: stored }, 1);
+  await s.tick(1);
+  const out = await s.tick(2);
+  return { s, reviews, reads, out, dir };
+}
+
+test('an unsure level that differs from the stored one is held, the rest is saved and one unsure entry is logged', async () => {
+  const { s, reviews, reads } = await unsureRead();
+  assert.equal(s.chars.mualani.level, 80, 'the stored level is kept');
+  assert.equal(s.chars.mualani.stats.hp, 38041, 'sure values in the same read are saved');
+  assert.equal(reviews.length, 1);
+  const h = reviews[0].held[0];
+  assert.deepEqual([reviews[0].char, reviews[0].screen, reviews[0].at, h.field, h.value, h.raw, h.conf, h.char], ['mualani', 'attributes', 2, 'level', 90, '90', 40, 'mualani']);
+  assert.ok(h.options.length >= 1 && h.options.length <= 3 && !h.options.includes(90));
+  assert.equal('crop' in h, false, 'the image never goes to the store');
+  const unsure = reads.filter((e) => e.status === 'unsure');
+  assert.deepEqual(unsure.map((e) => [e.fields, e.changed, e.char]), [[['level'], 0, 'mualani']]);
+  assert.ok(reads.some((e) => e.status === 'saved'), 'the rest of the read is logged as saved');
+});
+
+test('the crop is kept in memory only, at most 30, and no image file is written', async () => {
+  const { s, dir } = await unsureRead();
+  const png = s.crops.get('mualani|level');
+  assert.match(png, /^data:image\/png;base64,/);
+  assert.deepEqual(fs.readdirSync(dir), ['scans.json']);
+  for (let i = 0; i < 40; i++) s.hold({ char: `c${i}`, screen: 'attributes' }, [{ field: 'level', value: 1, raw: '1', conf: 1, options: [], crop: 'data:image/png;base64,AA' }], 5, [W, H]);
+  assert.equal(s.crops.size, 30);
+  assert.equal(s.crops.has('c0|level'), false);
+});
+
+test('an unsure read equal to the stored value creates no review item', async () => {
+  const { s, reviews, reads } = await unsureRead({}, { stored: { level: 90 } });
+  assert.deepEqual(reviews, []);
+  assert.equal(s.chars.mualani.level, 90);
+  assert.equal(reads.some((e) => e.status === 'unsure'), false);
+});
+
+test('a sure read is saved as before, also when words are available', async () => {
+  const { s, reviews } = await unsureRead({}, { conf: 96 });
+  assert.deepEqual(reviews, []);
+  assert.equal(s.chars.mualani.level, 90);
+});
+
+test('on the first read an unsure level is held and stays empty, the rest is saved', async () => {
+  const { s, reviews } = await unsureRead({}, { stored: null });
+  assert.equal(reviews[0].held[0].field, 'level');
+  assert.equal(s.chars.mualani.level, undefined);
+  assert.equal(s.chars.mualani.stats.hp, 38041);
+});
+
+test('a remembered choice is applied without a new item, and a skipped one keeps the stored value', async () => {
+  const picked = await unsureRead({ review: () => ({ items: [], choices: { 'mualani|level|90': 85 } }) });
+  assert.deepEqual(picked.reviews, []);
+  assert.equal(picked.s.chars.mualani.level, 85);
+  const skipped = await unsureRead({ review: () => ({ items: [], choices: { 'mualani|level|90': null } }) });
+  assert.deepEqual(skipped.reviews, []);
+  assert.equal(skipped.s.chars.mualani.level, 80);
+});
+
+test('when everything in a read is held, nothing is saved and only an unsure entry is logged', async () => {
+  const head = fixtures.talents.head;
+  const reviews = [];
+  const reads = [];
+  const { s } = fake(tmp(), [head, head, ...fixtures.talents.passes], { onReview: (r) => reviews.push(r), onRead: (e) => reads.push(e) });
+  s.ocr.words = [{ text: 'Lv.3', conf: 30, box: { x: 1, y: 1, width: 5, height: 5 } }, { text: 'Lv.7', conf: 90 }, { text: 'Lv.6', conf: 90 }];
+  s.apply({ char: 'mualani', enka: 10000102, patch: { talents: [1, 1, 1] } }, 1);
+  const updated = s.chars.mualani.updated;
+  await s.tick(1);
+  await s.tick(2);
+  assert.deepEqual(s.chars.mualani.talents, [1, 1, 1]);
+  assert.equal(s.chars.mualani.updated, updated, 'the scan time did not move');
+  assert.deepEqual(reviews[0].held.map((h) => [h.field, h.raw]), [['talents', '3/7/6']]);
+  assert.deepEqual(reads.map((e) => e.status), ['unsure']);
+});
+
+test('a failed save holds nothing and the read is retried', async () => {
+  const head = fixtures.attributes.head;
+  const reviews = [];
+  const { s } = fake(tmp(), [head, head, ...attrs(), head, ...attrs()], { onReview: (r) => reviews.push(r) });
+  s.ocr.words = lowWords(40);
+  s.apply({ char: 'mualani', enka: 10000102, patch: { level: 80 } }, 1);
+  const save = s.save.bind(s);
+  let fail = true;
+  s.save = (c) => { if (fail) throw new Error('disk full'); return save(c); };
+  await s.tick(1);
+  await s.tick(2);
+  assert.deepEqual(reviews, []);
+  assert.equal(s.read, false);
+  fail = false;
+  await s.tick(3);
+  assert.equal(reviews.length, 1);
+});
+
+test('without words from the OCR engine nothing is held', async () => {
+  const head = fixtures.attributes.head;
+  const reviews = [];
+  const { s } = fake(tmp(), [head, head, ...attrs()], { onReview: (r) => reviews.push(r) });
+  s.apply({ char: 'mualani', enka: 10000102, patch: { level: 80 } }, 1);
+  await s.tick(1);
+  await s.tick(2);
+  assert.deepEqual(reviews, []);
+  assert.equal(s.chars.mualani.level, 90);
+});
+
+test('resolveField writes the chosen value into the scan, logs a correction only when it differs from the read, and drops the crop', () => {
+  const reads = [];
+  const { s } = fake(tmp(), [], { onRead: (e) => reads.push(e) });
+  s.apply({ char: 'mualani', enka: 10000102, patch: { level: 80 } }, 1);
+  s.crops.set('mualani|level', 'data:image/png;base64,AA');
+  assert.equal(s.resolveField('mualani', 'level', 85, '90', 5), true);
+  assert.equal(s.chars.mualani.level, 85);
+  assert.equal(s.chars.mualani.ascension, 6, 'ascension follows the level (81 to 90 is at least 6)');
+  assert.equal(s.chars.mualani.manual, undefined, 'it is not a manual value');
+  assert.equal(s.crops.has('mualani|level'), false);
+  assert.deepEqual(reads.map((e) => [e.status, e.fields, e.screen]), [['corrected', ['level'], 'attributes']]);
+  assert.equal(s.resolveField('mualani', 'level', 90, '90', 6), true);
+  assert.equal(reads.length, 1, 'choosing what was read is not a correction');
+  assert.equal(s.resolveField('mualani', 'talents', [9, 9, 9], '9/9/8', 7), true);
+  assert.deepEqual(s.chars.mualani.talents, [9, 9, 9]);
+  assert.equal(s.resolveField('mualani', 'stat.cr', 45.2, '46.2', 8), true);
+  assert.equal(s.chars.mualani.stats.cr, 45.2);
+});
+
+test('resolveField refuses bad input, unknown characters and a weapon that is not stored, and rethrows save errors', () => {
+  const { s } = fake(tmp(), []);
+  s.apply({ char: 'mualani', enka: 10000102, patch: { level: 80 } }, 1);
+  assert.equal(s.resolveField('mualani', 'level', 500, '1'), false);
+  assert.equal(s.resolveField('mualani', 'nope', 5, '1'), false);
+  assert.equal(s.resolveField('nobody', 'level', 5, '5'), false);
+  assert.equal(s.resolveField('mualani', 'weapon.level', 90, '1'), false);
+  s.save = () => { throw new Error('read-only'); };
+  assert.throws(() => s.resolveField('mualani', 'level', 85, '90'), /read-only/);
+  assert.equal(s.chars.mualani.level, 80);
+});
+
+test('wordsOf reads both the old words list and the blocks tree, and skips words without a score', () => {
+  const bbox = { x0: 1, y0: 2, x1: 11, y1: 8 };
+  const flat = Scanner.wordsOf({ words: [{ text: '90', confidence: 55, bbox }, { text: 'x' }] });
+  assert.deepEqual(flat, [{ text: '90', conf: 55, box: { x: 1, y: 2, width: 10, height: 6 } }]);
+  const tree = Scanner.wordsOf({ blocks: [{ paragraphs: [{ lines: [{ words: [{ text: '7', confidence: 80, bbox }] }] }] }] });
+  assert.equal(tree[0].conf, 80);
+  assert.deepEqual(Scanner.wordsOf(undefined), []);
+});

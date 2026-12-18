@@ -77,7 +77,7 @@ function changedFields(before, after) {
 // The screen a field comes from, or null for a field the log does not know.
 function screenOf(field) {
   const f = String(field);
-  if (f === 'level' || f === 'ascension' || f === 'stats') return 'attributes';
+  if (f === 'level' || f === 'ascension' || f === 'stats' || f.startsWith('stat.')) return 'attributes';
   if (f === 'cons') return 'constellation';
   if (f === 'talents') return 'talents';
   if (f === 'sets') return 'sets';

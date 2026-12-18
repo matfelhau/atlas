@@ -39,3 +39,10 @@ test('the Scanner tab filters scan items', async () => {
   const b = { items: [it('s', 'scan', T - 1000), it('r', 'reset', T - 2000)], read: [] };
   assert.deepEqual(list(b, { type: 'scan', now: T }).flatMap((g) => g.items.map((i) => i.key)), ['s']);
 });
+
+test('the To check tab filters check items', async () => {
+  const { FILTERS } = await import('../src/inbox.js');
+  assert.ok(FILTERS.some(([id, label, type]) => id === 'check' && label === 'To check' && type === 'check'));
+  const b = { items: [it('c', 'check', T - 1000), it('r', 'reset', T - 2000)], read: [] };
+  assert.deepEqual(list(b, { type: 'check', now: T }).flatMap((g) => g.items.map((i) => i.key)), ['c']);
+});

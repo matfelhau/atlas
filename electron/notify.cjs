@@ -11,11 +11,11 @@ const KEEP_KEYS = 90 * DAY; // hvor lenge en varslet nøkkel huskes
 const MAX_KEYS = 500;
 
 // Typer med data i dag. Bell = den lille innboksen i Atlas, Windows = popup utenfor appen.
-const TYPES = ['session', 'reset', 'wish', 'version', 'events', 'stamina', 'scan'];
+const TYPES = ['session', 'reset', 'wish', 'version', 'events', 'stamina', 'scan', 'check'];
 // Raden per type i Settings › Notifications. available: false = ingen datakilde ennå (raden vises avslått, ingenting oppdiktes).
 const TYPE_INFO = [
   { id: 'scan', label: 'Scanner reads', text: 'A build or talents were read', available: true },
-  { id: 'check', label: 'Values to check', text: 'The scanner was unsure about a number', available: false },
+  { id: 'check', label: 'Values to check', text: 'The scanner was unsure about a number', available: true },
   { id: 'reset', label: 'Resets', text: 'Daily reminder if checklist items are open', available: true },
   { id: 'wish', label: 'Banners', text: 'A banner starts or one on your wishlist ends', available: true },
   { id: 'version', label: 'Patch updates', text: 'A new version is out', available: true },
@@ -26,7 +26,7 @@ const TYPE_INFO = [
 const CHANNELS = ['bell', 'windows'];
 const DEFAULT_PREF = { bell: true, windows: true };
 const STAMINA_PREF = { bell: true, windows: false }; // også for scan: bell på, Windows-popup av
-const QUIET_TYPES = ['stamina', 'scan'];
+const QUIET_TYPES = ['stamina', 'scan', 'check'];
 
 const hourOk = (v) => Number.isInteger(v) && v >= 0 && v <= 23;
 const bool = (v) => typeof v === 'boolean';
@@ -297,4 +297,34 @@ function scanEvents(scanlog, names, now) {
   }));
 }
 
-module.exports = { scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };
+// Idé 74: en hendelse per usikker verdi (åpen sak i review), de siste 24 timene. Nøkkelen er stabil per karakter, felt og lest tekst.
+function checkEvents(review, names, now) {
+  const Review = require('./review.cjs');
+  if (!validNow(now)) return [];
+  return Review.read(review).items.filter((i) => now - i.at <= DAY && i.at <= now).map((i) => ({
+    key: `check:${i.char}:${i.field}:${i.raw}`, type: 'check', game: 'genshin', expires: i.at + DAY, href: '#/game/genshin/scanner/review',
+    title: `Check ${(names && names[i.char]) || i.char}'s ${Review.fieldName(i.field)}`, body: `Read as \u201c${i.raw}\u201d`,
+  }));
+}
+
+// Idé 77: en konflikt (du la inn en verdi, skanneren leste en annen) gir én hendelse av typen check. Ikke for låste felt, og bare
+// når skanningen er fra de siste 24 timene. records: { karakter-id: { level, cons, talents, updated, manual } }.
+function conflictEvents(records, names, now) {
+  const Review = require('./review.cjs');
+  const ValueHist = require('./valuehist.cjs');
+  if (!validNow(now) || !isObj(records)) return [];
+  const text = (v) => (Array.isArray(v) ? v.join(' / ') : String(v));
+  const out = [];
+  for (const [char, rec] of Object.entries(records)) {
+    if (!isObj(rec) || !(now - rec.updated <= DAY)) continue;
+    for (const c of ValueHist.conflicts(rec)) {
+      out.push({
+        key: `conflict:${char}:${c.field}:${text(c.scanned)}`, type: 'check', game: 'genshin', expires: rec.updated + DAY, href: '#/game/genshin/scanner/review',
+        title: `Check ${(names && names[char]) || char}'s ${Review.fieldName(c.field)}`, body: `You set ${text(c.mine)}, the scanner read ${text(c.scanned)}`,
+      });
+    }
+  }
+  return out;
+}
+
+module.exports = { conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };

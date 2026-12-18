@@ -402,4 +402,49 @@ function summary(result, name) {
   return `${name}: ${what} saved`;
 }
 
-module.exports = { norm, similar, findName, fixDigits, lineHas, readHead, readProp, readStats, levelOf, detectScreen, parseAttributes, readFriendship, scanCoverage, parseWeapon, parseArtifact, parseSets, parseTalents, parseScan, applyScan, summary, SLOTS };
+// Idé 74: tar usikre verdier ut av en lesing før den lagres. conf: { felt: 0-100 | null } (se scan-confidence.cjs),
+// stored: det som er lagret for karakteren. Et felt holdes bare når sikkerheten er under UNSURE og verdien er ulik den lagrede;
+// er den lik, ignoreres den usikre lesingen uten videre (verdien er allerede riktig lagret). Våpenfelt sjekkes bare når samme
+// våpen allerede er lagret (et halvt lest nytt våpen lagres ikke uansett, se applyScan).
+// opts.choice(field, raw) gir { has, value }: et husket valg brukes uten å holde (value null = hold den utenfor).
+// opts.alts: { felt: [verdier fra andre OCR-pass] } for alternativene. Gir { patch, held: [{ field, value, raw, conf, options }] }.
+function splitUnsure(patch, conf, stored, opts = {}) {
+  const C = require('./scan-confidence.cjs');
+  const out = { ...patch };
+  if (patch.stats) out.stats = { ...patch.stats };
+  if (patch.weapon) out.weapon = { ...patch.weapon };
+  const have = C.fieldValues(stored);
+  const sameWeapon = !!(stored && stored.weapon && patch.weapon && stored.weapon.id === patch.weapon.id);
+  const drop = (field) => {
+    if (field === 'level') { delete out.level; delete out.ascension; }
+    else if (field === 'cons' || field === 'talents') delete out[field];
+    else if (field === 'weapon.level') out.weapon.level = null;
+    else if (field === 'weapon.refinement') out.weapon.refinement = null;
+    else delete out.stats[field.slice(5)];
+  };
+  const put = (field, v) => {
+    if (field === 'level' || field === 'cons' || field === 'talents') out[field] = v;
+    else if (field === 'weapon.level') out.weapon.level = v;
+    else if (field === 'weapon.refinement') out.weapon.refinement = v;
+    else out.stats[field.slice(5)] = v;
+  };
+  const held = [];
+  for (const [field, value] of Object.entries(C.fieldValues(patch))) {
+    const c = conf ? conf[field] : null;
+    if (!Number.isFinite(c) || c >= C.UNSURE) continue;
+    if (field.startsWith('weapon.') && !sameWeapon) continue;
+    if (JSON.stringify(value) === JSON.stringify(have[field])) continue;
+    const raw = C.rawOf(value);
+    const choice = opts.choice ? opts.choice(field, raw) : null;
+    if (choice && choice.has) {
+      if (choice.value === null) drop(field);
+      else put(field, choice.value);
+      continue;
+    }
+    drop(field);
+    held.push({ field, value, raw, conf: c, options: C.optionsFor(field, value, (opts.alts && opts.alts[field]) || []) });
+  }
+  return { patch: out, held };
+}
+
+module.exports = { splitUnsure, norm, similar, findName, fixDigits, lineHas, readHead, readProp, readStats, levelOf, detectScreen, parseAttributes, readFriendship, scanCoverage, parseWeapon, parseArtifact, parseSets, parseTalents, parseScan, applyScan, summary, SLOTS };
