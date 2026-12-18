@@ -1154,6 +1154,30 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .luck-col i { display: block; width: 100%; min-height: 2px; background: var(--accent); border-radius: 3px 3px 0 0; }
 .luck-n, .luck-x { font-size: 11px; color: var(--muted); }
 
+/* Idea 60: Codex */
+.codex { display: grid; grid-template-columns: 200px minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .codex { grid-template-columns: 1fr; } }
+.codex-regions a, .codex-other { display: flex; justify-content: space-between; gap: 8px; padding: 7px 8px; border-radius: 6px; font-size: 13px; }
+.codex-regions a:hover { background: var(--raised); }
+.codex-regions a.on { background: var(--raised); font-weight: 600; }
+.codex-regions .label { margin: 10px 0 4px; }
+.codex-main h3 { margin: 0 0 4px; font-size: 20px; }
+.codex-main p { margin: 0 0 10px; }
+.codex-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.codex-chips .chip { margin-top: 0; display: inline-flex; align-items: center; gap: 5px; }
+.codex-chips .chip img { width: 14px; height: 14px; }
+.codex-group { margin-top: 14px; }
+.codex-chars { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.codex-char { display: grid; justify-items: center; gap: 3px; width: 56px; font-size: 11px; color: var(--dim); }
+.codex-char img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #1c1f23; filter: grayscale(1); opacity: .35; }
+.codex-char.on { color: var(--text); font-weight: 600; }
+.codex-char.on img { filter: none; opacity: 1; box-shadow: 0 0 0 2px var(--accent, var(--gold)); }
+.codex-char span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.codex-side { display: grid; gap: 16px; }
+.codex-term { padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.codex-term:first-of-type { border-top: 0; }
+.codex-links { display: flex; gap: 8px; margin-top: 8px; }
+
 /* Idea 35: Reset lanes (Home > Week) */
 .lanes { margin-bottom: 16px; }
 .lanes-row { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: stretch; border-top: 1px solid var(--line); }
