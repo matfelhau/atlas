@@ -837,6 +837,26 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .stamina-row.over .meter i { background: #ff8a8a; }
 .stamina-form { display: flex; flex-wrap: wrap; gap: 6px; }
 .stamina-form input { width: 92px; padding: 6px 8px; border-radius: 6px; background: var(--raised); border: 1px solid #2e3237; color: var(--text); font: inherit; font-size: 13px; }
+/* ---------- Journal: merkelapper og notat per økt ---------- */
+.jr-bar { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; }
+.jr-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+.jr-bar.dim { color: var(--dim); }
+.jr-bar.dim .meter i { background: var(--dim); }
+.jr-note { padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.jr-note:first-of-type { border-top: 0; }
+.jr-day { padding: 12px 0; border-top: 1px solid var(--line); }
+.jr-day-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.jr-day-head b:last-child { margin-left: auto; }
+.jr-session { display: grid; grid-template-columns: 110px 1fr 60px; gap: 12px; padding: 8px 0 8px 12px; border-left: 2px solid var(--accent); font-size: 13px; }
+.jr-len { text-align: right; font-variant-numeric: tabular-nums; }
+.jr-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.jr-tags .chip { margin: 0; }
+.jr-add { cursor: pointer; background: none; border: 1px dashed #2e3237; }
+.jr-add:hover { color: var(--text); }
+.jr-text { flex-basis: 100%; color: var(--muted); }
+.jr-edit { display: grid; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--raised); }
+.jr-edit .w-head { margin: 0; min-height: 0; }
+.jr-edit .btn:last-child { justify-self: start; }
 
 /* Compare (spilletid side om side) */
 .cp-pick { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }

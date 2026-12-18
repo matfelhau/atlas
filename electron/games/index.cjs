@@ -8,6 +8,7 @@
 //                             lages et ikon og et banner fra navnet og "accent".
 //   accent                    spillets farge (#RRGGBB).
 //   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch) (krever en modul i src/games/).
+//   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
@@ -20,7 +21,7 @@ const { validateChecklist } = require('../checklist.cjs');
 const { validateModel } = require('../savings.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
-const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -62,6 +63,8 @@ function validate(g) {
       if (!Number.isInteger(b.hard) || b.hard < 2 || !Number.isInteger(b.soft) || b.soft < 1 || b.soft >= b.hard) bad(`pulls banner ${b.id} needs whole numbers with soft < hard`);
     }
   }
+  if (g.tags !== undefined && (!Array.isArray(g.tags) || !g.tags.length || g.tags.length > 12 || new Set(g.tags).size !== g.tags.length
+    || g.tags.some((t) => typeof t !== 'string' || !t.trim() || t.length > 20))) bad('tags must be 1-12 unique names of at most 20 characters');
   if (g.savings !== undefined) validateModel(g.savings, bad);
   if (g.features.includes('savings') && !(g.pulls && g.savings && g.patches)) bad("feature 'savings' needs pulls, savings and patches");
   if (g.features.includes('prep') && !(g.pulls && g.patches && g.features.includes('plan'))) bad("feature 'prep' needs pulls, patches and the plan feature");
