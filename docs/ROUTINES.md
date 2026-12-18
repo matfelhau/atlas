@@ -195,6 +195,15 @@ At the end of **every run** (scheduled or asked for), each team thread updates i
 - `next`: `{ text, at }`, the next scheduled run (ISO time in UTC, or `null` when it runs on demand).
 - `updated` on the agent and the top-level `updated`: the current time (UTC, ISO).
 
+The page shows one row per team with three plain answers, so Mathias can read it at a glance. Each
+team keeps these **team-level** fields up to date as well (short, simple Norwegian, no jargon, no
+idea or PR numbers unless they help him):
+
+- `now`: one sentence on what the team is doing right now.
+- `waiting`: one sentence on what the team needs from Mathias, or `null` when nothing does. This
+  is shown at the top of the page under "Venter på deg", so clear it as soon as he has answered.
+- The "Gjorde sist" column is taken from the newest `last` among the team's agents.
+
 How to update:
 
 1. Edit `docs/TEAMS.json` in the run's own PR, or in a small `docs:` PR when the run made none.

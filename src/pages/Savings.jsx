@@ -1,9 +1,10 @@
+import { uiDate } from '../labels.js';
 import { summary, netByVersion, averageNet } from '../savings.js';
 import { versionsFrom } from '../versions.js';
 import { itemPlural } from '../pulls.js';
 import { open, remainingReward } from '../events.js';
 
-const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const STATUS = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'], unknown: ['', 'Unknown'] };
 
 export default function Savings({ game, mod, value, settings = {}, setSettings, wishlist, events = [], walletLog, now = Date.now() }) {

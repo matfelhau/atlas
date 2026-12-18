@@ -73,6 +73,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M12, Expiring soon (136) + Event rewards (6) + Today view (44):** **Waiting for Mathias.** Recommendation: yes, as part of the existing Today/Week view, no new card. Keep three deadlines apart: play deadline, reward-claim deadline and shop deadline, and show the next relevant action. Test: the event has ended but the shop is open and the player has event currency → "Spend event currency", not "Play the event". Unknown balance → "Check shop" in the details, not a warning about loss. Official example given by Maya (not checked from here, the site is not reachable from the build machine): https://genshin.hoyoverse.com/en/news/detail/9368 (Maya, 2026-12-18).
 - **M13, Surplus materials (138) + Bag counts (99) + Upgrade plan (16):** **Waiting for Mathias.** Recommendation: yes. Correct the mockup: Teachings of Freedom become Guide to Freedom, not Ballad (3 Teachings → 1 Guide). Subtract the needs of all active targets before showing how much can be crafted. Test: 86 − 9 − 17 = 60 left over, which gives at most 20 Guides. Unclear or old bag counts → "Scan again". Never craft anything automatically (Maya, 2026-12-18).
 - **M14, Double drops (150) + Upgrade plan (16) + Shared farming (111) + Today view (44):** **Waiting for Mathias.** Recommendation: yes, as a ×2 badge instead of an own card (closest to variant 150B). Put the ×2 badge on an existing farm recommendation only when the reward helps an active target. Three attempts is the event's daily cap, not necessarily the number left. Test: three used → normal farm plan; unknown quota → show the event rule but do not count the double gain into the finish date. Official source given by Maya (not checked from here): https://www.hoyolab.com/article/47654970?lang=en-us (Maya, 2026-12-18).
+- **M15, Monthly passes (149) + Expiring soon (136) + Today view (44) + Daily check-in reminder (129):** **Waiting for Mathias.** Recommendation: yes. A player needs help collecting what they already paid for, not a nudge to renew. Keep "days left" in Home › Week, but replace the default reminder three days before expiry with one possible action in Home › Today: "Collect today's monthly pass", only when an active pass and an uncollected reward are both confirmed. Keep it apart from the HoYoLAB check-in (129). Test: 2 days left + today's reward collected → no reminder; unknown collection status → only "2 days left" in Week, no claim of loss. Changes what 149 does, so Mathias decides (Maya, 2026-12-18).
 
 ## Planlegging og trekk
 
@@ -156,7 +157,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 43 | Edit Library layout | Built (#92) |  |  |
-| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6, M7. Maya M12, M14 (waiting for Mathias). |
+| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6, M7. Maya M12, M14 (waiting for Mathias). Maya M15 (waiting for Mathias). |
 | 45 | Game overview redesign | Built (#90) |  | Key numbers, Next up, Jump back in, Compact/Rich per game. |
 | 46 | Pins and recents | Built (#95) |  | Maya M4 (covered by Jump back in, 45). |
 | 47 | Notes and to-dos | Considered |  |  |
@@ -246,7 +247,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 91 | Account overview (gacha) | Built (#176) |  | Variants 91A and 91B. Lives in D: Genshin › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
 | 92 | Life-sim overview | Built (#176) |  | Variants 92A and 92B. Lives in D: Petit Planet › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
 | 93 | Version-day mode | Built (#139) |  | Variants 93A and 93B. Lives in D: Genshin › Play › Overview (på oppdateringsdagen). Picked 2026-12-18, variant A unless he says otherwise. Maya M7, M8, M9. |
-| 94 | This week in this game | Picked |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. Picked 2026-12-18, variant A unless he says otherwise. |
+| 94 | This week in this game | Built (#214) |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Karakterer, dypere
 
@@ -321,7 +322,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 129 | Daily check-in reminder | Built (#183) |  | From Claude. Reminder and link for the HoYoLAB daily check-in per game; no login or automation. Source: popular auto check-in tools on Reddit/GitHub. Lives in D: Home › Today (én linje per spill). Picked 2026-12-18. |
+| 129 | Daily check-in reminder | Built (#183) |  | From Claude. Reminder and link for the HoYoLAB daily check-in per game; no login or automation. Source: popular auto check-in tools on Reddit/GitHub. Lives in D: Home › Today (én linje per spill). Picked 2026-12-18. Maya M15 (waiting for Mathias). |
 | 130 | Who should wear this? | Built (#146) |  | From Claude. Variants 130A–130B. After a scan, rank which of your characters a new artifact suits. Source: HSR 2.4 relic recommendations (Siliconera). Lives in D: Genshin › Account › Gear › Artifacts. Maya M10 (taken). Picked 2026-12-18 together with M10 (team conflict). |
 | 131 | Card collection (TCG) | Later |  | From Claude. Genius Invokation card collection read from the card book. Source: collection trackers like Paimon.moe. Lives in D: Genshin › Account › Collection › Cards. On hold (2026-12-18). |
 | 132 | Next cycle readiness | Built (#148) |  | From Claude. Variants 132A–132B. Next endgame lineup vs your built teams before reset. Source: pre-reset planning posts on Reddit. Lives in D: Genshin › Progress › Endgame, og én linje per spill på Home › Week. Picked 2026-12-18 and extended: show which bosses/enemies matter, suggest teams against them, a toggle that also shows characters you do not own, and one click adds such a character to the wishlist / pull plan. |
@@ -333,7 +334,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 134 | Gear conflicts | Not picked |  | From Claude. Variants 134A–134B. Saved gear per team and warnings when two teams need the same piece. Source: ZZZ loadout requests (ComicBook). Lives in D: Genshin › Account › Teams. |
 | 135 | Pull or skip? | Not picked |  | From Claude. One pull/skip verdict per upcoming banner, combining savings, pity, rerun forecast and odds. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (waiting for Mathias). |
-| 136 | Expiring soon | Not picked |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (waiting for Mathias). |
+| 136 | Expiring soon | Not picked |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (waiting for Mathias). Maya M15 (waiting for Mathias). |
 | 137 | Roster gaps | Not picked |  | From Claude. Variants 137A–137B. Element x role matrix of built characters with gaps and banners that fill them. Source: role-based lists on Prydwen. Lives in D: Genshin › Account › Characters › Gaps. |
 | 138 | Surplus materials | Not picked |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. Maya M13 (waiting for Mathias). |
 
@@ -361,7 +362,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 149 | Monthly passes | Not picked |  | From Claude. Days left on each monthly pass across games, with a reminder 3 days before expiry. Lives in D: Home › Week. |
+| 149 | Monthly passes | Not picked |  | From Claude. Days left on each monthly pass across games, with a reminder 3 days before expiry. Lives in D: Home › Week. Maya M15 (waiting for Mathias). |
 | 150 | Double drops | Not picked |  | From Claude. Variants 150A–150B. Double-drop events with where to spend stamina today based on your plan. Lives in D: Home › Today and the game's Plan. Maya M14 (waiting for Mathias). |
 | 151 | Echo of War (Star Rail) | Not picked |  | From Claude. HSR weekly bosses with needs from your targets; same logic as Weekly bosses (#117). Lives in D: Honkai: Star Rail › Progress › Endgame. |
 | 152 | Garden and crafting (Petit Planet) | Not picked |  | From Claude. Life-sim timers (crops, workshop, visitors) shown as clock times. Lives in D: Petit Planet › Play › Today. |

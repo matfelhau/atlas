@@ -1,3 +1,4 @@
+import { shortGame } from './labels.js';
 // Ren logikk for Timeline-siden: hele året som ett spor per spill (spilletid per uke) pluss milepæler.
 // Alt regnes i lokal tid. Testes i test/timeline.test.mjs.
 import { realSessions } from './achievements.js';
@@ -72,7 +73,7 @@ export function milestones(state = {}, year) {
   }
   for (const g of state.games || []) {
     for (const [version, date] of g?.patches?.known || []) {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(date || '')) add('version', parseDay(date), `${g.short || g.name} ${version}`, { game: g.id });
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date || '')) add('version', parseDay(date), `${shortGame(g)} ${version}`, { game: g.id });
     }
   }
   for (const [day, text] of Object.entries(state.notes || {})) {

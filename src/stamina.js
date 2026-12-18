@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 import shared from '../electron/stamina.cjs';
 
 // Rene hjelpere for stamina (resin m.m.). Testes i test/stamina.test.mjs.
@@ -46,7 +47,7 @@ export function format(t, now, short = false) {
   if (d === -1) return `Yesterday ${hm(t)}`;
   // Bare ukedag er tvetydig når det er mer enn seks dager til (eller siden): ta med datoen.
   const far = Math.abs(d) > 6;
-  return `${new Date(t).toLocaleDateString('en-GB', far ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short' })} ${hm(t)}`;
+  return `${uiDate(t, far ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short' })} ${hm(t)}`;
 }
 
 // Raden for ett spill: tall, andel og en fast tekst ("Full at Today 21:40" / "Overflowing since Today 19:20").

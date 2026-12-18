@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { feed, staleChars, staleText, rowText, screenName, clock, FILTERS, STATUS } from '../scanFeed.js';
+import { feed, staleChars, staleText, rowText, screenName, clock, FILTERS, STATUS, STALE_DAYS } from '../scanFeed.js';
 import { ScannerOff } from './ScannerHealth.jsx';
 
 const SHOWN = 8;
@@ -12,7 +12,7 @@ export default function ScannerActivity({ game, mod, state, owned }) {
   const demo = !!builds?.demo; // demo-skann er ikke ekte lesinger: ingen liste over uleste
   const now = Date.now();
   const name = (id) => mod.find(id)?.name || id;
-  const stale = useMemo(() => (demo || !details ? null : staleChars(owned, builds?.chars, details, now, 14, name)), [demo, details, owned, builds]);
+  const stale = useMemo(() => (demo || !details ? null : staleChars(owned, builds?.chars, details, now, STALE_DAYS, name)), [demo, details, owned, builds]);
   return (
     <Activity log={state.scanlog} now={now} name={name} stale={stale} gameId={game.id} scannerOn={!!state.settings?.scanner} setScanner={(v) => window.atlas.setSetting('scanner', v)} />
   );
@@ -58,8 +58,8 @@ export function Activity({ log, now, name, stale, gameId, scannerOn, setScanner,
       </section>
       {stale && (
         <section className="widget">
-          <div className="w-head">Not read in 14 days</div>
-          {stale.length === 0 ? <p className="muted">Every owned character was read in the last 14 days.</p> : (
+          <div className="w-head">Not read in {STALE_DAYS} days</div>
+          {stale.length === 0 ? <p className="muted">Every owned character was read in the last {STALE_DAYS} days.</p> : (
             <>
               {list.map((c) => (
                 <div key={c.id} className="kv-row"><a href={`#/game/${gameId}/characters/${c.id}`}>{c.name}</a><span className="muted">{staleText(c)}</span></div>

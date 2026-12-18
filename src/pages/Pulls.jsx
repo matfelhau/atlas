@@ -17,8 +17,8 @@ export default function Pulls({ state, setPulls }) {
       </header>
       <div className="statbar kpis">
         <div className="stat"><div className="stat-value">{pct(all.rate)}</div><div className="label">50/50 won</div>{all.won + all.lost > 0 && <span className="chip">{all.won} of {all.won + all.lost}</span>}</div>
-        <div className="stat"><div className="stat-value">{avg(all.avg)}</div><div className="label">Average 5★ pity</div></div>
-        <div className="stat"><div className="stat-value">{all.count}</div><div className="label">5★ logged</div><span className="chip">{games.length} {games.length === 1 ? 'game' : 'games'}</span></div>
+        <div className="stat"><div className="stat-value">{avg(all.avg)}</div><div className="label">Average pity</div></div>
+        <div className="stat"><div className="stat-value">{all.count}</div><div className="label">Top-rank pulls logged</div><span className="chip">{games.length} {games.length === 1 ? 'game' : 'games'}</span></div>
       </div>
       <div className="pulls-cols">
         {games.map((g) => <Column key={g.id} game={g} value={state.pulls?.[g.id]} save={(v) => setPulls(g.id, v)} />)}
@@ -29,6 +29,7 @@ export default function Pulls({ state, setPulls }) {
 
 export function Column({ game, value = {}, save }) {
   const cfg = game.pulls;
+  const rank = cfg.ranks?.[5] || 'top-rank';
   const main = cfg.banners[0];
   const [edit, setEdit] = useState(false);
   const [add, setAdd] = useState(false);
@@ -52,8 +53,8 @@ export function Column({ game, value = {}, save }) {
         return <div key={b.id} className="pulls-row"><span className="muted">{b.name}</span><b>{p.pity} / {p.hard}{b.guarantee && value.guaranteed?.[b.id] ? ' · guaranteed' : ''}</b></div>;
       })}
       <div className="pulls-row"><span className="muted">{itemPlural(cfg.item)} and {cfg.currency}</span><b>{totalPulls(value.wallet, cfg.rate) ?? <span className="muted">Unknown pulls</span>}{totalPulls(value.wallet, cfg.rate) !== null && ' pulls'}</b></div>
-      <div className="label pulls-sub">Last 5★</div>
-      {!st.count && <div className="muted pulls-empty">No 5★ logged yet.</div>}
+      <div className="label pulls-sub">Last {rank}</div>
+      {!st.count && <div className="muted pulls-empty">No {rank} logged yet.</div>}
       {recent(value.log).map((e, i) => (
         <div key={i} className="pulls-row">
           <b>{e.name}</b>
@@ -64,10 +65,10 @@ export function Column({ game, value = {}, save }) {
         </div>
       ))}
       <div className="pulls-row"><span className="muted">50/50 won</span><b>{st.won} of {st.won + st.lost}</b></div>
-      <div className="pulls-row"><span className="muted">Average 5★ pity</span><b>{avg(st.avg)}</b></div>
+      <div className="pulls-row"><span className="muted">Average {rank} pity</span><b>{avg(st.avg)}</b></div>
       <div className="pulls-btns">
         <button className="btn" aria-pressed={edit} onClick={() => { setEdit(!edit); setAdd(false); }}>Edit counters</button>
-        <button className="btn" aria-pressed={add} onClick={() => { setAdd(!add); setEdit(false); }}>Add 5★</button>
+        <button className="btn" aria-pressed={add} onClick={() => { setAdd(!add); setEdit(false); }}>Add {rank}</button>
       </div>
       {edit && <EditForm cfg={cfg} value={value} save={(v) => { save(v); setEdit(false); }} />}
       {add && <AddForm cfg={cfg} value={value} save={(v) => { save(v); setAdd(false); }} />}

@@ -66,11 +66,18 @@ function record(hist, charId, changes, src, at, demo = false) {
   return read({ ...cur, [charId]: list });
 }
 
+// Older records only have updated. Accepting a held read in Review can also
+// move updated past the last automatic read.
+function readTime(record) {
+  const valid = (at) => Number.isFinite(at) && at > 0 ? at : 0;
+  return Math.max(valid(record?.lastRead), valid(record?.updated)) || null;
+}
+
 // Konflikter for én skannet karakter: du la inn en verdi, skanneren har lest en annen etter det, feltet er ikke låst, og du har ikke
 // valgt "Keep mine" for akkurat denne skannede verdien. record: { level, cons, talents, updated, manual: { ..., at, locked?, keep? } }.
 function conflicts(record) {
   const m = isObj(record) && isObj(record.manual) ? record.manual : null;
-  if (!m || !Number.isFinite(record.updated) || !(record.updated > (m.at || 0))) return [];
+  if (!m || !(readTime(record) > (m.at || 0))) return [];
   const out = [];
   for (const field of EDITABLE) {
     const mine = m[field];
@@ -83,4 +90,4 @@ function conflicts(record) {
   return out;
 }
 
-module.exports = { MAX, SRC, EDITABLE, FIELDS, plain, read, record, conflicts };
+module.exports = { MAX, SRC, EDITABLE, FIELDS, plain, read, record, readTime, conflicts };

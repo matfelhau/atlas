@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
+const SessionMerge = require('./sessionmerge.cjs');
 const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
 const Startup = require('./startup.cjs');
@@ -105,13 +106,14 @@ function state() {
   const s = settings.read(store.data);
   if (s.demo && !demoSessions) demoSessions = demo();
   const useDemo = s.demo;
-  const owned = { ...store.data.owned };
-  if (useDemo && !owned.genshin?.length) owned.genshin = demo.OWNED;
+  const builds = Builds.builds(s, scanner, store.data.owned);
+  const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const dd = demo.withDemoData(store.data, useDemo); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   return {
     games,
-    sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
+    // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
+    sessions: SessionMerge.mergeSessions(sessions, SessionMerge.gapMs(s.mergeGap)),
     owned,
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
@@ -161,7 +163,7 @@ function state() {
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
     scanlog: ScanLog.read(store.data.scanlog), // skannerloggen (electron/scanlog.cjs), bare ekte lesinger
     scanner: { genshin: { running: !!tracker?.running.has('genshin'), size: scanner?.size || null, sizeAt: scanner?.sizeAt || null } }, // Scanner › Health
-    builds: { genshin: Builds.builds(s, scanner) },
+    builds: { genshin: builds },
     history: { genshin: history ? history.data.chars : {} }, // daterte build-bilder (electron/history.cjs)
   };
 }
@@ -321,7 +323,7 @@ function togglePanel() {
 function manualRecords() {
   const out = {};
   for (const [id, r] of Object.entries(scanner?.chars || {})) {
-    if (r && r.manual) out[id] = { level: r.level ?? null, cons: r.cons ?? null, talents: r.talents ?? null, updated: r.updated || 0, manual: r.manual };
+    if (r && r.manual) out[id] = { level: r.level ?? null, cons: r.cons ?? null, talents: r.talents ?? null, updated: r.updated || 0, lastRead: r.lastRead, manual: r.manual };
   }
   return out;
 }
@@ -400,10 +402,13 @@ ipcMain.handle('set-inbox-read', (_e, value) => {
   store.data.inbox = next;
   store.save();
 });
-ipcMain.handle('set-owned', (_e, gameId, ids) => {
-  if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
-  store.data.owned[gameId] = ids.filter((x) => typeof x === 'string');
+ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
+  if (!games.some((g) => g.id === gameId)) return;
+  const next = demo.changeOwned(store.data.owned[gameId], id, selected);
+  if (!next) return;
+  store.data.owned[gameId] = next;
   store.save();
+  push();
 });
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
@@ -825,6 +830,7 @@ async function screenshots() {
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
   const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week']];
+  routes.push(['game-week', '#/game/genshin/overview/week']);
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
   await snap('version-diary-tall-900', '#/home/week', 900, 1500);

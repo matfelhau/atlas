@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { tokenOverrides, applyTokens, chartKey, swatchStyle, contrastRatio, contrastRows, grade, PALETTES, PATTERNS, HIGH_CONTRAST } from '../src/a11y.js';
 
 const games = [
@@ -84,6 +85,24 @@ test('contrast ratio: black on white is 21, same colour is 1, bad input is null'
   assert.equal(contrastRatio('red', '#fff'), null);
   assert.equal(grade(null), '');
   assert.deepEqual([grade(8), grade(5), grade(3.5), grade(2)], ['AAA', 'AA', 'AA large', 'Fail']);
+});
+
+const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+const tokens = Object.fromEntries([...css.matchAll(/(--[\w-]+):\s*(#[\da-f]{6});/gi)].map(([, name, value]) => [name, value]));
+
+test('unowned character names meet AA contrast on the card surface', () => {
+  const fg = css.match(/\.card:not\(\.owned\) \.card-name\s*\{[^}]*color:\s*var\((--[\w-]+)\)/)?.[1];
+  const bg = css.match(/\.card\s*\{[^}]*background:\s*var\((--[\w-]+)\)/)?.[1];
+  for (const theme of [tokens, { ...tokens, ...HIGH_CONTRAST }]) {
+    const ratio = contrastRatio(theme[fg], theme[bg]);
+    assert.ok(ratio >= 4.5, 'card name contrast was ' + ratio);
+  }
+});
+
+test('keyboard focus is visible on the title bar input itself', () => {
+  const focus = css.match(/\.search-box input:focus-visible\s*\{([^}]+)\}/)?.[1] || '';
+  assert.match(focus, /outline:\s*2px solid var\(--select\)/);
+  assert.ok(contrastRatio(tokens['--select'], tokens['--surface']) >= 3);
 });
 
 test('high contrast improves every contrast row', () => {

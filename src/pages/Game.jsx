@@ -54,7 +54,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
     const next = withLast(lastPage, game.id, lastKey);
     if (next) window.atlas.setSetting('lastPage', next);
   }, [lastKey, game.id, lastPage]);
-  const setMine = (ids) => setOwned(game.id, ids);
+  const setMine = (id, selected) => setOwned(game.id, id, selected);
   const wish = state.wishlist?.[game.id] || [];
   const setWish = (ids) => setWishlist(game.id, ids);
 
@@ -145,7 +145,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'pulls' ? (
         <Banners game={game} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} owned={owned} wish={wish} setWish={setWish} />
       ) : (
-        <Overview game={game} mod={mod} feats={feats} state={state} list={s.list} owned={owned} menu={menu} setCheck={setCheck} />
+        <Overview view={view} game={game} mod={mod} feats={feats} state={state} list={s.list} owned={owned} menu={menu} setCheck={setCheck} />
       )}
         </div>
       </div>

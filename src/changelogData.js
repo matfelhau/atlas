@@ -29,6 +29,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Do now names the book series to farm' },
 
       // Games
+      { type: 'new', area: 'Games', text: 'This week in each game\'s overview' },
       { type: 'new', area: 'Games', text: 'Petit Planet and Neverness to Everness, with real art' },
       { type: 'new', area: 'Games', text: 'Each game has its own side menu, built from its genre' },
       { type: 'new', area: 'Games', text: 'Game overview with key numbers, Next up and Jump back in' },
@@ -50,6 +51,8 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Games', text: 'Library layout: number row, compact cards and Coming up' },
       { type: 'improved', area: 'Games', text: 'Calendar is a month view with updates and banner phases per game' },
       { type: 'improved', area: 'Games', text: 'Update day shows plan changes only when you have a plan' },
+      { type: 'improved', area: 'Games', text: 'Same game names and short dates everywhere' },
+      { type: 'improved', area: 'Games', text: 'Zenless Zone Zero pulls use S-Rank labels' },
 
       // Characters
       { type: 'new', area: 'Characters', text: 'Character page for Genshin characters, with art behind every tab' },
@@ -76,8 +79,10 @@ export const CHANGELOG = [
       { type: 'new', area: 'Planning', text: 'Track what you spend on each game, with a monthly budget' },
       { type: 'improved', area: 'Planning', text: 'Savings, Patch prep and Upgrade plan show Unknown instead of 0 and mark estimates' },
       { type: 'improved', area: 'Planning', text: 'Odds shows Unknown until you add your wallet' },
+      { type: 'improved', area: 'Planning', text: 'Star Rail pull odds show the next patch' },
 
       // Stats and records
+      { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
       { type: 'new', area: 'Stats and records', text: 'Insights: monthly report, luck report and compare two games or months' },
       { type: 'new', area: 'Stats and records', text: 'Versions tab with play time per version and patch rhythm' },
       { type: 'new', area: 'Stats and records', text: 'How you play: your mix of short and long sessions' },
@@ -104,6 +109,9 @@ export const CHANGELOG = [
       { type: 'new', area: 'Scanner', text: 'See which characters are scanned' },
       { type: 'fixed', area: 'Scanner', text: 'Reads numbers like 38,041 correctly' },
       { type: 'fixed', area: 'Scanner', text: 'The activity list keeps its order' },
+      { type: 'improved', area: 'Scanner', text: 'Scan notifications name what actually changed' },
+      { type: 'fixed', area: 'Scanner', text: 'Scans stay fresh when the values are the same' },
+      { type: 'fixed', area: 'Scanner', text: 'Scanner activity and the roster agree on which scans are out of date' },
 
       // Notifications
       { type: 'new', area: 'Notifications', text: 'Notification bell with an inbox in the top bar' },
@@ -120,6 +128,8 @@ export const CHANGELOG = [
       { type: 'new', area: 'Settings and data', text: 'Start with Windows, and see which games are running' },
       { type: 'improved', area: 'Settings and data', text: 'Imported data is checked before it is saved' },
       { type: 'fixed', area: 'Settings and data', text: 'Links only open in the browser when they are web links' },
+      { type: 'fixed', area: 'Settings and data', text: 'Sample characters and play time stay apart from your real data' },
+      { type: 'fixed', area: 'Settings and data', text: 'Backups made in the same minute no longer overwrite each other' },
 
       // Look and feel
       { type: 'new', area: 'Look and feel', text: 'What\'s new page and a footer with the version' },
@@ -132,6 +142,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Look and feel', text: 'Game banners are full-width art that fades into the page' },
       { type: 'improved', area: 'Look and feel', text: 'Library card art fills the whole card' },
       { type: 'improved', area: 'Look and feel', text: 'Each game uses its official app icon' },
+      { type: 'improved', area: 'Look and feel', text: 'Character names are easier to read, and keyboard focus is clearer' },
       { type: 'fixed', area: 'Look and feel', text: 'Small issues found clicking through the app' },
     ],
   },

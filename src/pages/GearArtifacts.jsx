@@ -1,3 +1,4 @@
+import { uiDate } from '../labels.js';
 import { useEffect, useMemo, useState } from 'react';
 import PRESETS from '../data/genshin-targets.json';
 import { mergeTargets } from '../targets.js';
@@ -11,7 +12,7 @@ const propLabel = (prop) => {
 };
 const PCT = /CRITICAL|CHARGE|_PERCENT|_ADD/;
 const fmt = (s) => `${propLabel(s.prop)} ${PCT.test(s.prop) ? `${Math.round(s.value * 10) / 10}%` : Math.round(s.value).toLocaleString('en-US')}`;
-const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const date = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const CHIP = { wears: '', 'wrong-set': 'down', upgrade: 'up', none: '', unscanned: '' };
 
 // Account › Gear › Artifacts. Laster karakterdetaljer (build-id) og gir resten til den rene visningen under.

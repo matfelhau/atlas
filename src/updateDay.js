@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 // Update day: rene hjelpere for oppdateringsdagen (Versions › Update day). Testes i test/update-day.test.mjs.
 // Tider lagres i servertid (patches.open og maintenance i spillfilen) og vises i lokal tid. Ingenting leses fra spillet,
 // og ingen timere: alt regnes fra "now" som sendes inn. Lagring og validering ligger i electron/updateday.cjs.
@@ -50,7 +51,7 @@ export function updateWindow(version, tz) {
 
 // Klokkeslett "HH:MM" og dato ("Tue 5 Jan") i en tidssone (IANA-navn; uten navn brukes maskinens).
 export const clockIn = (ms, zone) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).format(ms);
-export const dateIn = (ms, zone) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: zone }).format(ms);
+export const dateIn = (ms, zone) => uiDate(ms, { weekday: 'short', day: 'numeric', month: 'short', timeZone: zone });
 // "YYYY-MM-DD" til dato uten tidssoneforskyvning ("Sun 3 Jan").
 export const dayLabel = (iso) => dateIn(Date.parse(`${iso}T12:00:00Z`), 'UTC');
 export const serverLabel = (tz) => `UTC${tz < 0 ? '-' : '+'}${Math.abs(tz)}`;

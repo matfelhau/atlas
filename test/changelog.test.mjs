@@ -90,6 +90,16 @@ test('the footer dot: unseen until the newest version and item count are seen', 
   assert.equal(settings.valid('whatsNewSeen', 'x'.repeat(41)), false);
 });
 
+test('whatsNewSeen round trip through the settings store, with the length limit', () => {
+  const data = {};
+  assert.equal(settings.read(data).whatsNewSeen, '');
+  assert.equal(settings.write(data, 'whatsNewSeen', '0.1.3:110'), true);
+  assert.equal(settings.read(data).whatsNewSeen, '0.1.3:110');
+  assert.equal(settings.write(data, 'whatsNewSeen', 'x'.repeat(41)), false);
+  assert.equal(settings.read(data).whatsNewSeen, '0.1.3:110');
+  assert.equal(settings.read({ settings: { whatsNewSeen: 42 } }).whatsNewSeen, '', 'bad stored value falls back');
+});
+
 test('update status text in the footer', () => {
   assert.deepEqual(updateText({ status: 'current' }), { text: 'Up to date', tone: 'pos' });
   assert.equal(updateText({ status: 'ready', version: '0.1.4' }).text, '0.1.4 ready to install');
