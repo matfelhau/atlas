@@ -35,7 +35,7 @@ Dropped: 7 (Play budget). Later: 21 (Share cards). Waiting for sign-in: 49, 50, 
 
 Mathias reviewed concepts A, B and C (mockups in project files `ideer/struktur-A|B|C/`). He liked B2 (Today/Week dashboard), B3/B4 (side menu per game), C4 (notification bell), A3 and A4 (underlined sub-tabs); A2 needs improvement; A1 (text sitemap) was not useful; C3 (cross-game Planner hub) was unclear, because planning belongs per game.
 
-**D combines those** (mockups `ideer/struktur-D/D1–D7`, D5A/D5B = two improved Patch prep designs (pick one), D8B = map of where things live; spec in this section). Mathias 2026-12-18: likes D so far; D5 should be developed further (done: D5A/D5B; D5A Built (#PR)); original D8 was unclear (replaced by D8B).
+**D combines those** (mockups `ideer/struktur-D/D1–D7`, D5A/D5B = two improved Patch prep designs (pick one), D8B = map of where things live; spec in this section). Mathias 2026-12-18: likes D so far; D5 should be developed further (done: D5A/D5B; D5A Built (#83)); original D8 was unclear (replaced by D8B).
 - One shared **Home** for all games (B2 with Today | Week). Today shows at most three actions (proposal M1), one status line per game, then pinned widgets. Calm when nothing is urgent.
 - Every game has its **own workspace and dashboard**: a left side menu (≈200 px) with sections from the genre template (gacha: Play, Account, Pulls, Progress; life-sim: Play, Season, Collect). Pages with several views use underlined sub-tabs (Pulls: Banners | Savings | Pity | Luck; Plan: Upgrades | Patch prep | Goals).
 - Planning lives **per game**; cross-game only as summaries on Home.
