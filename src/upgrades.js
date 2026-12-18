@@ -28,7 +28,7 @@ export function levelExp(from, to) {
 const BOOK_TIER = { Teachings: 1, Guide: 3, Philosophies: 9 };
 export const bookTier = (id, materials) => BOOK_TIER[String(materials?.[id]?.name || '').split(' ')[0]] || 0;
 // Ukentlig boss-materiale i talentkostnader (113xxx).
-const isBoss = (id) => id >= 113000 && id < 114000;
+export const isBoss = (id) => id >= 113000 && id < 114000;
 
 const dayNum = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
 

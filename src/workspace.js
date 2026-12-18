@@ -30,6 +30,7 @@ const TEMPLATES = {
     { key: 'progress', label: 'Progress', pages: [
       { key: 'plan', label: 'Plan', views: [
         { key: 'upgrades', label: 'Upgrades', needs: 'plan' },
+        { key: 'sources', label: 'By source', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
         { key: 'goals', label: 'Goals', needs: 'goals' },
       ] },
