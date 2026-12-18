@@ -93,7 +93,7 @@ export function oddsSummary(game, pullsState, savings, target, now = Date.now(),
   if (!banner || !cfg) return null;
   const rate = game.pulls.rate || 160;
   const pity = Math.max(0, pullsState?.pity?.[track] || 0);
-  const have = totalPulls(pullsState?.wallet, rate);
+  const have = totalPulls(pullsState?.wallet, rate) ?? 0; // Odds er utenfor M2: ukjent regnes som 0 her som før
   const patch = game.savings && game.patches ? nextPatch(game, now) : null;
   const income = patch ? incomeUntil(game.savings, savings, now, patch.day, rate) : null;
   const known = guaranteeKnown(pullsState, track, cfg);

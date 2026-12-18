@@ -10,6 +10,7 @@ import Recap from './Recap.jsx';
 import Journal from './Journal.jsx';
 import SessionPlan from './SessionPlan.jsx';
 import Savings from './Savings.jsx';
+import { build as buildEvents } from '../events.js';
 import Spending from './Spending.jsx';
 import Luck from './Luck.jsx';
 import Odds from './Odds.jsx';
@@ -99,13 +100,13 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'endgame' ? (
         <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} />
       ) : current === 'pulls' && view === 'savings' ? (
-        <Savings game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} />
+        <Savings game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'plan' ? (
-        <Prep game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wishlist={wish} plan={state.plan?.[game.id]} />
+        <Prep game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wishlist={wish} plan={state.plan?.[game.id]} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'gear' ? (
         <GearArtifacts game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} />
       ) : current === 'teams' ? (
-        <Teams mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
+        <Teams gameId={game.id} builds={state.builds?.[game.id]} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
       ) : current === 'versions' && view === 'recap' ? (
         <Recap game={game} state={state} feats={feats} currency={mod?.events?.currency} />
       ) : current === 'versions' ? (
