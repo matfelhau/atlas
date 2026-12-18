@@ -136,7 +136,20 @@ The crawler now also visits pages reached by a button (Home › Week, Characters
 | Q36 | Genshin Savings | Spiral Abyss income is counted twice a month (`on: [1, 16]`) but the reset is monthly (`monthly: 16`); amount needs checking against the game | small | open, with Drift (data) |
 | Q37 | ZZZ Pulls | Pages say "5★" although ZZZ uses S-Rank (hard-coded in `Pulls.jsx`, `Luck.jsx`); needs a label in the pulls config | small | open |
 | Q38 | Weekly bosses | Each row has an empty grey icon square (`Endgame.jsx:49`); "resets Monday 04:00" is server time while Home shows 03:00 local | small | open, with Build |
-| Q39 | Demo data | Still no teams, scans, artifacts or spending in the demo data, so Next upgrade (M3), Who should wear this (130) and all scanner pages have only been seen as empty states | small | open, with Build |
+| Q39 | Demo data | Still no teams, scans, artifacts or spending in the demo data, so Next upgrade (M3), Who should wear this (130) and all scanner pages have only been seen as empty states | small | done (PR 169) |
 | Q40 | Character pages (screenshots) | Remote character art loads or not depending on the network, which makes screenshot comparisons flicker | small | open |
 | Q41 | ZZZ, NTE, HSR | ZZZ has pity numbers but no Odds tab; NTE is a gacha game with no pulls, stamina, checklist or resets behind it; HSR/ZZZ have stamina but no "wasted" view; NTE's maintenance window is a generic 5 h guess | big | Needs Mathias: how complete should each game be? |
 | Q42 | Value history (77) | Nothing stops a manual entry in demo mode from being recorded as a "You" row; the spec says nothing is recorded for demo data, and no test covers it | small | open, with Build |
+
+### Round 4 (2026-12-18)
+
+Click-through: 0 problems on 111 pages with demo data and 110 on first run; start 2.1 s, memory 601 MB. Niche tester: scanner (`test-skanner`). Ideas 31, 98, 124 and 126 tested against their specs: 31, 98 and 126 match, 124 has one difference (see `docs/HANDOFFS.md`).
+
+| # | Where | What | Size | Status |
+|---|---|---|---|---|
+| Q43 | Scanner › Review | A typed "38,041" was saved as 38.041 | small | done (PR 186) |
+| Q44 | Scanner › Activity | "Read n times, no change" merged reads across a failed read and moved the older read above it | small | done (PR 186) |
+| Q45 | QA crawl | Characters › Patch changes was taken for a character id, so the character pages dropped out of the click-through | small | done (PR 186) |
+| Q46 | Scanner › Activity, roster | A read that changes nothing never updates "last read" (`scanner.cjs` `apply` only saves on a change), so a character read every day still shows up under "Not read in 14 days" and as stale on the roster. Needs a last-read stamp that does not write the file on every tick | medium | open, with Build |
+| Q47 | Settings › Games | Every game is listed twice with the same look: the tracking switch, then "<Game> favourite" (idea 46). Group them into one row per game | small | open, with Design |
+| Q48 | Scanner notifications | A save that only changed stats is announced as "Level saved" (`notify.scanEvents`, not confirmed by a run) | small | open |
