@@ -234,7 +234,7 @@ test('livestream: older files get an empty store key and the newest fixture keep
 });
 
 test('missing breaks start empty and stored dates survive migration', () => {
-  const file = '0.1.41-breaks.json';
+  const file = '0.1.51-breaks.json';
   assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
   assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
 });
