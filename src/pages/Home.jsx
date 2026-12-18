@@ -123,7 +123,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           'version-diary': <VersionDiary games={games} sessions={sessions} notes={state.versionNotes} setNote={setVersionNote} />,
           week: <Week games={games} sessions={sessions} days={thisWeek} state={state} />,
           streaks: <Streaks games={games} sessions={sessions} breaks={state.breaks} />,
-          passes: <PassesWidget games={games} data={state.passes} setPass={setPass} now={Date.now()} />,
+          passes: <PassesWidget games={games} data={state.passes} passesDemo={state.passesDemo} setPass={setPass} now={Date.now()} />,
           'time-off': <TimeOff state={state} />,
           records: sessions.length > 0 && <Records games={games} sessions={sessions} />,
           wrapped: sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />,
@@ -494,7 +494,7 @@ function WrappedCard({ games, sessions }) {
   );
 }
 
-export function PassesWidget({ games, data, setPass, now, editing = null }) {
+export function PassesWidget({ games, data, passesDemo = [], setPass, now, editing = null }) {
   const [editor, setEditor] = useState(editing);
   const list = passRows(games, data, now);
   return (
@@ -523,7 +523,7 @@ export function PassesWidget({ games, data, setPass, now, editing = null }) {
                 }} onKeyDown={e => { if (e.key === 'Escape') setEditor(null); }}>
                   <label className="set-text">Days left, counting today
                     <input name="left" className="search" type="number" min="0" max={MAX_LEFT} required
-                      defaultValue={r.daysLeft ?? ''} style={{ width: '100%' }} />
+                      defaultValue={passesDemo.includes(r.game.id) ? '' : r.daysLeft ?? ''} style={{ width: '100%' }} />
                   </label>
                   <button className="btn small">Save</button>
                 </form>

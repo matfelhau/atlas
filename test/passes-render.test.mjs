@@ -27,3 +27,10 @@ test('empty, untracked, ended and inline editor states', async () => {
   const form = await view({ editing: 'genshin:welkin' });
   for (const s of ['Days left, counting today','type="number"','min="0"','max="400"','Save']) assert.ok(form.includes(s), s);
 });
+
+test('sample pass days require explicit input while personal days remain editable', async () => {
+  const props = { data: demo.passes(now), editing: 'genshin:welkin' };
+  const sample = await view({ ...props, passesDemo: ['genshin', 'hsr'] });
+  assert.match(sample, /<input[^>]*required=""[^>]*name="left"[^>]*value=""/);
+  assert.match(await view(props), /<input[^>]*name="left"[^>]*value="12"/);
+});
