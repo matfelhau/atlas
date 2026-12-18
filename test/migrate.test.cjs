@@ -143,3 +143,13 @@ test('resinLog: older files get an empty log and the newest fixture keeps its re
   assert.equal(require('../electron/resinlog.cjs').readLog(d.resinLog, games, d.resinLog.genshin[3].at + 1000).genshin.length, 4);
   assert.deepEqual(migrate({ resinLog: [] }).resinLog, {}, 'a wrong type falls back to an empty log');
 });
+
+test('scanlog: older files get an empty log and the newest fixture keeps its entries', () => {
+  assert.deepEqual(load('0.1.15-realm.json').store.data.scanlog, { entries: [] });
+  assert.deepEqual(EMPTY.scanlog, { entries: [] });
+  const d = load('0.1.16-scanlog.json').store.data;
+  const log = require('../electron/scanlog.cjs').read(d.scanlog, 1766000000000);
+  assert.equal(log.entries.length, 6);
+  assert.equal(log.entries[0].status, 'saved', 'newest first');
+  assert.deepEqual(migrate({ scanlog: [] }).scanlog, { entries: [] }, 'a wrong type falls back to an empty log');
+});

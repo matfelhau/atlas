@@ -220,3 +220,113 @@ test('realm: menu text without quantities or Sold Out does not reach onRealm, a 
   assert.equal(got[0].coins.value, 2140);
   assert.deepEqual(got[1].shop.map((i) => i.name), ['Fresh Fish', 'Sealed Cabin Plan']);
 });
+
+// Idea 76: the scanner log. onRead gets one entry per read of a character screen and one per value fixed by hand.
+const attrs = () => fixtures.attributes.passes;
+
+test('onRead gets a saved entry with the changed fields, then an unchanged one for the same screen', async () => {
+  const got = [];
+  const head = fixtures.attributes.head;
+  const { s } = fake(tmp(), [head, head, ...attrs(), head, ...attrs()], { onRead: (e) => got.push(e) });
+  await s.tick(1);
+  await s.tick(2);
+  assert.equal(got.length, 1);
+  assert.deepEqual([got[0].status, got[0].screen, got[0].char, got[0].at, got[0].size], ['saved', 'attributes', 'mualani', 2, [W, H]]);
+  assert.ok(got[0].changed > 0 && got[0].fields.includes('level') && got[0].changed === got[0].fields.length);
+  assert.ok(Number.isInteger(got[0].ms) && got[0].ms >= 0);
+  assert.equal(got[0].error, '');
+  s.read = false; // same screen again (the image changed and settled)
+  await s.tick(3);
+  assert.equal(got.length, 2);
+  assert.deepEqual([got[1].status, got[1].changed, got[1].fields], ['unchanged', 0, []]);
+});
+
+test('onRead gets a failed entry with the error text when the screen cannot be read', async () => {
+  const got = [];
+  const head = fixtures.attributes.head;
+  const { s } = fake(tmp(), [head, head, 'nothing useful', 'still nothing'], { onRead: (e) => got.push(e) });
+  await s.tick(1);
+  await s.tick(2);
+  assert.equal(got.length, 1);
+  assert.deepEqual([got[0].status, got[0].screen, got[0].char, got[0].changed], ['failed', null, 'mualani', 0]);
+  assert.equal(got[0].error, 'Nothing to read on this screen');
+  assert.deepEqual(s.chars, {}, 'a failed read saves nothing');
+});
+
+test('no onRead call without a character screen, while waiting for a still image, or when saving fails', async () => {
+  const got = [];
+  const head = fixtures.attributes.head;
+  const { s } = fake(tmp(), ['Paimon', 'x', 'x', 'x', head, head, ...attrs()], { onRead: (e) => got.push(e) });
+  await s.tick(1); // no character screen: nothing, and the realm and HUD reads are off
+  assert.equal(got.length, 0);
+  await s.tick(2); // first image of a character screen: only waits
+  assert.equal(got.length, 0);
+  s.save = () => { throw new Error('disk full'); };
+  await s.tick(3);
+  assert.equal(got.length, 0);
+});
+
+test('setManual logs one corrected entry per changed field on a scanned character, and none when nothing changed', () => {
+  const got = [];
+  const { s } = fake(tmp(), [], { onRead: (e) => got.push(e) });
+  s.apply({ char: 'mualani', enka: 10000102, patch: { level: 80 } }, 1);
+  assert.equal(s.setManual('mualani', { level: 90, cons: 2 }, 5), true);
+  assert.deepEqual(got.map((e) => [e.status, e.screen, e.fields, e.at, e.char]), [
+    ['corrected', 'attributes', ['level'], 5, 'mualani'], ['corrected', 'constellation', ['cons'], 5, 'mualani']]);
+  assert.equal(got[0].changed, 1);
+  assert.equal(s.setManual('mualani', { level: 90, cons: 2 }, 6), true);
+  assert.equal(got.length, 2, 'the same values again are not a correction');
+  assert.equal(s.setManual('mualani', { level: 85, cons: 2 }, 7), true);
+  assert.equal(got.length, 3);
+  assert.equal(s.setManual('mualani', null, 8), true);
+  assert.equal(got.length, 3, 'removing the manual values is not a correction');
+});
+
+test('setManual on a character that was never scanned, or with bad values, logs nothing', () => {
+  const got = [];
+  const { s } = fake(tmp(), [], { onRead: (e) => got.push(e) });
+  assert.equal(s.setManual('mualani', { level: 90 }, 1), true);
+  assert.equal(s.setManual('mualani', { level: 500 }, 2), false);
+  assert.equal(s.setManual('nobody', { level: 5 }, 3), false);
+  assert.deepEqual(got, []);
+});
+
+test('probe reads once without saving, without a log entry and without touching the scan state', async () => {
+  const got = [];
+  const dir = tmp();
+  const head = fixtures.attributes.head;
+  const { s } = fake(dir, [head, ...attrs()], { onRead: (e) => got.push(e), onChange: () => got.push('changed') });
+  const r = await s.probe(10);
+  assert.equal(r.ok, true);
+  assert.deepEqual([r.screen, r.char, r.name], ['attributes', 'mualani', 'Mualani']);
+  assert.ok(r.fields.some((f) => f.field === 'level' && f.value === '90'));
+  assert.ok(r.fields.every((f) => typeof f.value === 'string'));
+  assert.deepEqual(got, []);
+  assert.deepEqual(s.chars, {});
+  assert.ok(!fs.existsSync(path.join(dir, 'scans.json')));
+  assert.deepEqual([s.sig, s.read, s.seen, s.busy], [null, false, false, false]);
+});
+
+test('probe says so when no character screen is open, when OCR fails and when the screen is unreadable', async () => {
+  const none = await fake(tmp(), ['Paimon']).s.probe();
+  assert.deepEqual([none.ok, none.fields, none.error], [false, [], 'Nothing to read. Open a character screen in Genshin.']);
+  const boom = await fake(tmp(), [new Error('worker died')]).s.probe();
+  assert.equal(boom.ok, false);
+  const head = fixtures.attributes.head;
+  const bad = await fake(tmp(), [head, 'x', 'y']).s.probe();
+  assert.deepEqual([bad.ok, bad.char, bad.error], [false, 'mualani', 'Nothing to read on this screen']);
+  const { s } = fake(tmp(), []);
+  s.busy = true;
+  assert.equal((await s.probe()).ok, false, 'a scan that is running is not interrupted');
+  assert.equal(s.busy, true);
+});
+
+test('size is the frame size where a character screen was last seen', async () => {
+  const head = fixtures.attributes.head;
+  const { s } = fake(tmp(), ['Paimon', head, 'x', 'x']);
+  assert.equal(s.size, null);
+  await s.tick(1);
+  assert.equal(s.size, null, 'not seen yet means unknown');
+  await s.tick(2);
+  assert.deepEqual([s.size, s.sizeAt], [[W, H], 2]);
+});

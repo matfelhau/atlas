@@ -103,7 +103,10 @@ export default function Settings({ state, section = 'general', toggleFavourite }
     ...(toggleFavourite ? state.games.map((g) => ({ id: `fav-${g.id}`, section: 'games', title: `Favourite: ${g.name}`, text: 'Favourite games come first in the left rail.', label: <span className="set-game"><img src={g.icon} alt="" />{g.name} <span className="muted">favourite</span></span>, control: (
       <Toggle label={`Favourite ${g.name}`} on={(state.pins?.favourites || []).includes(g.id)} onChange={() => toggleFavourite(g.id)} />) })) : []),
     { id: 'scan', section: 'games', title: 'Read character screens', text: `Genshin builds. ${scanText(s.scanner, state.builds?.genshin?.scan)}`, detail: scanText(s.scanner, state.builds?.genshin?.scan), control: (
-      <Toggle label="Read character screens" on={s.scanner} onChange={(v) => set('scanner', v)} />) },
+      <span className="set-buttons">
+        <a className="text-btn" href="#/game/genshin/scanner/health">Scanner health</a>
+        <Toggle label="Read character screens" on={s.scanner} onChange={(v) => set('scanner', v)} />
+      </span>) },
 
     { id: 'demo', section: 'data', title: 'Show demo data', text: 'Sample sessions so you can see the statistics before you have played. Never saved, never mixed with your own data.', control: (
       <Toggle label="Show demo data" on={s.demo} onChange={(v) => set('demo', v)} />) },

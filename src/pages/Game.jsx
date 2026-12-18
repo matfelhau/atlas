@@ -23,6 +23,7 @@ import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
 import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
+import Scanner from './Scanner.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
@@ -114,6 +115,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Versions game={game} sessions={state.sessions} view={view} mod={mod} ticks={state.updateDay?.[game.id]} setTick={(v, id, done) => setUpdateDay(game.id, v, id, done)} />
       ) : current === 'collection' ? (
         <Collection state={state} setObtained={setObtained} gameId={game.id} />
+      ) : current === 'scanner' ? (
+        <Scanner game={game} state={state} view={view} />
       ) : current === 'codex' ? (
         <Codex gameId={game.id} mod={mod} owned={owned} region={route.view} />
       ) : current === 'hall-of-fame' ? (

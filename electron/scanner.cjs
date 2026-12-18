@@ -7,6 +7,7 @@ const path = require('path');
 const { parseScan, applyScan, summary, readHead } = require('./scan-parse.cjs');
 const img = require('./scan-image.cjs');
 const hud = require('./scan-hud.cjs');
+const ScanLog = require('./scanlog.cjs');
 
 const INTERVAL = 2500; // så ofte skjermen sjekkes mens en karakterskjerm er åpen
 const MAX_DELAY = 10_000; // uten karakterskjerm dobles ventetiden opp til dette (2,5 → 5 → 10 s)
@@ -34,9 +35,13 @@ class Scanner {
   // onRelic: (result) => void, kalt når en enkelt artefakt ble lest (result.patch.relic).
   // onRealm: ({ coins?, rank?, shop? }, now) => void, kalt når teapot- eller butikkskjermen ble lest (Realm currency).
   // onResin: (value, now) => void, kalt når resin er lest to sjekker på rad (uten onResin leses ikke resin).
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin }) {
+  // onRead: (entry) => void, kalt etter hver lesing av en karakterskjerm (også feil) og for hver verdi
+  // som er rettet for hånd (se electron/scanlog.cjs). probe() kaller den aldri.
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onRead }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onRead });
+    this.size = null; // [bredde, høyde] på bildet der en karakterskjerm sist ble sett
+    this.sizeAt = null; // når
     this.realmSig = {}; // sist sette utseende per område (teapot, shop), og om det er lest
     this.hud = { pending: null, sent: null }; // resin-verdi sett én gang, og sist sendte verdi
     this.busy = false;
@@ -117,6 +122,8 @@ class Scanner {
         const head = await this.text(crop(frame, hr), hr.width, hr.height, 'warm', '6');
         if (!readHead(head, this.data.characters)) continue;
         this.seen = true;
+        this.size = [W, H];
+        this.sizeAt = now;
         const pr = img.rect(W, H, img.REGIONS.panel);
         const panel = crop(frame, pr);
         const sig = [head.trim(), ...img.signature(panel, pr.width, pr.height)];
@@ -130,8 +137,11 @@ class Scanner {
           await this.text(panel, pr.width, pr.height, 'bright', '6'),
           await this.text(panel, pr.width, pr.height, 'warm', '3'),
         ];
+        const t0 = Date.now();
         const result = parseScan({ head, passes, cons: img.consUnlocked(bgra, W, H) }, this.data);
+        const before = this.chars[result.char];
         const out = this.apply(result, now);
+        this.logRead(result, before, this.chars[result.char], now, Date.now() - t0, [W, H]);
         // Merkes som lest først når OCR, tolking og lagring gikk bra; ellers prøves samme bilde igjen.
         this.read = true;
         return out;
@@ -145,6 +155,63 @@ class Scanner {
     } finally {
       this.busy = false;
     }
+  }
+
+  // Skriver lesingen til skannerloggen: saved når noe ble endret, unchanged når alt var likt, failed ved feil.
+  logRead(result, before, after, now, ms, size) {
+    if (!this.onRead || !result) return;
+    const failed = !!result.error || !result.patch;
+    const fields = failed ? [] : ScanLog.changedFields(before, after).map((c) => c.field);
+    this.onRead({
+      at: now, char: result.char || null, screen: result.screen || null,
+      status: failed ? 'failed' : fields.length ? 'saved' : 'unchanged',
+      changed: fields.length, fields: fields.slice(0, ScanLog.MAX_FIELDS), ms, size,
+      error: failed ? result.error || 'Could not read this screen' : '',
+    });
+  }
+
+  // Én lesing uten å lagre noe: ingen scans.json, ingen logg, ingen historikk og ingen endring i tick-tilstanden.
+  // Gir { ok, screen, char, name, fields: [{ field, value }], error }. Venter ikke på at bildet står stille.
+  async probe(now = Date.now()) {
+    const none = (error) => ({ ok: false, screen: null, char: null, name: '', fields: [], error });
+    if (this.busy) return none('The scanner is busy. Try again in a moment.');
+    this.busy = true;
+    try {
+      const frames = (await this.capture()) || [];
+      for (const frame of frames) {
+        const { width: W, height: H, bgra } = frame;
+        const hr = img.rect(W, H, img.REGIONS.head);
+        const head = await this.text(crop(frame, hr), hr.width, hr.height, 'warm', '6');
+        if (!readHead(head, this.data.characters)) continue;
+        const pr = img.rect(W, H, img.REGIONS.panel);
+        const panel = crop(frame, pr);
+        const passes = [
+          await this.text(panel, pr.width, pr.height, 'bright', '6'),
+          await this.text(panel, pr.width, pr.height, 'warm', '3'),
+        ];
+        const result = parseScan({ head, passes, cons: img.consUnlocked(bgra, W, H) }, this.data);
+        const name = this.data.characters.find((c) => c.id === result.char)?.name || '';
+        if (result.error || !result.patch) return { ...none(result.error || 'Could not read this screen'), screen: result.screen || null, char: result.char || null, name };
+        const would = ScanLog.changedFields({}, applyScan(undefined, result.patch, now));
+        return { ok: true, screen: result.screen, char: result.char, name, fields: would.map((c) => ({ field: c.field, value: this.show(c.field, c.to) })), error: '' };
+      }
+      return none('Nothing to read. Open a character screen in Genshin.');
+    } catch {
+      return none('Nothing to read. Open a character screen in Genshin.');
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  // Verdien i en lesing som tekst for testresultatet.
+  show(field, v) {
+    if (v == null) return '';
+    if (field === 'weapon.id') return this.data.weapons.find((w) => w.id === v)?.name || String(v);
+    if (field === 'talents') return v.join(' / ');
+    if (field === 'sets') return v.map((x) => `${x.name || this.data.sets.find((s) => s.id === x.id)?.name || x.id}${x.pieces ? ` ${x.pieces}` : ''}`).join(', ');
+    if (field === 'stats') return `${Object.keys(v).length} stats`;
+    if (field.startsWith('relic.')) return [v.setName, v.main ? 'main stat' : ''].filter(Boolean).join(', ') || 'artifact';
+    return String(v);
   }
 
   // Uten karakterskjerm: er teapot eller realm-butikken åpen? Hvert område leses først når det har stått stille i to
@@ -224,10 +291,15 @@ class Scanner {
     const after = { ...before, enka: c.enka };
     if (manual) after.manual = { ...manual, at: now };
     else delete after.manual;
+    // Rettet for hånd = en verdi som er skannet fra før og nå er endret (nye felt på en uskannet karakter er ikke en rettelse).
+    const fixed = before.updated && manual ? Object.keys(manual).filter((k) => JSON.stringify(manual[k]) !== JSON.stringify(before.manual?.[k])) : [];
     const chars = { ...this.chars, [id]: after };
     if (!manual && !after.updated) delete chars[id]; // ingenting skannet: fjern hele oppføringen
     this.save(chars);
     this.chars = chars;
+    for (const f of fixed) {
+      this.onRead?.({ at: now, char: id, screen: ScanLog.screenOf(f), status: 'corrected', changed: 1, fields: [f], ms: 0, size: null, error: '' });
+    }
     this.onChange?.();
     return true;
   }

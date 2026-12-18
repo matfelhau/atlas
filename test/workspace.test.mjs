@@ -165,3 +165,14 @@ test('Play › Today appears only for games with the realm feature, after Overvi
   assert.equal(pick(menuFor(gacha, ['realm']), resolve(['today'], gacha)).item.key, 'today');
   assert.equal(pick(menuFor(gacha, []), resolve(['today'], gacha)).item.key, 'overview', 'hidden page falls back to the overview');
 });
+
+test('Account › Scanner appears only with the scanner feature, after Codex, and routes to Health', () => {
+  const account = (f) => menuFor(gacha, f).find((s) => s.key === 'account').items.map((i) => i.key);
+  assert.deepEqual(account(['characters', 'codex', 'scanner']).slice(-2), ['codex', 'scanner']);
+  assert.equal(account(['characters', 'codex']).includes('scanner'), false);
+  const item = menuFor(gacha, ['scanner']).find((s) => s.key === 'account').items[0];
+  assert.equal(item.href, '#/game/genshin/scanner');
+  assert.equal(item.view, 'health');
+  assert.deepEqual(resolve(['scanner', 'health'], gacha), { page: 'scanner', view: 'health', item: '', sub: '', redirect: null });
+  assert.equal(pick(menuFor(gacha, []), resolve(['scanner'], gacha)).item.key, 'overview', 'hidden page falls back to the overview');
+});

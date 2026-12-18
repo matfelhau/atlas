@@ -900,8 +900,15 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .versions { display: grid; gap: 16px; }
 .versions .statbar { margin-top: 0; }
 .roster-wrap.flat { border: 0; background: none; }
-.versions .roster tbody tr { cursor: default; }
-.versions .roster tbody tr:hover { background: none; }
+.versions .roster tbody tr, .scanner .roster tbody tr { cursor: default; }
+.versions .roster tbody tr:hover, .scanner .roster tbody tr:hover { background: none; }
+.scanner { display: grid; gap: 16px; }
+.scanner .roster th { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.scanner > p { margin: 0; }
+.scanner .widget > p { margin: 8px 0 0; }
+.scanner .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
+.scanner .scan-result { margin-top: 12px; }
+.scanner .scan-result > p { margin: 0 0 6px; }
 .vnow { margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: var(--raised); color: var(--muted); font-size: 11px; font-weight: 600; }
 .vbar { width: 160px; }
 .rhythm { display: block; width: 100%; height: 180px; }
