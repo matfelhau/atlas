@@ -79,3 +79,10 @@ export function awayText(ranges) {
   const list = (ranges || []).filter((r) => r && Number.isFinite(r.from) && Number.isFinite(r.to));
   return list.length ? `Away ${list.map((r) => `${clock(r.from)} to ${clock(r.to)}`).join(', ')}` : '';
 }
+
+// Tiden i et felt i korrigeringspanelet. Står teksten uendret fra det lagrede strekket, brukes det lagrede tidspunktet
+// (med sekunder), så en lagring uten endringer aldri flytter grensene. Ellers leses teksten som et nytt klokkeslett.
+export function fieldTime(session, text, stored, shown) {
+  if (Number.isFinite(stored) && text === shown(stored)) return stored;
+  return text ? parseClock(session, text) : null;
+}

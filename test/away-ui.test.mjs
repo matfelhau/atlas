@@ -105,3 +105,31 @@ test('checkRanges: boundaries are idempotent when the session starts and ends wi
   assert.equal(tail[0].to, s.end);
   assert.deepEqual(checkRanges(s, tail).ranges, tail);
 });
+
+test('fieldTime: saving the correct panel without changes keeps the stored seconds (Join 0, 15 and 60)', async () => {
+  const { fieldTime } = await import('../src/away.js');
+  const { clock } = await import('../src/time.js');
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  const Away = require('../electron/away.cjs');
+  const { mergeSessions } = require('../electron/sessionmerge.cjs');
+  // Økt 17:39–17:42:15, borte 17:41 til øktens slutt (75 s lagret), neste økt 17:47–18:00.
+  const s = { game: 'genshin', start: local(17, 17, 39), end: local(17, 17, 42) + 15_000 };
+  const next = { game: 'genshin', start: local(17, 17, 47), end: local(17, 18, 0) };
+  const stored = checkRanges(s, [{ from: local(17, 17, 41), to: local(17, 17, 43) }]).ranges;
+  assert.equal(stored[0].to - stored[0].from, 75_000);
+  // Panelet åpnes igjen: feltene viser 17:41 og 17:42. Lagre uten endring.
+  const from = fieldTime(s, clock(stored[0].from), stored[0].from, clock);
+  const to = fieldTime(s, clock(stored[0].to), stored[0].to, clock);
+  const again = checkRanges(s, [{ from, to }]).ranges;
+  assert.deepEqual(again, stored, 'an unchanged save keeps the exact timestamps');
+  const total = (list) => list.reduce((n, x) => n + (x.end - x.start), 0);
+  for (const join of [0, 15, 60]) {
+    const key = `genshin:${s.start}`;
+    const before = total(mergeSessions(Away.cutSessions([s, next], { [key]: stored }), join * M));
+    const after = total(mergeSessions(Away.cutSessions([s, next], { [key]: again }), join * M));
+    assert.equal(after, before, `Join ${join}: total play time unchanged`);
+  }
+  // A changed field is still read as a new time.
+  assert.equal(fieldTime(s, '17:40', stored[0].from, clock), local(17, 17, 40));
+});

@@ -1,7 +1,7 @@
 import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
 import { PERIODS, groupByDay, startOfDay, hours, duration, clock, DAY } from '../time.js';
-import { parseClock, checkRanges, preview, awayText, played } from '../away.js';
+import { parseClock, fieldTime, checkRanges, preview, awayText, played } from '../away.js';
 import { journalSessions, timeByTag, emptyTagText, entryFor, entryStart, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
 
 const LABEL = { '7d': '7 days', '30d': '30 days', '90d': '90 days', all: 'All time' };
@@ -123,7 +123,7 @@ export function CorrectPanel({ s, rows, initial, onSave, onCancel, onRemove }) {
   const saved = s.away || [];
   const [from, setFrom] = useState(initial?.from ?? (saved[0] ? hhmm(saved[0].from) : ''));
   const [to, setTo] = useState(initial?.to ?? (saved[0] ? hhmm(saved[0].to) : ''));
-  const a = from ? parseClock(s, from) : null, b = to ? parseClock(s, to) : null;
+  const a = fieldTime(s, from, saved[0]?.from, hhmm), b = fieldTime(s, to, saved[0]?.to, hhmm);
   const picked = !!from && !!to;
   const ranges = picked && a !== null && b !== null ? [{ from: a, to: b }, ...saved.slice(1)] : null;
   const check = ranges ? checkRanges(s, ranges) : null;
