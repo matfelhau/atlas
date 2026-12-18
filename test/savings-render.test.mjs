@@ -71,3 +71,36 @@ test('no wishlist character: the hint line instead of the chance', async () => {
   assert.match(html, /Add a character to your wishlist to see the chance\./);
   assert.doesNotMatch(html, /is featured/);
 });
+
+// Codex: demo mode on, the user enters a personal wallet of 120 pulls. The live state must drop the demo reserve (10)
+// at once, so Savings shows 120 free pulls and computes odds on 120, not 110.
+test('personal wallet entered over the demo reserve: Savings page counts 120, no reserve, odds on 120', async () => {
+  const { applyPulls, savingsAfterPulls, dropDemoReserve } = await import('../src/savings.js').then(async (m) => ({ ...m, ...(await import('../src/pulls.js')) }));
+  const games = [genshin];
+  const demoState = { pulls: {}, savings: { genshin: { reserve: 10, demoReserve: true } } };
+  // Before the edit the demo reserve is live: 110 free.
+  assert.match(await show(null, demoState.savings.genshin), /Unknown/);
+  const value = wallet(120);
+  const pulls = applyPulls(demoState.pulls, games, 'genshin', value);
+  const savings = savingsAfterPulls(demoState.savings, pulls, 'genshin');
+  assert.equal(savings.genshin, undefined, 'marked demo reserve is gone from live state');
+  assert.deepEqual(dropDemoReserve({ genshin: { reserve: 10, demoReserve: true, welkin: true } }, 'genshin'), { genshin: { welkin: true } });
+  assert.deepEqual(dropDemoReserve({ genshin: { reserve: 10 } }, 'genshin'), { genshin: { reserve: 10 } }, 'unmarked 10 is the user\'s own');
+  const s = summary(genshin, pulls.genshin, savings.genshin, ['furina'], { furina: 'Furina' }, now);
+  assert.equal(s.have, 120);
+  assert.equal(s.reserve.set, false);
+  const html = await render(page, { game: genshin, mod, value: pulls.genshin, settings: savings.genshin || {}, setSettings() {}, wishlist: ['furina'], walletLog: [], now }, 'default');
+  assert.match(html, /No reserve set\./);
+  assert.doesNotMatch(html, /10 reserved|110/);
+  assert.match(html, /120/);
+  // Odds from the Reserve widget with the reserve cleared use all 120.
+  const odds = await show(pulls.genshin, savings.genshin || {});
+  assert.doesNotMatch(odds, /with 110 pulls/);
+});
+
+test('a personal reserve of 10 and other games survive a pulls edit', async () => {
+  const { savingsAfterPulls } = await import('../src/savings.js');
+  const saved = { genshin: { reserve: 10 }, hsr: { reserve: 10, demoReserve: true } };
+  assert.equal(savingsAfterPulls(saved, { genshin: wallet(5) }, 'genshin'), saved);
+  assert.equal(savingsAfterPulls(saved, {}, 'hsr'), saved, 'no personal pulls entry: unchanged');
+});

@@ -26,7 +26,7 @@ import { applyEvents } from './events.js';
 import { applyPulls } from './pulls.js';
 import { applyJournal } from './journal.js';
 import { applyVersionNote } from './versionDiary.js';
-import { applySavings } from './savings.js';
+import { applySavings, savingsAfterPulls } from './savings.js';
 import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyToggle } from './weeklyBosses.js';
@@ -152,7 +152,7 @@ export default function App() {
   const setPulls = (gameId, value) => {
     const pulls = applyPulls(state.pulls, state.games, gameId, value);
     if (!pulls) return;
-    setState({ ...state, pulls });
+    setState({ ...state, pulls, savings: savingsAfterPulls(state.savings, pulls, gameId) });
     window.atlas.setPulls(gameId, value);
   };
   const setJournal = (gameId, start, value) => {

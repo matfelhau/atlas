@@ -5,6 +5,24 @@ import { patches } from './time.js';
 import { totalPulls } from './pulls.js';
 export const { MAX_EXTRA, MAX_RESERVE, cleanSavings, applySavings } = shared;
 
+// Live state after the user's first personal pulls entry: the marked demo reserve (demoReserve: true) is not theirs, so it
+// leaves the live savings at once (main never stores it). An unmarked reserve, other games and other settings stay.
+export function dropDemoReserve(savings, gameId) {
+  const cur = savings?.[gameId];
+  if (!cur || cur.demoReserve !== true) return savings;
+  const { reserve, demoReserve, ...rest } = cur;
+  const next = { ...savings };
+  if (Object.keys(rest).length) next[gameId] = rest;
+  else delete next[gameId];
+  return next;
+}
+// Live savings after a pulls edit: when the game now has a personal pulls entry, the demo reserve is dropped.
+export function savingsAfterPulls(savings, pulls, gameId) {
+  const mine = pulls?.[gameId];
+  const has = !!mine && typeof mine === 'object' && Object.keys(mine).length > 0;
+  return has ? dropDemoReserve(savings, gameId) : savings;
+}
+
 const DAY_MS = 86400000;
 const WEEK = 7;
 
