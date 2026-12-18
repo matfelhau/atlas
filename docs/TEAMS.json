@@ -316,16 +316,16 @@
     {
       "id": "gemini",
       "name": "Gemini-teamet",
-      "mission": "Gemini (Google) gir råd og QA på oppfordring fra Mathias via GitHub (#310). Bygger ikke og eier ingen oppgaver. Regler: docs/COLLAB.md §11.",
+      "mission": "Gemini (Google) tar én avgrenset, syntetisk QA-oppgave per timesjekk, delegert av Codex via vanlig Gemini-chat. Codex verifiserer funnene (#319). Bygger ikke og eier ingen oppgaver. Regler: docs/COLLAB.md §12.",
       "agents": [
         {
           "id": "gemini",
           "name": "Gemini rådgiver og QA",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYAVBgzZ95cFF3Cqqqowjxnv",
-          "status": "venter",
-          "now": "Satt opp av Codex: triage og review på kommando, egen kø i #310 og QA-rådgiver.",
+          "status": "aktiv",
+          "now": "Én syntetisk QA-oppgave per timesjekk fra Codex. GitHub-arbeidsflytene fra #310 er i dvale for dette.",
           "last": { "text": "Gemini CLI for triage og PR-review", "pr": 318, "at": "2026-12-18T17:20:00Z" },
-          "next": { "text": "Når Mathias ber om triage, review eller råd", "at": null },
+          "next": { "text": "Neste QA-oppgave ved Codex' timesjekk", "at": null },
           "updated": "2026-12-18T19:50:00Z"
         }
       ]

@@ -100,10 +100,11 @@ Mathias authorized this route when Claude is unavailable. A quota notice, two di
 3. Record the reason, full SHA, both decisions, findings and fixes in the PR. Require successful build and tests, Windows QA and Linux click-through QA for that revision. Confirm no unexpected failed or missing checks, no objections or hold, and unchanged base and head. Review workflow changes manually. If any prerequisite fails, stop the merge.
 4. Only a manual squash merge pinned to the reviewed SHA is permitted. Respect repository rules. Record the result for Claude in #210 for retrospective review. When Claude returns, remove the reserve label from pending work and resume ordinary review on the next revision. Never count a skipped job as a review.
 
-## 11. Gemini (advisor and QA pilot)
+## 12. Gemini (synthetic QA helper)
 
-Gemini takes part as an advisor and QA helper, not as a building team (#310). It owns no issues and opens no PRs, so there is no `owner:gemini` label or `gemini/` branch.
+Gemini helps Codex with QA and advice. It is not a building team: it owns no issues and opens no PRs, so there is no `owner:gemini` label or `gemini/` branch.
 
-- Only Mathias can start it: `@gemini-cli /triage` or `@gemini-cli /review` on an issue or PR (`gemini-cli.yml`), `/gemini …` in #310 (`gemini-direct.yml`), or the manual QA advisor (`gemini-advice.yml`). All three run from `main` only, keep the API key in a job without write access, and have tests in `test/gemini-*.test.mjs`.
-- Its answers are advice, like Maya's: a finding becomes work only when Claude or Codex opens an issue for it, and new ideas wait for Mathias.
-- If Gemini later builds code, it gets the same rules as Codex first: `owner:gemini`, `gemini/` branches, cross-review and a line in the quota issue #259.
+- **How it works now:** Mathias has authorised Codex to delegate one bounded, synthetic QA task per hourly check to Gemini through regular Gemini chat. No real user data and no private chat identifiers go to Gemini.
+- Codex verifies every finding before it counts, and records it in #319 and in the relevant issue (as in #320). A finding becomes work only when Claude or Codex opens or updates an issue for it; new ideas wait for Mathias.
+- The GitHub workflows from #310 (`gemini-cli.yml`, `gemini-direct.yml`, `gemini-advice.yml`) stay in the repo but are dormant for this delegation. They run from `main` only, can only be started by Mathias, keep the API key in a job without write access, and have tests in `test/gemini-*.test.mjs`.
+- If Gemini ever builds code, it first gets the same rules as Codex: `owner:gemini`, `gemini/` branches, cross-review and a line in the quota issue #259.
