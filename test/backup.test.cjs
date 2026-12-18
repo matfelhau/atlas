@@ -120,6 +120,33 @@ test('auto: nothing happens on a fresh install', () => {
   assert.deepEqual(Backup.list(dir), []);
 });
 
+for (const [kind, limit] of Object.entries(Backup.KEEP)) {
+  test(`create: a full ${kind} quota keeps the new copy after a clock rollback`, () => {
+    const dir = tmp();
+    write(dir, 'atlas-data.json', DATA);
+    const future = Array.from({ length: limit }, (_, i) => Backup.create(dir, kind, { at: at(10 + i) }));
+    const current = { ...DATA, sessions: [] };
+    write(dir, 'atlas-data.json', current);
+    const name = Backup.create(dir, kind, { at: at(1) });
+    assert.deepEqual(Backup.load(dir, name)?.files['atlas-data.json'], current);
+    assert.deepEqual(files(dir), [name, ...future.slice(1)].sort());
+  });
+}
+
+test('create: an unreadable new copy cannot displace a readable backup or report success', (t) => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const existing = Array.from({ length: Backup.KEEP.restore }, (_, i) => Backup.create(dir, 'restore', { at: at(1 + i) }));
+  const target = path.join(dir, Backup.DIR, Backup.fileName('restore', at(18)));
+  const readFile = fs.readFileSync;
+  t.mock.method(fs, 'readFileSync', (file, ...args) => {
+    if (file === target) throw new Error('Simulated read failure');
+    return readFile(file, ...args);
+  });
+  assert.throws(() => Backup.create(dir, 'restore', { at: at(18) }), /backup/i);
+  assert.deepEqual(Backup.list(dir).map((b) => b.name).sort(), existing);
+});
+
 test('prune keeps the newest of each kind and never removes the other kinds', () => {
   const dir = tmp();
   write(dir, 'atlas-data.json', DATA);
