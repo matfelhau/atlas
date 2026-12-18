@@ -29,6 +29,7 @@ import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
 import Scanner from './Scanner.jsx';
 import SeasonBoard from './SeasonBoard.jsx';
+import RosterGaps from './RosterGaps.jsx';
 import CharacterNotes from './CharacterNotes.jsx';
 import PatchChanges from './PatchChanges.jsx';
 import Character from './Character.jsx';
@@ -104,6 +105,9 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
 
       {current === 'board' ? (
         <SeasonBoard game={game} value={state.seasonBoard?.[game.id]} setValue={(v) => setSeasonBoard(game.id, v)} />
+      ) : current === 'characters' && view === 'gaps' ? (
+        <RosterGaps gameId={game.id} mod={mod} owned={owned} builds={state.builds?.[game.id]}
+          banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} />
       ) : current === 'characters' && view === 'notes' ? (
         <CharacterNotes key={state.charNotesDemo === game.id ? 'sample' : 'owned'} sample={state.charNotesDemo === game.id} gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
       ) : current === 'characters' && view === 'most-used' ? (

@@ -149,7 +149,7 @@ test('demo.bag passes cleanBag and has two short, one enough, one held and one t
   assert.equal(list.filter((r) => r.state === 'enough').length, 2, 'one scanned and one typed count are enough');
   assert.equal(list.filter((r) => r.held).length, 1);
   assert.equal(list.filter((r) => r.level === 'typed').length, 1);
-  assert.deepEqual(kpis(list), { items: 4, short: 2, check: 1 });
+  assert.deepEqual(kpis(list), { items: 7, short: 2, check: 1 });
 });
 
 test('demo bag is added only with demo on and no stored counts, and never replaces them', () => {
@@ -289,6 +289,25 @@ test('demo breaks stay separate', () => {
   assert.deepEqual(demo.withDemoData({}, true, NOW).breaks, b);
   const real = { rest: ['2026-12-01'], trips: [] };
   assert.deepEqual(demo.withDemoData({ breaks: real }, true, NOW).breaks, undefined);
+});
+
+test('demo bag has a needed, optional and stale book after all plan costs', async () => {
+  const { PLAN } = await import('../src/games/genshin-plan.js');
+  const { needByMaterial } = await import('../src/bag.js');
+  const { surplusFor } = await import('../src/surplus.js');
+  const details = require('../src/data/genshin-details.json');
+  const { rows } = surplusFor(PLAN, demo.bag(NOW), needByMaterial(demo.PLAN, details), demo.PLAN, details, NOW);
+  assert.deepEqual(rows.map(r => r.state), ['needed', 'optional', 'rescan']);
+  assert.equal(rows[2].reason, 'old');
+});
+
+test('do not calculate sample surplus against a stored plan or stored bag', () => {
+  assert.equal(demo.withDemoData({ plan: { genshin: [{ id: 'mine' }] } }, true, NOW).bag, undefined);
+  for (const bag of [{ items: { 1: { count: 3 } } }, { held: { 1: { value: 8 } } }]) {
+    const data = { bag: { genshin: bag } };
+    assert.equal(demo.withDemoLists(data, true).plan.genshin, undefined);
+    assert.equal(demo.withDemoData(data, true, NOW).bag, undefined);
+  }
 });
 
 test('sample passes only appear for an empty store in demo', () => {
