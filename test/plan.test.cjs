@@ -56,3 +56,18 @@ test('valid is the same rule the planner uses', () => {
   assert.equal(valid(level({ to: 91 })), false);
   assert.equal(valid(null), false);
 });
+
+test('applyPlan stores a cleaned plan for a known game and keeps other games', () => {
+  const all = { zzz: [level()] };
+  const next = require('../electron/plan.cjs').applyPlan(all, ['genshin', 'zzz'], 'genshin', [talent(), { bad: 1 }]);
+  assert.deepEqual(next, { zzz: [level()], genshin: [talent()] });
+  assert.deepEqual(all, { zzz: [level()] }, 'input is not mutated');
+  assert.deepEqual(require('../electron/plan.cjs').applyPlan(undefined, ['genshin'], 'genshin', []), { genshin: [] });
+});
+
+test('applyPlan ignores unknown gameId and non-array items', () => {
+  const { applyPlan } = require('../electron/plan.cjs');
+  assert.equal(applyPlan({}, ['genshin'], 'nope', [talent()]), null);
+  assert.equal(applyPlan({}, ['genshin'], undefined, [talent()]), null);
+  for (const v of [undefined, null, 'x', 5, {}]) assert.equal(applyPlan({}, ['genshin'], 'genshin', v), null);
+});

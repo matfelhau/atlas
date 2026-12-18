@@ -13,7 +13,7 @@ const Banners = require('./banners.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
-const { cleanPlan } = require('./plan.cjs');
+const { applyPlan } = require('./plan.cjs');
 const { applyObtained } = require('./obtained.cjs');
 const Teams = require('./teams.cjs');
 const Targets = require('./targets.cjs');
@@ -179,9 +179,9 @@ ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
 });
 // Oppgraderingsplan: kø av { id, char, kind, slot, from, to } per spill (rekkefølgen er prioriteten).
 ipcMain.handle('set-plan', (_e, gameId, items) => {
-  if (!games.some((g) => g.id === gameId) || !Array.isArray(items)) return;
-  const clean = cleanPlan(items);
-  store.data.plan = { ...(store.data.plan || {}), [gameId]: clean };
+  const next = applyPlan(store.data.plan, games.map((g) => g.id), gameId, items);
+  if (!next) return;
+  store.data.plan = next;
   store.save();
 });
 // Når og hvordan en figur ble eid, rettet av brukeren. date "YYYY-MM" og how er valgfrie; tomme felt fjernes.

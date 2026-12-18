@@ -22,4 +22,10 @@ function cleanPlan(items) {
     .slice(0, MAX_ITEMS);
 }
 
-module.exports = { valid, cleanPlan, MAX_LEVEL, MAX_TALENT, MAX_ITEMS };
+// Lagrer planen for ett spill i `all` (store.data.plan). Gir ny plan-objekt, eller null når spillet er ukjent eller items ikke er en liste.
+function applyPlan(all, gameIds, gameId, items) {
+  if (!gameIds.includes(gameId) || !Array.isArray(items)) return null;
+  return { ...(all || {}), [gameId]: cleanPlan(items) };
+}
+
+module.exports = { valid, cleanPlan, applyPlan, MAX_LEVEL, MAX_TALENT, MAX_ITEMS };
