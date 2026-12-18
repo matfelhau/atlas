@@ -17,6 +17,7 @@ const build = demo.BUILDS[10000052];
 test('charTab falls back to build for unknown tabs', () => {
   assert.equal(charTab('talents'), 'talents');
   assert.equal(charTab('about'), 'about');
+  assert.equal(charTab('compare'), 'compare');
   assert.equal(charTab(''), 'build');
   assert.equal(charTab('nope'), 'build');
 });
