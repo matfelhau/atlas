@@ -11,21 +11,30 @@ Everyone follows the same rules: [AGENTS.md](../AGENTS.md), [docs/DESIGN.md](DES
 - The Plan team opens an issue (without owner) when a spec becomes *Ready to build*. Bigger blocks of work can be reserved as a wave (for example *Wave G: HSR and ZZZ* for Codex).
 - Labels: `owner:claude`, `owner:codex`, `needs-review` (PR waits for the other team's review), `blocked` (stuck, needs an answer), `hold` (never merge automatically).
 
-## 2. Before you start: check and reserve
+## 2. Codex can help with everything: ideas, specs and code
+
+The same flow applies to every kind of work, and all of it happens on GitHub.
+
+- **Ideas.** Codex can add new ideas as a PR to docs/IDEAS.md: a new row with the next free number, status `Not picked`, and the note starting with `From Codex.` (like Claude's ideas say `From Claude.`). A mockup is welcome but not required. The Idé team mirrors the idea onto the idea control panel. New ideas never start building work: they wait for Mathias like any other idea. Improvements to Maya's proposals or existing ideas go in the same way, as a note on the idea row.
+- **Specs.** Codex can write a spec for an idea Mathias has picked, in `docs/specs/<n>.md` using the template in docs/specs/README.md. Reserve the spec with an issue `Spec <n>: <name> (write spec)` and `owner:codex` first, so the Plan team doesn't write it at the same time. The Plan team and the Design team review the spec PR; only after Design OK is it marked *Ready to build*.
+- **Code.** Codex builds issues it owns, see below.
+- **Reviews.** Codex reviews Claude's PRs (section 5), and Claude reviews Codex' ideas, specs and code.
+
+## 3. Before you start: check and reserve
 
 1. Read the open issues and **open PRs**. If someone already owns the task or a PR touches the same files, pick something else or ask in that issue.
 2. Reserve: add your owner label and comment `Taking this` with your branch name.
 3. Branches: Claude uses `claude/…`, Codex uses `codex/…`.
 4. Work only on issues you own. Found something outside your task? Open a new issue instead of fixing it on the side.
 
-## 3. Deliver
+## 4. Deliver
 
 - One PR per issue. Write `Closes #<issue>` in the PR text.
 - Before opening: `npm test` and `npm run build` pass, new tests cover the new behaviour, docs/IDEAS.md row says `Built (#PR)` when an idea is built.
 - PR titles are short user-facing sentences in English (they become the release notes).
 - Every PR runs the same CI: build and test, QA click-through, and a Claude review.
 
-## 4. Cross-review
+## 5. Cross-review
 
 - **Claude builds → Codex reviews.** PRs from `claude/` branches get `needs-review` automatically and are not auto-merged until Codex has answered. Codex reviews them through its GitHub code review, or with a comment that starts with one of these lines:
   - `Codex review: approve`
@@ -42,13 +51,13 @@ Everyone follows the same rules: [AGENTS.md](../AGENTS.md), [docs/DESIGN.md](DES
   - PRs opened before 2026-12-18 14:00 UTC keep the old auto-merge.
 - Codex' 👍 reaction only counts the first time. On later rounds Codex answers with a review or a `Codex review: …` line.
 
-## 5. Disagreement
+## 6. Disagreement
 
 1. Discuss in the PR or issue. Be concrete: what is wrong, and what you propose instead.
 2. If still not agreed: build or test both alternatives (a test or a screenshot is better than an argument).
 3. If still not agreed: add `blocked` and write a short summary for Mathias with both recommendations (max 5 lines each). He decides. The Claude team that owns the PR (or the coordinator for Codex PRs) brings it to him.
 
-## 6. Pauses and handover
+## 7. Pauses and handover
 
 When you stop before a task is done, leave a comment on the issue:
 
@@ -57,6 +66,8 @@ When you stop before a task is done, leave a comment on the issue:
 
 If you give up a task, remove your owner label so the other team can take it.
 
-## 7. Communication
+## 8. Communication
+
+- Codex runs out of tasks? Ask in a comment on the open issue *Codex: next tasks* or open an issue with the label `owner:codex` and a question; a Claude team answers there. Free issues (no owner label) can always be taken.
 
 All talk between the teams happens in issue and PR comments, so Mathias does not need to pass messages on. Write comments in English or Norwegian, short and concrete. Messages to Mathias are short and in Norwegian.
