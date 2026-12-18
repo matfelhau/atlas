@@ -297,7 +297,7 @@ test('compare: games only in current data are removed, games only in the backup 
 });
 
 test('compare: builds removed, added and replaced by character id', () => {
-  const b = pack({}, { 'scans.json': { a: { lv: 1 }, b: { lv: 2 }, c: { lv: 9 } } });
+  const b = pack({}, { 'scans.json': { chars: { a: { lv: 1 }, b: { lv: 2 }, c: { lv: 9 } } } });
   const r = Backup.compare(b, cur({}, { a: { lv: 1 }, c: { lv: 8 }, d: { lv: 3 } }), nm);
   assert.deepEqual(r.groups.removed.builds.rows, [{ id: 'd', name: 'D' }]);
   assert.deepEqual(r.groups.added.builds.rows, [{ id: 'b', name: 'B' }]);
@@ -351,7 +351,7 @@ test('inspect: each unreadable case gives ok false with its reason', () => {
 });
 
 test('compare: a current part of the wrong type is unknown, never zero', () => {
-  const r = Backup.compare(pack({ sessions: [S('genshin', 1)] }, { 'scans.json': { a: {} } }), { data: { sessions: 'broken' }, builds: undefined, history: { chars: {} } }, nm);
+  const r = Backup.compare(pack({ sessions: [S('genshin', 1)] }, { 'scans.json': { chars: { a: {} } } }), { data: { sessions: 'broken' }, builds: undefined, history: { chars: {} } }, nm);
   assert.equal(r.ok, true);
   assert.deepEqual(r.currentUnknown, ['atlas-data.json', 'scans.json']);
   for (const g of Object.values(r.groups)) for (const k of ['games', 'sessions', 'sections', 'builds']) assert.deepEqual(g[k], { count: null, rows: [] });
@@ -453,4 +453,28 @@ test('restoreSafely: an unreadable package stops nothing even when called direct
   let stopped = 0;
   assert.equal(Backup.restoreSafely(dir, name, { stop: () => { stopped++; } }), false);
   assert.equal(stopped, 0);
+});
+
+test('compare: real Scanner.save() output, unchanged and level change', () => {
+  const Scanner = require('../electron/scanner.cjs');
+  const os = require('os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-scan-'));
+  const file = path.join(tmp, 'scans.json');
+  const s = Object.create(Scanner.prototype);
+  s.file = file;
+  s.save({ furina: { level: 80, updated: 1 } });
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const same = Backup.compare(pack({}, { 'scans.json': saved }), cur({}, { furina: { level: 80, updated: 1 } }), nm);
+  for (const g of Object.values(same.groups)) assert.deepEqual(g.builds, { count: 0, rows: [] });
+  const lvl = Backup.compare(pack({}, { 'scans.json': saved }), cur({}, { furina: { level: 90, updated: 2 } }), nm);
+  assert.deepEqual(lvl.groups.replaced.builds.rows.map((r) => r.id), ['furina']);
+  assert.equal(lvl.groups.removed.builds.count, 0);
+  assert.equal(lvl.groups.added.builds.count, 0);
+});
+
+test('inspect: a scans.json or history.json envelope with bad chars is unreadable', () => {
+  const why = (b) => Backup.inspect(b).problems;
+  assert.deepEqual(why(pack({}, { 'scans.json': { chars: 'bad' } })), [{ file: 'scans.json', reason: 'unreadable' }]);
+  assert.deepEqual(why(pack({}, { 'history.json': { chars: [] } })), [{ file: 'history.json', reason: 'unreadable' }]);
+  assert.equal(Backup.inspect(pack({}, { 'scans.json': { chars: {} } })).ok, true);
 });

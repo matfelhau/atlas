@@ -208,6 +208,8 @@ function inspect(b) {
     }
   }
   if (files) for (const f of OPTIONAL) if (f in files && !isObj(files[f])) problems.push({ file: f, reason: 'unreadable' });
+  // scans.json og history.json er { chars: { id: ... } } (Scanner.save / history). Feil form i chars er en ødelagt fil.
+  if (files) for (const f of ['scans.json', 'history.json']) if (isObj(files[f]) && 'chars' in files[f] && !isObj(files[f].chars)) problems.push({ file: f, reason: 'unreadable' });
   return { ok: problems.length === 0, problems };
 }
 
@@ -290,7 +292,7 @@ function compare(b, current = {}, { nameOf = (id) => id, gameName = (id) => id, 
       for (const g of Object.values(groups)) unknown(g, ['builds']);
     } else {
       const mineB = current.builds;
-      const theirB = files['scans.json'];
+      const theirB = isObj(files['scans.json'].chars) ? files['scans.json'].chars : {}; // samme form som Scanner.save()
       const br = (ids) => ids.map((id) => ({ id, name: nameOf(id) })).sort((x, y) => x.name.localeCompare(y.name));
       put('removed', 'builds', br(Object.keys(mineB).filter((id) => !(id in theirB))));
       put('added', 'builds', br(Object.keys(theirB).filter((id) => !(id in mineB))));
