@@ -17,6 +17,8 @@ import { sinceLast, next24, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
+import Shelf from '../Shelf.jsx';
+import { filterComing } from '../shelf.js';
 import NextCycle from './NextCycle.jsx';
 import LayoutArea from '../LayoutArea.jsx';
 import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
@@ -26,7 +28,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setVersionNote }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setVersionNote, setShelf }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -112,6 +114,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
               ))}
             </div>
           ),
+          shelf: <Shelf state={state} setShelf={setShelf} />,
           'version-diary': <VersionDiary games={games} sessions={sessions} notes={state.versionNotes} setNote={setVersionNote} />,
           week: <Week games={games} sessions={sessions} days={thisWeek} state={state} />,
           streaks: <Streaks games={games} sessions={sessions} />,
@@ -131,7 +134,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
             status: <StatusLines state={state} />,
             checklist: <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />,
             stamina: <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />,
-            coming: <ComingUp games={games} events={events} />,
+            coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
             calendar: <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />,
           }} />
