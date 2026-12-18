@@ -18,6 +18,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 10 | Code health: dead code and oversized files | weekly (Wednesday 04:23 Oslo) | routines thread (scheduled task) | `npm run health`, section 10 below |
 | 11 | Team control panel: each team reports its status | end of every run | every team thread | `docs/TEAMS.json`, section 11 below |
 | 12 | Specs before building: every approved idea gets a concrete spec before the build team starts it | continuously, in small batches | Plan team | `docs/specs/`, section 12 below |
+| 13 | Team handoffs: questions and answers between the idea, plan, design, build and test teams | on every question | Plan team (coordinator) | `docs/HANDOFFS.md`, section 13 below |
 
 Every scheduled run writes one line about what it did to the shared log
 `/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.
@@ -186,3 +187,25 @@ task given to a developer should be so concrete that they can "just build it". R
 
 The Plan team writes specs in the order the build team asks for, a few per PR, and keeps 5–10 specs ready ahead of the
 build team. It follows the token budget (section 5): on `spar` at most one batch a day, on `pause` none.
+
+Mathias (2026-12-18) wants plenty of planning capacity so developers get a clear recipe early, with fewer bugs.
+The Plan team runs several spec writers in parallel, one per theme (for example Today and savings, scanner,
+account and roster, pulls), and keeps a buffer of **3–5 specs marked Klar til bygging** so the build team rarely waits.
+Quality comes before pace. Flow per spec: written → **design review** by the Design team (`docs/DESIGN.md`) →
+fixes → merged and marked `klar: true` on the panel. A new spec's status line says "Spec written, waiting for design review"
+until the Design team has signed off; then it says "Ready to build".
+
+## 13. Team handoffs
+
+Mathias (2026-12-18): the idea, plan, design, build and test teams must always have someone to talk to, so nothing is
+built from a mismatch. The Plan team is the coordination point.
+
+- **Ask directly.** Any team can message another team's thread. Threads: Idea `cmsg_01CR6wEzp9rCBUccXQmPF1KYHhTbeZy632vX3YSHpXGjCd`,
+  Plan `cmsg_01CR6wEzp9rCBUccXQmPF1KYNFfqacFyJCeGn64kcPN6BG`, Design `cmsg_01CR6wEzp9rCBUccXQmPF1KYJBHL7ZZ3BEC7HuLh2ULT5Y`,
+  Build `cmsg_01CR6wEzp9rCBUccXQmPF1KYJUwKka8FLJA7FYDtXnmsDj`, Test `cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT`.
+- **Log it.** Every question that changes what gets built goes as one row in `docs/HANDOFFS.md` (date, from, to, idea,
+  question, answer, status). The team that answers fills in the answer; the Plan team folds the answer into the spec.
+- **Typical routes.** Idea → Plan: "is this new or part of #X?". Plan → Design: spec review. Build → Plan: "the spec is
+  unclear or wrong" (the build team asks instead of guessing). Test → Plan/Build: a flow that breaks a spec's acceptance criteria.
+- **Escalate only big questions to Mathias** (goal changes, new features). Everything else is settled between teams.
+
