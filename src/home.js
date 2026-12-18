@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 import { summary, format, fullAt } from './stamina.js';
 import { overview } from './checklist.js';
 import { gameEvents, startOfDay } from './time.js';
@@ -8,7 +9,7 @@ import { effective, visible } from './shelf.js';
 
 const WINDOW = 200 * 86_400_000; // hvor langt frem vi leter etter neste patch
 
-const dateText = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const dateText = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 
 // Neste patch (ny versjon) fra i dag, eller null. Forventet dato får ~ foran.
 export function nextPatch(game, now) {

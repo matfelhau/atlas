@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 // Ren logikk for spillets Overview-side: nøkkeltall, "Next up", "Jump back in" og Compact/Rich.
 // Testes i test/overview.test.mjs. Validering og lagring er delt med main (electron/overview.cjs).
 import shared from '../electron/overview.cjs';
@@ -11,7 +12,7 @@ import { doFirst } from './updateDay.js';
 export const { MODES, DEFAULT_MODE, validMode, validPage, withMode, withLast } = shared;
 
 const WINDOW = 90 * DAY;
-const dateText = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const dateText = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 
 // Valgt visning for ett spill; ukjent eller manglende verdi gir standard.
 export const modeFor = (modes, gameId) => {

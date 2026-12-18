@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 // Ren logikk for Overview i life-sim-spill (#92): Today, Goals og Last session. Testes i test/life-overview.test.mjs.
 // Ingen gacha-ord her, og ingen oppgaver som ikke står i spillets config.
 import { overview, resetTime, resetLabel } from './checklist.js';
@@ -50,4 +51,4 @@ export function lastSession(sessions, journal) {
 }
 
 // "Tuesday · 19:30 · 1h 5m" (fast starttidspunkt og varighet).
-export const sessionNote = (s) => `${new Date(s.start).toLocaleDateString('en-GB', { weekday: 'long' })} · ${clock(s.start)} · ${duration(s.ms)}`;
+export const sessionNote = (s) => `${uiDate(s.start, { weekday: 'long' })} · ${clock(s.start)} · ${duration(s.ms)}`;

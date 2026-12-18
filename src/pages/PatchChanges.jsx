@@ -1,3 +1,4 @@
+import { uiDate } from '../labels.js';
 import { useEffect, useState } from 'react';
 import { versionOptions, changesFor, build, KIND_LABEL } from '../patchChanges.js';
 import { buildFor } from '../character.js';
@@ -6,7 +7,7 @@ import links from '../../electron/links.cjs';
 
 // Patch changes (docs/specs/98.md): hva de offisielle patchnotatene endret for karakterene dine.
 // Dataene kommer fra mod.patchChanges (fylt av ukesjekken). Prøverader (demoRows) brukes bare i demo-modus og bare for en versjon som ikke er lest i filen.
-const fmtDay = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const fmtDay = (d) => uiDate(`${d}T00:00:00Z`, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 export default function PatchChanges({ game, mod, owned = [], builds, demoRows = null, now = Date.now(), version: v0, scope: s0 }) {
   const data = mod?.patchChanges;

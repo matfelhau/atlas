@@ -1,3 +1,4 @@
+import { uiDate, shortGame } from './labels.js';
 import { overview, resetLabel, resetTime } from './checklist.js';
 
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
@@ -7,8 +8,8 @@ export default function ChecklistCard({ games, data, setCheck }) {
   const now = Date.now();
   const o = overview(games, data, now);
   if (!o.rows.length) return null;
-  const date = new Date(now).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  const weekly = o.weeklyReset === null ? '–' : new Date(o.weeklyReset).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
+  const date = uiDate(now, { weekday: 'short', day: 'numeric', month: 'short' });
+  const weekly = o.weeklyReset === null ? '–' : uiDate(o.weeklyReset, { weekday: 'short', day: 'numeric' });
 
   return (
     <section className="widget checklist" id="w-checklist">
@@ -30,7 +31,7 @@ export default function ChecklistCard({ games, data, setCheck }) {
       <div className="check-games">
         {o.rows.map((r) => (
           <div key={r.game.id} className="check-game" style={{ '--accent': r.game.accent }}>
-            <div className="check-title"><img src={r.game.icon} alt="" /><b>{r.game.short || r.game.name}</b><span className="muted">{r.done} of {r.total}</span></div>
+            <div className="check-title"><img src={r.game.icon} alt="" /><b>{shortGame(r.game)}</b><span className="muted">{r.done} of {r.total}</span></div>
             {[['Daily', r.daily, r.dailyReset, resetTime], ['Weekly', r.weekly, r.weeklyReset, resetLabel]].filter(([, list]) => list.length).map(([name, list, at, fmt]) => (
               <div key={name}>
                 <div className="check-sub"><span>{name}</span><span>Resets {fmt(at)}</span></div>

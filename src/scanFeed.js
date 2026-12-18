@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 import { dayLabel } from './inbox.js';
 import { SCREEN_LABEL, read } from './scannerHealth.js';
 
@@ -68,4 +69,4 @@ export function staleChars(owned, builds, details, now, days = STALE_DAYS, name 
   return out.sort((a, b) => (a.last === null) - (b.last === null) || (a.last ?? 0) - (b.last ?? 0));
 }
 
-export const staleText = (c) => (c.last === null ? 'Never read' : `Last read ${new Date(c.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`);
+export const staleText = (c) => (c.last === null ? 'Never read' : `Last read ${uiDate(c.last, { day: 'numeric', month: 'short' })}`);

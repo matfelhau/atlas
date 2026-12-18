@@ -1,9 +1,10 @@
+import { uiDate } from '../labels.js';
 import { useMemo } from 'react';
 import { DAY, bannerId, left } from '../banners.js';
 import { runsByCharacter, typicalGap, forecast } from '../rerun.js';
 
-const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const short = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const day = (t) => uiDate(t, { day: 'numeric', month: 'short', year: 'numeric' });
+const short = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 
 // Rerun forecast for the wishlist: an estimate from past banner runs, always with its basis.
 export default function Reruns({ game, mod, banners, last, runs, wish = [] }) {

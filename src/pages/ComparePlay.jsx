@@ -1,9 +1,10 @@
+import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
 import { PERIODS, duration, hours } from '../time.js';
 import { ROWS, better, monthsWithPlay, periodRange, periodStats } from '../comparestats.js';
 
 const fmtVal = (key, v) => (key === 'total' ? hours(v) : key === 'days' || key === 'late' ? String(v) : duration(v));
-const monthLabel = (m) => new Date(m.year, m.m, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const monthLabel = (m) => uiDate(new Date(m.year, m.m, 1), { month: 'long', year: 'numeric' });
 
 // Spilletid, to spill eller to måneder side om side
 export default function ComparePlay({ state }) {

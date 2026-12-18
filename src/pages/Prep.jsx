@@ -1,7 +1,8 @@
+import { uiDate } from '../labels.js';
 import { useEffect, useMemo, useState } from 'react';
 import { prepSummary, prepHeadline, stripCells } from '../prep.js';
 
-const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const PULL_TONE = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'], unknown: ['', 'Unknown'] };
 
 export default function Prep({ game, mod, value, settings, wishlist, plan, events = [] }) {

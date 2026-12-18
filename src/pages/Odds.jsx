@@ -1,10 +1,11 @@
+import { uiDate } from '../labels.js';
 import { useState } from 'react';
 import { oddsSummary } from '../odds.js';
 import { pullRates } from '../games/index.js';
 
 // 99.6% skal ikke bli "100%" og 0.3% ikke "0%".
 export const pct = (p) => (p === null || p === undefined ? '–' : p >= 1 ? '100%' : p <= 0 ? '0%' : p < 0.005 ? '<1%' : Math.round(p * 100) >= 100 ? '>99%' : `${Math.round(p * 100)}%`);
-const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 
 // Ett mål (docs/specs/107.md): Now og By {patch} som .kpis, linjen med 50 % / 90 % og ev. ukjent garanti i en .widget.
 // Med ukjent garanti viser tallene 50/50 (det sikre anslaget), og linjen gir begge.

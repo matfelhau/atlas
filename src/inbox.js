@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 // Visning av varslinnboksen i tittellinjen (data fra electron/inbox.cjs, via state.inbox).
 import inboxLogic from '../electron/inbox.cjs';
 import notifyGroups from '../electron/notifygroups.cjs';
@@ -21,7 +22,7 @@ export function dayLabel(at, now) {
   const diff = Math.round((day(now) - day(at)) / 864e5);
   if (diff <= 0) return 'Today';
   if (diff === 1) return 'Yesterday';
-  return new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return uiDate(at, { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 // Nyeste først, filtrert på filter-id (null/'all' = alle, ellers gruppen i FILTERS), gruppert per dag: [{ label, items: [{...item, unread}] }].

@@ -2,6 +2,7 @@
 // Alle tider er faste klokkeslett i brukerens tid. Ingen nedtelling, ingen "om n timer".
 import cooldowns from '../electron/cooldowns.cjs';
 import { items, isDone, nextReset } from './checklist.js';
+import { MONTHS } from './labels.js';
 
 export const { applyCooldown, cleanEntry } = cooldowns;
 export const read = cooldowns.read;
@@ -10,7 +11,6 @@ const HOUR = 3600e3;
 export const STALE = 7 * 24 * HOUR;
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const two = (n) => String(n).padStart(2, '0');
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 
