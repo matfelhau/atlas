@@ -333,6 +333,16 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 137 | Roster gaps | Not picked |  | From Claude. Variants 137A–137B. Element x role matrix of built characters with gaps and banners that fill them. Source: role-based lists on Prydwen. Lives in D: Genshin › Account › Characters › Gaps. |
 | 138 | Surplus materials | Not picked |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. |
 
+## Runde 10 · Flere spill
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 139 | Echo tuning (Wuthering Waves) | Not picked |  | From Claude. Echo tuning log for Wuthering Waves with substat hit rates vs expected. Needs WuWa as a game first. Source: wuwa-optimizer, Mobalytics echo guide. Lives in D: Wuthering Waves › Account › Gear › Echo tuning. |
+| 140 | Reserved Trailblaze Power (Star Rail) | Not picked |  | From Claude. Shows HSR Trailblaze Power and the reserve pool with when it fills. Lives in D: Honkai: Star Rail › Play › Today. |
+| 141 | Weekly caps (ZZZ) | Not picked |  | From Claude. ZZZ weekly limits read from screen. Lives in D: Zenless Zone Zero › Play › Today. |
+| 142 | Gifts and friends (Petit Planet) | Not picked |  | From Claude. Learns villager gift preferences in Petit Planet from on-screen reactions. Lives in D: Petit Planet › Play › Friends. |
+| 143 | Garage (NTE) | Not picked |  | From Claude. NTE car collection and upgrades read from the garage screen. Lives in D: Neverness to Everness › Account › Collection › Garage. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
