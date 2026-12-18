@@ -10,10 +10,16 @@ const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 test('Genshin game route uses its own achievement counts and leaves the reader off', async () => {
   const { default: games } = await import('../electron/games/index.cjs');
   const game = games.find(g => g.id === 'genshin');
-  assert.deepEqual(game.achievements, { reader: false, minReward: 5 });
-  const progress = { genshin: { map: { inazuma: { at: 10, pct: 84, src: 'manual', conf: null } } } };
+  assert.equal(game.achievements.reader, false);
+  const stamp = { at: 10, src: 'manual', conf: null };
+  const progress = { genshin: {
+    ach: { wonders: { ...stamp, name: 'Wonders', done: 44, total: 58 } },
+    map: { inazuma: { ...stamp, pct: 84 } },
+  } };
   const state = { sessions: [], owned: {}, progress };
   const html = await render('../../src/pages/Game.jsx', { game, state, tab: 'achievements' });
+  assert.match(text(html), /44 of 58 Achievements.*Unknown Primogems left/);
+  assert.doesNotMatch(text(html), /At least|pulls or more/);
   assert.match(text(html), /Inazuma 84%.*Sumeru Unknown/);
   assert.match(text(html), /Screen reading for this page is not switched on yet/);
 });
@@ -38,6 +44,7 @@ test('categories, completion and estimated rewards use shared controls', async (
   });
   for (const c of ['kpis', 'widget', 'w-head', 'w-note', 'kv-row', 'meter', 'chip', 'btn', 'ghost', 'small']) assert.ok(classes(html).has(c), c);
   assert.match(text(html), /106 of 126.*In 2 categories read.*9 New since last read.*Since 4 Dec.*At least 100.*84%/);
+  assert.match(text(html), /At least 100 Primogems left 0 pulls or more/);
   assert.match(html, /width:76%/);
   assert.match(text(html), /First 84%.*Second Unknown/);
   assert.match(text(html), /Typed 18 Dec/);
