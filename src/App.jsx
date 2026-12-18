@@ -36,12 +36,14 @@ import { editCharNotes } from './charNotes.js';
 import { applyPlayed } from './played.js';
 import { dayKey } from './time.js';
 import { applyShelf, railGames } from './shelf.js';
+import { applyWelcome } from './welcome.js';
 import { applyCheck } from './checklist.js';
 import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyTick } from './updateDay.js';
 import { applyBoard } from './livestream.js';
 import { applyStamina } from './stamina.js';
 import { applyCooldown } from './cooldowns.js';
+import { changePass } from './passes.js';
 import { applyCheckin } from './checkin.js';
 import { applyProfile } from './profile.js';
 import { applyTokens } from './a11y.js';
@@ -238,6 +240,13 @@ export default function App() {
     setState({ ...state, stamina });
     window.atlas.setStamina(gameId, value);
   };
+  const setPass = async (gameId, passId, change) => {
+    const next = changePass(state.passes, !!state.passesDemo?.length, state.games, gameId, passId, change, Date.now());
+    if (!next) return;
+    setState({ ...state, passes: next.passes, passesDemo: next.demo ? Object.keys(next.passes) : [] });
+    // The main process may have crossed the reset since this render.
+    if (!await window.atlas.setPass(gameId, passId, change)) setState(await window.atlas.state());
+  };
   // Daily check-in: demo-dager vises til brukeren markerer en dag; da lagres bare den ekte dagen (main regner ut dagsnøkkelen).
   const setCheckin = (gameId, done) => {
     const checkin = applyCheckin(state.checkinDemo?.length ? {} : state.checkin, state.games, gameId, done, Date.now());
@@ -267,8 +276,9 @@ export default function App() {
   };
   const setCharNote = (gameId, value) => {
     const now = Date.now();
-    setState(prev => editCharNotes(prev, gameId, value, now));
-    window.atlas.setCharNote(gameId, value);
+    const sample = state.charNotesDemo === gameId;
+    setState(prev => editCharNotes(prev, gameId, value, now, sample));
+    if (!sample) window.atlas.setCharNote(gameId, value);
   };
   const setGear = async (gameId, value) => {
     const change = planGearChange(state, gameId, value);
@@ -295,6 +305,12 @@ export default function App() {
     if (!shelf) return;
     setState({ ...state, shelf });
     window.atlas.setShelf(gameId, value);
+  };
+  const setWelcome = (gameId, at) => {
+    const welcome = applyWelcome(state.welcome, state.games, gameId, at, Date.now());
+    if (!welcome) return;
+    setState({ ...state, welcome });
+    window.atlas.setWelcome(gameId, at);
   };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
@@ -351,7 +367,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setCheckin={setCheckin} setShelf={setShelf} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
         )}
         </ErrorBoundary>
       </main>

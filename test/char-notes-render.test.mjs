@@ -17,6 +17,12 @@ test('tier labels, selected chips, note and reset action', async () => {
   assert.doesNotMatch(blank, /Written/);
 });
 
+test('sample edits are clearly marked temporary', async () => {
+  const html = await render('../../src/pages/CharacterNotes.jsx', { gameId: 'g', mod, owned: ['x'], sample: true });
+  assert.match(html, /Demo changes are temporary/);
+  assert.doesNotMatch(html, /Notes stay on this PC/);
+});
+
 test('empty roster has a single route back', async () => {
   const html = await page([]);
   assert.match(html, /class="empty".*No owned characters yet.*Mark characters as owned to rank them.*#\/game\/g\/characters\/roster.*Open roster/);

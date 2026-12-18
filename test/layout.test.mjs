@@ -36,7 +36,7 @@ test('move reorders, clamps, and ignores unknown ids', () => {
 test('shift moves one visible step and skips hidden widgets', () => {
   let d = L.defaultLayout('today');
   d = L.setHidden(d, 'checklist', true);
-  assert.deepEqual(ids(L.shift(d, 'status', 1)).slice(7, 10), ['checklist', 'stamina', 'status']);
+  assert.deepEqual(ids(L.shift(d, 'status', 1)).slice(8, 11), ['checklist', 'stamina', 'status']);
   assert.equal(L.shift(d, 'streak-warning', -1), d);
   assert.equal(L.shift(d, 'calendar', 1), d);
   assert.equal(L.shift(d, 'checklist', 1), d); // hidden widgets are not moved
@@ -71,7 +71,7 @@ test('normalize drops unknown ids and duplicates, fixes sizes, appends new widge
     null, 'x', { size: 'M' },
   ];
   const n = L.normalize('today', raw);
-  assert.deepEqual(ids(n), ['calendar', 'status', 'streak-warning', 'round', 'since', 'next24', 'pins', 'recents', 'favourites', 'checklist', 'stamina', 'checkin', 'coming', 'rewards']);
+  assert.deepEqual(ids(n), ['calendar', 'status', 'streak-warning', 'welcome', 'round', 'since', 'next24', 'pins', 'recents', 'favourites', 'checklist', 'stamina', 'checkin', 'coming', 'rewards']);
   assert.deepEqual(n[0], { id: 'calendar', size: 'S', hidden: true });
   assert.deepEqual(n[1], { id: 'status', size: 'L', hidden: false });
 });
@@ -164,4 +164,12 @@ test('today catalog includes pins, recents and favourites widgets', () => {
   // A layout saved before these existed gets them appended
   const old = L.defaultLayout('today').filter((e) => !['pins', 'recents', 'favourites'].includes(e.id));
   assert.ok(L.normalize('today', old).some((e) => e.id === 'pins'));
+});
+
+test('monthly passes and time off follow streaks', () => {
+  const week = ids(L.WIDGETS.week);
+  const start = week.indexOf('streaks') + 1;
+  assert.deepEqual(week.slice(start, start + 2), ['passes', 'time-off']);
+  const old = L.defaultLayout('week').filter(x => x.id !== 'passes');
+  assert.equal(L.normalize('week', old).at(-1).id, 'passes');
 });

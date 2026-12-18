@@ -173,3 +173,41 @@ test('no code path sends input to a game or passes arguments: openPath is called
   assert.match(body, /shell\.openPath\(file\)/, 'launchGame calls openPath with the file only');
   assert.equal(/sendInputEvent|robot|SendKeys|keybd_event/i.test(src + fs.readFileSync(require('path').join(__dirname, '..', 'electron', 'round.cjs'), 'utf8')), false);
 });
+
+test('launchFile: a saved path with the wrong file name is never launched (spec 147 review)', () => {
+  const game = { id: 'genshin', processes: ['GenshinImpact.exe'] };
+  assert.equal(R.launchFile(game, { genshin: 'C:\\Windows\\System32\\cmd.exe' }), null);
+  assert.equal(R.launchFile(game, { genshin: 'C:\\Games\\launcher.exe' }), null);
+  assert.equal(R.launchFile(game, { genshin: 'C:\\Games\\genshinimpact.exe' }), 'C:\\Games\\genshinimpact.exe');
+  assert.equal(R.launchFile(game, {}), null);
+  assert.equal(R.launchFile(undefined, { genshin: 'C:\\a\\GenshinImpact.exe' }), null);
+});
+
+test('pathsMatch: set-setting rejects gamePaths whose file name is not the game\'s process or whose game is unknown', () => {
+  const gs = [{ id: 'genshin', processes: ['GenshinImpact.exe'] }, { id: 'hsr', processes: ['StarRail.exe'] }];
+  assert.equal(R.pathsMatch(gs, { genshin: 'C:\\g\\GenshinImpact.exe', hsr: 'D:\\StarRail.exe' }), true);
+  assert.equal(R.pathsMatch(gs, {}), true);
+  assert.equal(R.pathsMatch(gs, { genshin: 'C:\\Windows\\System32\\cmd.exe' }), false);
+  assert.equal(R.pathsMatch(gs, { genshin: 'D:\\StarRail.exe' }), false, 'another game\'s program file');
+  assert.equal(R.pathsMatch(gs, { nope: 'C:\\GenshinImpact.exe' }), false);
+  assert.equal(R.pathsMatch(gs, null), false);
+});
+
+test('main wires the checks: launchGame uses launchFile before openPath, set-setting uses pathsMatch', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'electron', 'main.cjs'), 'utf8');
+  const body = src.slice(src.indexOf('async function launchGame'), src.indexOf("ipcMain.handle('round'"));
+  assert.ok(body.indexOf('Round.launchFile(') > -1 && body.indexOf('Round.launchFile(') < body.indexOf('shell.openPath(file)'));
+  assert.match(src, /ipcMain\.handle\('set-setting'[^\n]*Round\.pathsMatch\(games, value\)/);
+});
+
+test('tick: a failed earlier game goes back to pending when a later game takes over, and Skip skips the running one', () => {
+  let r = R.start(['a', 'b'], S(), T);
+  r = R.fail(r, 'a');
+  assert.equal(status(r), 'a:failed b:pending');
+  r = R.tick(r, S('b'), T + 1000);
+  assert.equal(status(r), 'a:pending b:running');
+  assert.equal(R.current(r).id, 'b');
+  r = R.skip(r, T + 2000);
+  assert.equal(status(r), 'a:current b:skipped');
+  assert.equal(R.current(r).id, 'a');
+});

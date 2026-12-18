@@ -14,8 +14,13 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Track achievement counts and map exploration in Genshin Impact' },
       { type: 'new', area: 'Characters', text: 'Rank your characters and add a personal note for each one' },
+      { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
       // Home
+      { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
+      { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
+      { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
       { type: 'new', area: 'Home', text: 'Daily round on Today: open your games one by one and see what is left in each' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },
       { type: 'new', area: 'Home', text: 'Version diary on the Week tab' },
@@ -59,6 +64,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Games', text: 'Zenless Zone Zero pulls use S-Rank labels' },
 
       // Characters
+      { type: 'fixed', area: 'Characters', text: 'Keep personal notes and rankings separate from demo characters after an import' },
       { type: 'new', area: 'Characters', text: 'Character page for Genshin characters, with art behind every tab' },
       { type: 'new', area: 'Characters', text: 'Constellation tab drawn like the in-game screen' },
       { type: 'new', area: 'Characters', text: 'Edit level, constellation and talents by hand' },

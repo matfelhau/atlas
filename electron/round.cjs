@@ -23,6 +23,11 @@ const baseName = (file) => String(file || '').split(/[\\/]/).pop().toLowerCase()
 // True only when the file name is one of the game's own process names (never a launcher).
 const pathMatches = (game, file) => !!baseName(file) && (game?.processes || []).some((p) => String(p).toLowerCase() === baseName(file));
 
+// The file to start for a game: the saved path, and only when it is the game's own program file. Anything else gives null.
+const launchFile = (game, paths) => { const file = paths && game ? paths[game.id] : null; return typeof file === 'string' && pathMatches(game, file) ? file : null; };
+// True when every saved path belongs to a known game and is that game's own program file (used by set-setting).
+const pathsMatch = (games, paths) => isObj(paths) && Object.entries(paths).every(([id, file]) => pathMatches((games || []).find((g) => g.id === id), file));
+
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (now) => { const d = new Date(now); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const has = (running, id) => (running instanceof Set ? running.has(id) : Array.isArray(running) && running.includes(id));
@@ -62,13 +67,13 @@ function tick(round, running, now) {
     if (on && WAITING.includes(g.status)) { changed = true; return { ...g, status: 'running', seenAt: now, lastSeen: now, misses: 0 }; }
     return g;
   });
-  // Out of order: another pending game runs while the current one is not seen. It becomes current, the earlier one stays pending.
+  // Out of order: another pending game runs while the current one is not seen. It becomes current, the earlier one (current or failed) goes back to pending.
   const waiting = games.find((g) => WAITING.includes(g.status));
   if (waiting && !games.some((g) => g.status === 'running')) {
     const other = games.find((g) => g.status === 'pending' && has(running, g.id));
     if (other) {
       changed = true;
-      games = games.map((g) => (g.id === other.id ? { ...g, status: 'running', seenAt: now, lastSeen: now, misses: 0 } : g.id === waiting.id && g.status === 'current' ? { ...g, status: 'pending' } : g));
+      games = games.map((g) => (g.id === other.id ? { ...g, status: 'running', seenAt: now, lastSeen: now, misses: 0 } : g.id === waiting.id ? { ...g, status: 'pending' } : g));
     }
   }
   const next = promote(games);
@@ -107,4 +112,4 @@ const current = (round) => (round?.games || []).find(active) || null;
 // A round from an earlier local day is gone.
 const forToday = (round, now) => (round && round.day === dayKey(now) ? round : null);
 
-module.exports = { SETTINGS, MAX_ORDER, MAX_PATH, MISSES, validOrder, validPaths, pathMatches, start, tick, skip, end, fail, finished, current, forToday, dayKey };
+module.exports = { SETTINGS, MAX_ORDER, MAX_PATH, MISSES, validOrder, validPaths, pathMatches, launchFile, pathsMatch, start, tick, skip, end, fail, finished, current, forToday, dayKey };
