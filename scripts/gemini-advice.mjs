@@ -15,13 +15,13 @@ export async function requestAdvice(task, key, send = fetch) {
 export async function askGemini(scenario, key, send = fetch) {
   if (!key?.trim()) throw new Error('Configure GEMINI_API_KEY in Actions secrets first');
   const input = 'You are an independent QA advisor for an offline-first game archive. '
-    + 'This scenario is synthetic. Answer in Norwegian with three ranked risks and reproducible test cases. '
+    + 'This scenario is synthetic. Answer in Norwegian in at most 180 words with three ranked risks and reproducible test cases. '
     + 'Separate expected UI and persisted data after restart. Label assumptions. Do not claim you ran tests. '
     + scenario;
   const response = await send('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     redirect: 'error',
-    signal: AbortSignal.timeout(90000),
+    signal: AbortSignal.timeout(180000),
     headers: { 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20', 'x-goog-api-key': key },
     body: JSON.stringify({ model: 'gemini-4-hydrogen', input, store: false }),
   });
