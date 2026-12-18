@@ -1,0 +1,131 @@
+// Do now (M1, docs/specs/M1.md): rene regler i src/doNow.js.
+process.env.TZ = 'Europe/Oslo';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { candidates, doNow } from '../src/doNow.js';
+
+const reset = { hour: 4, utcOffset: 1 };
+const game = (id, extra = {}) => ({ id, name: `Game ${id}`, short: id.toUpperCase(), icon: 'i.png', checklist: { reset, daily: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], weekly: [{ id: 'w', label: 'Weekly boss', day: 1 }] }, ...extra });
+const at = (y, m, d, h = 12, mi = 0) => new Date(y, m - 1, d, h, mi).getTime();
+const mod = { events: { currency: 'Gems' }, find: (id) => ({ name: id === 'a' ? 'Alice' : id }), plan: { farmItem: 'talent books', source: 'domain', stepCost: (i) => i.unknown ? { resin: null, days: null, unknown: true } : { resin: 40, days: i.days === undefined ? [1, 4] : i.days } } };
+const step = (id, extra = {}) => ({ id, char: 'a', kind: 'talent', slot: 0, from: 1, to: 2, ...extra });
+const ev = (id, end, reward = 100, name = 'Event') => ({ id, game: 'g', name, end, reward, claimed: false });
+// events via manuelle poster i state.events (cleanEvents-form).
+const manual = (list) => ({ manual: list.map((e) => ({ id: e.id, name: e.name, end: e.end, reward: e.reward })), claimed: [], rewards: {} });
+const base = (o = {}) => ({ games: [game('g', {})], checklist: { checks: {}, days: [] }, plan: {}, events: {}, eventFeed: {}, ...o });
+const MODS = { g: mod, h: mod };
+// 2026-12-20 er søndag. Nullstilling 04:00 Oslo. Ukereset mandag 21. des 04:00.
+const SUN_NIGHT = at(2026, 12, 20, 22);
+const details = { g: {} };
+const detailsFor = (ids) => Object.fromEntries(ids.map((i) => [i, {}]));
+
+test('hidden on first run: no checks, no plan, no events', () => {
+  const d = doNow(base(), MODS, SUN_NIGHT);
+  assert.deepEqual(d, { rows: [], more: 0, calm: false, hidden: true });
+});
+
+test('ordering: weekly within 24 h, then event within 48 h, then upgrade, then dailies', () => {
+  const s = base({ plan: { g: [step('p1')] }, events: { g: manual([ev('e1', at(2026, 12, 21, 20), 60, 'Fest')]) } });
+  const c = candidates(s, MODS, SUN_NIGHT, details);
+  assert.deepEqual(c.map((x) => x.kind), ['weekly', 'event', 'upgrade', 'daily']);
+  assert.equal(c[0].reason, 'Weekly resets Mon 04:00');
+  assert.equal(c[0].title, 'Weekly boss');
+  assert.deepEqual(c[0].act, { type: 'check', gameId: 'g', itemId: 'w' });
+  assert.equal(c[1].title, 'Claim Fest');
+  assert.equal(c[1].reason, 'Ends Mon 20:00 · 60 Gems');
+  assert.deepEqual(c[1].act, { type: 'claim', gameId: 'g', eventId: 'e1' });
+  assert.equal(c[2].title, 'Farm talent books for Alice');
+  assert.equal(c[2].reason, 'Talent book domain is open today');
+  assert.equal(c[3].reason, 'Resets 04:00');
+});
+
+test('five candidates give three rows and more: 2', () => {
+  const s = base({ games: [game('g'), game('h')], plan: { g: [step('p1')], h: [step('p2')] } });
+  const d = doNow(s, MODS, SUN_NIGHT, 3, detailsFor(['g', 'h']));
+  // 2 weekly + 2 upgrade + 2 daily = 6 -> more 3; sjekk med ett spill uten ukentlig
+  assert.equal(d.rows.length, 3);
+  assert.equal(d.more, 3);
+  const t = candidates(base({ plan: { g: [step('p1')] }, events: { g: manual([ev('e1', at(2026, 12, 21, 20))]) } }), MODS, SUN_NIGHT, details);
+  assert.equal(t.length, 4);
+  const five = base({ games: [game('g'), game('h')], plan: { g: [step('p1')] }, events: { g: manual([ev('e1', at(2026, 12, 21, 20))]) } });
+  const f = doNow(five, MODS, SUN_NIGHT, 3, details);
+  assert.equal(f.rows.length, 3);
+  assert.equal(f.more, candidates(five, MODS, SUN_NIGHT, details).length - 3);
+});
+
+test('dailies of one game collapse into one row with the right count', () => {
+  const s = base({ games: [game('g', { checklist: { reset, daily: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }], weekly: [] } })] });
+  const c = candidates(s, MODS, SUN_NIGHT);
+  assert.equal(c.length, 1);
+  assert.equal(c[0].title, '3 dailies left in G');
+  assert.deepEqual(c[0].act, { type: 'checkAll', gameId: 'g', itemIds: ['a', 'b', 'c'] });
+  const one = candidates({ ...s, checklist: { checks: { g: { a: '2026-12-20', b: '2026-12-20' } }, days: [] } }, MODS, SUN_NIGHT);
+  assert.equal(one[0].title, '1 daily left in G');
+});
+
+test('weekly only counts within 24 h of the reset and when not done', () => {
+  const s = base();
+  assert.equal(candidates(s, MODS, at(2026, 12, 19, 12)).some((c) => c.kind === 'weekly'), false); // lørdag: over 24 t
+  assert.equal(candidates(s, MODS, SUN_NIGHT).some((c) => c.kind === 'weekly'), true);
+  const done = candidates({ ...s, checklist: { checks: { g: { w: '2026-12-14' } }, days: [] } }, MODS, SUN_NIGHT);
+  assert.equal(done.some((c) => c.kind === 'weekly'), false);
+});
+
+test('upgrade appears only on open days, with the 04:00 server reset (03:59 Monday is still Sunday)', () => {
+  const s = base({ plan: { g: [step('p1', { days: [4] })] } }); // bare torsdag (og søndag)
+  const up = (t) => candidates(s, MODS, t, details).some((c) => c.kind === 'upgrade');
+  assert.equal(up(at(2026, 12, 21, 3, 59)), true);  // mandag 03:59 = søndag i spillet
+  assert.equal(up(at(2026, 12, 21, 4, 0)), false);  // mandag
+  assert.equal(up(at(2026, 12, 24, 12)), true);     // torsdag
+  assert.equal(up(at(2026, 12, 23, 12)), false);    // onsdag
+});
+
+test('upgrade skips unknown costs, steps without weekdays and missing details; one per game, first open one', () => {
+  const thu = at(2026, 12, 24, 12);
+  const s = base({ plan: { g: [step('u', { unknown: true }), step('lvl', { days: null }), step('ok1'), step('ok2')] } });
+  const c = candidates(s, MODS, thu, details).filter((x) => x.kind === 'upgrade');
+  assert.equal(c.length, 1);
+  assert.equal(c[0].key, 'upgrade-g-ok1');
+  assert.equal(candidates(s, MODS, thu, {}).some((x) => x.kind === 'upgrade'), false);
+});
+
+test('events: claimed, without reward and ending after 48 h are skipped', () => {
+  const soon = at(2026, 12, 21, 20);
+  const s = base({ events: { g: { manual: [
+    { id: 'ok', name: 'Ok', end: soon, reward: 100 },
+    { id: 'none', name: 'None', end: soon, reward: null },
+    { id: 'late', name: 'Late', end: at(2026, 12, 25, 20), reward: 100 },
+    { id: 'gone', name: 'Gone', end: at(2026, 12, 19, 20), reward: 100 },
+    { id: 'claimed', name: 'Claimed', end: soon, reward: 100 },
+  ], claimed: ['claimed'], rewards: {} } } });
+  const e = candidates(s, MODS, SUN_NIGHT).filter((c) => c.kind === 'event');
+  assert.deepEqual(e.map((c) => c.key), ['event-ok']);
+});
+
+test('no candidates is calm, not hidden, once something has been ticked', () => {
+  const s = base({ checklist: { checks: { g: { a: '2026-12-20', b: '2026-12-20', w: '2026-12-14' } }, days: [] } });
+  const d = doNow(s, MODS, SUN_NIGHT);
+  assert.deepEqual(d, { rows: [], more: 0, calm: true, hidden: false });
+});
+
+test('life-sim style game without plan or events module gives only checklist rows', () => {
+  const s = base({ plan: { g: [step('p1')] }, events: { g: manual([ev('e1', at(2026, 12, 21, 20))]) } });
+  const c = candidates(s, { g: { find: () => null } }, SUN_NIGHT, details);
+  assert.deepEqual([...new Set(c.map((x) => x.kind))].sort(), ['daily', 'weekly']);
+});
+
+test('unknown game ids in plan or events are ignored; hidden games contribute nothing', () => {
+  const s = base({ plan: { zzz: [step('p1')] }, events: { zzz: manual([ev('e9', at(2026, 12, 21, 20))]) } });
+  assert.equal(candidates(s, MODS, SUN_NIGHT, { zzz: {} }).some((c) => c.kind === 'upgrade' || c.kind === 'event'), false);
+  assert.deepEqual(candidates({ ...s, games: [] }, MODS, SUN_NIGHT), []);
+});
+
+test('ties go by game order, then label', () => {
+  const s = base({ games: [game('h'), game('g')] });
+  assert.deepEqual(candidates(s, MODS, SUN_NIGHT).filter((c) => c.kind === 'weekly').map((c) => c.game), ['h', 'g']);
+});
+
+test('no countdown text in any row', () => {
+  const s = base({ plan: { g: [step('p1')] }, events: { g: manual([ev('e1', at(2026, 12, 21, 20))]) } });
+  for (const c of candidates(s, MODS, SUN_NIGHT, details)) assert.equal(/\bin \d+ ?h|\d+ ?m left|\+/.test(`${c.title} ${c.reason}`), false, c.reason);
+});

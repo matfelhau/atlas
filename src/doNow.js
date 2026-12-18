@@ -1,0 +1,71 @@
+// "Do now" på Home › Today (forslag M1): høyst tre handlinger fra sjekklisten, event-belønninger og oppgraderingsplanen.
+// Ren logikk, testes i test/do-now.test.mjs. Ingen nedtelling: alle tider er faste klokkeslett.
+import { overview, read, resetLabel, resetTime } from './checklist.js';
+import { build, open } from './events.js';
+import { domainOpen, valid } from './upgrades.js';
+
+const HOUR = 3600e3;
+const SCORE = { weekly: 100, event: 90, upgrade: 70, daily: 50 };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// state = { games, checklist, events, eventFeed, plan }, mods = { [gameId]: gameModule }, details = { [gameId]: details } (valgfri;
+// uten den er talentkostnader ukjente og oppgraderinger hoppes over). Gir [{ key, game, kind, score, title, reason, act }].
+export function candidates(state, mods = {}, now = Date.now(), details = {}) {
+  const games = Array.isArray(state?.games) ? state.games : [];
+  const order = Object.fromEntries(games.map((g, i) => [g.id, i]));
+  const out = [];
+  const push = (game, kind, key, title, reason, act) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act });
+
+  const o = overview(games, state?.checklist, now);
+  for (const r of o.rows) {
+    const name = r.game.short || r.game.name;
+    if (r.weeklyReset !== null && r.weeklyReset > now && r.weeklyReset - now <= 24 * HOUR) {
+      for (const i of r.weekly.filter((x) => !x.done)) push(r.game.id, 'weekly', `weekly-${r.game.id}-${i.id}`, i.label, `Weekly resets ${resetLabel(r.weeklyReset)}`, { type: 'check', gameId: r.game.id, itemId: i.id });
+    }
+    const left = r.daily.filter((x) => !x.done);
+    if (left.length && r.dailyReset !== null) {
+      push(r.game.id, 'daily', `daily-${r.game.id}`, `${left.length} ${left.length === 1 ? 'daily' : 'dailies'} left in ${name}`, `Resets ${resetTime(r.dailyReset)}`, { type: 'checkAll', gameId: r.game.id, itemIds: left.map((x) => x.id) });
+    }
+  }
+
+  for (const g of games) {
+    const mod = mods[g.id];
+    const currency = mod?.events?.currency;
+    if (currency) {
+      for (const e of open(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]), now)) {
+        if (e.claimed || !Number.isFinite(e.reward) || e.reward <= 0 || e.end - now > 48 * HOUR) continue;
+        push(g.id, 'event', `event-${e.id}`, `Claim ${e.name}`, `Ends ${resetLabel(e.end)} · ${e.reward.toLocaleString('en-GB')} ${currency}`, { type: 'claim', gameId: g.id, eventId: e.id });
+      }
+    }
+    const plan = mod?.plan;
+    const list = Array.isArray(state?.plan?.[g.id]) ? state.plan[g.id].filter(valid) : [];
+    if (plan && list.length && details?.[g.id]) {
+      for (const it of list) {
+        const c = plan.stepCost(it, details[g.id]);
+        if (c.unknown || !(c.resin > 0) || !c.days?.length || !domainOpen(now, c.days)) continue;
+        const who = mod.find?.(it.char)?.name || it.char;
+        const item = plan.farmItem || 'materials';
+        push(g.id, 'upgrade', `upgrade-${g.id}-${it.id}`, `Farm ${item} for ${who}`, `${cap(item.replace(/s$/, ''))} ${plan.source || 'source'} is open today`, { type: 'link', href: `#/game/${g.id}/plan/upgrades` });
+        break; // ett per spill
+      }
+    }
+  }
+  return out.sort((a, b) => b.score - a.score || order[a.game] - order[b.game] || a.title.localeCompare(b.title));
+}
+
+// Har appen noe å si noe om ennå? Uten avkrysninger, plan og events skjules kortet helt (førstegangsbruk).
+function empty(state) {
+  const c = read(state?.checklist);
+  const noChecks = !Object.keys(c.checks).length && !c.days.length;
+  const noPlan = !Object.values(state?.plan || {}).some((p) => Array.isArray(p) && p.length);
+  const games = Array.isArray(state?.games) ? state.games : [];
+  const noEvents = !games.some((g) => build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]).length);
+  return noChecks && noPlan && noEvents;
+}
+
+// { rows (høyst max), more (antall som ikke vises), calm (ingenting haster), hidden (førstegangsbruk) }.
+export function doNow(state, mods, now = Date.now(), max = 3, details = {}) {
+  if (empty(state)) return { rows: [], more: 0, calm: false, hidden: true };
+  const all = candidates(state, mods, now, details);
+  return { rows: all.slice(0, max), more: Math.max(0, all.length - max), calm: all.length === 0, hidden: false };
+}

@@ -195,6 +195,20 @@ export default function App() {
     if (next) setState({ ...state, checklist: next, sessionPlan: stampCheck(state.sessionPlan, state.games, gameId, itemId, checked, Date.now()) });
     window.atlas.setCheck(gameId, itemId, checked);
   };
+  // Flere avkrysninger i ett steg ("Mark all done" i Do now): hver bygger på forrige, så ingen går tapt.
+  const setCheckMany = (gameId, itemIds) => {
+    const now = Date.now();
+    let checklist = state.checklist;
+    let sessionPlan = state.sessionPlan;
+    for (const id of itemIds) {
+      const next = applyCheck(checklist, state.games, gameId, id, true, now);
+      if (!next) continue;
+      checklist = next;
+      sessionPlan = stampCheck(sessionPlan, state.games, gameId, id, true, now);
+      window.atlas.setCheck(gameId, id, true);
+    }
+    setState({ ...state, checklist, sessionPlan });
+  };
   const setSessionPlan = (gameId, value) => {
     const sessionPlan = applySessionPlan(state.sessionPlan, state.games, gameId, value);
     if (!sessionPlan) return;
@@ -283,7 +297,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} />
         )}
         </ErrorBoundary>
       </main>
