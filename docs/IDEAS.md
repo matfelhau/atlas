@@ -4,6 +4,8 @@ All brainstormed feature ideas with their status. Numbers match the ideas page (
 
 **Keep this file updated**: when a PR builds an idea, set its status to `Built (#PR)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
 
+**Rule:** only Mathias decides what gets built. Suggestions from Maya or anyone else are added as proposals (M1, M2, …, see the section below) and never start building work.
+
 Statuses: `Built (#PR)` · `Picked` (wanted, not built) · `Later` · `Dropped` · `Not picked` (shown, not chosen yet).
 
 ## Open decision: app structure
