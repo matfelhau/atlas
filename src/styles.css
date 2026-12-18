@@ -1204,6 +1204,15 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 
 /* ---------- Idea 45: game overview ---------- */
 .ov { display: flex; flex-direction: column; gap: 16px; }
+.wk-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1100px) { .wk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.wk-day { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-inline: 8px; overflow-wrap: anywhere; }
+.wk-day .w-head { margin: 0; gap: 4px; }
+.wk-day.today { border: 1px solid var(--accent); }
+.wk-day footer { margin-top: auto; padding-top: 12px; }
+.ov .ov-kpis.wk-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr)); }
+.wk-kpis .ov-kpi { align-items: flex-start; overflow-wrap: anywhere; }
+.wk-kpis .chip { white-space: normal; }
 .ov-bar { display: flex; justify-content: flex-end; }
 .ov-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .ov-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
