@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { PERIODS, groupByDay, startOfDay, hours, duration, clock, DAY } from '../time.js';
-import { timeByTag, emptyTagText, entryFor, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
+import { timeByTag, emptyTagText, entryFor, entryStart, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
 
 const LABEL = { '7d': '7 days', '30d': '30 days', '90d': '90 days', all: 'All time' };
 const day = (t) => {
@@ -60,7 +60,7 @@ export default function Journal({ game, sessions, journal, setJournal }) {
             <div className="jr-day-head"><b>{day(g.day)}</b><span className="muted small">{g.items.length} {g.items.length === 1 ? 'session' : 'sessions'}</span><b>{duration(g.ms)}</b></div>
             {g.items.map((s) => (
               <Session key={s.start} s={s} tags={tags} entry={entryFor(journal, s)} editing={open === s.start} setOpen={setOpen}
-                save={(v) => setJournal(game.id, s.start, v)} />
+                save={(v) => setJournal(game.id, entryStart(journal, s), v)} />
             ))}
           </div>
         ))}

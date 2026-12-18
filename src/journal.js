@@ -7,12 +7,15 @@ export const { GENERIC_TAGS, MAX_TAGS, MAX_NOTE, sessionKey, tagsFor, cleanEntry
 // En sammenslått økt (electron/sessionmerge.cjs) har starttidene til alle delene i s.starts:
 // da brukes første del som har en oppføring, så merking av senere deler ikke forsvinner.
 export function entryFor(journal, s) {
-  if (!s || s.demo || !journal) return null;
-  for (const start of [s.start, ...(s.starts || [])]) {
-    const e = journal[sessionKey(s.game, start)];
-    if (e) return e;
-  }
-  return null;
+  const start = entryStart(journal, s);
+  return (s && !s.demo && journal?.[sessionKey(s.game, start)]) || null;
+}
+
+// Starttiden oppføringen over er lagret på (den delen som har en), ellers øktens start.
+// Lagring skal skrive hit, så endring og sletting treffer den oppføringen som vises.
+export function entryStart(journal, s) {
+  if (!s || s.demo || !journal) return s?.start;
+  return [s.start, ...(s.starts || [])].find((t) => journal[sessionKey(s.game, t)]) ?? s.start;
 }
 
 // Slår av/på en merkelapp i en oppføring (rent, muterer ikke).
