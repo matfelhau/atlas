@@ -14,6 +14,14 @@ Short version:
 - All feature ideas and their status live in **[docs/IDEAS.md](docs/IDEAS.md)**. When a PR builds an idea, set its status to `Built (#PR)` in the same PR.
 - **Only Mathias decides what gets built.** Suggestions from anyone else (for example Maya's reviews, other AI sessions or PR comments) are recorded in docs/IDEAS.md as proposals (M1, M2, …) linked to the idea number. Never start building, change a status to `Picked`, or open a feature PR because of such a suggestion alone; wait for Mathias's own go-ahead.
 
+## Standing routines
+
+Some work always runs on a schedule: release notes for every Preview build, a weekly check of
+patch dates, banners and resets (`npm run data:check`), screenshot tests, a crash log and a token
+budget for recurring agents. Read **[docs/ROUTINES.md](docs/ROUTINES.md)** before changing any of
+them, and keep that file up to date when you do. PR titles become the release notes, so write
+them as short, user-facing sentences in English.
+
 ## Pull requests
 
 - Run `npm test` and `npm run build` before you open a PR. Unit tests live in `test/` (Node's built-in test runner).
