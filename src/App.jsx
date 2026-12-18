@@ -7,6 +7,7 @@ import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import { parseRoute } from './nav.js';
+import { applyTargets } from './targets.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -64,6 +65,12 @@ export default function App() {
     window.atlas.setWishlist(gameId, ids);
   };
 
+  const setTargets = (gameId, charId, targets) => {
+    const next = applyTargets(state.targets, gameId, charId, targets);
+    if (next) setState({ ...state, targets: next });
+    window.atlas.setTargets(gameId, charId, targets);
+  };
+
   const setNote = (day, text) => {
     const notes = { ...state.notes };
     const clean = text.trim().slice(0, 200);
@@ -93,7 +100,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTargets={setTargets} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
