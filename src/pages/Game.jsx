@@ -9,6 +9,7 @@ import Versions from './Versions.jsx';
 import Journal from './Journal.jsx';
 import Savings from './Savings.jsx';
 import Luck from './Luck.jsx';
+import Goals from './Goals.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
@@ -20,7 +21,7 @@ import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setJournal, setPulls, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setGoals, setJournal, setPulls, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -84,6 +85,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
 
       {current === 'characters' ? (
         <Characters key={route.item} gameId={game.id} mod={mod} query={route.item} owned={owned} builds={state.builds?.[game.id]} />
+      ) : current === 'plan' && view === 'goals' ? (
+        <Goals game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
         <Plan gameId={game.id} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} />
       ) : current === 'pulls' && view === 'savings' ? (

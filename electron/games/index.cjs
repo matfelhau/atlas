@@ -8,7 +8,7 @@
 //                             lages et ikon og et banner fra navnet og "accent".
 //   accent                    spillets farge (#RRGGBB).
 //   genre                     'gacha' (standard) eller 'life-sim': velger malen for sidemenyen i spillet (se src/workspace.js).
-//   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch), 'versions' (trenger patches), 'codex' (krever codex-fil i src/games/), 'journal' (krever en modul i src/games/ bortsett fra versions og journal).
+//   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch), 'versions' (trenger patches), 'goals' (mål med fremdrift fra spilletid og samling), 'codex' (krever codex-fil i src/games/), 'journal' (krever en modul i src/games/ bortsett fra versions og journal).
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
@@ -24,7 +24,7 @@ const { validateModel } = require('../savings.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
-const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'goals'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

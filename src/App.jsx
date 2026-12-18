@@ -18,6 +18,7 @@ import { applyEvents } from './events.js';
 import { applyPulls } from './pulls.js';
 import { applyJournal } from './journal.js';
 import { applySavings } from './savings.js';
+import { applyGoals } from './goals.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 import { applyProfile } from './profile.js';
@@ -138,6 +139,12 @@ export default function App() {
     setState({ ...state, savings });
     window.atlas.setSavings(gameId, value);
   };
+  const setGoals = (gameId, list) => {
+    const goals = applyGoals(state.goals, state.games, gameId, list);
+    if (!goals) return;
+    setState({ ...state, goals });
+    window.atlas.setGoals(gameId, list);
+  };
   const setTeams = (gameId, teams) => {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
@@ -210,7 +217,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} setPulls={setPulls} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setGoals={setGoals} setJournal={setJournal} setPulls={setPulls} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (

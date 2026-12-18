@@ -11,9 +11,11 @@
 //   events          { currency, pull } for Event rewards-kortet (se genshin-events.js)
 //   elements        [[navn, ikonnavn]], elementIcon(navn) og tone { navn: farge } for filtre og fordeling
 //   codex           { regions, glossary, ost } fra <id>-codex.json (se src/codex.js); krever characters
+//   goals           { templates(characters) -> [{ id, label, blurb, ids }] } game-specific goal templates (se genshin-goals.js)
 //   loadDetails()   valgfritt: lastes for rostertabellen (karakterdetaljer med build-id og settnavn)
 import * as genshin from './genshin.js';
 import { EVENTS } from './genshin-events.js';
+import { GOALS } from './genshin-goals.js';
 import * as R from './registry.js';
 
 const MODULES = {
@@ -29,6 +31,7 @@ const MODULES = {
     events: EVENTS,
     loadDetails: genshin.loadDetails,
     codex: genshin.CODEX,
+    goals: GOALS,
   },
 };
 
