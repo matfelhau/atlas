@@ -32,9 +32,11 @@ import { applyGoals } from './goals.js';
 import { applyToggle } from './weeklyBosses.js';
 import { setCount as applyBagCount } from './bag.js';
 import { planGearChange, withSavedWeapons } from './gear.js';
+import { editCharNotes } from './charNotes.js';
 import { applyPlayed } from './played.js';
 import { dayKey } from './time.js';
 import { applyShelf, railGames } from './shelf.js';
+import { applyWelcome } from './welcome.js';
 import { applyCheck } from './checklist.js';
 import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyTick } from './updateDay.js';
@@ -264,6 +266,11 @@ export default function App() {
     setState({ ...state, pins });
     window.atlas.setPins(pins);
   };
+  const setCharNote = (gameId, value) => {
+    const now = Date.now();
+    setState(prev => editCharNotes(prev, gameId, value, now));
+    window.atlas.setCharNote(gameId, value);
+  };
   const setGear = async (gameId, value) => {
     const change = planGearChange(state, gameId, value);
     if (!change) return;
@@ -289,6 +296,12 @@ export default function App() {
     if (!shelf) return;
     setState({ ...state, shelf });
     window.atlas.setShelf(gameId, value);
+  };
+  const setWelcome = (gameId, at) => {
+    const welcome = applyWelcome(state.welcome, state.games, gameId, at, Date.now());
+    if (!welcome) return;
+    setState({ ...state, welcome });
+    window.atlas.setWelcome(gameId, at);
   };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
@@ -333,7 +346,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (
@@ -345,7 +358,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setCheckin={setCheckin} setShelf={setShelf} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
         )}
         </ErrorBoundary>
       </main>

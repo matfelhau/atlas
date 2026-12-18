@@ -1,3 +1,4 @@
+import { restDays, restsToday } from './breaks.js';
 import { shortGame } from './labels.js';
 import { gameEvents, resetEvents, streak } from './time.js';
 import { nextReset } from './checklist.js';
@@ -41,7 +42,7 @@ function spans(state, g) {
 }
 
 // Alle hendelser med fast tidspunkt for ett spill: { at, kind, title, ... }. Brukes av begge widgetene.
-function timed(state, g, from, to) {
+export function timed(state, g, from, to) {
   const out = [];
   const name = nameOf(g);
   for (const s of spans(state, g)) {
@@ -137,8 +138,8 @@ export function streakWarnings(state, now = Date.now()) {
   const playing = new Set(Array.isArray(state?.playing) ? state.playing : []);
   const out = [];
   for (const g of gamesOf(state)) {
-    if (playing.has(g.id)) continue;
-    const st = streak(sessions.filter((s) => isObj(s) && s.game === g.id && num(s.start) && num(s.end)), now);
+    if (playing.has(g.id) || restsToday(state?.breaks, g.id, now)) continue;
+    const st = streak(sessions.filter((s) => isObj(s) && s.game === g.id && num(s.start) && num(s.end)), now, restDays(state?.breaks, g.id));
     if (st.current >= MIN_STREAK && !st.playedToday) out.push({ game: g.id, days: st.current, name: nameOf(g) });
   }
   return out.sort((a, b) => b.days - a.days || a.game.localeCompare(b.game));

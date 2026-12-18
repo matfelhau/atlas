@@ -225,3 +225,7 @@ test('a stored-only fetched event still gives a row', () => {
   const rows = candidates(base({ checklist: ticked, events: { g: { deadlines: { gone: { name: 'Old fest', end: SUN_NIGHT - 80 * HR, shop: SUN_NIGHT + 10 * HR, left: 'yes' } } } } }), MODS, SUN_NIGHT).filter((c) => c.kind === 'event');
   assert.equal(rows[0].reason, 'Old fest shop closes Mon 08:00');
 });
+
+test('rest hides all candidates', () => {
+  assert.deepEqual(candidates(base({ breaks: { rest: ['2026-12-20'] } }), MODS, SUN_NIGHT), []);
+});

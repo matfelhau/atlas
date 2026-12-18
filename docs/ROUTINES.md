@@ -22,6 +22,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 14 | Team handoffs: questions and answers between the idea, plan, design, build and test teams | on every question | Plan team (coordinator) | `docs/HANDOFFS.md`, section 14 below |
 | 15 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 15 below |
 | 16 | Quota sharing with Codex: tell Codex when Claude is down or back, and balance work against both 5-hour limits | automatic in CI + on every budget change | CI and the coordinator | `docs/COLLAB.md` §9, section 16 below |
+| 17 | Codex queue: keep about 10 open tasks for Codex | every 10 minutes (GitHub Actions, no Claude quota) | CI | `.github/workflows/codex-queue.yml`, docs/COLLAB.md §10 |
 
 Every scheduled run writes one line about what it did to the shared log
 `/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.

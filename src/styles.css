@@ -428,6 +428,11 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 /* Felles grunnstil: navn til venstre, verdi til høyre. Sidene over/under justerer bare detaljer. */
 /* Felles rad: tekst til venstre, verdi/chip/knapp til høyre (docs/DESIGN.md §4). Ikke stil den på nytt per side. */
 .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
+.char-notes .w-head { flex-wrap: wrap; }
+.char-notes .w-note { flex: 1; }
+.char-notes .note-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.char-notes .chip img { width: 20px; height: 20px; vertical-align: middle; margin-right: 4px; border-radius: 50%; }
+.char-notes textarea.search { width: 100%; height: 100px; padding: 10px; margin: 12px 0; resize: vertical; }
 .kv-row .chip { margin-top: 0; }
 /* Felles radknapp: en hel listerad man kan velge (prosjektliste, treffliste). Valgt rad har aria-pressed. */
 .row-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 6px; border-radius: 6px; text-align: left; font-size: 13px; }
@@ -448,6 +453,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .strip i { height: 20px; border-radius: 2px; background: var(--raised); }
 .strip i.on { background: color-mix(in srgb, var(--accent) 35%, var(--raised)); }
 .strip i.run { background: var(--accent); }
+.strip i.rest { background: repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px); }
 /* Siste celle er i dag: omriss så du ser at rekken trenger en økt i dag. */
 .strip i:last-child:not(.run) { box-shadow: inset 0 0 0 1px var(--line-focus); }
 .strip-row b { text-align: right; font-variant-numeric: tabular-nums; }
@@ -1697,6 +1703,11 @@ button.chip { margin-top: 0; }
 .shelf-tip > span:first-child { flex: 1 1 280px; }
 @media (max-width: 1100px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .shelf { grid-template-columns: minmax(0, 1fr); } }
+
+/* Home › Today › Welcome back */
+.welcome-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 12px 0; }
+.welcome-back .w-actions { display: flex; gap: 8px; }
+@media (max-width: 1100px) { .welcome-groups { grid-template-columns: 1fr; } }
 
 /* First 30 days (docs/specs/33.md): diagram til venstre, milepæler til høyre, én kolonne under 1100 px. */
 .f30 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }

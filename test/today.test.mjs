@@ -265,3 +265,7 @@ test('next 24 hours lists an expiring date from the game file', () => {
   const c = next24(st({ games: [{ ...g, expiring: [g.expiring[1]] }] }), Date.UTC(2026, 11, 24, 12));
   assert.deepEqual(c.items.filter((i) => i.kind === 'claim').map((i) => i.title), ['Pass rewards claim ends']);
 });
+
+test('rest silences streak warnings', () => {
+  assert.deepEqual(streakWarnings(st({ sessions: playDays('g', [15,16,17]), breaks: { rest: ['2026-12-18'] } }), now), []);
+});
