@@ -4,6 +4,7 @@ import { scanText } from '../character.js';
 import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
 import settingsLib from '../../electron/settings.cjs';
 import NotificationSettings from './NotificationSettings.jsx';
+import PrivacySettings from './PrivacySettings.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
 import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
 
@@ -111,6 +112,8 @@ export default function Settings({ state, section = 'general', toggleFavourite }
         <div className="set-body">
           {section === 'notifications' && (!searching || shown.length > 0) ? (
             <NotificationSettings state={state} embedded />
+          ) : section === 'privacy' && (!searching || shown.length > 0) ? (
+            <PrivacySettings state={state} />
           ) : (
             <section className="widget">
               <div className="w-head">{SECTION_LABELS[section]}</div>

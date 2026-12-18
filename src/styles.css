@@ -1250,3 +1250,16 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 
 /* Idea 44: Today, streak warning */
 .streak-warning { border-left: 3px solid var(--gold); font-size: 13px; display: grid; gap: 4px; }
+
+/* Idea 54: Settings > Privacy */
+.priv-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.priv-side { display: grid; gap: 16px; }
+.priv-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.priv-head .set-text { margin: 0; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.priv-viewers { width: fit-content; margin-bottom: 8px; }
+.priv-line { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: 13px; }
+.priv-line + .priv-line { border-top: 1px solid var(--line); }
+.priv-val { text-align: right; overflow-wrap: anywhere; }
+.priv-val.hidden { color: var(--muted); }
+.priv-note { margin-top: 12px; }
+@media (max-width: 900px) { .priv-grid { grid-template-columns: 1fr; } }
