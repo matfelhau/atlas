@@ -60,6 +60,13 @@ const serverDay = (now, tz) => new Date(now + tz * HOUR).toISOString().slice(0, 
 // Hele dager fra serverens dato i dag til patchdagen.
 export const daysAway = (version, now, tz) => Math.round((Date.parse(version.date) - Date.parse(serverDay(now, tz))) / DAY);
 
+// Dager til det headline viser: lokal dag for vedlikeholdsstart når vinduet er kjent, ellers serverens patchdag.
+export function daysToUpdate(version, win, now, tz) {
+  if (!win || !Number.isFinite(win.start)) return daysAway(version, now, tz);
+  const day = (t) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+  return Math.round((day(win.start) - day(now)) / DAY);
+}
+
 // Neste kunngjorte versjon: første kjente patch som ikke er før dagens (server)dato. Null hvis ingen er kunngjort.
 export function nextVersion(game, now, currency = null) {
   const s = serverOf(game);

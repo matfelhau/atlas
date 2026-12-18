@@ -1,4 +1,5 @@
 import { summary } from '../savings.js';
+import { itemPlural } from '../pulls.js';
 import { open, remainingReward } from '../events.js';
 
 const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -37,7 +38,7 @@ export default function Savings({ game, mod, value, settings = {}, setSettings, 
         </section>
         <section className="widget">
           <div className="label">Estimated income{s.patch ? ` until ${fmt(s.patch.day)}` : ''}</div>
-          {s.income?.lines.map((l) => <div key={l.id} className="pulls-row"><span className="muted">{l.name}</span><b>{l.amount.toLocaleString('en-GB')}{l.unit === 'pull' ? ` ${cfg.item}s` : ''}</b></div>)}
+          {s.income?.lines.map((l) => <div key={l.id} className="pulls-row"><span className="muted">{l.name}</span><b>{l.amount.toLocaleString('en-GB')}{l.unit === 'pull' ? ` ${itemPlural(cfg.item)}` : ''}</b></div>)}
           {s.income && <div className="pulls-row"><span className="muted">Total</span><b>{s.income.pulls} pulls est.</b></div>}
           {rewards > 0 && <div className="pulls-row"><span className="muted">Event rewards still to claim</span><b>{rewards.toLocaleString('en-GB')} {mod.events.currency}, not in the total</b></div>}
           <div className="label pulls-sub">Your settings</div>
