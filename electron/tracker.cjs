@@ -4,6 +4,9 @@ const { execFile } = require('child_process');
 
 const INTERVAL = 20_000;
 const MIN_SESSION = 60_000; // kortere økter (oppstart/krasj) lagres ikke
+// Spillet må ha vært borte fra prosesslisten så lenge før økten avsluttes. Ett bom i tasklist
+// (treg maskin, spillet som bytter prosess, alt-tab ut av fullskjerm) skal ikke dele opp en økt.
+const GRACE = 2 * 60_000;
 
 function running() {
   return new Promise((resolve) => {
@@ -41,7 +44,8 @@ class Tracker {
   stop() {
     clearInterval(this.timer);
     const now = Date.now();
-    for (const id of Object.keys(this.store.data.active)) this.close(id, now);
+    // Avsluttes ved siste gang spillet ble sett (ikke nå): kan ha vært borte i opptil GRACE.
+    for (const [id, a] of Object.entries(this.store.data.active)) this.close(id, Math.min(now, a.seen + INTERVAL / 2));
     this.store.flush();
   }
   close(id, end) {
@@ -62,13 +66,14 @@ class Tracker {
       const active = this.store.data.active;
       let changed = false;
       for (const g of this.games) {
-        const on = !this.skip(g.id) && this.running.has(g.id);
+        const skipped = this.skip(g.id);
+        const on = !skipped && this.running.has(g.id);
         if (on && !active[g.id]) {
           active[g.id] = { start: now, seen: now };
           changed = true;
         } else if (on) {
           active[g.id].seen = now;
-        } else if (active[g.id]) {
+        } else if (active[g.id] && (skipped || now - active[g.id].seen >= GRACE)) {
           this.close(g.id, active[g.id].seen + INTERVAL / 2);
           changed = true;
         }
@@ -83,3 +88,5 @@ class Tracker {
 }
 
 module.exports = Tracker;
+module.exports.GRACE = GRACE;
+module.exports.INTERVAL = INTERVAL;

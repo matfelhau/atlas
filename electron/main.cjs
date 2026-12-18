@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
+const SessionMerge = require('./sessionmerge.cjs');
 const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
 const Startup = require('./startup.cjs');
@@ -111,7 +112,8 @@ function state() {
   const dd = demo.withDemoData(store.data, useDemo); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   return {
     games,
-    sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
+    // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
+    sessions: [...SessionMerge.mergeSessions(store.data.sessions, SessionMerge.gapMs(s.mergeGap)), ...(useDemo ? SessionMerge.mergeSessions(demoSessions, SessionMerge.gapMs(s.mergeGap)) : [])],
     owned,
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
