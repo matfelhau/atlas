@@ -1,3 +1,4 @@
+import { shortGame } from './labels.js';
 // "Do now" på Home › Today (forslag M1): høyst tre handlinger fra sjekklisten, event-belønninger og oppgraderingsplanen.
 // Ren logikk, testes i test/do-now.test.mjs. Ingen nedtelling: alle tider er faste klokkeslett.
 import { overview, read, resetLabel, resetTime } from './checklist.js';
@@ -19,7 +20,7 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
 
   const o = overview(games, state?.checklist, now);
   for (const r of o.rows) {
-    const name = r.game.short || r.game.name;
+    const name = shortGame(r.game);
     if (r.weeklyReset !== null && r.weeklyReset > now && r.weeklyReset - now <= 24 * HOUR) {
       for (const i of r.weekly.filter((x) => !x.done)) push(r.game.id, 'weekly', `weekly-${r.game.id}-${i.id}`, i.label, `Weekly resets ${resetLabel(r.weeklyReset)}`, { type: 'check', gameId: r.game.id, itemId: i.id });
     }

@@ -21,6 +21,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 13 | Security review of new changes (storage, screen reading, network) | daily (04:23 Oslo, same run as 10) | routines thread (scheduled task) | `/security-review`, section 13 below |
 | 14 | Team handoffs: questions and answers between the idea, plan, design, build and test teams | on every question | Plan team (coordinator) | `docs/HANDOFFS.md`, section 14 below |
 | 15 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 15 below |
+| 16 | Quota sharing with Codex: tell Codex when Claude is down or back, and balance work against both 5-hour limits | automatic in CI + on every budget change | CI and the coordinator | `docs/COLLAB.md` §9, section 16 below |
 
 Every scheduled run writes one line about what it did to the shared log
 `/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.
@@ -39,6 +40,11 @@ Every scheduled run writes one line about what it did to the shared log
 - Full releases use the same format (`npm run release:notes`), listing everything since the previous `v*` tag.
 - Because the notes are PR titles: **write PR titles as short, user-facing sentences in English**
   ("Pins, recents and favourite games (idea 46)"), not as internal jargon.
+- **What's new page (idea 86):** the app also has a hand-written changelog in `src/changelogData.js`,
+  shown at `#/whats-new` and opened from the footer. Every user-facing PR adds one short line
+  (type `new`/`improved`/`fixed`, an area, plain English, no PR or idea numbers) to the version at
+  the top (`status: 'preview'`). When a version is released, set it to `released` with its date and
+  add the next version on top. `test/changelog.test.mjs` checks the format and that the app version is listed.
 
 ## 2. Weekly data check (patch dates, banners, resets)
 
@@ -48,6 +54,8 @@ A scheduled task runs every Monday. Each run:
 2. `npm run data:check -- --refresh`: fetches Genshin banners and events from paimon.moe into
    `electron/banners-snapshot.json` and `electron/events-snapshot.json`, then prints a report of
    what is out of date (`Out of date`, `Check this week`, `Good to know`).
+   The data check first validates Genshin story quest ids, characters and part counts.
+   Invalid entries fail the command even without `--strict`.
 3. For every `Out of date` or `Check this week` line about patches or resets, it checks official
    sources (HoYoverse news and livestream announcements, the publisher's site, or reliable game
    press) and updates `patches.known` and `resets` in `electron/games/<game>.cjs`, with the source
@@ -57,6 +65,24 @@ A scheduled task runs every Monday. Each run:
    or the in-game lineup once it is live), with the source URL in `source`: `mode`, `start` (the
    reset day, `YYYY-MM-DD`) and `halves` with `slot`, `enemies` and, only if the source names them,
    `elements`. No leaks, no guesses; without an official lineup the app shows "Next lineup not known yet".
+   For a `patch-changes` line ("Patch changes for {v} are not checked"), it reads the official
+   update details for that version (Genshin: the HoYoLAB official account's update details notice,
+   Maya M8; official notices only, never leaks or wikis) and adds the version to
+   `src/data/<game>-patch-changes.json`: `checked: true`, the notice URL in `source`, `updated` set to
+   today, and one `{ char, kind, text }` per character line (`kind` is the notes section:
+   `adjustment`, `fix` or `optimization`; `text` is the official sentence, at most 300 characters;
+   `char` is the id from `src/games/`). A version without character changes is `checked: true` with
+   empty `changes`. `npm test` validates the file (`electron/patchchanges.cjs`).
+   For a `livestream` line ("No livestream date after {v}"), it reads the official livestream
+   announcement (Genshin and HSR: the official HoYoLAB account; ZZZ: zenless.hoyoverse.com news;
+   Maya M8, official notices only) and adds `livestream: { known: [{ version, date, at, confirmed }] }`
+   to `electron/games/<game>.cjs`: `date` (`YYYY-MM-DD`) is required, `at` ("20:00 UTC+8", server time
+   as announced) only when the post states it, and `confirmed: true` only when the official post
+   states the time. An `info` line "Livestream time for {v} is not confirmed" means the time must
+   be checked again until it is. Never project a stream date from the patch cycle.
+   For a `checkin` line ("checkin.url is not filled"), it copies the official daily check-in address from
+   HoYoLAB (an `https://` address on `hoyolab.com` or `hoyoverse.com`, from the official site, never from memory) into
+   `checkin.url` in `electron/games/<game>.cjs`, and confirms the check-in reset (00:00 UTC+8) on that page (spec 129).
 4. Opens one PR "Weekly data update (YYYY-MM-DD)" with the changes and the report in the
    description. Tests must stay green (`npm test` checks the game files). If nothing changed, no PR.
 5. Posts one short line in Norwegian to Mathias only if something changed.
@@ -179,6 +205,15 @@ At the end of **every run** (scheduled or asked for), each team thread updates i
 - `next`: `{ text, at }`, the next scheduled run (ISO time in UTC, or `null` when it runs on demand).
 - `updated` on the agent and the top-level `updated`: the current time (UTC, ISO).
 
+The page shows one row per team with three plain answers, so Mathias can read it at a glance. Each
+team keeps these **team-level** fields up to date as well (short, simple Norwegian, no jargon, no
+idea or PR numbers unless they help him):
+
+- `now`: one sentence on what the team is doing right now.
+- `waiting`: one sentence on what the team needs from Mathias, or `null` when nothing does. This
+  is shown at the top of the page under "Venter på deg", so clear it as soon as he has answered.
+- The "Gjorde sist" column is taken from the newest `last` among the team's agents.
+
 How to update:
 
 1. Edit `docs/TEAMS.json` in the run's own PR, or in a small `docs:` PR when the run made none.
@@ -200,6 +235,7 @@ Mathias (2026-12-18): ideas should be worked out and testable before we spend ti
 task given to a developer should be so concrete that they can "just build it". Roles:
 
 - **Idea team** only finds new ideas and adds them to the register and the idea control panel. It never builds or writes specs.
+  Pace (Mathias, 2026-12-18): one round every 3 hours, also while Mathias is active, so tokens go to building. Raise it again only if he asks for more ideas.
 - **Plan team** turns ideas Mathias approved into specs in `docs/specs/<number>.md` (template: `docs/specs/README.md`):
   mockup, place in the D structure, files and function signatures, data model, exact UI text, acceptance criteria and
   test cases. It also triages Maya's proposals and keeps the idea control panel in sync, and agrees the order with the build team.
@@ -260,4 +296,12 @@ everywhere, buttons first.
 - **Each QA screenshot set**: look for drift (misaligned panels, a new grey, a button that looks
   different) and fix it in a small PR with a before/after screenshot.
 - Keep `docs/DESIGN.md`, `src/design.js` and the reference page `#/design` in step in the same PR.
+
+## 16. Quota sharing with Codex
+
+Claude and Codex each have a usage limit that resets every 5 hours. The aim is that they are never both out at once.
+
+- The `claude-status` issue (#259) shows `🟢 up` or `🔴 down` in its title. CI updates it on every Claude review (`scripts/collab/claude-status.mjs`, tests in `test/claude-status.test.mjs`): a usage-limit failure sets down, the next working review sets up.
+- Whenever the coordinator changes `rutiner/budsjett.json`, it also runs `node scripts/collab/claude-status.mjs set down|up "<reason, reset time>"` (down for `pause`/`stopp`, up for `normal`/`spar`), and after a usage-limit cut-off the first Claude run that continues sets up again.
+- Codex posts `Codex quota: <percent> % used, resets <UTC time>` in the same issue. The coordinator copies the latest one into `budsjett.json` as `codex` (`used`, `resets`, `at`) and balances: when Codex is low, Claude teams take free and unstarted Codex issues; when Claude is low, the coordinator moves work to Codex (docs/COLLAB.md §9).
 

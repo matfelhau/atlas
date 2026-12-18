@@ -1,9 +1,9 @@
+import { uiDate as fmt } from './labels.js';
 import { daily, duration } from './time.js';
 import { realSessions } from './achievements.js';
 
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const pad2 = (n) => String(n).padStart(2, '0');
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 
 // "2026-12" -> { key, year, month (0-11), from, to, days } i lokal tid, eller null ved ugyldig input.
 export function parseMonth(key) {

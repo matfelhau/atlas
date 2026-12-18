@@ -32,6 +32,41 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  windows-qa:
+    name: Windows QA
+    runs-on: windows-latest
+    needs: test
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Click Settings and Home, then check demo and empty profiles
+        run: node scripts/qa/run.mjs --click --smoke --first-run --a11y --shots qa/windows --report qa/windows.md
+      - name: Summarize Windows QA
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path qa/windows.md) {
+            Get-Content qa/windows.md | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          } else {
+            "Windows QA stopped before producing a report. See job logs." >> $env:GITHUB_STEP_SUMMARY
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-qa
+          path: qa/
+          retention-days: 7
+
   # Klikker gjennom appen som en bruker (scripts/qa/run.mjs): smoke-test med demo-data, første start uten data,
   # oppstartstid og minne mot scripts/qa/budget.json, lett tilgjengelighetssjekk, og skjermbilder av hver side
   # sammenlignet med main. Se docs/QA.md.
@@ -74,7 +109,10 @@ jobs:
           cat qa/report.md qa/diff.md 2>/dev/null > qa/summary.md || true
           cat qa/summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Comment on the PR
-        if: always() && github.event_name == 'pull_request'
+        # Fork PRs get a read-only token and can't comment; the summary above still shows the result.
+        if: >-
+          always() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -93,10 +131,35 @@ jobs:
         if: steps.run.outcome == 'failure'
         run: echo "::error::QA found problems, see the summary" && exit 1
 
+  # Claude teams' PRs wait for Codex' review (docs/COLLAB.md); crossreview.yml merges them.
+  # Runs on every event and needs nothing else, so a failed or cancelled first run can't skip it.
+  cross-review-label:
+    name: Ask Codex for a cross-review
+    if: >-
+      github.event_name == 'pull_request' &&
+      startsWith(github.event.pull_request.head.ref, 'claude/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CREATED: ${{ github.event.pull_request.created_at }}
+        run: |
+          # PRs opened before the cross-review started keep the old auto-merge (SINCE in crossreview.mjs).
+          if [[ "$CREATED" < "2026-12-18T14:00:00Z" ]]; then exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f 'labels[]=needs-review' >/dev/null
+
   review:
     name: Claude review
     needs: test
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    # Fork PRs get no secrets and a read-only token, so the review only runs for branches in this repo.
+    if: >-
+      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -136,8 +199,10 @@ jobs:
             if you approve, the PR is merged automatically. Build and unit tests have already passed.
 
             The PR branch is checked out. Read the diff with `git diff origin/${{ github.base_ref }}...HEAD`
-            and `gh pr view`, and read surrounding code as needed. Read AGENTS.md and DESIGN.md first;
-            their rules are part of the review.
+            and `gh pr view`, and read surrounding code as needed. Read AGENTS.md, docs/DESIGN.md and
+            docs/COLLAB.md first; their rules are part of the review. PRs from codex/ branches are built
+            by Codex: hold them to exactly the same rules (spec, design, tests), and check that the PR
+            links its issue ("Closes #n").
 
             Look for:
             - Bugs: wrong logic, crashes, data loss in the play-time store, broken Electron IPC,
@@ -170,6 +235,16 @@ jobs:
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["approve","request_changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
 
+      # Tells Codex on the claude-status issue when Claude runs out of quota and when it is back (docs/COLLAB.md §9).
+      - name: Update Claude status for Codex
+        if: always() && steps.claude.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXEC: ${{ steps.claude.outputs.execution_file }}
+          VERDICT: ${{ fromJSON(steps.claude.outputs.structured_output || '{}').verdict }}
+        run: node scripts/collab/claude-status.mjs ci "$EXEC" "$VERDICT"
+
       - name: Show verdict
         env:
           RESULT: ${{ steps.claude.outputs.structured_output }}
@@ -181,9 +256,10 @@ jobs:
 
   merge:
     name: Auto-merge
-    needs: [test, qa, review]
+    needs: [test, qa, windows-qa, review]
     if: >-
       needs.review.outputs.verdict == 'approve' &&
+      github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
@@ -195,10 +271,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          CREATED: ${{ github.event.pull_request.created_at }}
         run: |
           # Read labels live, so a "hold" added while the review was running still counts.
           if gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx hold; then
             echo "::notice::PR has the 'hold' label; not merging."; exit 0
+          fi
+          # Claude teams' PRs wait for Codex' review; crossreview.yml merges them (docs/COLLAB.md).
+          # Same rule as needsCrossReview() in scripts/collab/crossreview.mjs.
+          if gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx needs-review ||
+             { [[ "$HEAD_REF" == claude/* ]] && ! [[ "$CREATED" < "2026-12-18T14:00:00Z" ]]; }; then
+            echo "::notice::Waiting for cross-review from Codex; crossreview.yml merges it."; exit 0
           fi
           # Changes to workflows can change this gate itself, so they are never auto-merged.
           if gh pr diff "$PR" -R "$GITHUB_REPOSITORY" --name-only | grep -q '^\.github/'; then

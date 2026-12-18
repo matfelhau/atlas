@@ -12,7 +12,7 @@ export default function PrivacySettings({ state }) {
     if (next && settingsLib.valid('privacy', next)) window.atlas.setSetting('privacy', next);
   };
   // Demo data is never shown as yours: real sessions only, and no roster while demo characters may be mixed in.
-  const real = state.sessions.slice(0, state.realSessions);
+  const real = state.sessions.filter((s) => !s.demo);
   const data = localData({ games: state.games, playing: state.playing, sessions: real, owned: state.settings.demo ? null : state.owned, uids: state.profile?.uids });
   const rows = preview(p, viewer, data);
 

@@ -27,3 +27,14 @@ test('every game has an id, a name and at least one process', () => {
     ids.add(g.id);
   }
 });
+
+test('the tracker keeps the last process list, so the app can see another Atlas running', async () => {
+  const t = new Tracker(fakeStore(), games, () => {});
+  assert.equal(t.names, null);
+  t.list = async () => new Set(['atlas.exe', 'explorer.exe']);
+  await t.tick();
+  assert.ok(t.names.has('atlas.exe'));
+  t.list = async () => null; // tasklist failed: keep what we knew
+  await t.tick();
+  assert.ok(t.names.has('atlas.exe'));
+});

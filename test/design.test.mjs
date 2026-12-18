@@ -75,3 +75,10 @@ test('shared rows are defined once and never rebuilt per page', () => {
     assert.equal(css.split('\n').filter((l) => l.startsWith(`.${cls} {`)).length, 1, `.${cls} base rule`);
   }
 });
+
+test('the picked chip has one look: .chip.on is defined once, not per page', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const rules = css.split('\n').filter((l) => /(^|[\s,])[^{]*\.chip\.on\s*[{,]/.test(l) && !/status-chip|demo-chip/.test(l));
+  assert.deepEqual(rules.filter((l) => !l.startsWith('.chip.on {')), [], 'style the picked chip only in the shared rule');
+  assert.equal(rules.filter((l) => l.startsWith('.chip.on {')).length, 1);
+});

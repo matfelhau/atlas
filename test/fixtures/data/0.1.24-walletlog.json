@@ -555,7 +555,26 @@
    "kept": 1763000000000
   }
  },
- "welcome": {
-  "genshin": 1765200000000
+ "walletLog": {
+  "genshin": [
+   {
+    "at": 1765800000000,
+    "currency": 3200,
+    "items": 2,
+    "src": "manual"
+   },
+   {
+    "at": 1766400000000,
+    "currency": 4100,
+    "items": 3,
+    "src": "manual"
+   },
+   {
+    "at": 1766900000000,
+    "currency": 1500,
+    "items": 1,
+    "src": "manual"
+   }
+  ]
  }
 }

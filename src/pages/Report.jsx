@@ -1,9 +1,9 @@
+import { uiDate as fmt, shortGame } from '../labels.js';
 import { useMemo } from 'react';
 import { duration, hours } from '../time.js';
 import { monthReport, sentences, monthRange, monthLabel, parseMonth, monthKey, shiftMonth } from '../report.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 
 // Månedsrapport på tvers av spill. Rute: #/report eller #/report/2026-12
 export default function Report({ state, month }) {
@@ -76,7 +76,7 @@ export default function Report({ state, month }) {
                     return (
                       <a key={b.game} className="share-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
                         <span className="thumb"><img src={g.icon} alt="" /></span>
-                        <span className="share-name">{g.name}<span className="meter"><i style={{ width: `${(b.ms / r.total) * 100}%` }} /></span></span>
+                        <span className="share-name" title={g.name}>{shortGame(g)}<span className="meter"><i style={{ width: `${(b.ms / r.total) * 100}%` }} /></span></span>
                         <b>{hours(b.ms)}<span className="muted"> · {Math.round((b.ms / r.total) * 100)}%</span></b>
                       </a>
                     );

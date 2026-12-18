@@ -1,3 +1,4 @@
+import { shortGame } from './labels.js';
 // Rene hjelpere for pins, nylig besøkt og favorittspill. Validering og lagring er delt med main (electron/pins.cjs).
 // Testes i test/pins.test.mjs.
 import pins from '../electron/pins.cjs';
@@ -60,7 +61,7 @@ export function describe(href, env) {
   if (page === 'game') {
     const game = env.games.find((g) => g.id === id);
     if (!game) return null;
-    const name = game.short || game.name;
+    const name = shortGame(game);
     if (tab === 'characters' && item) {
       const m = env.mod(game.id);
       const c = m?.find?.(item);
@@ -74,7 +75,7 @@ export function describe(href, env) {
   return label ? { title: label, sub: 'Page', target: page === 'insights' && route[1] ? `#/insights/${route[1]}` : `#/${page}` } : null;
 }
 
-const PAGE_NAMES = { insights: 'Insights', records: 'Records', collection: 'Collection', pulls: 'Pulls', achievements: 'Achievements', profile: 'Profile', compare: 'Compare', timeline: 'Timeline', report: 'Monthly report', wrapped: 'Wrapped' };
+const PAGE_NAMES = { insights: 'Insights', records: 'Records', collection: 'Collection', pulls: 'Pulls', achievements: 'Achievements', profile: 'Profile', compare: 'Compare', timeline: 'Timeline', shift: 'Attention shift', report: 'Monthly report', wrapped: 'Wrapped' };
 
 // Pinnede figurer som finnes: [{ game, id, href, title, sub, icon }]. Fjernede spill og figurer ignoreres.
 // charHref(gameId, id) bygger lenken.
@@ -85,7 +86,7 @@ export function pinnedItems(p, env, charHref) {
     const m = game && env.mod(gid);
     const c = m?.find?.(id);
     if (!c) continue;
-    out.push({ game: gid, id, href: charHref(gid, id), target: charHref(gid, id), title: (m.label || ((n) => n))(c.name), sub: game.short || game.name, icon: c.icon || c.remote, gameIcon: game.icon });
+    out.push({ game: gid, id, href: charHref(gid, id), target: charHref(gid, id), title: (m.label || ((n) => n))(c.name), sub: shortGame(game), icon: c.icon || c.remote, gameIcon: game.icon });
   }
   return out;
 }

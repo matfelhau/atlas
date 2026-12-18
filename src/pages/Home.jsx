@@ -1,3 +1,4 @@
+import { uiDate as fmt, shortGame } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
   stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, DAY,
@@ -11,6 +12,7 @@ import ChecklistCard from '../ChecklistCard.jsx';
 import DoNow from '../DoNow.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
+import { rows as checkinRows } from '../checkin.js';
 import { summary, fromForm, clockText, format as whenText } from '../stamina.js';
 import { statusLines } from '../home.js';
 import { sinceLast, next24, streakWarnings } from '../today.js';
@@ -24,12 +26,11 @@ import NextCycle from './NextCycle.jsx';
 import LayoutArea from '../LayoutArea.jsx';
 import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setVersionNote, setShelf, setWelcome }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -97,7 +98,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
                   <span className={g.focus ? 'game-thumb full' : 'game-thumb'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus, transformOrigin: g.focus } : undefined} /></span>
                   <div className="game-info">
                     <div className="game-meta">
-                      <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{g.short || g.name}</span></span>
+                      <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{shortGame(g)}</span></span>
                       {s.last && <span className="muted">{ago(s.last)}</span>}
                     </div>
                     <div className="game-meta">
@@ -136,6 +137,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
             status: <StatusLines state={state} />,
             checklist: <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />,
             stamina: <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />,
+            checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
             coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
             calendar: <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />,
@@ -262,7 +264,7 @@ function FavouritesWidget({ state, toggleFavourite }) {
       {ordered.map((g) => (
         <div key={g.id} className="pin-row">
           <img src={g.icon} alt="" />
-          <span className="pin-row-main"><b>{g.name}</b></span>
+          <span className="pin-row-main" title={g.name}><b>{shortGame(g)}</b></span>
           <button className="btn small" aria-pressed={isFavouriteGame(state.pins, g.id)} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => toggleFavourite(g.id)}>{isFavouriteGame(state.pins, g.id) ? '★' : '☆'}</button>
         </div>
       ))}
@@ -281,7 +283,7 @@ function StatusLines({ state }) {
       {lines.map(({ game: g, parts, empty }) => (
         <a key={g.id} className="status-line" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
           <span className="thumb"><img src={g.icon} alt="" /></span>
-          <b>{g.short || g.name}</b>
+          <b>{shortGame(g)}</b>
           <span className="status-parts muted">
             {empty ? 'Nothing tracked yet' : parts.map((p, i) => <span key={i} className={p.strong ? 'strong' : ''}>{p.text}</span>)}
           </span>
@@ -317,7 +319,7 @@ function Kpis({ games, sessions, days: d, next }) {
       <div className="stat">
         <div className="stat-value">{best?.current ? days(best.current) : '–'}</div>
         <div className="label">Current streak</div>
-        {best?.current > 0 && <span className="chip">{best.g.name}</span>}
+        {best?.current > 0 && <span className="chip" title={best.g.name}>{shortGame(best.g)}</span>}
       </div>
       <div className="stat">
         <div className="stat-value">{hours(y.total)}</div>
@@ -327,7 +329,7 @@ function Kpis({ games, sessions, days: d, next }) {
       <div className="stat">
         <div className="stat-value">{next ? `${next.expected ? '~' : ''}${shortDate(next.day)}` : '–'}</div>
         <div className="label">Next update</div>
-        {g && <span className="chip">{g.short || g.name} {next.version ?? ''} · {inDays === 0 ? 'today' : inDays === 1 ? 'tomorrow' : `in ${inDays} days`}</span>}
+        {g && <span className="chip">{shortGame(g)} {next.version ?? ''} · {inDays === 0 ? 'today' : inDays === 1 ? 'tomorrow' : `in ${inDays} days`}</span>}
       </div>
     </div>
   );
@@ -426,7 +428,7 @@ function Streaks({ games, sessions }) {
             <span>Today</span>
           </div>
           {top?.best > 0 && (
-            <div className="kv streak-best"><span className="muted">Best streak</span><b>{days(top.best)} · {top.g.short || top.g.name}</b></div>
+            <div className="kv streak-best"><span className="muted">Best streak</span><b>{days(top.best)} · {shortGame(top.g)}</b></div>
           )}
         </>
       )}
@@ -484,6 +486,41 @@ function WrappedCard({ games, sessions }) {
       <div className="big">{hours(w.total)}</div>
       <div className="label">{days(w.daysPlayed)} played</div>
     </a>
+  );
+}
+
+/* ---------- daily check-in (spec 129) ---------- */
+
+const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+// Presentational: one .set-row per game with a web check-in. Atlas only opens the page; the user marks the day. No timers, now comes from the caller.
+export function CheckinWidget({ games, data, setCheckin, now }) {
+  const list = checkinRows(games, data, now);
+  return (
+    <section className="widget">
+      <div className="w-head">Daily check-in<span className="w-note">Marked in Atlas</span></div>
+      {!list.length ? (
+        <div className="empty"><div>No check-in for your games.</div><div className="muted">Games with a daily web check-in show up here.</div></div>
+      ) : list.map((r) => {
+        const count = r.missed === null && r.marked === 0
+          ? <span className="muted">Unknown. Mark a day to start counting.</span>
+          : <span className="muted">{`${r.marked} ${r.marked === 1 ? 'day' : 'days'} marked this month.${r.missed ? ` ${r.missed} missed.` : ''}`}</span>;
+        return (
+          <div key={r.game.id} className="set-row">
+            <div>
+              <div className="set-title">{shortGame(r.game)}{' '}{r.done ? <span className="chip up">Done today</span> : <span>Not marked today</span>}</div>
+              <div className="set-text">{count}{' '}<span className="muted">{`New day ${hhmm(r.resetAt)}`}</span></div>
+            </div>
+            <div className="set-buttons">
+              {r.url ? <button className="btn small" onClick={() => window.open(r.url)}>Open check-in</button> : <span className="muted">Link unknown</span>}
+              {r.done
+                ? <button className="text-btn" onClick={() => setCheckin(r.game.id, false)}>Undo</button>
+                : <button className="btn small" onClick={() => setCheckin(r.game.id, true)}>Mark done</button>}
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 

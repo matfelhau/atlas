@@ -50,6 +50,7 @@
       "dist/**",
       "electron/**",
       "src/data/genshin-characters.json",
+      "src/data/genshin-story.json",
       "src/data/genshin-details.json",
       "package.json",
       "!node_modules/@tesseract.js-data/eng/4.0.0/**",

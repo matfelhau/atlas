@@ -71,9 +71,19 @@ test('normalize drops unknown ids and duplicates, fixes sizes, appends new widge
     null, 'x', { size: 'M' },
   ];
   const n = L.normalize('today', raw);
-  assert.deepEqual(ids(n), ['calendar', 'status', 'streak-warning', 'welcome', 'since', 'next24', 'pins', 'recents', 'favourites', 'checklist', 'stamina', 'coming', 'rewards']);
+  assert.deepEqual(ids(n), ['calendar', 'status', 'streak-warning', 'welcome', 'since', 'next24', 'pins', 'recents', 'favourites', 'checklist', 'stamina', 'checkin', 'coming', 'rewards']);
   assert.deepEqual(n[0], { id: 'calendar', size: 'S', hidden: true });
   assert.deepEqual(n[1], { id: 'status', size: 'L', hidden: false });
+});
+
+test('a saved layout without the check-in widget gets it appended (spec 129)', () => {
+  const saved = L.defaultLayout('today').filter((e) => e.id !== 'checkin');
+  const n = L.normalize('today', saved);
+  assert.equal(n.at(-1).id, 'checkin');
+  assert.deepEqual(n.at(-1), { id: 'checkin', size: 'S', hidden: false });
+  assert.ok(L.defaultLayout('today').some((e) => e.id === 'checkin' && e.size === 'S'));
+  const d = L.defaultLayout('today');
+  assert.equal(d[d.findIndex((e) => e.id === 'stamina') + 1].id, 'checkin', 'placed after stamina');
 });
 
 test('normalize handles invalid input', () => {

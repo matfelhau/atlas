@@ -1,7 +1,7 @@
 // Hvilke eide karakterer som er skannet helt, delvis eller ikke (idé 75, og friendship-trinnet til 119).
 // Dekningen kommer fra den rå skannposten (`cover` i electron/scanner.cjs mergeBuilds), aldri fra
 // standardverdiene (nivå 1, cons 0). Rene funksjoner, testet i test/scan-roster.test.mjs.
-import { scanAge, stale as isStale } from './roster.js';
+import { scanTime, staleScan } from './roster.js';
 
 export const STEPS = [
   { key: 'attributes', tab: 'Attributes' },
@@ -27,8 +27,7 @@ export function rosterStatus(characters, owned, builds, { now = Date.now(), enka
     const cover = b?.cover || {};
     const done = steps.filter((s) => cover[s.key] === true).map((s) => s.key);
     const missing = steps.filter((s) => cover[s.key] !== true).map((s) => s.key);
-    const scanned = b?.scanned || null;
-    const age = scanned ? scanAge({ scanned }, now) : null;
+    const scanned = scanTime(b);
     rows.push({
       id: c.id,
       name: c.name,
@@ -38,7 +37,7 @@ export function rosterStatus(characters, owned, builds, { now = Date.now(), enka
       missing,
       hand: (cover.hand || []).filter((k) => done.includes(k)),
       scanned,
-      stale: isStale(age),
+      stale: staleScan(scanned, now),
     });
   }
   rows.sort((a, b) => RANK[a.state] - RANK[b.state]

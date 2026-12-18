@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 import shared from '../electron/shelf.cjs';
 import { nextPatch } from './home.js';
 import { railOrder } from './pins.js';
@@ -15,7 +16,7 @@ export const HEADS = { main: 'Main', side: 'Side', waiting: 'Waiting for patch',
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const shortDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const shortDate = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const mine = (sessions, id) => (Array.isArray(sessions) ? sessions : []).filter((s) => s.game === id);
 const lastEnd = (list) => list.reduce((m, s) => Math.max(m, s.end), 0);
 

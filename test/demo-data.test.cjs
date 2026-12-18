@@ -10,19 +10,44 @@ const ValueHist = require('../electron/valuehist.cjs');
 const NOW = Date.UTC(2026, 11, 18, 12);
 const games = [{ id: 'genshin', pulls: {} }];
 
+test('six demo quests show the requested progress spread and disappear after a real tick', () => {
+  const { cleanStory } = require('../electron/story.cjs');
+  const { quests } = require('../src/data/genshin-story.json');
+  const ticks = demo.story(NOW);
+  assert.deepEqual(cleanStory(ticks, quests), ticks);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).story, { genshin: ticks });
+  const data = { story: { genshin: { sample: {} } } };
+  assert.equal(demo.withDemoData(data, true, NOW).story, undefined);
+  const statuses = quests.filter(q => demo.OWNED.includes(q.char)).map(q => {
+    const e = ticks[q.id];
+    return !e ? 'none' : e.locked ? 'locked' : e.done === q.parts ? 'done' : 'started';
+  });
+  assert.deepEqual(statuses.sort(), ['done', 'done', 'locked', 'none', 'started', 'started']);
+});
+
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['gear', 'shelf', 'spending', 'teams', 'valuehist']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
+    story: { genshin: { x: { done: 1 } } },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
     gear: { genshin: { last: { relic: {} } } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
+    bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
+    played: { zzz: { status: 'backlog' } },
+    stamina: { genshin: { value: 10, at: 5 } },
+    pulls: { genshin: { pity: { character: 3 } } },
+    goals: { 'petit-planet': [{ id: 'mine' }] },
+    cooldowns: { genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
+    walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
+    livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
+    checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
 });
@@ -74,4 +99,116 @@ test('withDemoData does not change its input', () => {
   const copy = JSON.stringify(data);
   demo.withDemoData(data, true, NOW);
   assert.equal(JSON.stringify(data), copy);
+});
+
+// Idea 99: demo bag counts
+test('demo.bag passes cleanBag and has two short, one enough, one held and one typed row', async () => {
+  const Bag = require('../electron/bag.cjs');
+  const b = demo.bag(NOW);
+  assert.deepEqual(Bag.cleanBag({ genshin: b }).genshin, b, 'nothing is dropped');
+  const { rows, kpis } = await import('../src/bag.js').then(async (m) => ({ rows: m.rows, kpis: m.kpis }));
+  const details = require('../src/data/genshin-details.json');
+  const { needByMaterial } = await import('../src/bag.js');
+  const list = rows(b, needByMaterial(demo.PLAN, details), details);
+  assert.ok(list.length >= 5);
+  assert.equal(list.filter((r) => r.state === 'short').length, 2);
+  assert.equal(list.filter((r) => r.state === 'enough').length, 2, 'one scanned and one typed count are enough');
+  assert.equal(list.filter((r) => r.held).length, 1);
+  assert.equal(list.filter((r) => r.level === 'typed').length, 1);
+  assert.deepEqual(kpis(list), { items: 4, short: 2, check: 1 });
+});
+
+test('demo bag is added only with demo on and no stored counts, and never replaces them', () => {
+  assert.equal(demo.withDemoData({}, false, NOW).bag, undefined);
+  assert.ok(demo.withDemoData({}, true, NOW).bag.genshin.items);
+  const own = { bag: { genshin: { items: { 104342: { count: 3, at: 1, conf: null, src: 'manual' } }, held: {} } } };
+  assert.equal(demo.withDemoData(own, true, NOW).bag, undefined);
+});
+
+test('demo played log has one Playing, one Finished with a rating and one Backlog, and passes the cleaner', () => {
+  const Played = require('../electron/played.cjs');
+  const d = demo.withDemoData({}, true, NOW).played;
+  assert.deepEqual(Played.cleanPlayed(d, [{ id: 'zzz' }, { id: 'hsr' }, { id: 'nte' }]), d);
+  assert.deepEqual(Object.values(d).map((e) => e.status).sort(), ['backlog', 'finished', 'playing']);
+  assert.equal(d.zzz.rating, 4);
+  assert.equal(d.zzz.finishedOn, '2026-12-08');
+});
+
+test('demo resin, pulls and goals fill only empty values and are stripped before saving (#91, #92)', () => {
+  const Goals = require('../electron/goals.cjs');
+  const Pulls = require('../electron/pulls.cjs');
+  const Stamina = require('../electron/stamina.cjs');
+  const d = demo.withDemoData({}, true, NOW);
+  assert.equal(d.stamina.genshin.value, 142);
+  assert.ok(NOW - d.stamina.genshin.at >= 3600e3 && NOW - d.stamina.genshin.at < 2 * 3600e3, 'read about an hour ago');
+  assert.deepEqual(d.pulls.genshin, { wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
+  assert.equal(d.goals['petit-planet'].length, 2);
+  assert.ok(d.goals['petit-planet'].every((g) => g.id.startsWith('demo-') && g.status === 'active'));
+  assert.ok(d.goals['petit-planet'].some((g) => g.deadline) && d.goals['petit-planet'].some((g) => !g.deadline));
+  // the shared validators accept the demo values
+  const pullGames = [{ id: 'genshin', pulls: { banners: [{ id: 'character', hard: 90, soft: 74, guarantee: true }] } }];
+  assert.deepEqual(Pulls.applyPulls({}, pullGames, 'genshin', d.pulls.genshin).genshin, d.pulls.genshin);
+  assert.ok(Stamina.cleanStamina(d.stamina.genshin, 200, NOW));
+  // goals
+  assert.deepEqual(demo.stripDemoGoals([...d.goals['petit-planet'], { id: 'g-1' }]), [{ id: 'g-1' }]);
+  assert.equal(JSON.stringify(Goals.applyGoals({}, [{ id: 'petit-planet', features: ['goals'] }], 'petit-planet', demo.stripDemoGoals(d.goals['petit-planet']))).includes('demo-'), false);
+  assert.equal(demo.stripDemoGoals(null), null);
+  // stamina: the untouched demo value is dropped, a typed one is kept, a user's own value stays
+  assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, NOW), null);
+  assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, NOW + 1000), null, 'same hour');
+  const typed = { value: 142, at: NOW - 5 * 60e3 };
+  assert.equal(demo.stripDemoStamina(typed, undefined, 'genshin', true, NOW), typed);
+  assert.equal(demo.stripDemoStamina(d.stamina.genshin, { value: 1, at: 2 }, 'genshin', true, NOW), d.stamina.genshin);
+  assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', false, NOW), d.stamina.genshin);
+  // pulls: untouched demo fields go, changed ones stay
+  assert.equal(demo.stripDemoPulls(d.pulls.genshin, undefined, 'genshin', true), null);
+  const edited = { ...d.pulls.genshin, pity: { character: 60 }, wallet: { currency: 100, items: 1 } };
+  assert.deepEqual(demo.stripDemoPulls(edited, undefined, 'genshin', true), { wallet: { currency: 100, items: 1 }, pity: { character: 60 } });
+  assert.deepEqual(demo.stripDemoPulls({ ...d.pulls.genshin, log: [{ id: 1 }] }, undefined, 'genshin', true), { log: [{ id: 1 }] });
+  assert.deepEqual(demo.stripDemoPulls(d.pulls.genshin, { pity: { character: 1 } }, 'genshin', true), d.pulls.genshin);
+  assert.deepEqual(demo.stripDemoPulls(d.pulls.genshin, undefined, 'genshin', false), d.pulls.genshin);
+});
+
+test('demo sessions include Petit Planet', () => {
+  const list = demo();
+  const mine = list.filter((s) => s.game === 'petit-planet');
+  assert.ok(mine.length > 0);
+  assert.ok(mine.every((s) => s.demo && s.end > s.start));
+});
+
+test('demo cooldowns: one running timer and one ready two hours ago, valid for the shared cleaner', () => {
+  const C = require('../electron/cooldowns.cjs');
+  const g = [{ id: 'genshin', cooldowns: require('../electron/games/genshin.cjs').cooldowns }];
+  const d = demo.withDemoData({}, true, NOW).cooldowns;
+  assert.deepEqual(C.read(d, g, NOW), d, 'nothing is dropped by the validator');
+  assert.equal(d.genshin.expeditions.readyAt, NOW + 5 * 3600e3);
+  assert.equal(d.genshin.transformer.readyAt, NOW - 2 * 3600e3);
+  assert.deepEqual(demo.withDemoData({ cooldowns: { hsr: { x: 1 } } }, true, NOW).cooldowns.hsr, { x: 1 }, 'other games are kept');
+});
+
+test('demo wallet log is added only with demo on and an empty real log', () => {
+  const W = require('../electron/walletlog.cjs');
+  const d = demo.withDemoData({}, true, NOW);
+  const list = d.walletLog.genshin;
+  assert.ok(list.length >= 8 && list.length <= 11);
+  assert.deepEqual(W.cleanLog(list, NOW), list, 'passes the shared cleaner');
+  assert.equal(demo.withDemoData({}, false, NOW).walletLog, undefined);
+  const real = { genshin: [{ at: NOW - 1000, currency: 10, items: 0, src: 'manual' }] };
+  assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined);
+  assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
+});
+
+test('demo livestream (idea 104): marked as demo, valid for the shared validator, newest version, keeps other games', () => {
+  const Livestream = require('../electron/livestream.cjs');
+  const genshin = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
+  const d = demo.withDemoData({ livestream: { hsr: { '1.0': { codes: [{ code: 'HSRCODE01', used: false }], reveals: [] } } } }, true, NOW).livestream;
+  const newest = Livestream.versionList(genshin).filter((v) => genshin.patches.known.some((k) => k[0] === v))[0];
+  assert.deepEqual(Object.keys(d.genshin), [newest]);
+  assert.ok(d.hsr['1.0'], 'the user keeps other games');
+  const b = d.genshin[newest];
+  assert.deepEqual(Livestream.cleanBoard(b), b);
+  assert.deepEqual(b.codes, [{ code: 'DEMOCODE01', used: true }, { code: 'DEMOCODE02', used: false }]);
+  assert.deepEqual(b.reveals.map((r) => [r.name, r.verdict]), [['Demo character A', 'want'], ['Demo character B', 'maybe'], ['Demo weapon', 'skip'], ['Demo event', null]]);
+  assert.equal(b.reveals.filter((r) => r.note).length, 1);
+  assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
 });

@@ -1,11 +1,12 @@
 import { backGames, sinceLeft, stopped, onBreak } from './welcome.js';
 import { nextUp } from './overview.js';
 import { duration } from './time.js';
+import { uiDate } from './labels.js';
 
 // Home › Today › Welcome back. Presentasjon: all logikk ligger i src/welcome.js. `now` sendes inn så siden er testbar.
 // Uten spill som er tilbake tegnes ingenting og widgeten tar ingen plass.
 
-const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const date = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const label = (g) => g.short || g.name || g.id;
 
 function Group({ title, children }) {

@@ -130,3 +130,47 @@ export function summary(game, value, settings, wishlist, names, now, rate = game
     series: patch ? weekly(game.savings, settings, have, now, patch.day, rate, eventIds) : [],
   };
 }
+
+// ---- Net income by version (idé 124) ----
+// Verdien av en lommebokavlesning i spillets valuta: currency + items * rate. Mangler et av tallene teller det som 0.
+export const walletValue = (reading, rate = 160) => {
+  const r = Number.isFinite(rate) && rate > 0 ? rate : 160;
+  return (reading?.currency || 0) + (reading?.items || 0) * r;
+};
+
+// Nettoendring av lommeboken per versjon, nyeste først. log = avlesninger for ett spill ({ at, currency, items }),
+// versions = versionsFrom(game, now), model = game.savings. Et spenn er to etterfølgende avlesninger og hører til en
+// versjon bare når begge ligger i [start, end). Et spenn over en grense telles ingen steder; den senere versjonen får crossing + 1.
+// state: 'unknown' uten spenn (net/est/diff er da null, aldri 0), 'partial' under 80 % av dagene dekket, ellers 'full'.
+export function netByVersion(log, versions, model, settings, rate = 160, eventIds = null) {
+  const list = (Array.isArray(log) ? log : []).filter((r) => r && Number.isFinite(r.at)).sort((a, b) => a.at - b.at);
+  const vs = Array.isArray(versions) ? versions : [];
+  const r = Number.isFinite(rate) && rate > 0 ? rate : 160;
+  const inside = (v, t) => t >= v.start && t < (v.end ?? Infinity);
+  const rows = vs.map((v) => ({ name: v.name, start: v.start, end: v.end, now: v.now, days: v.elapsed ?? v.days, coveredDays: 0, readings: list.filter((x) => inside(v, x.at)).length, net: 0, est: 0, diff: null, crossing: 0, state: 'unknown', spans: 0 }));
+  for (let i = 1; i < list.length; i++) {
+    const a = list[i - 1];
+    const b = list[i];
+    const ia = vs.findIndex((v) => inside(v, a.at));
+    const ib = vs.findIndex((v) => inside(v, b.at));
+    if (ib < 0) continue;
+    const row = rows[ib];
+    if (ia === ib) {
+      const inc = incomeUntil(model, settings, a.at, b.at, r, eventIds);
+      row.net += walletValue(b, r) - walletValue(a, r);
+      row.est += inc.currency + inc.items * r;
+      row.coveredDays += daysBetween(a.at, b.at);
+      row.spans++;
+    } else if (ia >= 0) row.crossing++;
+  }
+  return rows.map(({ spans, ...row }) => {
+    if (!spans) return { ...row, net: null, est: null, diff: null, coveredDays: 0, state: 'unknown' };
+    return { ...row, diff: row.net - row.est, state: row.coveredDays < 0.8 * row.days ? 'partial' : 'full' };
+  }).reverse();
+}
+
+// Snitt av net for avsluttede versjoner (now: false) med state 'full'. null uten noen. Den pågående versjonen er aldri med.
+export function averageNet(rows) {
+  const used = (rows || []).filter((x) => !x.now && x.state === 'full' && Number.isFinite(x.net));
+  return used.length ? Math.round(used.reduce((n, x) => n + x.net, 0) / used.length) : null;
+}

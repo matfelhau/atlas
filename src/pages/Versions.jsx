@@ -1,14 +1,17 @@
+import { uiDate } from '../labels.js';
 import { useMemo } from 'react';
 import { stats, duration, hours, HOUR } from '../time.js';
 import UpdateDay from './UpdateDay.jsx';
+import Livestream from './Livestream.jsx';
 import { versionsFrom, versionTable, rhythm, firstWeekShare } from '../versions.js';
 
-const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const day = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const label = (v) => v.name || day(v.start);
 
-// Versions-siden har to visninger: Timeline (spilletid per versjon) og Update day (src/pages/UpdateDay.jsx).
+// Versions-siden har visningene Timeline (spilletid per versjon), Update day (src/pages/UpdateDay.jsx) og Livestream (src/pages/Livestream.jsx).
 // Timeline: spilletid per spillversjon og patch rhythm (dag 1 til slutten av versjonen).
-export default function Versions({ game, sessions, view, mod, ticks, setTick }) {
+export default function Versions({ game, sessions, view, mod, ticks, setTick, board, setBoard }) {
+  if (view === 'livestream') return <Livestream game={game} boards={board} setBoard={setBoard} />;
   if (view === 'update') return <UpdateDay game={game} mod={mod} ticks={ticks} setTick={setTick} />;
   return <Timeline game={game} sessions={sessions} />;
 }

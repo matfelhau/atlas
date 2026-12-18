@@ -1,8 +1,8 @@
+import { uiDate as fmt, shortGame } from './labels.js';
 import { useMemo, useState } from 'react';
 import { diaryView, MAX_NOTE } from './versionDiary.js';
 import { hours, startOfDay } from './time.js';
 
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const day = (t) => fmt(t, { day: 'numeric', month: 'short' });
 
 // Version diary on Home > Week: one lane per game with patch dates on a shared time axis, a Today line and one-line notes.
@@ -40,7 +40,7 @@ export function VersionDiaryView({ view, setNote = () => {}, open = null }) {
       </div>
       {lanes.map(({ game, versions }) => (
         <div key={game.id} className="vdy-row" style={{ '--accent': game.accent }}>
-          <a className="vdy-game" href={`#/game/${game.id}`}>{game.short || game.name}</a>
+          <a className="vdy-game" href={`#/game/${game.id}`}>{shortGame(game)}</a>
           <div className="vdy-track">
             {axis.ticks.map((t) => <i key={t} className="vdy-grid" style={{ left: at(t) }} />)}
             {versions.map((v) => {
@@ -82,7 +82,7 @@ const previous = (versions, v) => {
 export function NoteEditor({ game, version, onSave, onCancel }) {
   const [text, setText] = useState(version.note || '');
   const locked = version.name === null;
-  const label = `Note for ${game.short || game.name} ${version.name ?? ''}`.trim();
+  const label = `Note for ${shortGame(game)} ${version.name ?? ''}`.trim();
   return (
     <div className="vdy-edit">
       <label className="muted" htmlFor="vdy-note">{label}</label>

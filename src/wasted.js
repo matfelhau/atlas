@@ -1,3 +1,4 @@
+import { uiDate } from './labels.js';
 import { serverDay, dayKey, SERVER, DOMAIN_RUN } from './upgrades.js';
 import { fullAt } from './stamina.js';
 import shared from '../electron/resinlog.cjs';
@@ -90,7 +91,7 @@ export function chartDays(byDay, now = Date.now(), n = 30, server = SERVER) {
     const v = byDay.get(d);
     const date = new Date(d * DAY);
     const weekday = WEEKDAYS[weekdayOf(d)];
-    const label = `${weekday} ${date.getUTCDate()} ${date.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })}`;
+    const label = `${weekday} ${date.getUTCDate()} ${uiDate(date, { month: 'short', timeZone: 'UTC' })}`;
     const known = !!v?.known;
     const lost = known ? v.lost : 0;
     out.push({
