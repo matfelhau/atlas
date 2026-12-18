@@ -35,17 +35,7 @@ export function Health({ log, now, ctx, result, busy = false, setScanner, test, 
   return (
     <div className="scanner">
       <p className="muted">Checks that the scanner can read your character screens.</p>
-      {!ctx.scannerOn && (
-        <section className="widget">
-          <div className="set-row">
-            <div>
-              <div className="set-title">Scanner is off</div>
-              <div className="set-text">Turn on Read character screens to read new values. Checks and accuracy below still show what was read before.</div>
-            </div>
-            <div className="set-control"><Toggle label="Read character screens" on={false} onChange={setScanner} /></div>
-          </div>
-        </section>
-      )}
+      {!ctx.scannerOn && <ScannerOff setScanner={setScanner} />}
       <section className="widget">
         <div className="w-head">Scanner health</div>
         {rows.map((r) => (
@@ -101,5 +91,20 @@ export function Health({ log, now, ctx, result, busy = false, setScanner, test, 
         )}
       </section>
     </div>
+  );
+}
+
+// Banneret når skanneren er av, delt av Health og Activity.
+export function ScannerOff({ setScanner }) {
+  return (
+    <section className="widget">
+      <div className="set-row">
+        <div>
+          <div className="set-title">Scanner is off</div>
+          <div className="set-text">Turn on Read character screens to read new values. What was read before still shows here.</div>
+        </div>
+        <div className="set-control"><Toggle label="Read character screens" on={false} onChange={setScanner} /></div>
+      </div>
+    </section>
   );
 }

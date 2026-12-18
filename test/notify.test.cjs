@@ -363,5 +363,63 @@ test('pref: every row in TYPE_INFO works, also types without a data source (Sett
     if (!N.TYPES.includes(t.id)) assert.deepEqual(p, { bell: false, windows: false });
   }
   assert.deepEqual(N.pref({}, 'nope'), { bell: false, windows: false });
-  assert.deepEqual(N.pref(null, 'scan'), { bell: false, windows: false });
+  assert.deepEqual(N.pref(null, 'check'), { bell: false, windows: false });
+  assert.deepEqual(N.pref(null, 'scan'), { bell: true, windows: false });
+});
+
+// Idea 73: scanner reads reach the bell.
+const SCAN_NOW = new Date(2026, 11, 18, 12, 0).getTime();
+const sl = (min, over = {}) => ({ at: SCAN_NOW - min * 60e3, char: 'mualani', screen: 'weapon', status: 'saved', changed: 1, fields: ['weapon.id'], ms: 5, size: null, error: '', ...over });
+
+test('scan is a notification type, bell on and Windows off by default, and available', () => {
+  assert.ok(N.TYPES.includes('scan'));
+  assert.deepEqual(N.SETTINGS.defaults.notifyTypes.scan, { bell: true, windows: false });
+  assert.equal(N.TYPE_INFO.find((t) => t.id === 'scan').available, true);
+  assert.equal(N.TYPE_INFO.find((t) => t.id === 'check').available, false);
+});
+
+test('scanEvents: one event per character per day with a stable key, href and merged labels', () => {
+  const log = { entries: [sl(5, { fields: ['level'], screen: 'attributes' }), sl(10), sl(20, { fields: ['talents'], screen: 'talents' })] };
+  const ev = N.scanEvents(log, { mualani: 'Mualani' }, SCAN_NOW);
+  assert.equal(ev.length, 1);
+  assert.equal(ev[0].key, 'scan:mualani:2026-12-18');
+  assert.equal(ev[0].type, 'scan');
+  assert.equal(ev[0].title, 'Mualani updated');
+  assert.equal(ev[0].body, 'Level, Weapon, Talents saved');
+  assert.equal(ev[0].href, '#/game/genshin/scanner/activity');
+  assert.deepEqual(N.scanEvents(log, { mualani: 'Mualani' }, SCAN_NOW).map((e) => e.key), [ev[0].key], 'same key every time');
+});
+
+test('scanEvents: other characters get their own event; unchanged, failed, corrected and unsure never fire', () => {
+  const log = { entries: [sl(5, { char: 'furina' }), sl(6), sl(1, { status: 'unchanged', changed: 0 }), sl(2, { status: 'failed', changed: 0 }), sl(3, { status: 'unsure' }), sl(4, { status: 'corrected' }), sl(7, { status: 'saved', changed: 0 })] };
+  assert.deepEqual(N.scanEvents(log, {}, SCAN_NOW).map((e) => e.key).sort(), ['scan:furina:2026-12-18', 'scan:mualani:2026-12-18']);
+  assert.equal(N.scanEvents(log, {}, SCAN_NOW)[0].title.endsWith(' updated'), true);
+});
+
+test('scanEvents: nothing for reads older than 24 hours, and a new day is a new key', () => {
+  assert.deepEqual(N.scanEvents({ entries: [sl(24 * 60 + 1)] }, {}, SCAN_NOW), []);
+  const two = N.scanEvents({ entries: [sl(5), sl(20 * 60)] }, { mualani: 'M' }, SCAN_NOW);
+  assert.deepEqual(two.map((e) => e.key), ['scan:mualani:2026-12-18', 'scan:mualani:2026-12-17']);
+  assert.deepEqual(N.scanEvents(undefined, {}, SCAN_NOW), []);
+  assert.deepEqual(N.scanEvents({ entries: [sl(5)] }, {}, NaN), []);
+});
+
+test('schedule sends scan to the bell only by default, and not at all when the type is off', () => {
+  const ev = N.scanEvents({ entries: [sl(5)] }, { mualani: 'Mualani' }, SCAN_NOW);
+  const r = N.schedule(ev, { settings: { notify: true, quietHours: false }, playing: [], notified: {} }, SCAN_NOW);
+  assert.equal(r.bell.sent.length, 1);
+  assert.deepEqual(r.send, []);
+  const off = { ...N.SETTINGS.defaults.notifyTypes, scan: { bell: false, windows: false } };
+  const none = N.schedule(ev, { settings: { notify: true, notifyTypes: off }, playing: [], notified: {} }, SCAN_NOW);
+  assert.deepEqual([none.bell.sent, none.send, none.done], [[], [], []]);
+  const done = N.schedule(ev, { settings: { notify: true }, playing: [], notified: { [ev[0].key]: 1 } }, SCAN_NOW);
+  assert.deepEqual(done.bell.sent, [], 'already sent today');
+});
+
+test('saved notification settings from before scan existed keep their choices and get the scan default', () => {
+  const old = Object.fromEntries(['session', 'reset', 'wish', 'version', 'events', 'stamina'].map((t) => [t, { bell: false, windows: false }]));
+  const s = settings.read({ settings: { notifyTypes: old } });
+  assert.deepEqual(s.notifyTypes.reset, { bell: false, windows: false });
+  assert.deepEqual(s.notifyTypes.scan, { bell: true, windows: false });
+  assert.deepEqual(N.migrate({ notifyTypes: { reset: { bell: 1 } } }).notifyTypes, { reset: { bell: 1 } }, 'junk is left for validation');
 });

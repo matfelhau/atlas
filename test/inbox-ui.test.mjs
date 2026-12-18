@@ -32,3 +32,10 @@ test('ago formats minutes and hours', () => {
   assert.equal(ago(T - 4 * 60e3, T), '4 min');
   assert.equal(ago(T - 2 * 3600e3, T), '2 h');
 });
+
+test('the Scanner tab filters scan items', async () => {
+  const { FILTERS } = await import('../src/inbox.js');
+  assert.ok(FILTERS.some(([id, label, type]) => id === 'scan' && label === 'Scanner' && type === 'scan'));
+  const b = { items: [it('s', 'scan', T - 1000), it('r', 'reset', T - 2000)], read: [] };
+  assert.deepEqual(list(b, { type: 'scan', now: T }).flatMap((g) => g.items.map((i) => i.key)), ['s']);
+});

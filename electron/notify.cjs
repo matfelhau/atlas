@@ -11,10 +11,10 @@ const KEEP_KEYS = 90 * DAY; // hvor lenge en varslet nøkkel huskes
 const MAX_KEYS = 500;
 
 // Typer med data i dag. Bell = den lille innboksen i Atlas, Windows = popup utenfor appen.
-const TYPES = ['session', 'reset', 'wish', 'version', 'events', 'stamina'];
+const TYPES = ['session', 'reset', 'wish', 'version', 'events', 'stamina', 'scan'];
 // Raden per type i Settings › Notifications. available: false = ingen datakilde ennå (raden vises avslått, ingenting oppdiktes).
 const TYPE_INFO = [
-  { id: 'scan', label: 'Scanner reads', text: 'A build or talents were read', available: false },
+  { id: 'scan', label: 'Scanner reads', text: 'A build or talents were read', available: true },
   { id: 'check', label: 'Values to check', text: 'The scanner was unsure about a number', available: false },
   { id: 'reset', label: 'Resets', text: 'Daily reminder if checklist items are open', available: true },
   { id: 'wish', label: 'Banners', text: 'A banner starts or one on your wishlist ends', available: true },
@@ -25,13 +25,14 @@ const TYPE_INFO = [
 ];
 const CHANNELS = ['bell', 'windows'];
 const DEFAULT_PREF = { bell: true, windows: true };
-const STAMINA_PREF = { bell: true, windows: false };
+const STAMINA_PREF = { bell: true, windows: false }; // også for scan: bell på, Windows-popup av
+const QUIET_TYPES = ['stamina', 'scan'];
 
 const hourOk = (v) => Number.isInteger(v) && v >= 0 && v <= 23;
 const bool = (v) => typeof v === 'boolean';
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 
-const defaultTypes = () => Object.fromEntries(TYPES.map((t) => [t, { ...(t === 'stamina' ? STAMINA_PREF : DEFAULT_PREF) }]));
+const defaultTypes = () => Object.fromEntries(TYPES.map((t) => [t, { ...(QUIET_TYPES.includes(t) ? STAMINA_PREF : DEFAULT_PREF) }]));
 // Alle typer med begge kanaler som boolean, ingen ukjente typer.
 const typesOk = (v) => isObj(v) && Object.keys(v).every((k) => TYPES.includes(k)) && TYPES.every((t) => isObj(v[t]) && CHANNELS.every((c) => bool(v[t][c])) && Object.keys(v[t]).length === CHANNELS.length);
 // Dempede spill: { spill-id: true }. Et spill som ikke er dempet har ingen oppføring.
@@ -52,6 +53,11 @@ const SETTINGS = {
 const OLD_KEYS = { session: 'notifySession', reset: 'notifyReset', wish: 'notifyWish', version: 'notifyVersion' };
 function migrate(saved) {
   const s = isObj(saved) ? saved : {};
+  // Lagrede typer fra før en ny type kom (scan) beholder valgene sine og får standarden for den nye.
+  if (isObj(s.notifyTypes) && TYPES.some((t) => !Object.hasOwn(s.notifyTypes, t) && Object.hasOwn(defaultTypes(), t))
+    && Object.keys(s.notifyTypes).every((k) => TYPES.includes(k)) && Object.entries(s.notifyTypes).every(([k, v]) => isObj(v) && CHANNELS.every((c) => bool(v[c])) && Object.keys(v).length === CHANNELS.length)) {
+    return { ...s, notifyTypes: { ...defaultTypes(), ...s.notifyTypes } };
+  }
   if (Object.hasOwn(s, 'notifyTypes') || !Object.values(OLD_KEYS).some((k) => bool(s[k]))) return s;
   const types = defaultTypes();
   for (const [t, k] of Object.entries(OLD_KEYS)) if (s[k] === false) types[t] = { bell: false, windows: false };
@@ -265,4 +271,30 @@ function staminaEvents(games, stamina, now) {
   return out;
 }
 
-module.exports = { TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };
+// Skanneren: én hendelse per karakter per lokal dag når en lesing lagret noe nytt (status saved med endrede verdier),
+// bare for lesinger de siste 24 timene så en gammel logg ikke fyller klokka første gang. names: { karakter-id: navn }.
+const SCAN_LABEL = { attributes: 'Level', weapon: 'Weapon', artifact: 'Artifact', sets: 'Artifact sets', talents: 'Talents', constellation: 'Constellations' };
+function scanEvents(scanlog, names, now) {
+  const ScanLog = require('./scanlog.cjs');
+  if (!validNow(now)) return [];
+  const byKey = new Map();
+  for (const e of ScanLog.read(scanlog, now).entries) {
+    if (e.status !== 'saved' || e.changed < 1 || !e.char || now - e.at > DAY || e.at > now) continue;
+    const d = new Date(e.at);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const key = `scan:${e.char}:${day}`;
+    const cur = byKey.get(key) || { key, char: e.char, at: e.at, labels: [] };
+    cur.at = Math.max(cur.at, e.at);
+    for (const f of e.fields) {
+      const l = SCAN_LABEL[ScanLog.screenOf(f)];
+      if (l && !cur.labels.includes(l)) cur.labels.push(l);
+    }
+    byKey.set(key, cur);
+  }
+  return [...byKey.values()].sort((a, b) => b.at - a.at).map((c) => ({
+    key: c.key, type: 'scan', game: 'genshin', expires: c.at + DAY, href: '#/game/genshin/scanner/activity',
+    title: `${(names && names[c.char]) || c.char} updated`, body: `${c.labels.length ? c.labels.join(', ') : 'Values'} saved`,
+  }));
+}
+
+module.exports = { scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };
