@@ -42,3 +42,9 @@ test('every section has a label and extra rows point at real sections', () => {
   for (const id of SETTINGS_SECTIONS) assert.ok(SECTION_LABELS[id], id);
   for (const r of EXTRA_ROWS) assert.ok(SETTINGS_SECTIONS.includes(r.section));
 });
+
+test('privacy section exists and is searchable', () => {
+  assert.equal(SECTION_LABELS.privacy, 'Privacy');
+  assert.ok(SETTINGS_SECTIONS.includes('privacy'));
+  assert.deepEqual(filterRows(EXTRA_ROWS, 'friend').map((r) => r.section), ['privacy']);
+});
