@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "game": "genshin",
+      "start": 1765000000000,
+      "end": 1765007200000
+    },
+    {
+      "game": "petit-planet",
+      "start": 1765090000000,
+      "end": 1765093600000
+    }
+  ],
+  "active": {},
+  "owned": {
+    "genshin": [
+      "raiden-shogun",
+      "furina",
+      "mualani"
+    ]
+  },
+  "notes": {
+    "2025-12-06": "New patch"
+  },
+  "wishlist": {
+    "genshin": [
+      "mavuika"
+    ]
+  },
+  "teams": {},
+  "targets": {},
+  "obtained": {},
+  "plan": {},
+  "pulls": {},
+  "checklist": {
+    "checks": {},
+    "days": {}
+  },
+  "events": {
+    "genshin": {
+      "manual": [],
+      "done": []
+    }
+  },
+  "stamina": {
+    "genshin": {
+      "value": 120,
+      "at": 1765000000000
+    }
+  },
+  "savings": {
+    "genshin": {
+      "welkin": true,
+      "extra": 0
+    }
+  },
+  "notified": {
+    "session:genshin:1765000000000": 1765007300000
+  },
+  "journal": {
+    "genshin:1765000000000": {
+      "tags": [
+        "abyss"
+      ],
+      "note": "Floor 12 done"
+    }
+  },
+  "profile": {
+    "version": 1,
+    "name": "Traveler",
+    "uids": {
+      "genshin": "700000000"
+    }
+  },
+  "inbox": {
+    "items": [],
+    "read": []
+  },
+  "pins": {
+    "version": 1,
+    "pinned": [],
+    "recents": [],
+    "favourites": [
+      "genshin"
+    ]
+  },
+  "visit": {
+    "last": 1765000000000,
+    "current": 1765090000000
+  },
+  "settings": {
+    "keepRunning": true,
+    "demo": false,
+    "startWithWindows": true
+  },
+  "goals": {
+    "genshin": [
+      {
+        "id": "g-1",
+        "template": "hours",
+        "title": "Play 100h in Genshin Impact",
+        "metric": {
+          "kind": "hours"
+        },
+        "target": 100,
+        "created": 1760000000000,
+        "deadline": "2027-03-31",
+        "baseline": 10,
+        "status": "active",
+        "milestones": [
+          25,
+          50,
+          75
+        ]
+      }
+    ]
+  }
+}

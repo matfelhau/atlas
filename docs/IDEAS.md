@@ -215,12 +215,12 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 79 | Goals | Picked |  |  |
+| 79 | Goals | Built (#114) |  |  |
 | 80 | Roadmap | Picked |  |  |
 | 81 | Yearly resolutions | Picked |  |  |
 | 82 | Seasons | Picked |  |  |
-| 83 | Goal pace | Picked |  |  |
-| 84 | Goal templates | Picked |  |  |
+| 83 | Goal pace | Built (#114) |  |  |
+| 84 | Goal templates | Built (#114) |  |  |
 
 ## Runde 3 · Små ting som føles bra
 

@@ -31,6 +31,7 @@ const TEMPLATES = {
       { key: 'plan', label: 'Plan', views: [
         { key: 'upgrades', label: 'Upgrades', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
+        { key: 'goals', label: 'Goals', needs: 'goals' },
       ] },
       { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
     ] },
@@ -45,6 +46,7 @@ const TEMPLATES = {
       { key: 'plan', label: 'Plan', views: [
         { key: 'upgrades', label: 'Upgrades', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
+        { key: 'goals', label: 'Goals', needs: 'goals' },
       ] },
     ] },
     { key: 'collect', label: 'Collect', pages: [
@@ -101,7 +103,8 @@ export function resolve(rest = [], game = null) {
   }
   if (!p || p === 'overview') return { page: 'overview', view: '', item: '', sub: '', redirect: null };
   if (p === 'characters') return { page: p, view: '', item: a, sub: b, redirect: null };
-  return { page: p, view: a, item: '', sub: '', redirect: null };
+  // Plan › Goals har en tredje del: målets id (eller 'new').
+  return { page: p, view: a, item: p === 'plan' ? b : '', sub: '', redirect: null };
 }
 
 // Sjekker en løst rute mot menyen: ukjent eller skjult side -> oversikten, ukjent visning -> første visning.
