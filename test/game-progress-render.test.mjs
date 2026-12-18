@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { render, classes } from './helpers/render.mjs';
+
+const regions = [{ id: 'first', name: 'First' }, { id: 'second', name: 'Second' }];
+const config = { reader: false, minReward: 5 };
+const page = progress => render('../../src/pages/GameAchievements.jsx', { regions, progress, config, rate: 160 }, 'GameAchievementsView');
+const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+test('an empty profile can add a category and edit an unknown region', async () => {
+  const html = await page(null);
+  assert.match(html, /class="empty"/);
+  assert.match(html, /No achievement counts yet/);
+  assert.equal(html.match(/>Add category</g).length, 1);
+  assert.match(text(html), /Unknown Achievements.*First Unknown.*Second Unknown/);
+  assert.match(html, /Screen reading for this page is not switched on yet/);
+  assert.ok(!classes(html).has('primary'));
+});
+
+test('categories, completion and estimated rewards use shared controls', async () => {
+  const at = +new Date(2026, 11, 18);
+  const stamp = { at, src: 'manual', conf: null };
+  const html = await page({
+    ach: { wonders: { ...stamp, name: 'Wonders', done: 44, total: 58 }, heroes: { ...stamp, name: 'Heroes', done: 62, total: 68 } },
+    map: { first: { ...stamp, pct: 84 } },
+    log: [{ day: '2026-12-04', done: 97 }, { day: '2026-12-18', done: 106 }],
+  });
+  for (const c of ['kpis', 'widget', 'w-head', 'w-note', 'kv-row', 'meter', 'chip', 'btn', 'ghost', 'small']) assert.ok(classes(html).has(c), c);
+  assert.match(text(html), /106 of 126.*In 2 categories read.*9 New since last read.*Since 4 Dec.*At least 100.*84%/);
+  assert.match(html, /width:76%/);
+  assert.match(text(html), /First 84%.*Second Unknown/);
+  assert.match(text(html), /Typed 18 Dec/);
+  assert.ok(!classes(html).has('primary'));
+});
