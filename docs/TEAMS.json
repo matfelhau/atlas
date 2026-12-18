@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T14:26:53Z",
+  "updated": "2026-12-18T21:55:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -41,13 +41,13 @@
           "status": "hviler",
           "now": "Ny takt: én runde hver 3. time, også når Mathias er aktiv.",
           "last": {
-            "text": "Runde 12, ideene 149–153",
-            "pr": 188,
-            "at": "2026-12-18T12:43:44Z"
+            "text": "Runde 14, ideene 160–164",
+            "pr": null,
+            "at": "2026-12-18T15:55:00Z"
           },
           "next": {
-            "text": "Runde 13",
-            "at": "2026-12-18T15:42:00Z"
+            "text": "Runde 15",
+            "at": "2026-12-18T18:42:00Z"
           },
           "updated": "2026-12-18T12:43:44Z"
         }
@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M11–M15 venter på svar fra Mathias.",
+          "now": "M18–M22 og M7 venter på svar fra Mathias.",
           "last": {
-            "text": "Mayas innspill om månedspass ført inn som M15",
-            "pr": 244,
-            "at": "2026-12-18T13:55:00Z"
+            "text": "M16–M25 ført inn. M23–M25 tas med, M18–M22 venter",
+            "pr": 260,
+            "at": "2026-12-18T21:55:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-18T13:55:00Z"
+          "updated": "2026-12-18T21:55:00Z"
         }
       ],
-      "now": "Har ført inn Mayas siste innspill og vurdert dem.",
-      "waiting": "Si ja eller nei til Mayas forslag M11–M14 på idékontrollpanelet."
+      "now": "Har ført inn Mayas funn om «100 % utforsket» i NTE-oversikten (M25) og gitt det til byggingen.",
+      "waiting": "Si ja eller nei til seks av Mayas forslag: M18–M22 og M7."
     },
     {
       "id": "test",
@@ -324,8 +324,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYAVBgzZ95cFF3Cqqqowjxnv",
           "status": "aktiv",
           "now": "Én syntetisk QA-oppgave per timesjekk fra Codex. GitHub-arbeidsflytene fra #310 er i dvale for dette.",
-          "last": { "text": "Gemini CLI for triage og PR-review", "pr": 318, "at": "2026-12-18T17:20:00Z" },
-          "next": { "text": "Neste QA-oppgave ved Codex' timesjekk", "at": null },
+          "last": {
+            "text": "Gemini CLI for triage og PR-review",
+            "pr": 318,
+            "at": "2026-12-18T17:20:00Z"
+          },
+          "next": {
+            "text": "Neste QA-oppgave ved Codex' timesjekk",
+            "at": null
+          },
           "updated": "2026-12-18T19:50:00Z"
         }
       ]
@@ -339,18 +346,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M15",
-        "text": "«Hent dagens månedspass» på Today i stedet for fornyelsesvarsel (#149)",
-        "at": "2026-12-18T13:52:03Z"
+        "id": "M25",
+        "text": "Skill «med kjent total» fra «uten kjent total» i utforskingsoversikten (#71)",
+        "at": "2026-12-18T21:50:23Z"
       },
       "inputs": {
-        "total": 15,
-        "taken": 8,
+        "total": 25,
+        "taken": 17,
         "covered": 1,
         "waiting": 6,
-        "dropped": 0
+        "dropped": 1
       },
-      "updated": "2026-12-18T13:55:00Z"
+      "updated": "2026-12-18T21:55:00Z"
     }
   ]
 }
