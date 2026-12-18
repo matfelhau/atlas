@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Characters', text: 'Rank your characters and add a personal note for each one' },
+      { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
       // Home
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },

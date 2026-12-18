@@ -102,7 +102,7 @@ module.exports.PATCH_CHANGES = [
   { char: 'bennett', kind: 'optimization', text: 'Sample change. Demo data, not from the patch notes.' },
 ];
 
-module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan'];
+module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan', 'mualani'];
 
 // Demo-builds for karaktersiden (samme form som electron/scanner.cjs mergeBuilds gir). Vises bare
 // når demo er på og ingenting er skannet, og lagres aldri.
@@ -323,6 +323,14 @@ module.exports.livestream = () => {
 
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
+
+// The injected teams retain their object identity until the IPC snapshot is sent.
+module.exports.sampleTeamGames = ({ teams }) => Object.fromEntries(
+  Object.entries(teams || {}).filter(([, slots]) => slots === module.exports.TEAMS).map(([id]) => [id, true])
+);
+
+// stripDemoTeams returns the input unchanged for an existing personal roster.
+module.exports.replacedSampleTeams = (teams, submitted, clean) => submitted !== teams && hasTeams(clean);
 
 // Demo-lag, -historikk, -artefakt og -kjøp i det vinduet ser: bare når demo er på og brukeren ikke har egne for Genshin.
 // Endrer aldri data. Gir bare nøklene som skal byttes ut.

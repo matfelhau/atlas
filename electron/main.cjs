@@ -144,6 +144,7 @@ function state() {
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
+    sampleTeams: demo.sampleTeamGames(dd),
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
     sessionPlan: store.data.sessionPlan || {}, // Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
@@ -532,10 +533,13 @@ ipcMain.handle('weeklyBosses:toggle', (_e, gameId, bossId) => {
 });
 // Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).
 ipcMain.handle('set-teams', (_e, gameId, teams) => {
-  const clean = Teams.sanitizeForGame(games, gameId, demo.stripDemoTeams(teams, store.data.teams?.[gameId], gameId, settings.read(store.data).demo));
+  const submitted = demo.stripDemoTeams(teams, store.data.teams?.[gameId], gameId, settings.read(store.data).demo);
+  const clean = Teams.sanitizeForGame(games, gameId, submitted);
   if (!clean) return;
   store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
   store.save();
+  // Refresh the team source after main strips sample slots from the first save.
+  if (demo.replacedSampleTeams(teams, submitted, clean)) push();
 });
 // Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
 ipcMain.handle('set-events', (_e, gameId, value) => {
