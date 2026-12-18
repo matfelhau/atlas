@@ -25,11 +25,27 @@ function sessions(game, { seed, days, chance, length }) {
   return out;
 }
 
+// NTE er på dag 12 av sine første 30: én økt på 10 av de siste 12 dagene (11 dager siden er første dag), 1 til 3 timer hver.
+// Dagene 5 siden og i dag er hoppet over, så "i dag" aldri får en økt som ligger fram i tid.
+function nteStart() {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const out = [];
+  for (const d of [11, 10, 9, 8, 7, 6, 4, 3, 2, 1]) {
+    const day = new Date(+midnight);
+    day.setDate(day.getDate() - d);
+    const start = +day + 18 * H;
+    out.push({ game: 'nte', start, end: start + (1 + (d % 3)) * H, demo: true });
+  }
+  return out;
+}
+
 module.exports = function demo() {
   // A few Star Rail weeks between Genshin stretches, without adding more play time.
   const now = Date.now();
   const history = sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 });
   return [
+    ...nteStart(),
     ...history.map(s => {
       const age = (now - s.start) / (24 * H);
       return age >= 21 && age < 49 ? { ...s, game: 'hsr' } : s;
@@ -40,10 +56,12 @@ module.exports = function demo() {
   ];
 };
 
+const usesSampleRoster = (data, builds) => !data?.owned?.genshin && !builds?.scan?.count;
+
 // Én kilde per visning. En eksplisitt tom samling ([]) betyr at brukeren har valgt selv.
 module.exports.activity = function activity(data, demoOn, samples, builds) {
   const owned = { ...data.owned };
-  if (demoOn && !owned.genshin && !builds?.scan?.count) owned.genshin = module.exports.OWNED;
+  if (demoOn && usesSampleRoster(data, builds)) owned.genshin = module.exports.OWNED;
   return { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
 };
 
@@ -321,9 +339,30 @@ module.exports.checkin = (now = Date.now()) => {
   return out;
 };
 
-module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now()) {
+module.exports.charNotes = function charNotes(now = Date.now()) {
+  const tiers = {};
+  for (const id of module.exports.OWNED) {
+    if (['furina', 'nahida', 'raiden-shogun'].includes(id)) tiers[id] = 'S';
+    if (['kaedehara-kazuha', 'kamisato-ayaka', 'zhongli', 'yelan'].includes(id)) tiers[id] = 'A';
+    if (['bennett', 'xiangling'].includes(id)) tiers[id] = 'B';
+  }
+  return { genshin: { tiers, notes: { furina: { text: 'Plays every team I have. Stop at C2.', at: now } } } };
+};
+
+const noCharNotes = data => empty(data?.tiers) && empty(data?.notes);
+
+// Apply individual edits to the stored maps, never to the example rows.
+module.exports.stripDemoCharNotes = function stripDemoCharNotes(all, stored, demoOn) {
+  if (!demoOn || !noCharNotes(stored?.genshin)) return all;
+  const result = { ...all };
+  delete result.genshin;
+  return result;
+};
+
+module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now(), builds = null) {
   const out = {};
   if (!demoOn) return out;
+  if (usesSampleRoster(data, builds) && noCharNotes(data?.charNotes?.genshin)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };

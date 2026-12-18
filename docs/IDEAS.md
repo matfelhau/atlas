@@ -136,7 +136,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 31 | Game shelf | Built (#172) |  |  |
 | 32 | Attention shift | Built (#179) |  |  |
-| 33 | First 30 days | Picked |  |  |
+| 33 | First 30 days | Built (#180) |  |  |
 | 34 | Welcome back | Picked |  |  |
 | 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. |
 | 36 | Played log | Built (#177) |  |  |
@@ -255,7 +255,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 95 | Weapon collection | Built (#253) |  | Variants 95A and 95B. Lives in D: Genshin › Account › Gear › Weapons. Picked 2026-12-18, variant A unless he says otherwise. |
 | 96 | Artifact inventory | Picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
-| 97 | Notes and tiers | Picked |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. Picked 2026-12-18, variant A unless he says otherwise. |
+| 97 | Notes and tiers | Built (#250) |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. Picked 2026-12-18, variant A unless he says otherwise. |
 | 98 | Patch changes for your roster | Built (#173) |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Mer fra skjermen

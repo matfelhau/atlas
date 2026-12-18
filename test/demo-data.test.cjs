@@ -28,11 +28,12 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'checkin', 'cooldowns', 'gear', 'goals', 'homeJournal', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'homeJournal', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
+    charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
@@ -100,6 +101,21 @@ test('withDemoData does not change its input', () => {
   const copy = JSON.stringify(data);
   demo.withDemoData(data, true, NOW);
   assert.equal(JSON.stringify(data), copy);
+});
+
+test('demo sessions put nte on day 12 of its first 30 days (First 30 days)', async () => {
+  const { summary, curve } = await import('../src/first30.js');
+  const sessions = demo();
+  const nte = sessions.filter((s) => s.game === 'nte');
+  assert.equal(nte.length, 10);
+  assert.ok(nte.every((s) => s.demo === true && s.end - s.start >= 3_600_000 && s.end - s.start <= 3 * 3_600_000));
+  const s = summary(sessions, 'nte', Date.now());
+  assert.equal(s.day, 12);
+  assert.equal(s.played, 10);
+  assert.ok(s.pace > 0);
+  assert.equal(curve(sessions, 'nte', Date.now()).length, 12);
+  assert.ok(nte.every((x) => x.end <= Date.now()), 'no demo session lies in the future');
+  assert.ok(['genshin', 'hsr', 'zzz'].every((g) => sessions.some((x) => x.game === g)));
 });
 
 // Idea 99: demo bag counts

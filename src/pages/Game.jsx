@@ -26,6 +26,7 @@ import Codex from './Codex.jsx';
 import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
 import Scanner from './Scanner.jsx';
+import CharacterNotes from './CharacterNotes.jsx';
 import PatchChanges from './PatchChanges.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
@@ -36,7 +37,7 @@ import { isPinned } from '../pins.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setBag, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -98,7 +99,9 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
             </div>
           )}
 
-      {current === 'characters' && view === 'patch-changes' ? (
+      {current === 'characters' && view === 'notes' ? (
+        <CharacterNotes gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
+      ) : current === 'characters' && view === 'patch-changes' ? (
         <PatchChanges game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} demoRows={state.settings?.demo ? state.patchChangesDemo : null} />
       ) : current === 'characters' ? (
         <Characters view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />

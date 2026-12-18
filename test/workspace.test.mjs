@@ -237,8 +237,8 @@ test('Play › Today shows with realm or cooldowns (a needs list means any of th
 test('Story is a feature-gated Characters view even with a filter in the hash', () => {
   const menu = menuFor(gacha, ['characters', 'patch-changes', 'story']);
   const item = menu.find(s => s.key === 'account').items.find(i => i.key === 'characters');
-  assert.deepEqual(item.views.map(v => v.key), ['roster', 'patch-changes', 'story']);
-  assert.equal(item.views[2].href, '#/game/genshin/characters/story');
+  assert.deepEqual(item.views.map(v => v.key), ['roster', 'notes', 'patch-changes', 'story']);
+  assert.equal(item.views[3].href, '#/game/genshin/characters/story');
   for (const part of ['story', 'story?show=done']) {
     const route = resolve(['characters', part], gacha);
     assert.equal(route.view, 'story');
@@ -246,12 +246,13 @@ test('Story is a feature-gated Characters view even with a filter in the hash', 
   }
 });
 
-test('Characters has Roster and Patch changes views only with the patch-changes feature (idea 98)', () => {
+test('Characters has Roster and Notes, plus Patch changes only with the patch-changes feature (idea 98)', () => {
   const chars = (feats) => menuFor(gacha, feats).find((x) => x.key === 'account').items.find((i) => i.key === 'characters');
   const withIt = chars(['characters', 'patch-changes']);
-  assert.deepEqual(withIt.views.map((v) => [v.key, v.href]), [['roster', '#/game/genshin/characters/roster'], ['patch-changes', '#/game/genshin/characters/patch-changes']]);
+  assert.deepEqual(withIt.views.map((v) => [v.key, v.href]), [['roster', '#/game/genshin/characters/roster'], ['notes', '#/game/genshin/characters/notes'], ['patch-changes', '#/game/genshin/characters/patch-changes']]);
   assert.equal(withIt.view, 'roster');
-  assert.deepEqual(chars(['characters']).views, []);
+  assert.deepEqual(chars(['characters']).views.map(v => v.key), ['roster', 'notes']);
+  assert.deepEqual(resolve(['characters', 'notes'], gacha), { page: 'characters', view: 'notes', item: '', sub: '', redirect: null });
 });
 
 test('resolve: the views of Characters are not character ids (idea 98)', () => {

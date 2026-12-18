@@ -175,7 +175,7 @@ test('migration: old data gets an empty homeJournal, a wrong type falls back, an
   assert.deepEqual(migrate({ sessions: [] }).homeJournal, {});
   assert.deepEqual(migrate({ homeJournal: [] }).homeJournal, {});
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-hj-'));
-  fs.copyFileSync(path.join(__dirname, 'fixtures', 'data', '0.1.41-home-journal.json'), path.join(dir, 'atlas-data.json'));
+  fs.copyFileSync(path.join(__dirname, 'fixtures', 'data', '0.1.50-home-journal.json'), path.join(dir, 'atlas-data.json'));
   const d = new Store(dir).data;
   assert.equal(d.homeJournal['petit-planet'].length, 2);
   assert.deepEqual(H.cleanProjects(d.homeJournal['petit-planet']), d.homeJournal['petit-planet'], 'the fixture is valid');
