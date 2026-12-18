@@ -274,7 +274,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 111 | Shared farming | Not picked |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. |
+| 111 | Shared farming | Picked |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". |
 | 112 | Spending tracker | Picked |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
 | 113 | Session plan | Picked |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. |
 | 114 | Most used characters | Picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
@@ -285,12 +285,12 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 117 | Weekly bosses | Not picked |  | From Claude. Weekly boss discounts left and which bosses still drop what your targets need. Lives in D: Genshin › Progress › Endgame. |
-| 118 | Wasted resin | Not picked |  | From Claude. Variants 118A–118B. Resin lost at the cap per day and month, with the usual days. Lives in D: Genshin › Progress › Plan. |
-| 119 | Friendship levels | Not picked |  | From Claude. Companionship level per character and who is closest to level 10. Lives in D: Genshin › Account › Characters › Friendship. |
-| 120 | Realm currency | Not picked |  | From Claude. Teapot coins vs cap and weekly realm shop purchases. Lives in D: Genshin › Play › Today. |
-| 121 | Calendar export | Not picked |  | From Claude. Variants 121A–121B. Export resets, banners and plan to an .ics calendar file or local feed. Lives in D: Innstillinger › Kalender. |
-| 122 | Preload and disk space | Not picked |  | From Claude. Preload dates, size estimate and free disk space per game. Lives in D: Home › Week. |
+| 117 | Weekly bosses | Picked |  | From Claude. Weekly boss discounts left and which bosses still drop what your targets need. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18. |
+| 118 | Wasted resin | Picked |  | From Claude. Variants 118A–118B. Resin lost at the cap per day and month, with the usual days. Lives in D: Genshin › Progress › Plan. Picked 2026-12-18. No manual input: computed from scanner resin readings and the regen rate. |
+| 119 | Friendship levels | Considered |  | From Claude. Companionship level per character and who is closest to level 10. Lives in D: Genshin › Account › Characters › Friendship. Niche, Mathias unsure. Scan path: read the friendship level on each character's profile while browsing characters, like Scan whole roster (75). No manual input. |
+| 120 | Realm currency | Picked |  | From Claude. Teapot coins vs cap and weekly realm shop purchases. Lives in D: Genshin › Play › Today. Picked 2026-12-18. Data must be right automatically so it never gets annoying (scan the teapot screen, regen from trust rank). |
+| 121 | Calendar export | Later |  | From Claude. Variants 121A–121B. Export resets, banners and plan to an .ics calendar file or local feed. Lives in D: Innstillinger › Kalender. Maybe later. |
+| 122 | Preload and disk space | Later |  | From Claude. Preload dates, size estimate and free disk space per game. Lives in D: Home › Week. Maybe later. |
 
 ## Build plan for picked ideas
 
