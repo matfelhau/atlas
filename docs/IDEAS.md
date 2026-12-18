@@ -28,7 +28,7 @@ Where development stands. The build thread updates this table and the idea rows 
 | H | Nye spill | 67, 68, 69, 70, 71 | Not started |
 | I | Skanner og data | 73, 74, 75, 76, 77, 78 | Not started |
 | J | Mål og småting | 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90 | Not started |
-| K | Spilldashbord og runde 4 | 31, 32, 33, 34, 36, 72, 91–107, 110 | Not started |
+| K | Spilldashbord og runde 4 | 31, 32, 33, 34, 36, 72, 91–107, 109, 110 | Not started |
 
 Dropped: 7 (Play budget), 108 (Accounts, one account only). Later: 21 (Share cards). Waiting for sign-in: 49, 50, 54 (sharing part).
 
@@ -267,7 +267,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 107 | Pull odds | Picked |  | Variants 107A and 107B. Lives in D: Genshin › Pulls › Odds. Picked 2026-12-18, variant A unless he says otherwise. |
 | 108 | Accounts | Dropped ✕ |  | Variants 108A and 108B. Lives in D: Kontovelger øverst i spillets sidemeny. Not needed: Mathias has one account. |
-| 109 | Gallery | Not picked |  | Variants 109A and 109B. Lives in D: Genshin › Play › Gallery. Mathias asked how it works (2026-12-18); waiting for his answer. |
+| 109 | Gallery | Picked |  | Variants 109A and 109B. Lives in D: Genshin › Play › Gallery. Picked 2026-12-18 with auto capture: reads your own screenshot folder, plus one screenshot at highlights (5★ pull, endgame result) taken from the screen like the scanner. Can be turned off. Screen only, never memory or network, so it stays within the games\' terms. |
 | 110 | Breaks and rest days | Picked |  | Variants 110A and 110B. Lives in D: Home › Week og spillets meny. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Build plan for picked ideas
@@ -284,4 +284,4 @@ Rules for every wave: one parallel agent per idea, each its own PR; new behaviou
 - **Wave H, games**: 67 Game templates, 68 Import installed games (local files only; parser tests with sample vdf/manifests), 69 Season board, 70 Collections (Omnidex OCR), 71 Exploration.
 - **Wave I, scanner and data**: 73 Activity feed, 74 Review misreads, 75 Scan whole roster, 76 Scanner health, 77 Value history + conflicts, 78 Export/import (round-trip and merge tests).
 - **Wave J, goals and polish**: 79–84 goals, roadmap, resolutions, seasons, pace, templates (shared `src/goals.js`); 85–90 shortcuts, what's new, right-click, multi-select, accessibility, startup/running status.
-- **Wave K, picked 2026-12-18 (after S)**: game dashboards 91 Account overview, 92 Life-sim overview, 93 Version-day mode, 94 This week in this game (they fill the D workspace Overview); characters 95 Weapons, 96 Artifact inventory, 97 Notes and tiers, 98 Patch changes; screen reading 99 Bag counts, 100 Endgame results, 101 Commissions and Battle Pass, 102 Achievements and map % (extend the screen-only scanner, parser tests with sample OCR text); patch rhythm 103 Update day, 104 Livestream day, 105 Version recap, 106 Version diary; 107 Pull odds (pure probability module with tests), 110 Breaks and rest days (streak/notification rules skip break days, tests). From round 2/3: 31 Game shelf, 32 Attention shift, 33 First 30 days, 34 Welcome back, 36 Played log, 72 Home journal. Variant A for round 4 unless Mathias says otherwise.
+- **Wave K, picked 2026-12-18 (after S)**: game dashboards 91 Account overview, 92 Life-sim overview, 93 Version-day mode, 94 This week in this game (they fill the D workspace Overview); characters 95 Weapons, 96 Artifact inventory, 97 Notes and tiers, 98 Patch changes; screen reading 99 Bag counts, 100 Endgame results, 101 Commissions and Battle Pass, 102 Achievements and map % (extend the screen-only scanner, parser tests with sample OCR text); patch rhythm 103 Update day, 104 Livestream day, 105 Version recap, 106 Version diary; 107 Pull odds (pure probability module with tests), 109 Gallery (own screenshot folder by timestamp + optional auto screenshot at highlights via the scanner's screen capture; screen only; tests for session matching), 110 Breaks and rest days (streak/notification rules skip break days, tests). From round 2/3: 31 Game shelf, 32 Attention shift, 33 First 30 days, 34 Welcome back, 36 Played log, 72 Home journal. Variant A for round 4 unless Mathias says otherwise.
