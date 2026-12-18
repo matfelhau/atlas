@@ -19,7 +19,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 11 | Team control panel: each team reports its status | end of every run | every team thread | `docs/TEAMS.json`, section 11 below |
 | 12 | Specs before building: every approved idea gets a concrete spec before the build team starts it | continuously, in small batches | Plan team | `docs/specs/`, section 12 below |
 | 13 | Security review of new changes (storage, screen reading, network) | daily (04:23 Oslo, same run as 10) | routines thread (scheduled task) | `/security-review`, section 13 below |
-| 14 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 14 below |
+| 15 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 15 below |
 
 Every scheduled run writes one line about what it did to the shared log
 `/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.
@@ -212,7 +212,7 @@ Runs daily in the same scheduled run as code health, also at `spar` (skipped at 
 Small real findings are fixed in a PR "Security: …" with a test. Bigger ones go to the backlog in
 `docs/QA.md`; Mathias only hears about serious ones (one short line in Norwegian).
 
-## 14. Design review
+## 15. Design review
 
 Owner: Design-teamet (see `docs/DESIGN.md` §10). Mathias's rule is that the app looks the same
 everywhere, buttons first.

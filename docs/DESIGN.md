@@ -275,5 +275,5 @@ A standing agent thread, **Design-teamet** (listed in `docs/TEAMS.json`), owns t
 - keeps `docs/DESIGN.md`, `src/design.js`, the tokens in `src/styles.css` and the reference page `#/design` in step,
 - reviews every UI PR and every spec from the Plan team against §4.2 before it is marked ready, and sends findings back to the thread that owns it,
 - moves remaining one-off styles onto the shared components, with screenshot comparisons against `main` (`scripts/qa/diff.mjs`),
-- looks through the QA screenshots for inconsistencies (routine 14 in `docs/ROUTINES.md`).
+- looks through the QA screenshots for inconsistencies (routine 15 in `docs/ROUTINES.md`).
 
