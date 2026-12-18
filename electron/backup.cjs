@@ -167,7 +167,8 @@ function restoreSafely(dir, name, { stop = () => {}, resume = () => {}, at = Dat
   if (!b || !valid(b) || !inspect(b).ok) return false; // aldri stopp sporing for en pakke som ikke kan gjenopprettes
   stop();
   let ok = false;
-  try { ok = restore(dir, name, { at, version, pack }); // uten pack leses filen på nytt, som før } catch { ok = false; }
+  // Uten pack leses filen på nytt, som før.
+  try { ok = restore(dir, name, { at, version, pack }); } catch { ok = false; }
   if (!ok) resume();
   return ok;
 }
