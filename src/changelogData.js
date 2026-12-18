@@ -36,6 +36,7 @@ export const CHANGELOG = [
 
       // Games
       { type: 'new', area: 'Games', text: 'Bag shows which spare talent books you can craft into higher tiers after covering your plan' },
+      { type: 'new', area: 'Games', text: 'Home journal in Petit Planet: track house and garden projects step by step' },
       { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },
       { type: 'new', area: 'Games', text: 'See equipped and unused weapons in Genshin Gear' },
       { type: 'new', area: 'Games', text: 'This week in each game\'s overview' },
@@ -64,6 +65,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Games', text: 'Zenless Zone Zero pulls use S-Rank labels' },
 
       // Characters
+      { type: 'new', area: 'Characters', text: 'See gaps in your built roster by element and role' },
       { type: 'fixed', area: 'Characters', text: 'Keep personal notes and rankings separate from demo characters after an import' },
       { type: 'new', area: 'Characters', text: 'Character page for Genshin characters, with art behind every tab' },
       { type: 'new', area: 'Characters', text: 'Constellation tab drawn like the in-game screen' },
