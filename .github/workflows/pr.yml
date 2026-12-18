@@ -113,6 +113,16 @@ jobs:
     outputs:
       verdict: ${{ fromJSON(steps.claude.outputs.structured_output || '{}').verdict }}
     steps:
+      # Claude teams' PRs wait for Codex' review (docs/COLLAB.md); crossreview.yml merges them.
+      - name: Ask Codex for a cross-review
+        if: >-
+          contains(fromJSON('["opened","reopened","ready_for_review"]'), github.event.action) &&
+          startsWith(github.event.pull_request.head.ref, 'claude/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f 'labels[]=needs-review' >/dev/null
+
       - name: Check that a Claude credential is set
         env:
           OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -142,8 +152,10 @@ jobs:
             if you approve, the PR is merged automatically. Build and unit tests have already passed.
 
             The PR branch is checked out. Read the diff with `git diff origin/${{ github.base_ref }}...HEAD`
-            and `gh pr view`, and read surrounding code as needed. Read AGENTS.md and DESIGN.md first;
-            their rules are part of the review.
+            and `gh pr view`, and read surrounding code as needed. Read AGENTS.md, docs/DESIGN.md and
+            docs/COLLAB.md first; their rules are part of the review. PRs from codex/ branches are built
+            by Codex: hold them to exactly the same rules (spec, design, tests), and check that the PR
+            links its issue ("Closes #n").
 
             Look for:
             - Bugs: wrong logic, crashes, data loss in the play-time store, broken Electron IPC,
@@ -206,6 +218,10 @@ jobs:
           # Read labels live, so a "hold" added while the review was running still counts.
           if gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx hold; then
             echo "::notice::PR has the 'hold' label; not merging."; exit 0
+          fi
+          # Claude teams' PRs wait for Codex' review; crossreview.yml merges them (docs/COLLAB.md).
+          if gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx needs-review; then
+            echo "::notice::Waiting for cross-review from Codex; crossreview.yml merges it."; exit 0
           fi
           # Changes to workflows can change this gate itself, so they are never auto-merged.
           if gh pr diff "$PR" -R "$GITHUB_REPOSITORY" --name-only | grep -q '^\.github/'; then
