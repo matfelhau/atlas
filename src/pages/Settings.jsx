@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import Logo from '../Logo.jsx';
 import { scanText } from '../character.js';
+import { Toggle, Row } from '../settingsParts.jsx';
 
 const UPDATE_TEXT = {
   off: () => 'Automatic updates turn on once an update source is set up.',
@@ -11,41 +12,6 @@ const UPDATE_TEXT = {
   ready: (u) => `Version ${u.version} is ready. It installs when you restart Atlas.`,
   error: () => 'Could not check for updates. Atlas will try again later.',
 };
-
-const NOTIFY_TYPES = [
-  ['notifySession', 'Session summary', 'When a game closes: how long you played.'],
-  ['notifyReset', 'Daily reset reminder', 'In the last hours before reset, if daily checklist items are not done.'],
-  ['notifyWish', 'Wishlist banners', 'When a character on your wishlist gets a banner, and when it ends soon.'],
-  ['notifyVersion', 'New versions', 'On the day a new game version opens.'],
-];
-
-function HourSelect({ label, value, onChange }) {
-  return (
-    <select className="btn" aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value))}>
-      {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
-    </select>
-  );
-}
-
-function Toggle({ on, onChange, label }) {
-  return (
-    <button className={on ? 'toggle on' : 'toggle'} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
-      <i />
-    </button>
-  );
-}
-
-function Row({ title, text, children }) {
-  return (
-    <div className="set-row">
-      <div>
-        <div className="set-title">{title}</div>
-        {text && <div className="set-text">{text}</div>}
-      </div>
-      <div className="set-control">{children}</div>
-    </div>
-  );
-}
 
 export default function Settings({ state, anchor = '' }) {
   // #/settings/games ruller til spilllista (brukes av + i rail).
@@ -96,26 +62,8 @@ export default function Settings({ state, anchor = '' }) {
 
       <section className="widget">
         <div className="w-head">Notifications</div>
-        <Row title="Windows notifications" text="Shown as Windows toasts. Off until you turn it on.">
-          <Toggle label="Windows notifications" on={s.notify} onChange={(v) => set('notify', v)} />
-        </Row>
-        {NOTIFY_TYPES.map(([key, title, text]) => (
-          <Row key={key} title={title} text={text}>
-            <Toggle label={title} on={s[key]} onChange={(v) => set(key, v)} />
-          </Row>
-        ))}
-        <Row title="Hold while playing" text="Nothing shows over a running game. Held notifications arrive after it closes.">
-          <Toggle label="Hold while playing" on={s.notifyHold} onChange={(v) => set('notifyHold', v)} />
-        </Row>
-        <Row title="Quiet hours" text="No notifications in this window. They arrive afterwards.">
-          <span className="quiet">
-            <HourSelect label="Quiet from" value={s.quietFrom} onChange={(v) => set('quietFrom', v)} />
-            <HourSelect label="Quiet until" value={s.quietTo} onChange={(v) => set('quietTo', v)} />
-            <Toggle label="Quiet hours" on={s.quietHours} onChange={(v) => set('quietHours', v)} />
-          </span>
-        </Row>
-        <Row title="Send a test" text="Shows one notification now, ignoring the rules above.">
-          <button className="btn" disabled={!s.notify} onClick={() => window.atlas.notifyTest()}>Send a test</button>
+        <Row title="Notification settings" text="What Atlas tells you about, in the bell and as Windows popups.">
+          <a className="btn" href="#/settings/notifications">Open</a>
         </Row>
       </section>
 

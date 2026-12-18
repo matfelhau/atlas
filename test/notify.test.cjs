@@ -61,21 +61,201 @@ test('dedupe: notified keys and duplicates in one batch are dropped', () => {
   assert.deepEqual(N.schedule([ev('b')], st({}, { playing: ['x'], notified: { b: 1 } }), at(15)).hold, []);
 });
 
+const types = (over = {}) => {
+  const all = N.SETTINGS.defaults.notifyTypes;
+  return { ...all, ...over };
+};
+const off = { bell: false, windows: false };
+const EMPTY = () => ({ send: [], hold: [], toasts: [], bell: { sent: [], held: [] }, done: [] });
+
 test('toggles: master and per type', () => {
   const e = [ev('s'), ev('r', { type: 'reset' }), ev('w', { type: 'wish' }), ev('v', { type: 'version' })];
-  assert.deepEqual(N.schedule(e, st({ notify: false }), at(15)), { send: [], hold: [] });
-  assert.deepEqual(keys(N.schedule(e, st({ notifyReset: false, notifyVersion: false }), at(15)).send), ['s', 'w']);
-  assert.deepEqual(N.schedule(e, st({ notifySession: false, notifyReset: false, notifyWish: false, notifyVersion: false }), at(15)).send, []);
+  // master av: ingen popup, men Bell får alt
+  const m = N.schedule(e, st({ notify: false }), at(15));
+  assert.deepEqual(m.send, []);
+  assert.deepEqual(keys(m.bell.sent), ['s', 'r', 'w', 'v']);
+  assert.deepEqual(keys(N.schedule(e, st({ notifyTypes: types({ reset: off, version: off }) }), at(15)).send), ['s', 'w']);
+  const none = N.schedule(e, st({ notifyTypes: types({ session: off, reset: off, wish: off, version: off }) }), at(15));
+  assert.deepEqual(none, EMPTY());
   assert.deepEqual(N.schedule([ev('x', { type: 'bogus' })], st(), at(15)).send, []);
 });
 
+test('bell and windows are independent per type', () => {
+  const e = [ev('a', { type: 'reset' }), ev('b', { type: 'wish' })];
+  const r = N.schedule(e, st({ notifyTypes: types({ reset: { bell: true, windows: false }, wish: { bell: false, windows: true } }) }), at(15));
+  assert.deepEqual(keys(r.bell.sent), ['a']);
+  assert.deepEqual(keys(r.send), ['b']);
+  assert.deepEqual(keys(r.done), ['a', 'b']);
+});
+
+test('quiet hours and hold-while-playing only hold Windows; bell gets a held entry or a sent one', () => {
+  const e = [ev('a', { type: 'reset' }), ev('b', { type: 'wish' })];
+  const r = N.schedule(e, st({ notifyTypes: types({ reset: { bell: true, windows: false }, wish: { bell: true, windows: true } }) }), at(2));
+  assert.deepEqual(keys(r.hold), ['b']);
+  assert.deepEqual(keys(r.bell.sent), ['a']);
+  assert.deepEqual(keys(r.bell.held), ['b']);
+  assert.deepEqual(keys(r.done), ['a']); // den holdte er ikke ferdig
+  // Windows-only holdt: ingenting i Bell
+  const w = N.schedule([ev('c')], st({ notifyTypes: types({ session: { bell: false, windows: true } }) }, { playing: ['g'] }), at(15));
+  assert.deepEqual(keys(w.hold), ['c']);
+  assert.deepEqual(w.bell, { sent: [], held: [] });
+});
+
+test('muted games are dropped from bell and windows', () => {
+  const e = [ev('a', { game: 'genshin' }), ev('b', { game: 'hsr' }), ev('c')];
+  const r = N.schedule(e, st({ notifyMute: { genshin: true } }), at(15));
+  assert.deepEqual(keys(r.send), ['b', 'c']);
+  assert.deepEqual(keys(r.bell.sent), ['b', 'c']);
+  assert.deepEqual(keys(r.done), ['b', 'c']);
+  assert.deepEqual(N.schedule([e[0]], st({ notifyMute: { genshin: true }, notify: false }), at(15)), EMPTY());
+});
+
+test('group: several popups become one toast, one stays itself', () => {
+  const many = [ev('a', { title: 'A' }), ev('b', { title: 'B' }), ev('c', { title: 'C' }), ev('d', { title: 'D' })];
+  const g = N.schedule(many, st(), at(15));
+  assert.equal(g.toasts.length, 1);
+  assert.equal(g.toasts[0].title, '4 new notifications');
+  assert.equal(g.toasts[0].body, 'A\nB\nC\n+1 more');
+  assert.equal(g.send.length, 4);
+  assert.equal(N.schedule(many, st({ notifyGroup: false }), at(15)).toasts.length, 4);
+  assert.deepEqual(keys(N.schedule([many[0]], st(), at(15)).toasts), ['a']);
+  // gruppen teller bare popups, ikke Bell-only
+  const mixed = N.schedule(many.slice(0, 2), st({ notifyTypes: types({ session: { bell: true, windows: false } }) }), at(15));
+  assert.deepEqual(mixed.toasts, []);
+});
+
+test('migration: old keys keep their meaning', () => {
+  const old = { notify: true, notifySession: false, notifyReset: true, notifyWish: false, notifyVersion: true, quietFrom: 22 };
+  const s = settings.read({ settings: old });
+  assert.deepEqual(s.notifyTypes.session, off);
+  assert.deepEqual(s.notifyTypes.wish, off);
+  assert.deepEqual(s.notifyTypes.reset, { bell: true, windows: true });
+  assert.deepEqual(s.notifyTypes.version, { bell: true, windows: true });
+  assert.deepEqual(s.notifyTypes.events, { bell: true, windows: true });
+  assert.equal(s.notify, true);
+  assert.equal(s.quietFrom, 22);
+  assert.equal('notifySession' in s, false);
+  // skrives tilbake i ny form
+  const d = { settings: old };
+  assert.equal(settings.write(d, 'notifyGroup', false), true);
+  assert.equal('notifySession' in d.settings, false);
+  assert.deepEqual(d.settings.notifyTypes.session, off);
+  // nye data vinner over gamle nøkler; alt-på og ingen gamle nøkler gir standard
+  const fresh = settings.read({ settings: { notifySession: false, notifyTypes: N.SETTINGS.defaults.notifyTypes } });
+  assert.deepEqual(fresh.notifyTypes.session, { bell: true, windows: true });
+  assert.deepEqual(settings.read({}).notifyTypes, N.SETTINGS.defaults.notifyTypes);
+  assert.deepEqual(settings.read({ settings: { notifySession: true } }).notifyTypes.session, { bell: true, windows: true });
+});
+
+test('defaults: windows off (master), bell on', () => {
+  const s = settings.read({});
+  assert.equal(s.notify, false);
+  for (const t of N.TYPES) assert.equal(s.notifyTypes[t].bell, true);
+  assert.equal(s.notifyGroup, true);
+  assert.deepEqual(s.notifyMute, {});
+});
+
+test('notifyTypes, notifyGroup and notifyMute validation', () => {
+  const d = {};
+  const good = N.withType(settings.read(d).notifyTypes, 'reset', 'windows', false);
+  assert.equal(good.reset.windows, false);
+  assert.equal(settings.write(d, 'notifyTypes', good), true);
+  assert.equal(settings.write(d, 'notifyTypes', { ...good, bogus: off }), false);
+  assert.equal(settings.write(d, 'notifyTypes', { ...good, reset: { bell: true } }), false);
+  assert.equal(settings.write(d, 'notifyTypes', { ...good, reset: { bell: 1, windows: true } }), false);
+  assert.equal(settings.write(d, 'notifyTypes', { session: off }), false);
+  assert.equal(settings.write(d, 'notifyTypes', null), false);
+  assert.equal(settings.write(d, 'notifyGroup', 'yes'), false);
+  assert.equal(settings.write(d, 'notifyGroup', false), true);
+  assert.equal(settings.write(d, 'notifyMute', { genshin: true }), true);
+  assert.equal(settings.write(d, 'notifyMute', { genshin: false }), false);
+  assert.equal(settings.write(d, 'notifyMute', ['genshin']), false);
+  assert.equal(settings.write(d, 'notifyMute', { '': true }), false);
+  assert.equal(settings.read(d).notifyTypes.reset.windows, false);
+  assert.deepEqual(settings.read(d).notifyMute, { genshin: true });
+});
+
+test('withType and withMute are pure and reject bad input', () => {
+  const base = settings.read({}).notifyTypes;
+  const next = N.withType(base, 'wish', 'bell', false);
+  assert.equal(next.wish.bell, false);
+  assert.equal(base.wish.bell, true);
+  assert.equal(N.withType(base, 'nope', 'bell', true), null);
+  assert.equal(N.withType(base, 'wish', 'sms', true), null);
+  assert.equal(N.withType(base, 'wish', 'bell', 'x'), null);
+  assert.equal(N.withType(undefined, 'wish', 'bell', false).session.bell, true);
+  assert.deepEqual(N.withMute({}, 'hsr', true), { hsr: true });
+  assert.deepEqual(N.withMute({ hsr: true, zzz: true }, 'hsr', false), { zzz: true });
+  assert.equal(N.withMute({}, '', true), null);
+  assert.equal(N.withMute({}, 'hsr', 'x'), null);
+});
+
+test('settings and notified round-trip through the store', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-'));
+  const a = new Store(dir);
+  assert.equal(settings.write(a.data, 'notifyTypes', N.withType(settings.read(a.data).notifyTypes, 'stamina', 'windows', true)), true);
+  assert.equal(settings.write(a.data, 'notifyGroup', false), true);
+  assert.equal(settings.write(a.data, 'notifyMute', { zzz: true }), true);
+  a.flush();
+  const s = settings.read(new Store(dir).data);
+  assert.equal(s.notifyTypes.stamina.windows, true);
+  assert.equal(s.notifyTypes.reset.windows, true);
+  assert.equal(s.notifyGroup, false);
+  assert.deepEqual(s.notifyMute, { zzz: true });
+});
+
+test('eventList and eventEndEvents: unclaimed events ending within 24h', () => {
+  const now = at(12);
+  const feed = [{ id: 'e1', name: 'Soon', end: now + 3 * 3600e3 }, { id: 'e2', name: 'Later', end: now + 2 * 86400e3 }, { id: 'e3', name: 'Claimed', end: now + 3600e3 }, { id: 'e4', name: 'Over', end: now - 1 }, { id: '', name: 'bad', end: now }, null];
+  const user = { claimed: ['e3'], manual: [{ id: 'm1', name: 'Mine', end: now + 86400e3, reward: 60 }] };
+  const list = N.eventList(feed, user);
+  assert.deepEqual(list.map((x) => x.id), ['e1', 'e2', 'e4', 'm1']);
+  const ev1 = N.eventEndEvents('genshin', list, now);
+  assert.deepEqual(ev1.map((x) => x.key), [`eventend:genshin:e1:${now + 3 * 3600e3}`, `eventend:genshin:m1:${now + 86400e3}`]);
+  assert.equal(ev1[0].type, 'events');
+  assert.equal(ev1[0].game, 'genshin');
+  assert.equal(ev1[0].expires, now + 3 * 3600e3);
+  assert.match(ev1[0].title, /Soon/);
+  assert.deepEqual(N.eventEndEvents('genshin', list, now + 86400e3 + 1).map((x) => x.key.split(':')[2]), ['e2']); // e1 og m1 har sluttet, e2 er nå innen et døgn
+  assert.deepEqual(N.eventList(undefined, undefined), []);
+  assert.deepEqual(N.eventEndEvents('g', null, now), []);
+  assert.equal(N.schedule(ev1, st(), now).send.length, 2);
+  assert.deepEqual(N.schedule(ev1, st(), now + 3 * 3600e3).send.map((x) => x.key), [ev1[1].key]); // e1 utløpt
+});
+
+test('staminaEvents: full from the entered value, once, for a day', () => {
+  const g = { id: 'genshin', stamina: { name: 'Original Resin', max: 200, minutes: 8 } };
+  const read = at(0);
+  const full = read + 20 * 8 * 60e3; // 180 -> 200
+  const e = (now, v = 180) => N.staminaEvents([g, { id: 'x' }, null], { genshin: { value: v, at: read } }, now);
+  assert.deepEqual(e(full - 1), []);
+  const r = e(full);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].key, `stamina:genshin:${full}`);
+  assert.equal(r[0].type, 'stamina');
+  assert.equal(r[0].title, 'Original Resin is full');
+  assert.equal(r[0].expires, full + 86400e3);
+  assert.equal(e(full + 86400e3 - 1).length, 1);
+  assert.deepEqual(e(full + 86400e3), []);
+  assert.deepEqual(e(full, 200), []); // allerede full da den ble lest
+  assert.deepEqual(N.staminaEvents([g], {}, full), []);
+  assert.deepEqual(N.staminaEvents([g], { genshin: { value: 999, at: read } }, full), []); // ugyldig verdi
+  assert.deepEqual(N.staminaEvents(null, null, full), []);
+  // stamina er av i Windows som standard, men går til Bell
+  const s = N.schedule(r, st(), full);
+  assert.deepEqual(s.send, []);
+  assert.equal(s.bell.sent.length, 1);
+});
+
 test('empty, bad input and expired events', () => {
-  assert.deepEqual(N.schedule([], st(), at(15)), { send: [], hold: [] });
-  assert.deepEqual(N.schedule(null, st(), at(15)), { send: [], hold: [] });
-  assert.deepEqual(N.schedule([ev('a')], null, NaN), { send: [], hold: [] });
-  assert.deepEqual(N.schedule([ev('a')], null, at(15)), { send: [], hold: [] }); // master er av som standard
-  assert.deepEqual(N.schedule([null, 3, { type: 'session' }, ev('')], st(), at(15)), { send: [], hold: [] });
-  assert.deepEqual(N.schedule([ev('a', { expires: at(14) })], st(), at(15)), { send: [], hold: [] });
+  assert.deepEqual(N.schedule([], st(), at(15)), EMPTY());
+  assert.deepEqual(N.schedule(null, st(), at(15)), EMPTY());
+  assert.deepEqual(N.schedule([ev('a')], null, NaN), EMPTY());
+  const dflt = N.schedule([ev('a')], null, at(15));
+  assert.deepEqual(dflt.send, []); // Windows er av som standard, Bell er på
+  assert.deepEqual(keys(dflt.bell.sent), ['a']);
+  assert.deepEqual(N.schedule([null, 3, { type: 'session' }, ev('')], st(), at(15)), EMPTY());
+  assert.deepEqual(N.schedule([ev('a', { expires: at(14) })], st(), at(15)), EMPTY());
   assert.equal(N.schedule([ev('a', { expires: at(16) })], st(), at(15)).send.length, 1);
 });
 
@@ -154,19 +334,15 @@ test('version events: patch day only, from patches.open', () => {
   assert.deepEqual(N.versionEvents([{ id: 'x' }, null], open), []);
 });
 
-test('notification settings: defaults, validation, old data', () => {
-  const s = settings.read({});
-  assert.equal(s.notify, false);
-  assert.equal(s.quietFrom, 23);
-  assert.equal(s.quietTo, 8);
-  assert.equal(s.notifyHold, true);
+test('notification settings: hours and master validation', () => {
   const d = {};
   assert.equal(settings.write(d, 'notify', true), true);
   assert.equal(settings.write(d, 'quietFrom', 22), true);
   assert.equal(settings.write(d, 'quietFrom', 24), false);
   assert.equal(settings.write(d, 'quietTo', 1.5), false);
-  assert.equal(settings.write(d, 'notifyWish', 'yes'), false);
+  assert.equal(settings.write(d, 'notifyWish', true), false); // gammel nøkkel kan ikke lenger settes
   assert.equal(settings.read(d).quietFrom, 22);
+  assert.equal(settings.read({}).notifyHold, true);
 });
 
 test('store: old data file without notified loads and notified round-trips', () => {

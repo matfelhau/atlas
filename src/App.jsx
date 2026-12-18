@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Home from './pages/Home.jsx';
 import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
+import NotificationSettings from './pages/NotificationSettings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
 import Collection from './pages/Collection.jsx';
 import Pulls from './pages/Pulls.jsx';
@@ -13,7 +14,7 @@ import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import TrayPanel from './TrayPanel.jsx';
-import { parseRoute, isTrayRoute, railActive } from './nav.js';
+import { parseRoute, isTrayRoute, railActive, settingsSection } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
@@ -174,7 +175,9 @@ export default function App() {
       <TopBar state={state} scrolled={scrolled} setInbox={(inbox) => setState({ ...state, inbox })} />
       <UpdateBar update={state.update} />
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
-        {page === 'settings' ? (
+        {page === 'settings' && settingsSection(route) === 'notifications' ? (
+          <NotificationSettings state={state} />
+        ) : page === 'settings' ? (
           <Settings state={state} anchor={id || ''} />
         ) : game ? (
           <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} />

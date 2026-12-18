@@ -54,7 +54,7 @@ export default function Bell({ inbox, setInbox }) {
               ))}
             </div>
           )) : <div className="muted bell-none">Nothing here yet. Notifications show up once they are turned on in Settings.</div>}
-          <a className="bell-foot" href="#/settings" onClick={() => setOpen(false)}>Notification settings</a>
+          <a className="bell-foot" href="#/settings/notifications" onClick={() => setOpen(false)}>Notification settings</a>
         </div>
       )}
     </span>

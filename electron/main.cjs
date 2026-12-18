@@ -193,22 +193,24 @@ function togglePanel() {
   panel.focus();
 }
 
-// Varsler: hendelsene avledes på nytt hver gang, schedule() (electron/notify.cjs) avgjør send/hold/dropp.
+// Varsler: hendelsene avledes på nytt hver gang, schedule() (electron/notify.cjs) avgjør Bell, Windows, hold og dropp.
 function notifyTick() {
-  if (!store || !Notification.isSupported()) return;
+  if (!store) return;
   const now = Date.now();
   const s = settings.read(store.data);
   const wishes = games.flatMap((g) => Notify.wishEvents(g.id, store.data.wishlist?.[g.id], banners?.data?.[g.id], now));
-  const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now)];
-  const { send, hold } = Notify.schedule(events, { settings: s, playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
+  const endings = games.flatMap((g) => Notify.eventEndEvents(g.id, Notify.eventList(g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [], store.data.events?.[g.id]), now));
+  const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now), ...endings, ...Notify.staminaEvents(games, store.data.stamina, now)];
+  const { hold, toasts, bell, done } = Notify.schedule(events, { settings: s, playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
   pending = new Map(hold.map((e) => [e.key, e]));
   const before = store.data.inbox;
-  store.data.inbox = Inbox.record(Inbox.record(before, hold, 'held', now), send, 'sent', now);
+  store.data.inbox = Inbox.record(Inbox.record(before, bell.held, 'held', now), bell.sent, 'sent', now);
   if (store.data.inbox !== before) { store.save(); push(); }
-  if (!send.length) return;
-  store.data.notified = Notify.markSent(store.data.notified, send, now);
+  if (!done.length) return;
+  store.data.notified = Notify.markSent(store.data.notified, done, now);
   store.save();
-  for (const e of send) show(e);
+  if (!Notification.isSupported()) return;
+  for (const e of toasts) show(e);
 }
 
 function show(e) {
