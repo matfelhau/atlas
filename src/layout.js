@@ -12,6 +12,7 @@ export const SPAN = { S: 1, M: 2, L: 3 };
 export const WIDGETS = {
   today: [
     { id: 'streak-warning', label: 'Streak warning', size: 'L' },
+    { id: 'welcome', label: 'Welcome back', size: 'L' },
     { id: 'since', label: 'Since last time', size: 'M' },
     { id: 'next24', label: 'Next 24 hours', size: 'S' },
     { id: 'pins', label: 'Pinned characters', size: 'L' },
