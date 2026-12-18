@@ -1694,6 +1694,16 @@ button.chip { margin-top: 0; }
 .f30 .legend { margin-top: 10px; }
 @media (max-width: 1100px) { .f30 { grid-template-columns: minmax(0, 1fr); } }
 
+/* Attention shift */
+.shift-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.shift-side { display: grid; gap: 12px; }
+.shift-years { display: inline-flex; gap: 4px; margin-left: auto; }
+.shift-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 76px 76px auto; gap: 10px; }
+.shift-line { justify-content: flex-start; gap: 10px; }
+.shift-row img, .shift-line img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; }
+@media (max-width: 1100px) { .shift-cols { grid-template-columns: 1fr; } }
+.shift-row > :nth-child(3), .shift-row > :nth-child(4) { text-align: right; }
+
 /* ---------- footer og What's new (idé 86) ---------- */
 .app-footer { grid-column: 2; grid-row: -2 / -1; display: flex; align-items: center; gap: 20px; padding: 0 32px; background: var(--rail); border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .app-footer a { color: var(--muted); }
