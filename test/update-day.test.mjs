@@ -208,3 +208,12 @@ test('store: an old data file without updateDay loads, and ticks survive save an
   a.flush();
   assert.deepEqual(new Store(dir).data.updateDay, { genshin: { '7.4': { compensation: true } } });
 });
+
+test('an estimated window is shown with "~", a confirmed one without, and a missing one as a dash', async () => {
+  const { windowLabel } = await import('../src/updateDay.js');
+  const clock = (t) => `t${t}`;
+  assert.equal(windowLabel({ start: 1, end: 2, estimated: true }, clock), '~t1 – t2');
+  assert.equal(windowLabel({ start: 1, end: 2, estimated: false }, clock), 't1 – t2');
+  assert.equal(windowLabel(null, clock), '–');
+  assert.equal(windowLabel({ start: NaN, end: 2, estimated: true }, clock), '–');
+});

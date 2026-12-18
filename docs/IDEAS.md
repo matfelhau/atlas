@@ -284,7 +284,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 111 | Shared farming | Picked |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6, M7. |
+| 111 | Shared farming | Built (#127) |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6, M7. |
 | 112 | Spending tracker | Picked |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
 | 113 | Session plan | Picked |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. Maya M5. |
 | 114 | Most used characters | Picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
@@ -295,7 +295,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 117 | Weekly bosses | Picked |  | From Claude. Weekly boss discounts left and which bosses still drop what your targets need. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18. Maya M6. |
+| 117 | Weekly bosses | Built (#128) |  | From Claude. Weekly boss discounts left and which bosses still drop what your targets need. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18. Maya M6. |
 | 118 | Wasted resin | Picked |  | From Claude. Variants 118A–118B. Resin lost at the cap per day and month, with the usual days. Lives in D: Genshin › Progress › Plan. Picked 2026-12-18. No manual input: computed from scanner resin readings and the regen rate. |
 | 119 | Friendship levels | Picked |  | From Claude. Companionship level per character and who is closest to level 10. Lives in D: Genshin › Account › Characters › Friendship. Picked 2026-12-18 with the scan solution: read the friendship level on each character's profile while browsing characters, like Scan whole roster (75). No manual input. |
 | 120 | Realm currency | Picked |  | From Claude. Teapot coins vs cap and weekly realm shop purchases. Lives in D: Genshin › Play › Today. Picked 2026-12-18. Data must be right automatically so it never gets annoying (scan the teapot screen, regen from trust rank). |

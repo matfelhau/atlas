@@ -24,6 +24,7 @@ import { applyPulls } from './pulls.js';
 import { applyJournal } from './journal.js';
 import { applySavings } from './savings.js';
 import { applyGoals } from './goals.js';
+import { applyToggle } from './weeklyBosses.js';
 import { applyCheck } from './checklist.js';
 import { applyTick } from './updateDay.js';
 import { applyStamina } from './stamina.js';
@@ -157,6 +158,12 @@ export default function App() {
     setState({ ...state, goals });
     window.atlas.setGoals(gameId, list);
   };
+  const toggleBoss = (gameId, bossId) => {
+    const weeklyBosses = applyToggle(state.weeklyBosses, state.games, gameId, bossId, Date.now());
+    if (!weeklyBosses) return;
+    setState({ ...state, weeklyBosses });
+    window.atlas.weeklyBosses.toggle(gameId, bossId);
+  };
   const setTeams = (gameId, teams) => {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
@@ -237,7 +244,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setGoals={setGoals} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (

@@ -19,3 +19,13 @@ Make a spec concrete enough to build straight from it, without asking (Mathias: 
 11. **Out of scope**: what not to build now.
 
 Keep a spec under one page. If building shows the spec is wrong, fix the spec in the same PR.
+
+## Design rules
+From the Design team review (`design/spec-review-1.md`). Every spec follows these:
+- **Components:** name the shared class for each UI piece. Actions are `.btn` (`.btn.small` inside widget headers and rows, `.btn.ghost.small` for secondary header actions), with at most one `.btn.primary` per view. Picking from a set is `.chip` buttons. Stats are `.big` + `.label` in a `.kpis` row. Boxes are `.widget` + `.w-head` (+ `.w-note` on the right). Empty is `.empty` (one line plus a muted hint) with at most one `.btn`. Bars are the existing `.meter`. Tables use the RosterTable style. No new button class, grey or font size.
+- **Sentence case in code:** write "Version {v} update", not "VERSION {v} UPDATE". `.label` and `.w-head` uppercase it with CSS.
+- **Status chips use the existing variants only:** good, done, bought, saved = `chip up`. Warning, failed, check, needs attention = `chip down`. Emphasis (New, Locked, Corrected, Needed) = `chip strong`. Neutral (Skip, No change, Owned, Wishlist) = plain `chip`. No new chip colours.
+- **No "+" or "▲" in text.** Use words, for example "{n} more pulls".
+- **No dashes inside a sentence.** Split it into two short sentences.
+
+Every spec needs a **Components** section (after UI text) and Design team sign-off before it can say **Ready to build**. The status line then reads "Ready to build · Design OK (design/spec-review-1.md)".

@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),
   setTargets: (gameId, charId, targets) => ipcRenderer.invoke('set-targets', gameId, charId, targets),
   setProfile: (value) => ipcRenderer.invoke('set-profile', value),
+  weeklyBosses: { toggle: (gameId, bossId) => ipcRenderer.invoke('weeklyBosses:toggle', gameId, bossId) },
   setPins: (value) => ipcRenderer.invoke('set-pins', value),
   setInboxRead: (value) => ipcRenderer.invoke('set-inbox-read', value),
   setNote: (day, text) => ipcRenderer.invoke('set-note', day, text),

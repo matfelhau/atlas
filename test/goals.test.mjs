@@ -270,8 +270,8 @@ test('applyGoals needs the goals feature and keeps other games', () => {
 test('menu: Goals sits under Plan for gacha and life-sim, and hides without the feature', () => {
   const m = menuFor({ id: 'genshin', genre: 'gacha' }, ['plan', 'prep', 'goals']);
   const plan = m.flatMap((s) => s.items).find((i) => i.key === 'plan');
-  assert.deepEqual(plan.views.map((v) => v.key), ['upgrades', 'prep', 'goals']);
-  assert.equal(plan.views[2].href, '#/game/genshin/plan/goals');
+  assert.deepEqual(plan.views.map((v) => v.key), ['upgrades', 'sources', 'prep', 'goals']);
+  assert.equal(plan.views[3].href, '#/game/genshin/plan/goals');
   const solo = menuFor({ id: 'hsr', genre: 'gacha' }, ['goals']).flatMap((s) => s.items).find((i) => i.key === 'plan');
   assert.equal(solo.view, 'goals');
   assert.equal(solo.views.length, 0, 'one view shows no tabs');

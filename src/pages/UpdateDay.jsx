@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { nextVersion, lastVersion, updateWindow, defaultChecklist, nextStep, history, pastVersions, dayRows, clockIn, dateIn, dayLabel, serverLabel, daysAway, pullsFor, serverOf } from '../updateDay.js';
+import { nextVersion, lastVersion, updateWindow, windowLabel, defaultChecklist, nextStep, history, pastVersions, dayRows, clockIn, dateIn, dayLabel, serverLabel, daysAway, pullsFor, serverOf } from '../updateDay.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const num = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -61,7 +61,7 @@ export default function UpdateDay({ game, mod, ticks, setTick }) {
           <span className="chip">{away <= 0 ? 'Today' : `${plural(away, 'day')} away`}</span>
         </div>
         <div className="stat">
-          <div className="stat-value">{win ? `${clockIn(win.start)} – ${clockIn(win.end)}` : '–'}</div>
+          <div className="stat-value">{windowLabel(win, clockIn)}</div>
           <div className="label">Maintenance window</div>
           {win && <span className="chip">{win.estimated ? `${num(length)} h · usual length` : `${num(length)} h`}</span>}
         </div>
@@ -93,7 +93,7 @@ export default function UpdateDay({ game, mod, ticks, setTick }) {
           ) : <div className="muted">No maintenance time known for this version.</div>}
           {win && (
             <div className="ud-foot muted">
-              Server time {server ? `${clockIn(win.start, fixed(tz))} – ${clockIn(win.end, fixed(tz))} ${serverLabel(tz)}` : ''}
+              Server time {server ? `${windowLabel(win, (t) => clockIn(t, fixed(tz)))} ${serverLabel(tz)}` : ''}
               {win.estimated && <span className="chip">Estimated</span>}
             </div>
           )}

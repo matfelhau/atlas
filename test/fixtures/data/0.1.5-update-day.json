@@ -116,6 +116,14 @@
       }
     ]
   },
+  "weeklyBosses": {
+    "genshin": {
+      "week": "2026-12-14",
+      "done": [
+        "dvalin"
+      ]
+    }
+  },
   "updateDay": {
     "genshin": {
       "7.2": {

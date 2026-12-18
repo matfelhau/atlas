@@ -141,3 +141,11 @@ export function dayRows(version, win) {
 
 // Antall pulls en sum tilsvarer (ett siffer, uten ,0): 300 / 160 = 1.9.
 export const pullsFor = (amount, rate) => (Number.isFinite(amount) && Number.isFinite(rate) && rate > 0 ? Math.round((amount / rate) * 10) / 10 : null);
+
+// Teksten for vinduet: "02:00 – 07:00", med "~" foran når vinduet er et estimat og "–" når det mangler.
+// clock er funksjonen som gjør et tidspunkt om til klokkeslett.
+export function windowLabel(win, clock) {
+  if (!win || !Number.isFinite(win.start) || !Number.isFinite(win.end)) return '–';
+  const text = `${clock(win.start)} – ${clock(win.end)}`;
+  return win.estimated ? `~${text}` : text;
+}
