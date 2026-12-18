@@ -47,6 +47,7 @@ const TEMPLATES = {
         { key: 'waste', label: 'Wasted resin', needs: 'waste' },
       ] },
       { key: 'endgame', label: 'Endgame', needs: 'endgame' },
+      { key: 'achievements', label: 'Achievements', needs: 'achievements' },
       { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
     ] },
   ],
