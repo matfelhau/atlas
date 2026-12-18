@@ -109,6 +109,12 @@ module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling
 const sub = (prop, value) => ({ prop: `FIGHT_PROP_${prop}`, value });
 const relic = (slot, n, main, value, subs, set = 15020) => ({ slot, set, icon: `UI_RelicIcon_${set}_${n}`, rarity: 5, level: 20, main: { prop: `FIGHT_PROP_${main}`, value }, subs });
 module.exports.BUILDS = {
+  // Level-only examples for the roster, with no invented equipment or talents.
+  10000002: { id: 10000002, level: 80 }, // Ayaka
+  10000032: { id: 10000032, level: 80 }, // Bennett
+  10000089: { id: 10000089, level: 90 }, // Furina
+  10000073: { id: 10000073, level: 90 }, // Nahida
+  10000047: { id: 10000047, level: 80 }, // Kazuha
   10000052: {
     id: 10000052, level: 90, ascension: 6, cons: 2, friendship: 10,
     skills: { 10521: 9, 10522: 10, 10525: 10 }, extra: {},
@@ -165,10 +171,15 @@ module.exports.PLAN = [
 module.exports.WISHLIST = ['neuvillette', 'mavuika'];
 
 // Demo-plan og -ønskeliste i det vinduet ser: bare når demo er på og brukeren ikke har egne for spillet. Endrer aldri data.
+function sampleBagAndPlan(data) {
+  const bag = data?.bag?.genshin;
+  return !data?.plan?.genshin?.length && empty(bag?.items) && empty(bag?.held);
+}
+
 module.exports.withDemoLists = function withDemoLists(data, demoOn) {
   const plan = { ...(data?.plan || {}) };
   const wishlist = { ...(data?.wishlist || {}) };
-  if (demoOn && !plan.genshin?.length) plan.genshin = module.exports.PLAN;
+  if (demoOn && sampleBagAndPlan(data)) plan.genshin = module.exports.PLAN;
   if (demoOn && !wishlist.genshin?.length) wishlist.genshin = module.exports.WISHLIST;
   return { plan, wishlist };
 };
@@ -258,10 +269,16 @@ module.exports.bag = (now = Date.now()) => {
     for (let l = it.from + 1; l <= it.to; l++) for (const [id, n] of costs[`lvl${l}`] || []) if (id !== 202) need[id] = (need[id] || 0) + n;
   }
   const ids = Object.keys(need).sort((a, b) => need[b] - need[a] || a.localeCompare(b));
-  const [short1, short2, enough, held, typed] = ids;
+  // Keep Justice covered so its spare guides stay optional when the plan grows.
+  const typed = '104343'; // Philosophies of Justice
+  const [short1, short2, enough, held] = ids.filter(id => id !== typed);
   const item = (count, ago, conf, src = 'scan') => ({ count, at: now - ago * H, conf, src });
   return {
     items: {
+      // Guide to Light is needed, Justice is optional, Ingenuity needs a fresh scan.
+      104327: item(45, 3, 98),
+      104342: item(20, 6, 95),
+      104333: item(27, 20 * 24, 93),
       [short1]: item(Math.max(0, need[short1] - 15), 3, 96),
       [short2]: item(Math.max(0, need[short2] - 9), 3, 88),
       [enough]: item(need[enough] + 24, 26, 78),
@@ -368,6 +385,17 @@ module.exports.cooldowns = (now = Date.now()) => ({
   },
 });
 
+module.exports.passes = (now = Date.now()) => {
+  const { dayNum, keyOf } = require('./checklist.cjs');
+  const games = require('./games/index.cjs');
+  const day = id => dayNum(now, games.find(g => g.id === id).checklist.reset);
+  const g = day('genshin'), h = day('hsr');
+  return {
+    genshin: { welkin: { last: keyOf(g + 11), days: [5, 4, 3, 2, 1].map(n => keyOf(g - n)) } },
+    hsr: { 'supply-pass': { last: keyOf(h + 1), days: [keyOf(h)] } },
+  };
+};
+
 // Daily check-in in the shape electron/checkin.cjs stores: Genshin with every day of the month so far marked except two (2 missed) and
 // today open, HSR with today marked, ZZZ with no entry (Unknown). Days follow the game's own check-in day (00:00 UTC+8).
 module.exports.checkin = (now = Date.now()) => {
@@ -416,7 +444,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   // Replace can remove ownership without removing private rankings. Always pair samples.
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
-  if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};
@@ -432,12 +460,32 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
+  if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };
+  if (empty(data?.homeJournal?.['petit-planet'])) out.homeJournal = { ...(data?.homeJournal || {}), 'petit-planet': module.exports.homeJournal(now) };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };
+
+// Tre demo-prosjekter for Home journal (id "demo-*", ingen skjermbilder), i samme form som electron/homejournal.cjs lagrer.
+module.exports.homeJournal = (now = Date.now()) => {
+  const d = (n) => dayStr(now - n * DAY);
+  const step = (id, label, done) => ({ id, label, done });
+  return [
+    { id: 'demo-1', name: 'Living room makeover', started: d(12), finished: null,
+      steps: [step('demo-s1', 'Pick a colour theme', d(11)), step('demo-s2', 'Replace the floor', d(8)), step('demo-s3', 'Place the big furniture', d(4)), step('demo-s4', 'Add lighting', null), step('demo-s5', 'Decorate the shelves', null)],
+      need: [{ name: 'Cozy lamp', count: 2 }, { name: 'Round rug', count: 1 }, { name: 'Wall shelf', count: 3 }, { name: 'Potted fern', count: 4 }], shots: [] },
+    { id: 'demo-2', name: 'Herb garden', started: d(3), finished: null,
+      steps: [step('demo-s6', 'Clear the plot', null), step('demo-s7', 'Build the fence', null)], need: [{ name: 'Wooden fence', count: 6 }], shots: [] },
+    { id: 'demo-3', name: 'Bedroom corner', started: d(30), finished: d(20),
+      steps: [step('demo-s8', 'Move the bed', d(24)), step('demo-s9', 'Hang the curtains', d(20))], need: [], shots: [] },
+  ];
+};
+
+// Fjerner demo-prosjekter (id "demo-*") fra Home journal før lagring.
+module.exports.stripDemoHomeJournal = (list) => (Array.isArray(list) ? list.filter((p) => !(typeof p?.id === 'string' && p.id.startsWith('demo-'))) : list);
 
 // Fjerner demo-mål (id "demo-*") før lagring.
 module.exports.stripDemoGoals = (list) => (Array.isArray(list) ? list.filter((g) => !(typeof g?.id === 'string' && g.id.startsWith('demo-'))) : list);

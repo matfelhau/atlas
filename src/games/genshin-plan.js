@@ -1,6 +1,6 @@
 // Genshins oppgraderingsplan: kostnad i resin, domeneukedager og ferdigdato. Planen-fanen (src/pages/Plan.jsx)
 // kjenner bare dette grensesnittet via modulfeltet `plan`, og importerer aldri Genshin direkte.
-import { stepCost, finishDates, RESIN_PER_DAY } from '../upgrades.js';
+import { bookConversions, stepCost, finishDates, RESIN_PER_DAY } from '../upgrades.js';
 
 export const PLAN = {
   unit: 'resin',
@@ -14,6 +14,7 @@ export const PLAN = {
   kinds: [['0', 'Normal attack'], ['1', 'Elemental skill'], ['2', 'Elemental burst'], ['level', 'Level']],
   levelCaps: [20, 40, 50, 60, 70, 80], // ascension caps, used by Team to next upgrade
   talentGoal: 8,                       // talent level a suggestion aims for
+  conversions: bookConversions,
   stepCost,     // (item, details) -> { resin, days } eller { resin: null, days: null, unknown: true } (ukjent kostnad)
   finishDates,  // (costs, perDay, from) -> ['YYYY-MM-DD' | null]
 };

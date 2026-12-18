@@ -1,15 +1,16 @@
+import { collectActions, read as readPasses } from './passes.js';
 import { restsToday } from './breaks.js';
 import { shortGame } from './labels.js';
 // "Do now" på Home › Today (forslag M1): høyst tre handlinger fra sjekklisten, event-belønninger og oppgraderingsplanen.
 // Ren logikk, testes i test/do-now.test.mjs. Ingen nedtelling: alle tider er faste klokkeslett.
 import { overview, read, resetLabel, resetTime } from './checklist.js';
-import { build, open } from './events.js';
+import { build, cleanEvents, open } from './events.js';
 import { domainOpen, valid } from './upgrades.js';
 import { dropsFor, matchGroup, dropGroups } from './doubleDrops.js';
 import { groupBySource } from './sharedFarming.js';
 
 const HOUR = 3600e3;
-const SCORE = { weekly: 100, event: 90, upgrade: 70, daily: 50 };
+const SCORE = { weekly: 100, event: 90, upgrade: 70, daily: 50, pass: 40 };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // state = { games, checklist, events, eventFeed, plan }, mods = { [gameId]: gameModule }, details = { [gameId]: details } (valgfri;
@@ -20,7 +21,15 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
   const out = [];
   const push = (game, kind, key, title, reason, act, extra) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act, ...extra });
 
-  const o = overview(games, state?.checklist, now);
+  // A sample pass alone should not activate three untouched checklists on first run.
+  // The in-memory demo plan and automatic feed are not personal activity.
+  const sampleOnly = state?.passesDemo?.length && !Object.keys(state.checklist?.checks || {}).length && !state.checklist?.days?.length
+    && !Object.values(state.plan || {}).some(list => Array.isArray(list) && list.some(item => !/^demo-/.test(item?.id)))
+    && !Object.values(state.events || {}).some(value => {
+      const { manual, claimed, rewards } = cleanEvents(value);
+      return manual.length || claimed.length || Object.keys(rewards).length;
+    });
+  const o = overview(sampleOnly ? [] : games, state?.checklist, now);
   for (const r of o.rows) {
     const name = shortGame(r.game);
     if (r.weeklyReset !== null && r.weeklyReset > now && r.weeklyReset - now <= 24 * HOUR) {
@@ -75,22 +84,27 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
       }
     }
   }
+  for (const r of collectActions(games, state?.passes, now)) {
+    push(r.game.id, 'pass', 'pass:' + r.game.id + ':' + r.id, "Collect today's monthly pass",
+      shortGame(r.game) + ' · ' + r.name + '. New day ' + resetTime(r.resetAt) + '.',
+      { type: 'pass', gameId: r.game.id, passId: r.id });
+  }
   return out.sort((a, b) => b.score - a.score || order[a.game] - order[b.game] || a.title.localeCompare(b.title));
 }
 
 // Har appen noe å si noe om ennå? Uten avkrysninger, plan og events skjules kortet helt (førstegangsbruk).
-function empty(state) {
+function empty(state, now) {
   const c = read(state?.checklist);
   const noChecks = !Object.keys(c.checks).length && !c.days.length;
   const noPlan = !Object.values(state?.plan || {}).some((p) => Array.isArray(p) && p.length);
   const games = Array.isArray(state?.games) ? state.games : [];
   const noEvents = !games.some((g) => build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]).length);
-  return noChecks && noPlan && noEvents;
+  return noChecks && noPlan && noEvents && !Object.keys(readPasses(state?.passes, games, now)).length;
 }
 
 // { rows (høyst max), more (antall som ikke vises), calm (ingenting haster), hidden (førstegangsbruk) }.
 export function doNow(state, mods, now = Date.now(), max = 3, details = {}) {
-  if (empty(state)) return { rows: [], more: 0, calm: false, hidden: true };
+  if (empty(state, now)) return { rows: [], more: 0, calm: false, hidden: true };
   const all = candidates(state, mods, now, details);
   return { rows: all.slice(0, max), more: Math.max(0, all.length - max), calm: all.length === 0, hidden: false };
 }

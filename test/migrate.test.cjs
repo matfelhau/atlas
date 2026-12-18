@@ -246,8 +246,18 @@ test('missing breaks start empty and stored dates survive migration', () => {
   assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
 });
 
+test('old installs have no passes and the new fixture preserves pass days', () => {
+  assert.deepEqual(migrate({}).passes, {});
+  const f = '0.1.59-passes.json';
+  assert.deepEqual(load(f).store.data.passes, raw(f).passes);
+});
+
 test('older profiles start with unknown double drops, recorded zero survives migration', () => {
   assert.deepEqual(migrate({}).doubleDrops, {});
-  const data = migrate(raw('0.1.62-double-drops.json'));
+  const previous = raw('0.1.62-home-journal.json');
+  assert.deepEqual(migrate(previous).doubleDrops, {});
+  const data = migrate(raw('0.1.67-double-drops.json'));
+  assert.deepEqual(data.passes, previous.passes);
+  assert.deepEqual(data.homeJournal, previous.homeJournal);
   assert.equal(data.doubleDrops.genshin.books.used, 0);
 });

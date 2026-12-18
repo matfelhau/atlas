@@ -153,6 +153,24 @@ test('rest hides all candidates', () => {
   assert.deepEqual(candidates(base({ breaks: { rest: ['2026-12-20'] } }), MODS, SUN_NIGHT), []);
 });
 
+test('an open monthly pass follows daily tasks and disappears once collected', () => {
+  const g = game('g', { passes: [{ id: 'p', name: 'Pass' }] });
+  const entry = { last: '2026-12-21', days: ['2026-12-19'] };
+  const state = base({ games: [g], passes: { g: { p: entry } } });
+  const result = doNow(state, MODS, SUN_NIGHT, 10);
+  assert.equal(result.hidden, false);
+  const row = result.rows.at(-1);
+  assert.equal(row.kind, 'pass');
+  assert.equal(row.score, 40);
+  assert.equal(row.title, "Collect today's monthly pass");
+  assert.equal(row.reason, 'G · Pass. New day 04:00.');
+  assert.deepEqual(row.act, { type: 'pass', gameId: 'g', passId: 'p' });
+  assert.equal(result.rows.at(-2).kind, 'daily');
+  assert.deepEqual(candidates({ ...state, breaks: { rest: ['2026-12-20'] } }, MODS, SUN_NIGHT), []);
+  entry.days.push('2026-12-20');
+  assert.ok(!candidates(state, MODS, SUN_NIGHT).some(r => r.kind === 'pass'));
+});
+
 test('a matching event takes the single upgrade row and exhausted quota restores normal order', () => {
   const notice = { id: 'xp', name: 'Bonus', source: 'leyline', start: '2026-12-20', end: '2026-12-22', at: '04:00 UTC+1', dailyCap: 3 };
   const xp = { id: 'xp', char: 'a', kind: 'level', from: 60, to: 90, days: null };

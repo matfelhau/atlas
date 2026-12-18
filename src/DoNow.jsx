@@ -3,10 +3,10 @@ import { doNow } from './doNow.js';
 import { gameModule } from './games/index.js';
 import { toggleClaimed } from './events.js';
 
-const BUTTON = { weekly: 'Done', event: 'Claimed', upgrade: 'Open plan', daily: 'Mark all done' };
+const BUTTON = { pass: 'Mark collected', weekly: 'Done', event: 'Claimed', upgrade: 'Open plan', daily: 'Mark all done' };
 
 // Kortet "Do now" øverst på Home › Today: høyst tre handlinger (src/doNow.js). Tall og tider regnes ut når siden tegnes.
-export default function DoNow({ state, setCheck, setCheckMany, setEvents }) {
+export default function DoNow({ state, setPass, setCheck, setCheckMany, setEvents }) {
   const ids = state.games.filter((g) => state.plan?.[g.id]?.length && gameModule(g.id)?.plan).map((g) => g.id).join();
   const [details, setDetails] = useState({});
   useEffect(() => {
@@ -21,7 +21,8 @@ export default function DoNow({ state, setCheck, setCheckMany, setEvents }) {
   const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
   const act = (r) => {
     const a = r.act;
-    if (a.type === 'check') setCheck(a.gameId, a.itemId, true);
+    if (a.type === 'pass') setPass(a.gameId, a.passId, { collected: true });
+    else if (a.type === 'check') setCheck(a.gameId, a.itemId, true);
     else if (a.type === 'checkAll') setCheckMany(a.gameId, a.itemIds);
     else if (a.type === 'claim') setEvents(a.gameId, toggleClaimed(state.events?.[a.gameId], a.eventId));
     else if (a.type === 'link') window.location.hash = a.href;
