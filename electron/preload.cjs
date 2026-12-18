@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setNote: (day, text) => ipcRenderer.invoke('set-note', day, text),
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
   notifyTest: () => ipcRenderer.invoke('notify-test'),
+  openMain: (hash) => ipcRenderer.invoke('open-main', hash),
   exportData: () => ipcRenderer.invoke('export-data'),
   clearHistory: () => ipcRenderer.invoke('clear-history'),
   setManual: (id, values) => ipcRenderer.invoke('set-manual', id, values),
