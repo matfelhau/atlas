@@ -353,6 +353,16 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 147 | Routine runner | Not picked |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). |
 | 148 | Savings in all games | Not picked |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. |
 
+## Runde 12 · Små ting som lønner seg
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 149 | Monthly passes | Not picked |  | From Claude. Days left on each monthly pass across games, with a reminder 3 days before expiry. Lives in D: Home › Week. |
+| 150 | Double drops | Not picked |  | From Claude. Variants 150A–150B. Double-drop events with where to spend stamina today based on your plan. Lives in D: Home › Today and the game's Plan. |
+| 151 | Echo of War (Star Rail) | Not picked |  | From Claude. HSR weekly bosses with needs from your targets; same logic as Weekly bosses (#117). Lives in D: Honkai: Star Rail › Progress › Endgame. |
+| 152 | Garden and crafting (Petit Planet) | Not picked |  | From Claude. Life-sim timers (crops, workshop, visitors) shown as clock times. Lives in D: Petit Planet › Play › Today. |
+| 153 | Luck vs other players | Not picked |  | From Claude. Compare pull luck with opted-in Atlas users. Needs sign-in. Source: wuwatracker global stats. Lives in D: Genshin › Pulls › Luck. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
