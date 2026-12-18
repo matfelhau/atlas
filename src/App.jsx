@@ -30,9 +30,9 @@ import { applySavings } from './savings.js';
 import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyToggle } from './weeklyBosses.js';
-import { applyCharNote } from './charNotes.js';
 import { setCount as applyBagCount } from './bag.js';
 import { planGearChange, withSavedWeapons } from './gear.js';
+import { editCharNotes } from './charNotes.js';
 import { applyPlayed } from './played.js';
 import { dayKey } from './time.js';
 import { applyShelf, railGames } from './shelf.js';
@@ -267,10 +267,7 @@ export default function App() {
   };
   const setCharNote = (gameId, value) => {
     const now = Date.now();
-    setState(prev => {
-      const charNotes = applyCharNote(prev.charNotes, prev.games.map(g => g.id), gameId, value, now);
-      return charNotes ? { ...prev, charNotes } : prev;
-    });
+    setState(prev => editCharNotes(prev, gameId, value, now));
     window.atlas.setCharNote(gameId, value);
   };
   const setGear = async (gameId, value) => {

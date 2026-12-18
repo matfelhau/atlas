@@ -21,3 +21,15 @@ test('only dated notes have a written date', () => {
   assert.equal(writtenText(at), 'Written 14 Dec');
   assert.equal(writtenText(null), '');
 });
+
+test('first real edit replaces only the sample list immediately', async () => {
+  const { editCharNotes } = await import('../src/charNotes.js');
+  const other = { tiers: { x: 'B' }, notes: {} };
+  const state = { games: [{ id: 'g' }], charNotesDemo: 'g',
+    charNotes: { g: { tiers: { a: 'S' }, notes: {} }, other } };
+  const next = editCharNotes(state, 'g', { note: { char: 'b', text: 'Mine' } }, 123);
+  assert.deepEqual(next.charNotes.g, { tiers: {}, notes: { b: { text: 'Mine', at: 123 } } });
+  assert.deepEqual(next.charNotes.other, other);
+  const second = editCharNotes(next, 'g', { tier: { char: 'b', tier: 'A' } }, 124);
+  assert.equal(second.charNotes.g.notes.b.text, 'Mine');
+});

@@ -3,6 +3,15 @@ import shared from '../electron/charnotes.cjs';
 
 export const { TIERS, MAX_NOTE, cleanCharNotes, applyCharNote } = shared;
 
+// Match main's stored baseline as soon as the user adds a real note or tier.
+export function editCharNotes(state, gameId, value, now) {
+  const replaceDemo = state.charNotesDemo === gameId && (value.tier?.tier || value.note?.text?.trim());
+  const base = replaceDemo ? { ...state.charNotes, [gameId]: {} } : state.charNotes;
+  const charNotes = applyCharNote(base, state.games.map(g => g.id), gameId, value, now);
+  if (!charNotes) return state;
+  return { ...state, charNotes, charNotesDemo: replaceDemo ? null : state.charNotesDemo };
+}
+
 export function tierRows(characters, owned, tiers = {}) {
   const mine = new Set(owned);
   const sorted = characters.filter(c => mine.has(c.id))
