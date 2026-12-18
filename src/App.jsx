@@ -11,6 +11,7 @@ import UpdateBar from './UpdateBar.jsx';
 import { parseRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
+import { applyEvents } from './events.js';
 import { applyPulls } from './pulls.js';
 import { applySavings } from './savings.js';
 import { applyCheck } from './checklist.js';
@@ -98,6 +99,11 @@ export default function App() {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
   };
+  const setEvents = (gameId, value) => {
+    const events = applyEvents(state.events, state.games.map((g) => g.id), gameId, value);
+    if (events) setState({ ...state, events });
+    window.atlas.setEvents(gameId, value);
+  };
   const setCheck = (gameId, itemId, checked) => {
     const next = applyCheck(state.checklist, state.games, gameId, itemId, checked, Date.now());
     if (next) setState({ ...state, checklist: next });
@@ -152,7 +158,7 @@ export default function App() {
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} setNote={setNote} setCheck={setCheck} setStamina={setStamina} />
+          <Home state={state} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
         )}
       </main>
     </div>

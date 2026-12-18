@@ -3,6 +3,7 @@ import {
   PERIODS, buckets, summary, streak, rhythm, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
   duration, hours, playedLast, ago, clock, startOfDay, DAY, HOUR,
 } from '../time.js';
+import { mix } from '../mix.js';
 
 const LABEL = { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', all: 'All time' };
 const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -30,6 +31,7 @@ export default function Stats({ game, mod, list, owned }) {
       <aside className="side">
         <AllTime list={list} from={period === 'all' ? 0 : sum.from} />
         <Rhythm list={list} from={period === 'all' ? 0 : sum.from} />
+        <HowYouPlay list={list} />
         {mod && <Roster gameId={game.id} mod={mod} owned={owned} />}
       </aside>
       <div className="feed">
@@ -154,6 +156,27 @@ function Rhythm({ list, from }) {
         ))}
         <div className="heat-row heat-axis"><span className="heat-day" />{[0, 6, 12, 18].map((h) => <span key={h}>{pad(h)}</span>)}</div>
       </div>
+    </section>
+  );
+}
+
+// Fordeling av korte/vanlige/lange økter siste 12 uker (logikk i src/mix.js).
+function HowYouPlay({ list }) {
+  const m = useMemo(() => mix(list), [list]);
+  if (!m.total) return null;
+  const parts = [['short', 'Check-ins', 'under 20m'], ['normal', 'Normal', '20m–1h 30m'], ['long', 'Deep dives', 'over 1h 30m']];
+  return (
+    <section className="widget">
+      <div className="w-head">How you play <span className="w-note">{m.trend && m.trend !== 'Steady' ? m.trend : 'Last 12 weeks'}</span></div>
+      <div className="mixbar">
+        {parts.map(([k, t]) => m[k] > 0 && <i key={k} className={`mix-${k}`} style={{ flex: m[k] }} title={`${t} · ${m.n[k]} sessions`} />)}
+      </div>
+      <div className="mixkey">
+        {parts.map(([k, t, d]) => (
+          <div key={k} className="kv-row"><span className="muted"><i className={`mix-dot mix-${k}`} />{t} · {d}</span><b>{Math.round(m[k] * 100)}%</b></div>
+        ))}
+      </div>
+      <div className="kv"><span className="muted">Median session</span><b>{duration(m.median)}</b></div>
     </section>
   );
 }

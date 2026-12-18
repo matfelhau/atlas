@@ -8,9 +8,11 @@
 //   label(name)     kort visningsnavn ("Kamisato Ayaka" -> "Ayaka")
 //   teams           { groups, tags } for Teams-fanen (se genshin.js): lagmoduser, resonansmerkelapper og sesonger
 //   plan            { unit, perDay, weekdays, kinds, stepCost, finishDates } for Plan-fanen (se genshin-plan.js); krever loadDetails
+//   events          { currency, pull } for Event rewards-kortet (se genshin-events.js)
 //   elements        [[navn, ikonnavn]], elementIcon(navn) og tone { navn: farge } for filtre og fordeling
 //   loadDetails()   valgfritt: lastes for rostertabellen (karakterdetaljer med build-id og settnavn)
 import * as genshin from './genshin.js';
+import { EVENTS } from './genshin-events.js';
 import * as R from './registry.js';
 
 const MODULES = {
@@ -23,6 +25,7 @@ const MODULES = {
     tone: genshin.ELEMENT_TONE,
     teams: genshin.TEAMS,
     plan: genshin.PLAN,
+    events: EVENTS,
     loadDetails: genshin.loadDetails,
   },
 };

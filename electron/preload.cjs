@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setPulls: (gameId, value) => ipcRenderer.invoke('set-pulls', gameId, value),
   setSavings: (gameId, value) => ipcRenderer.invoke('set-savings', gameId, value),
   setTeams: (gameId, teams) => ipcRenderer.invoke('set-teams', gameId, teams),
+  setEvents: (gameId, value) => ipcRenderer.invoke('set-events', gameId, value),
   setCheck: (gameId, itemId, checked) => ipcRenderer.invoke('set-check', gameId, itemId, checked),
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),
   setTargets: (gameId, charId, targets) => ipcRenderer.invoke('set-targets', gameId, charId, targets),

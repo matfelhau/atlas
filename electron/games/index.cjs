@@ -7,7 +7,7 @@
 //   icon, art, focus          app-ikon, banner og hvor i banneret ansiktet er. Valgfrie: mangler de,
 //                             lages et ikon og et banner fra navnet og "accent".
 //   accent                    spillets farge (#RRGGBB).
-//   features                  ekstra faner: 'characters', 'banners', 'plan', 'savings' (krever en modul i src/games/).
+//   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes) (krever en modul i src/games/).
 //   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
@@ -20,7 +20,7 @@ const { validateChecklist } = require('../checklist.cjs');
 const { validateModel } = require('../savings.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
-const FEATURES = ['characters', 'teams', 'plan', 'banners', 'savings'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
