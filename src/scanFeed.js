@@ -22,6 +22,7 @@ const hourKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.g
 
 // Loggen som dagsgrupper, nyeste først: [{ label, rows: [{ at, char, screen, status, changed, count }] }].
 // "Uendret" på samme karakter og skjerm i samme time blir én rad med count (bare når det er flere enn én).
+// En annen lesing av samme karakter og skjerm imellom bryter rekken, så rekkefølgen i loggen holder.
 export function feed(log, { filter = 'all', now = Date.now() } = {}) {
   const keep = KEEP[filter] || KEEP.all;
   const groups = [];
@@ -40,6 +41,7 @@ export function feed(log, { filter = 'all', now = Date.now() } = {}) {
       g.rows.push(fresh);
       continue;
     }
+    merged.delete(`${e.char}|${e.screen}|${hourKey(e.at)}`);
     g.rows.push({ at: e.at, char: e.char, screen: e.screen, status: e.status, changed: e.changed, count: 1 });
   }
   return groups;
