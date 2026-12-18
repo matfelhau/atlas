@@ -6,19 +6,42 @@ All brainstormed feature ideas with their status. Numbers match the ideas page (
 
 **Rule:** only Mathias decides what gets built. Suggestions from Maya or anyone else are added as proposals (M1, M2, …, see the section below) and never start building work.
 
-Statuses: `Built (#PR)` · `Picked` (wanted, not built) · `Later` · `Dropped` · `Not picked` (shown, not chosen yet).
+Statuses: `Built (#PR)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Not picked` (shown, not chosen yet).
 
-## Open decision: app structure
+**Ideas page:** the claude.ai artifact "Atlas – idéregister" shows the same statuses with all mockups and variants. Whenever this file changes (new ideas, Maya proposals, statuses), update that page too; its source is in project files `ideer/side/` (page.json + tpl.html, render with render.py).
 
-Atlas is getting many features, so it needs a clear structure before the next waves. Three concepts with mockups (project files `ideer/struktur-A|B|C/`, each with a `plassering.md` mapping every idea to a place):
+## Build waves
 
-- **A, by what you do**: global sections Today, Plan, Collection, Insights; game pages keep game-specific depth in four grouped tabs.
-- **B, game workspaces**: each game gets a left sub-nav (Play, Account, Pulls, Progress) chosen by a genre template; Library becomes a short widget dashboard.
-- **C, small rail + hubs**: Home with Today/Week/Year tabs, hub pages (Planner, Records, Data) as tile grids, rare things via Ctrl+K, notification centre in the titlebar.
+Where development stands. The build thread updates this table and the idea rows when PRs merge.
 
-Not picked yet. Build the chosen structure as its own wave before Wave E layout work.
+| Wave | Theme | Ideas | State |
+|---|---|---|---|
+| 0 | Grunnmur | Byggehistorikk og roster-hjelpere (PR 52). | Done (PR 52) |
+| A | Samling | 13, 14, 15, 16, 17, 18 | Done |
+| B | Planlegging | 1, 2, 3, 4, 5, 6 | Done |
+| C | Spilletid | 8, 9, 11, 12 | Done |
+| D | Appen | 19, 20, 22, 29, 30 | In progress, 3/5 built |
+| S | Struktur D | Sidemeny per spill, felles Home, varslingsbjelle. Venter på ditt ja. | Waiting for Mathias's yes |
+| E | Hverdag og innsikt | 35, 38, 39, 40, 43, 44, 45, 46, 48, 60, 49, 50, 54 | Not started |
+| F | Hall of fame | 58 | Not started |
+| G | Star Rail og ZZZ | 61, 62, 63, 64, 65, 66 | Not started |
+| H | Nye spill | 67, 68, 69, 70, 71 | Not started |
+| I | Skanner og data | 73, 74, 75, 76, 77, 78 | Not started |
+| J | Mål og småting | 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90 | Not started |
 
-Input from Maya (2026-12-18, on Mathias's behalf, not a choice): use B's game workspaces for the details, but compare that with one global Today entry point. Prototype one journey before deciding: open Atlas → see what is urgent → open the right place → mark it done → the row disappears.
+Dropped: 7 (Play budget). Later: 21 (Share cards). Waiting for sign-in: 49, 50, 54 (sharing part).
+
+## App structure: proposal D (waiting for Mathias's yes)
+
+Mathias reviewed concepts A, B and C (mockups in project files `ideer/struktur-A|B|C/`). He liked B2 (Today/Week dashboard), B3/B4 (side menu per game), C4 (notification bell), A3 and A4 (underlined sub-tabs); A2 needs improvement; A1 (text sitemap) was not useful; C3 (cross-game Planner hub) was unclear, because planning belongs per game.
+
+**D combines those** (mockups `ideer/struktur-D/D1–D8`, spec in this section):
+- One shared **Home** for all games (B2 with Today | Week). Today shows at most three actions (proposal M1), one status line per game, then pinned widgets. Calm when nothing is urgent.
+- Every game has its **own workspace and dashboard**: a left side menu (≈200 px) with sections from the genre template (gacha: Play, Account, Pulls, Progress; life-sim: Play, Season, Collect). Pages with several views use underlined sub-tabs (Pulls: Banners | Savings | Pity | Luck; Plan: Upgrades | Patch prep | Goals).
+- Planning lives **per game**; cross-game only as summaries on Home.
+- Rail: Home, games, "+" add game, Settings. Titlebar: back/forward, Ctrl+K, notification bell (20 + 73), Tracking chip.
+
+Input from Maya (2026-12-18, not a choice): compare the workspaces with one global Today entry, and prototype one journey: open Atlas → see what is urgent → open the right place → mark it done → the row disappears.
 
 ## Proposed improvements to existing ideas (not approved for building)
 
@@ -31,176 +54,168 @@ Input from Maya (2026-12-18, on Mathias's behalf, not a choice): use B's game wo
 
 ## Planlegging og trekk
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 1 | Pull savings | Built (#67) | medium | Proposed improvement M2 (not approved). |
-| 2 | Pity across games | Built (#60) | large |  |
-| 3 | Stamina and resin plan | Built (#59) | medium |  |
-| 4 | Daily and weekly checklist | Built (#62) | medium |  |
-| 5 | Patch prep | Picked | large | Needs 1 and 16. Proposed improvement M2 (not approved). |
-| 6 | Event rewards | Built (#61) | medium |  |
+| 1 | Pull savings | Built (#67) | v0.1.3-preview.62 | Proposed improvement M2 (not approved). |
+| 2 | Pity across games | Built (#60) | v0.1.3-preview.62 |  |
+| 3 | Stamina and resin plan | Built (#59) | v0.1.3-preview.62 |  |
+| 4 | Daily and weekly checklist | Built (#62) | v0.1.3-preview.62 |  |
+| 5 | Patch prep | Built (#72) | v0.1.3-preview.62 | Needs 1 and 16. Proposed improvement M2 (not approved). |
+| 6 | Event rewards | Built (#61) | v0.1.3-preview.62 |  |
 
 ## Spilletid og vaner
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 7 | Play budget | Dropped | medium | Dropped by Mathias. |
-| 8 | Versions tab | Built (#66) | medium |  |
-| 9 | Session journal | Built (#65) | medium |  |
-| 10 | Wind-down | Not picked | small |  |
-| 11 | How you play | Built (#63) | small |  |
-| 12 | Compare | Picked | medium |  |
+| 7 | Play budget | Dropped ✕ |  | Dropped by Mathias. |
+| 8 | Versions tab | Built (#66) | v0.1.3-preview.66 |  |
+| 9 | Session journal | Built (#65) | v0.1.3-preview.66 |  |
+| 10 | Wind-down | Not picked |  |  |
+| 11 | How you play | Built (#63) | v0.1.3-preview.62 |  |
+| 12 | Compare | Built (#64) | v0.1.3-preview.62 |  |
 
 ## Samling, karakterer og lag
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 13 | Team builder | Built (#57) | medium | Most important group (13–18). Proposed improvement M3 (not approved). |
-| 14 | Build targets | Built (#55) | medium | Proposed improvement M3 (not approved). |
-| 15 | Roster table | Built (#53) | small |  |
-| 16 | Upgrade plan | Built (#58) | large | Proposed improvements M2 and M3 (not approved). |
-| 17 | Compare builds | Built (#56) | medium |  |
-| 18 | Collection timeline | Built (#54) | medium |  |
+| 13 | Team builder | Built (#57) | v0.1.3-preview.62 | Most important group (13–18). Proposed improvement M3 (not approved). |
+| 14 | Build targets | Built (#55) | v0.1.3-preview.62 | Proposed improvement M3 (not approved). |
+| 15 | Roster table | Built (#53) | v0.1.3-preview.62 |  |
+| 16 | Upgrade plan | Built (#58) | v0.1.3-preview.62 | Proposed improvements M2 and M3 (not approved). |
+| 17 | Compare builds | Built (#56) | v0.1.3-preview.62 |  |
+| 18 | Collection timeline | Built (#54) | v0.1.3-preview.62 |  |
 
 ## Appen rundt spillene
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 19 | Tray panel | Picked | medium |  |
-| 20 | Windows notifications | Picked | medium | Combine with 73: in-app notification centre + Windows toasts. |
-| 21 | Share cards | Later | medium | Later. |
-| 22 | Profile and devices | Picked | large |  |
-| 23 | Command mode | Not picked | small |  |
-| 24 | Appearance | Not picked | small |  |
+| 19 | Tray panel | Built (#69) | v0.1.3-preview.62 |  |
+| 20 | Windows notifications | Built (#70) | v0.1.3-preview.62 | Notification centre (bell, C4) comes on top, together with 73. |
+| 21 | Share cards | Later |  | Later. |
+| 22 | Profile and devices | Built (#71) | v0.1.3-preview.68 |  |
+| 23 | Command mode | Not picked |  |  |
+| 24 | Appearance | Not picked |  |  |
 
 ## Nye retninger
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 25 | Moments | Not picked | medium |  |
-| 26 | Redeem codes | Not picked | small |  |
-| 27 | What to play now | Not picked | medium |  |
-| 28 | Game news | Not picked | medium |  |
-| 29 | Atlas achievements | Built (#68) | medium |  |
-| 30 | Timeline | Picked | medium | Build after 29 and 18. |
+| 25 | Moments | Not picked |  |  |
+| 26 | Redeem codes | Not picked |  |  |
+| 27 | What to play now | Not picked |  |  |
+| 28 | Game news | Not picked |  |  |
+| 29 | Atlas achievements | In progress |  | In progress in PR 68. |
+| 30 | Timeline | Picked |  | Build after 29 and 18. |
 
 ## Runde 2 · Mange spill
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 31 | Game shelf | Not picked | medium |  |
-| 32 | Attention shift | Not picked | small |  |
-| 33 | First 30 days | Not picked | medium |  |
-| 34 | Welcome back | Not picked | medium |  |
-| 35 | Reset lanes | Picked | medium | Proposed improvement M1 (not approved). |
-| 36 | Played log | Not picked | small |  |
+| 31 | Game shelf | Not picked |  |  |
+| 32 | Attention shift | Not picked |  |  |
+| 33 | First 30 days | Not picked |  |  |
+| 34 | Welcome back | Not picked |  |  |
+| 35 | Reset lanes | Picked |  | Proposed improvement M1 (not approved). |
+| 36 | Played log | Not picked |  |  |
 
 ## Runde 2 · Dypere innsikt
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 37 | Worth knowing | Not picked | medium |  |
-| 38 | Monthly report | Picked | medium |  |
-| 39 | Luck report | Picked | medium | Needs pull data from 2. |
-| 40 | Rerun forecast | Picked | medium |  |
-| 41 | Roster dust | Not picked | small |  |
-| 42 | Explore | Not picked | medium |  |
+| 37 | Worth knowing | Not picked |  |  |
+| 38 | Monthly report | Picked |  |  |
+| 39 | Luck report | Picked |  | Needs pull data from 2. |
+| 40 | Rerun forecast | Picked |  |  |
+| 41 | Roster dust | Not picked |  |  |
+| 42 | Explore | Not picked |  |  |
 
 ## Runde 2 · Hverdagsbruk
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 43 | Edit Library layout | Picked | medium |  |
-| 44 | Today view | Picked | medium | Proposed improvement M1 (not approved). |
-| 45 | Game overview redesign | Picked | medium |  |
-| 46 | Pins and recents | Picked | small |  |
-| 47 | Notes and to-dos | Not picked | medium |  |
-| 48 | Settings with sections | Picked | small |  |
+| 43 | Edit Library layout | Picked |  |  |
+| 44 | Today view | Picked |  | Proposed improvement M1 (not approved). |
+| 45 | Game overview redesign | Picked |  |  |
+| 46 | Pins and recents | Picked |  |  |
+| 47 | Notes and to-dos | Not picked |  |  |
+| 48 | Settings with sections | Picked |  |  |
 
 ## Runde 2 · Venner (når innlogging kommer)
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 49 | Friends list | Picked | large | Needs sign-in backend. |
-| 50 | Friend leaderboard | Picked | medium | Needs sign-in backend. |
-| 51 | Co-op roster match | Not picked | medium |  |
-| 52 | Shared build file | Not picked | small |  |
-| 53 | Group goals | Not picked | large |  |
-| 54 | Sharing and privacy | Picked | medium | Local privacy model can come first; sharing needs sign-in. |
+| 49 | Friends list | Picked |  | Needs sign-in backend. |
+| 50 | Friend leaderboard | Picked |  | Needs sign-in backend. |
+| 51 | Co-op roster match | Not picked |  |  |
+| 52 | Shared build file | Not picked |  |  |
+| 53 | Group goals | Not picked |  |  |
+| 54 | Sharing and privacy | Picked |  | Local privacy model can come first; sharing needs sign-in. |
 
 ## Runde 2 · Moro og stemning
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 55 | Birthdays and anniversaries | Not picked | small |  |
-| 56 | Today's reading | Not picked | medium |  |
-| 57 | Atlas cards | Not picked | medium |  |
-| 58 | Hall of fame | Picked | medium | Develop further: see 58A/58B/58C. |
-| 59 | Character of the day | Not picked | small |  |
-| 60 | Codex and soundtrack | Picked | large |  |
-
-## Utdyping av 58 · Hall of fame
-
-| # | Idea | Status | Size | Notes |
-|---|---|---|---|---|
-| 58A | Hall of fame per game | Picked | medium |  |
-| 58B | Across games | Picked | large |  |
-| 58C | Records on character pages | Picked | small |  |
+| 55 | Birthdays and anniversaries | Not picked |  |  |
+| 56 | Today's reading | Not picked |  |  |
+| 57 | Atlas cards | Not picked |  |  |
+| 58 | Hall of fame | Picked |  | Mathias liked all three variants 58A, 58B, 58C. |
+| 59 | Character of the day | Not picked |  |  |
+| 60 | Codex and soundtrack | Picked |  |  |
 
 ## Runde 3 · Star Rail og Zenless
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 61 | Relics and planar ornaments | Picked | large | Mathias: the dots were unclear. Pick between 61A ("+N" rolls column) and 61B (roll matrix). |
-| 62 | W-engines and Bangboo | Picked | medium |  |
-| 63 | Universe progress | Picked | medium |  |
-| 64 | Star Rail endgame history | Picked | medium | Add a special effect for zero-cycle clears (see 64A: quiet gold accent, 0-cycle count). |
-| 65 | Eidolon tracker | Picked | small |  |
-| 66 | ZZZ endgame and Hollow Zero | Picked | medium |  |
+| 61 | Relics and planar ornaments | Picked |  | Mathias picked 61B (roll matrix, "+N" instead of dots). |
+| 62 | W-engines and Bangboo | Picked |  |  |
+| 63 | Universe progress | Picked |  |  |
+| 64 | Star Rail endgame history | Picked |  | Mathias picked 64A (quiet gold accent for zero-cycle clears). |
+| 65 | Eidolon tracker | Picked |  |  |
+| 66 | ZZZ endgame and Hollow Zero | Picked |  |  |
 
 ## Runde 3 · Nye spill og sjangre
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 67 | Add game from template | Picked | medium | Mathias is keen: users must be able to add games. |
-| 68 | Import installed games | Picked | large | Mathias: "veldig bra", more games. |
-| 69 | Season board | Picked | medium |  |
-| 70 | Collections | Picked | medium | Best approach (researched): OCR the Omnidex home page totals when the user opens it; manual +/- fallback. See project files ideer/detaljer/70-omnidex.md. |
-| 71 | Exploration progress | Picked | large | Mathias was lukewarm but wants it included. |
-| 72 | Home journal | Not picked | medium |  |
+| 67 | Add game from template | Picked |  | Mathias is keen: users must be able to add games. |
+| 68 | Import installed games | Picked |  | Mathias: "veldig bra", more games. |
+| 69 | Season board | Picked |  |  |
+| 70 | Collections | Picked |  | Mathias picked 70A: OCR the Omnidex home page, manual +/- fallback (ideer/detaljer/70-omnidex.md). |
+| 71 | Exploration progress | Picked |  | Mathias was lukewarm but wants it included. |
+| 72 | Home journal | Not picked |  |  |
 
 ## Runde 3 · Skanneren og dataene dine
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 73 | Scanner activity feed | Picked | small | Add a notification system (shared with 20). |
-| 74 | Review misreads | Picked | medium |  |
-| 75 | Scan my whole roster | Picked | medium | Doubles as a status overview of which characters are scanned. |
-| 76 | Scanner health | Picked | medium |  |
-| 77 | Value history and conflicts | Picked | medium |  |
-| 78 | Export and import | Picked | medium |  |
+| 73 | Scanner activity feed | Picked |  | Add a notification system (shared with 20). |
+| 74 | Review misreads | Picked |  |  |
+| 75 | Scan my whole roster | Picked |  | Doubles as a status overview of which characters are scanned. |
+| 76 | Scanner health | Picked |  |  |
+| 77 | Value history and conflicts | Picked |  |  |
+| 78 | Export and import | Picked |  |  |
 
 ## Runde 3 · Langsiktige mål
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 79 | Goals | Picked | medium |  |
-| 80 | Roadmap | Picked | medium |  |
-| 81 | Yearly resolutions | Picked | medium |  |
-| 82 | Seasons | Picked | medium |  |
-| 83 | Goal pace | Picked | large |  |
-| 84 | Goal templates | Picked | small |  |
+| 79 | Goals | Picked |  |  |
+| 80 | Roadmap | Picked |  |  |
+| 81 | Yearly resolutions | Picked |  |  |
+| 82 | Seasons | Picked |  |  |
+| 83 | Goal pace | Picked |  |  |
+| 84 | Goal templates | Picked |  |  |
 
 ## Runde 3 · Små ting som føles bra
 
-| # | Idea | Status | Size | Notes |
+| # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 85 | Keyboard shortcuts page | Picked | small |  |
-| 86 | What's new in Atlas | Picked | small |  |
-| 87 | Right-click menus | Picked | small |  |
-| 88 | Multi-select on characters | Picked | medium |  |
-| 89 | Accessibility | Picked | medium |  |
-| 90 | Startup and running status | Picked | small |  |
+| 85 | Keyboard shortcuts page | Picked |  |  |
+| 86 | What's new in Atlas | Picked |  |  |
+| 87 | Right-click menus | Picked |  |  |
+| 88 | Multi-select on characters | Picked |  |  |
+| 89 | Accessibility | Picked |  |  |
+| 90 | Startup and running status | Picked |  |  |
 
 ## Build plan for picked ideas
 
