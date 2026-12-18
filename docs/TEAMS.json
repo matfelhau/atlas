@@ -12,18 +12,18 @@
           "id": "bygg",
           "name": "Bygg godkjente ideer",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJUwKka8FLJA7FYDtXnmsDj",
-          "status": "venter",
-          "now": "Alt påbegynt er merget. Venter på spesifikasjoner i docs/specs/ (Klar til bygging) fra Idé-teamet.",
+          "status": "aktiv",
+          "now": "Batch 1 og 3 og rettelsene fra Test-teamet er merget. Bygger batch 2 (M2, M1, M3, skannerbølgen, 75+119, 118, 120).",
           "last": {
-            "text": "Mål med tempo og maler (79, 83, 84); også Hall of fame, tilgjengelighet og oppstart merget",
-            "pr": 114,
-            "at": "2026-12-18T02:29:00Z"
+            "text": "Batch 3 merget: Spending, Version recap, Session plan, Gear, Version diary og Next cycle readiness; 107/111/117 rettet til spec",
+            "pr": 148,
+            "at": "2026-12-18T05:50:00Z"
           },
           "next": {
-            "text": "Bygger neste idé med ferdig spec, først 111, 93, 103, 107 og 117",
+            "text": "Bygger neste batch med ferdige specer (M1, M2, M3, skannerbølgen, 75+119, 118, 120)",
             "at": null
           },
-          "updated": "2026-12-18T02:35:00Z"
+          "updated": "2026-12-18T05:53:00Z"
         }
       ]
     },
