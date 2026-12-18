@@ -1247,3 +1247,6 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .lanes-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; }
 .lanes-note .chip { margin-top: 0; }
 @media (max-width: 900px) { .lanes-row { grid-template-columns: 44px 1fr; } .lanes-game > span:last-child { display: none; } }
+
+/* Idea 44: Today, streak warning */
+.streak-warning { border-left: 3px solid var(--gold); font-size: 13px; display: grid; gap: 4px; }

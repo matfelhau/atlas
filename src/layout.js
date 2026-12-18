@@ -11,6 +11,9 @@ export const SPAN = { S: 1, M: 2, L: 3 };
 // Widget-katalogen per fane: standard rekkefølge og størrelse.
 export const WIDGETS = {
   today: [
+    { id: 'streak-warning', label: 'Streak warning', size: 'L' },
+    { id: 'since', label: 'Since last time', size: 'M' },
+    { id: 'next24', label: 'Next 24 hours', size: 'S' },
     { id: 'pins', label: 'Pinned characters', size: 'L' },
     { id: 'recents', label: 'Recently viewed', size: 'M' },
     { id: 'favourites', label: 'Favourite games', size: 'S' },

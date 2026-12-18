@@ -25,6 +25,7 @@ const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
 const Profile = require('./profile.cjs');
 const Pins = require('./pins.cjs');
+const Visit = require('./visit.cjs');
 const Notify = require('./notify.cjs');
 const Inbox = require('./inbox.cjs');
 const TrayPanel = require('./tray-panel.cjs');
@@ -79,6 +80,7 @@ function state() {
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
     profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
     pins: Pins.readPins(store.data.pins), // pins, nylig besøkt og favorittspill (electron/pins.cjs)
+    visit: Visit.readVisit(store.data.visit), // sist åpnet, for Today › Since last time (electron/visit.cjs)
     inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
@@ -456,6 +458,7 @@ app.whenReady().then(() => {
     preview.seedFromStable(path.join(app.getPath('appData'), 'Atlas'), app.getPath('userData'));
   }
   store = new Store(app.getPath('userData'));
+  if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);
   eventFeed = new EventFeed(app.getPath('userData'), (url) => net.fetch(url), push);
