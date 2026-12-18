@@ -743,6 +743,20 @@
   "welcome": {
     "genshin": 1765200000000
   },
+  "breaks": {
+    "rest": [
+      "2026-12-18"
+    ],
+    "trips": [
+      {
+        "id": "1",
+        "name": "Trip",
+        "from": "2026-12-24",
+        "to": "2026-12-27",
+        "game": null
+      }
+    ]
+  },
   "homeJournal": {
     "petit-planet": [
       {

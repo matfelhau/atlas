@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setWelcome: (gameId, at) => ipcRenderer.invoke('set-welcome', gameId, at),
   setCharNote: (gameId, value) => ipcRenderer.invoke('set-char-note', gameId, value),
   setGear: (gameId, value) => ipcRenderer.invoke('set-gear', gameId, value),
+  setBreaks: (action) => ipcRenderer.invoke('set-breaks', action),
   setPlayed: (gameId, value) => ipcRenderer.invoke('set-played', gameId, value),
   setTargets: (gameId, charId, targets) => ipcRenderer.invoke('set-targets', gameId, charId, targets),
   setProfile: (value) => ipcRenderer.invoke('set-profile', value),
