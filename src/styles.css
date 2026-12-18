@@ -1268,3 +1268,20 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .priv-val.hidden { color: var(--muted); }
 .priv-note { margin-top: 12px; }
 @media (max-width: 900px) { .priv-grid { grid-template-columns: 1fr; } }
+
+/* Idea 78: Settings > Data, export and import */
+.xfer-import { display: grid; gap: 12px; padding-bottom: 12px; }
+.xfer-drop { display: grid; justify-items: center; gap: 10px; padding: 22px 12px; border: 1px dashed var(--line); border-radius: 8px; }
+.xfer-drop.over { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 6%, transparent); }
+.xfer-error { padding: 10px 12px; border-radius: 6px; font-size: 13px; color: #ff9aa8; background: #1e1621; border: 1px solid #4a2a38; }
+.xfer-preview { display: grid; gap: 10px; padding-top: 4px; }
+.xfer-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.xfer-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.xfer-stats b { display: block; font-size: 22px; }
+.xfer-stats span { font-size: 12px; color: var(--muted); }
+.xfer-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.xfer-row .xfer-who { flex: 1; min-width: 0; }
+.xfer-row .chip { margin-top: 0; }
+.xfer-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.xfer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) { .xfer-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .xfer-row { flex-wrap: wrap; } }

@@ -30,6 +30,7 @@ const Notify = require('./notify.cjs');
 const Inbox = require('./inbox.cjs');
 const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
+const Transfer = require('./transfer.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -386,15 +387,75 @@ ipcMain.handle('set-manual', (_e, id, values) => (typeof id === 'string' && scan
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
 ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
-ipcMain.handle('export-data', async () => {
+// Idea 78: eksport og import (logikken ligger i electron/transfer.cjs).
+const MAX_IMPORT = 50 * 1024 * 1024;
+let pendingImport = null; // fila som er lest og vist i forhåndsvisningen
+const nameOfGame = (id) => games.find((g) => g.id === id)?.name || id;
+const nameOfChar = (id) => scanner?.data?.characters?.find((c) => c.enka === id)?.name || id;
+// Bare ekte data: store.data og skannede karakterer. Demo finnes aldri her.
+const currentData = () => ({ data: store.data, builds: scanner ? scanner.chars : {}, settings: settings.read(store.data) });
+ipcMain.handle('export-atlas', async (_e, scope) => {
+  if (!Transfer.SCOPES.includes(scope)) return false;
   const r = await dialog.showSaveDialog(win, {
-    defaultPath: `atlas-export-${new Date().toISOString().slice(0, 10)}.json`,
-    filters: [{ name: 'JSON', extensions: ['json'] }],
+    defaultPath: Transfer.fileName(Date.now(), Transfer.EXT, scope),
+    filters: [{ name: 'Atlas export', extensions: [Transfer.EXT] }, { name: 'JSON', extensions: ['json'] }],
   });
   if (r.canceled || !r.filePath) return false;
-  store.flush();
-  fs.copyFileSync(store.file, r.filePath);
+  const cur = currentData();
+  const file = Transfer.buildExport({ ...cur, version: app.getVersion(), scope });
+  fs.writeFileSync(r.filePath, JSON.stringify(file, null, 2));
   return true;
+});
+ipcMain.handle('export-csv', async () => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: Transfer.fileName(Date.now(), 'csv'), filters: [{ name: 'CSV', extensions: ['csv'] }] });
+  if (r.canceled || !r.filePath) return false;
+  fs.writeFileSync(r.filePath, Transfer.sessionsCsv(store.data.sessions, nameOfGame));
+  return true;
+});
+function loadImport(text, name) {
+  const r = Transfer.parse(text);
+  pendingImport = r.ok ? r.file : null;
+  return r.ok ? { ok: true, name, preview: Transfer.preview(r.file, currentData(), { nameOf: nameOfChar }) } : { ok: false, name, error: r.error };
+}
+ipcMain.handle('import-pick', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Atlas export', extensions: [Transfer.EXT, 'json'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const f = r.filePaths[0];
+  try {
+    if (fs.statSync(f).size > MAX_IMPORT) return { ok: false, name: path.basename(f), error: 'This file is too large to be an Atlas export.' };
+    return loadImport(fs.readFileSync(f, 'utf8'), path.basename(f));
+  } catch {
+    return { ok: false, name: path.basename(f), error: 'The file could not be read.' };
+  }
+});
+// Fil dratt inn i vinduet: teksten kommer fra vinduet, men sjekkes på samme måte.
+ipcMain.handle('import-text', (_e, text, name) => {
+  if (typeof text !== 'string' || text.length > MAX_IMPORT) return { ok: false, name: '', error: 'This file is too large to be an Atlas export.' };
+  return loadImport(text, typeof name === 'string' ? name.slice(0, 120) : '');
+});
+ipcMain.handle('import-cancel', () => { pendingImport = null; });
+ipcMain.handle('import-apply', async (_e, opts) => {
+  const o = Transfer.cleanOpts(opts);
+  if (!pendingImport || !o) return false;
+  if (o.mode === 'replace') {
+    const r = await dialog.showMessageBox(win, {
+      type: 'warning', buttons: ['Cancel', 'Replace'], defaultId: 0, cancelId: 0, title: 'Replace everything',
+      message: 'Replace your data with the file?',
+      detail: 'Everything the file contains replaces what is on this PC. A copy of your current data is saved next to it first.',
+    });
+    if (r.response !== 1) return false;
+  }
+  const result = Transfer.merge(pendingImport, currentData(), o);
+  store.flush();
+  try { fs.copyFileSync(store.file, store.file.replace(/\.json$/, '.before-import.json')); } catch { /* sikkerhetskopi er best effort */ }
+  Object.assign(store.data, result.data);
+  if (result.settings) for (const [k, v] of Object.entries(result.settings)) settings.write(store.data, k, v);
+  if (result.builds && scanner) { scanner.save(result.builds); scanner.chars = result.builds; recordHistory(); }
+  store.flush();
+  pendingImport = null;
+  tracker?.tick();
+  push();
+  return result.counts;
 });
 ipcMain.handle('clear-history', async () => {
   const r = await dialog.showMessageBox(win, {
@@ -426,7 +487,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);

@@ -201,7 +201,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 75 | Scan my whole roster | Picked |  | Doubles as a status overview of which characters are scanned. |
 | 76 | Scanner health | Picked |  |  |
 | 77 | Value history and conflicts | Picked |  |  |
-| 78 | Export and import | Picked |  |  |
+| 78 | Export and import | Built (#PR) |  |  |
 
 ## Runde 3 · Langsiktige mål
 

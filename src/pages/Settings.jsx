@@ -5,6 +5,7 @@ import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
 import settingsLib from '../../electron/settings.cjs';
 import NotificationSettings from './NotificationSettings.jsx';
 import PrivacySettings from './PrivacySettings.jsx';
+import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
 import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
 
@@ -74,8 +75,8 @@ export default function Settings({ state, section = 'general', toggleFavourite }
 
     { id: 'demo', section: 'data', title: 'Show demo data', text: 'Sample sessions so you can see the statistics before you have played. Never saved, never mixed with your own data.', control: (
       <Toggle label="Show demo data" on={s.demo} onChange={(v) => set('demo', v)} />) },
-    { id: 'export', section: 'data', title: 'Export data', text: `${state.realSessions} recorded sessions, owned characters and settings as one JSON file.`, control: (
-      <button className="btn" onClick={() => window.atlas.exportData()}>Export</button>) },
+    ...ExportRows({ state }),
+    IMPORT_ROW,
     { id: 'folder', section: 'data', title: 'Data folder', text: state.app.data, control: (
       <button className="btn" onClick={() => window.atlas.openDataFolder()}>Open</button>) },
     { id: 'delete', section: 'data', title: 'Delete play history', text: 'Removes all recorded sessions. Asks before deleting.', control: (
