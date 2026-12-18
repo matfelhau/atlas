@@ -177,6 +177,13 @@ module.exports.spending = (now = Date.now()) => ({
   ],
 });
 
+// Tre rader i Records › Played log (electron/played.cjs), bare i minnet.
+module.exports.played = (now = Date.now()) => ({
+  zzz: { status: 'finished', finishedOn: dayStr(now - 10 * DAY), rating: 4, at: now - 40 * DAY },
+  hsr: { status: 'playing', finishedOn: null, rating: null, at: now - 30 * DAY },
+  nte: { status: 'backlog', finishedOn: null, rating: null, at: now - 5 * DAY },
+});
+
 // Overview-kort (#91, #92): demo-resin og -pulls for Genshin, og to demo-mål for Petit Planet. Bare i minnet, strippes før lagring.
 // Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
 const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
@@ -241,6 +248,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
+  if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
