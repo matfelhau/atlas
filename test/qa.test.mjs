@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
+import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
 
 test('routeKey: ids collapse, views stay apart', () => {
   assert.equal(routeKey('#/'), 'home');
@@ -14,7 +14,9 @@ test('routeKey: ids collapse, views stay apart', () => {
   // Skannevisningene på Characters er egne sider, ikke en karakter: de skal ikke ta plassen til characters/*.
   assert.equal(routeKey('#/game/genshin/characters/scan-status'), 'game/genshin/characters/scan-status');
   assert.equal(routeKey('#/game/genshin/characters/friendship'), 'game/genshin/characters/friendship');
+  // Sidemeny-visninger under Characters (CHARACTER_VIEWS i src/workspace.js), f.eks. Patch changes (idé 98).
   assert.equal(routeKey('#/game/genshin/characters/patch-changes'), 'game/genshin/characters/patch-changes');
+  assert.ok(ITEM_VIEWS.includes('roster'));
   assert.equal(routeKey('#/game/genshin/characters/albedo/talents'), 'game/genshin/characters/*/talents');
   const seen = new Set(); const q = new Set();
   assert.deepEqual(nextRoutes(['#/game/genshin/characters/scan-status', '#/game/genshin/characters/albedo'], seen, q), ['#/game/genshin/characters/scan-status', '#/game/genshin/characters/albedo']);
