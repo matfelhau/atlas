@@ -783,3 +783,15 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .roster-el { width: 18px; height: 18px; }
 .roster-cv { display: inline-block; width: 64px; height: 3px; margin-right: 10px; vertical-align: middle; border-radius: 2px; background: var(--raised); }
 .roster-cv i { display: block; height: 100%; border-radius: 2px; background: var(--accent, var(--text)); }
+
+/* Stamina (Home) */
+.stamina { display: grid; gap: 14px; }
+.stamina-row { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.stamina-main { display: grid; gap: 6px; min-width: 0; }
+.stamina-top { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.stamina-top .stamina-name { flex: 1; font-weight: 600; }
+.stamina-top b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.stamina-sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.stamina-row.over .meter i { background: #ff8a8a; }
+.stamina-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.stamina-form input { width: 92px; padding: 6px 8px; border-radius: 6px; background: var(--raised); border: 1px solid #2e3237; color: var(--text); font: inherit; font-size: 13px; }

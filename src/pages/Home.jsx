@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, DAY,
 } from '../time.js';
@@ -6,13 +6,14 @@ import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
+import { summary, fromForm, clockText } from '../stamina.js';
 
 const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, setNote }) {
+export default function Home({ state, setNote, setStamina }) {
   const { games, sessions } = state;
   const rows = games
     .map((g) => ({ g, s: stats(sessions, g.id) }))
@@ -68,6 +69,7 @@ export default function Home({ state, setNote }) {
 
       <div className="lib-grid">
         <div className="span2"><Week games={games} sessions={sessions} days={thisWeek} /></div>
+        <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />
         <ComingUp games={games} events={events} />
         <Streaks games={games} sessions={sessions} />
         {sessions.length > 0 && <Records games={games} sessions={sessions} />}
@@ -270,5 +272,62 @@ function WrappedCard({ games, sessions }) {
       <div className="big">{hours(w.total)}</div>
       <div className="label">{days(w.daysPlayed)} played</div>
     </a>
+  );
+}
+
+/* ---------- stamina (resin m.m.) ---------- */
+
+// Verdien regnes ut når siden tegnes, uten timer. "Full at" er et fast klokkeslett, ikke en nedtelling.
+function Stamina({ games, data, setStamina }) {
+  const list = games.filter((g) => g.stamina);
+  const [edit, setEdit] = useState(null);
+  const [form, setForm] = useState({ value: '', clock: '' });
+  if (!list.length) return null;
+  const now = Date.now();
+  const open = (g) => {
+    const e = data[g.id];
+    setForm({ value: e ? String(e.value) : '', clock: clockText(now) });
+    setEdit(g.id);
+  };
+  const save = (g) => {
+    const v = fromForm(form.value, form.clock, now, g.stamina);
+    if (!v) return;
+    setStamina(g.id, v);
+    setEdit(null);
+  };
+  return (
+    <section className="widget">
+      <div className="w-head">Stamina<span className="w-note">Enter the value you last saw in game</span></div>
+      <div className="stamina">
+        {list.map((g) => {
+          const s = summary(data[g.id], now, g.stamina);
+          const ok = !!fromForm(form.value, form.clock, now, g.stamina);
+          return (
+            <div key={g.id} className={`stamina-row${s?.over ? ' over' : ''}`} style={{ '--accent': g.accent }}>
+              <span className="thumb"><img src={g.icon} alt={g.name} /></span>
+              <div className="stamina-main">
+                <div className="stamina-top">
+                  <span className="stamina-name">{g.stamina.name}</span>
+                  {s ? <b>{s.current}<span className="muted"> / {s.max}</span></b> : <span className="muted">Not set</span>}
+                  {edit !== g.id && <button className="btn" onClick={() => open(g)}>{s ? 'Edit' : 'Set'}</button>}
+                </div>
+                {s && <div className="meter"><i style={{ width: `${s.pct}%` }} /></div>}
+                {s && edit !== g.id && <div className="stamina-sub"><span className="muted">{s.seen}</span><span className={s.over ? 'down' : ''}>{s.text}</span></div>}
+                {edit === g.id && (
+                  <form className="stamina-form" onSubmit={(e) => { e.preventDefault(); save(g); }}>
+                    <input type="number" min="0" max={g.stamina.max} placeholder={`0–${g.stamina.max}`} value={form.value} autoFocus aria-label={`${g.stamina.name} now`}
+                      onChange={(e) => setForm({ ...form, value: e.target.value })} />
+                    <input type="time" value={form.clock} aria-label="Time you read it" onChange={(e) => setForm({ ...form, clock: e.target.value })} />
+                    <button className="btn" type="submit" disabled={!ok}>Save</button>
+                    {data[g.id] && <button className="btn" type="button" onClick={() => { setStamina(g.id, null); setEdit(null); }}>Clear</button>}
+                    <button className="btn" type="button" onClick={() => setEdit(null)}>Cancel</button>
+                  </form>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

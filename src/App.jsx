@@ -10,6 +10,7 @@ import UpdateBar from './UpdateBar.jsx';
 import { parseRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
+import { applyStamina } from './stamina.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -81,6 +82,12 @@ export default function App() {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
   };
+  const setStamina = (gameId, value) => {
+    const stamina = applyStamina(state.stamina, state.games, gameId, value);
+    if (!stamina) return;
+    setState({ ...state, stamina });
+    window.atlas.setStamina(gameId, value);
+  };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
     if (next) setState({ ...state, targets: next });
@@ -122,7 +129,7 @@ export default function App() {
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} setNote={setNote} />
+          <Home state={state} setNote={setNote} setStamina={setStamina} />
         )}
       </main>
     </div>
