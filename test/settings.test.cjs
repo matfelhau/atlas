@@ -66,3 +66,24 @@ test('new settings survive a store round trip', () => {
   const s = settings.read(new Store(dir).data);
   assert.deepEqual([s.density, s.startPage, s.dayRollover], ['compact', 'genshin', 6]);
 });
+
+test('accessibility settings: defaults, validation and store round trip', () => {
+  const s = settings.read({});
+  assert.deepEqual([s.textSize, s.highContrast, s.colourBlind], ['default', false, 'off']);
+  for (const v of ['small', 'default', 'large', 'larger']) assert.equal(settings.valid('textSize', v), true, v);
+  for (const v of ['huge', 1, null, '']) assert.equal(settings.valid('textSize', v), false, String(v));
+  assert.equal(settings.valid('highContrast', true), true);
+  assert.equal(settings.valid('highContrast', 'yes'), false);
+  for (const v of ['off', 'deuteranopia', 'tritanopia']) assert.equal(settings.valid('colourBlind', v), true, v);
+  assert.equal(settings.valid('colourBlind', 'protanopia'), false);
+  assert.equal(settings.read({ settings: { textSize: 'huge', colourBlind: 'x', highContrast: 1 } }).textSize, 'default');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-a11y-'));
+  const a = new Store(dir);
+  assert.equal(settings.write(a.data, 'textSize', 'large'), true);
+  assert.equal(settings.write(a.data, 'highContrast', true), true);
+  assert.equal(settings.write(a.data, 'colourBlind', 'tritanopia'), true);
+  assert.equal(settings.write(a.data, 'colourBlind', 'nope'), false);
+  a.flush();
+  const r = settings.read(new Store(dir).data);
+  assert.deepEqual([r.textSize, r.highContrast, r.colourBlind], ['large', true, 'tritanopia']);
+});

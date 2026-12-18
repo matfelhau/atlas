@@ -4,6 +4,7 @@ const { SETTINGS: NOTIFY, migrate } = require('./notify.cjs');
 const { SETTINGS: OVERVIEW } = require('./overview.cjs');
 const { SETTINGS: LAYOUT } = require('./layout.cjs');
 const { SETTINGS: PRIVACY } = require('./privacy.cjs');
+const { SETTINGS: A11Y } = require('./a11y.cjs');
 
 const DEFAULTS = {
   keepRunning: true,      // lukk vindu = fortsett i systemstatusfeltet
@@ -17,6 +18,7 @@ const DEFAULTS = {
   ...OVERVIEW.defaults,   // spilloversikt: Compact/Rich og siste side per spill
   ...LAYOUT.defaults,     // Home: rekkefølge, størrelse og skjulte widgets per fane
   ...PRIVACY.defaults,    // personvern: hvem som kan se status, spilletid, figurer og UID (nobody som standard; ingenting sendes)
+  ...A11Y.defaults,       // tilgjengelighet: tekststørrelse, høy kontrast, fargeblind-trygge diagrammer
   ...NOTIFY.defaults,     // varsler: Windows-hovedbryter, Bell/Windows per type, gruppering, dempede spill, hold, stille timer
 };
 
@@ -33,6 +35,7 @@ const VALID = {
   ...OVERVIEW.valid,
   ...LAYOUT.valid,
   ...PRIVACY.valid,
+  ...A11Y.valid,
   ...NOTIFY.valid,
   disabledGames: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
 };

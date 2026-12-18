@@ -4,6 +4,8 @@ import { scanText } from '../character.js';
 import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
 import settingsLib from '../../electron/settings.cjs';
 import NotificationSettings from './NotificationSettings.jsx';
+import A11yPreview from './A11yPreview.jsx';
+import { TEXT_SIZES, TEXT_LABELS, CB_MODES, CB_LABELS } from '../a11y.js';
 import PrivacySettings from './PrivacySettings.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
 import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
@@ -62,6 +64,16 @@ export default function Settings({ state, section = 'general', toggleFavourite }
         {['comfortable', 'compact'].map((d) => (
           <button key={d} className={s.density === d ? 'on' : ''} aria-pressed={s.density === d} onClick={() => set('density', d)}>{d === 'compact' ? 'Compact' : 'Comfortable'}</button>
         ))}
+      </div>) },
+    { id: 'text-size', section: 'interface', title: 'Text size', text: 'Scales all text and spacing.', control: (
+      <div className="seg small" role="group" aria-label="Text size">
+        {TEXT_SIZES.map((d) => <button key={d} className={s.textSize === d ? 'on' : ''} aria-pressed={s.textSize === d} onClick={() => set('textSize', d)}>{TEXT_LABELS[d]}</button>)}
+      </div>) },
+    { id: 'high-contrast', section: 'interface', title: 'High contrast', text: 'Brighter text and borders, same layout.', control: (
+      <Toggle label="High contrast" on={s.highContrast} onChange={(v) => set('highContrast', v)} />) },
+    { id: 'colour-blind', section: 'interface', title: 'Colour-blind safe charts', text: 'Game colours get a second cue: letters and patterns.', control: (
+      <div className="seg small" role="group" aria-label="Colour-blind safe charts">
+        {CB_MODES.map((d) => <button key={d} className={s.colourBlind === d ? 'on' : ''} aria-pressed={s.colourBlind === d} onClick={() => set('colourBlind', d)}>{CB_LABELS[d]}</button>)}
       </div>) },
 
     ...state.games.map((g) => ({ id: `track-${g.id}`, section: 'games', title: g.name, text: g.processes.join(' · '), label: <span className="set-game"><img src={g.icon} alt="" />{g.name}</span>, control: (
@@ -123,6 +135,7 @@ export default function Settings({ state, section = 'general', toggleFavourite }
               ))}
             </section>
           )}
+          {section === 'interface' && !searching ? <A11yPreview games={state.games} settings={s} /> : null}
         </div>
       </div>
     </div>

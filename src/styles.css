@@ -1268,3 +1268,15 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .priv-val.hidden { color: var(--muted); }
 .priv-note { margin-top: 12px; }
 @media (max-width: 900px) { .priv-grid { grid-template-columns: 1fr; } }
+
+/* ---------- idé 89: tilgjengelighet ---------- */
+/* Tekststørrelse: hele appen skaleres med --ui-scale (satt på roten av src/a11y.js). */
+.app { zoom: var(--ui-scale, 1); height: calc(100vh / var(--ui-scale, 1)); }
+.key-letter { font-style: normal; font-weight: 700; color: var(--text); margin-right: 5px; }
+.a11y-preview { margin-top: 16px; }
+.a11y-preview .legend { margin-top: 10px; }
+.a11y-bars { display: flex; align-items: flex-end; gap: 14px; height: 130px; padding: 8px 0 0; margin-bottom: 26px; }
+.a11y-bars .col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; justify-content: flex-end; }
+.a11y-bars .bar { display: block; width: 100%; max-width: 34px; border-radius: 3px 3px 1px 1px; }
+.a11y-bars .tick { position: static; color: var(--dim); font-size: 11px; }
+.a11y-preview + .widget { margin-top: 16px; }
