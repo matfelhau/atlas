@@ -34,6 +34,7 @@ const TEMPLATES = {
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
         { key: 'goals', label: 'Goals', needs: 'goals' },
       ] },
+      { key: 'endgame', label: 'Endgame', needs: 'endgame' },
       { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
     ] },
   ],
