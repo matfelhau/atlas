@@ -114,3 +114,9 @@ test('the SHOT demo result has the preview shape: two sessions and one build rem
   assert.match(html, /Will be removed <span class="chip down">3<\/span>/);
   assert.equal(demo.restoreBackups(Date.now()).length, 1);
 });
+
+test('a stale confirmation shows the refreshed preview with a short line', async () => {
+  const html = await render(page, { preview: full, games, stale: true }, 'RestoreView');
+  assert.match(html, /The backup or your data changed\. Check the new preview and confirm again\./);
+  assert.doesNotMatch(await view(full), /data changed/);
+});

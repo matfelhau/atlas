@@ -478,3 +478,66 @@ test('inspect: a scans.json or history.json envelope with bad chars is unreadabl
   assert.deepEqual(why(pack({}, { 'history.json': { chars: [] } })), [{ file: 'history.json', reason: 'unreadable' }]);
   assert.equal(Backup.inspect(pack({}, { 'scans.json': { chars: {} } })).ok, true);
 });
+
+// ---- Codex review fixes (PR 302): confirmation is bound to what was previewed ----
+const stalePrep = () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const name = Backup.create(dir, 'manual', { at: at(14) });
+  const live = { data: { ...DATA, owned: {}, charNotes: {} }, builds: {}, history: { chars: {} } };
+  const current = () => live;
+  const shown = Backup.compare(Backup.raw(dir, name), live, nm);
+  return { dir, name, live, current, shown };
+};
+
+test('compare: ok result carries a fingerprint that changes with the backup or the current data', () => {
+  const { dir, name, live, shown } = stalePrep();
+  assert.match(shown.fingerprint, /^[0-9a-f]{64}$/);
+  assert.equal(Backup.compare(Backup.raw(dir, name), live, nm).fingerprint, shown.fingerprint);
+  assert.notEqual(Backup.compare(Backup.raw(dir, name), { ...live, data: { ...live.data, charNotes: { a: 'x' } } }, nm).fingerprint, shown.fingerprint);
+  assert.equal(Backup.compare({ format: 9 }, live, nm).fingerprint, undefined);
+});
+
+test('restoreFlow: an unchanged fingerprint still restores', async () => {
+  const { dir, name, current, shown } = stalePrep();
+  const ok = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, at: at(15) });
+  assert.equal(ok, true);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, { genshin: ['furina'] });
+});
+
+test('restoreFlow: a backup replaced under the same name after the preview is refused with a fresh preview', async () => {
+  const { dir, name, current, shown } = stalePrep();
+  const b = read(path.join(dir, Backup.DIR), name);
+  b.files['atlas-data.json'].owned = { genshin: ['nahida'] };
+  fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+  write(dir, 'atlas-data.json', { ...DATA, owned: {} });
+  let stopped = 0;
+  const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, stop: () => { stopped++; }, at: at(15) });
+  assert.equal(r.stale, true);
+  assert.equal(r.preview.ok, true);
+  assert.notEqual(r.preview.fingerprint, shown.fingerprint);
+  assert.equal(stopped, 0);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, {});
+  assert.equal(files(dir).length, 1);
+  // confirming the new preview restores
+  const again = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: r.preview.fingerprint, current, compareOpts: nm, at: at(16) });
+  assert.equal(again, true);
+});
+
+test('restoreFlow: a local note added after the preview is refused with a fresh preview that shows it', async () => {
+  const { dir, name, live, current, shown } = stalePrep();
+  live.data = { ...live.data, charNotes: { genshin: { furina: 'my note' } } };
+  const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, at: at(15) });
+  assert.equal(r.stale, true);
+  assert.ok(r.preview.groups.removed.sections.rows.some((x) => x.key === 'charNotes'));
+  assert.deepEqual(read(dir, 'atlas-data.json'), DATA);
+  assert.equal(files(dir).length, 1);
+});
+
+test('restoreFlow: an invalid backup is still rejected on the fingerprint path', async () => {
+  const { dir, name, current, shown } = stalePrep();
+  const b = read(path.join(dir, Backup.DIR), name);
+  b.files['atlas-data.json'].sessions = [{}];
+  fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+  assert.equal(await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm }), false);
+});

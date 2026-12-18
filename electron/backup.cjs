@@ -3,6 +3,7 @@
 // Pakken er med vilje et eget, selvstendig format, så den senere kan lastes opp til skylagring.
 // Bare egne data tas med; cache som banners.json og events.json hentes på nytt av seg selv.
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const { EMPTY, validSession } = require('./migrate.cjs');
 
@@ -299,15 +300,24 @@ function compare(b, current = {}, { nameOf = (id) => id, gameName = (id) => id, 
       put('replaced', 'builds', br(Object.keys(theirB).filter((id) => id in mineB && !same(mineB[id], theirB[id]))));
     }
   }
-  return { ...base, groups, untouched, currentUnknown };
+  // Binder bekreftelsen til det som ble vist: pakkens innhold og de sammenlignede delene av det som er nå.
+  const fingerprint = crypto.createHash('sha256').update(stable({ backup: b, now: { data: current.data, builds: current.builds, history: current.history, recovered: !!current.recovered } }) || '').digest('hex');
+  return { ...base, groups, untouched, currentUnknown, fingerprint };
 }
 
 // Gjenoppretting slik hovedprosessen kjører den. Uten confirmed spør confirm() først (den gamle
 // Restore-knappen); med confirmed er forhåndsvisningen bekreftelsen, men bare en lesbar pakke godtas.
-async function restoreFlow(dir, name, { confirmed = false, confirm = async () => false, ...opts } = {}) {
+// fingerprint (fra compare) sendes med en bekreftelse: er pakken eller dataene endret siden forhåndsvisningen,
+// skrives ingenting og svaret er { stale: true, preview } med en ny sammenligning. current() gir det som er nå.
+async function restoreFlow(dir, name, { confirmed = false, confirm = async () => false, fingerprint, current = () => ({}), compareOpts = {}, ...opts } = {}) {
   if (!load(dir, name)) return false;
   // Begge veiene sjekker innholdet først: en pakke med dårlige økter blir verken spurt om eller skrevet.
-  if (!inspect(raw(dir, name)).ok) return false;
+  const pack = raw(dir, name);
+  if (!inspect(pack).ok) return false;
+  if (confirmed && fingerprint !== undefined) {
+    const fresh = compare(pack, current(), compareOpts);
+    if (fresh.fingerprint !== fingerprint) return { stale: true, preview: fresh };
+  }
   if (!confirmed && !(await confirm())) return false;
   return restoreSafely(dir, name, opts);
 }

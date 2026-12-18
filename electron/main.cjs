@@ -955,20 +955,24 @@ ipcMain.handle('open-backups-folder', () => {
   fs.mkdirSync(dir, { recursive: true });
   shell.openPath(dir);
 });
+const currentParts = () => ({ data: store.data, builds: scanner ? scanner.chars : undefined, history: history ? history.data : undefined, recovered: store.recovered });
+const compareOpts = { nameOf: nameOfChar, gameName: nameOfGame };
 ipcMain.handle('preview-restore', (_e, name) => {
   if (SHOT) return demo.restorePreview(Date.now()); // bare skjermbilder; aldri en ekte backup
   const bad = { ok: false, problems: [{ file: 'backup', reason: 'unreadable' }] };
   if (typeof name !== 'string' || !backups.some((x) => x.name === name)) return bad;
   const b = Backup.raw(app.getPath('userData'), name);
   if (b.error) return bad;
-  const current = { data: store.data, builds: scanner ? scanner.chars : undefined, history: history ? history.data : undefined, recovered: store.recovered };
-  return { ...Backup.compare(b, current, { nameOf: nameOfChar, gameName: nameOfGame }), compared: Date.now() }; // leser bare: ingen flush, ingen skriving
+  return { ...Backup.compare(b, currentParts(), compareOpts), compared: Date.now() }; // leser bare: ingen flush, ingen skriving
 });
 ipcMain.handle('restore-backup', async (_e, name, opts) => {
   const b = backups.find((x) => x.name === name);
   if (!b) return false;
   const ok = await Backup.restoreFlow(app.getPath('userData'), name, {
     confirmed: opts?.confirmed === true, // forhåndsvisningen er bekreftelsen; bare da hoppes dialogen over
+    fingerprint: opts?.confirmed === true ? String(opts.fingerprint || '') : undefined, // mangler den, regnes bekreftelsen som utdatert
+    current: currentParts,
+    compareOpts,
     confirm: async () => (await dialog.showMessageBox(win, {
       type: 'warning',
       buttons: ['Cancel', 'Restore and restart'],
@@ -982,6 +986,7 @@ ipcMain.handle('restore-backup', async (_e, name, opts) => {
     stop: () => { tracker?.stop(); store.flush(); store.cancel(); }, // åpne økter med i backupen av det som er nå
     resume: () => tracker?.start(), // gjenopprettingen feilet: fortsett som før
   });
+  if (ok && ok.stale) return { stale: true, preview: { ...ok.preview, compared: Date.now() } };
   if (!ok) return false;
   app.relaunch();
   app.exit(0);

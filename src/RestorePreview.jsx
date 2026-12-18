@@ -30,7 +30,7 @@ function Group({ id, head, g, skip, games }) {
 }
 
 // Selve panelet, uten datahenting (testes direkte). preview: svar fra previewRestore, eller null mens det leses.
-export function RestoreView({ preview, games = [], saved = '', onSave = () => {}, onRestore = () => {}, onCancel = () => {} }) {
+export function RestoreView({ preview, games = [], saved = '', stale = false, onSave = () => {}, onRestore = () => {}, onCancel = () => {} }) {
   const blocked = !!preview && !preview.ok;
   const g = preview?.groups;
   const skip = [];
@@ -49,6 +49,7 @@ export function RestoreView({ preview, games = [], saved = '', onSave = () => {}
           <button className="btn ghost small" onClick={onSave}>Save current data first</button>
         </span>
       </div>
+      {stale && <div className="kv-row" role="status"><span>The backup or your data changed. Check the new preview and confirm again.</span></div>}
       {!preview && <div className="empty"><span>Reading the backup…</span></div>}
       {blocked && (
         <>
@@ -82,14 +83,21 @@ export function RestoreView({ preview, games = [], saved = '', onSave = () => {}
 export default function RestorePreview({ name, games = [], onCancel }) {
   const [preview, setPreview] = useState(null);
   const [saved, setSaved] = useState('');
+  const [stale, setStale] = useState(false);
   useEffect(() => {
     let live = true;
     setPreview(null);
+    setStale(false);
     window.atlas.previewRestore(name).then((r) => { if (live) setPreview(r || { ok: false, problems: [{ reason: 'unreadable' }] }); }).catch(() => { if (live) setPreview({ ok: false, problems: [{ reason: 'unreadable' }] }); });
     return () => { live = false; };
   }, [name]);
   // Panelet ligger langt nede på siden: hold det i syne når det åpnes eller bytter backup.
   useEffect(() => { if (preview) document.querySelector('.restore-preview')?.scrollIntoView?.({ block: 'start' }); }, [preview]);
   const save = async () => { if (await window.atlas.backupNow()) setSaved(clock(Date.now())); };
-  return <RestoreView preview={preview} games={games} saved={saved} onSave={save} onRestore={() => window.atlas.restoreBackup(name, { confirmed: true })} onCancel={onCancel} />;
+  // Bekreftelsen gjelder bare det som ble vist (fingerprint). Er noe endret, kommer en ny forhåndsvisning og en ny bekreftelse kreves.
+  const restore = async () => {
+    const r = await window.atlas.restoreBackup(name, { confirmed: true, fingerprint: preview?.fingerprint });
+    if (r && r.stale) { setPreview(r.preview); setStale(true); }
+  };
+  return <RestoreView preview={preview} games={games} saved={saved} stale={stale} onSave={save} onRestore={restore} onCancel={onCancel} />;
 }
