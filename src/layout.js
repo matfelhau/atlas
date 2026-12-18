@@ -34,6 +34,7 @@ export const WIDGETS = {
     { id: 'version-diary', label: 'Version diary', size: 'L' },
     { id: 'week', label: 'This week', size: 'M' },
     { id: 'streaks', label: 'Daily streak', size: 'S' },
+    { id: 'time-off', label: 'Time off', size: 'S' },
     { id: 'records', label: 'Records', size: 'S' },
     { id: 'wrapped', label: 'Wrapped', size: 'S' },
   ],

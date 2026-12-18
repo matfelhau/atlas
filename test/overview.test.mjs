@@ -144,3 +144,9 @@ test('Do first on Overview shows the first open Update day step and moves on whe
   assert.equal(doFirstRow({ id: 'x', patches: { open: '11:00 UTC+8', known: [['7.3', '2026-12-16']] } }, ['versions'], {}, now), null, 'no announced version');
   assert.equal(doFirstRow(null, ['versions'], {}, now), null);
 });
+
+test('overview marks a resting streak', () => {
+  const row = kpis(game, [], { sessions: [sess(2,1)], breaks: { rest: ['2026-12-17','2026-12-18'] } }, now).find(x => x.key === 'streak');
+  assert.equal(row.rest, true);
+  assert.equal(row.value, '1 day');
+});

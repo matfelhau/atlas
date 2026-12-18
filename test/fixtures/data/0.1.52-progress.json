@@ -1,4 +1,18 @@
 {
+  "breaks": {
+    "rest": [
+      "2026-12-18"
+    ],
+    "trips": [
+      {
+        "id": "1",
+        "name": "Trip",
+        "from": "2026-12-24",
+        "to": "2026-12-27",
+        "game": null
+      }
+    ]
+  },
   "version": 1,
   "sessions": [
     {

@@ -165,3 +165,8 @@ test('today catalog includes pins, recents and favourites widgets', () => {
   const old = L.defaultLayout('today').filter((e) => !['pins', 'recents', 'favourites'].includes(e.id));
   assert.ok(L.normalize('today', old).some((e) => e.id === 'pins'));
 });
+
+test('time off follows streaks', () => {
+  const week = ids(L.WIDGETS.week);
+  assert.equal(week[week.indexOf('streaks') + 1], 'time-off');
+});

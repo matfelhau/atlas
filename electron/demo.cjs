@@ -6,10 +6,10 @@ function rng(seed) {
 }
 
 // Mest kveldsspilling, mer i helgene. Samme frø gir samme data hver gang.
-function sessions(game, { seed, days, chance, length }) {
+function sessions(game, { seed, days, chance, length }, now = Date.now()) {
   const rnd = rng(seed);
   const out = [];
-  const midnight = new Date();
+  const midnight = new Date(now);
   midnight.setHours(0, 0, 0, 0);
   for (let d = 1; d < days; d++) {
     const day = new Date(+midnight - d * 24 * H);
@@ -102,7 +102,7 @@ module.exports.PATCH_CHANGES = [
   { char: 'bennett', kind: 'optimization', text: 'Sample change. Demo data, not from the patch notes.' },
 ];
 
-module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan'];
+module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan', 'mualani'];
 
 // Demo-builds for karaktersiden (samme form som electron/scanner.cjs mergeBuilds gir). Vises bare
 // når demo er på og ingenting er skannet, og lagres aldri.
@@ -338,6 +338,14 @@ module.exports.livestream = () => {
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
 
+// The injected teams retain their object identity until the IPC snapshot is sent.
+module.exports.sampleTeamGames = ({ teams }) => Object.fromEntries(
+  Object.entries(teams || {}).filter(([, slots]) => slots === module.exports.TEAMS).map(([id]) => [id, true])
+);
+
+// stripDemoTeams returns the input unchanged for an existing personal roster.
+module.exports.replacedSampleTeams = (teams, submitted, clean) => submitted !== teams && hasTeams(clean);
+
 // Demo-lag, -historikk, -artefakt og -kjøp i det vinduet ser: bare når demo er på og brukeren ikke har egne for Genshin.
 // Endrer aldri data. Gir bare nøklene som skal byttes ut.
 // Cooldowns i samme form som electron/cooldowns.cjs lagrer dem: en som er klar om 5 timer og en som ble klar for 2 timer siden.
@@ -362,6 +370,22 @@ module.exports.checkin = (now = Date.now()) => {
   const out = { hsr: { since: today, days: [today] } };
   if (days.length) out.genshin = { since: days[0], days };
   return out;
+};
+
+module.exports.breaks = function breaks(now = Date.now()) {
+  const { localDay } = require('./breaks.cjs');
+  const day = offset => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + offset);
+    return localDay(d);
+  };
+  const played = new Set(sessions('genshin', { seed: 7, days: 15, chance: 0.55, length: 1.8 }, now)
+    .flatMap(s => [localDay(s.start), localDay(s.end - 1)]));
+  const gaps = Array.from({ length: 14 }, (_, i) => day(-1-i)).filter(d => !played.has(d));
+  return { rest: gaps.slice(0,2).sort(), trips: [
+    { id: 'demo-trip', name: 'Trip to Bergen', from: day(6), to: day(9), game: null },
+    { id: 'demo-exam', name: 'Exam week', from: day(12), to: day(18), game: 'genshin' },
+  ] };
 };
 
 module.exports.charNotes = function charNotes(now = Date.now()) {
@@ -398,6 +422,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
       weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now) } };
   }
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
+  if (!data?.breaks?.rest?.length && !data?.breaks?.trips?.length && !data?.sessions?.length) out.breaks = module.exports.breaks(now);
   if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
