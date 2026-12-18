@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T02:57:00Z",
+  "updated": "2026-12-18T08:55:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -109,10 +109,10 @@
           "name": "Hovedtester: hele flyten",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
-          "now": "Runde 2 ferdig: 5 tidsfeil fikset, avvik mot spec for 111, 117 og 107 sendt til Plan-teamet.",
-          "last": { "text": "Sommertid- og datofeil fikset (streak, dager spilt, eksportnavn, frister)", "pr": 137, "at": "2026-12-18T05:10:00Z" },
-          "next": { "text": "QA-runde med nisjetester «Data per spill»", "at": "2026-12-18T08:17:00Z" },
-          "updated": "2026-12-18T05:10:00Z"
+          "now": "Runde 3 ferdig: 7 småfeil fikset, 20 mergede ideer testet mot spec, avvik sendt til Plan og Bygg.",
+          "last": { "text": "Tekst- og datofikser, stabil skjermbildesammenligning", "pr": 163, "at": "2026-12-18T08:55:00Z" },
+          "next": { "text": "QA-runde med nisjetester «Skanneren»", "at": "2026-12-18T12:17:00Z" },
+          "updated": "2026-12-18T08:55:00Z"
         },
         {
           "id": "test-tid",
@@ -129,10 +129,10 @@
           "name": "Nisjetester: data per spill",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
-          "now": "Fokus: Patch-datoer, banners, karakterer og ikoner per spill, likt oppsett på tvers av spill.",
-          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T08:17:00Z" },
-          "updated": "2026-12-18T02:40:00Z"
+          "now": "Fant 7 små datafeil og 4 ting som trenger en avgjørelse om hvor komplett hvert spill skal være.",
+          "last": { "text": "Første runde: data og begreper per spill", "pr": 163, "at": "2026-12-18T08:55:00Z" },
+          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-19T04:17:00Z" },
+          "updated": "2026-12-18T08:55:00Z"
         },
         {
           "id": "test-skanner",

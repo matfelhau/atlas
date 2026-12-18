@@ -5,6 +5,9 @@ export const { MAX_LOG, validDay, cleanEntry, cleanPulls, applyPulls } = shared;
 
 // Antall pulls lommeboken rekker. rate = valuta per pull (160 for Genshin, HSR og ZZZ).
 // Gir null (ukjent, ikke 0) når lommeboken mangler eller verken currency eller items er et tall.
+// Flertall av gjenstandsnavnet: "Intertwined Fates", "Star Rail Special Passes".
+export const itemPlural = (name) => { const n = String(name ?? '').trim(); return !n ? '' : /(s|x|ch|sh)$/i.test(n) ? `${n}es` : `${n}s`; };
+
 export function totalPulls(wallet, rate = 160) {
   if (!Number.isFinite(wallet?.currency) && !Number.isFinite(wallet?.items)) return null;
   const n = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);

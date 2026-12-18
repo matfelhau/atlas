@@ -62,7 +62,9 @@ jobs:
         if: github.event_name == 'pull_request'
         continue-on-error: true
         run: |
-          git worktree add ../base "origin/${{ github.base_ref }}"
+          # The checkout is the merge of the PR into its base, so HEAD^1 is exactly the base this run was merged with.
+          # (origin/<base> can be newer and would show other PRs' changes as differences.)
+          git worktree add ../base "HEAD^1"
           (cd ../base && npm ci --no-audit --no-fund && npm run build)
           xvfb-run -a node scripts/qa/run.mjs --app ../base --shots qa/before
           node scripts/qa/diff.mjs qa/before qa/after qa/diff --report qa/diff.md
