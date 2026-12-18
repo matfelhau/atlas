@@ -368,6 +368,17 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 152 | Garden and crafting (Petit Planet) | Not picked |  | From Claude. Life-sim timers (crops, workshop, visitors) shown as clock times. Lives in D: Petit Planet › Play › Today. |
 | 153 | Luck vs other players | Not picked |  | From Claude. Compare pull luck with opted-in Atlas users. Needs sign-in. Source: wuwatracker global stats. Lives in D: Genshin › Pulls › Luck. |
 
+## Runde 13 · Fra Codex
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 154 | Correct play time | Not picked |  | From Codex. Left a game running over dinner? On the original session, mark 18:20–19:05 as away and preview the change to daily and weekly totals. Keep the recorded session, notes and tags intact so the correction can be undone. Lives in D: Game › Play › Sessions › Journal. |
+| 155 | Restore preview | Not picked |  | From Codex. Compare a backup with the current archive before restoring. Show which games, sessions and builds would be added, replaced or removed. Flag unreadable data and let the user cancel without writing anything. Lives in D: Settings › Data › Backups. |
+| 156 | Artifact upgrade history | Not picked |  | From Codex. Follow one artifact from +0 to +20. Pin it and compare recorded substats after each upgrade, even when the wearer changes. Leave missing rolls unknown and ask before linking similar pieces. Extends idea 96. Lives in D: Genshin › Account › Gear. |
+| 157 | First clear | Not picked |  | From Codex. Record attempts against one boss or challenge, including failed runs. After the first win, compare the team and one short change note with the last failed attempt. Count logged attempts only. Lives in D: Game › Progress › Endgame. |
+| 158 | Would I pull again? | Not picked |  | From Codex. Revisit a character 30 days after a logged pull and record Yes, No or Unsure with an optional private reason. Show past answers when considering a rerun, without guessing from play time. Extends idea 135. Lives in D: Game › Pulls › Reruns. |
+| 159 | Spoiler covers | Not picked |  | From Codex. Hide selected screenshots behind a neutral cover until a chosen quest is marked complete. Keep thumbnails and titles hidden in Atlas, allow a one-time reveal and leave original files untouched. Depends on ideas 109 and 116. Lives in D: Genshin › Play › Gallery. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
