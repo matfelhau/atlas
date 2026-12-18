@@ -80,18 +80,19 @@ function state() {
   const useDemo = s.demo;
   const owned = { ...store.data.owned };
   if (useDemo && !owned.genshin?.length) owned.genshin = demo.OWNED;
+  const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   return {
     games,
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
     owned,
     notes: store.data.notes || {},
-    plan: store.data.plan || {}, // oppgraderingsplan per spill
+    plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     spending: store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
-    wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
@@ -302,12 +303,13 @@ ipcMain.handle('set-owned', (_e, gameId, ids) => {
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
+  ids = demo.stripDemoWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo);
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
 });
 // Oppgraderingsplan: kø av { id, char, kind, slot, from, to } per spill (rekkefølgen er prioriteten).
 ipcMain.handle('set-plan', (_e, gameId, items) => {
-  const next = applyPlan(store.data.plan, games.map((g) => g.id), gameId, items);
+  const next = applyPlan(store.data.plan, games.map((g) => g.id), gameId, demo.stripDemoPlan(items));
   if (!next) return;
   store.data.plan = next;
   store.save();

@@ -7,7 +7,7 @@ const day = (key) => new Date(key + 'T12:00:00Z').toLocaleDateString('en-GB', { 
 
 // By source (idea 111) is a view of the same plan; Upgrades stays the default.
 export default function Plan(props) {
-  return props.view === 'sources' ? <SharedFarming gameId={props.gameId} mod={props.mod} plan={props.plan} /> : <Upgrades {...props} />;
+  return props.view === 'sources' ? <SharedFarming gameId={props.gameId} mod={props.mod} plan={props.plan} weekly={props.weekly} reset={props.reset} /> : <Upgrades {...props} />;
 }
 
 function Upgrades({ gameId, mod, plan, setPlan, builds }) {

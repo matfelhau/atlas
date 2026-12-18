@@ -73,7 +73,7 @@ test('resin saved = separate runs minus shared runs, never negative', () => {
   assert.equal(resinSaved([{ separate: 20, resin: 60 }]).saved, 0);
 });
 
-test('weekly boss is its own group at full price and the ley line is shared by level steps', () => {
+test('weekly boss is its own group at the discounted price and the ley line is shared by level steps', () => {
   const q = [t('neuvillette', 4), { id: 'l1', char: 'furina', kind: 'level', from: 1, to: 20 }, { id: 'l2', char: 'neuvillette', kind: 'level', from: 1, to: 20 }];
   const groups = groupBySource(q, details, TUE);
   const boss = groups.find((g) => g.source.kind === 'weekly-boss');
@@ -99,4 +99,42 @@ test('empty or invalid plan returns no groups', () => {
   assert.deepEqual(groupBySource(undefined, details, TUE), []);
   assert.deepEqual(groupBySource([{ id: 'x', char: 'furina', kind: 'talent', slot: 0, from: 5, to: 2 }], details, TUE), []);
   assert.deepEqual(groupBySource([t('furina', 3)], null, TUE), []);
+});
+
+test('weekly bosses group by boss from the game data and use the weekly discount from #117', () => {
+  const d = {
+    materials: {
+      113003: { name: "Dvalin's Plume", boss: { id: '29010101', name: 'Stormterror' } },
+      113004: { name: "Dvalin's Claw", boss: { id: '29010101', name: 'Stormterror' } },
+      113025: { name: 'Molten Moment', boss: { id: 'signora', name: 'La Signora' } },
+    },
+    characters: {
+      a: { costs: { talent: { lvl2: [[113003, 2]], lvl3: [[113004, 1]] } } },
+      b: { costs: { talent: { lvl2: [[113025, 2]] } } },
+    },
+  };
+  const q = [t('a', 3), t('b', 2)];
+  const full = groupBySource(q, d, TUE);
+  const storm = full.find((g) => g.source.id === 'weekly-29010101');
+  assert.equal(storm.source.name, 'Stormterror');
+  assert.deepEqual(storm.items.map((i) => String(i.materialId)).sort(), ['113003', '113004'], 'both drops of one boss share a group');
+  assert.equal(full.reduce((s, g) => s + g.runs, 0), 3, 'one run per talent step that needs a boss drop');
+  // Three discounted runs (30) this week cover all three.
+  assert.equal(full.reduce((s, g) => s + g.resin, 0), 3 * BOSS_RUN);
+  // One discounted run left: the first run in list order is cheap, the rest cost 60.
+  const one = groupBySource(q, d, TUE, SERVER, 1);
+  assert.deepEqual(one.filter((g) => g.source.kind === 'weekly-boss').map((g) => g.resin), [BOSS_RUN + 2 * BOSS_RUN, 2 * BOSS_RUN]);
+  // None left: everything at 60.
+  assert.equal(groupBySource(q, d, TUE, SERVER, 0).reduce((s, g) => s + g.resin, 0), 3 * 2 * BOSS_RUN);
+  // A boss material with no boss link stays its own group.
+  const loose = groupBySource([t('a', 2)], { ...d, materials: { 113003: { name: "Dvalin's Plume" } } }, TUE);
+  assert.equal(loose[0].source.id, 'weekly-113003');
+});
+
+test('Other (source unknown) always sorts last, even when it helps the most characters', () => {
+  const q = [t('odd', 2, 'o1'), { ...t('odd', 2, 'o2'), char: 'furina' }, t('lyney', 2)];
+  const d = { ...details, characters: { ...details.characters, furina: { costs: { talent: { lvl2: [[999999, 1]] } } } } };
+  const groups = groupBySource(q, d, TUE);
+  assert.equal(groups.at(-1).source.kind, 'other');
+  assert.ok(groups.at(-1).chars.length > groups[0].chars.length);
 });

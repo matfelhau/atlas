@@ -1510,20 +1510,15 @@ a.hof-row:hover { color: var(--select); }
 .plan-row.done .plan-what b { color: var(--dim); text-decoration: line-through; }
 
 /* Idea 111: shared farming (By source) */
-.shared-farm .sf-head h3 { margin: 0 0 2px; }
-.shared-farm .sf-head p { margin: 0 0 12px; }
-.sf-stat { padding-bottom: 10px; }
-.sf-stat b { color: var(--text); font-size: 20px; margin-right: 4px; }
-.sf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
-.sf-what { display: grid; gap: 2px; min-width: 0; }
-.sf-what .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sf-chars { display: flex; }
+.shared-farm { display: grid; gap: 14px; }
+.shared-farm > p, .shared-farm > h3 { margin: 0; }
+.shared-farm > h3 + p { margin-top: -10px; }
+.shared-farm .kpis { margin: 0; grid-template-columns: 1fr; }
+.shared-farm .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; font-size: 13px; }
+.shared-farm .kv-row .chip { margin-top: 0; }
+.sf-chars { display: flex; flex-shrink: 0; }
 .sf-chars img, .sf-chars .ph { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--raised); margin-left: -6px; border: 2px solid var(--surface); }
 .sf-chars > :first-child { margin-left: 0; }
-.sf-meta { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-.sf-note { margin: 10px 0 0; font-size: 12px; }
-@media (max-width: 760px) { .sf-row { grid-template-columns: minmax(0, 1fr) auto; } .sf-meta { grid-column: 1 / -1; justify-content: flex-start; } }
-.sf-meta .chip { margin-top: 0; }
 
 /* Idea 107: Pull odds */
 .odds-page { display: grid; gap: 14px; justify-items: stretch; }

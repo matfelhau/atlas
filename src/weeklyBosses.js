@@ -68,3 +68,8 @@ export function bossList(needs, bosses, done = []) {
     return { ...r, state, price: i >= 0 ? (i < DISCOUNTED_RUNS ? BOSS_RUN : FULL_PRICE) : open };
   }).sort((a, b) => rank[a.state] - rank[b.state] || (b.needs?.materials.length || 0) - (a.needs?.materials.length || 0) || (a.bossId === UNKNOWN) - (b.bossId === UNKNOWN) || a.name.localeCompare(b.name));
 }
+
+// Bossene som er tatt denne uka (id-er), fra lagret { week, done }. Tom liste når uka har skiftet eller data mangler.
+export function doneThisWeek(weekly, now, reset) {
+  return weekly?.week === weekKey(now, reset) && Array.isArray(weekly.done) ? weekly.done : [];
+}
