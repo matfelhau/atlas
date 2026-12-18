@@ -137,3 +137,23 @@ test('ticks survive an app restart', () => {
   assert.deepEqual(read(again.data.weeklyBosses, games, MON + 2 * 864e5), { genshin: { week: '2026-12-14', done: ['dvalin'] } });
   assert.deepEqual(read(again.data.weeklyBosses, games, MON + 7 * 864e5), {});
 });
+
+test('the shipped game data links every weekly boss material to a real boss', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { bossNeeds, allBosses, bossList } = await import('../src/weeklyBosses.js');
+  const { isBoss } = await import('../src/upgrades.js');
+  const details = JSON.parse(await readFile(new URL('../src/data/genshin-details.json', import.meta.url), 'utf8'));
+  // Talentene bruker bare ukeboss-materialer; alle disse skal ha en boss (normale bosser er også 113xxx, men brukes ikke her).
+  const talentMats = new Set();
+  for (const c of Object.values(details.characters)) for (const lvl of Object.values(c.costs?.talent || {})) for (const [id] of lvl) if (isBoss(id)) talentMats.add(String(id));
+  assert.ok(talentMats.size >= 40);
+  for (const id of talentMats) assert.ok(details.materials[id]?.boss?.name, `${id} has a boss`);
+  const bosses = allBosses(details);
+  assert.ok(bosses.length >= 10);
+  const needs = bossNeeds([{ kind: 'talent', char: 'raiden-shogun', from: 9, to: 10 }], details);
+  assert.equal(needs.some((n) => n.bossId === 'unknown'), false, 'no Source unknown with real data');
+  assert.ok(needs[0].name && String(needs[0].materials[0].id) === '113025');
+  const rows = bossList(needs, bosses, []);
+  assert.equal(rows[0].state, 'needed');
+  assert.equal(rows.filter((r) => r.state === 'needed').length, 1);
+});

@@ -1164,6 +1164,11 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ov-cards { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
 .ov-cards.one { grid-template-columns: 1fr; }
 .ov-cards.one .kv-row { align-items: center; }
+.vd-side { display: inline-flex; align-items: center; gap: 12px; text-transform: none; letter-spacing: 0; }
+.vd-title { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+.vd-part { margin-top: 14px; }
+.vd-part .label { margin-bottom: 4px; }
+.vd .text-btn.vd-link { width: auto; }
 .ov-cards .kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; }
 @media (max-width: 1100px) { .ov-kpis { grid-template-columns: repeat(2, 1fr); } .ov-cards { grid-template-columns: 1fr; } }
 
