@@ -334,7 +334,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 134 | Gear conflicts | Not picked |  | From Claude. Variants 134A–134B. Saved gear per team and warnings when two teams need the same piece. Source: ZZZ loadout requests (ComicBook). Lives in D: Genshin › Account › Teams. |
 | 135 | Pull or skip? | Not picked |  | From Claude. One pull/skip verdict per upcoming banner, combining savings, pity, rerun forecast and odds. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (waiting for Mathias). |
-| 136 | Expiring soon | Not picked |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (waiting for Mathias). Maya M15 (waiting for Mathias). |
+| 136 | Expiring soon | Built (#284) |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (waiting for Mathias). Maya M15 (waiting for Mathias). |
 | 137 | Roster gaps | Not picked |  | From Claude. Variants 137A–137B. Element x role matrix of built characters with gaps and banners that fill them. Source: role-based lists on Prydwen. Lives in D: Genshin › Account › Characters › Gaps. |
 | 138 | Surplus materials | Not picked |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. Maya M13 (waiting for Mathias). |
 
