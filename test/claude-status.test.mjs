@@ -1,7 +1,7 @@
 // Claude quota status for Codex (scripts/collab/claude-status.mjs, docs/COLLAB.md §9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isQuotaError, stateOf, fromReview, transition, message, TITLE } from '../scripts/collab/claude-status.mjs';
+import { errorText, isQuotaError, stateOf, fromReview, transition, message, TITLE } from '../scripts/collab/claude-status.mjs';
 
 test('recognises usage-limit errors and nothing else', () => {
   assert.equal(isQuotaError('Claude AI usage limit reached|1734540000'), true);
@@ -39,4 +39,15 @@ test('messages tell Codex what to do', () => {
   assert.match(message('down', 'x'), /Claude is down\.\*\* x/);
   assert.match(message('down'), /§9/);
   assert.match(message('up'), /hand back/);
+});
+
+test('only the run result counts, not the diff or tool output', () => {
+  const run = (result) => JSON.stringify([
+    { type: 'user', message: { content: [{ type: 'tool_result', content: '+ mentions usage limit and 429 in the diff' }] } },
+    result,
+  ]);
+  assert.equal(fromReview('', errorText(run({ type: 'result', subtype: 'success', result: 'done' }))), null);
+  assert.equal(fromReview('', errorText(run({ type: 'result', subtype: 'error', is_error: true, result: 'Claude AI usage limit reached' }))), 'down');
+  assert.equal(errorText('not json'), '');
+  assert.equal(errorText(''), '');
 });

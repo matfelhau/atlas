@@ -24,6 +24,18 @@ export function fromReview(verdict, log) {
   return isQuotaError(log) ? 'down' : null;
 }
 
+// Only the run's own result and error entries, never tool output: the diff under review may itself
+// mention "usage limit" or "429".
+export function errorText(raw) {
+  let data;
+  try { data = JSON.parse(raw); } catch { return ''; }
+  const list = Array.isArray(data) ? data : [data];
+  return list
+    .filter((m) => m && (m.type === 'result' || m.type === 'error' || m.is_error))
+    .map((m) => [m.subtype, m.error, m.result, m.message?.content?.[0]?.text].filter((x) => typeof x === 'string').join(' '))
+    .join('\n');
+}
+
 // Returns the change to make, or null when the issue already shows this state.
 export function transition(current, next) {
   if (!next || current === next) return null;
@@ -55,7 +67,7 @@ function main() {
   if (mode === 'ci') {
     let log = '';
     try { log = a ? readFileSync(a, 'utf8') : ''; } catch {}
-    const next = fromReview(b, log);
+    const next = fromReview(b, errorText(log));
     if (next) apply(next, next === 'down' ? 'The CI Claude review hit the usage limit.' : 'A CI Claude review worked again.');
   } else if (mode === 'set' && (a === 'up' || a === 'down')) {
     apply(a, b);
