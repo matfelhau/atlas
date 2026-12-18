@@ -1,0 +1,10 @@
+{
+  "raiden-shogun": { "er": { "min": 250, "max": 280 }, "cr": { "min": 70 }, "cd": { "min": 140 }, "atk": { "min": 1900 } },
+  "hu-tao": { "cr": { "min": 70 }, "cd": { "min": 180 }, "hp": { "min": 32000 }, "em": { "min": 80 } },
+  "nahida": { "em": { "min": 800 }, "cr": { "min": 50 }, "cd": { "min": 100 }, "er": { "min": 110 } },
+  "furina": { "hp": { "min": 40000 }, "cr": { "min": 65 }, "cd": { "min": 130 }, "er": { "min": 120, "max": 150 } },
+  "xiangling": { "er": { "min": 180, "max": 220 }, "em": { "min": 200 }, "cr": { "min": 60 }, "cd": { "min": 120 } },
+  "kaedehara-kazuha": { "em": { "min": 1000 }, "er": { "min": 130 } },
+  "zhongli": { "hp": { "min": 40000 }, "er": { "min": 120 }, "cr": { "min": 50 } },
+  "yelan": { "er": { "min": 120, "max": 140 }, "cr": { "min": 70 }, "cd": { "min": 140 }, "hp": { "min": 30000 } }
+}

@@ -14,6 +14,8 @@ const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
 const { applyObtained } = require('./obtained.cjs');
+const Teams = require('./teams.cjs');
+const Targets = require('./targets.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -48,6 +50,8 @@ function state() {
     notes: store.data.notes || {},
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
+    targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
     app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged },
@@ -177,6 +181,22 @@ ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
   if (!next) return;
   store.data.obtained = next;
   store.save();
+});
+// Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).
+ipcMain.handle('set-teams', (_e, gameId, teams) => {
+  const clean = Teams.sanitizeForGame(games, gameId, teams);
+  if (!clean) return;
+  store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
+  store.save();
+});
+// Byggemål for én figur: { stat: { min?, max? } }. Tom eller ugyldig fjerner målene (validering i electron/targets.cjs).
+ipcMain.handle('set-targets', (_e, gameId, charId, targets) => {
+  if (!games.some((g) => g.id === gameId)) return false;
+  const all = Targets.applyTargets(store.data.targets, gameId, charId, targets);
+  if (!all) return false;
+  store.data.targets = all;
+  store.save();
+  return true;
 });
 // Kalendernotat for én dag ("YYYY-MM-DD"). Tom tekst sletter notatet.
 ipcMain.handle('set-note', (_e, day, text) => {

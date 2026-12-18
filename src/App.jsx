@@ -9,6 +9,7 @@ import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import { parseRoute } from './nav.js';
 import { applyObtained } from './collection.js';
+import { applyTargets } from './targets.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -72,6 +73,15 @@ export default function App() {
     setState({ ...state, obtained });
     window.atlas.setObtained(gameId, charId, values);
   };
+  const setTeams = (gameId, teams) => {
+    setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
+    window.atlas.setTeams(gameId, teams);
+  };
+  const setTargets = (gameId, charId, targets) => {
+    const next = applyTargets(state.targets, gameId, charId, targets);
+    if (next) setState({ ...state, targets: next });
+    window.atlas.setTargets(gameId, charId, targets);
+  };
 
   const setNote = (day, text) => {
     const notes = { ...state.notes };
@@ -102,7 +112,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} />
         ) : page === 'collection' ? (
           <Collection state={state} setObtained={setObtained} />
         ) : page === 'wrapped' ? (
