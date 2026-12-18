@@ -6,6 +6,7 @@ import Wrapped from './pages/Wrapped.jsx';
 import Collection from './pages/Collection.jsx';
 import Pulls from './pages/Pulls.jsx';
 import Profile from './pages/Profile.jsx';
+import ComparePlay from './pages/ComparePlay.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
@@ -15,6 +16,7 @@ import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
 import { applyPulls } from './pulls.js';
+import { applyJournal } from './journal.js';
 import { applySavings } from './savings.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
@@ -93,6 +95,12 @@ export default function App() {
     setState({ ...state, pulls });
     window.atlas.setPulls(gameId, value);
   };
+  const setJournal = (gameId, start, value) => {
+    const journal = applyJournal(state.journal, state.games, state.sessions, gameId, start, value);
+    if (!journal) return;
+    setState({ ...state, journal });
+    window.atlas.setJournal(gameId, start, value);
+  };
   const setSavings = (gameId, value) => {
     const savings = applySavings(state.savings, state.games, gameId, value);
     if (!savings) return;
@@ -160,13 +168,15 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} />
         ) : page === 'collection' ? (
           <Collection state={state} setObtained={setObtained} />
         ) : page === 'pulls' ? (
           <Pulls state={state} setPulls={setPulls} />
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
+        ) : page === 'compare' ? (
+          <ComparePlay state={state} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (

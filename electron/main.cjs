@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, globalShortcut, Menu, ipcMain, nativeImage, shell, dialog, net, desktopCapturer, screen } = require('electron');
+const { app, BrowserWindow, Tray, globalShortcut, Menu, ipcMain, nativeImage, shell, Notification, dialog, net, desktopCapturer, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -18,11 +18,13 @@ const History = require('./history.cjs');
 const { applyPlan } = require('./plan.cjs');
 const { applyObtained } = require('./obtained.cjs');
 const { applyPulls } = require('./pulls.cjs');
+const { applyJournal } = require('./journal.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
 const Profile = require('./profile.cjs');
+const Notify = require('./notify.cjs');
 const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
 
@@ -46,6 +48,9 @@ let banners = null;
 let eventFeed = null;
 let scanner = null;
 let history = null;
+let notifyTimer = null;
+let pending = new Map(); // holdte varsler (nøkkel -> hendelse), i minnet; avledede hendelser kommer tilbake av seg selv
+const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
 
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 function state() {
@@ -64,6 +69,7 @@ function state() {
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
@@ -185,6 +191,27 @@ function togglePanel() {
   panel.focus();
 }
 
+// Varsler: hendelsene avledes på nytt hver gang, schedule() (electron/notify.cjs) avgjør send/hold/dropp.
+function notifyTick() {
+  if (!store || !Notification.isSupported()) return;
+  const now = Date.now();
+  const s = settings.read(store.data);
+  const wishes = games.flatMap((g) => Notify.wishEvents(g.id, store.data.wishlist?.[g.id], banners?.data?.[g.id], now));
+  const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now)];
+  const { send, hold } = Notify.schedule(events, { settings: s, playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
+  pending = new Map(hold.map((e) => [e.key, e]));
+  if (!send.length) return;
+  store.data.notified = Notify.markSent(store.data.notified, send, now);
+  store.save();
+  for (const e of send) show(e);
+}
+
+function show(e) {
+  const n = new Notification({ title: e.title, body: e.body, silent: true });
+  n.on('click', createWindow);
+  n.show();
+}
+
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(DIST, `tray${ICON}.png`)));
   tray.setToolTip(app.getName());
@@ -247,6 +274,14 @@ ipcMain.handle('set-pulls', (_e, gameId, value) => {
   store.data.pulls = next;
   store.save();
 });
+// Øktjournal: merkelapper og notat for én ekte økt. Validering i electron/journal.cjs (delt med src/journal.js); demo-økter avvises.
+ipcMain.handle('set-journal', (_e, gameId, start, value) => {
+  const next = applyJournal(store.data.journal, games, store.data.sessions, gameId, start, value);
+  if (!next) return;
+  store.data.journal = next;
+  store.save();
+});
+
 // Savings-innstillinger (Welkin, ekstra inntekt). Valideringen ligger i electron/savings.cjs (delt med src/savings.js).
 ipcMain.handle('set-savings', (_e, gameId, value) => {
   const next = applySavings(store.data.savings, games, gameId, value);
@@ -311,6 +346,12 @@ ipcMain.handle('set-note', (_e, day, text) => {
   else delete notes[day];
   store.data.notes = notes;
   store.save();
+});
+// Test-varsel fra Innstillinger: går utenom reglene, men bare når varsler er slått på.
+ipcMain.handle('notify-test', () => {
+  if (!settings.read(store.data).notify || !Notification.isSupported()) return false;
+  show({ title: 'Atlas notifications are on', body: 'This is how they look.' });
+  return true;
 });
 // Fra tray-panelet: åpne hovedvinduet (på en gitt side) og skjul panelet.
 ipcMain.handle('open-main', (_e, hash) => { panel?.hide(); createWindow(TrayPanel.openHash(hash)); });
@@ -385,7 +426,7 @@ async function screenshots() {
 app.on('second-instance', () => createWindow());
 app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
 app.on('will-quit', () => globalShortcut.unregisterAll());
-app.on('before-quit', () => { tracker?.stop(); banners?.stop(); eventFeed?.stop(); scanner?.stop(); });
+app.on('before-quit', () => { clearInterval(notifyTimer); tracker?.stop(); banners?.stop(); eventFeed?.stop(); scanner?.stop(); });
 
 app.whenReady().then(() => {
   if (!SHOT && app.isPackaged && preview.isPreview(app.getVersion())) {
@@ -404,6 +445,7 @@ app.whenReady().then(() => {
   };
   tracker = new Tracker(store, games, push, skip);
   tracker.start();
+  notifyTimer = setInterval(notifyTick, 30_000);
   updater = new Updater(push);
   updater.start();
   banners.start();

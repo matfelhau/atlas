@@ -101,6 +101,11 @@ test('search finds the Profile page', () => {
   assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Profile', '#/profile', 'Page']]);
 });
 
+test('search finds the Compare page', () => {
+  const r = search('compar', games, []);
+  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Compare', '#/compare', 'Page']]);
+});
+
 test('isTrayRoute recognises the tray panel hash only', async () => {
   const { isTrayRoute } = await import('../src/nav.js');
   assert.equal(isTrayRoute('#/tray'), true);
