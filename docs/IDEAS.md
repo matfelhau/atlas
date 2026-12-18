@@ -6,7 +6,7 @@ All brainstormed feature ideas with their status. Numbers match the idea control
 
 **Rule:** only Mathias decides what gets built. Suggestions from Maya or anyone else are added as proposals (M1, M2, …, see the section below) and never start building work.
 
-Statuses: `Built (#PR)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Not picked` (shown, not chosen yet).
+Statuses: `Built (#PR)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Considered` (Mathias has seen it and did not pick it) · `Not picked` (new, Mathias has not looked at it yet).
 
 **Idea control panel:** the claude.ai artifact "Atlas – idékontrollpanel" (https://claude.ai/artifact/DbKrzPtnJBaN5F2AxNhX6z) is where Mathias steers the ideas (e.g. "D7, fix it" or "build 35"). It shows the same statuses with all mockups and variants. Whenever this file changes (new ideas, Maya proposals, statuses), update that page too; its source is in project files `ideer/side/` (page.json + tpl.html, render with render.py).
 
@@ -28,8 +28,9 @@ Where development stands. The build thread updates this table and the idea rows 
 | H | Nye spill | 67, 68, 69, 70, 71 | Not started |
 | I | Skanner og data | 73, 74, 75, 76, 77, 78 | Not started |
 | J | Mål og småting | 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90 | Not started |
+| K | Spilldashbord og runde 4 | 31, 32, 33, 34, 36, 72, 91–107, 110 | Not started |
 
-Dropped: 7 (Play budget). Later: 21 (Share cards). Waiting for sign-in: 49, 50, 54 (sharing part).
+Dropped: 7 (Play budget), 108 (Accounts, one account only). Later: 21 (Share cards). Waiting for sign-in: 49, 50, 54 (sharing part).
 
 ## App structure: D (approved)
 
@@ -77,7 +78,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 7 | Play budget | Dropped ✕ |  | Dropped by Mathias. |
 | 8 | Versions tab | Built (#66) | v0.1.3-preview.66 |  |
 | 9 | Session journal | Built (#65) | v0.1.3-preview.66 |  |
-| 10 | Wind-down | Not picked |  |  |
+| 10 | Wind-down | Considered |  |  |
 | 11 | How you play | Built (#63) | v0.1.3-preview.62 |  |
 | 12 | Compare | Built (#64) | v0.1.3-preview.62 |  |
 
@@ -100,17 +101,17 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 20 | Windows notifications | Built (#70) | v0.1.3-preview.62 | Notification centre (bell, C4) comes on top, together with 73. |
 | 21 | Share cards | Later |  | Later. |
 | 22 | Profile and devices | Built (#71) | v0.1.3-preview.68 |  |
-| 23 | Command mode | Not picked |  |  |
-| 24 | Appearance | Not picked |  |  |
+| 23 | Command mode | Considered |  |  |
+| 24 | Appearance | Considered |  |  |
 
 ## Nye retninger
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 25 | Moments | Not picked |  |  |
-| 26 | Redeem codes | Not picked |  |  |
-| 27 | What to play now | Not picked |  |  |
-| 28 | Game news | Not picked |  |  |
+| 25 | Moments | Considered |  |  |
+| 26 | Redeem codes | Considered |  |  |
+| 27 | What to play now | Considered |  |  |
+| 28 | Game news | Considered |  |  |
 | 29 | Atlas achievements | Built (#68) | v0.1.3-preview.69 |  |
 | 30 | Timeline | Built (#77) | v0.1.3-preview.73 | Build after 29 and 18. |
 
@@ -118,23 +119,23 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 31 | Game shelf | Not picked |  |  |
-| 32 | Attention shift | Not picked |  |  |
-| 33 | First 30 days | Not picked |  |  |
-| 34 | Welcome back | Not picked |  |  |
+| 31 | Game shelf | Picked |  |  |
+| 32 | Attention shift | Picked |  |  |
+| 33 | First 30 days | Picked |  |  |
+| 34 | Welcome back | Picked |  |  |
 | 35 | Reset lanes | Picked |  | Proposed improvement M1 (not approved). |
-| 36 | Played log | Not picked |  |  |
+| 36 | Played log | Picked |  |  |
 
 ## Runde 2 · Dypere innsikt
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 37 | Worth knowing | Not picked |  |  |
+| 37 | Worth knowing | Considered |  |  |
 | 38 | Monthly report | Built (#87) |  |  |
 | 39 | Luck report | Built (#86) |  | Needs pull data from 2. |
 | 40 | Rerun forecast | Picked |  |  |
-| 41 | Roster dust | Not picked |  |  |
-| 42 | Explore | Not picked |  |  |
+| 41 | Roster dust | Considered |  |  |
+| 42 | Explore | Considered |  |  |
 
 ## Runde 2 · Hverdagsbruk
 
@@ -144,7 +145,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 44 | Today view | Picked |  | Proposed improvement M1 (not approved). |
 | 45 | Game overview redesign | Picked |  |  |
 | 46 | Pins and recents | Picked |  | Proposal M4 (Maya, not approved): per-game "Continue" shortcut. |
-| 47 | Notes and to-dos | Not picked |  |  |
+| 47 | Notes and to-dos | Considered |  |  |
 | 48 | Settings with sections | Picked |  |  |
 
 ## Runde 2 · Venner (når innlogging kommer)
@@ -153,20 +154,20 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 49 | Friends list | Picked |  | Needs sign-in backend. |
 | 50 | Friend leaderboard | Picked |  | Needs sign-in backend. |
-| 51 | Co-op roster match | Not picked |  |  |
-| 52 | Shared build file | Not picked |  |  |
-| 53 | Group goals | Not picked |  |  |
+| 51 | Co-op roster match | Considered |  |  |
+| 52 | Shared build file | Considered |  |  |
+| 53 | Group goals | Considered |  |  |
 | 54 | Sharing and privacy | Picked |  | Local privacy model can come first; sharing needs sign-in. |
 
 ## Runde 2 · Moro og stemning
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 55 | Birthdays and anniversaries | Not picked |  |  |
-| 56 | Today's reading | Not picked |  |  |
-| 57 | Atlas cards | Not picked |  |  |
+| 55 | Birthdays and anniversaries | Considered |  |  |
+| 56 | Today's reading | Considered |  |  |
+| 57 | Atlas cards | Considered |  |  |
 | 58 | Hall of fame | Picked |  | Mathias liked all three variants 58A, 58B, 58C. |
-| 59 | Character of the day | Not picked |  |  |
+| 59 | Character of the day | Considered |  |  |
 | 60 | Codex and soundtrack | Picked |  |  |
 
 ## Runde 3 · Star Rail og Zenless
@@ -189,7 +190,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 69 | Season board | Picked |  |  |
 | 70 | Collections | Picked |  | Mathias picked 70A: OCR the Omnidex home page, manual +/- fallback (ideer/detaljer/70-omnidex.md). |
 | 71 | Exploration progress | Picked |  | Mathias was lukewarm but wants it included. |
-| 72 | Home journal | Not picked |  |  |
+| 72 | Home journal | Picked |  |  |
 
 ## Runde 3 · Skanneren og dataene dine
 
@@ -228,46 +229,46 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 91 | Account overview (gacha) | Not picked |  | Variants 91A and 91B. Lives in D: Genshin › Play › Overview. |
-| 92 | Life-sim overview | Not picked |  | Variants 92A and 92B. Lives in D: Petit Planet › Play › Overview. |
-| 93 | Version-day mode | Not picked |  | Variants 93A and 93B. Lives in D: Genshin › Play › Overview (på oppdateringsdagen). |
-| 94 | This week in this game | Not picked |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. |
+| 91 | Account overview (gacha) | Picked |  | Variants 91A and 91B. Lives in D: Genshin › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
+| 92 | Life-sim overview | Picked |  | Variants 92A and 92B. Lives in D: Petit Planet › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
+| 93 | Version-day mode | Picked |  | Variants 93A and 93B. Lives in D: Genshin › Play › Overview (på oppdateringsdagen). Picked 2026-12-18, variant A unless he says otherwise. |
+| 94 | This week in this game | Picked |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Karakterer, dypere
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 95 | Weapon collection | Not picked |  | Variants 95A and 95B. Lives in D: Genshin › Account › Gear › Weapons. |
-| 96 | Artifact inventory | Not picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. |
-| 97 | Notes and tiers | Not picked |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. |
-| 98 | Patch changes for your roster | Not picked |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. |
+| 95 | Weapon collection | Picked |  | Variants 95A and 95B. Lives in D: Genshin › Account › Gear › Weapons. Picked 2026-12-18, variant A unless he says otherwise. |
+| 96 | Artifact inventory | Picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. |
+| 97 | Notes and tiers | Picked |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. Picked 2026-12-18, variant A unless he says otherwise. |
+| 98 | Patch changes for your roster | Picked |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Mer fra skjermen
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 99 | Bag counts from screen | Not picked |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. |
-| 100 | Endgame result reader | Not picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. |
-| 101 | Commissions and Battle Pass read | Not picked |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. |
-| 102 | Achievements and map % | Not picked |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. |
+| 99 | Bag counts from screen | Picked |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. |
+| 100 | Endgame result reader | Picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. |
+| 101 | Commissions and Battle Pass read | Picked |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. |
+| 102 | Achievements and map % | Picked |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Patch-rytmen
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 103 | Update day | Not picked |  | Variants 103A and 103B. Lives in D: Genshin › Play › Versions eller Home › Today. |
-| 104 | Livestream day | Not picked |  | Variants 104A and 104B. Lives in D: Genshin › Play › Versions › Livestream. |
-| 105 | Version recap | Not picked |  | Variants 105A and 105B. Lives in D: Genshin › Play › Versions › Recap. |
-| 106 | Version diary | Not picked |  | Variants 106A and 106B. Lives in D: Home › Week. |
+| 103 | Update day | Picked |  | Variants 103A and 103B. Lives in D: Genshin › Play › Versions eller Home › Today. Picked 2026-12-18, variant A unless he says otherwise. |
+| 104 | Livestream day | Picked |  | Variants 104A and 104B. Lives in D: Genshin › Play › Versions › Livestream. Picked 2026-12-18, variant A unless he says otherwise. |
+| 105 | Version recap | Picked |  | Variants 105A and 105B. Lives in D: Genshin › Play › Versions › Recap. Picked 2026-12-18, variant A unless he says otherwise. |
+| 106 | Version diary | Picked |  | Variants 106A and 106B. Lives in D: Home › Week. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Villkort
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 107 | Pull odds | Not picked |  | Variants 107A and 107B. Lives in D: Genshin › Pulls › Odds. |
-| 108 | Accounts | Not picked |  | Variants 108A and 108B. Lives in D: Kontovelger øverst i spillets sidemeny. |
-| 109 | Gallery | Not picked |  | Variants 109A and 109B. Lives in D: Genshin › Play › Gallery. |
-| 110 | Breaks and rest days | Not picked |  | Variants 110A and 110B. Lives in D: Home › Week og spillets meny. |
+| 107 | Pull odds | Picked |  | Variants 107A and 107B. Lives in D: Genshin › Pulls › Odds. Picked 2026-12-18, variant A unless he says otherwise. |
+| 108 | Accounts | Dropped ✕ |  | Variants 108A and 108B. Lives in D: Kontovelger øverst i spillets sidemeny. Not needed: Mathias has one account. |
+| 109 | Gallery | Not picked |  | Variants 109A and 109B. Lives in D: Genshin › Play › Gallery. Mathias asked how it works (2026-12-18); waiting for his answer. |
+| 110 | Breaks and rest days | Picked |  | Variants 110A and 110B. Lives in D: Home › Week og spillets meny. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Build plan for picked ideas
 
@@ -283,3 +284,4 @@ Rules for every wave: one parallel agent per idea, each its own PR; new behaviou
 - **Wave H, games**: 67 Game templates, 68 Import installed games (local files only; parser tests with sample vdf/manifests), 69 Season board, 70 Collections (Omnidex OCR), 71 Exploration.
 - **Wave I, scanner and data**: 73 Activity feed, 74 Review misreads, 75 Scan whole roster, 76 Scanner health, 77 Value history + conflicts, 78 Export/import (round-trip and merge tests).
 - **Wave J, goals and polish**: 79–84 goals, roadmap, resolutions, seasons, pace, templates (shared `src/goals.js`); 85–90 shortcuts, what's new, right-click, multi-select, accessibility, startup/running status.
+- **Wave K, picked 2026-12-18 (after S)**: game dashboards 91 Account overview, 92 Life-sim overview, 93 Version-day mode, 94 This week in this game (they fill the D workspace Overview); characters 95 Weapons, 96 Artifact inventory, 97 Notes and tiers, 98 Patch changes; screen reading 99 Bag counts, 100 Endgame results, 101 Commissions and Battle Pass, 102 Achievements and map % (extend the screen-only scanner, parser tests with sample OCR text); patch rhythm 103 Update day, 104 Livestream day, 105 Version recap, 106 Version diary; 107 Pull odds (pure probability module with tests), 110 Breaks and rest days (streak/notification rules skip break days, tests). From round 2/3: 31 Game shelf, 32 Attention shift, 33 First 30 days, 34 Welcome back, 36 Played log, 72 Home journal. Variant A for round 4 unless Mathias says otherwise.
