@@ -75,3 +75,20 @@ test('empty state is .empty with a muted hint and no button, the hint depends on
   const off = await render(page, { ...base, rows: [], scannerOn: false }, 'BagView');
   assert.match(off, /Turn on the scanner in Settings to read bag counts\./);
 });
+
+test('Bag shows surplus directly after the table only for plans with conversions', async () => {
+  const { surplusFor } = await import('../src/surplus.js');
+  const { PLAN } = await import('../src/games/genshin-plan.js');
+  const details = { materials: { 1: { name: 'Teachings of Freedom' }, 2: { name: 'Guide to Freedom' } } };
+  const bag = { items: { 1: { count: 86, at: 1 } } };
+  const args = [bag, { 1: 26 }, [], details, 100];
+  assert.equal(surplusFor({}, ...args), null);
+  const surplus = surplusFor(PLAN, ...args);
+  const before = await render(page, { ...base, rows }, 'BagView');
+  const after = await render(page, { ...base, rows, surplus }, 'BagView');
+  assert.doesNotMatch(before, /Surplus/);
+  assert.match(after, /Crafting is not counted\.[\s\S]*Surplus[\s\S]*Can make 20 Guide to Freedom[\s\S]*How it reads/);
+  assert.equal(after.split('</table>')[0], before.split('</table>')[0]);
+  const unknown = surplusFor(PLAN, bag, {}, [{ char: 'x', kind: 'talent', slot: 0, from: 1, to: 2 }], details, 100);
+  assert.deepEqual(unknown, { rows: [], unknown: true });
+});

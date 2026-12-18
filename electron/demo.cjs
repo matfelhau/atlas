@@ -109,6 +109,12 @@ module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling
 const sub = (prop, value) => ({ prop: `FIGHT_PROP_${prop}`, value });
 const relic = (slot, n, main, value, subs, set = 15020) => ({ slot, set, icon: `UI_RelicIcon_${set}_${n}`, rarity: 5, level: 20, main: { prop: `FIGHT_PROP_${main}`, value }, subs });
 module.exports.BUILDS = {
+  // Level-only examples for the roster, with no invented equipment or talents.
+  10000002: { id: 10000002, level: 80 }, // Ayaka
+  10000032: { id: 10000032, level: 80 }, // Bennett
+  10000089: { id: 10000089, level: 90 }, // Furina
+  10000073: { id: 10000073, level: 90 }, // Nahida
+  10000047: { id: 10000047, level: 80 }, // Kazuha
   10000052: {
     id: 10000052, level: 90, ascension: 6, cons: 2, friendship: 10,
     skills: { 10521: 9, 10522: 10, 10525: 10 }, extra: {},
@@ -153,10 +159,15 @@ module.exports.PLAN = [
 module.exports.WISHLIST = ['neuvillette', 'mavuika'];
 
 // Demo-plan og -ønskeliste i det vinduet ser: bare når demo er på og brukeren ikke har egne for spillet. Endrer aldri data.
+function sampleBagAndPlan(data) {
+  const bag = data?.bag?.genshin;
+  return !data?.plan?.genshin?.length && empty(bag?.items) && empty(bag?.held);
+}
+
 module.exports.withDemoLists = function withDemoLists(data, demoOn) {
   const plan = { ...(data?.plan || {}) };
   const wishlist = { ...(data?.wishlist || {}) };
-  if (demoOn && !plan.genshin?.length) plan.genshin = module.exports.PLAN;
+  if (demoOn && sampleBagAndPlan(data)) plan.genshin = module.exports.PLAN;
   if (demoOn && !wishlist.genshin?.length) wishlist.genshin = module.exports.WISHLIST;
   return { plan, wishlist };
 };
@@ -250,6 +261,10 @@ module.exports.bag = (now = Date.now()) => {
   const item = (count, ago, conf, src = 'scan') => ({ count, at: now - ago * H, conf, src });
   return {
     items: {
+      // Guide to Light is needed, Justice is optional, Ingenuity needs a fresh scan.
+      104327: item(45, 3, 98),
+      104342: item(20, 6, 95),
+      104333: item(27, 20 * 24, 93),
       [short1]: item(Math.max(0, need[short1] - 15), 3, 96),
       [short2]: item(Math.max(0, need[short2] - 9), 3, 88),
       [enough]: item(need[enough] + 24, 26, 78),
@@ -421,7 +436,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   // Replace can remove ownership without removing private rankings. Always pair samples.
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
-  if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};
