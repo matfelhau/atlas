@@ -108,3 +108,11 @@ test('pick falls back to the overview for unknown or hidden pages and to the fir
   assert.equal(pick(full, { page: 'collection' }).item.key, 'collection');
   assert.deepEqual(pick([], { page: 'overview' }), { item: null, view: '', section: null });
 });
+
+test('Progress has Endgame after Plan, only with the endgame feature (idea 117)', () => {
+  const g = { id: 'genshin', genre: 'gacha' };
+  const keys = (f) => menuFor(g, f).find((s) => s.key === 'progress').items.map((i) => i.key);
+  assert.deepEqual(keys(['plan', 'endgame', 'records']), ['plan', 'endgame', 'hall-of-fame']);
+  assert.deepEqual(keys(['plan', 'records']), ['plan', 'hall-of-fame']);
+  assert.equal(menuFor(g, ['endgame']).find((s) => s.key === 'progress').items[0].href, '#/game/genshin/endgame');
+});

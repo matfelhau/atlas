@@ -1432,3 +1432,18 @@ a.hof-row:hover { color: var(--select); }
 /* En side som feilet (src/ErrorBoundary.jsx) */
 .crashed { display: grid; gap: 10px; justify-items: start; }
 .crashed-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+/* Idea 117: Progress > Endgame, weekly bosses */
+.eg-sub { margin: -4px 0 10px; font-size: 12.5px; }
+.eg-empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+.eg-row { display: grid; grid-template-columns: minmax(0, 1fr) 74px 84px 28px; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.eg-what { display: grid; gap: 2px; min-width: 0; }
+.eg-what .muted { font-size: 12.5px; overflow-wrap: anywhere; }
+.eg-row .chip { margin-top: 0; justify-self: start; }
+.eg-chip.needed { background: #ffd47d1a; color: var(--gold); }
+.eg-chip.done { background: #5bd69a1f; color: #5bd69a; }
+.eg-row.skip .eg-what b, .eg-row.done .eg-what b { color: var(--muted); }
+.eg-price { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.eg-tick input { accent-color: var(--select); width: 16px; height: 16px; }
+.eg-tick:focus-within { outline: 2px solid var(--select); outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 900px) { .eg-row { grid-template-columns: minmax(0, 1fr) 70px 28px; } .eg-price { grid-column: 1; text-align: left; font-size: 12px; color: var(--muted); } }
