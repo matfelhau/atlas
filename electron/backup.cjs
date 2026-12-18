@@ -10,13 +10,16 @@ const FILES = ['atlas-data.json', 'history.json', 'scans.json'];
 const DIR = 'backups';
 const KEEP = { daily: 14, update: 5, manual: 10, restore: 5 };
 const KINDS = Object.keys(KEEP);
-// atlas-backup-2026-12-18.json (daglig) eller atlas-backup-2026-12-18-0215-manual.json
-const NAME = /^atlas-backup-(\d{4}-\d{2}-\d{2})(?:-(\d{4})-(update|manual|restore))?\.json$/;
+// Daily files have no time. Older backups have HHmm, newer ones HHmmssSSS and an optional tie-breaker.
+const NAME = /^atlas-backup-(\d{4}-\d{2}-\d{2})(?:-(?:\d{4}|\d{9}(?:_(\d{6}))?)-(update|manual|restore))?\.json$/;
 
 const pad = (n) => String(n).padStart(2, '0');
 // Lokal dato, så «i dag» følger klokka på maskinen.
 const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const timeKey = (t) => { const d = new Date(t); return `${pad(d.getHours())}${pad(d.getMinutes())}`; };
+const timeKey = (t) => {
+  const d = new Date(t);
+  return pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + String(d.getMilliseconds()).padStart(3, '0');
+};
 
 function fileName(kind, at) {
   if (!KINDS.includes(kind)) throw new Error(`unknown backup kind: ${kind}`);
@@ -57,7 +60,20 @@ function writeAtomic(file, text) {
 function create(dir, kind, { at = Date.now(), version = '' } = {}) {
   const b = bundle(dir, { at, version });
   if (!valid(b)) return null;
-  const name = fileName(kind, at);
+  let name = fileName(kind, at);
+  if (kind !== 'daily') {
+    const folder = path.join(dir, DIR);
+    // A repeated clock time must sort after earlier copies even once prune removes the first.
+    fs.mkdirSync(folder, { recursive: true });
+    const suffix = '-' + kind + '.json';
+    const prefix = name.slice(0, -suffix.length);
+    const latest = fs.readdirSync(folder).filter((n) => n.startsWith(prefix) && parseName(n)?.kind === kind).sort().pop();
+    if (latest) {
+      const next = Number(NAME.exec(latest)[2] || 0) + 1;
+      if (next > 999999) throw new Error('Backup sequence exhausted');
+      name = prefix + '_' + String(next).padStart(6, '0') + suffix;
+    }
+  }
   writeAtomic(path.join(dir, DIR, name), JSON.stringify(b));
   prune(dir);
   return name;
