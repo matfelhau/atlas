@@ -59,7 +59,14 @@ module.exports.BUILDS = {
 // Weapons, Artifacts, Talents og Constellation. Viser hvordan en skannet karakter ser ut.
 module.exports.SCANS = {
   mualani: {
-    enka: 10000102, level: 90, ascension: 6, friendship: 6, cons: 1, talents: [3, 7, 6], sets: [{ id: 15038, pieces: 4 }], relics: [],
+    enka: 10000102, level: 90, ascension: 6, friendship: 6, cons: 1, talents: [3, 7, 6], sets: [{ id: 15038, pieces: 4 }],
+    relics: [
+      relic('flower', 4, 'HP', 4780, [sub('CRITICAL', 6.6), sub('CRITICAL_HURT', 21), sub('HP_PERCENT', 9.3), sub('ATTACK', 33)], 15038),
+      relic('plume', 2, 'ATTACK', 311, [sub('CRITICAL', 10.1), sub('CRITICAL_HURT', 7.8), sub('HP_PERCENT', 14.6), sub('DEFENSE', 21)], 15038),
+      relic('sands', 5, 'HP_PERCENT', 46.6, [sub('CRITICAL', 3.9), sub('CRITICAL_HURT', 26.4), sub('ELEMENT_MASTERY', 40), sub('ATTACK_PERCENT', 5.8)], 15038),
+      relic('goblet', 1, 'WATER_ADD_HURT', 46.6, [sub('CRITICAL', 7.4), sub('CRITICAL_HURT', 14), sub('HP', 478), sub('CHARGE_EFFICIENCY', 10.4)], 15038),
+      relic('circlet', 3, 'CRITICAL_HURT', 62.2, [sub('CRITICAL', 12.8), sub('HP_PERCENT', 8.7), sub('ATTACK', 18), sub('DEFENSE_PERCENT', 6.6)], 15038),
+    ],
     stats: { hp: 38041, atk: 1148, def: 772, em: 119 },
     weapon: { id: 14516, name: "Surf's Up", rarity: 5, level: 80, refinement: 1, baseAtk: 475, sub: sub('CRITICAL_HURT', 80.4), icon: 'UI_EquipIcon_Catalyst_MechaPufferfish' },
     updated: Date.UTC(2026, 11, 17, 15, 0),
@@ -92,4 +99,84 @@ module.exports.stripDemoPlan = (items) => (Array.isArray(items) ? items.filter((
 module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameId, demoOn) {
   if (!Array.isArray(ids) || !demoOn || gameId !== 'genshin' || stored?.length) return ids;
   return ids.filter((id) => !module.exports.WISHLIST.includes(id));
+};
+
+// Demo-lag, verdihistorikk, siste skannede artefakt og kjøp (Test-teamets forslag), så Teams, Character › History, Gear og Spending
+// viser fylte sider i demo-modus. Alt legges bare på i minnet av withDemoData og lagres aldri (stripDemo* under).
+module.exports.TEAMS = {
+  abyssA: ['raiden-shogun', 'xiangling', 'bennett', 'xingqiu'],
+  abyssB: ['nahida', 'furina', 'zhongli', 'kaedehara-kazuha'],
+  theater: ['kamisato-ayaka', 'sucrose', 'fischl', 'yelan'],
+  overworld: ['zhongli', 'bennett', 'sucrose', 'fischl'],
+};
+
+const DAY = 24 * H;
+const dayStr = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const at = (daysAgo, now) => { const d = new Date(now); d.setHours(19, 30, 0, 0); return +d - daysAgo * DAY; };
+
+// Verdihistorikk i samme form som electron/valuehist.cjs lagrer: { [karakter-id]: [{ at, field, from, to, src }] }, eldste først.
+module.exports.valueHistory = (now = Date.now()) => ({
+  'raiden-shogun': [
+    { at: at(40, now), field: 'level', from: 80, to: 90, src: 'scan' },
+    { at: at(40, now), field: 'cons', from: 1, to: 2, src: 'scan' },
+    { at: at(26, now), field: 'talents', from: [9, 8, 8], to: [9, 9, 10], src: 'manual' },
+    { at: at(12, now), field: 'weapon.refinement', from: 1, to: 1, src: 'scan' },
+    { at: at(5, now), field: 'relic.circlet', from: 'Emblem of Severed Fate, level 16', to: 'Emblem of Severed Fate, level 20', src: 'scan' },
+  ],
+  mualani: [
+    { at: at(18, now), field: 'level', from: 80, to: 90, src: 'scan' },
+    { at: at(18, now), field: 'ascension', from: 5, to: 6, src: 'scan' },
+    { at: at(9, now), field: 'cons', from: 0, to: 1, src: 'scan' },
+    { at: at(3, now), field: 'talents', from: [1, 1, 1], to: [3, 7, 6], src: 'scan' },
+  ],
+});
+
+// Siste skannede artefakt for Gear › Artifacts, slik electron/gear.cjs lagrer den.
+module.exports.gearLast = (now = Date.now()) => ({
+  relic: { slot: 'circlet', set: 15038, setName: 'Nymph\u2019s Dream', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_CRITICAL_HURT', value: 62.2 }, subs: [sub('CRITICAL', 7.8), sub('HP_PERCENT', 10.5), sub('ATTACK', 33), sub('ELEMENT_MASTERY', 23)] },
+  char: 'mualani', at: now - 2 * H, owner: null,
+});
+
+// Noen kjøp de siste månedene i Spending-formen (electron/spending.cjs). Id-ene starter med "demo-" og avvises av valideringen uansett.
+module.exports.spending = (now = Date.now()) => ({
+  log: [
+    { id: 'demo-1', date: dayStr(now - 75 * DAY), type: 'pass', name: 'Blessing of the Welkin Moon', amount: 5900 },
+    { id: 'demo-2', date: dayStr(now - 50 * DAY), type: 'battle-pass', name: 'Gnostic Hymn', amount: 14900, pulls: 10 },
+    { id: 'demo-3', date: dayStr(now - 44 * DAY), type: 'pass', name: 'Blessing of the Welkin Moon', amount: 5900 },
+    { id: 'demo-4', date: dayStr(now - 20 * DAY), type: 'top-up', name: 'Genesis Crystals 6480', amount: 14900, pulls: 40 },
+    { id: 'demo-5', date: dayStr(now - 14 * DAY), type: 'pass', name: 'Blessing of the Welkin Moon', amount: 5900 },
+  ],
+});
+
+const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
+const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
+
+// Demo-lag, -historikk, -artefakt og -kjøp i det vinduet ser: bare når demo er på og brukeren ikke har egne for Genshin.
+// Endrer aldri data. Gir bare nøklene som skal byttes ut.
+module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now()) {
+  const out = {};
+  if (!demoOn) return out;
+  if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
+  if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
+  if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
+  if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
+  return out;
+};
+
+// Fjerner demo-kjøp (id "demo-*") før lagring.
+module.exports.stripDemoSpending = (value) => {
+  if (!value || typeof value !== 'object' || !Array.isArray(value.log)) return value;
+  return { ...value, log: value.log.filter((e) => !(typeof e?.id === 'string' && e.id.startsWith('demo-'))) };
+};
+
+// Fjerner demo-lag før lagring: bare når det var demo-lagene som ble vist (brukeren hadde ingen egne), og bare plassene som
+// fortsatt har demo-figuren på samme sted, så et lag brukeren har satt sammen selv blir stående.
+module.exports.stripDemoTeams = function stripDemoTeams(teams, stored, gameId, demoOn) {
+  if (!demoOn || gameId !== 'genshin' || hasTeams(stored) || !teams || typeof teams !== 'object' || Array.isArray(teams)) return teams;
+  const out = {};
+  for (const [slot, ids] of Object.entries(teams)) {
+    const demoIds = module.exports.TEAMS[slot];
+    out[slot] = Array.isArray(ids) && demoIds ? ids.map((id, i) => (id === demoIds[i] ? null : id)) : ids;
+  }
+  return out;
 };
