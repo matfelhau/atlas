@@ -41,13 +41,13 @@
           "status": "hviler",
           "now": "Ny takt: én runde hver 3. time, også når Mathias er aktiv.",
           "last": {
-            "text": "Runde 12, ideene 149–153",
-            "pr": 188,
-            "at": "2026-12-18T12:43:44Z"
+            "text": "Runde 14, ideene 160–164",
+            "pr": null,
+            "at": "2026-12-18T15:55:00Z"
           },
           "next": {
-            "text": "Runde 13",
-            "at": "2026-12-18T15:42:00Z"
+            "text": "Runde 15",
+            "at": "2026-12-18T18:42:00Z"
           },
           "updated": "2026-12-18T12:43:44Z"
         }
