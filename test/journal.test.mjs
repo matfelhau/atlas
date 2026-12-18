@@ -1,0 +1,106 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { timeByTag, entryFor, toggleTag, recentNotes, applyJournal, sessionKey, tagsFor, GENERIC_TAGS, MAX_NOTE } from '../src/journal.js';
+import { features } from '../src/games/registry.js';
+
+const H = 3_600_000;
+const T0 = Date.UTC(2026, 11, 1);
+const S = (start, hrs, extra = {}) => ({ game: 'genshin', start: T0 + start * H, end: T0 + (start + hrs) * H, ...extra });
+const games = [{ id: 'genshin', tags: ['Story', 'Dailies'] }, { id: 'nte' }];
+const key = (s) => sessionKey(s.game, s.start);
+
+test('sessionKey is game:start', () => assert.equal(sessionKey('genshin', 5), 'genshin:5'));
+
+test('tagsFor: game tags, else the generic list', () => {
+  assert.deepEqual(tagsFor(games[0]), ['Story', 'Dailies']);
+  assert.deepEqual(tagsFor(games[1]), GENERIC_TAGS);
+  assert.deepEqual(tagsFor(null), GENERIC_TAGS);
+});
+
+test('timeByTag: sums per tag, splits multi-tag sessions, untagged last', () => {
+  const a = S(0, 2), b = S(3, 1), c = S(5, 3);
+  const j = { [key(a)]: { tags: ['Story'], note: '' }, [key(b)]: { tags: ['Story', 'Dailies'], note: '' } };
+  assert.deepEqual(timeByTag([a, b, c], j, {}), [
+    { tag: 'Story', ms: 2.5 * H }, { tag: 'Dailies', ms: 0.5 * H }, { tag: null, ms: 3 * H },
+  ]);
+});
+
+test('timeByTag: empty, bad input and no journal', () => {
+  assert.deepEqual(timeByTag([], {}, {}), []);
+  assert.deepEqual(timeByTag(null, null), []);
+  assert.deepEqual(timeByTag([null, { game: 'g', start: 5, end: 5 }, { game: 'g', start: 9, end: 2 }], {}, {}), []);
+  assert.deepEqual(timeByTag([S(0, 1)], undefined, {}), [{ tag: null, ms: H }]);
+});
+
+test('timeByTag: only the part inside the range counts (day boundaries)', () => {
+  const a = S(0, 4);
+  const j = { [key(a)]: { tags: ['Story'], note: '' } };
+  assert.deepEqual(timeByTag([a], j, { from: T0 + 3 * H, to: T0 + 10 * H }), [{ tag: 'Story', ms: H }]);
+  assert.deepEqual(timeByTag([a], j, { from: T0 + 4 * H }), []);
+  assert.deepEqual(timeByTag([a], j, { to: T0 + 2 * H }), [{ tag: 'Story', ms: 2 * H }]);
+});
+
+test('timeByTag: demo sessions are ignored, even with a matching journal key', () => {
+  const d = S(0, 2, { demo: true });
+  assert.deepEqual(timeByTag([d], { [key(d)]: { tags: ['Story'], note: 'x' } }, {}), []);
+  assert.equal(entryFor({ [key(d)]: { tags: ['Story'], note: '' } }, d), null);
+});
+
+test('toggleTag adds and removes without mutating', () => {
+  const e = { tags: ['Story'], note: 'n' };
+  assert.deepEqual(toggleTag(e, 'Dailies'), { tags: ['Story', 'Dailies'], note: 'n' });
+  assert.deepEqual(toggleTag(e, 'Story'), { tags: [], note: 'n' });
+  assert.deepEqual(toggleTag(null, 'Story'), { tags: ['Story'], note: '' });
+  assert.deepEqual(e, { tags: ['Story'], note: 'n' });
+});
+
+test('recentNotes: newest first, only sessions with a note', () => {
+  const a = S(0, 1), b = S(30, 1), c = S(60, 1);
+  const j = { [key(a)]: { tags: [], note: 'old' }, [key(b)]: { tags: ['Story'], note: '' }, [key(c)]: { tags: [], note: 'new' } };
+  assert.deepEqual(recentNotes([a, b, c], j).map((n) => n.note), ['new', 'old']);
+  assert.equal(recentNotes([a, b, c], j, 1).length, 1);
+});
+
+test('applyJournal: stores a clean entry, other entries untouched, input not mutated', () => {
+  const s = S(0, 1);
+  const all = { 'hsr:1': { tags: ['Story'], note: 'keep' } };
+  const before = JSON.stringify(all);
+  const r = applyJournal(all, games, [s], 'genshin', s.start, { tags: ['Story', 'Story', 'Nope', 7, 'Dailies'], note: '  two   words  ' });
+  assert.deepEqual(r[key(s)], { tags: ['Story', 'Dailies'], note: 'two words' });
+  assert.deepEqual(r['hsr:1'], all['hsr:1']);
+  assert.equal(JSON.stringify(all), before);
+});
+
+test('applyJournal: note is capped, generic tags for games without tags', () => {
+  const s = { game: 'nte', start: 10, end: 20 };
+  const r = applyJournal({}, games, [s], 'nte', 10, { tags: ['Event', 'Story'], note: 'x'.repeat(500) });
+  assert.equal(r['nte:10'].note.length, MAX_NOTE);
+  assert.deepEqual(r['nte:10'].tags, ['Event', 'Story']);
+});
+
+test('applyJournal: empty or bad value removes the entry', () => {
+  const s = S(0, 1);
+  const all = { [key(s)]: { tags: ['Story'], note: '' }, other: { tags: ['Story'], note: '' } };
+  for (const v of [{ tags: [], note: ' ' }, null, 'x', {}]) {
+    const r = applyJournal(all, games, [s], 'genshin', s.start, v);
+    assert.deepEqual(r, { other: all.other });
+  }
+});
+
+test('applyJournal: unknown game, bad start, unknown or demo session give null', () => {
+  const s = S(0, 1), d = S(5, 1, { demo: true });
+  const v = { tags: ['Story'], note: '' };
+  assert.equal(applyJournal({}, games, [s], 'nope', s.start, v), null);
+  assert.equal(applyJournal({}, games, [s], 'genshin', NaN, v), null);
+  assert.equal(applyJournal({}, games, [s], 'genshin', '5', v), null);
+  assert.equal(applyJournal({}, games, [s], 'genshin', s.start + 1, v), null, 'no such session');
+  assert.equal(applyJournal({}, games, [s, d], 'genshin', d.start, v), null, 'demo sessions are never saved');
+  assert.equal(applyJournal({}, games, [{ ...s, game: 'hsr' }], 'genshin', s.start, v), null, 'session of another game');
+  assert.equal(applyJournal({}, games, null, 'genshin', s.start, v), null);
+});
+
+test('journal tab is shown for games without a module, and for a missing module', () => {
+  assert.deepEqual(features({ id: 'nte', features: ['journal'] }, {}), ['journal']);
+  assert.deepEqual(features({ id: 'genshin', features: ['characters', 'journal'] }, {}), ['journal']);
+  assert.deepEqual(features({ id: 'nte', features: [] }, {}), []);
+});

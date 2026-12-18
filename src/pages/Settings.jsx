@@ -63,6 +63,7 @@ export default function Settings({ state }) {
             <div className="set-title">Not signed in</div>
             <div className="set-text">Sign in to sync play time and characters between devices. Coming soon.</div>
           </div>
+          <a className="btn" href="#/profile">Profile</a>
           <button className="btn" disabled>Sign in</button>
         </div>
       </section>

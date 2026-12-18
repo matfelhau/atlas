@@ -1,0 +1,42 @@
+// Ren logikk for Journal-fanen: tid per merkelapp og gruppering. Testes i test/journal.test.mjs.
+// Validering og lagring er delt med main-prosessen (electron/journal.cjs).
+import shared from '../electron/journal.cjs';
+export const { GENERIC_TAGS, MAX_TAGS, MAX_NOTE, sessionKey, tagsFor, cleanEntry, applyJournal } = shared;
+
+// Journalen til én økt ({ tags, note }), eller null når den ikke er merket.
+export const entryFor = (journal, s) => (s && !s.demo && journal?.[sessionKey(s.game, s.start)]) || null;
+
+// Slår av/på en merkelapp i en oppføring (rent, muterer ikke).
+export function toggleTag(entry, tag) {
+  const tags = entry?.tags || [];
+  return { tags: tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag], note: entry?.note || '' };
+}
+
+// Tid per merkelapp for øktene i [from, to): [{ tag, ms }], størst først, med umerket tid (tag: null) sist.
+// Bare den delen av en økt som ligger i perioden teller. En økt med flere merkelapper deles likt mellom dem,
+// så summen alltid er lik spilletiden. Demo-økter telles aldri (de kan ikke merkes).
+export function timeByTag(sessions, journal, range = {}) {
+  const from = Number.isFinite(range.from) ? range.from : -Infinity;
+  const to = Number.isFinite(range.to) ? range.to : Infinity;
+  const ms = new Map();
+  let untagged = 0;
+  for (const s of Array.isArray(sessions) ? sessions : []) {
+    if (!s || s.demo || !(s.end > s.start)) continue;
+    const len = Math.min(s.end, to) - Math.max(s.start, from);
+    if (!(len > 0)) continue;
+    const tags = entryFor(journal, s)?.tags || [];
+    if (!tags.length) { untagged += len; continue; }
+    for (const t of tags) ms.set(t, (ms.get(t) || 0) + len / tags.length);
+  }
+  const out = [...ms].map(([tag, v]) => ({ tag, ms: Math.round(v) })).sort((a, b) => b.ms - a.ms || a.tag.localeCompare(b.tag));
+  if (untagged) out.push({ tag: null, ms: untagged });
+  return out;
+}
+
+// Siste notater (nyeste først), for sidepanelet: [{ key, start, note }].
+export function recentNotes(sessions, journal, n = 5) {
+  return (Array.isArray(sessions) ? sessions : [])
+    .map((s) => ({ s, e: entryFor(journal, s) })).filter((x) => x.e?.note)
+    .sort((a, b) => b.s.start - a.s.start).slice(0, n)
+    .map(({ s, e }) => ({ key: sessionKey(s.game, s.start), start: s.start, note: e.note }));
+}

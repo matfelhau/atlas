@@ -18,10 +18,12 @@ const History = require('./history.cjs');
 const { applyPlan } = require('./plan.cjs');
 const { applyObtained } = require('./obtained.cjs');
 const { applyPulls } = require('./pulls.cjs');
+const { applyJournal } = require('./journal.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
+const Profile = require('./profile.cjs');
 const Notify = require('./notify.cjs');
 const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
@@ -67,11 +69,13 @@ function state() {
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
+    profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
@@ -270,6 +274,14 @@ ipcMain.handle('set-pulls', (_e, gameId, value) => {
   store.data.pulls = next;
   store.save();
 });
+// Øktjournal: merkelapper og notat for én ekte økt. Validering i electron/journal.cjs (delt med src/journal.js); demo-økter avvises.
+ipcMain.handle('set-journal', (_e, gameId, start, value) => {
+  const next = applyJournal(store.data.journal, games, store.data.sessions, gameId, start, value);
+  if (!next) return;
+  store.data.journal = next;
+  store.save();
+});
+
 // Savings-innstillinger (Welkin, ekstra inntekt). Valideringen ligger i electron/savings.cjs (delt med src/savings.js).
 ipcMain.handle('set-savings', (_e, gameId, value) => {
   const next = applySavings(store.data.savings, games, gameId, value);
@@ -314,6 +326,14 @@ ipcMain.handle('set-targets', (_e, gameId, charId, targets) => {
   const all = Targets.applyTargets(store.data.targets, gameId, charId, targets);
   if (!all) return false;
   store.data.targets = all;
+  store.save();
+  return true;
+});
+// Profil: navn, avatar, banner, favoritter og UID-er. Valideres mot eide figurer (ekte data, aldri demo) i electron/profile.cjs.
+ipcMain.handle('set-profile', (_e, value) => {
+  const next = Profile.applyProfile(store.data.profile, games, store.data.owned, value);
+  if (!next) return false;
+  store.data.profile = next;
   store.save();
   return true;
 });

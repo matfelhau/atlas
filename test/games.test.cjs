@@ -80,6 +80,23 @@ test("features accept 'plan' and reject unknown features", () => {
   assert.throws(() => validate({ ...base(), features: ['plan', 'nope'] }), /features must be among/);
 });
 
+test('uidLength must be [min, max] whole digits', () => {
+  assert.doesNotThrow(() => validate({ ...base(), uidLength: [9, 10] }));
+  for (const u of [[10, 9], [0, 5], ['9', '10'], [9], 9, [9, 30]]) assert.throws(() => validate({ ...base(), uidLength: u }), /uidLength/, JSON.stringify(u));
+});
+
+test("features accept 'versions'", () => {
+  assert.doesNotThrow(() => validate({ ...base(), features: ['versions'] }));
+});
+
+test("features accept 'journal'; tags are validated; real games have a journal", () => {
+  assert.doesNotThrow(() => validate({ ...base(), features: ['journal'], tags: ['Story', 'Event'] }));
+  for (const tags of [[], 'x', ['a', 'a'], [''], [5], ['x'.repeat(21)], Array.from({ length: 13 }, (_, i) => `t${i}`)])
+    assert.throws(() => validate({ ...base(), tags }), /tags must be/);
+  assert.ok(games.find((g) => g.id === 'genshin').features.includes('journal'));
+  assert.ok(games.find((g) => g.id === 'genshin').tags.includes('Story'));
+});
+
 test("feature 'prep' is accepted only with pulls, patches and the plan feature", () => {
   const ok = { ...base(), features: ['characters', 'plan', 'prep'], pulls: { currency: 'Gems', item: 'Wish', banners: [{ id: 'c', name: 'C', hard: 90, soft: 74 }] }, patches: { known: [['1.0', '2026-12-04']] } };
   assert.doesNotThrow(() => validate(ok));

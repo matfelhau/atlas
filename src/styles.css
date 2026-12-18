@@ -838,6 +838,44 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .stamina-form { display: flex; flex-wrap: wrap; gap: 6px; }
 .stamina-form input { width: 92px; padding: 6px 8px; border-radius: 6px; background: var(--raised); border: 1px solid #2e3237; color: var(--text); font: inherit; font-size: 13px; }
 
+/* ---------- Versions: spilletid per versjon og patch rhythm ---------- */
+.versions { display: grid; gap: 16px; }
+.versions .statbar { margin-top: 0; }
+.roster-wrap.flat { border: 0; background: none; }
+.versions .roster tbody tr { cursor: default; }
+.versions .roster tbody tr:hover { background: none; }
+.vnow { margin-left: 8px; padding: 1px 7px; border-radius: 5px; background: var(--raised); color: var(--muted); font-size: 11px; font-weight: 600; }
+.vbar { width: 160px; }
+.rhythm { display: block; width: 100%; height: 180px; }
+.rhythm .grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.rhythm .avg { fill: color-mix(in srgb, var(--accent) 28%, var(--raised)); }
+.rhythm .cur { fill: var(--accent); }
+.rhythm .p2 { stroke: var(--dim); stroke-dasharray: 3 4; }
+.rhythm-axis { position: relative; display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); }
+.rhythm-axis span:nth-child(2) { position: absolute; transform: translateX(-50%); }
+.w-note .dot.dim { background: color-mix(in srgb, var(--accent) 28%, var(--raised)); margin-left: 12px; }
+
+/* ---------- Journal: merkelapper og notat per økt ---------- */
+.jr-bar { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; }
+.jr-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+.jr-bar.dim { color: var(--dim); }
+.jr-bar.dim .meter i { background: var(--dim); }
+.jr-note { padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.jr-note:first-of-type { border-top: 0; }
+.jr-day { padding: 12px 0; border-top: 1px solid var(--line); }
+.jr-day-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.jr-day-head b:last-child { margin-left: auto; }
+.jr-session { display: grid; grid-template-columns: 110px 1fr 60px; gap: 12px; padding: 8px 0 8px 12px; border-left: 2px solid var(--accent); font-size: 13px; }
+.jr-len { text-align: right; font-variant-numeric: tabular-nums; }
+.jr-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.jr-tags .chip { margin: 0; }
+.jr-add { cursor: pointer; background: none; border: 1px dashed #2e3237; }
+.jr-add:hover { color: var(--text); }
+.jr-text { flex-basis: 100%; color: var(--muted); }
+.jr-edit { display: grid; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--raised); }
+.jr-edit .w-head { margin: 0; min-height: 0; }
+.jr-edit .btn:last-child { justify-self: start; }
+
 /* Compare (spilletid side om side) */
 .cp-pick { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .cp-pick .select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 6px 10px; font-size: 13px; }
@@ -905,6 +943,38 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ach .chip { align-self: flex-start; }
 .ach-bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
 .ach-bar i { display: block; height: 100%; background: var(--gold); }
+
+/* ---------- Profile ---------- */
+.page.profile-page { padding-top: 0; }
+.profile-page .banner { height: 200px; }
+.profile-page .banner::after { background: linear-gradient(0deg, var(--bg), transparent 60%), linear-gradient(180deg, var(--bg), transparent 35%); }
+.prof-head { display: flex; align-items: flex-end; gap: 18px; margin: -44px 0 20px; position: relative; z-index: 1; }
+.prof-avatar { width: 96px; height: 96px; flex: none; border-radius: 50%; overflow: hidden; background: var(--raised); border: 3px solid var(--bg); display: grid; place-items: center; }
+.prof-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.prof-avatar .avatar { width: 100%; height: 100%; font-size: 32px; }
+.prof-who { flex: 1; min-width: 0; padding-bottom: 4px; }
+.prof-who h1 { font-size: 26px; }
+.prof-actions { display: flex; gap: 8px; padding-bottom: 6px; }
+.prof-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; margin-top: 16px; align-items: start; }
+.prof-main, .prof-side { display: grid; gap: 16px; }
+.prof-fav { grid-template-columns: repeat(6, 1fr); }
+.prof-game { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.w-head + .prof-game { border-top: 0; }
+.prof-game-name { flex: 1; min-width: 0; }
+.prof-chip { margin-top: 0; }
+.prof-hours { min-width: 48px; text-align: right; }
+.prof-uid { display: grid; gap: 2px; }
+.prof-uid .search { width: 170px; }
+.prof-err { font-size: 11.5px; color: #ff8a8a; }
+.prof-picker { display: flex; flex-wrap: wrap; gap: 8px; max-height: 220px; overflow-y: auto; }
+.prof-picker button { width: 52px; height: 52px; padding: 0; border-radius: 8px; overflow: hidden; background: var(--raised); border: 2px solid transparent; opacity: .7; }
+.prof-picker.round button { border-radius: 50%; }
+.prof-picker button:hover { opacity: 1; }
+.prof-picker button.on { border-color: var(--select); opacity: 1; }
+.prof-picker img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.prof-sub { margin-top: 14px; }
+.prof-marks { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 1000px) { .prof-grid { grid-template-columns: 1fr; } .prof-fav { grid-template-columns: repeat(3, 1fr); } }
 
 /* ---------- Tray panel (#/tray) ---------- */
 .tray-panel { height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); }
