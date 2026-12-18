@@ -135,7 +135,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 31 | Game shelf | Built (#172) |  |  |
-| 32 | Attention shift | Picked |  |  |
+| 32 | Attention shift | Built (#179) |  |  |
 | 33 | First 30 days | Picked |  |  |
 | 34 | Welcome back | Picked |  |  |
 | 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. |

@@ -83,6 +83,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Planning', text: 'Star Rail pull odds show the next patch' },
 
       // Stats and records
+      { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
       { type: 'new', area: 'Stats and records', text: 'Insights: monthly report, luck report and compare two games or months' },
       { type: 'new', area: 'Stats and records', text: 'Versions tab with play time per version and patch rhythm' },
