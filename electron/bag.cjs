@@ -87,4 +87,12 @@ function setCount(all, gameIds, gameId, id, value, now = Date.now()) {
   return { ...base, [gameId]: { items: { ...mine.items, [id]: { count: value, at: now, conf: null, src: 'manual' } }, held } };
 }
 
-module.exports = { cleanBag, applyRead, setCount, MAX_ITEMS, MAX_COUNT };
+// True while the Bag view shows demo rows instead of the user's own: demo is on for this game and it has no stored items.
+// set-bag refuses to write then, so a click on a demo row never turns into a real count. A real scanner read is still
+// saved (it is the user's own data) and the demo layer then goes away, since withDemoData only fills an empty bag.
+function showsDemo(all, gameId, demoOn) {
+  if (!demoOn) return false;
+  return !Object.keys(cleanBag(all)[gameId]?.items || {}).length;
+}
+
+module.exports = { cleanBag, applyRead, setCount, showsDemo, MAX_ITEMS, MAX_COUNT };

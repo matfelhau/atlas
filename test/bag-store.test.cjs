@@ -138,3 +138,18 @@ test('the store is per game', () => {
   assert.equal(r.all.hsr.items['104342'].count, 7);
   assert.equal(r.all.genshin.items['104342'].count, 12);
 });
+
+test('showsDemo: demo on with no stored items means demo rows are shown, so set-bag must not save', () => {
+  assert.equal(B.showsDemo({}, 'genshin', true), true);
+  assert.equal(B.showsDemo(undefined, 'genshin', true), true);
+  assert.equal(B.showsDemo({ genshin: { items: {}, held: { 104342: { value: 3, conf: 50, at: 1 } } } }, 'genshin', true), true);
+  assert.equal(B.showsDemo({}, 'genshin', false), false);
+  assert.equal(B.showsDemo(store({ 104342: item(12) }), 'genshin', true), false);
+});
+
+test('a real scanner read while demo is shown is saved and ends the demo layer', () => {
+  const r = B.applyRead({}, IDS, 'genshin', read(9), NOW);
+  assert.equal(r.status, 'saved');
+  assert.equal(B.showsDemo(r.all, 'genshin', true), false);
+  assert.equal(Object.keys(r.all.genshin.items).join(), '104342');
+});

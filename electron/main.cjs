@@ -595,6 +595,8 @@ ipcMain.handle('set-gear', (_e, gameId, value) => {
 // Bag counts: et heltall lagrer tallet for hånd, null fjerner det, 'dismiss' fjerner bare den holdte verdien (electron/bag.cjs).
 ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   if (typeof id !== 'string' || !materialIds.has(id)) return false;
+  // Demo rows are shown only for Genshin (electron/demo.cjs); never save a change made on them.
+  if (Bag.showsDemo(store.data.bag, gameId, settings.read(store.data).demo && gameId === 'genshin')) return false;
   const next = Bag.setCount(store.data.bag, games.map((g) => g.id), gameId, id, value, Date.now());
   if (!next) return false;
   store.data.bag = next;
