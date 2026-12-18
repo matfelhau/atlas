@@ -64,3 +64,14 @@ test('store has empty teams, also for data files from before the team builder', 
   fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify({ version: 1, sessions: [] }));
   assert.deepEqual(new Store(dir).data.teams, {});
 });
+
+test('store has an empty checklist, also for data files from before it, and it round-trips', () => {
+  const dir = tmpDir();
+  assert.deepEqual(new Store(dir).data.checklist, {});
+  fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify({ version: 1, sessions: [] }));
+  const s = new Store(dir);
+  assert.deepEqual(s.data.checklist, {});
+  s.data.checklist = { checks: { genshin: { resin: '2026-12-17' } }, days: ['2026-12-17'] };
+  s.flush();
+  assert.deepEqual(new Store(dir).data.checklist, { checks: { genshin: { resin: '2026-12-17' } }, days: ['2026-12-17'] });
+});

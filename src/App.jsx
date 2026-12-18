@@ -12,6 +12,7 @@ import { parseRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyPulls } from './pulls.js';
+import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 
 function useRoute() {
@@ -90,6 +91,11 @@ export default function App() {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
   };
+  const setCheck = (gameId, itemId, checked) => {
+    const next = applyCheck(state.checklist, state.games, gameId, itemId, checked, Date.now());
+    if (next) setState({ ...state, checklist: next });
+    window.atlas.setCheck(gameId, itemId, checked);
+  };
   const setStamina = (gameId, value) => {
     const stamina = applyStamina(state.stamina, state.games, gameId, value);
     if (!stamina) return;
@@ -139,7 +145,7 @@ export default function App() {
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} setNote={setNote} setStamina={setStamina} />
+          <Home state={state} setNote={setNote} setCheck={setCheck} setStamina={setStamina} />
         )}
       </main>
     </div>

@@ -15,6 +15,12 @@ module.exports = {
   ] },
   stamina: { name: 'Trailblaze Power', max: 300, minutes: 6 },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 21, phase2At: '12:00 UTC+1', known: [['4.7', '2026-11-11'], ['4.8', '2026-12-23']] },
+  // Nullstilles 04:00 servertid; Europa-serveren er UTC+1 (sommertid er ikke regnet med). Ukentlig nullstilling er mandag.
+  checklist: {
+    reset: { hour: 4, utcOffset: 1 },
+    daily: [{ id: 'training', label: 'Daily training' }, { id: 'power', label: 'Spend Trailblaze Power' }],
+    weekly: [{ id: 'echo', label: 'Echo of War' }, { id: 'universe', label: 'Simulated Universe' }],
+  },
   resets: [
     { name: 'Apocalyptic Shadow', every: 42, from: '2026-12-28', at: '04:00 UTC+1' },
     { name: 'Pure Fiction', every: 42, from: '2027-01-11', at: '04:00 UTC+1' },

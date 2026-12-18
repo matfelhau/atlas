@@ -12,7 +12,10 @@
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
 //   pulls                     bare for gacha-spill: { currency, item, rate, banners: [{ id, name, hard, soft, guarantee }] }.
+//   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
+//                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
+const { validateChecklist } = require('../checklist.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const FEATURES = ['characters', 'teams', 'plan', 'banners'];
@@ -57,6 +60,7 @@ function validate(g) {
       if (!Number.isInteger(b.hard) || b.hard < 2 || !Number.isInteger(b.soft) || b.soft < 1 || b.soft >= b.hard) bad(`pulls banner ${b.id} needs whole numbers with soft < hard`);
     }
   }
+  if (g.checklist !== undefined) validateChecklist(g.checklist, bad);
   for (const r of g.resets || []) {
     if (!r.name || !TIME.test(r.at || '')) bad(`reset ${JSON.stringify(r)} needs a name and "at"`);
     const monthly = Number.isInteger(r.monthly) && r.monthly >= 1 && r.monthly <= 28;
