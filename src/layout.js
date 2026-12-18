@@ -28,6 +28,7 @@ export const WIDGETS = {
     { id: 'kpis', label: 'Key numbers', size: 'L' },
     { id: 'lanes', label: 'Reset lanes', size: 'L' },
     { id: 'games', label: 'Games', size: 'L' },
+    { id: 'shelf', label: 'Game shelf', size: 'L' },
     { id: 'version-diary', label: 'Version diary', size: 'L' },
     { id: 'week', label: 'This week', size: 'M' },
     { id: 'streaks', label: 'Daily streak', size: 'S' },
