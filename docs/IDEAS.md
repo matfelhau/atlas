@@ -144,7 +144,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 43 | Edit Library layout | Picked |  |  |
 | 44 | Today view | Picked |  | Proposed improvement M1 (not approved). |
 | 45 | Game overview redesign | Built (#90) |  | Key numbers, Next up, Jump back in, Compact/Rich per game. |
-| 46 | Pins and recents | Picked |  | Proposal M4 (Maya, not approved): per-game "Continue" shortcut. |
+| 46 | Pins and recents | Built (#PR) |  | Proposal M4 (Maya, not approved): per-game "Continue" shortcut. |
 | 47 | Notes and to-dos | Considered |  |  |
 | 48 | Settings with sections | Built (#89) |  |  |
 

@@ -12,9 +12,10 @@ export const isTrayRoute = (hash) => parseRoute(hash || '')[0] === 'tray';
 
 // Søk: spill, karakterer (for spill med "characters"-fanen) og sider. Treff i starten av navnet først.
 // groups: [{ game, characters, label }] fra characterGroups() i src/games/, ett per spill med karakterer.
-export function search(query, games, groups = [], { year = new Date().getFullYear(), max = 8 } = {}) {
+// boost: { href: rang } for pins og nylig besøkt (lavere rang først innenfor samme treffkvalitet). empty: treff som vises uten søketekst.
+export function search(query, games, groups = [], { year = new Date().getFullYear(), max = 8, boost = {}, empty = [] } = {}) {
   const t = query.trim().toLowerCase();
-  if (!t) return [];
+  if (!t) return empty.slice(0, max);
   const rank = (names) => {
     const ls = names.filter(Boolean).map((n) => n.toLowerCase());
     if (ls.some((n) => n.startsWith(t))) return 0;
@@ -37,7 +38,7 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
     const r = rank([name]);
     if (r >= 0) hits.push({ r, kind: 2, label: name, hint: 'Page', href });
   }
-  return hits.sort((a, b) => a.r - b.r || a.kind - b.kind).slice(0, max).map(({ r, kind, ...h }) => h);
+  return hits.sort((a, b) => a.r - b.r || (boost[a.href] ?? 9) - (boost[b.href] ?? 9) || a.kind - b.kind).slice(0, max).map(({ r, kind, ...h }) => h);
 }
 
 // Ctrl+K (Cmd+K på Mac) fokuserer søkefeltet.

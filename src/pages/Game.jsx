@@ -16,8 +16,9 @@ import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
 import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
+import { isPinned } from '../pins.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTeams, setTargets, setPlan, setSavings, setJournal, setPulls }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTeams, setTargets, setPlan, setSavings, setJournal, setPulls, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -43,7 +44,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
 
   // #/game/<spill>/characters/<id>/<fane>: egen side for én karakter.
   const char = current === 'characters' && route.item ? mod.find(route.item) : null;
-  if (char) return <Character key={char.id} game={game} c={char} tab={route.sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} scannerOn={!!state.settings?.scanner} targets={state.targets?.[game.id]} setTargets={(id, t) => setTargets(game.id, id, t)} />;
+  if (char) return <Character key={char.id} game={game} c={char} tab={route.sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} scannerOn={!!state.settings?.scanner} pinned={isPinned(state.pins, game.id, char.id)} togglePin={() => togglePin(game.id, char.id)} targets={state.targets?.[game.id]} setTargets={(id, t) => setTargets(game.id, id, t)} />;
 
   return (
     <div className="page game-page" style={{ '--accent': game.accent }}>

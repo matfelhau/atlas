@@ -24,6 +24,7 @@ const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
 const Profile = require('./profile.cjs');
+const Pins = require('./pins.cjs');
 const Notify = require('./notify.cjs');
 const Inbox = require('./inbox.cjs');
 const TrayPanel = require('./tray-panel.cjs');
@@ -77,6 +78,7 @@ function state() {
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     stamina: store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
     profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
+    pins: Pins.readPins(store.data.pins), // pins, nylig besøkt og favorittspill (electron/pins.cjs)
     inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
@@ -347,6 +349,14 @@ ipcMain.handle('set-profile', (_e, value) => {
   const next = Profile.applyProfile(store.data.profile, games, store.data.owned, value);
   if (!next) return false;
   store.data.profile = next;
+  store.save();
+  return true;
+});
+// Pins, nylig besøkt og favorittspill. Hele objektet renses i electron/pins.cjs.
+ipcMain.handle('set-pins', (_e, value) => {
+  const next = Pins.applyPins(store.data.pins, games, value);
+  if (!next) return false;
+  store.data.pins = next;
   store.save();
   return true;
 });

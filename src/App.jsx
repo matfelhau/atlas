@@ -24,6 +24,7 @@ import { applySavings } from './savings.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 import { applyProfile } from './profile.js';
+import { applyPins, recordVisit, togglePin, toggleFavouriteGame, railOrder } from './pins.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -79,6 +80,18 @@ export default function App() {
     const to = startRoute(state.settings.startPage, state.games.map((g) => g.id));
     if (to) location.hash = to;
   }, [state]);
+  // Husk siden som vises (nylig besøkt). Bruker nyeste state via ref, så effekten bare går ved ruteskifte.
+  const latest = useRef(state);
+  latest.current = state;
+  const hash = route.join('/');
+  useEffect(() => {
+    const st = latest.current;
+    if (!st || isTrayRoute(location.hash)) return;
+    const next = recordVisit(st.pins, location.hash, Date.now(), st.games);
+    if (next.recents === st.pins?.recents) return;
+    setState((cur) => cur && { ...cur, pins: next });
+    window.atlas.setPins(next);
+  }, [hash, !!state]);
   if (!state) return <div className="app" />;
   if (isTrayRoute(location.hash)) return <TrayPanel state={state} setState={setState} />;
 
@@ -150,6 +163,12 @@ export default function App() {
     setState({ ...state, profile });
     window.atlas.setProfile(value);
   };
+  const setPins = (value) => {
+    const pins = applyPins(state.pins, state.games, value);
+    if (!pins) return;
+    setState({ ...state, pins });
+    window.atlas.setPins(pins);
+  };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
     if (next) setState({ ...state, targets: next });
@@ -171,7 +190,7 @@ export default function App() {
         <a href="#/" className="logo" title="Atlas"><Logo /></a>
         <a href="#/" className={active === 'home' ? 'on' : ''} title="Home"><HomeIcon /></a>
         <div className="rail-sep" />
-        {state.games.map((g) => (
+        {railOrder(state.games, state.pins?.favourites).map((g) => (
           <a key={g.id} href={`#/game/${g.id}`} className={active === g.id ? 'on' : ''} title={g.name}>
             <img src={g.icon} alt="" />
           </a>
@@ -185,9 +204,9 @@ export default function App() {
       <UpdateBar update={state.update} />
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
         {page === 'settings' ? (
-          <Settings state={state} section={settingsPage(route)} />
+          <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} setPulls={setPulls} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} setPulls={setPulls} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'collection' ? (
           <Collection state={state} setObtained={setObtained} />
         ) : page === 'timeline' ? (
@@ -205,7 +224,7 @@ export default function App() {
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} route={route} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
         )}
       </main>
     </div>

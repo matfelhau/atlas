@@ -1153,3 +1153,22 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .luck-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 .luck-col i { display: block; width: 100%; min-height: 2px; background: var(--accent); border-radius: 3px 3px 0 0; }
 .luck-n, .luck-x { font-size: 11px; color: var(--muted); }
+
+/* Idea 46: pins, recents and favourite games */
+.pins-home { display: grid; gap: 16px; margin-bottom: 16px; }
+.pins-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.pin-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.pin-card { position: relative; display: grid; justify-items: center; gap: 2px; padding: 12px 8px 10px; background: var(--raised); border-radius: 8px; border: 1px solid transparent; text-align: center; }
+.pin-card:hover { border-color: var(--line); }
+.pin-card .pin-art { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; background: var(--surface); }
+.pin-card .pin-game { position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; border-radius: 5px; }
+.pin-card .pin-star { position: absolute; top: 6px; right: 9px; color: var(--gold); font-size: 13px; }
+.pin-card .muted { font-size: 12px; }
+.pin-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.pin-row:first-of-type { border-top: 0; }
+.pin-row > img, .pin-row > .ph { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; flex: none; }
+.pin-row > img.round { border-radius: 50%; }
+.pin-row-main { flex: 1; min-width: 0; display: grid; }
+.pin-row-main .muted { font-size: 12px; }
+.pin-clear, .pin-fav { padding: 3px 10px; font-size: 12px; }
+.pin-fav[aria-pressed="true"] { color: var(--gold); }

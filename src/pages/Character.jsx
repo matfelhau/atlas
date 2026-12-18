@@ -30,7 +30,7 @@ function Icon({ name, element, off }) {
 const KINDS = ['Normal attack', 'Elemental skill', 'Elemental burst'];
 const SHORT = ['Normal', 'Skill', 'Burst'];
 
-export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, history, scannerOn, targets, setTargets }) {
+export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, history, scannerOn, targets, setTargets, pinned = false, togglePin }) {
   const [d, setD] = useState(null);
   useEffect(() => { let live = true; loadDetails().then((all) => live && setD(all)); return () => { live = false; }; }, []);
   const details = d?.characters?.[c.id] || null;
@@ -97,6 +97,7 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
           </>
         )}
         <div className="hero-btns">
+          {togglePin && <button className="btn" aria-pressed={pinned} title={pinned ? 'Unpin from Home' : 'Pin to Home'} onClick={togglePin}>{pinned ? '★ Pinned' : '☆ Pin'}</button>}
           {editBtn}
           {current === 'build' && build && setTargets && <button className="btn" aria-pressed={tgtEdit} onClick={() => setTgtEdit(!tgtEdit)}>Targets</button>}
         </div>
