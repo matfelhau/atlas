@@ -43,7 +43,7 @@ Input from Maya on Mathias's behalf, 2026-12-18. Recorded as proposals only; Mat
 |---|---|---|---|---|
 | 7 | Play budget | Dropped | medium | Dropped by Mathias. |
 | 8 | Versions tab | Picked | medium |  |
-| 9 | Session journal | Picked | medium |  |
+| 9 | Session journal | Built (#65) | medium |  |
 | 10 | Wind-down | Not picked | small |  |
 | 11 | How you play | Built (#63) | small |  |
 | 12 | Compare | Picked | medium |  |
