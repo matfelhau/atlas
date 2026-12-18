@@ -67,7 +67,10 @@ function setValue(all, gameIds, gameId, value, now, regions = []) {
       const row = category(input);
       if (!row) return null;
       const key = slug(row.name);
-      if (!Object.hasOwn(data.ach, key) && Object.keys(data.ach).length >= MAX_CATEGORIES) return null;
+      // Punctuation and digits disappear in slugs. Never replace a different category.
+      if (Object.hasOwn(data.ach, key)) {
+        if (data.ach[key].name.toLowerCase() !== row.name.toLowerCase()) return null;
+      } else if (Object.keys(data.ach).length >= MAX_CATEGORIES) return null;
       data.ach[key] = { ...row, ...stamp };
     }
   } else {
@@ -102,7 +105,7 @@ function applyRead(all, gameIds, gameId, reading, now, regions = []) {
   if (kind === 'ach' ? !category(reading) || done < old?.done : !valid(pct, 100) || pct < old?.pct) return unsure;
   const value = kind === 'ach' ? { ach: { name, done, total } } : { map: { region, pct } };
   const next = setValue(all, gameIds, gameId, value, now, regions);
-  if (!next) return null;
+  if (!next) return unsure;
   Object.assign(next[gameId][kind][key], { src: 'scan', conf });
   const same = kind === 'ach' ? old?.done === done && old?.total === total : old?.pct === pct;
   return { all: next, field, status: same ? 'unchanged' : 'saved' };

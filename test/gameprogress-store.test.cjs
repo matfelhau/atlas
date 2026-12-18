@@ -22,6 +22,14 @@ test('manual counts may decrease, update the local day and remove without touchi
   assert.deepEqual(removed.g.log.at(-1), { day: '2026-12-05', done: 0 });
 });
 
+test('distinct category names with the same slug cannot overwrite one another', () => {
+  const first = save({}, { ach: { ...ach, name: 'Chapter 1' } });
+  assert.equal(save(first, { ach: { ...ach, name: 'Chapter 2', done: 50 } }), null);
+  assert.equal(read(first, { name: 'Chapter 2', done: 50 }).status, 'unsure');
+  assert.equal(first.g.ach.chapter.done, 44);
+  assert.equal(save(first, { ach: { ...ach, name: 'Chapter 1', done: 51 } }).g.ach.chapter.done, 51);
+});
+
 test('reject malformed counts, names, ambiguous commands and unknown games', () => {
   for (const patch of [{ done: 59 }, { done: -1 }, { done: 1.5 }, { done: '4' }, { total: 10000 },
     { name: '' }, { name: '---' }, { name: 'x'.repeat(61) }]) assert.equal(save({}, { ach: { ...ach, ...patch } }), null);
