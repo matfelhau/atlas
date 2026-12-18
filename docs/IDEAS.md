@@ -134,7 +134,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 33 | First 30 days | Picked |  |  |
 | 34 | Welcome back | Picked |  |  |
 | 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. |
-| 36 | Played log | Picked |  |  |
+| 36 | Played log | Built (#177) |  |  |
 
 ## Runde 2 · Dypere innsikt
 
