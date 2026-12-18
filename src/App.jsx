@@ -154,7 +154,7 @@ export default function App() {
     <div className="app">
       <nav className="rail">
         <a href="#/" className="logo" title="Atlas"><Logo /></a>
-        <a href="#/" className={!game && page !== 'settings' ? 'on' : ''} title="Library"><HomeIcon /></a>
+        <a href="#/" className={!game && page !== 'settings' ? 'on' : ''} title="Home"><HomeIcon /></a>
         <div className="rail-sep" />
         {state.games.map((g) => (
           <a key={g.id} href={`#/game/${g.id}`} className={game?.id === g.id ? 'on' : ''} title={g.name}>
@@ -186,7 +186,7 @@ export default function App() {
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
+          <Home state={state} route={route} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
         )}
       </main>
     </div>
