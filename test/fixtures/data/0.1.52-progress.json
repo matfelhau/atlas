@@ -1,0 +1,774 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "game": "genshin",
+      "start": 1765000000000,
+      "end": 1765007200000
+    },
+    {
+      "game": "petit-planet",
+      "start": 1765090000000,
+      "end": 1765093600000
+    }
+  ],
+  "active": {},
+  "owned": {
+    "genshin": [
+      "raiden-shogun",
+      "furina",
+      "mualani"
+    ]
+  },
+  "notes": {
+    "2025-12-06": "New patch"
+  },
+  "wishlist": {
+    "genshin": [
+      "mavuika"
+    ]
+  },
+  "goals": {
+    "genshin": [
+      {
+        "id": "g-1",
+        "template": "hours",
+        "title": "Play 100h in Genshin Impact",
+        "metric": {
+          "kind": "hours"
+        },
+        "target": 100,
+        "created": 1760000000000,
+        "deadline": "2027-03-31",
+        "baseline": 10,
+        "status": "active",
+        "milestones": [
+          25,
+          50,
+          75
+        ]
+      }
+    ]
+  },
+  "teams": {},
+  "targets": {},
+  "obtained": {},
+  "plan": {},
+  "pulls": {},
+  "seasons": {
+    "2026": {
+      "names": {
+        "2026-01-03": "Start"
+      },
+      "splits": [
+        "2026-01-05"
+      ],
+      "merges": []
+    }
+  },
+  "checklist": {
+    "checks": {},
+    "days": {}
+  },
+  "updateDay": {
+    "genshin": {
+      "7.2": {
+        "compensation": true,
+        "download": true
+      },
+      "7.3": {
+        "download": true
+      }
+    }
+  },
+  "events": {
+    "genshin": {
+      "manual": [],
+      "done": []
+    }
+  },
+  "stamina": {
+    "genshin": {
+      "value": 120,
+      "at": 1765000000000
+    }
+  },
+  "savings": {
+    "genshin": {
+      "welkin": true,
+      "extra": 0
+    }
+  },
+  "spending": {
+    "genshin": {
+      "budget": 40000,
+      "log": [
+        {
+          "id": "a1b2c3d4",
+          "date": "2026-10-03",
+          "type": "pass",
+          "name": "Blessing of the Welkin Moon",
+          "amount": 5900
+        },
+        {
+          "id": "e5f6g7h8",
+          "date": "2026-11-14",
+          "type": "top-up",
+          "name": "Genesis Crystals",
+          "amount": 9490,
+          "pulls": 50,
+          "note": "Event top-up"
+        },
+        {
+          "id": "i9j0k1l2",
+          "date": "2026-12-02",
+          "type": "battle-pass",
+          "name": "Gnostic Hymn",
+          "amount": 10900
+        },
+        {
+          "id": "m3n4o5p6",
+          "date": "2026-12-10",
+          "type": "pass",
+          "name": "Blessing of the Welkin Moon",
+          "amount": 5900
+        }
+      ]
+    },
+    "hsr": {
+      "log": [
+        {
+          "id": "q7r8s9t0",
+          "date": "2026-11-20",
+          "type": "bundle",
+          "name": "Starter bundle",
+          "amount": 2900,
+          "pulls": 10
+        }
+      ]
+    }
+  },
+  "notified": {
+    "session:genshin:1765000000000": 1765007300000
+  },
+  "journal": {
+    "genshin:1765000000000": {
+      "tags": [
+        "abyss"
+      ],
+      "note": "Floor 12 done"
+    }
+  },
+  "versionNotes": {
+    "genshin": {
+      "7.3": "Saving primos for the rerun"
+    },
+    "hsr": {
+      "4.7": "Finish the new story first"
+    }
+  },
+  "profile": {
+    "version": 1,
+    "name": "Traveler",
+    "uids": {
+      "genshin": "700000000"
+    }
+  },
+  "inbox": {
+    "items": [],
+    "read": []
+  },
+  "pins": {
+    "version": 1,
+    "pinned": [],
+    "recents": [],
+    "favourites": [
+      "genshin"
+    ]
+  },
+  "visit": {
+    "last": 1765000000000,
+    "current": 1765090000000
+  },
+  "weeklyBosses": {
+    "genshin": {
+      "week": "2026-12-14",
+      "done": [
+        "dvalin"
+      ]
+    }
+  },
+  "story": {
+    "genshin": {
+      "imperatrix-umbrosa": {
+        "done": 1,
+        "locked": false,
+        "at": 1765000000000,
+        "src": "manual"
+      }
+    }
+  },
+  "eventLog": {
+    "genshin": [
+      {
+        "id": "ev-windtrace",
+        "name": "Windtrace",
+        "end": 1762729200000,
+        "reward": 420,
+        "claimed": true
+      },
+      {
+        "id": "ev-ley-line-overflow",
+        "name": "Ley Line Overflow",
+        "end": 1762815600000,
+        "reward": null,
+        "claimed": false
+      },
+      {
+        "id": "m-lzx1k2",
+        "name": "Hoyolab check-in",
+        "end": 1765325940000,
+        "reward": 60,
+        "claimed": true
+      }
+    ]
+  },
+  "gear": {
+    "genshin": {
+      "last": {
+        "relic": {
+          "slot": "circlet",
+          "set": 15020,
+          "setName": "Golden Troupe",
+          "level": 20,
+          "rarity": 5,
+          "main": {
+            "prop": "FIGHT_PROP_CRITICAL",
+            "value": 31.1
+          },
+          "subs": [
+            {
+              "prop": "FIGHT_PROP_CRITICAL_HURT",
+              "value": 14
+            },
+            {
+              "prop": "FIGHT_PROP_CHARGE_EFFICIENCY",
+              "value": 10.4
+            },
+            {
+              "prop": "FIGHT_PROP_ATTACK",
+              "value": 37
+            }
+          ]
+        },
+        "char": "raiden-shogun",
+        "at": 1765100000000,
+        "owner": null
+      },
+      "weapons": [
+        {
+          "id": "w-123-0",
+          "weapon": 11501,
+          "level": 90,
+          "refinement": 1,
+          "at": 123,
+          "src": "manual"
+        }
+      ]
+    }
+  },
+  "charNotes": {
+    "genshin": {
+      "tiers": {
+        "furina": "A"
+      },
+      "notes": {
+        "furina": {
+          "text": "Keep",
+          "at": 1797206400000
+        }
+      }
+    }
+  },
+  "bag": {
+    "genshin": {
+      "items": {
+        "104328": {
+          "count": 7,
+          "at": 1766000000000,
+          "conf": 96,
+          "src": "scan"
+        },
+        "104343": {
+          "count": 15,
+          "at": 1766007200000,
+          "conf": null,
+          "src": "manual"
+        },
+        "112046": {
+          "count": 43,
+          "at": 1766003600000,
+          "conf": 78,
+          "src": "scan"
+        }
+      },
+      "held": {
+        "112061": {
+          "value": 59,
+          "conf": 52,
+          "at": 1766010800000
+        }
+      }
+    }
+  },
+  "sessionPlan": {
+    "genshin": {
+      "template": [
+        {
+          "id": "commissions",
+          "label": "Daily commissions",
+          "minutes": 15,
+          "check": "commissions"
+        },
+        {
+          "id": "resin",
+          "label": "Spend resin",
+          "minutes": 10,
+          "check": "resin"
+        },
+        {
+          "id": "bosses",
+          "label": "Weekly bosses",
+          "minutes": 20,
+          "check": "bosses"
+        },
+        {
+          "id": "clear-the-map",
+          "label": "Clear the map"
+        }
+      ],
+      "plans": [
+        {
+          "day": "2026-12-16",
+          "startedAt": 1797446400000,
+          "items": [
+            {
+              "id": "commissions",
+              "label": "Daily commissions",
+              "minutes": 15,
+              "check": "commissions"
+            },
+            {
+              "id": "resin",
+              "label": "Spend resin",
+              "minutes": 10,
+              "check": "resin"
+            },
+            {
+              "id": "bosses",
+              "label": "Weekly bosses",
+              "minutes": 20,
+              "check": "bosses"
+            },
+            {
+              "id": "clear-the-map",
+              "label": "Clear the map"
+            }
+          ],
+          "done": {
+            "commissions": 1797447240000,
+            "resin": 1797448200000,
+            "clear-the-map": 1797449400000
+          }
+        }
+      ]
+    }
+  },
+  "progress": {
+    "genshin": {
+      "ach": {
+        "wonders": {
+          "name": "Wonders",
+          "done": 44,
+          "total": 58,
+          "at": 1765000000000,
+          "src": "manual",
+          "conf": null
+        }
+      },
+      "map": {
+        "inazuma": {
+          "pct": 84,
+          "at": 1765000000000,
+          "src": "manual",
+          "conf": null
+        }
+      },
+      "log": [
+        {
+          "day": "2025-12-06",
+          "done": 44
+        }
+      ]
+    }
+  },
+  "resinLog": {
+    "genshin": [
+      {
+        "at": 1765000000000,
+        "value": 120,
+        "src": "manual"
+      },
+      {
+        "at": 1765043200000,
+        "value": 200,
+        "src": "scan"
+      },
+      {
+        "at": 1765108000000,
+        "value": 64,
+        "src": "scan"
+      },
+      {
+        "at": 1765180000000,
+        "value": 200,
+        "src": "scan"
+      }
+    ]
+  },
+  "realm": {
+    "genshin": {
+      "coins": {
+        "value": 2140,
+        "cap": 2400,
+        "rank": 8,
+        "at": 1766050800000
+      },
+      "shop": {
+        "week": "2025-12-15",
+        "items": [
+          {
+            "name": "Mystic Enhancement Ore",
+            "qty": 5,
+            "soldOut": true
+          },
+          {
+            "name": "Fresh Fish",
+            "qty": 10,
+            "soldOut": false
+          }
+        ],
+        "at": 1766050860000
+      }
+    }
+  },
+  "scanlog": {
+    "entries": [
+      {
+        "at": 1766000060000,
+        "char": "mualani",
+        "screen": "attributes",
+        "status": "unsure",
+        "changed": 0,
+        "fields": [
+          "level"
+        ],
+        "ms": 0,
+        "size": [
+          1920,
+          1080
+        ],
+        "error": ""
+      },
+      {
+        "at": 1766000000000,
+        "char": "mualani",
+        "screen": "talents",
+        "status": "saved",
+        "changed": 1,
+        "fields": [
+          "talents"
+        ],
+        "ms": 900,
+        "size": [
+          1920,
+          1080
+        ],
+        "error": ""
+      },
+      {
+        "at": 1765999400000,
+        "char": "mualani",
+        "screen": "weapon",
+        "status": "unchanged",
+        "changed": 0,
+        "fields": [],
+        "ms": 937,
+        "size": [
+          1920,
+          1080
+        ],
+        "error": ""
+      },
+      {
+        "at": 1765998800000,
+        "char": "mualani",
+        "screen": "attributes",
+        "status": "saved",
+        "changed": 2,
+        "fields": [
+          "level",
+          "stats"
+        ],
+        "ms": 974,
+        "size": [
+          1920,
+          1080
+        ],
+        "error": ""
+      },
+      {
+        "at": 1765998200000,
+        "char": "mualani",
+        "screen": "constellation",
+        "status": "failed",
+        "changed": 0,
+        "fields": [],
+        "ms": 1011,
+        "size": [
+          1920,
+          1080
+        ],
+        "error": "Could not read this screen"
+      },
+      {
+        "at": 1765997600000,
+        "char": "mualani",
+        "screen": "sets",
+        "status": "unchanged",
+        "changed": 0,
+        "fields": [],
+        "ms": 1048,
+        "size": [
+          1920,
+          1080
+        ],
+        "error": ""
+      },
+      {
+        "at": 1765928000000,
+        "char": "mualani",
+        "screen": "attributes",
+        "status": "corrected",
+        "changed": 1,
+        "fields": [
+          "level"
+        ],
+        "ms": 0,
+        "size": null,
+        "error": ""
+      }
+    ]
+  },
+  "review": {
+    "items": [
+      {
+        "id": "mualani|level",
+        "char": "mualani",
+        "field": "level",
+        "screen": "attributes",
+        "at": 1766000060000,
+        "raw": "90",
+        "value": 90,
+        "conf": 55,
+        "options": [
+          80,
+          98,
+          96
+        ]
+      }
+    ],
+    "choices": {
+      "mualani|cons|1": null,
+      "mualani|talents|9/9/9": [
+        9,
+        9,
+        8
+      ]
+    }
+  },
+  "valuehist": {
+    "mualani": [
+      {
+        "at": 1766000000000,
+        "field": "level",
+        "from": null,
+        "to": 80,
+        "src": "scan"
+      },
+      {
+        "at": 1766000100000,
+        "field": "level",
+        "from": 80,
+        "to": 90,
+        "src": "manual"
+      },
+      {
+        "at": 1766000200000,
+        "field": "weapon.id",
+        "from": 14511,
+        "to": 15511,
+        "src": "scan"
+      },
+      {
+        "at": 1766000300000,
+        "field": "level",
+        "from": 90,
+        "to": 80,
+        "src": "scan",
+        "ignored": true
+      },
+      {
+        "at": 1766000400000,
+        "field": "level",
+        "from": 90,
+        "to": 80,
+        "src": "restore"
+      }
+    ]
+  },
+  "cooldowns": {
+    "genshin": {
+      "expeditions": {
+        "readyAt": 1766072000000,
+        "at": 1766000000000,
+        "src": "manual"
+      },
+      "transformer": {
+        "readyAt": null,
+        "at": 1765982000000,
+        "src": "manual"
+      }
+    }
+  },
+  "checkin": {
+    "genshin": {
+      "since": "2026-12-01",
+      "days": [
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-04",
+        "2026-12-05"
+      ]
+    },
+    "hsr": {
+      "since": "2026-12-10",
+      "days": [
+        "2026-12-10",
+        "2026-12-11"
+      ]
+    }
+  },
+  "walletLog": {
+    "genshin": [
+      {
+        "at": 1765800000000,
+        "currency": 3200,
+        "items": 2,
+        "src": "manual"
+      },
+      {
+        "at": 1766400000000,
+        "currency": 4100,
+        "items": 3,
+        "src": "manual"
+      },
+      {
+        "at": 1766900000000,
+        "currency": 1500,
+        "items": 1,
+        "src": "manual"
+      }
+    ]
+  },
+  "shelf": {
+    "hsr": {
+      "status": "side",
+      "at": 1766000000000
+    },
+    "zzz": {
+      "status": "waiting",
+      "at": 1765000000000,
+      "until": "2026-12-02"
+    },
+    "petit-planet": {
+      "status": "break",
+      "at": 1764000000000,
+      "kept": 1763000000000
+    }
+  },
+  "played": {
+    "zzz": {
+      "status": "finished",
+      "finishedOn": "2026-11-20",
+      "rating": 4,
+      "at": 1760000000000
+    },
+    "hsr": {
+      "status": "playing",
+      "finishedOn": null,
+      "rating": null,
+      "at": 1762000000000
+    },
+    "nte": {
+      "status": "backlog",
+      "finishedOn": null,
+      "rating": null,
+      "at": 1764000000000
+    }
+  },
+  "livestream": {
+    "genshin": {
+      "7.3": {
+        "codes": [
+          {
+            "code": "GENSHINGIFT",
+            "used": true
+          },
+          {
+            "code": "STREAMCODE2",
+            "used": false
+          }
+        ],
+        "reveals": [
+          {
+            "id": "new-hero",
+            "name": "Example hero",
+            "verdict": "want",
+            "note": "Looks fun with my current team"
+          },
+          {
+            "id": "new-weapon",
+            "name": "Example weapon",
+            "verdict": "maybe",
+            "note": ""
+          },
+          {
+            "id": "new-event",
+            "name": "Example event",
+            "verdict": null,
+            "note": ""
+          }
+        ]
+      }
+    }
+  },
+  "welcome": {
+    "genshin": 1765200000000
+  },
+  "settings": {
+    "keepRunning": true,
+    "demo": false,
+    "startWithWindows": true
+  }
+}

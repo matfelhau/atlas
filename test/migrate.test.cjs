@@ -122,7 +122,7 @@ test('validSession: needs a game and numeric start and end', () => {
 
 test('game achievement counts and map values survive migration', () => {
   assert.deepEqual(migrate(raw('0.1.31-played.json')).progress, {});
-  const { progress } = migrate(raw('0.1.42-progress.json'));
+  const { progress } = migrate(raw('0.1.52-progress.json'));
   assert.equal(progress.genshin.ach.wonders.done, 44);
   assert.equal(progress.genshin.map.inazuma.pct, 84);
 });
