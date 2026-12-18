@@ -1273,6 +1273,18 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .priv-note { margin-top: 12px; }
 @media (max-width: 900px) { .priv-grid { grid-template-columns: 1fr; } }
 
+/* ---------- idé 89: tilgjengelighet ---------- */
+/* Tekststørrelse: hele appen skaleres med --ui-scale (satt på roten av src/a11y.js). */
+.app { zoom: var(--ui-scale, 1); height: calc(100vh / var(--ui-scale, 1)); }
+.key-letter { font-style: normal; font-weight: 700; color: var(--text); margin-right: 5px; }
+.a11y-preview { margin-top: 16px; }
+.a11y-preview .legend { margin-top: 10px; }
+.a11y-bars { display: flex; align-items: flex-end; gap: 14px; height: 130px; padding: 8px 0 0; margin-bottom: 26px; }
+.a11y-bars .col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; justify-content: flex-end; }
+.a11y-bars .bar { display: block; width: 100%; max-width: 34px; border-radius: 3px 3px 1px 1px; }
+.a11y-bars .tick { position: static; color: var(--dim); font-size: 11px; }
+.a11y-preview + .widget { margin-top: 16px; }
+
 /* Ideas 85 and 87: shortcuts overlay and right-click menu */
 .overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: #0009; animation: in .12s ease-out; }
 .dialog { width: min(980px, 100%); max-height: 100%; overflow: auto; border-radius: 12px; background: var(--bg); border: 1px solid #2e3237; box-shadow: 0 24px 64px #000a; padding: 18px 20px; }

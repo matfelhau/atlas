@@ -25,6 +25,8 @@ import { applySavings } from './savings.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 import { applyProfile } from './profile.js';
+import { applyTokens } from './a11y.js';
+import { ColourBlindContext } from './a11yContext.js';
 import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, railOrder, isFavouriteGame } from './pins.js';
 
 function useRoute() {
@@ -81,6 +83,9 @@ export default function App() {
     const to = startRoute(state.settings.startPage, state.games.map((g) => g.id));
     if (to) location.hash = to;
   }, [state]);
+  // Tilgjengelighet: tekststørrelse og høy kontrast som variabler på roten.
+  const { textSize, highContrast } = state?.settings || {};
+  useEffect(() => { applyTokens(document.documentElement, { textSize, highContrast }); }, [textSize, highContrast]);
   // Husk siden som vises (nylig besøkt). Bruker nyeste state via ref, så effekten bare går ved ruteskifte.
   const latest = useRef(state);
   latest.current = state;
@@ -191,6 +196,7 @@ export default function App() {
   };
 
   return (
+    <ColourBlindContext.Provider value={state.settings.colourBlind}>
     <div className={state.settings.density === 'compact' ? 'app compact' : 'app'}>
       <nav className="rail">
         <a href="#/" className="logo" title="Atlas"><Logo /></a>
@@ -230,5 +236,6 @@ export default function App() {
       <ShortcutsOverlay />
       <ContextMenu />
     </div>
+    </ColourBlindContext.Provider>
   );
 }

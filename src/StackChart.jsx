@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { duration, niceMax, HOUR } from './time.js';
+import { chartKey, swatchStyle } from './a11y.js';
+import { useColourBlind } from './a11yContext.js';
 
 const axis = (ms) => (ms >= HOUR ? `${+(ms / HOUR).toFixed(1)}h` : `${Math.round(ms / 60_000)}m`);
 
@@ -7,6 +9,7 @@ const axis = (ms) => (ms >= HOUR ? `${+(ms / HOUR).toFixed(1)}h` : `${Math.round
 // bars: [{ key, tick, title, ms, by: { spill: ms }, now, future, ghost? }] (ghost: strek for samme dag forrige måned)
 export default function StackChart({ title, note, bars, games, height = 190 }) {
   const [hover, setHover] = useState(null);
+  const key = chartKey(games, useColourBlind());
   const top = niceMax(Math.max(...bars.map((b) => Math.max(b.ms, b.ghost || 0)), HOUR / 2));
   const grid = [1, 0.5];
   const h = hover !== null ? bars[hover] : null;
@@ -29,7 +32,7 @@ export default function StackChart({ title, note, bars, games, height = 190 }) {
               {b.ms ? (
                 <div className="stack" style={{ height: `${Math.max(2, (b.ms / top) * 100)}%` }}>
                   {games.filter((g) => b.by[g.id]).map((g) => (
-                    <i key={g.id} style={{ flexGrow: b.by[g.id], background: g.accent }} />
+                    <i key={g.id} style={{ flexGrow: b.by[g.id], ...swatchStyle(key[g.id].color, key[g.id].pattern) }} />
                   ))}
                 </div>
               ) : (
@@ -47,12 +50,13 @@ export default function StackChart({ title, note, bars, games, height = 190 }) {
 
 // Farge-prikk + navn + tid for hvert spill som har tid i perioden.
 export function Legend({ games, by }) {
+  const key = chartKey(games, useColourBlind());
   const shown = games.filter((g) => by[g.id]);
   if (!shown.length) return null;
   return (
     <div className="legend">
       {shown.map((g) => (
-        <span key={g.id}><i className="dot" style={{ background: g.accent }} />{g.name}<b>{duration(by[g.id])}</b></span>
+        <span key={g.id}><i className="dot" style={swatchStyle(key[g.id].color, key[g.id].pattern)} />{key[g.id].letter && <em className="key-letter">{key[g.id].letter}</em>}{g.name}<b>{duration(by[g.id])}</b></span>
       ))}
     </div>
   );
