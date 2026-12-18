@@ -745,7 +745,7 @@ ipcMain.handle('import-apply', async (_e, opts) => {
   const result = Transfer.merge(pendingImport, currentData(), o);
   store.flush();
   try { fs.copyFileSync(store.file, store.file.replace(/\.json$/, '.before-import.json')); } catch { /* sikkerhetskopi er best effort */ }
-  Object.assign(store.data, result.data);
+  store.applyImport(result.data);
   if (result.settings) for (const [k, v] of Object.entries(result.settings)) settings.write(store.data, k, v);
   if (result.builds && scanner) { scanner.save(result.builds); scanner.chars = result.builds; recordHistory(); }
   store.flush();
