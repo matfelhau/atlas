@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Stats from './Stats.jsx';
+import OverviewWeek from './OverviewWeek.jsx';
 import VersionDay from './VersionDay.jsx';
 import AccountCards from './AccountCards.jsx';
 import LifeCards from './LifeCards.jsx';
@@ -11,10 +12,11 @@ import { kpis, nextUp, jumpBack, doFirstRow, modeFor, withMode, MODES } from '..
 const LABEL = { compact: 'Compact', rich: 'Rich' };
 
 // Spillets Overview: nøkkeltall, Next up, Jump back in, og de tunge widgetene (Stats) etter valgt visning.
-export default function Overview({ game, mod, feats, state, list, owned, menu, setCheck }) {
+export default function Overview({ game, mod, feats, state, list, owned, menu, setCheck, view }) {
   const modes = state.settings?.overviewMode;
   const mode = modeFor(modes, game.id);
   const [open, setOpen] = useState(false);
+  if (view === 'week') return <OverviewWeek key={game.id} game={game} mod={mod} feats={feats} state={state} list={list} />;
   const now = Date.now();
   const life = isLifeSim(game);
   // Resources-kortet viser staminaen, så den hoppes over i tallraden (ikke vist to ganger).

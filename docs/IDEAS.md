@@ -246,7 +246,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 91 | Account overview (gacha) | Built (#176) |  | Variants 91A and 91B. Lives in D: Genshin › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
 | 92 | Life-sim overview | Built (#176) |  | Variants 92A and 92B. Lives in D: Petit Planet › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
 | 93 | Version-day mode | Built (#139) |  | Variants 93A and 93B. Lives in D: Genshin › Play › Overview (på oppdateringsdagen). Picked 2026-12-18, variant A unless he says otherwise. Maya M7, M8, M9. |
-| 94 | This week in this game | Picked |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. Picked 2026-12-18, variant A unless he says otherwise. |
+| 94 | This week in this game | Built (#214) |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Karakterer, dypere
 
