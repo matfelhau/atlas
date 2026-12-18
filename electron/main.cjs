@@ -45,6 +45,12 @@ const Story = require('./story.cjs');
 const storyQuests = require('../src/data/genshin-story.json').quests;
 const storyGames = games.filter(g => g.features.includes('story')).map(g => g.id);
 const WeeklyBosses = require('./weeklybosses.cjs');
+const CharNotes = require('./charnotes.cjs');
+const knownCharacters = Object.fromEntries(games.filter(g => g.features?.includes('characters')).map(g => {
+  const raw = require(`../src/data/${g.id}-characters.json`);
+  const chars = g.id === 'genshin' ? require('./genshin-roster.cjs')(raw) : raw;
+  return [g.id, new Set(chars.map(c => c.id))];
+}));
 const Gear = require('./gear.cjs');
 const Bag = require('./bag.cjs');
 const Played = require('./played.cjs');
@@ -117,7 +123,7 @@ function state() {
   const builds = Builds.builds(s, scanner, store.data.owned);
   const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
-  const dd = demo.withDemoData(store.data, useDemo); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
+  const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   const storyDemo = !storyEdited && !!dd.story;
   return {
     games,
@@ -151,6 +157,8 @@ function state() {
     storyDemo,
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
+    charNotesDemo: dd.charNotes ? 'genshin' : null,
+    charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
     played: Played.cleanPlayed(dd.played || store.data.played, games), // Records › Played log (electron/played.cjs); demo-rader bare i minnet
     patchChangesDemo: useDemo ? demo.PATCH_CHANGES : [], // Patch changes: prøverader, bare i minnet i demo-modus (docs/specs/98.md)
@@ -615,6 +623,19 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   store.save();
   return true;
 });
+ipcMain.handle('set-char-note', (_e, gameId, value) => {
+  if (typeof gameId !== 'string' || !Object.hasOwn(knownCharacters, gameId)) return false;
+  const id = value?.tier?.char ?? value?.note?.char;
+  if (id !== undefined && !knownCharacters[gameId].has(id)) return false;
+  const stored = store.data.charNotes;
+  const base = demo.stripDemoCharNotes(stored, stored, settings.read(store.data).demo);
+  const next = CharNotes.applyCharNote(base, Object.keys(knownCharacters), gameId, value, Date.now());
+  if (!next) return false;
+  store.data.charNotes = CharNotes.cleanCharNotes(next, knownCharacters);
+  store.save();
+  return true;
+});
+
 // Records › Played log: { status?, finishedOn?, rating?, at? } eller null for å fjerne. Lagrer aldri demo-rader.
 ipcMain.handle('set-played', (_e, gameId, value) => {
   if (settings.read(store.data).demo && !Object.keys(store.data.played || {}).length) return false;
