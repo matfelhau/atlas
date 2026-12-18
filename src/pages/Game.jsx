@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { stats, hours, ago } from '../time.js';
 import Characters from './Characters.jsx';
 import Stats from './Stats.jsx';
@@ -9,23 +10,29 @@ import Journal from './Journal.jsx';
 import Savings from './Savings.jsx';
 import Prep from './Prep.jsx';
 import Character from './Character.jsx';
+import { Column as PullsColumn } from './Pulls.jsx';
+import { menuFor, resolve, pick } from '../workspace.js';
 import { gameModule, features } from '../games/index.js';
 
-const TABS = { overview: 'Overview', characters: 'Characters', teams: 'Teams', plan: 'Plan', banners: 'Banners', savings: 'Savings', prep: 'Patch prep', journal: 'Journal', versions: 'Versions' };
-
-export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTeams, setTargets, setPlan, setSavings, setJournal }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTeams, setTargets, setPlan, setSavings, setJournal, setPulls }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
-  const tabs = ['overview', ...features(game).filter((f) => TABS[f])];
-  const current = tabs.includes(tab) ? tab : 'overview';
+  const feats = features(game);
+  const route = resolve([tab, item, sub], game);
   const owned = state.owned[game.id] || [];
+  const counts = { characters: owned.length, teams: state.teams?.[game.id]?.length, plan: state.plan?.[game.id]?.length };
+  const menu = menuFor(game, feats, counts);
+  const { item: entry, view, section } = pick(menu, route);
+  const current = entry?.key || 'overview';
+  // Gamle fane-ruter (#/game/<id>/banners osv.) flyttes til ny plass.
+  useEffect(() => { if (route.redirect) location.replace(route.redirect); }, [route.redirect]);
   const setMine = (ids) => setOwned(game.id, ids);
   const wish = state.wishlist?.[game.id] || [];
   const setWish = (ids) => setWishlist(game.id, ids);
 
   // #/game/<spill>/characters/<id>/<fane>: egen side for én karakter.
-  const char = current === 'characters' && item ? mod.find(item) : null;
-  if (char) return <Character key={char.id} game={game} c={char} tab={sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} scannerOn={!!state.settings?.scanner} targets={state.targets?.[game.id]} setTargets={(id, t) => setTargets(game.id, id, t)} />;
+  const char = current === 'characters' && route.item ? mod.find(route.item) : null;
+  if (char) return <Character key={char.id} game={game} c={char} tab={route.sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} scannerOn={!!state.settings?.scanner} targets={state.targets?.[game.id]} setTargets={(id, t) => setTargets(game.id, id, t)} />;
 
   return (
     <div className="page game-page" style={{ '--accent': game.accent }}>
@@ -39,21 +46,35 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
         </div>
       </header>
 
-      <div className="tabs">
-        {tabs.map((t) => (
-          <a key={t} href={`#/game/${game.id}${t === 'overview' ? '' : '/' + t}`} className={t === current ? 'on' : ''}>
-            {TABS[t]}
-          </a>
-        ))}
-      </div>
+      <div className="ws">
+        <nav className="ws-menu" aria-label={`${game.name} sections`}>
+          {menu.map((sec) => (
+            <div key={sec.key} className="ws-sec">
+              <div className="ws-label">{sec.label}</div>
+              {sec.items.map((it) => (
+                <a key={it.key} href={it.href} className={it.key === current && !it.external ? 'on' : ''}>
+                  {it.label}{it.count ? <span className="ws-count">{it.count}</span> : null}
+                </a>
+              ))}
+            </div>
+          ))}
+          {/* Plass for Maya-forslagene (M1-M3) når Mathias har godkjent dem. */}
+        </nav>
+        <div className="ws-body">
+          {entry && <div className="ws-head"><span className="ws-crumb">{section?.label}</span><h2>{entry.label}</h2></div>}
+          {entry?.views.length > 0 && (
+            <div className="tabs">
+              {entry.views.map((v) => <a key={v.key} href={v.href} className={v.key === view ? 'on' : ''}>{v.label}</a>)}
+            </div>
+          )}
 
       {current === 'characters' ? (
-        <Characters key={item} gameId={game.id} mod={mod} query={item} owned={owned} builds={state.builds?.[game.id]} />
-      ) : current === 'plan' ? (
+        <Characters key={route.item} gameId={game.id} mod={mod} query={route.item} owned={owned} builds={state.builds?.[game.id]} />
+      ) : current === 'plan' && view !== 'prep' ? (
         <Plan gameId={game.id} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} />
-      ) : current === 'savings' ? (
+      ) : current === 'pulls' && view === 'savings' ? (
         <Savings game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} />
-      ) : current === 'prep' ? (
+      ) : current === 'plan' ? (
         <Prep game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wishlist={wish} plan={state.plan?.[game.id]} />
       ) : current === 'teams' ? (
         <Teams mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
@@ -61,11 +82,15 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
         <Versions game={game} sessions={state.sessions} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
-      ) : current === 'banners' ? (
+      ) : current === 'pulls' && view === 'pity' ? (
+        <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v) => setPulls(game.id, v)} /></div>
+      ) : current === 'pulls' ? (
         <Banners game={game} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} owned={owned} wish={wish} setWish={setWish} />
       ) : (
-        <Stats game={game} mod={tabs.includes('characters') ? mod : null} list={s.list} owned={owned} />
+        <Stats game={game} mod={feats.includes('characters') ? mod : null} list={s.list} owned={owned} />
       )}
+        </div>
+      </div>
     </div>
   );
 }

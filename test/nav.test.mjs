@@ -126,6 +126,17 @@ test('search finds the Timeline page', () => {
   assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Timeline', '#/timeline', 'Page']]);
 });
 
+test('old game tab hashes map to the workspace routes', async () => {
+  const { resolve } = await import('../src/workspace.js');
+  const g = { id: 'genshin' };
+  const to = (hash) => { const [, , ...rest] = parseRoute(hash); return resolve(rest, g).redirect; };
+  assert.equal(to('#/game/genshin/banners'), '#/game/genshin/pulls/banners');
+  assert.equal(to('#/game/genshin/savings'), '#/game/genshin/pulls/savings');
+  assert.equal(to('#/game/genshin/prep'), '#/game/genshin/plan/prep');
+  assert.equal(to('#/game/genshin'), null);
+  assert.equal(to('#/game/genshin/characters/furina/build'), null);
+});
+
 test('isSearchKey matches Ctrl/Cmd+K only', async () => {
   const { isSearchKey } = await import('../src/nav.js');
   assert.equal(isSearchKey({ ctrlKey: true, key: 'k' }), true);

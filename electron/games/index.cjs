@@ -7,6 +7,7 @@
 //   icon, art, focus          app-ikon, banner og hvor i banneret ansiktet er. Valgfrie: mangler de,
 //                             lages et ikon og et banner fra navnet og "accent".
 //   accent                    spillets farge (#RRGGBB).
+//   genre                     'gacha' (standard) eller 'life-sim': velger malen for sidemenyen i spillet (se src/workspace.js).
 //   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch), 'versions' (trenger patches), 'journal' (krever en modul i src/games/ bortsett fra versions og journal).
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
@@ -22,6 +23,7 @@ const { validateChecklist } = require('../checklist.cjs');
 const { validateModel } = require('../savings.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
+const GENRES = ['gacha', 'life-sim'];
 const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -34,6 +36,7 @@ function validate(g) {
   if (!Array.isArray(g.processes) || !g.processes.length || !g.processes.every((p) => /^[^\\/]+\.exe$/i.test(p))) bad('processes must be .exe file names');
   if (!/^#[0-9a-f]{6}$/i.test(g.accent || '')) bad('accent must be #RRGGBB');
   if (!Array.isArray(g.features) || g.features.some((f) => !FEATURES.includes(f))) bad(`features must be among ${FEATURES.join(', ')}`);
+  if (g.genre !== undefined && !GENRES.includes(g.genre)) bad(`genre must be one of ${GENRES.join(', ')}`);
   const st = g.stamina;
   if (st !== undefined) {
     if (!st || typeof st.name !== 'string' || !st.name) bad('stamina.name is missing');
@@ -119,6 +122,7 @@ function load(ids = LIST) {
 module.exports = load();
 Object.defineProperties(module.exports, {
   validate: { value: validate },
+  GENRES: { value: GENRES },
   withDefaults: { value: withDefaults },
   initials: { value: initials },
   load: { value: load },
