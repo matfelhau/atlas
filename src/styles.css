@@ -1098,3 +1098,12 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .status-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
 .status-parts .strong { color: var(--text); font-weight: 600; }
 .home-status { margin-bottom: 16px; }
+
+/* ---------- Idea 45: game overview ---------- */
+.ov { display: flex; flex-direction: column; gap: 16px; }
+.ov-bar { display: flex; justify-content: flex-end; }
+.ov-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.ov-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ov-cards { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.ov-cards .kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; }
+@media (max-width: 1100px) { .ov-kpis { grid-template-columns: repeat(2, 1fr); } .ov-cards { grid-template-columns: 1fr; } }
