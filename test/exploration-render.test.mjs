@@ -78,3 +78,16 @@ test('a district named Add does not open the editor or the create form (separate
   const src = (await import('node:fs')).readFileSync(new URL('../src/pages/Exploration.jsx', import.meta.url), 'utf8');
   assert.equal(/setEdit\('add'\)|edit === 'add'|edit !== 'add'/.test(src), false, 'create form must not share the edit slug state');
 });
+
+test('a partly known district never shows a bare 100% Explored or 0 Left to find', async () => {
+  const html = await view({ areas: Object.fromEntries([row('Harbor', { chests: c(2, 2), stories: c(4, null) })]) });
+  assert.match(html, /<div class="big">100%<\/div><div class="label">Explored, known totals only<\/div>/);
+  assert.match(html, /<div class="label">Left to find, known totals only<\/div>/);
+  assert.doesNotMatch(html, /<div class="label">Explored<\/div>|<div class="label">Left to find<\/div>/);
+  assert.match(html, /2 of 2 with a known total/);
+  assert.match(html, /4 found without a known total/);
+  assert.doesNotMatch(html, /tracked/);
+  const full = await view({ areas: Object.fromEntries([row('Plaza', { chests: c(2, 2), landmarks: c(1, 1), stories: c(3, 3) })]) });
+  assert.match(full, /<div class="label">Explored<\/div>/);
+  assert.doesNotMatch(full, /without a known total/);
+});

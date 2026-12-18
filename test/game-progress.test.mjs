@@ -60,7 +60,7 @@ test('areaRows ranks by the real ratio, not the rounded percent (149/150 ahead o
 
 test('areaKpis sums, counts and compares the latest two days', () => {
   const one = { areas: Object.fromEntries([area('Harbor', { chests: c(31, 40), landmarks: c(8, 12) })]), areaLog };
-  assert.deepEqual(areaKpis(one, kinds), { pct: 75, done: 39, total: 52, left: 13, areas: 1, started: 1, finished: 0, since: { n: 20, day: '2026-12-04' } });
+  assert.deepEqual(areaKpis(one, kinds), { pct: 75, done: 39, total: 52, left: 13, knownDone: 39, unknownDone: 0, partial: false, areas: 1, started: 1, finished: 0, since: { n: 20, day: '2026-12-04' } });
   const k = areaKpis({ areas, areaLog: areaLog.slice(1) }, kinds);
   assert.equal(k.since, null);
   assert.equal(k.done, 54);
@@ -68,8 +68,22 @@ test('areaKpis sums, counts and compares the latest two days', () => {
   assert.equal(k.finished, 1);
   assert.equal(areaKpis({ areas, areaLog: [areaLog[1], { day: '2026-12-19', done: 90 }] }, kinds).since, null);
   assert.deepEqual(areaKpis({ areas, areaLog: [areaLog[0], { day: '2026-12-19', done: 100 }] }, kinds).since, { n: 0, day: '2026-12-04' });
-  assert.deepEqual(areaKpis(null, kinds), { pct: null, done: null, total: 0, left: null, areas: 0, started: 0, finished: 0, since: null });
+  assert.deepEqual(areaKpis(null, kinds), { pct: null, done: null, total: 0, left: null, knownDone: 0, unknownDone: null, partial: false, areas: 0, started: 0, finished: 0, since: null });
   assert.equal(areaKpis({ areas: Object.fromEntries([area('Half', { chests: c(5, null) })]) }, kinds).pct, null);
+});
+
+test('areaKpis reports found with and without a known total separately and flags partial', () => {
+  const k3 = [...kinds, { id: 'stories', label: 'Side stories' }];
+  const k = areaKpis({ areas: Object.fromEntries([area('Harbor', { chests: c(2, 2), stories: c(4, null) })]) }, k3);
+  assert.equal(k.pct, 100);
+  assert.equal(k.left, 0);
+  assert.equal(k.done, 6);
+  assert.equal(k.knownDone, 2);
+  assert.equal(k.unknownDone, 4);
+  assert.equal(k.partial, true, 'landmarks has no numbers and side stories has no total');
+  const all = areaKpis({ areas: Object.fromEntries([area('Plaza', { chests: c(2, 2), landmarks: c(1, 1) })]) }, kinds);
+  assert.equal(all.partial, false);
+  assert.equal(all.unknownDone, 0);
 });
 
 test('nearlyDone sorts by fewest left, then share, then name, and skips done and unknown counters', () => {

@@ -7,12 +7,13 @@ const date = at => uiDate(at, { day: 'numeric', month: 'short' });
 const unknown = 'Unknown';
 const LIMIT = shared.MAX_AREAS;
 
-function Stat({ value, label, chip }) {
+function Stat({ value, label, chip, note }) {
   return (
     <div className="stat">
       <div className="big">{value ?? unknown}</div>
       <div className="label">{label}</div>
       {chip && <span className="chip">{chip}</span>}
+      {note && <div className="small muted">{note}</div>}
     </div>
   );
 }
@@ -79,6 +80,7 @@ export function ExplorationView({ progress, config, save, demo = false }) {
   const [creating, setCreating] = useState(false); // the add form, separate so a district named Add never opens it
   const [confirm, setConfirm] = useState(null);
   const close = () => { setEdit(null); setCreating(false); };
+  const caveat = kpi.partial ? ', known totals only' : '';
   const lower = config.area.toLowerCase();
   const full = rows.length >= LIMIT || demo;
   const add = (
@@ -98,11 +100,12 @@ export function ExplorationView({ progress, config, save, demo = false }) {
       )}
       {rows.length > 0 && (
         <div className="statbar kpis">
-          <Stat value={kpi.pct === null ? null : kpi.pct + '%'} label="Explored"
+          <Stat value={kpi.pct === null ? null : kpi.pct + '%'} label={'Explored' + caveat}
             chip={kpi.since && kpi.since.n + ' found since ' + date(kpi.since.day + 'T12:00:00')} />
           <Stat value={kpi.started + ' of ' + kpi.areas} label={config.areas + ' started'} chip={kpi.finished + ' finished'} />
-          <Stat value={kpi.done} label="Found" chip={kpi.total > 0 && 'Of ' + kpi.total + ' tracked'} />
-          <Stat value={kpi.left} label="Left to find" />
+          <Stat value={kpi.done} label="Found" chip={kpi.total > 0 && kpi.knownDone + ' of ' + kpi.total + ' with a known total'}
+            note={kpi.unknownDone > 0 && kpi.unknownDone + ' found without a known total'} />
+          <Stat value={kpi.left} label={'Left to find' + caveat} />
         </div>
       )}
       {(rows.length > 0 || creating) && (

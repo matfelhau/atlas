@@ -58,11 +58,15 @@ export function areaKpis(progress, kinds) {
   const known = cells.filter(c => c.total !== null);
   const done = typed.length ? sum(typed, c => c.done) : null;
   const total = sum(known, c => c.total);
-  const left = known.length ? total - sum(known, c => c.done) : null;
+  const knownDone = sum(known, c => c.done);
+  const left = known.length ? total - knownDone : null;
+  // percent and left only see kinds with a known total; partial tells the UI to say so.
+  const partial = cells.some(c => c.total === null);
   const prior = areaLog.at(-2);
   const diff = prior ? areaLog.at(-1).done - prior.done : -1;
   return {
-    pct: known.length ? percent(sum(known, c => c.done), total) : null, done, total, left,
+    pct: known.length ? percent(knownDone, total) : null, done, total, left,
+    knownDone, unknownDone: done === null ? null : done - knownDone, partial,
     areas: rows.length, started: rows.filter(r => r.cells.some(c => c.done > 0)).length, finished: rows.filter(r => r.finished).length,
     since: diff >= 0 ? { n: diff, day: prior.day } : null,
   };
