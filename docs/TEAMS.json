@@ -39,15 +39,15 @@
           "status": "hviler",
           "now": "Vanlig tempo: ny runde hver 6. time, oftere når Mathias er aktiv.",
           "last": {
-            "text": "Runde 10, ideene 139–143 (flere spill)",
-            "pr": 134,
-            "at": "2026-12-18T04:44:39Z"
+            "text": "Runde 11, ideene 144–148",
+            "pr": null,
+            "at": "2026-12-18T06:43:56Z"
           },
           "next": {
-            "text": "Runde 11",
-            "at": "2026-12-18T06:42:00Z"
+            "text": "Runde 12",
+            "at": "2026-12-18T12:42:00Z"
           },
-          "updated": "2026-12-18T04:44:39Z"
+          "updated": "2026-12-18T06:43:56Z"
         }
       ]
     },
