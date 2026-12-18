@@ -186,7 +186,7 @@ test('bag: older files get an empty store, the newest fixture keeps its counts a
   const Bag = require('../electron/bag.cjs');
   assert.deepEqual(load('0.1.18-valuehist.json').store.data.bag, {});
   assert.deepEqual(EMPTY.bag, {});
-  const d = load('0.1.33-bag.json').store.data;
+  const d = load('0.1.34-bag.json').store.data;
   assert.equal(Object.keys(d.bag.genshin.items).length, 3);
   assert.deepEqual(Bag.cleanBag(d.bag), d.bag);
   assert.deepEqual(migrate({ bag: [] }).bag, {}, 'a wrong type falls back to an empty store');

@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('atlas', {
   weeklyBosses: { toggle: (gameId, bossId) => ipcRenderer.invoke('weeklyBosses:toggle', gameId, bossId) },
   setPins: (value) => ipcRenderer.invoke('set-pins', value),
   setInboxRead: (value) => ipcRenderer.invoke('set-inbox-read', value),
+  setSeasons: (year, value, fromSample) => ipcRenderer.invoke('set-seasons', year, value, fromSample),
   setNote: (day, text) => ipcRenderer.invoke('set-note', day, text),
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
   notifyTest: () => ipcRenderer.invoke('notify-test'),

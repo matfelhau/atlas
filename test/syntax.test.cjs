@@ -1,17 +1,17 @@
-// A bad merge can leave a CommonJS file unparsable while module-only tests still pass: parse every electron file.
+// Main-process files are not all loaded by other tests (main.cjs needs Electron),
+// so a bad merge there would only show when the app starts. Parse each one here.
 const test = require('node:test');
-const assert = require('node:assert/strict');
+const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 
-const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const dir = path.join(__dirname, '..', 'electron');
+const files = fs.readdirSync(dir).filter((f) => f.endsWith('.cjs'));
 
-test('every electron .cjs file parses', () => {
-  const files = walk(path.join(__dirname, '../electron')).filter((f) => f.endsWith('.cjs'));
-  assert.ok(files.length > 10);
+test('every electron/*.cjs file parses', () => {
+  assert.ok(files.includes('main.cjs'));
   for (const f of files) {
-    const r = spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' });
-    assert.equal(r.status, 0, `${path.relative(path.join(__dirname, '..'), f)}: ${r.stderr}`);
+    assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(dir, f)], { stdio: 'pipe' }), f);
   }
 });

@@ -26,8 +26,14 @@ function sessions(game, { seed, days, chance, length }) {
 }
 
 module.exports = function demo() {
+  // A few Star Rail weeks between Genshin stretches, without adding more play time.
+  const now = Date.now();
+  const history = sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 });
   return [
-    ...sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 }),
+    ...history.map(s => {
+      const age = (now - s.start) / (24 * H);
+      return age >= 21 && age < 49 ? { ...s, game: 'hsr' } : s;
+    }),
     ...sessions('hsr', { seed: 21, days: 60, chance: 0.25, length: 1.2 }),
     ...sessions('zzz', { seed: 42, days: 20, chance: 0.2, length: 0.9 }),
     ...sessions('petit-planet', { seed: 63, days: 14, chance: 0.5, length: 0.8 }),

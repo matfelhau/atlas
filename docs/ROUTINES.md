@@ -39,6 +39,11 @@ Every scheduled run writes one line about what it did to the shared log
 - Full releases use the same format (`npm run release:notes`), listing everything since the previous `v*` tag.
 - Because the notes are PR titles: **write PR titles as short, user-facing sentences in English**
   ("Pins, recents and favourite games (idea 46)"), not as internal jargon.
+- **What's new page (idea 86):** the app also has a hand-written changelog in `src/changelogData.js`,
+  shown at `#/whats-new` and opened from the footer. Every user-facing PR adds one short line
+  (type `new`/`improved`/`fixed`, an area, plain English, no PR or idea numbers) to the version at
+  the top (`status: 'preview'`). When a version is released, set it to `released` with its date and
+  add the next version on top. `test/changelog.test.mjs` checks the format and that the app version is listed.
 
 ## 2. Weekly data check (patch dates, banners, resets)
 
