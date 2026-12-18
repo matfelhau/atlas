@@ -214,6 +214,18 @@ test('Play › Today shows with realm or cooldowns (a needs list means any of th
   assert.deepEqual(play([]), ['overview']);
 });
 
+test('Story is a feature-gated Characters view even with a filter in the hash', () => {
+  const menu = menuFor(gacha, ['characters', 'patch-changes', 'story']);
+  const item = menu.find(s => s.key === 'account').items.find(i => i.key === 'characters');
+  assert.deepEqual(item.views.map(v => v.key), ['roster', 'patch-changes', 'story']);
+  assert.equal(item.views[2].href, '#/game/genshin/characters/story');
+  for (const part of ['story', 'story?show=done']) {
+    const route = resolve(['characters', part], gacha);
+    assert.equal(route.view, 'story');
+    assert.equal(route.item, '');
+  }
+});
+
 test('Characters has Roster and Patch changes views only with the patch-changes feature (idea 98)', () => {
   const chars = (feats) => menuFor(gacha, feats).find((x) => x.key === 'account').items.find((i) => i.key === 'characters');
   const withIt = chars(['characters', 'patch-changes']);

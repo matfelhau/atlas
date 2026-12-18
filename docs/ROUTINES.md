@@ -48,6 +48,8 @@ A scheduled task runs every Monday. Each run:
 2. `npm run data:check -- --refresh`: fetches Genshin banners and events from paimon.moe into
    `electron/banners-snapshot.json` and `electron/events-snapshot.json`, then prints a report of
    what is out of date (`Out of date`, `Check this week`, `Good to know`).
+   The data check first validates Genshin story quest ids, characters and part counts.
+   Invalid entries fail the command even without `--strict`.
 3. For every `Out of date` or `Check this week` line about patches or resets, it checks official
    sources (HoYoverse news and livestream announcements, the publisher's site, or reliable game
    press) and updates `patches.known` and `resets` in `electron/games/<game>.cjs`, with the source
