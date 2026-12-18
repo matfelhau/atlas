@@ -123,7 +123,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 32 | Attention shift | Picked |  |  |
 | 33 | First 30 days | Picked |  |  |
 | 34 | Welcome back | Picked |  |  |
-| 35 | Reset lanes | Picked |  | Proposed improvement M1 (not approved). |
+| 35 | Reset lanes | Built (#94) |  | Proposed improvement M1 (not approved). |
 | 36 | Played log | Picked |  |  |
 
 ## Runde 2 · Dypere innsikt
@@ -141,7 +141,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 43 | Edit Library layout | Picked |  |  |
+| 43 | Edit Library layout | Built (#92) |  |  |
 | 44 | Today view | Picked |  | Proposed improvement M1 (not approved). |
 | 45 | Game overview redesign | Built (#90) |  | Key numbers, Next up, Jump back in, Compact/Rich per game. |
 | 46 | Pins and recents | Built (#95) |  | Proposal M4 (Maya, not approved): per-game "Continue" shortcut. |
@@ -168,7 +168,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 57 | Atlas cards | Considered |  |  |
 | 58 | Hall of fame | Picked |  | Mathias liked all three variants 58A, 58B, 58C. |
 | 59 | Character of the day | Considered |  |  |
-| 60 | Codex and soundtrack | Picked |  |  |
+| 60 | Codex and soundtrack | Built (#93) |  |  |
 
 ## Runde 3 · Star Rail og Zenless
 
@@ -269,6 +269,17 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 108 | Accounts | Dropped ✕ |  | Variants 108A and 108B. Lives in D: Kontovelger øverst i spillets sidemeny. Not needed: Mathias has one account. |
 | 109 | Gallery | Picked |  | Variants 109A and 109B. Lives in D: Genshin › Play › Gallery. Picked 2026-12-18 with auto capture: reads your own screenshot folder, plus one screenshot at highlights (5★ pull, endgame result) taken from the screen like the scanner. Can be turned off. Screen only, never memory or network, so it stays within the games\' terms. |
 | 110 | Breaks and rest days | Picked |  | Variants 110A and 110B. Lives in D: Home › Week og spillets meny. Picked 2026-12-18, variant A unless he says otherwise. |
+
+## Runde 5 · Fra idé-agenten
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 111 | Shared farming | Not picked |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. |
+| 112 | Spending tracker | Not picked |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. |
+| 113 | Session plan | Not picked |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. |
+| 114 | Most used characters | Not picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. |
+| 115 | In-game overlay | Not picked |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). |
+| 116 | Story progress | Not picked |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. |
 
 ## Build plan for picked ideas
 

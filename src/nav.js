@@ -33,7 +33,7 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
       if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${game.short || game.name} character`, href: `#/game/${game.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
-  const pages = [['Library', '#/'], ['Collection', '#/collection'], ['Pulls', '#/pulls'], ['Compare', '#/compare'], ['Profile', '#/profile'], ['Achievements', '#/achievements'], ['Timeline', '#/timeline'], ['Settings', '#/settings'], ['Monthly report', '#/report'], [`${year} Wrapped`, `#/wrapped/${year}`]];
+  const pages = [['Library', '#/'], ['Collection', '#/collection'], ['Pulls', '#/pulls'], ['Compare', '#/compare'], ['Profile', '#/profile'], ['Achievements', '#/achievements'], ['Timeline', '#/timeline'], ['Reset lanes', '#/home/week'], ['Settings', '#/settings'], ['Monthly report', '#/report'], [`${year} Wrapped`, `#/wrapped/${year}`]];
   for (const [name, href] of pages) {
     const r = rank([name]);
     if (r >= 0) hits.push({ r, kind: 2, label: name, hint: 'Page', href });

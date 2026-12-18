@@ -5,6 +5,7 @@ import {
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
 import EventRewards from './EventRewards.jsx';
+import Lanes from './Lanes.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
@@ -13,6 +14,8 @@ import { statusLines } from '../home.js';
 import { homeView } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
+import LayoutArea from '../LayoutArea.jsx';
+import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
 const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
@@ -21,6 +24,19 @@ const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina }) {
   const { tab } = homeView(route);
+  // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
+  // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
+  const [draftState, setDraftState] = useState(null);
+  const draft = draftLayout(draftState, tab);
+  if (draftState && draft === null) setDraftState(null);
+  const setDraft = (l) => setDraftState(l === null ? null : startDraft(tab, l));
+  const saved = fromSettings(tab, state.settings?.homeLayout);
+  const editing = draft !== null;
+  const layout = draft ?? saved;
+  const done = () => {
+    if (!isDefault(tab, draft) || state.settings?.homeLayout?.[tab]) window.atlas?.setSetting('homeLayout', toSettings(state.settings?.homeLayout, tab, draft));
+    setDraft(null);
+  };
   const { games, sessions } = state;
   const rows = games
     .map((g) => ({ g, s: stats(sessions, g.id) }))
@@ -46,8 +62,19 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         <h1>Home</h1>
         <span className="muted">{fmt(Date.now(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
         <div className="seg home-tabs">
-          <button className={tab === 'today' ? 'on' : ''} onClick={() => { location.hash = '#/'; }}>Today</button>
-          <button className={tab === 'week' ? 'on' : ''} onClick={() => { location.hash = '#/home/week'; }}>Week</button>
+          <button className={tab === 'today' ? 'on' : ''} disabled={editing} onClick={() => { location.hash = '#/'; }}>Today</button>
+          <button className={tab === 'week' ? 'on' : ''} disabled={editing} onClick={() => { location.hash = '#/home/week'; }}>Week</button>
+        </div>
+        {editing && <span className="muted">Editing layout</span>}
+        <div className="head-actions">
+          {editing ? (
+            <>
+              <button className="btn" disabled={isDefault(tab, draft)} onClick={() => setDraft(defaultLayout(tab))}>Reset to default</button>
+              <button className="btn primary" onClick={done}>Done</button>
+            </>
+          ) : (
+            <button className="btn" onClick={() => setDraft(saved)}>Edit layout</button>
+          )}
         </div>
       </header>
 
@@ -60,53 +87,54 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
       </nav>
 
       {tab === 'week' ? (
-        <>
-          <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />
-          <div className="games compact">
-            {rows.map(({ g, s }) => (
-              <a key={g.id} className="game-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
-                <span className={g.focus ? 'game-thumb full' : 'game-thumb'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus, transformOrigin: g.focus } : undefined} /></span>
-                <div className="game-info">
-                  <div className="game-meta">
-                    <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{g.short || g.name}</span></span>
-                    {s.last && <span className="muted">{ago(s.last)}</span>}
+        <LayoutArea tab="week" layout={layout} editing={editing} onChange={setDraft} items={{
+          kpis: <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />,
+          lanes: <Lanes state={state} />,
+          games: (
+            <div className="games compact">
+              {rows.map(({ g, s }) => (
+                <a key={g.id} className="game-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
+                  <span className={g.focus ? 'game-thumb full' : 'game-thumb'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus, transformOrigin: g.focus } : undefined} /></span>
+                  <div className="game-info">
+                    <div className="game-meta">
+                      <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{g.short || g.name}</span></span>
+                      {s.last && <span className="muted">{ago(s.last)}</span>}
+                    </div>
+                    <div className="game-meta">
+                      <span>{s.total ? <><b>{hours(s.total)}</b> played</> : <span className="muted">No sessions yet</span>}</span>
+                      <span className="muted week-txt">{s.week ? `${hours(s.week)} last 7 days` : ''}</span>
+                    </div>
+                    <div className="mini" title="This week">
+                      {thisWeek.map((d) => {
+                        const ms = d.by[g.id] || 0;
+                        return <i key={d.day} className={ms ? (d.now ? 'now' : '') : 'zero'} style={ms ? { height: `${Math.max(12, (ms / weekMax) * 100)}%` } : undefined} />;
+                      })}
+                    </div>
                   </div>
-                  <div className="game-meta">
-                    <span>{s.total ? <><b>{hours(s.total)}</b> played</> : <span className="muted">No sessions yet</span>}</span>
-                    <span className="muted week-txt">{s.week ? `${hours(s.week)} last 7 days` : ''}</span>
-                  </div>
-                  <div className="mini" title="This week">
-                    {thisWeek.map((d) => {
-                      const ms = d.by[g.id] || 0;
-                      return <i key={d.day} className={ms ? (d.now ? 'now' : '') : 'zero'} style={ms ? { height: `${Math.max(12, (ms / weekMax) * 100)}%` } : undefined} />;
-                    })}
-                  </div>
-                </div>
-              </a>
-            ))}
-          </div>
-          <div className="lib-grid">
-            <div className="span2"><Week games={games} sessions={sessions} days={thisWeek} /></div>
-            <Streaks games={games} sessions={sessions} />
-            {sessions.length > 0 && <Records games={games} sessions={sessions} />}
-            {sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />}
-          </div>
-        </>
+                </a>
+              ))}
+            </div>
+          ),
+          week: <Week games={games} sessions={sessions} days={thisWeek} />,
+          streaks: <Streaks games={games} sessions={sessions} />,
+          records: sessions.length > 0 && <Records games={games} sessions={sessions} />,
+          wrapped: sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />,
+        }} />
       ) : (
         <>
           {/* Tom, umerket plass for "urgent actions" (forslag M1, ikke godkjent). Ikke bygg noe her før Mathias sier ja. */}
           <div className="home-urgent" />
-          <PinsStrip state={state} toggleFavourite={toggleFavourite} clearRecents={clearRecents} />
-          <StatusLines state={state} />
-          <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />
-          <div className="lib-grid">
-            <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />
-            <ComingUp games={games} events={events} />
-            {setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />}
-          </div>
-          <div className="library-cal">
-            <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />
-          </div>
+          <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
+            pins: <PinnedWidget state={state} />,
+            recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
+            favourites: <FavouritesWidget state={state} toggleFavourite={toggleFavourite} />,
+            status: <StatusLines state={state} />,
+            checklist: <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />,
+            stamina: <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />,
+            coming: <ComingUp games={games} events={events} />,
+            rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
+            calendar: <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />,
+          }} />
         </>
       )}
     </div>
@@ -115,57 +143,67 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
 
 /* ---------- pins, nylig besøkt og favorittspill (idé 46) ---------- */
 
-function PinsStrip({ state, toggleFavourite, clearRecents }) {
+// Tre widgets i Home-katalogen (src/layout.js): kan flyttes, endres i størrelse og skjules.
+function usePinsData(state) {
   const env = useMemo(() => pinsEnv(state.games), [state.games]);
   const pinned = useMemo(() => pinnedItems(state.pins, env, charHref), [state.pins, env]);
   const recents = useMemo(() => recentItems(state.pins, env).slice(0, 6), [state.pins, env]);
-  const favs = state.pins?.favourites || [];
-  const ordered = railOrder(state.games, favs);
+  return { pinned, recents };
+}
+
+function PinnedWidget({ state }) {
+  const { pinned } = usePinsData(state);
   return (
-    <div className="pins-home">
-      <section className="widget">
-        <div className="w-head">Pinned characters <span className="w-note">{pinned.length ? `${pinned.length} pinned · across games` : ''}</span></div>
-        {pinned.length ? (
-          <div className="pin-cards">
-            {pinned.map((p) => (
-              <a key={`${p.game}/${p.id}`} className="pin-card" href={p.href} title={p.title}>
-                {p.gameIcon && <img className="pin-game" src={p.gameIcon} alt="" />}
-                <span className="pin-star" aria-hidden="true">★</span>
-                {p.icon && <img className="pin-art" src={p.icon} alt="" />}
-                <b>{p.title}</b>
-                <span className="muted">{p.sub}</span>
-              </a>
-            ))}
-          </div>
-        ) : <div className="muted small">No pinned characters yet. Open a character and use Pin to keep them here.</div>}
-      </section>
-      <div className="pins-cols">
-        {recents.length > 0 && (
-          <section className="widget">
-            <div className="w-head">Recently viewed {clearRecents && <button className="btn pin-clear" onClick={clearRecents}>Clear</button>}</div>
-            {recents.map((r) => (
-              <a key={r.href} className="pin-row" href={r.href}>
-                {r.icon ? <img src={r.icon} alt="" className={r.round ? 'round' : ''} /> : <span className="ph" />}
-                <span className="pin-row-main"><b>{r.title}</b><span className="muted">{r.sub}</span></span>
-                <span className="muted">{ago(r.at)}</span>
-              </a>
-            ))}
-          </section>
-        )}
-        {state.games.length > 1 && toggleFavourite && (
-          <section className="widget">
-            <div className="w-head">Favourite games <span className="w-note">First in the rail</span></div>
-            {ordered.map((g) => (
-              <div key={g.id} className="pin-row">
-                <img src={g.icon} alt="" />
-                <span className="pin-row-main"><b>{g.name}</b></span>
-                <button className="btn pin-fav" aria-pressed={isFavouriteGame(state.pins, g.id)} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => toggleFavourite(g.id)}>{isFavouriteGame(state.pins, g.id) ? '★' : '☆'}</button>
-              </div>
-            ))}
-          </section>
-        )}
-      </div>
-    </div>
+    <section className="widget">
+      <div className="w-head">Pinned characters <span className="w-note">{pinned.length ? `${pinned.length} pinned · across games` : ''}</span></div>
+      {pinned.length ? (
+        <div className="pin-cards">
+          {pinned.map((p) => (
+            <a key={`${p.game}/${p.id}`} className="pin-card" href={p.href} title={p.title}>
+              {p.gameIcon && <img className="pin-game" src={p.gameIcon} alt="" />}
+              <span className="pin-star" aria-hidden="true">★</span>
+              {p.icon && <img className="pin-art" src={p.icon} alt="" />}
+              <b>{p.title}</b>
+              <span className="muted">{p.sub}</span>
+            </a>
+          ))}
+        </div>
+      ) : <div className="muted small">No pinned characters yet. Open a character and use Pin to keep them here.</div>}
+    </section>
+  );
+}
+
+function RecentsWidget({ state, clearRecents }) {
+  const { recents } = usePinsData(state);
+  if (!recents.length) return null;
+  return (
+    <section className="widget">
+      <div className="w-head">Recently viewed {clearRecents && <button className="btn pin-clear" onClick={clearRecents}>Clear</button>}</div>
+      {recents.map((r) => (
+        <a key={r.href} className="pin-row" href={r.href}>
+          {r.icon ? <img src={r.icon} alt="" className={r.round ? 'round' : ''} /> : <span className="ph" />}
+          <span className="pin-row-main"><b>{r.title}</b><span className="muted">{r.sub}</span></span>
+          <span className="muted">{ago(r.at)}</span>
+        </a>
+      ))}
+    </section>
+  );
+}
+
+function FavouritesWidget({ state, toggleFavourite }) {
+  const ordered = railOrder(state.games, state.pins?.favourites || []);
+  if (state.games.length < 2 || !toggleFavourite) return null;
+  return (
+    <section className="widget">
+      <div className="w-head">Favourite games <span className="w-note">First in the rail</span></div>
+      {ordered.map((g) => (
+        <div key={g.id} className="pin-row">
+          <img src={g.icon} alt="" />
+          <span className="pin-row-main"><b>{g.name}</b></span>
+          <button className="btn pin-fav" aria-pressed={isFavouriteGame(state.pins, g.id)} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => toggleFavourite(g.id)}>{isFavouriteGame(state.pins, g.id) ? '★' : '☆'}</button>
+        </div>
+      ))}
+    </section>
   );
 }
 

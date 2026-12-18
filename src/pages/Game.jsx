@@ -11,6 +11,7 @@ import Savings from './Savings.jsx';
 import Luck from './Luck.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
+import Codex from './Codex.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
@@ -92,6 +93,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
         <Teams mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
       ) : current === 'versions' ? (
         <Versions game={game} sessions={state.sessions} />
+      ) : current === 'codex' ? (
+        <Codex gameId={game.id} mod={mod} owned={owned} region={route.view} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
       ) : current === 'pulls' && view === 'luck' ? (
