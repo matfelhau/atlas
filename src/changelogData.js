@@ -14,9 +14,11 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Track achievement counts and map exploration in Genshin Impact' },
       { type: 'new', area: 'Characters', text: 'Rank your characters and add a personal note for each one' },
       { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
       // Home
+      { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },

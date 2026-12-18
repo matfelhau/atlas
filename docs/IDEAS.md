@@ -265,7 +265,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 99 | Bag counts from screen | Built (#178) |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. Maya M13 (waiting for Mathias). |
 | 100 | Endgame result reader | Picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. |
 | 101 | Commissions and Battle Pass read | Picked |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
-| 102 | Achievements and map % | Picked |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
+| 102 | Achievements and map % | Built (#311) |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Patch-rytmen
 
@@ -362,7 +362,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 149 | Monthly passes | Picked |  | From Claude. Days left on each monthly pass across games, with a collect action for a pass you already have (spec 149, Maya M15). The original 3-day expiry reminder is not built. Lives in D: Home › Week. Maya M15 (taken). Picked 2026-12-18, with Maya M15 (collect action instead of a renewal reminder). |
+| 149 | Monthly passes | Built (#315) |  | From Claude. Days left on each monthly pass across games, with a collect action for a pass you already have (spec 149, Maya M15). The original 3-day expiry reminder is not built. Lives in D: Home › Week. Maya M15 (taken). Picked 2026-12-18, with Maya M15 (collect action instead of a renewal reminder). |
 | 150 | Double drops | Picked |  | From Claude. Variants 150A–150B. Double-drop events with where to spend stamina today based on your plan. Lives in D: Home › Today and the game's Plan. Maya M14 (taken). Picked 2026-12-18: build as a ×2 badge on existing farm recommendations (Maya M14, closest to 150B). |
 | 151 | Echo of War (Star Rail) | Picked |  | From Claude. HSR weekly bosses with needs from your targets; same logic as Weekly bosses (#117). Lives in D: Honkai: Star Rail › Progress › Endgame. Picked 2026-12-18: build on the Weekly bosses page (#117), one page for all games. |
 | 152 | Garden and crafting (Petit Planet) | Picked |  | From Claude. Life-sim timers (crops, workshop, visitors) shown as clock times. Lives in D: Petit Planet › Play › Today. Picked 2026-12-18: build as Cooldowns (#126) for life-sim. |
