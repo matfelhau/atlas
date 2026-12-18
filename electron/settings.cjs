@@ -1,11 +1,14 @@
 // Alle innstillinger på ett sted: standardverdier og validering.
 // Nye innstillinger legges til her; ukjente nøkler avvises.
+const { SETTINGS: NOTIFY } = require('./notify.cjs');
+
 const DEFAULTS = {
   keepRunning: true,      // lukk vindu = fortsett i systemstatusfeltet
   paused: false,          // pause all tidsmåling
   disabledGames: [],      // spill som ikke skal måles
   demo: true,             // vis demo-data (midlertidig, til ekte data finnes)
   scanner: true,          // les karakterskjermene i Genshin mens spillet er åpent (bare skjermen)
+  ...NOTIFY.defaults,     // varsler: hovedbryter, typer, hold mens man spiller, stille timer
 };
 
 const VALID = {
@@ -13,6 +16,7 @@ const VALID = {
   paused: (v) => typeof v === 'boolean',
   demo: (v) => typeof v === 'boolean',
   scanner: (v) => typeof v === 'boolean',
+  ...NOTIFY.valid,
   disabledGames: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
 };
 

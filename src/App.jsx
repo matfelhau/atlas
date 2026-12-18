@@ -6,6 +6,7 @@ import Wrapped from './pages/Wrapped.jsx';
 import Collection from './pages/Collection.jsx';
 import Pulls from './pages/Pulls.jsx';
 import Achievements from './pages/Achievements.jsx';
+import ComparePlay from './pages/ComparePlay.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
@@ -160,6 +161,8 @@ export default function App() {
           <Achievements state={state} />
         ) : page === 'pulls' ? (
           <Pulls state={state} setPulls={setPulls} />
+        ) : page === 'compare' ? (
+          <ComparePlay state={state} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (

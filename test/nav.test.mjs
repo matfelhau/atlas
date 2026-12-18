@@ -97,8 +97,13 @@ test('search finds the Pulls page', () => {
 });
 
 test('søk finner Achievements-siden', () => {
-  const r = search('achiev', []);
+  const r = search('achiev', games, []);
   assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Achievements', '#/achievements', 'Page']]);
+});
+
+test('search finds the Compare page', () => {
+  const r = search('compar', games, []);
+  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Compare', '#/compare', 'Page']]);
 });
 
 test('isTrayRoute recognises the tray panel hash only', async () => {

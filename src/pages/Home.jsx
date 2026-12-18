@@ -41,6 +41,7 @@ export default function Home({ state, setNote, setEvents, setCheck, setStamina }
         <h1>Library</h1>
         <span className="muted">{fmt(Date.now(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
         <a className="btn coll-link" href="#/achievements">Achievements</a>
+        <a className="btn coll-link" href="#/compare">Compare</a>
         <a className="btn" href="#/pulls">Pulls</a>
         <a className="btn" href="#/collection">Collection</a>
       </header>
