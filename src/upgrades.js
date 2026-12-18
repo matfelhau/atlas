@@ -12,7 +12,7 @@ const EXP_BRACKETS = [[1, 1500], [20, 4500], [40, 10000], [50, 16000], [60, 2400
 import plan from '../electron/plan.cjs';
 
 // Samme validering som main-prosessen (electron/plan.cjs).
-export const { valid, MAX_LEVEL } = plan;
+export const { valid, MAX_LEVEL, MAX_ITEMS } = plan;
 
 const expAt = (level) => EXP_BRACKETS.filter(([from]) => level >= from).pop()[1];
 
