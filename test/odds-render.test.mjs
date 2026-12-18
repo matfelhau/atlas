@@ -28,7 +28,7 @@ test('Genshin: Now and By patch are one .kpis row with .big and sentence-case la
 });
 
 test('unknown guarantee uses the spec sentence with no dash', async () => {
-  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 73 } } });
+  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 73 }, wallet: { currency: 1600, items: 0 } } });
   assert.match(html, /Guarantee unknown\. If guaranteed (&lt;1|&gt;99|\d+)%\. If 50\/50 (&lt;1|&gt;99|\d+)%\./);
   assert.equal(/\d% –|– If/.test(html), false, 'no dash inside the sentence');
 });
@@ -47,4 +47,31 @@ test('no target: .empty with one line, a muted hint and one plain "Open wishlist
 
 test('games without rates render nothing', async () => {
   assert.equal(await render(page, { game: { id: 'zzz', pulls: { banners: [] } }, mod: null, now }), '');
+});
+
+test('no wallet: Unknown with a hint in both columns, never 0 pulls or 0%', async () => {
+  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 20 }, guaranteed: { character: false } } });
+  assert.match(html, /<div class="big"><span class="muted">Unknown<\/span><\/div><div class="label">Now<\/div>/);
+  assert.match(html, /Enter your pulls on the Pulls page\./);
+  assert.equal(/0 pulls|>0%</.test(html), false);
+  assert.equal(html.includes('pulls projected'), false);
+});
+
+test('no wallet and unknown guarantee: no chances are shown, only the fact', async () => {
+  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 73 } } });
+  assert.match(html, /Guarantee unknown\.<\/div>/);
+  assert.equal(html.includes('If guaranteed'), false);
+});
+
+test('wallet entered: numbers and pull chips are back, no Unknown', async () => {
+  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 20 }, guaranteed: { character: false }, wallet: { currency: 1600, items: 2 } } });
+  assert.match(html, /<span class="chip">12 pulls<\/span>/);
+  assert.equal(html.includes('Unknown'), false);
+  assert.equal(html.includes('Enter your pulls'), false);
+});
+
+test('a typed zero wallet shows 0 pulls, not Unknown', async () => {
+  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 20 }, guaranteed: { character: false }, wallet: { currency: 0, items: 0 } } });
+  assert.match(html, /0 pulls/);
+  assert.equal(html.includes('Unknown'), false);
 });

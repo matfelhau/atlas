@@ -156,3 +156,17 @@ export function windowLabel(win, clock) {
   const text = `${clock(win.start)} – ${clock(win.end)}`;
   return win.estimated ? `~${text}` : text;
 }
+
+// Do first på Overview lenker til selve raden (#93): lenka lagrer id-en, og Update day scroller til raden og gir den fokus.
+export const FOCUS_KEY = 'atlas.focusRow';
+export const rowId = (id) => `ud-row-${id}`;
+// store = sessionStorage, doc = document. Returnerer true når raden ble funnet og fokusert; nøkkelen ryddes alltid.
+export function focusPending(store, doc) {
+  let id = null;
+  try { id = store?.getItem(FOCUS_KEY); store?.removeItem(FOCUS_KEY); } catch { return false; }
+  const el = id && doc?.getElementById(rowId(id));
+  if (!el) return false;
+  el.scrollIntoView?.({ block: 'center' });
+  el.focus?.();
+  return true;
+}

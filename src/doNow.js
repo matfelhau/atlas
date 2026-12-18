@@ -3,6 +3,7 @@
 import { overview, read, resetLabel, resetTime } from './checklist.js';
 import { build, open } from './events.js';
 import { domainOpen, valid } from './upgrades.js';
+import { groupBySource } from './sharedFarming.js';
 
 const HOUR = 3600e3;
 const SCORE = { weekly: 100, event: 90, upgrade: 70, daily: 50 };
@@ -44,8 +45,10 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
         const c = plan.stepCost(it, details[g.id]);
         if (c.unknown || !(c.resin > 0) || !c.days?.length || !domainOpen(now, c.days)) continue;
         const who = mod.find?.(it.char)?.name || it.char;
-        const item = plan.farmItem || 'materials';
-        push(g.id, 'upgrade', `upgrade-${g.id}-${it.id}`, `Farm ${item} for ${who}`, `${cap(item.replace(/s$/, ''))} ${plan.source || 'source'} is open today`, { type: 'link', href: `#/game/${g.id}/plan/upgrades` });
+        // Serienavnet ("Freedom books") kommer fra samme kilde som delt farming; generelt ord bare når serien er ukjent.
+        const series = groupBySource([it], details[g.id], now).find((x) => x.source.kind === 'domain')?.source.name;
+        const item = series || plan.farmItem || 'materials';
+        push(g.id, 'upgrade', `upgrade-${g.id}-${it.id}`, `Farm ${item} for ${who}`, `${cap(item)} are open today`, { type: 'link', href: `#/game/${g.id}/plan/upgrades` });
         break; // ett per spill
       }
     }

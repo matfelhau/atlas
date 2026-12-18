@@ -1,8 +1,13 @@
 import { forYou, planChanges, doFirstFor, withDismissed } from '../versionDay.js';
-import { versionOf, clockIn } from '../updateDay.js';
+import { versionOf, clockIn, FOCUS_KEY } from '../updateDay.js';
 
 // Version-day mode (#93): "Version X is live"-blokken øverst på Overview de tre første dagene av en versjon.
 export default function VersionDay({ game, mod, state, day, owned, currency }) {
+  return <VersionDayView game={game} mod={mod} state={state} day={day} owned={owned} currency={currency} hasPlan={(state.plan?.[game.id] || []).length > 0} />;
+}
+
+// Presentasjon uten innlasting: testes i test/version-day-render.test.mjs. hasPlan = planen har innhold.
+export function VersionDayView({ game, mod, state, day, owned, currency, hasPlan }) {
   const v = versionOf(game, day.version, currency);
   const chars = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c]));
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
@@ -39,7 +44,7 @@ export default function VersionDay({ game, mod, state, day, owned, currency }) {
             })}
           </div>
         )}
-        {changes.length > 0 && (
+        {hasPlan && changes.length > 0 && (
           <div className="vd-part">
             <div className="label">Changes to your plan</div>
             {changes.map((c) => (
@@ -57,7 +62,7 @@ export default function VersionDay({ game, mod, state, day, owned, currency }) {
         {step && (
           <div className="vd-part">
             <div className="label">Do first</div>
-            <div className="kv-row"><span>{step.label}</span><a className="text-btn vd-link" href={`#/game/${game.id}/versions/update`}>Versions › Update day →</a></div>
+            <div className="kv-row"><span>{step.label}</span><a className="text-btn vd-link" href={`#/game/${game.id}/versions/update`} onClick={() => { try { window.sessionStorage.setItem(FOCUS_KEY, step.id); } catch { /* ingen lagring: lenka åpner bare siden */ } }}>Versions › Update day →</a></div>
           </div>
         )}
       </section>

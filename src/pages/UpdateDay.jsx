@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { nextVersion, lastVersion, updateWindow, windowLabel, defaultChecklist, nextStep, history, pastVersions, dayRows, clockIn, dateIn, dayLabel, serverLabel, daysToUpdate, pullsFor, serverOf } from '../updateDay.js';
+import { useMemo, useEffect } from 'react';
+import { nextVersion, lastVersion, updateWindow, windowLabel, defaultChecklist, nextStep, history, pastVersions, dayRows, clockIn, dateIn, dayLabel, serverLabel, daysToUpdate, pullsFor, serverOf, rowId, focusPending } from '../updateDay.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const num = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -9,6 +9,7 @@ const STATE = { claimed: ['Claimed', 'up'], missed: ['Missed', 'down'], unknown:
 // ticks = { versjon: { punkt: true } } for spillet; setTick(versjon, punkt, ferdig). Ingen nedtelling: regnes ved visning.
 export default function UpdateDay({ game, mod, ticks, setTick }) {
   const now = Date.now();
+  useEffect(() => { focusPending(window.sessionStorage, document); }, []);
   const currency = mod?.updateDay?.currency || game.pulls?.currency?.toLowerCase() || null;
   const next = useMemo(() => nextVersion(game, now, currency), [game, currency]); // eslint-disable-line react-hooks/exhaustive-deps
   const past = useMemo(() => history(pastVersions(game, now), ticks), [game, ticks]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -102,7 +103,7 @@ export default function UpdateDay({ game, mod, ticks, setTick }) {
           <section className="widget">
             <div className="w-head">Update day checklist<span className="w-note">Shown on Overview as Do first</span></div>
             {items.map((i) => (
-              <label key={i.id} className={`check-item ud-item${done[i.id] ? ' done' : ''}`}>
+              <label key={i.id} id={rowId(i.id)} tabIndex={-1} className={`check-item ud-item${done[i.id] ? ' done' : ''}`}>
                 <input type="checkbox" checked={!!done[i.id]} onChange={() => setTick(next.name, i.id, !done[i.id])} />
                 <span><b>{i.label}</b>{i.sub && <span className="muted">{i.sub}</span>}</span>
                 {!done[i.id] && (i.when === 'after' && !started ? <span className="chip warn">After update</span> : <span className="chip">{first?.id === i.id ? 'Do first' : 'Open'}</span>)}

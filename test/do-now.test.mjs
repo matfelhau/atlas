@@ -35,7 +35,7 @@ test('ordering: weekly within 24 h, then event within 48 h, then upgrade, then d
   assert.equal(c[1].reason, 'Ends Mon 20:00 · 60 Gems');
   assert.deepEqual(c[1].act, { type: 'claim', gameId: 'g', eventId: 'e1' });
   assert.equal(c[2].title, 'Farm talent books for Alice');
-  assert.equal(c[2].reason, 'Talent book domain is open today');
+  assert.equal(c[2].reason, 'Talent books are open today');
   assert.equal(c[3].reason, 'Resets 04:00');
 });
 
@@ -128,4 +128,23 @@ test('ties go by game order, then label', () => {
 test('no countdown text in any row', () => {
   const s = base({ plan: { g: [step('p1')] }, events: { g: manual([ev('e1', at(2026, 12, 21, 20))]) } });
   for (const c of candidates(s, MODS, SUN_NIGHT, details)) assert.equal(/\bin \d+ ?h|\d+ ?m left|\+/.test(`${c.title} ${c.reason}`), false, c.reason);
+});
+
+test('upgrade row names the book series from game data, generic words only when unknown', () => {
+  const s = base({ plan: { g: [step('p1')] } });
+  const d = { g: { characters: { a: { costs: { talent: { lvl2: [[10, 3]] } } } }, materials: { 10: { name: 'Teachings of Freedom', days: ['Monday', 'Thursday'] } } } };
+  const c = candidates(s, { g: { ...mod, plan: { ...mod.plan, stepCost: () => ({ resin: 40, days: [0, 1, 2, 3, 4, 5, 6] }) } } }, at(2026, 12, 21, 12), d).find((x) => x.kind === 'upgrade');
+  assert.equal(c.title, 'Farm Freedom books for Alice');
+  assert.equal(c.reason, 'Freedom books are open today');
+  const u = candidates(s, MODS, SUN_NIGHT, details).find((x) => x.kind === 'upgrade');
+  assert.equal(u.title, 'Farm talent books for Alice');
+});
+
+test('a row moves up when the one above it is done', () => {
+  const ticked = { checks: { g: { x: '2020-01-01' } }, days: [] };
+  const before = doNow(base({ checklist: ticked }), MODS, SUN_NIGHT).rows.map((r) => r.kind);
+  assert.deepEqual(before, ['weekly', 'daily']);
+  const week = base({ checklist: { checks: { g: { x: '2020-01-01', w: '2026-12-14' } }, days: [] } });
+  const after = doNow(week, MODS, SUN_NIGHT).rows.map((r) => r.kind);
+  assert.deepEqual(after, ['daily']);
 });

@@ -114,7 +114,7 @@ test('known guarantee: from the log or the flag', () => {
 
 test('no pulls and no pity means 0% now; no patch date leaves byPatch empty', () => {
   const g = { ...game, patches: undefined };
-  const s = oddsSummary(g, { guaranteed: { character: true } }, {}, { id: 'x', name: 'F' }, NOW);
+  const s = oddsSummary(g, { guaranteed: { character: true }, wallet: { currency: 0, items: 0 } }, {}, { id: 'x', name: 'F' }, NOW);
   assert.equal(s.now, 0);
   assert.equal(s.byPatch, null);
   assert.equal(s.pullsByPatch, null);
@@ -149,4 +149,23 @@ test('only games with checked rates list the odds feature', async () => {
   assert.equal(has('genshin'), true);
   assert.equal(has('hsr'), true);
   assert.equal(has('zzz'), false);
+});
+
+test('no wallet: have is null, now and byPatch are null (never 0), pity numbers stay', () => {
+  const s = oddsSummary(game, { pity: { character: 10 }, guaranteed: { character: true } }, {}, { name: 'X' }, NOW);
+  assert.equal(s.have, null);
+  assert.equal(s.now, null);
+  assert.equal(s.byPatch, null);
+  assert.equal(s.pullsByPatch, null);
+  assert.ok(s.need50 > 0);
+  const z = oddsSummary(game, { guaranteed: { character: true }, wallet: { currency: 0, items: 0 } }, {}, { name: 'X' }, NOW);
+  assert.equal(z.have, 0, 'a typed zero is a known zero');
+  assert.equal(z.now, 0);
+});
+
+test('no wallet and unknown guarantee: both branches have null now', () => {
+  const s = oddsSummary(game, { pity: { character: 73 } }, {}, { name: 'X' }, NOW);
+  assert.equal(s.have, null);
+  assert.equal(s.branches.guaranteed.now, null);
+  assert.equal(s.branches.fifty.byPatch, null);
 });
