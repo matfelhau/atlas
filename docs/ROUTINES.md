@@ -65,6 +65,9 @@ A scheduled task runs every Monday. Each run:
    `adjustment`, `fix` or `optimization`; `text` is the official sentence, at most 300 characters;
    `char` is the id from `src/games/`). A version without character changes is `checked: true` with
    empty `changes`. `npm test` validates the file (`electron/patchchanges.cjs`).
+   For a `checkin` line ("checkin.url is not filled"), it copies the official daily check-in address from
+   HoYoLAB (an `https://` address on `hoyolab.com` or `hoyoverse.com`, from the official site, never from memory) into
+   `checkin.url` in `electron/games/<game>.cjs`, and confirms the check-in reset (00:00 UTC+8) on that page (spec 129).
 4. Opens one PR "Weekly data update (YYYY-MM-DD)" with the changes and the report in the
    description. Tests must stay green (`npm test` checks the game files). If nothing changed, no PR.
 5. Posts one short line in Norwegian to Mathias only if something changed.
@@ -208,6 +211,7 @@ Mathias (2026-12-18): ideas should be worked out and testable before we spend ti
 task given to a developer should be so concrete that they can "just build it". Roles:
 
 - **Idea team** only finds new ideas and adds them to the register and the idea control panel. It never builds or writes specs.
+  Pace (Mathias, 2026-12-18): one round every 3 hours, also while Mathias is active, so tokens go to building. Raise it again only if he asks for more ideas.
 - **Plan team** turns ideas Mathias approved into specs in `docs/specs/<number>.md` (template: `docs/specs/README.md`):
   mockup, place in the D structure, files and function signatures, data model, exact UI text, acceptance criteria and
   test cases. It also triages Maya's proposals and keeps the idea control panel in sync, and agrees the order with the build team.

@@ -17,6 +17,7 @@ test('routeKey: ids collapse, views stay apart', () => {
   // Sidemeny-visninger under Characters (CHARACTER_VIEWS i src/workspace.js), f.eks. Patch changes (idé 98).
   assert.equal(routeKey('#/game/genshin/characters/patch-changes'), 'game/genshin/characters/patch-changes');
   assert.ok(ITEM_VIEWS.includes('roster'));
+  assert.equal(routeKey('#/game/genshin/characters/albedo/talents'), 'game/genshin/characters/*/talents');
   const seen = new Set(); const q = new Set();
   assert.deepEqual(nextRoutes(['#/game/genshin/characters/scan-status', '#/game/genshin/characters/albedo'], seen, q), ['#/game/genshin/characters/scan-status', '#/game/genshin/characters/albedo']);
   assert.equal(routeKey('#/insights/timeline/2024'), routeKey('#/insights/timeline/2025'));
@@ -91,4 +92,10 @@ test('diffStatus and diffMarkdown', () => {
 test('issuesMarkdown', () => {
   assert.equal(issuesMarkdown('Smoke', []), '### Smoke\nNo problems found.');
   assert.match(issuesMarkdown('Smoke', [{ kind: 'crash', hash: '#/a', detail: 'd' }]), /1 problem:\n\n- \*\*crash\*\* `#\/a` d/);
+});
+
+test('every Characters view in the menu is a page of its own in the crawl', async () => {
+  const { CHARACTER_VIEWS } = await import('../src/workspace.js');
+  const { ITEM_VIEWS } = await import('../scripts/qa/lib.mjs');
+  for (const v of CHARACTER_VIEWS) assert.ok(ITEM_VIEWS.includes(v), `${v} must be in ITEM_VIEWS, or it hides the character pages from the crawl`);
 });

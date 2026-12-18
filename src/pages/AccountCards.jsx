@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react';
+import { resources, pullsCard, showcase, fromPlan } from '../account.js';
+import { charHref } from '../character.js';
+
+const TARGET = { covered: ['up', 'Covered'], maybe: ['', 'Possible'], unknown: ['', 'Unknown'] };
+
+// Kontokortene på Overview (#91): Resources, Pulls, Showcase og From your plan. Detaljene (build-id-er og plankostnad)
+// lastes her, på samme måte som Plan og Characters gjør det; selve tegningen ligger i AccountView.
+export default function AccountCards({ game, mod, feats, state, owned }) {
+  const [details, setDetails] = useState(null);
+  useEffect(() => {
+    let live = true;
+    if (mod?.loadDetails) mod.loadDetails().then((d) => live && setDetails(d)).catch(() => {});
+    return () => { live = false; };
+  }, [mod]);
+  return <AccountView game={game} mod={mod} feats={feats} state={state} owned={owned} details={details} />;
+}
+
+export function AccountView({ game, mod, feats, state, owned, details = null, now = Date.now() }) {
+  const res = resources(game, state, now);
+  const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
+  const pulls = pullsCard(game, feats, state, state.wishlist?.[game.id] || [], names, now);
+  const hasChars = feats.includes('characters') && !!mod?.characters;
+  const hasPlan = feats.includes('plan') && !!mod?.plan;
+  const loaded = !mod?.loadDetails || !!details;
+  const enkaOf = (c) => details?.characters?.[c.id]?.enka;
+  const show = hasChars ? showcase(mod.characters, state.builds?.[game.id], owned, 5, enkaOf) : [];
+  const steps = hasPlan ? fromPlan(mod, state.plan?.[game.id], details, now) : [];
+  const first = [res && <Resources key="r" res={res} />, pulls && <Pulls key="p" pulls={pulls} />].filter(Boolean);
+  const second = [
+    hasChars && <Showcase key="s" game={game} mod={mod} rows={show} loaded={loaded} />,
+    hasPlan && <Plan key="f" game={game} steps={steps} />,
+  ].filter(Boolean);
+  return (
+    <>
+      {first.length > 0 && <div className={`ov-cards${first.length === 1 ? ' one' : ''}`}>{first}</div>}
+      {second.length > 0 && <div className={`ov-cards${second.length === 1 ? ' one' : ''}`}>{second}</div>}
+    </>
+  );
+}
+
+function Resources({ res }) {
+  const s = res.stamina;
+  return (
+    <section className="widget">
+      <div className="w-head">Resources<span className="w-note">{s?.seen || ''}</span></div>
+      {s && (
+        <div className="acct-stamina">
+          <div className="kv-row"><span>{s.label}</span><b>{s.current === null ? 'Unknown' : `${s.current} / ${s.max}`}</b></div>
+          <div className={`meter${s.over ? ' over' : ''}`}><i style={{ width: `${s.pct}%` }} /></div>
+          {s.text && <div className="muted small">{s.text}</div>}
+        </div>
+      )}
+      {res.chips.map((c) => (
+        <div key={c.key} className="kv-row"><span>{c.key === 'daily' ? 'Daily tasks' : 'Weekly tasks'}</span><span className={`chip${c.tone ? ` ${c.tone}` : ''}`}>{c.label}</span></div>
+      ))}
+    </section>
+  );
+}
+
+function Pulls({ pulls }) {
+  const t = pulls.target;
+  const [tone, label] = t ? (t.status === 'short' ? ['down', `Short by ${t.short}`] : TARGET[t.status] || TARGET.unknown) : [];
+  return (
+    <section className="widget">
+      <div className="w-head">Pulls</div>
+      <div className="acct-pulls">
+        <div className="acct-pity">
+          <div className="big">{pulls.pity === null ? 'Unknown' : pulls.pity}</div>
+          <div className="label">of {pulls.hard} pity</div>
+          <div className="meter"><i style={{ width: `${pulls.pct}%` }} /></div>
+        </div>
+        <div>
+          {pulls.guaranteed !== null && (
+            <div className="kv-row"><span>Next 5★</span><span className={`chip${pulls.guaranteed ? ' up' : ''}`}>{pulls.guaranteed ? 'Guaranteed' : '50/50'}</span></div>
+          )}
+          <div className="kv-row"><span>Saved</span><b>{pulls.have === null ? 'Unknown' : `${pulls.have} pulls`}</b></div>
+          {t && <div className="kv-row"><span>First wishlist target</span><span>{t.name} <span className={`chip${tone ? ` ${tone}` : ''}`}>{label}</span></span></div>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Showcase({ game, mod, rows, loaded }) {
+  return (
+    <section className="widget">
+      <div className="w-head">Showcase<span className="w-note">Your highest builds</span></div>
+      {!loaded ? null : rows.length ? (
+        <div className="acct-show">
+          {rows.map((r) => {
+            const c = mod.find?.(r.id);
+            const icon = mod.elementIcon?.(r.element);
+            return (
+              <a key={r.id} className={`card r${r.rarity} owned`} href={charHref(game.id, r.id)} title={r.name}>
+                <div className="card-art">
+                  {(c?.icon || c?.remote) && <img src={c.icon || c.remote} alt="" loading="lazy" decoding="async" />}
+                  {icon && <img className="card-el" src={icon} alt={r.element} />}
+                </div>
+                <div className="card-name">{mod.label ? mod.label(r.name) : r.name}</div>
+                <div className="card-name muted small">{r.level === null ? 'Lv. Unknown' : `Lv. ${r.level}`} · C{r.cons}</div>
+              </a>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="empty">
+          <span>No builds yet</span>
+          <span className="muted">Scan a character or add its levels by hand.</span>
+          <span><a className="btn" href={`#/game/${game.id}/characters`}>Open characters</a></span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Plan({ game, steps }) {
+  const href = `#/game/${game.id}/plan/upgrades`;
+  return (
+    <section className="widget">
+      <div className="w-head">From your plan</div>
+      {steps.length ? steps.map((s) => (
+        <a key={s.key} className="kv-row" href={href}><span>{s.title}</span><span className="muted">{s.sub}</span></a>
+      )) : (
+        <div className="empty">
+          <span>Nothing planned</span>
+          <span className="muted">Add an upgrade to see the next step here.</span>
+          <span><a className="btn" href={href}>Open plan</a></span>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -35,6 +35,7 @@ import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyTick } from './updateDay.js';
 import { applyStamina } from './stamina.js';
 import { applyCooldown } from './cooldowns.js';
+import { applyCheckin } from './checkin.js';
 import { applyProfile } from './profile.js';
 import { applyTokens } from './a11y.js';
 import { ColourBlindContext } from './a11yContext.js';
@@ -228,6 +229,13 @@ export default function App() {
     setState({ ...state, stamina });
     window.atlas.setStamina(gameId, value);
   };
+  // Daily check-in: demo-dager vises til brukeren markerer en dag; da lagres bare den ekte dagen (main regner ut dagsnøkkelen).
+  const setCheckin = (gameId, done) => {
+    const checkin = applyCheckin(state.checkinDemo?.length ? {} : state.checkin, state.games, gameId, done, Date.now());
+    if (!checkin) return;
+    setState({ ...state, checkin, checkinDemo: [] });
+    window.atlas.setCheckin(gameId, done);
+  };
   // Cooldowns: demo-avlesninger vises til brukeren trykker en knapp; da lagres bare den ekte avlesningen og demo skjules for spillet.
   const setCooldown = (gameId, id, action) => {
     const base = state.cooldownsDemo?.includes(gameId) ? { ...state.cooldowns, [gameId]: {} } : state.cooldowns;
@@ -313,7 +321,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setShelf={setShelf} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setCheckin={setCheckin} setShelf={setShelf} />
         )}
         </ErrorBoundary>
       </main>

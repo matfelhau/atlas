@@ -14,7 +14,7 @@ const GROUPS = [
   ['scanner', 'Scanner', ['scan', 'check']],
 ];
 
-// A group may name a type that is not in notify.cjs TYPES yet (checkin, spec 129): the group is ready for the spec that adds it.
+// Every type in TYPES is in exactly one group (checkin joined Resets with spec 129).
 const ids = () => GROUPS.map(([id]) => id);
 
 // Filter id for a notification type, or null when the type is in no group.
