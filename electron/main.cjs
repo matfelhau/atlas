@@ -40,6 +40,9 @@ const { applySavings } = require('./savings.cjs');
 const { applySpending } = require('./spending.cjs');
 const { applySeasons } = require('./seasons.cjs');
 const { applyGoals } = require('./goals.cjs');
+const Story = require('./story.cjs');
+const storyQuests = require('../src/data/genshin-story.json').quests;
+const storyGames = games.filter(g => g.features.includes('story')).map(g => g.id);
 const WeeklyBosses = require('./weeklybosses.cjs');
 const Gear = require('./gear.cjs');
 const Played = require('./played.cjs');
@@ -72,6 +75,7 @@ let store;
 let tracker;
 let demoSeasons = {};
 let demoSessions = null;
+let storyEdited = false;
 let updater = null;
 let banners = null;
 let eventFeed = null;
@@ -112,6 +116,7 @@ function state() {
   const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const dd = demo.withDemoData(store.data, useDemo); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
+  const storyDemo = !storyEdited && !!dd.story;
   return {
     games,
     // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
@@ -138,6 +143,8 @@ function state() {
     stamina: dd.stamina || store.data.stamina || {}, // sist leste stamina per spill: { spill: { value, at } }
     resinLog: ResinLog.readLog(store.data.resinLog, games, Date.now()), // alle leste resin-verdier per spill (electron/resinlog.cjs), for Wasted resin
     profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
+    story: { genshin: Story.cleanStory((storyDemo ? dd.story : store.data.story).genshin, storyQuests) },
+    storyDemo,
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
     played: Played.cleanPlayed(dd.played || store.data.played, games), // Records › Played log (electron/played.cjs); demo-rader bare i minnet
@@ -482,6 +489,16 @@ ipcMain.handle('set-goals', (_e, gameId, list) => {
   store.data.goals = next;
   store.save();
 });
+ipcMain.handle('set-story', (_e, gameId, value) => {
+  const next = Story.setQuest(store.data.story, storyGames, gameId, storyQuests, value, Date.now());
+  if (!next) return false;
+  storyEdited = true; // Keep samples hidden when the player unticks the last part.
+  store.data.story = next;
+  store.save();
+  push();
+  return true;
+});
+
 // Ukentlige bosser (Progress › Endgame): kryss av/fra én boss for denne uka. Valideringen ligger i electron/weeklybosses.cjs.
 ipcMain.handle('weeklyBosses:toggle', (_e, gameId, bossId) => {
   const next = WeeklyBosses.applyToggle(store.data.weeklyBosses, games, gameId, bossId, Date.now());

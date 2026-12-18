@@ -3,6 +3,16 @@
 import shared from '../electron/journal.cjs';
 export const { GENERIC_TAGS, MAX_TAGS, MAX_NOTE, sessionKey, tagsFor, cleanEntry, applyJournal } = shared;
 
+// Én rad per lagret økt, uten pausene som andre visninger regner med.
+export function journalSessions(sessions) {
+  if (!Array.isArray(sessions)) return [];
+  if (!sessions.some((s) => s?.ends)) return sessions;
+  return sessions.flatMap((s) => {
+    if (!Array.isArray(s?.ends) || !Array.isArray(s.starts) || s.ends.length !== s.starts.length + 1 || s.demo) return s;
+    return [s.start, ...s.starts].map((start, i) => ({ game: s.game, start, end: s.ends[i] }));
+  });
+}
+
 // Journalen til én økt ({ tags, note }), eller null når den ikke er merket.
 // En sammenslått økt (electron/sessionmerge.cjs) har starttidene til alle delene i s.starts:
 // da brukes første del som har en oppføring, så merking av senere deler ikke forsvinner.
@@ -32,7 +42,7 @@ export function timeByTag(sessions, journal, range = {}) {
   const to = Number.isFinite(range.to) ? range.to : Infinity;
   const ms = new Map();
   let untagged = 0;
-  for (const s of Array.isArray(sessions) ? sessions : []) {
+  for (const s of journalSessions(sessions)) {
     if (!s || s.demo || !(s.end > s.start)) continue;
     const len = Math.min(s.end, to) - Math.max(s.start, from);
     if (!(len > 0)) continue;
@@ -54,7 +64,7 @@ export function emptyTagText(sessions) {
 
 // Siste notater (nyeste først), for sidepanelet: [{ key, start, note }].
 export function recentNotes(sessions, journal, n = 5) {
-  return (Array.isArray(sessions) ? sessions : [])
+  return journalSessions(sessions)
     .map((s) => ({ s, e: entryFor(journal, s) })).filter((x) => x.e?.note)
     .sort((a, b) => b.s.start - a.s.start).slice(0, n)
     .map(({ s, e }) => ({ key: sessionKey(s.game, s.start), start: s.start, note: e.note }));

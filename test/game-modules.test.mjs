@@ -9,6 +9,13 @@ const modules = { genshin: { characters: [furina], find: () => furina, label: (n
 const genshin = { id: 'genshin', name: 'Genshin Impact', features: ['characters', 'banners'] };
 const nte = { id: 'nte', name: 'Neverness to Everness', features: [] };
 
+test('story needs the character module and checked data', () => {
+  const game = { ...genshin, features: ['story'] };
+  assert.deepEqual(features(game, modules), []);
+  assert.deepEqual(features(game, { genshin: { ...modules.genshin, story: { quests: [] } } }), ['story']);
+  assert.deepEqual(features(game, { genshin: { story: {} } }), []);
+});
+
 test('features keeps only tabs the game has a module for', () => {
   assert.deepEqual(features(genshin, modules), ['characters', 'banners']);
   assert.deepEqual(features(nte, modules), []);

@@ -10,14 +10,30 @@ const ValueHist = require('../electron/valuehist.cjs');
 const NOW = Date.UTC(2026, 11, 18, 12);
 const games = [{ id: 'genshin', pulls: {} }];
 
+test('six demo quests show the requested progress spread and disappear after a real tick', () => {
+  const { cleanStory } = require('../electron/story.cjs');
+  const { quests } = require('../src/data/genshin-story.json');
+  const ticks = demo.story(NOW);
+  assert.deepEqual(cleanStory(ticks, quests), ticks);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).story, { genshin: ticks });
+  const data = { story: { genshin: { sample: {} } } };
+  assert.equal(demo.withDemoData(data, true, NOW).story, undefined);
+  const statuses = quests.filter(q => demo.OWNED.includes(q.char)).map(q => {
+    const e = ticks[q.id];
+    return !e ? 'none' : e.locked ? 'locked' : e.done === q.parts ? 'done' : 'started';
+  });
+  assert.deepEqual(statuses.sort(), ['done', 'done', 'locked', 'none', 'started', 'started']);
+});
+
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['checkin', 'cooldowns', 'gear', 'goals', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['checkin', 'cooldowns', 'gear', 'goals', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
+    story: { genshin: { x: { done: 1 } } },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
     gear: { genshin: { last: { relic: {} } } },
