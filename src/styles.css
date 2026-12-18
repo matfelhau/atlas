@@ -992,3 +992,28 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .tray-game img { width: 36px; height: 36px; border-radius: 8px; }
 .tray-game .muted { font-size: 11.5px; }
 .tray-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---------- Timeline (#/timeline) ---------- */
+.timeline-page .page-head .seg { margin-left: auto; }
+.tlw-grid { display: grid; gap: 6px; margin-top: 12px; overflow-x: auto; }
+.tlw-row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; min-width: 640px; }
+.tlw-name { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tlw-name img { width: 20px; height: 20px; border-radius: 5px; }
+.tlw-strip { display: grid; grid-template-columns: repeat(var(--weeks), 1fr); gap: 2px; }
+.tlw-cell { height: 22px; border-radius: 3px; background: var(--raised); }
+.tlw-cell.l1 { background: color-mix(in srgb, var(--accent, var(--select)) 25%, var(--raised)); }
+.tlw-cell.l2 { background: color-mix(in srgb, var(--accent, var(--select)) 45%, var(--raised)); }
+.tlw-cell.l3 { background: color-mix(in srgb, var(--accent, var(--select)) 70%, var(--raised)); }
+.tlw-cell.l4 { background: var(--accent, var(--select)); }
+.tlw-marks .tlw-strip { height: 12px; }
+.tlw-mark { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; justify-self: center; background: var(--muted); }
+.tlw-mark.version { background: var(--select); }
+.tlw-mark.character { background: var(--gold); }
+.tlw-mark.achievement { background: #7fe0c8; }
+.tlw-mark.note { background: #a9a4ff; }
+.tlw-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.tlw-list { display: grid; max-height: 360px; overflow-y: auto; }
+.tlw-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.tlw-item .muted:last-child { margin-left: auto; font-size: 12px; }
+.tlw-note { padding: 10px 12px; margin: 10px 0; background: var(--raised); border-left: 3px solid var(--select); border-radius: 6px; font-size: 13.5px; }
+@media (max-width: 1000px) { .tlw-lower { grid-template-columns: 1fr; } }

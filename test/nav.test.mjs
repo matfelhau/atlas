@@ -120,3 +120,8 @@ test('isTrayRoute recognises the tray panel hash only', async () => {
   assert.equal(isTrayRoute(''), false);
   assert.equal(isTrayRoute(undefined), false);
 });
+
+test('search finds the Timeline page', () => {
+  const r = search('timel', [], []);
+  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Timeline', '#/timeline', 'Page']]);
+});
