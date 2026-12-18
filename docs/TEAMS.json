@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T02:45:00Z",
+  "updated": "2026-12-18T02:57:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -36,29 +36,29 @@
           "id": "nye-ideer",
           "name": "Nye ideer løpende",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYHhTbeZy632vX3YSHpXGjCd",
-          "status": "venter",
-          "now": "Venter på at runde 7 og 8 blir vurdert før neste runde.",
+          "status": "hviler",
+          "now": "Vanlig tempo: ny runde hver 6. time, oftere når Mathias er aktiv.",
           "last": {
-            "text": "Runde 8, ideene 129–133",
-            "pr": 116,
-            "at": "2026-12-18T02:20:01Z"
+            "text": "Runde 10, ideene 139–143 (flere spill)",
+            "pr": 134,
+            "at": "2026-12-18T04:44:39Z"
           },
           "next": {
-            "text": "Ny runde (hoppes over hvis 3+ runder er uvurdert)",
-            "at": "2026-12-18T02:35:00Z"
+            "text": "Runde 11",
+            "at": "2026-12-18T06:42:00Z"
           },
-          "updated": "2026-12-18T02:30:00Z"
+          "updated": "2026-12-18T04:44:39Z"
         }
       ]
     },
     {
       "id": "plan",
       "name": "Plan-teamet",
-      "mission": "Gjør godkjente ideer om til konkrete spesifikasjoner som passer i helheten, vurderer Mayas innspill, holder kontrollpanelet oppdatert og avtaler rekkefølgen med Bygg-teamet.",
+      "mission": "Gjør godkjente ideer om til konkrete spesifikasjoner som passer i helheten, holder kontrollpanelet oppdatert og avtaler rekkefølgen med Bygg-teamet.",
       "agents": [
         {
           "id": "kontrollpanel-maya",
-          "name": "Spesifikasjoner, Maya og kontrollpanel",
+          "name": "Spesifikasjoner og kontrollpanel",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYNFfqacFyJCeGn64kcPN6BG",
           "status": "aktiv",
           "now": "Skriver spesifikasjoner for de første godkjente ideene (111, 93, 103, 107, 117).",
@@ -71,7 +71,31 @@
             "text": "Neste puljer i byggeteamets rekkefølge: M1, M9, M2, M3, skannerbølgen",
             "at": null
           },
-          "updated": "2026-12-18T02:36:00Z"
+          "updated": "2026-12-18T02:57:00Z"
+        }
+      ]
+    },
+    {
+      "id": "maya",
+      "name": "Maya-teamet",
+      "mission": "Tar imot Mayas innspill, fører dem inn som M-forslag og vurderer dem.",
+      "agents": [
+        {
+          "id": "maya-innspill",
+          "name": "Innspill fra Maya",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
+          "status": "hviler",
+          "now": "Venter på neste innspill fra Maya.",
+          "last": {
+            "text": "Maya-innspill M1–M9 vurdert",
+            "pr": 113,
+            "at": "2026-12-18T02:13:37Z"
+          },
+          "next": {
+            "text": "Når Mathias limer inn nye innspill",
+            "at": null
+          },
+          "updated": "2026-12-18T02:57:00Z"
         }
       ]
     },
@@ -86,8 +110,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Ferdig med runde 1. Neste runde tester hele appen og kjører én nisjetester.",
-          "last": { "text": "Feillogg, QA-sjekker i CI og 9 småfikser", "pr": 115, "at": "2026-12-18T02:26:10Z" },
-          "next": { "text": "QA-runde med nisjetester «Tid og resets»", "at": "2026-12-18T04:17:00Z" },
+          "last": {
+            "text": "Feillogg, QA-sjekker i CI og 9 småfikser",
+            "pr": 115,
+            "at": "2026-12-18T02:26:10Z"
+          },
+          "next": {
+            "text": "QA-runde med nisjetester «Tid og resets»",
+            "at": "2026-12-18T04:17:00Z"
+          },
           "updated": "2026-12-18T02:40:00Z"
         },
         {
@@ -96,8 +127,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fokus: Tidssoner, dagsskifte, «Day starts at», resets per spill, sommertid.",
-          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T04:17:00Z" },
+          "last": {
+            "text": "Ikke kjørt ennå",
+            "pr": null,
+            "at": null
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-18T04:17:00Z"
+          },
           "updated": "2026-12-18T02:40:00Z"
         },
         {
@@ -106,8 +144,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fokus: Patch-datoer, banners, karakterer og ikoner per spill, likt oppsett på tvers av spill.",
-          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T08:17:00Z" },
+          "last": {
+            "text": "Ikke kjørt ennå",
+            "pr": null,
+            "at": null
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-18T08:17:00Z"
+          },
           "updated": "2026-12-18T02:40:00Z"
         },
         {
@@ -116,8 +161,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fokus: Skjermlesing av builds og talenter, manuelle verdier, feillesing og karaktersider med data.",
-          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T12:17:00Z" },
+          "last": {
+            "text": "Ikke kjørt ennå",
+            "pr": null,
+            "at": null
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-18T12:17:00Z"
+          },
           "updated": "2026-12-18T02:40:00Z"
         },
         {
@@ -126,8 +178,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fokus: Tastatur, kontrast, zoom 200 %, kompakt visning og smalt vindu (900 px).",
-          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T16:17:00Z" },
+          "last": {
+            "text": "Ikke kjørt ennå",
+            "pr": null,
+            "at": null
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-18T16:17:00Z"
+          },
           "updated": "2026-12-18T02:40:00Z"
         },
         {
@@ -136,8 +195,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fokus: Gamle datafiler, eksport/import, backup og gjenoppretting, demo av/på, ødelagte filer.",
-          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T20:17:00Z" },
+          "last": {
+            "text": "Ikke kjørt ennå",
+            "pr": null,
+            "at": null
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-18T20:17:00Z"
+          },
           "updated": "2026-12-18T02:40:00Z"
         }
       ]
@@ -182,6 +248,30 @@
           "updated": "2026-12-18T02:45:00Z"
         }
       ]
+    },
+    {
+      "id": "design",
+      "name": "Design-teamet",
+      "mission": "Eier designmalen (docs/DESIGN.md): felles knapper, farger og skala, og ser over alle UI-PR-er og specs.",
+      "agents": [
+        {
+          "id": "design",
+          "name": "Designsystem og designreview",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJBHL7ZZ3BEC7HuLh2ULT5Y",
+          "status": "aktiv",
+          "now": "Designsystemet er i PR 126 (venter på CI). Har gått gjennom Plan-teamets 16 specs: alle Design OK med små endringer.",
+          "last": {
+            "text": "Felles designsystem: én knappestil, fargetokens, designsjekk i testene og referanseside",
+            "pr": 126,
+            "at": "2026-12-18T02:55:00Z"
+          },
+          "next": {
+            "text": "Ser over Plan-teamets specs (PR 121) og alle nye UI-PR-er",
+            "at": null
+          },
+          "updated": "2026-12-18T02:47:00Z"
+        }
+      ]
     }
   ],
   "external": [
@@ -192,18 +282,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M9",
-        "text": "«Do first» fra Versions på spilloversikten",
-        "at": "2026-12-18T02:13:37Z"
+        "id": "M10",
+        "text": "Vis hvem som mister artefakten i «Who should wear this?» (#130)",
+        "at": "2026-12-18T02:23:30Z"
       },
       "inputs": {
-        "total": 9,
-        "taken": 6,
+        "total": 10,
+        "taken": 8,
         "covered": 1,
-        "waiting": 2,
+        "waiting": 1,
         "dropped": 0
       },
-      "updated": "2026-12-18T02:30:00Z"
+      "updated": "2026-12-18T02:27:40Z"
     }
   ]
 }

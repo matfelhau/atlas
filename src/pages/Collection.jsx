@@ -74,7 +74,7 @@ export default function Collection({ state, setObtained, gameId = '' }) {
                       </div>
                       <div className="card-name">{(mod.label || ((n) => n))(c.name)}</div>
                     </a>
-                    <button className="coll-meta" onClick={() => setEdit(edit === k ? '' : k)} title="Edit date and how">
+                    <button className="text-btn coll-meta" onClick={() => setEdit(edit === k ? '' : k)} title="Edit date and how">
                       {[howLabel(it.how), it.source === 'manual' ? null : it.month && 'est.'].filter(Boolean).join(' · ') || 'Set date'}
                     </button>
                     {edit === k && (

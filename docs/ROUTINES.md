@@ -20,6 +20,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 12 | Specs before building: every approved idea gets a concrete spec before the build team starts it | continuously, in small batches | Plan team | `docs/specs/`, section 12 below |
 | 13 | Security review of new changes (storage, screen reading, network) | daily (04:23 Oslo, same run as 10) | routines thread (scheduled task) | `/security-review`, section 13 below |
 | 14 | Team handoffs: questions and answers between the idea, plan, design, build and test teams | on every question | Plan team (coordinator) | `docs/HANDOFFS.md`, section 14 below |
+| 15 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 15 below |
 
 Every scheduled run writes one line about what it did to the shared log
 `/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.
@@ -238,4 +239,21 @@ built from a mismatch. The Plan team is the coordination point.
 - **Typical routes.** Idea → Plan: "is this new or part of #X?". Plan → Design: spec review. Build → Plan: "the spec is
   unclear or wrong" (the build team asks instead of guessing). Test → Plan/Build: a flow that breaks a spec's acceptance criteria.
 - **Escalate only big questions to Mathias** (goal changes, new features). Everything else is settled between teams.
+
+## 15. Design review
+
+Owner: Design-teamet (see `docs/DESIGN.md` §10). Mathias's rule is that the app looks the same
+everywhere, buttons first.
+
+- **Every PR, automatically:** `test/design.test.mjs` fails on a one-off button class, a hex colour
+  outside `:root`, or a font size or radius off the scale (`npm run design:check` lists them).
+- **Every spec** in `docs/specs/`: the Plan team sends it to the Design team before it is marked
+  «Klar til bygging». The Design team checks the UI parts against `docs/DESIGN.md` §4.2 and replies
+  with concrete changes, or «Design OK».
+- **Every UI PR** from the Build team or QA: the Design team looks at the QA screenshot diff and the
+  changed components. Small fixes go straight into the PR or a follow-up PR; bigger ones go back to
+  the owning thread.
+- **Each QA screenshot set**: look for drift (misaligned panels, a new grey, a button that looks
+  different) and fix it in a small PR with a before/after screenshot.
+- Keep `docs/DESIGN.md`, `src/design.js` and the reference page `#/design` in step in the same PR.
 

@@ -37,7 +37,7 @@ export default function Bell({ inbox, setInbox }) {
           <div className="bell-head">
             <b>Notifications</b>
             {unread > 0 && <span className="muted">{unread} new</span>}
-            <button disabled={!unread} onClick={() => mark('all')}>Mark all read</button>
+            <button className="btn ghost small" disabled={!unread} onClick={() => mark('all')}>Mark all read</button>
           </div>
           <div className="bell-tabs">
             {FILTERS.map(([id, label]) => <button key={id} className={type === id ? 'on' : ''} onClick={() => setType(id)}>{label}</button>)}

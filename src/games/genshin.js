@@ -20,7 +20,7 @@ export const CHARACTERS = [
   ...raw.filter((c) => !c.name.includes('(')),
 ].sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name));
 
-// Fargetone per element (DESIGN.md), for grafer og karaktersiden.
+// Fargetone per element (docs/DESIGN.md), for grafer og karaktersiden.
 export const ELEMENT_TONE = { Pyro: '#FF9A72', Hydro: '#75C0FF', Anemo: '#6DE2BB', Electro: '#C4A3FF', Dendro: '#B2D976', Cryo: '#92E4F4', Geo: '#F9C66F' };
 
 export const findCharacter = (id) => CHARACTERS.find((c) => c.id === id) || null;

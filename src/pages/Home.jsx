@@ -233,7 +233,7 @@ function RecentsWidget({ state, clearRecents }) {
   if (!recents.length) return null;
   return (
     <section className="widget">
-      <div className="w-head">Recently viewed {clearRecents && <button className="btn pin-clear" onClick={clearRecents}>Clear</button>}</div>
+      <div className="w-head">Recently viewed {clearRecents && <button className="btn small" onClick={clearRecents}>Clear</button>}</div>
       {recents.map((r) => (
         <a key={r.href} className="pin-row" href={r.href}>
           {r.icon ? <img src={r.icon} alt="" className={r.round ? 'round' : ''} /> : <span className="ph" />}
@@ -255,7 +255,7 @@ function FavouritesWidget({ state, toggleFavourite }) {
         <div key={g.id} className="pin-row">
           <img src={g.icon} alt="" />
           <span className="pin-row-main"><b>{g.name}</b></span>
-          <button className="btn pin-fav" aria-pressed={isFavouriteGame(state.pins, g.id)} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => toggleFavourite(g.id)}>{isFavouriteGame(state.pins, g.id) ? '★' : '☆'}</button>
+          <button className="btn small" aria-pressed={isFavouriteGame(state.pins, g.id)} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => toggleFavourite(g.id)}>{isFavouriteGame(state.pins, g.id) ? '★' : '☆'}</button>
         </div>
       ))}
     </section>

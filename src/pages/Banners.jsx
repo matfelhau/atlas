@@ -107,7 +107,7 @@ function Wishlist({ list, last, wish, setWish, now, game }) {
                   <div className="card-name">{shortName(c.name)}</div>
                 </a>
                 <div className={`wish-status ${s.kind}`}>{statusText(s, now).map((t, i) => <div key={i}>{t}</div>)}</div>
-                {edit && <button className="wish-x" onClick={() => setWish(wish.filter((x) => x !== id))} aria-label={`Remove ${c.name}`}>×</button>}
+                {edit && <button className="icon-btn badge" onClick={() => setWish(wish.filter((x) => x !== id))} aria-label={`Remove ${c.name}`}>×</button>}
               </div>
             );
           })}

@@ -1,0 +1,68 @@
+// Designsystemet (docs/DESIGN.md): knapper fra registeret, farger som tokens, skala for skrift og radier.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { auditButtons, auditCss, auditRepo, classTokens, openTag } from '../scripts/design/lint.mjs';
+import { BUTTON_CLASSES, FONT_SIZES, RADII } from '../src/design.js';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+test('the whole app follows the design system', () => {
+  const { buttons, css } = auditRepo(root);
+  assert.deepEqual(buttons, [], 'one-off button classes: use .btn/.icon-btn/.chip/.toggle/.text-btn or register the class in src/design.js');
+  assert.deepEqual(css, [], 'colours must be tokens in :root, sizes and radii from the scale in src/design.js');
+});
+
+test('openTag skips arrow functions inside braces', () => {
+  const src = '<button className="btn" onClick={() => go(a > b)}>Go</button>';
+  assert.equal(openTag(src, 0), '<button className="btn" onClick={() => go(a > b)}>');
+});
+
+test('classTokens reads literals, expressions and templates', () => {
+  assert.deepEqual(classTokens('<button className="btn primary">'), ['btn', 'primary']);
+  assert.deepEqual(classTokens("<button className={on ? 'on' : ''}>"), ['on']);
+  assert.deepEqual(classTokens('<button className={`chip${x ? \' strong\' : \'\'}`}>').sort(), ['chip', 'strong']);
+  assert.deepEqual(classTokens("<button className={use === 'file' ? 'on' : ''}>"), ['on'], 'comparisons are not classes');
+  assert.deepEqual(classTokens('<button onClick={f}>'), []);
+});
+
+test('auditButtons flags one-off button classes with file and line', () => {
+  const src = 'a\n<button className="btn">ok</button>\n<button className="fancy-x">×</button>';
+  assert.deepEqual(auditButtons(src, 'X.jsx'), [{ file: 'X.jsx', line: 3, classes: ['fancy-x'] }]);
+  assert.deepEqual(auditButtons('<buttons className="x">'), [], 'only real <button> tags');
+});
+
+test('auditCss allows hex only in :root, plus black/white overlays', () => {
+  const css = ':root {\n  --bg: #0e1013;\n}\n.a { color: #123456; box-shadow: 0 0 4px #0008; background: #ffffff14; }';
+  assert.deepEqual(auditCss(css), [{ line: 4, kind: 'colour', value: '#123456' }]);
+});
+
+test('auditCss checks font sizes and every radius corner', () => {
+  const css = '.a { font-size: 12.5px; }\n.b { font-size: 1.2em; border-radius: 6px 6px 7px 6px; }\n.c { border-radius: 50%; }';
+  assert.deepEqual(auditCss(css), [
+    { line: 1, kind: 'font-size', value: '12.5px' },
+    { line: 2, kind: 'radius', value: '7px' },
+  ]);
+});
+
+test('the scales stay sorted and include the documented sizes', () => {
+  assert.deepEqual([...FONT_SIZES].sort((a, b) => a - b), FONT_SIZES);
+  for (const n of [11, 13, 14, 22, 26]) assert.ok(FONT_SIZES.includes(n));
+  for (const n of [5, 6, 8, 10]) assert.equal(RADII.includes(n), n !== 5, `radius ${n}`);
+});
+
+test('every registered button class has a reason and the base set is the documented one', () => {
+  for (const group of Object.values(BUTTON_CLASSES)) for (const [k, why] of Object.entries(group)) assert.ok(why.length > 3, k);
+  assert.deepEqual(Object.keys(BUTTON_CLASSES.base), ['btn', 'icon-btn', 'chip', 'toggle', 'text-btn']);
+});
+
+test('styles.css defines every token it uses', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  const used = new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
+  // Satt fra JS per side/spill/karakter.
+  for (const k of ['--accent', '--el', '--ui-scale', '--pad', '--c', '--tone', '--weeks']) defined.add(k);
+  const missing = [...used].filter((k) => !defined.has(k));
+  assert.deepEqual(missing, []);
+});

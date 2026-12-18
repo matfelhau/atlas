@@ -159,7 +159,7 @@ async function release() {
   const tag = tagFor(version);
   const onTag = (tryGit("tag", "--points-at", "HEAD") || "").split("\n").includes(tag);
 
-  if (!process.env.GH_TOKEN) fail("GH_TOKEN is not set. See DESIGN.md, section 9.");
+  if (!process.env.GH_TOKEN) fail("GH_TOKEN is not set. See docs/DESIGN.md, section 9.");
   if (git("status", "--porcelain")) fail("Commit or stash your changes first; the tag must match what is built.");
   if (!onTag) {
     if (tryGit("rev-parse", "-q", "--verify", `refs/tags/${tag}`))
