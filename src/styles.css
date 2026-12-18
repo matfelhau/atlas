@@ -784,6 +784,15 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .roster-cv { display: inline-block; width: 64px; height: 3px; margin-right: 10px; vertical-align: middle; border-radius: 2px; background: var(--raised); }
 .roster-cv i { display: block; height: 100%; border-radius: 2px; background: var(--accent, var(--text)); }
 
+/* Event rewards (kort på Library) */
+.event-rewards .events { display: grid; gap: 6px; margin-top: 10px; }
+.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) auto 72px auto auto; }
+.event-rewards .evr.done { opacity: .55; }
+.event-rewards .evr .btn { padding: 4px 12px; font-size: 12px; }
+.event-rewards .evr .search.num { height: 28px; }
+.event-rewards .evr-end { white-space: nowrap; font-size: 12px; }
+.event-rewards .w-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.event-rewards .evr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 /* ---------- Pulls: pity på tvers av spill ---------- */
 .pulls-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
 .pulls-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }

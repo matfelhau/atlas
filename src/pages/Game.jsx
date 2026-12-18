@@ -12,7 +12,7 @@ const TABS = { overview: 'Overview', characters: 'Characters', teams: 'Teams', p
 export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTeams, setTargets, setPlan }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
-  const tabs = ['overview', ...features(game)];
+  const tabs = ['overview', ...features(game).filter((f) => TABS[f])];
   const current = tabs.includes(tab) ? tab : 'overview';
   const owned = state.owned[game.id] || [];
   const setMine = (ids) => setOwned(game.id, ids);
