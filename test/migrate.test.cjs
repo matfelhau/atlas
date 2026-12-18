@@ -237,7 +237,7 @@ test('customGames: older files get an empty list and the newest fixture keeps it
   const CG = require('../electron/customgames.cjs');
   const builtIn = require('../electron/games/index.cjs');
   assert.deepEqual(EMPTY.customGames, []);
-  assert.deepEqual(load('0.1.40-char-notes.json').store.data.customGames, []);
+  assert.deepEqual(load('0.1.49-welcome.json').store.data.customGames, []);
   const f = load('0.1.51-custom-games.json').store.data.customGames;
   assert.equal(f.length, 3);
   assert.deepEqual(CG.cleanCustomGames(f, builtIn).map((e) => e.id), ['u-wuthering-waves', 'u-stardew-valley'], 'the broken entry is dropped');
