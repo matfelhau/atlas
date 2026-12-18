@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setWishlist: (gameId, ids) => ipcRenderer.invoke('set-wishlist', gameId, ids),
   setObtained: (gameId, charId, values) => ipcRenderer.invoke('set-obtained', gameId, charId, values),
   setPulls: (gameId, value) => ipcRenderer.invoke('set-pulls', gameId, value),
+  setSavings: (gameId, value) => ipcRenderer.invoke('set-savings', gameId, value),
   setTeams: (gameId, teams) => ipcRenderer.invoke('set-teams', gameId, teams),
   setCheck: (gameId, itemId, checked) => ipcRenderer.invoke('set-check', gameId, itemId, checked),
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),
