@@ -79,6 +79,7 @@ export function GapsView({ gameId, m, roles, elements, gaps, nameOf, picked, onP
         </table>
       </div>
       <div className="muted" style={{ marginTop: 12 }}>
+        <div>Shows usual roles, not team combinations.</div>
         <div>Roles from {roles.source}, updated {gapDate(new Date(roles.updated + 'T12:00:00'))}.</div>
         {m.unknownRole.length > 0 && <div>Role unknown: {m.unknownRole.map(nameOf).join(', ')}.</div>}
         {m.noElement > 0 && <div>{m.noElement} without an element not shown.</div>}

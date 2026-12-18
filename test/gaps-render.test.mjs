@@ -119,3 +119,26 @@ test('reopening Gaps retries a failed Genshin details import and shares pending 
   assert.equal(mod.loadDetails(), retry);
   assert.equal(attempts, 2);
 });
+
+for (const mainOwned of [false, true]) {
+  test('M23 puts the usual roles note first ' + (mainOwned ? 'without gaps' : 'with a Main DPS gap'), async () => {
+    const list = [['main-dps', 'Main DPS'], ['sub-dps', 'Sub DPS'], ['support', 'Support']];
+    const config = { ...roles, list, of: id => [id] };
+    const roster = list.map(([id, name]) => ({ id, name, element: 'Ice' }));
+    const owned = mainOwned ? roster.map(c => c.id) : ['sub-dps', 'support'];
+    const builds = Object.fromEntries(owned.map(id => [id, { level: 80 }]));
+    const m = matrix(roster, owned, builds, config, elements);
+    const html = await render('../../src/pages/RosterGaps.jsx', {
+      gameId: 'sample', m, roles: config, elements,
+      gaps: biggestGaps(m, config, elements, [], {}, 1), nameOf: id => m.byId[id].name,
+    }, 'GapsView');
+    assert.match(html, /aria-label="Ice sub dps, 1">1<\/button>/);
+    assert.match(html, /aria-label="Ice support, 1">1<\/button>/);
+    if (mainOwned) assert.match(html, /No gaps/);
+    else {
+      assert.match(html, /aria-label="Ice main dps, Gap">Gap<\/button>/);
+      assert.match(html, /None exist/);
+    }
+    assert.match(html, /<\/table><\/div><div[^>]*><div>Shows usual roles, not team combinations\.<\/div><div>Roles from /);
+  });
+}
