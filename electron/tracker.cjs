@@ -4,6 +4,9 @@ const { execFile } = require('child_process');
 
 const INTERVAL = 20_000;
 const MIN_SESSION = 60_000; // kortere økter (oppstart/krasj) lagres ikke
+// Spillet må ha vært borte fra prosesslisten så lenge før økten avsluttes. Ett bom i tasklist
+// (treg maskin, spillet som bytter prosess, alt-tab ut av fullskjerm) skal ikke dele opp en økt.
+const GRACE = 2 * 60_000;
 
 function running() {
   return new Promise((resolve) => {
@@ -21,8 +24,10 @@ function running() {
 
 class Tracker {
   // skip(id) -> true når spillet ikke skal måles (pause eller slått av i innstillinger)
-  constructor(store, games, onChange, skip = () => false) {
+  // gap() -> ms: starter spillet igjen innen så lang tid etter forrige økt, fortsetter den økten.
+  constructor(store, games, onChange, skip = () => false, gap = () => 0) {
     this.skip = skip;
+    this.gap = gap;
     this.store = store;
     this.games = games.map((g) => ({ id: g.id, exe: g.processes.map((p) => p.toLowerCase()) }));
     this.onChange = onChange;
@@ -51,6 +56,21 @@ class Tracker {
     if (end - a.start >= MIN_SESSION) this.store.data.sessions.push({ game: id, start: a.start, end });
     this.store.save();
   }
+  // Startet spillet igjen kort tid etter forrige økt? Da tas den økten opp igjen (samme start).
+  resume(id, now) {
+    const gap = this.gap();
+    if (!(gap > 0)) return now;
+    const list = this.store.data.sessions;
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].game !== id) continue;
+      if (list[i].end <= now && now - list[i].end <= gap) {
+        const [prev] = list.splice(i, 1);
+        return prev.start;
+      }
+      return now;
+    }
+    return now;
+  }
   async tick() {
     if (this.busy) return;
     this.busy = true;
@@ -62,13 +82,14 @@ class Tracker {
       const active = this.store.data.active;
       let changed = false;
       for (const g of this.games) {
-        const on = !this.skip(g.id) && this.running.has(g.id);
+        const skipped = this.skip(g.id);
+        const on = !skipped && this.running.has(g.id);
         if (on && !active[g.id]) {
-          active[g.id] = { start: now, seen: now };
+          active[g.id] = { start: this.resume(g.id, now), seen: now };
           changed = true;
         } else if (on) {
           active[g.id].seen = now;
-        } else if (active[g.id]) {
+        } else if (active[g.id] && (skipped || now - active[g.id].seen >= GRACE)) {
           this.close(g.id, active[g.id].seen + INTERVAL / 2);
           changed = true;
         }
@@ -83,3 +104,5 @@ class Tracker {
 }
 
 module.exports = Tracker;
+module.exports.GRACE = GRACE;
+module.exports.INTERVAL = INTERVAL;
