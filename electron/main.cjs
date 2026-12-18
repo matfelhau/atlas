@@ -857,20 +857,29 @@ ipcMain.handle('open-backups-folder', () => {
   fs.mkdirSync(dir, { recursive: true });
   shell.openPath(dir);
 });
-ipcMain.handle('restore-backup', async (_e, name) => {
+ipcMain.handle('preview-restore', (_e, name) => {
+  if (SHOT) return demo.restorePreview(Date.now()); // bare skjermbilder; aldri en ekte backup
+  const bad = { ok: false, problems: [{ file: 'backup', reason: 'unreadable' }] };
+  if (typeof name !== 'string' || !backups.some((x) => x.name === name)) return bad;
+  const b = Backup.raw(app.getPath('userData'), name);
+  if (b.error) return bad;
+  const current = { data: store.data, builds: scanner ? scanner.chars : undefined, history: history ? history.data : undefined, recovered: store.recovered };
+  return { ...Backup.compare(b, current, { nameOf: nameOfChar, gameName: nameOfGame }), compared: Date.now() }; // leser bare: ingen flush, ingen skriving
+});
+ipcMain.handle('restore-backup', async (_e, name, opts) => {
   const b = backups.find((x) => x.name === name);
-  if (!b || !Backup.load(app.getPath('userData'), name)) return false; // ødelagt backup: ikke spør
-  const r = await dialog.showMessageBox(win, {
-    type: 'warning',
-    buttons: ['Cancel', 'Restore and restart'],
-    defaultId: 0,
-    cancelId: 0,
-    title: 'Restore backup',
-    message: `Restore the backup from ${new Date(b.at).toLocaleString()}?`,
-    detail: 'Your current data is saved as a backup first, so you can go back. Atlas restarts afterwards.',
-  });
-  if (r.response !== 1) return false;
-  const ok = Backup.restoreSafely(app.getPath('userData'), name, {
+  if (!b) return false;
+  const ok = await Backup.restoreFlow(app.getPath('userData'), name, {
+    confirmed: opts?.confirmed === true, // forhåndsvisningen er bekreftelsen; bare da hoppes dialogen over
+    confirm: async () => (await dialog.showMessageBox(win, {
+      type: 'warning',
+      buttons: ['Cancel', 'Restore and restart'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Restore backup',
+      message: `Restore the backup from ${new Date(b.at).toLocaleString()}?`,
+      detail: 'Your current data is saved as a backup first, so you can go back. Atlas restarts afterwards.',
+    })).response === 1,
     version: app.getVersion(),
     stop: () => { tracker?.stop(); store.flush(); store.cancel(); }, // åpne økter med i backupen av det som er nå
     resume: () => tracker?.start(), // gjenopprettingen feilet: fortsett som før
@@ -910,7 +919,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30']];
+  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['restore-preview', '#/settings/data/restore'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30']];
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['game-week', '#/game/genshin/overview/week']);
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
@@ -966,6 +975,7 @@ app.whenReady().then(() => {
   app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') logError('crash', `${d.type} process ${d.reason} (exit code ${d.exitCode})`, d.type); });
   store = new Store(app.getPath('userData'));
   if (!SHOT) backups = Backup.list(app.getPath('userData'));
+  else backups = demo.restoreBackups(Date.now()); // bare skjermbilder
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);

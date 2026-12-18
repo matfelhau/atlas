@@ -102,6 +102,8 @@ export function homeView(route) {
 // Seksjonene i venstremenyen. "#/settings" åpner den første (general).
 export const SETTINGS_SECTIONS = ['general', 'tracking', 'interface', 'notifications', 'privacy', 'games', 'data'];
 export const settingsSection = (route) => (route[0] === 'settings' && SETTINGS_SECTIONS.includes(route[1]) ? route[1] : null);
+// «#/settings/data/restore» åpner forhåndsvisningen av gjenoppretting under Restore a backup (idé 155).
+export const settingsRestore = (route) => route[0] === 'settings' && route[1] === 'data' && route[2] === 'restore';
 // Aktiv seksjon for en settings-rute: ukjente ledd faller tilbake til general.
 export const settingsPage = (route) => (route[0] === 'settings' ? settingsSection(route) || SETTINGS_SECTIONS[0] : null);
 

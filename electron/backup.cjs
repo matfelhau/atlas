@@ -4,6 +4,7 @@
 // Bare egne data tas med; cache som banners.json og events.json hentes på nytt av seg selv.
 const fs = require('fs');
 const path = require('path');
+const { EMPTY, validSession } = require('./migrate.cjs');
 
 const FORMAT = 1;
 const FILES = ['atlas-data.json', 'history.json', 'scans.json'];
@@ -167,6 +168,137 @@ function restoreSafely(dir, name, { stop = () => {}, resume = () => {}, at = Dat
   return ok;
 }
 
+// ---- Forhåndsvisning av gjenoppretting (idé 155). Rent lesende: skriver aldri noe. ----
+
+const kindOf = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+const isObj = (v) => kindOf(v) === 'object';
+// Samme JSON uavhengig av nøkkelrekkefølge.
+const stable = (v) => JSON.stringify(v, (_k, x) => (isObj(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
+const same = (a, b) => stable(a) === stable(b);
+const sessionKey = (s) => `${s.game}|${s.start}`;
+// Seksjoner som endrer seg ved hver oppstart og aldri er noe å varsle om.
+const TRANSIENT = ['version', 'sessions', 'active', 'visit'];
+// Toppnivånøkler i atlas-data.json som er delt opp per spill-id.
+const GAME_SECTIONS = ['owned', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'checklist', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'journal'];
+const OPTIONAL = ['history.json', 'scans.json'];
+
+// Leser en pakke ved navn uten å sjekke innholdet (valid). Gir pakken, eller { error: 'unreadable' }.
+function raw(dir, name) {
+  if (!parseName(name)) return { error: 'unreadable' };
+  try { return readJson(path.join(dir, DIR, name)); } catch { return { error: 'unreadable' }; }
+}
+
+// Forklarer hva som er galt med en pakke, så brukeren ser hvorfor den ikke kan gjenopprettes.
+// Gir { ok, problems: [{ file, key?, count?, reason }] } der reason er unreadable, format, type eller sessions.
+function inspect(b) {
+  const problems = [];
+  if (!isObj(b) || b.error === 'unreadable') return { ok: false, problems: [{ file: 'backup', reason: 'unreadable' }] };
+  if (b.format !== FORMAT) problems.push({ file: 'backup', reason: 'format' });
+  const files = isObj(b.files) ? b.files : null;
+  if (!files) problems.push({ file: 'backup', reason: 'unreadable' });
+  const data = files ? files['atlas-data.json'] : undefined;
+  if (files && !isObj(data)) problems.push({ file: 'atlas-data.json', reason: 'unreadable' });
+  if (isObj(data)) {
+    for (const [key, v] of Object.entries(data)) {
+      if (key !== 'version' && key in EMPTY && kindOf(v) !== kindOf(EMPTY[key])) problems.push({ file: 'atlas-data.json', key, reason: 'type' });
+    }
+    if (Array.isArray(data.sessions)) {
+      const bad = data.sessions.filter((x) => !validSession(x)).length;
+      if (bad) problems.push({ file: 'atlas-data.json', key: 'sessions', count: bad, reason: 'sessions' });
+    }
+  }
+  if (files) for (const f of OPTIONAL) if (f in files && !isObj(files[f])) problems.push({ file: f, reason: 'unreadable' });
+  return { ok: problems.length === 0, problems };
+}
+
+const itemCount = (v) => {
+  if (Array.isArray(v)) return v.length;
+  if (!isObj(v)) return null;
+  return Object.values(v).reduce((n, x) => n + (Array.isArray(x) ? x.length : 1), 0);
+};
+const isEmpty = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) || (isObj(v) && !Object.keys(v).length);
+const group = () => ({ games: { count: 0, rows: [] }, sessions: { count: 0, rows: [] }, builds: { count: 0, rows: [] }, sections: { count: 0, rows: [] } });
+const unknown = (g, kinds) => { for (const k of kinds) g[k] = { count: null, rows: [] }; };
+const gamesIn = (data) => {
+  const out = new Set();
+  for (const s of Array.isArray(data.sessions) ? data.sessions : []) if (validSession(s)) out.add(s.game);
+  for (const k of GAME_SECTIONS) if (isObj(data[k])) for (const [id, v] of Object.entries(data[k])) if (!isEmpty(v)) out.add(id);
+  return out;
+};
+
+// Hva en gjenoppretting ville fjernet, byttet ut og lagt til. current: { data, builds, history, recovered }
+// (det Atlas har i minnet; en del som mangler eller har feil type regnes som ukjent).
+function compare(b, current = {}, { nameOf = (id) => id, gameName = (id) => id, max = 5 } = {}) {
+  const check = inspect(b);
+  const base = { ok: check.ok, problems: check.problems, at: Number(b?.at) || 0, version: String(b?.version || '') };
+  if (!check.ok) return base;
+  const files = b.files;
+  const groups = { removed: group(), replaced: group(), added: group() };
+  const untouched = OPTIONAL.filter((f) => !(f in files));
+  const currentUnknown = [];
+  const dataOk = !current.recovered && isObj(current.data) && Object.entries(current.data).every(([k, v]) => k === 'version' || !(k in EMPTY) || kindOf(v) === kindOf(EMPTY[k]));
+  if (!dataOk) currentUnknown.push('atlas-data.json');
+  if (!isObj(current.builds)) currentUnknown.push('scans.json');
+  if (!isObj(current.history)) currentUnknown.push('history.json');
+  const put = (g, kind, rows) => { groups[g][kind] = { count: rows.length, rows: rows.slice(0, max) }; };
+
+  if (!dataOk) {
+    for (const g of Object.values(groups)) unknown(g, ['games', 'sessions', 'sections']);
+  } else {
+    const mine = current.data;
+    const theirs = files['atlas-data.json'];
+    const mineS = new Map((Array.isArray(mine.sessions) ? mine.sessions : []).filter(validSession).map((s) => [sessionKey(s), s]));
+    const theirS = new Map(theirs.sessions ? theirs.sessions.map((s) => [sessionKey(s), s]) : []);
+    const row = (s) => ({ game: s.game, start: s.start, end: s.end });
+    const newest = (a, c) => c.start - a.start || (a.game < c.game ? -1 : 1);
+    put('removed', 'sessions', [...mineS].filter(([k]) => !theirS.has(k)).map(([, s]) => row(s)).sort(newest));
+    put('added', 'sessions', [...theirS].filter(([k]) => !mineS.has(k)).map(([, s]) => row(s)).sort(newest));
+    put('replaced', 'sessions', [...theirS].filter(([k, s]) => mineS.has(k) && !same(mineS.get(k), s)).map(([, s]) => row(s)).sort(newest));
+
+    const mineG = gamesIn(mine);
+    const theirG = gamesIn(theirs);
+    const gameRows = (ids) => [...ids].map((id) => ({ id, name: gameName(id) })).sort((x, y) => x.name.localeCompare(y.name));
+    put('removed', 'games', gameRows([...mineG].filter((id) => !theirG.has(id))));
+    put('added', 'games', gameRows([...theirG].filter((id) => !mineG.has(id))));
+
+    const rows = { removed: [], replaced: [], added: [] };
+    const keys = new Set([...Object.keys(mine), ...Object.keys(theirs)]);
+    for (const key of [...keys].sort()) {
+      if (TRANSIENT.includes(key)) continue;
+      const now = mine[key] ?? EMPTY[key];
+      const then = theirs[key] ?? EMPTY[key];
+      if (same(now, then)) continue;
+      const r = { key, from: itemCount(now), to: itemCount(then) };
+      rows[isEmpty(then) ? 'removed' : isEmpty(now) ? 'added' : 'replaced'].push(r);
+    }
+    for (const g of Object.keys(rows)) put(g, 'sections', rows[g]);
+  }
+
+  if (!untouched.includes('scans.json')) {
+    if (!isObj(current.builds)) {
+      for (const g of Object.values(groups)) unknown(g, ['builds']);
+    } else {
+      const mineB = current.builds;
+      const theirB = files['scans.json'];
+      const br = (ids) => ids.map((id) => ({ id, name: nameOf(id) })).sort((x, y) => x.name.localeCompare(y.name));
+      put('removed', 'builds', br(Object.keys(mineB).filter((id) => !(id in theirB))));
+      put('added', 'builds', br(Object.keys(theirB).filter((id) => !(id in mineB))));
+      put('replaced', 'builds', br(Object.keys(theirB).filter((id) => id in mineB && !same(mineB[id], theirB[id]))));
+    }
+  }
+  return { ...base, groups, untouched, currentUnknown };
+}
+
+// Gjenoppretting slik hovedprosessen kjører den. Uten confirmed spør confirm() først (den gamle
+// Restore-knappen); med confirmed er forhåndsvisningen bekreftelsen, men bare en lesbar pakke godtas.
+async function restoreFlow(dir, name, { confirmed = false, confirm = async () => false, ...opts } = {}) {
+  if (!load(dir, name)) return false;
+  if (confirmed) {
+    if (!inspect(raw(dir, name)).ok) return false;
+  } else if (!(await confirm())) return false;
+  return restoreSafely(dir, name, opts);
+}
+
 // Nyeste brukbare kopi av en fil (for når filen på disk er ødelagt). Gir { name, data } eller null.
 function latest(dir, file = 'atlas-data.json') {
   for (const b of list(dir)) {
@@ -177,4 +309,4 @@ function latest(dir, file = 'atlas-data.json') {
   return null;
 }
 
-module.exports = { FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, auto, load, restore, restoreSafely, latest };
+module.exports = { FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };

@@ -439,3 +439,20 @@ module.exports.stripDemoLivestream = (board) => {
   if (Array.isArray(board.reveals)) out.reveals = board.reveals.filter((r) => !(typeof r?.id === 'string' && r.id.startsWith('demo-')));
   return out;
 };
+
+// Forhåndsvisning av gjenoppretting (idé 155), bare for skjermbilder (SHOT). Ett eksempelrad i backuplisten og
+// et ferdig sammenlignet resultat: to økter og én build fjernes, ønskelisten byttes ut, ingenting legges til.
+module.exports.restoreBackups = (now = Date.now()) => [{ name: 'atlas-backup-2026-12-15.json', day: '2026-12-15', kind: 'daily', at: now - 3 * 86_400_000, version: '0.1.3', sessions: 118 }];
+module.exports.restorePreview = (now = Date.now()) => {
+  const empty = () => ({ count: 0, rows: [] });
+  const none = () => ({ games: empty(), sessions: empty(), builds: empty(), sections: empty() });
+  const start = now - 2 * 86_400_000;
+  return {
+    ok: true, problems: [], at: now - 3 * 86_400_000, version: '0.1.3', compared: now, untouched: [], currentUnknown: [],
+    groups: {
+      removed: { ...none(), sessions: { count: 2, rows: [{ game: 'genshin', start, end: start + 6_000_000 }, { game: 'hsr', start: start - 90_000_000, end: start - 90_000_000 + 3_600_000 }] }, builds: { count: 1, rows: [{ id: 'furina', name: 'Furina' }] } },
+      replaced: { ...none(), sections: { count: 1, rows: [{ key: 'wishlist', from: 7, to: 6 }] } },
+      added: none(),
+    },
+  };
+};
