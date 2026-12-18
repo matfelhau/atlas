@@ -95,3 +95,10 @@ test('nearlyDone sorts by fewest left, then share, then name, and skips done and
   assert.deepEqual(nearlyDone(tie, kinds).map(r => r.name), ['Gamma', 'Alpha', 'Beta']);
   assert.deepEqual(nearlyDone(null, kinds), []);
 });
+
+test('nearlyDone ranks by exact ratio, not rounded share (149/150 before 99/100)', () => {
+  const near = { areas: Object.fromEntries([area('Aaa', { chests: c(99, 100) }), area('Zzz', { chests: c(149, 150) })]) };
+  const rows = nearlyDone(near, kinds);
+  assert.deepEqual(rows.map(r => r.name), ['Zzz', 'Aaa']);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['kind', 'label', 'left', 'name', 'share', 'slug']);
+});

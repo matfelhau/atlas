@@ -95,7 +95,8 @@ export function ExplorationView({ progress, config, save, demo = false }) {
       {!rows.length && !creating && (
         <div className="empty">No {config.areas.toLowerCase()} yet
           <span className="muted">Add one by name, then type what you have found.</span>
-          <button className="btn" onClick={() => { setEdit(null); setConfirm(null); setCreating(true); }}>Add {lower}</button>
+          <button className="btn" disabled={demo} title={demo ? 'Turn off demo mode to add your own.' : undefined}
+            onClick={() => { setEdit(null); setConfirm(null); setCreating(true); }}>Add {lower}</button>
         </div>
       )}
       {rows.length > 0 && (

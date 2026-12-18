@@ -91,3 +91,10 @@ test('a partly known district never shows a bare 100% Explored or 0 Left to find
   assert.match(full, /<div class="label">Explored<\/div>/);
   assert.doesNotMatch(full, /without a known total/);
 });
+
+test('demo mode with every sample district removed keeps Add disabled and the note', async () => {
+  const html = await render(page, { progress: { areas: {} }, config, save() {}, demo: true }, 'ExplorationView');
+  assert.match(html, /sample districts\. They are read-only and never saved/);
+  assert.match(html, /<button class="btn" disabled=""[^>]*>Add district<\/button>/);
+  assert.doesNotMatch(html, /<button class="btn"( title="[^"]*")?>Add district/);
+});

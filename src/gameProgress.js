@@ -74,7 +74,7 @@ export function areaKpis(progress, kinds) {
 
 export function nearlyDone(progress, kinds, max = 3) {
   return areaRows(progress, kinds).flatMap(r => r.cells.filter(c => c.total !== null && c.total > c.done)
-    .map(c => ({ slug: r.slug, name: r.name, kind: c.kind, label: c.label, left: c.total - c.done, share: c.share })))
-    .sort((a, b) => a.left - b.left || b.share - a.share || a.name.localeCompare(b.name))
-    .slice(0, max);
+    .map(c => ({ slug: r.slug, name: r.name, kind: c.kind, label: c.label, left: c.total - c.done, share: c.share, done: c.done, total: c.total })))
+    .sort((a, b) => a.left - b.left || b.done * a.total - a.done * b.total || a.name.localeCompare(b.name))
+    .slice(0, max).map(({ done, total, ...r }) => r); // exact ratio decides ties; rounded share is display only
 }
