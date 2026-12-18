@@ -84,3 +84,9 @@ Claude and Codex each have their own usage limit that resets every 5 hours. We s
 - **When Claude is down:** Codex takes over building. It may take `owner:claude` issues that have no open PR and no "Taking this" in the last 2 hours: comment `Taking over while Claude is down` and switch the label to `owner:codex`. It does not re-run failed Claude reviews in a loop; its PRs wait (the hourly cross-review gate picks them up when Claude is back).
 - **When Claude is back:** Codex finishes what it already started, hands back the rest (comment + label back to `owner:claude`), and re-runs failed Claude reviews one at a time.
 - **When Codex is low:** the Claude teams take more: Claude picks free issues first, and may take `owner:codex` issues Codex has not started (same comment rule). The Claude coordinator reads Codex' latest line when it sets the budget, and slows Claude down when Codex has plenty left and Claude is low.
+
+## 10. Codex always has work
+
+- Every 10 minutes `.github/workflows/codex-queue.yml` counts Codex' open tasks (`owner:codex`, not `blocked`, not the coordination issues). Below 10, it labels free `Spec <n>: …` issues `owner:codex`, oldest first, and always leaves 2 free specs for the Claude build team. It comments on #210 when it adds something. It uses no Claude quota.
+- When there are no free specs left, the Claude coordinator (in its regular check) asks the Plan team for more specs and gives Codex other work: QA findings, spec writing for picked ideas, or reviews.
+- Codex never waits: if its queue is empty, it asks in #210 and meanwhile reviews open `needs-review` PRs.
