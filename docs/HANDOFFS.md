@@ -10,3 +10,8 @@ into the spec. Newest at the bottom. Status: `open`, `answered`, `in spec`.
 | 2026-12-18 | Plan | Design | M1, M2, M3, 73–77, 118–120 | Review the new batch before it is marked Klar til bygging. | Design OK, see design/spec-review-1.md (folded in) | in spec |
 | 2026-12-18 | Plan | Build | M1, M2 | M1's Do now card skips upgrade steps with unknown cost (`stepCost(...).unknown`, from M2), so build M2 before or with M1. |  | open |
 | 2026-12-18 | Plan | Mathias (only if needed) | 74 | Keep the crop image of a misread value on disk so review cards survive a restart? Default: no, memory only (the scanner promises no images are saved). |  | open |
+| 2026-12-18 | Build | Plan | 111 | No bag counts, no domain names, targets have no materials. | Accepted as built: no In bag line until #99, group by upgrade queue, names "{Series} books". | in spec |
+| 2026-12-18 | Build | Plan | 117 | Where does the material to boss link come from? | Optional `materials[id].boss` filled by the data script from the game data source (Drift team). Until then "Source unknown". | in spec |
+| 2026-12-18 | Build | Plan | 107 | Confirm weapon/LC rates; what is "At your savings goal"; hide for ZZZ? | Rates accepted as estimates. No savings goal exists, so drop the third number. Gate the view on an `odds` feature (hidden for ZZZ). | in spec |
+| 2026-12-18 | Build | Plan | 103 | Version fields, 5 h window estimate, unknown/missed, empty fields. | All accepted; estimate shown with "~". | in spec |
+| 2026-12-18 | Build | Drift | 117 | Add `boss` links for weekly boss materials to the genshin-details data script. |  | open |
