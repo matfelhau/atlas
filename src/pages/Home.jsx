@@ -11,6 +11,7 @@ import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
 import { summary, fromForm, clockText } from '../stamina.js';
 import { statusLines } from '../home.js';
+import { sinceLast, next24, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
@@ -118,6 +119,9 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           {/* Tom, umerket plass for "urgent actions" (forslag M1, ikke godkjent). Ikke bygg noe her før Mathias sier ja. */}
           <div className="home-urgent" />
           <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
+            'streak-warning': <StreakWarning state={state} />,
+            since: <SinceWidget state={state} />,
+            next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} />,
             recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
             favourites: <FavouritesWidget state={state} toggleFavourite={toggleFavourite} />,
@@ -131,6 +135,64 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         </>
       )}
     </div>
+  );
+}
+
+/* ---------- siden sist, neste 24 timer og streak-varsel (idé 44) ---------- */
+
+// Tre widgets i Today-katalogen. Alt regnes ut når siden tegnes (src/today.js), ingen nedtelling.
+const dayTime = (t) => `${fmt(t, { weekday: 'short', day: 'numeric', month: 'short' })} · ${clock(t)}`;
+
+function StreakWarning({ state }) {
+  const list = streakWarnings(state, Date.now());
+  if (!list.length) return null;
+  return (
+    <section className="widget streak-warning" role="status">
+      {list.slice(0, 2).map((w) => (
+        <div key={w.game}><b>{w.name}</b>: play today to keep your {days(w.days)} streak.</div>
+      ))}
+    </section>
+  );
+}
+
+function SinceWidget({ state }) {
+  const r = sinceLast(state, Date.now());
+  const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
+  return (
+    <section className="widget">
+      <div className="w-head">Since last time<span className="w-note">{r.last ? `Last opened ${dayTime(r.last)}` : ''}</span></div>
+      {r.first && <div className="muted small">Welcome. From now on this shows what happened since you last opened Atlas.</div>}
+      {!r.first && !r.items.length && <div className="muted small">Nothing new since you last opened Atlas.</div>}
+      <div className="events">
+        {r.items.map((i) => (
+          <div key={i.game + i.kind + i.at + i.title} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
+            <span className="event-name">{i.title}</span>
+            <span className="muted">{fmt(i.at, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          </div>
+        ))}
+      </div>
+      {r.more > 0 && <div className="muted small">+{r.more} more</div>}
+    </section>
+  );
+}
+
+function Next24Widget({ state }) {
+  const r = next24(state, Date.now());
+  const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
+  return (
+    <section className="widget">
+      <div className="w-head">Next 24 hours</div>
+      {!r.items.length && <div className="muted small">Nothing scheduled in the next 24 hours.</div>}
+      <div className="events">
+        {r.items.map((i) => (
+          <div key={i.game + i.kind + i.at + i.title} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
+            <span className="event-name">{i.title}</span>
+            <span className="muted">{dayTime(i.at)}</span>
+          </div>
+        ))}
+      </div>
+      {r.more > 0 && <div className="muted small">+{r.more} more</div>}
+    </section>
   );
 }
 

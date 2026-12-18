@@ -2,11 +2,11 @@
 
 All brainstormed feature ideas with their status. Numbers match the idea control panel (claude.ai artifact "Atlas – idékontrollpanel") and the mockups in the project files folder `ideer/`.
 
-**Keep this file updated**: when a PR builds an idea, set its status to `Built (#98)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
+**Keep this file updated**: when a PR builds an idea, set its status to `Built (#PR)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
 
 **Rule:** only Mathias decides what gets built. Suggestions from Maya or anyone else are added as proposals (M1, M2, …, see the section below) and never start building work.
 
-Statuses: `Built (#98)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Considered` (Mathias has seen it and did not pick it) · `Not picked` (new, Mathias has not looked at it yet).
+Statuses: `Built (#PR)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Considered` (Mathias has seen it and did not pick it) · `Not picked` (new, Mathias has not looked at it yet).
 
 **Idea control panel:** the claude.ai artifact "Atlas – idékontrollpanel" (https://claude.ai/artifact/DbKrzPtnJBaN5F2AxNhX6z) is where Mathias steers the ideas (e.g. "D7, fix it" or "build 35"). It shows the same statuses with all mockups and variants. Whenever this file changes (new ideas, Maya proposals, statuses), update that page too; its source is in project files `ideer/side/` (page.json + tpl.html, render with render.py).
 
@@ -142,7 +142,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 43 | Edit Library layout | Built (#92) |  |  |
-| 44 | Today view | Picked |  | Proposed improvement M1 (not approved). |
+| 44 | Today view | Built (#99) |  | Proposed improvement M1 (not approved). |
 | 45 | Game overview redesign | Built (#90) |  | Key numbers, Next up, Jump back in, Compact/Rich per game. |
 | 46 | Pins and recents | Built (#95) |  | Proposal M4 (Maya, not approved): per-game "Continue" shortcut. |
 | 47 | Notes and to-dos | Considered |  |  |
@@ -274,14 +274,27 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 111 | Shared farming | Not picked |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. |
-| 112 | Spending tracker | Not picked |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. |
-| 113 | Session plan | Not picked |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. |
-| 114 | Most used characters | Not picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. |
-| 115 | In-game overlay | Not picked |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). |
-| 116 | Story progress | Not picked |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. |
+| 111 | Shared farming | Picked |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". |
+| 112 | Spending tracker | Picked |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
+| 113 | Session plan | Picked |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. |
+| 114 | Most used characters | Picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
+| 115 | In-game overlay | Later |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). Good, but wait with it (Later). |
+| 116 | Story progress | Picked |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. Picked 2026-12-18. |
+
+## Runde 6 · Fra idé-agenten
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 117 | Weekly bosses | Picked |  | From Claude. Weekly boss discounts left and which bosses still drop what your targets need. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18. |
+| 118 | Wasted resin | Picked |  | From Claude. Variants 118A–118B. Resin lost at the cap per day and month, with the usual days. Lives in D: Genshin › Progress › Plan. Picked 2026-12-18. No manual input: computed from scanner resin readings and the regen rate. |
+| 119 | Friendship levels | Picked |  | From Claude. Companionship level per character and who is closest to level 10. Lives in D: Genshin › Account › Characters › Friendship. Picked 2026-12-18 with the scan solution: read the friendship level on each character's profile while browsing characters, like Scan whole roster (75). No manual input. |
+| 120 | Realm currency | Picked |  | From Claude. Teapot coins vs cap and weekly realm shop purchases. Lives in D: Genshin › Play › Today. Picked 2026-12-18. Data must be right automatically so it never gets annoying (scan the teapot screen, regen from trust rank). |
+| 121 | Calendar export | Later |  | From Claude. Variants 121A–121B. Export resets, banners and plan to an .ics calendar file or local feed. Lives in D: Innstillinger › Kalender. Maybe later. |
+| 122 | Preload and disk space | Later |  | From Claude. Preload dates, size estimate and free disk space per game. Lives in D: Home › Week. Maybe later. |
 
 ## Build plan for picked ideas
+
+- **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
 
 Rules for every wave: one parallel agent per idea, each its own PR; new behaviour comes with new tests in `test/` (AGENTS.md); logic in testable modules; no Genshin in shared UI; follow the mockup PNG; screen-only data.
 
