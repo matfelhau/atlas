@@ -125,3 +125,16 @@ test('search finds the Timeline page', () => {
   const r = search('timel', [], []);
   assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Timeline', '#/timeline', 'Page']]);
 });
+
+test('homeView maps old and new Home routes', async () => {
+  const { homeView } = await import('../src/nav.js');
+  assert.deepEqual(homeView(parseRoute('#/')), { home: true, tab: 'today' });
+  assert.deepEqual(homeView(parseRoute('')), { home: true, tab: 'today' });
+  assert.deepEqual(homeView(parseRoute('#/home')), { home: true, tab: 'today' });
+  assert.deepEqual(homeView(parseRoute('#/home/week')), { home: true, tab: 'week' });
+  assert.deepEqual(homeView(parseRoute('#/home/bogus')), { home: true, tab: 'today' });
+  // Andre ruter (alle de gamle) er ikke Home
+  for (const h of ['#/pulls', '#/collection', '#/timeline', '#/profile', '#/compare', '#/achievements', '#/game/genshin', '#/settings', '#/wrapped/2026']) {
+    assert.equal(homeView(parseRoute(h)).home, false, h);
+  }
+});

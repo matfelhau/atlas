@@ -1017,3 +1017,14 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .tlw-item .muted:last-child { margin-left: auto; font-size: 12px; }
 .tlw-note { padding: 10px 12px; margin: 10px 0; background: var(--raised); border-left: 3px solid var(--select); border-radius: 6px; font-size: 13.5px; }
 @media (max-width: 1000px) { .tlw-lower { grid-template-columns: 1fr; } }
+
+/* Home: Today | Week (struktur D) */
+.home-tabs { margin-left: auto; }
+.home-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 18px; font-size: 13px; }
+.home-urgent:empty { display: none; } /* plass for urgent actions (M1, ikke godkjent) */
+.status-line { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.status-line:first-of-type { border-top: 0; }
+.status-line > b { width: 90px; flex: none; }
+.status-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
+.status-parts .strong { color: var(--text); font-weight: 600; }
+.home-status { margin-bottom: 16px; }
