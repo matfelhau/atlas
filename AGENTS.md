@@ -17,8 +17,9 @@ Short version:
 ## Standing routines
 
 Some work always runs on a schedule: release notes for every Preview build, a weekly check of
-patch dates, banners and resets (`npm run data:check`), screenshot tests, a crash log and a token
-budget for recurring agents. Read **[docs/ROUTINES.md](docs/ROUTINES.md)** before changing any of
+patch dates, banners and resets (`npm run data:check`), screenshot tests, a crash log, a token
+budget for recurring agents, backups, data migration tests, weekly dependency updates, a Sunday
+summary and code health (`npm run health`). Read **[docs/ROUTINES.md](docs/ROUTINES.md)** before changing any of
 them, and keep that file up to date when you do. PR titles become the release notes, so write
 them as short, user-facing sentences in English.
 
