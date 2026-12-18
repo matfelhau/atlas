@@ -5,6 +5,7 @@ import {
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
 import EventRewards from './EventRewards.jsx';
+import Lanes from './Lanes.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
@@ -12,7 +13,7 @@ import { summary, fromForm, clockText } from '../stamina.js';
 import { statusLines } from '../home.js';
 import { homeView } from '../nav.js';
 import LayoutArea from '../LayoutArea.jsx';
-import { fromSettings, toSettings, defaultLayout, isDefault } from '../layout.js';
+import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
 const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
@@ -22,7 +23,11 @@ const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 export default function Home({ state, route = [], setNote, setEvents, setCheck, setStamina }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
-  const [draft, setDraft] = useState(null);
+  // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
+  const [draftState, setDraftState] = useState(null);
+  const draft = draftLayout(draftState, tab);
+  if (draftState && draft === null) setDraftState(null);
+  const setDraft = (l) => setDraftState(l === null ? null : startDraft(tab, l));
   const saved = fromSettings(tab, state.settings?.homeLayout);
   const editing = draft !== null;
   const layout = draft ?? saved;
@@ -82,6 +87,7 @@ export default function Home({ state, route = [], setNote, setEvents, setCheck, 
       {tab === 'week' ? (
         <LayoutArea tab="week" layout={layout} editing={editing} onChange={setDraft} items={{
           kpis: <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />,
+          lanes: <Lanes state={state} />,
           games: (
             <div className="games compact">
               {rows.map(({ g, s }) => (

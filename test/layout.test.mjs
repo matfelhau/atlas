@@ -132,3 +132,18 @@ test('reset restores the default and isDefault notices changes', () => {
   assert.equal(L.label('today', 'coming'), 'Coming up');
   assert.equal(L.label('today', 'zzz'), 'zzz');
 });
+
+test('draft belongs to its tab and is dropped on another tab', () => {
+  const d = L.startDraft('today', L.defaultLayout('today'));
+  assert.equal(d.tab, 'today');
+  assert.deepEqual(L.draftLayout(d, 'today'), L.defaultLayout('today'));
+  assert.equal(L.draftLayout(d, 'week'), null);
+  assert.equal(L.draftLayout(null, 'week'), null);
+});
+
+test('week catalog includes reset lanes', () => {
+  assert.ok(L.defaultLayout('week').some((e) => e.id === 'lanes'));
+  // A saved layout from before lanes existed gets it appended
+  const old = L.defaultLayout('week').filter((e) => e.id !== 'lanes');
+  assert.ok(L.normalize('week', old).some((e) => e.id === 'lanes'));
+});

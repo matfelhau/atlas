@@ -20,6 +20,7 @@ export const WIDGETS = {
   ],
   week: [
     { id: 'kpis', label: 'Key numbers', size: 'L' },
+    { id: 'lanes', label: 'Reset lanes', size: 'L' },
     { id: 'games', label: 'Games', size: 'L' },
     { id: 'week', label: 'This week', size: 'M' },
     { id: 'streaks', label: 'Daily streak', size: 'S' },
@@ -100,3 +101,8 @@ export function setHidden(layout, id, hidden) {
 export const visible = (layout) => layout.filter((e) => !e.hidden);
 export const hidden = (layout) => layout.filter((e) => e.hidden);
 export const isDefault = (tab, layout) => JSON.stringify(normalize(tab, layout)) === JSON.stringify(defaultLayout(tab));
+
+// Redigeringsutkast: knyttet til fanen det ble startet på ({ tab, layout }), slik at et utkast aldri brukes på en annen fane
+// (fanen styres av hashen og kan byttes med tilbake-knapp eller musetaster midt i redigeringen).
+export const startDraft = (tab, layout) => ({ tab, layout: normalize(tab, layout) });
+export const draftLayout = (draft, tab) => (draft && draft.tab === tab ? draft.layout : null);
