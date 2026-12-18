@@ -23,6 +23,7 @@ const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
 const Notify = require('./notify.cjs');
+const { applySavings } = require('./savings.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -62,6 +63,7 @@ function state() {
     plan: store.data.plan || {}, // oppgraderingsplan per spill
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
+    savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
@@ -232,6 +234,13 @@ ipcMain.handle('set-pulls', (_e, gameId, value) => {
   const next = applyPulls(store.data.pulls, games, gameId, value);
   if (!next) return;
   store.data.pulls = next;
+  store.save();
+});
+// Savings-innstillinger (Welkin, ekstra inntekt). Valideringen ligger i electron/savings.cjs (delt med src/savings.js).
+ipcMain.handle('set-savings', (_e, gameId, value) => {
+  const next = applySavings(store.data.savings, games, gameId, value);
+  if (!next) return;
+  store.data.savings = next;
   store.save();
 });
 // Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).
