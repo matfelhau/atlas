@@ -34,9 +34,27 @@ test('level step uses ley lines and any day', () => {
 test('bad or empty input costs nothing', () => {
   for (const bad of [null, {}, talent(1), talent(11, 9), { ...talent(3), slot: 5 }, { id: 'x', char: 'bennett', kind: 'level', from: 90, to: 91 }]) {
     assert.equal(valid(bad), false);
-    assert.deepEqual(stepCost(bad, details), { resin: 0, days: null });
+    assert.deepEqual(stepCost(bad, details), { resin: null, days: null, unknown: true });
   }
-  assert.deepEqual(stepCost(talent(3), null), { resin: 0, days: null });
+});
+
+test('missing talent costs are unknown, never 0; level steps never are', () => {
+  const U = { resin: null, days: null, unknown: true };
+  assert.deepEqual(stepCost(talent(3), null), U);
+  assert.deepEqual(stepCost({ ...talent(3), char: 'nobody' }, details), U);
+  assert.deepEqual(stepCost(talent(4), details), U); // lvl4 mangler midt i spennet
+  assert.deepEqual(stepCost(talent(7, 5), details), U); // lvl6 mangler
+  assert.equal(stepCost(talent(3), details).unknown, undefined);
+  const lvl = stepCost({ id: 'l', char: 'nobody', kind: 'level', from: 1, to: 20 }, null);
+  assert.equal(lvl.unknown, undefined);
+  assert.ok(lvl.resin > 0);
+});
+
+test('finishDates gives null for an unknown cost and still dates the others', () => {
+  const from = new Date('2026-12-15T12:00:00Z');
+  const out = finishDates([{ resin: null, days: null, unknown: true }, { resin: 160, days: null }, { resin: 200, days: null }], 160, from);
+  assert.deepEqual(out, [null, '2026-12-15', '2026-12-17']);
+  assert.deepEqual(finishDates([{ resin: null, days: null, unknown: true }], 160, from), [null]);
 });
 
 test('domainOpen follows weekday with Sunday always open', () => {

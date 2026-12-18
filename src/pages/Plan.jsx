@@ -20,8 +20,10 @@ function Upgrades({ gameId, mod, plan, setPlan, builds }) {
   const items = plan.filter(valid);
   const costs = useMemo(() => items.map((i) => stepCost(i, all)), [items, all, stepCost]);
   const dates = useMemo(() => finishDates(costs, perDay, Date.now()), [costs, perDay, finishDates]);
-  const total = costs.reduce((s, c) => s + c.resin, 0);
-  const last = dates.length && dates.every(Boolean) ? dates[dates.length - 1] : null;
+  const unknown = costs.filter((c) => c.unknown).length;
+  const total = costs.reduce((s, c) => s + (c.unknown ? 0 : c.resin), 0);
+  const knownDates = dates.filter((_, n) => !costs[n].unknown);
+  const last = knownDates.length && knownDates.every(Boolean) ? knownDates[knownDates.length - 1] : null;
 
   // Forslag til fra/til ut fra karakterens build (nåværende nivå -> ett opp).
   const suggest = (char, kind) => {
@@ -45,7 +47,7 @@ function Upgrades({ gameId, mod, plan, setPlan, builds }) {
   return (
     <div className="plan">
       <section className="widget">
-        <div className="w-head">Upgrade order<span className="w-note">{items.length ? `${total} ${unit} · done by ${last ? day(last) : 'later'} at ${perDay} ${unit} a day` : ''}</span></div>
+        <div className="w-head">Upgrade order<span className="w-note">{items.length ? `${total} ${unit}${unknown ? ` · ${unknown} unknown` : ''}${knownDates.length ? ` · done by ${last ? day(last) : 'later'} at ${perDay} ${unit} a day` : ''}` : ''}</span></div>
         {items.length === 0 && <div className="muted">No upgrades planned.</div>}
         {items.map((i, n) => {
           const c = mod.find(i.char);
@@ -55,8 +57,8 @@ function Upgrades({ gameId, mod, plan, setPlan, builds }) {
               <span className="plan-n">{n + 1}</span>
               {c?.icon || c?.remote ? <img src={c.icon || c.remote} alt="" /> : <span className="ph" />}
               <div className="plan-what"><b>{nameOf(i.char)}</b><span className="muted">{label(i)} {i.from} → {i.to}</span></div>
-              <div className="plan-cost"><b>{c0.resin}</b><span className="muted">{unit}</span></div>
-              <div className="plan-when"><b>{dates[n] ? day(dates[n]) : 'Later'}</b><span className="muted">{c0.days ? farmDays(c0.days.map((d) => weekdays[d])) : 'Any day'}</span></div>
+              <div className="plan-cost">{c0.unknown ? <b className="muted">Unknown</b> : <><b>{i.kind === 'level' ? `~${c0.resin}` : c0.resin}</b><span className="muted">{unit}</span></>}</div>
+              <div className="plan-when">{c0.unknown ? <b className="muted">Unknown</b> : <b>{dates[n] ? day(dates[n]) : 'Later'}</b>}<span className="muted">{c0.days ? farmDays(c0.days.map((d) => weekdays[d])) : 'Any day'}</span></div>
               <div className="plan-act">
                 <button className="icon-btn" aria-label="Move up" disabled={n === 0} onClick={() => setPlan(move(plan, plan.indexOf(i), 'up'))}>↑</button>
                 <button className="icon-btn" aria-label="Move down" disabled={n === items.length - 1} onClick={() => setPlan(move(plan, plan.indexOf(i), 'down'))}>↓</button>
@@ -65,6 +67,7 @@ function Upgrades({ gameId, mod, plan, setPlan, builds }) {
             </div>
           );
         })}
+        {items.some((i) => i.kind === 'level') && <div className="muted savings-note">~ means estimated from averages.</div>}
         <div className="plan-add">
           <select className="search" value={form.char} onChange={(e) => pick({ char: e.target.value })} aria-label="Character">
             <option value="">Character</option>
