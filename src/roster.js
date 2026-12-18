@@ -8,6 +8,10 @@ export const STALE_DAYS = 14;
 // Om en skann er gammel nok til å vises dempet. Aldri skannet (null) regnes ikke som gammel.
 export const stale = (age, limit = STALE_DAYS) => age !== null && age !== undefined && age > limit;
 
+// Use elapsed time for freshness. Only the displayed age rounds down to whole days.
+export const scanTime = (build) => Number.isFinite(build?.scanned) && build.scanned > 0 ? build.scanned : null;
+export const staleScan = (at, now, days = STALE_DAYS) => at !== null && stale((now - at) / DAY, days);
+
 // Skannealder som tekst: "Today", "1 day ago", "3 weeks ago", "2 months ago". null gir "Never".
 export function ageText(age) {
   if (age === null || age === undefined) return 'Never';
@@ -39,7 +43,7 @@ export const buildCritValue = (build) => totalCrit(build?.relics);
 
 // Hvor mange hele dager siden builden sist ble skannet, eller null hvis den aldri er skannet.
 export function scanAge(build, now = Date.now()) {
-  const at = build?.scanned;
+  const at = scanTime(build);
   if (!at) return null;
   return Math.max(0, Math.floor((now - at) / DAY));
 }
@@ -65,6 +69,7 @@ export function rosterRows(characters, builds, { now = Date.now(), enkaOf = (c) 
       cv: buildCritValue(b),
       er: b.stats?.er ?? null,
       age: scanAge(b, now),
+      stale: staleScan(scanTime(b), now),
     });
   }
   return rows;

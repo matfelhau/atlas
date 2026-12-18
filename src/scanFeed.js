@@ -1,10 +1,10 @@
 import { dayLabel } from './inbox.js';
 import { SCREEN_LABEL, read } from './scannerHealth.js';
+import { STALE_DAYS, scanTime, staleScan } from './roster.js';
 
 // Rene hjelpere for Scanner › Activity (docs/specs/73.md): skannerloggen gruppert per dag, og karakterer som ikke er lest på en stund.
 // Testes i test/scan-feed.test.mjs.
-const DAY = 24 * 3600 * 1000;
-export const STALE_DAYS = 14;
+export { STALE_DAYS };
 
 // Filter: [id, etikett]. Changed tar med rettelser. Unsure er lesinger skanneren var usikker på (chip "Check").
 export const FILTERS = [['all', 'All'], ['changed', 'Changed'], ['unsure', 'Unsure'], ['failed', 'Failed']];
@@ -60,9 +60,8 @@ export function staleChars(owned, builds, details, now, days = STALE_DAYS, name 
   for (const id of Array.isArray(owned) ? owned : []) {
     const enka = details?.characters?.[id]?.enka;
     if (enka == null) continue;
-    const at = builds?.[enka]?.scanned;
-    const last = Number.isFinite(at) && at > 0 ? at : null;
-    if (last !== null && now - last <= days * DAY) continue;
+    const last = scanTime(builds?.[enka]);
+    if (last !== null && !staleScan(last, now, days)) continue;
     out.push({ id, name: name(id), last });
   }
   return out.sort((a, b) => (a.last === null) - (b.last === null) || (a.last ?? 0) - (b.last ?? 0));
