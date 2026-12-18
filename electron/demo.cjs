@@ -129,6 +129,12 @@ module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling
 const sub = (prop, value) => ({ prop: `FIGHT_PROP_${prop}`, value });
 const relic = (slot, n, main, value, subs, set = 15020) => ({ slot, set, icon: `UI_RelicIcon_${set}_${n}`, rarity: 5, level: 20, main: { prop: `FIGHT_PROP_${main}`, value }, subs });
 module.exports.BUILDS = {
+  // Level-only examples for the roster, with no invented equipment or talents.
+  10000002: { id: 10000002, level: 80 }, // Ayaka
+  10000032: { id: 10000032, level: 80 }, // Bennett
+  10000089: { id: 10000089, level: 90 }, // Furina
+  10000073: { id: 10000073, level: 90 }, // Nahida
+  10000047: { id: 10000047, level: 80 }, // Kazuha
   10000052: {
     id: 10000052, level: 90, ascension: 6, cons: 2, friendship: 10,
     skills: { 10521: 9, 10522: 10, 10525: 10 }, extra: {},
@@ -455,9 +461,28 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };
+  if (empty(data?.homeJournal?.['petit-planet'])) out.homeJournal = { ...(data?.homeJournal || {}), 'petit-planet': module.exports.homeJournal(now) };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };
+
+// Tre demo-prosjekter for Home journal (id "demo-*", ingen skjermbilder), i samme form som electron/homejournal.cjs lagrer.
+module.exports.homeJournal = (now = Date.now()) => {
+  const d = (n) => dayStr(now - n * DAY);
+  const step = (id, label, done) => ({ id, label, done });
+  return [
+    { id: 'demo-1', name: 'Living room makeover', started: d(12), finished: null,
+      steps: [step('demo-s1', 'Pick a colour theme', d(11)), step('demo-s2', 'Replace the floor', d(8)), step('demo-s3', 'Place the big furniture', d(4)), step('demo-s4', 'Add lighting', null), step('demo-s5', 'Decorate the shelves', null)],
+      need: [{ name: 'Cozy lamp', count: 2 }, { name: 'Round rug', count: 1 }, { name: 'Wall shelf', count: 3 }, { name: 'Potted fern', count: 4 }], shots: [] },
+    { id: 'demo-2', name: 'Herb garden', started: d(3), finished: null,
+      steps: [step('demo-s6', 'Clear the plot', null), step('demo-s7', 'Build the fence', null)], need: [{ name: 'Wooden fence', count: 6 }], shots: [] },
+    { id: 'demo-3', name: 'Bedroom corner', started: d(30), finished: d(20),
+      steps: [step('demo-s8', 'Move the bed', d(24)), step('demo-s9', 'Hang the curtains', d(20))], need: [], shots: [] },
+  ];
+};
+
+// Fjerner demo-prosjekter (id "demo-*") fra Home journal før lagring.
+module.exports.stripDemoHomeJournal = (list) => (Array.isArray(list) ? list.filter((p) => !(typeof p?.id === 'string' && p.id.startsWith('demo-'))) : list);
 
 // Fjerner demo-mål (id "demo-*") før lagring.
 module.exports.stripDemoGoals = (list) => (Array.isArray(list) ? list.filter((g) => !(typeof g?.id === 'string' && g.id.startsWith('demo-'))) : list);

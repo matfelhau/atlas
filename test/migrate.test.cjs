@@ -266,3 +266,18 @@ test('Gallery and monthly passes survive together without copying demo rows into
   assert.deepEqual(combined.gallery, oldGallery.gallery);
   assert.deepEqual(combined.passes, oldPasses.passes);
 });
+
+test('Gallery, Home journal and passes survive migration and reopening together', () => {
+  const gallery = raw('0.1.60-gallery-passes.json');
+  const journal = raw('0.1.62-home-journal.json');
+  assert.deepEqual(migrate(gallery).homeJournal, {});
+  assert.deepEqual(migrate(journal).gallery, {});
+  const file = '0.1.63-gallery-home-journal.json';
+  assert.deepEqual(raw(file), { ...journal, gallery: gallery.gallery });
+  const { dir, store } = load(file);
+  store.flush();
+  const reopened = new Store(dir).data;
+  assert.deepEqual(reopened.gallery, gallery.gallery);
+  assert.deepEqual(reopened.homeJournal, journal.homeJournal);
+  assert.deepEqual(reopened.passes, gallery.passes);
+});
