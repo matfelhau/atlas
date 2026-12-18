@@ -256,34 +256,37 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
 });
 
-test('demo savings: the reserve of 10 is added only when nothing is stored, and stripDemoSavings removes it', () => {
-  assert.deepEqual(demo.withDemoData({}, true, NOW).savings.genshin, { reserve: 10 });
+test('demo savings: the reserve of 10 is added only when nothing is stored, marked as demo, and stripDemoSavings removes it', () => {
+  assert.deepEqual(demo.withDemoData({}, true, NOW).savings.genshin, { reserve: 10, demoReserve: true });
   assert.equal(demo.withDemoData({ savings: { genshin: { welkin: true } } }, true, NOW).savings, undefined);
   assert.equal(demo.withDemoData({}, false, NOW).savings, undefined);
-  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, undefined, 'genshin', true), {});
-  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, welkin: true }, {}, 'genshin', true), { welkin: true });
-  assert.deepEqual(demo.stripDemoSavings({ reserve: 40 }, undefined, 'genshin', true), { reserve: 40 });
-  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, { welkin: true }, 'genshin', true), {});
-  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, { reserve: 10 }, 'genshin', true), { reserve: 10 });
-  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, undefined, 'genshin', false), { reserve: 10 });
-  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, undefined, 'hsr', true), { reserve: 10 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, demoReserve: true }), {});
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, demoReserve: true, welkin: true }), { welkin: true });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 40 }), { reserve: 40 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }), { reserve: 10 }, 'unmarked 10 is the user\'s own');
+  assert.deepEqual(demo.stripDemoSavings({ extra: 3 }), { extra: 3 });
 });
 
-test('demo reserve: two edits in a row never store the demo 10, and a real reserve survives', () => {
-  // Empty savings, demo on: the page holds reserve 10 in local state; Extra goes 1, then 12.
+test('demo reserve: two edits in a row never store the demo 10', () => {
   let stored;
-  const save = (value) => { stored = demo.stripDemoSavings(value, stored, 'genshin', true, undefined); return stored; };
-  assert.deepEqual(save({ extra: 1, reserve: 10 }), { extra: 1 });
-  assert.deepEqual(save({ extra: 12, reserve: 10 }), { extra: 12 });
-  // After a reload the demo reserve is gone because savings are no longer empty; a real reserve of 10 is kept.
+  const save = (value) => { stored = demo.stripDemoSavings(value); return stored; };
+  assert.deepEqual(save({ extra: 1, reserve: 10, demoReserve: true }), { extra: 1 });
+  assert.deepEqual(save({ extra: 12, reserve: 10, demoReserve: true }), { extra: 12 });
   assert.equal(demo.withDemoData({ savings: { genshin: stored } }, true, NOW).savings, undefined);
-  assert.deepEqual(demo.stripDemoSavings({ extra: 12, reserve: 10 }, { reserve: 10 }, 'genshin', true), { extra: 12, reserve: 10 });
 });
 
-test('demo reserve: an own wallet without savings gets no demo reserve and keeps a typed 10', () => {
-  const own = { genshin: { wallet: { currency: 1600, items: 2 } } };
-  assert.equal(demo.withDemoData({ pulls: own }, true, NOW).savings, undefined);
-  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, undefined, 'genshin', true, own.genshin), { reserve: 10 });
+test('demo reserve: a personal wallet entered in the same session, then only Welkin changed, stores no reserve', () => {
+  // Demo on, page holds the marked demo reserve; the user enters 120 pulls (wallet stored), then toggles Welkin.
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, demoReserve: true, welkin: true }), { welkin: true });
+});
+
+test('demo reserve: an explicit 10 typed over the demo reserve (or with saved Extra) is kept', () => {
+  // Saved Extra, no wallet, demo on: the page still shows the demo reserve; the UI clears the marker when the user types 10.
+  const typed = { extra: 5, reserve: 10 }; // what Reserve.change sends: marker dropped
+  assert.deepEqual(demo.stripDemoSavings(typed), { extra: 5, reserve: 10 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }), { reserve: 10 });
+  // Same number as the demo value but the marker still present (user edited another field): demo, removed.
+  assert.deepEqual(demo.stripDemoSavings({ extra: 5, reserve: 10, demoReserve: true }), { extra: 5 });
 });
 
 test('demo breaks stay separate', () => {

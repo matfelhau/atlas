@@ -80,7 +80,7 @@ export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist
   const odds = showOdds && first ? reserveOdds({ ...game, rates }, value, { id: first, name, track: banner.id }, r.free, rates) : null;
   const known = guaranteeKnown(value, banner.id, cfg);
   const change = (e) => {
-    const { reserve, ...rest } = settings || {};
+    const { reserve, demoReserve, ...rest } = settings || {}; // editing the reserve makes it the user's own
     const v = e.target.value === '' ? 0 : Number(e.target.value);
     setSettings(v === 0 ? rest : { ...rest, reserve: v });
   };

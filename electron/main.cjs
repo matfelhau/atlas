@@ -518,7 +518,7 @@ ipcMain.handle('set-version-note', (_e, gameId, version, value) => {
 
 // Savings-innstillinger (Welkin, ekstra inntekt). Valideringen ligger i electron/savings.cjs (delt med src/savings.js).
 ipcMain.handle('set-savings', (_e, gameId, value) => {
-  const next = applySavings(store.data.savings, games, gameId, demo.stripDemoSavings(value, store.data.savings?.[gameId], gameId, settings.read(store.data).demo, store.data.pulls?.[gameId]));
+  const next = applySavings(store.data.savings, games, gameId, demo.stripDemoSavings(value));
   if (!next) return;
   store.data.savings = next;
   store.save();

@@ -436,7 +436,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
-  if (empty(data?.savings?.genshin) && empty(data?.pulls?.genshin)) out.savings = { ...(data?.savings || {}), genshin: module.exports.savings() };
+  if (empty(data?.savings?.genshin) && empty(data?.pulls?.genshin)) out.savings = { ...(data?.savings || {}), genshin: { ...module.exports.savings(), demoReserve: true } };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
@@ -494,14 +494,13 @@ module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, d
   return Object.keys(out).length ? out : null;
 };
 
-// Fjerner demo-reserven før lagring: bare når demo er på, brukeren ikke har egne Savings-valg for spillet og reserven
-// fortsatt er demo-verdien. Andre felt (Welkin, extra) beholdes.
-module.exports.stripDemoSavings = function stripDemoSavings(value, stored, gameId, demoOn, storedPulls) {
-  // The demo reserve is only shown with the demo wallet, and it stays demo until the user stores a reserve of their own.
-  if (!demoOn || gameId !== 'genshin' || stored?.reserve !== undefined || !empty(storedPulls) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
-  if (value.reserve !== module.exports.savings().reserve) return value;
-  const { reserve, ...rest } = value;
-  return rest;
+// Fjerner demo-reserven før lagring. withDemoData merker den med demoReserve: true, og bare reserven som bærer merket fjernes.
+// Redigerer brukeren reserven selv, forsvinner merket i UI-et (Savings.jsx) og verdien beholdes, også om den er 10.
+// Merket lagres aldri. Andre felt (Welkin, extra) beholdes.
+module.exports.stripDemoSavings = function stripDemoSavings(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !('demoReserve' in value)) return value;
+  const { demoReserve, reserve, ...rest } = value;
+  return demoReserve === true ? rest : { ...rest, ...(reserve === undefined ? {} : { reserve }) };
 };
 
 // Fjerner demo-kjøp (id "demo-*") før lagring.

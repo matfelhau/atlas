@@ -170,6 +170,8 @@ export default function App() {
   const setSavings = (gameId, value) => {
     const savings = applySavings(state.savings, state.games, gameId, value);
     if (!savings) return;
+    // The demo marker is not part of the stored shape; keep it in local state while the reserve is still the demo one.
+    if (value?.demoReserve === true && savings[gameId]?.reserve === value.reserve) savings[gameId] = { ...savings[gameId], demoReserve: true };
     setState({ ...state, savings });
     window.atlas.setSavings(gameId, value);
   };
