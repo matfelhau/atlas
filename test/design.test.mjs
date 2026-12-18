@@ -66,3 +66,12 @@ test('styles.css defines every token it uses', () => {
   const missing = [...used].filter((k) => !defined.has(k));
   assert.deepEqual(missing, []);
 });
+
+test('shared rows are defined once and never rebuilt per page', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  for (const cls of ['kv-row', 'set-row', 'row-btn']) {
+    const rebuilt = css.split('\n').filter((l) => new RegExp(`\\S\\s+\\.${cls}\\s*\\{[^}]*display:`).test(l));
+    assert.deepEqual(rebuilt, [], `.${cls} is shared: scope may only adjust padding or wrapping`);
+    assert.equal(css.split('\n').filter((l) => l.startsWith(`.${cls} {`)).length, 1, `.${cls} base rule`);
+  }
+});

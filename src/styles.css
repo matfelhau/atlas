@@ -417,8 +417,16 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .week .widget { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .endgame .widget + .widget, .endgame + .endgame { margin-top: 12px; }
 /* Felles grunnstil: navn til venstre, verdi til høyre. Sidene over/under justerer bare detaljer. */
+/* Felles rad: tekst til venstre, verdi/chip/knapp til høyre (docs/DESIGN.md §4). Ikke stil den på nytt per side. */
 .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
-.endgame .kv-row, .next-cycle .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
+.kv-row .chip { margin-top: 0; }
+/* Felles radknapp: en hel listerad man kan velge (prosjektliste, treffliste). Valgt rad har aria-pressed. */
+.row-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 6px; border-radius: 6px; text-align: left; font-size: 13px; }
+.row-btn:hover, .row-btn[aria-pressed="true"] { background: var(--raised); }
+.row-btn:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+/* Nedtonet: noe som finnes, men ikke er aktivt (spill på pause, hoppet over). Samme idé som ikke-eide kort. */
+.faded { opacity: .55; }
+.faded img { filter: grayscale(1); }
 .endgame .widget p { margin: 6px 0; font-size: 13px; }
 .next-cycle { margin-top: 12px; }
 .week .legend { background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 0 16px 14px; margin-top: -1px; }
@@ -911,7 +919,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .scanner .roster th { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .scanner > p { margin: 0; }
 .scanner .widget > p { margin: 8px 0 0; }
-.scanner .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
 .scanner .scan-result { margin-top: 12px; }
 .scanner .set-buttons { flex-wrap: wrap; margin: 4px 0 8px; }
 .scanner button.chip { cursor: pointer; margin-top: 0; border: 1px solid transparent; }
@@ -921,7 +928,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .scanner .search { width: auto; flex: 1; min-width: 0; max-width: 220px; }
 .scanner .act-end { display: inline-flex; align-items: center; gap: 10px; }
 .scanner .act-end .chip { margin-top: 0; }
-.scanner .kv-row .chip { margin-top: 0; }
 .scanner .scan-result > p { margin: 0 0 6px; }
 .vnow { margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: var(--raised); color: var(--muted); font-size: 11px; font-weight: 600; }
 .vbar { width: 160px; }
@@ -997,7 +1003,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .mix-normal { background: var(--mix-normal); }
 .mix-long { background: var(--accent); }
 .mixkey { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13px; }
-.mixkey .kv-row { display: flex; justify-content: space-between; align-items: center; }
+.mixkey .kv-row { padding: 0; font-size: inherit; }
 .mixkey b { font-variant-numeric: tabular-nums; }
 .mix-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; }
 /* ---------- Patch prep ---------- */
@@ -1197,13 +1203,11 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ov-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ov-cards { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
 .ov-cards.one { grid-template-columns: 1fr; }
-.ov-cards.one .kv-row { align-items: center; }
 .vd-side { display: inline-flex; align-items: center; gap: 12px; text-transform: none; letter-spacing: 0; }
 .vd-title { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
 .vd-part { margin-top: 14px; }
 .vd-part .label { margin-bottom: 4px; }
 .vd .text-btn.vd-link { width: auto; }
-.ov-cards .kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; }
 @media (max-width: 1100px) { .ov-kpis { grid-template-columns: repeat(2, 1fr); } .ov-cards { grid-template-columns: 1fr; } }
 
 /* ---------- idé 48: innstillinger med seksjoner ---------- */
@@ -1544,8 +1548,7 @@ a.hof-row:hover { color: var(--select); }
 .shared-farm > p, .shared-farm > h3 { margin: 0; }
 .shared-farm > h3 + p { margin-top: -10px; }
 .shared-farm .kpis { margin: 0; grid-template-columns: 1fr; }
-.shared-farm .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; font-size: 13px; }
-.shared-farm .kv-row .chip { margin-top: 0; }
+.shared-farm .kv-row { padding: 4px 0; }
 .sf-chars { display: flex; flex-shrink: 0; }
 .sf-chars img, .sf-chars .ph { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--raised); margin-left: -6px; border: 2px solid var(--surface); }
 .sf-chars > :first-child { margin-left: 0; }
@@ -1593,7 +1596,6 @@ a.hof-row:hover { color: var(--select); }
 .session-plan > .muted { margin: 0 0 16px; }
 .sp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
 .sp-cols.one { grid-template-columns: 1fr; }
-.session-plan .kv-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
 .session-plan .kv-row .search { height: 30px; width: auto; flex: 1; min-width: 0; }
 .session-plan .kv-row .search.sp-min { flex: 0 0 96px; }
 .sp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
