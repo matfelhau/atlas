@@ -15,3 +15,4 @@ into the spec. Newest at the bottom. Status: `open`, `answered`, `in spec`.
 | 2026-12-18 | Build | Plan | 107 | Confirm weapon/LC rates; what is "At your savings goal"; hide for ZZZ? | Rates accepted as estimates. No savings goal exists, so drop the third number. Gate the view on an `odds` feature (hidden for ZZZ). | in spec |
 | 2026-12-18 | Build | Plan | 103 | Version fields, 5 h window estimate, unknown/missed, empty fields. | All accepted; estimate shown with "~". | in spec |
 | 2026-12-18 | Build | Drift | 117 | Add `boss` links for weekly boss materials to the genshin-details data script. |  | open |
+| 2026-12-18 | Plan | Design | 105, 106, 112, 113, 130, 132 | Review batch 3 before it is marked Klar til bygging. | Design OK. 132: Close is `chip strong`. 112: label "Average per pull". 105: three columns in one grid, picker `.seg.small` up to four versions. | in spec |
