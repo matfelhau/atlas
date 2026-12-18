@@ -153,6 +153,18 @@ export function settle(goals, ctxFor, now = Date.now()) {
   return changed ? next : goals;
 }
 
+// Gjenåpne: dropped-mål kan alltid åpnes igjen. Et nådd (done) mål kan bare åpnes igjen hvis verdien nå er under målet
+// (ellers ville settle() satt det til done igjen med en gang). Gir nytt mål, eller det samme uendret.
+export function canReopen(goal, value) {
+  if (goal.status === 'dropped') return true;
+  return goal.status === 'done' && value < goal.target;
+}
+export function reopenGoal(goal, value) {
+  if (!canReopen(goal, value)) return goal;
+  const { doneAt, ...rest } = goal;
+  return { ...rest, status: 'active' };
+}
+
 // Sammendrag for toppstripen: antall aktive, i rute, bak og neste frist.
 export function summary(goals, ctxFor, now = Date.now()) {
   const active = (goals || []).filter((g) => g.status === 'active');

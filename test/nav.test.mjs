@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { menuFor } from '../src/workspace.js';
-import { HOME_LINKS, INSIGHTS_VIEWS, insightsView, insightsHref, legacyRedirect, settingsSection, railActive, parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
+import { SHORTCUTS_HREF, HOME_LINKS, INSIGHTS_VIEWS, insightsView, insightsHref, legacyRedirect, settingsSection, railActive, parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
 
 const games = [
   { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters', 'banners'] },
@@ -274,6 +274,7 @@ test('every command palette page resolves to a valid route', () => {
   assert.ok(pageHits.length >= 10);
   const top = new Set(['insights', 'records', 'profile', 'settings', 'home', undefined]);
   for (const h of pageHits) {
+    if (h.href === SHORTCUTS_HREF) continue; // overlay, not a route
     const r = parseRoute(h.href);
     assert.equal(legacyRedirect(r, g), null, `${h.href} is an old route`);
     if (r[0] === 'insights') assert.ok(INSIGHTS_VIEWS.some(([k]) => k === r[1]) || !r[1], h.href);
@@ -286,4 +287,16 @@ test('every command palette page resolves to a valid route', () => {
   assert.ok(pageHits.some((h) => h.href === '#/game/genshin/collection'));
   assert.ok(pageHits.some((h) => h.href === '#/game/pp/collection'));
   assert.ok(!pageHits.some((h) => h.href === '#/game/pp/pulls'));
+});
+
+test('search finds Hall of fame: all games and per game (only games with records)', () => {
+  const games = [{ id: 'genshin', name: 'Genshin Impact', short: 'Genshin', features: ['records'] }, { id: 'hsr', name: 'Star Rail', features: [] }];
+  const hits = search('hall of', games, []);
+  assert.deepEqual(hits.map((h) => h.href).sort(), ['#/game/genshin/hall-of-fame', '#/records/hall-of-fame']);
+});
+
+test('search finds the keyboard shortcuts overlay', () => {
+  const hit = search('shortcuts', games, chars);
+  assert.equal(hit[0].label, 'Keyboard shortcuts');
+  assert.equal(hit[0].href, SHORTCUTS_HREF);
 });

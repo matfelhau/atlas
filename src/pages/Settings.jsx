@@ -3,11 +3,15 @@ import Logo from '../Logo.jsx';
 import { scanText } from '../character.js';
 import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
 import settingsLib from '../../electron/settings.cjs';
+import { loginSupported } from '../../electron/startup.cjs';
 import NotificationSettings from './NotificationSettings.jsx';
+import A11yPreview from './A11yPreview.jsx';
+import { TEXT_SIZES, TEXT_LABELS, CB_MODES, CB_LABELS } from '../a11y.js';
 import PrivacySettings from './PrivacySettings.jsx';
 import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
 import { backupLabel, backupSummary } from '../backups.js';
+import { errorLogText, report } from '../errorlog.js';
 import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
 
 const UPDATE_TEXT = {
@@ -25,9 +29,11 @@ export default function Settings({ state, section = 'general', toggleFavourite }
   const backups = state.backups || [];
   const [pick, setPick] = useState('');
   const chosen = backups.some((b) => b.name === pick) ? pick : backups[0]?.name || '';
+  const [errorList, setErrorList] = useState([]);
+  useEffect(() => { window.atlas.errors?.().then((l) => setErrorList(Array.isArray(l) ? l : [])).catch(() => {}); }, [section]);
   const s = state.settings;
   // Samme validering som main bruker; ugyldige verdier sendes aldri.
-  const set = (k, v) => { if (k === 'startWithWindows' ? typeof v === 'boolean' : settingsLib.valid(k, v)) window.atlas.setSetting(k, v); };
+  const set = (k, v) => { if (settingsLib.valid(k, v)) window.atlas.setSetting(k, v); };
   const disabled = new Set(s.disabledGames);
 
   // Alle rader med seksjon, tittel og søketekst. Hver rad finnes bare ett sted.
@@ -42,8 +48,12 @@ export default function Settings({ state, section = 'general', toggleFavourite }
         <a className="btn" href="#/profile">Profile</a>
         <button className="btn" disabled>Sign in</button>
       </div>) },
-    { id: 'start-windows', section: 'general', title: 'Start with Windows', text: 'Atlas starts minimised in the tray, so play time is always recorded.', control: (
-      <Toggle label="Start with Windows" on={s.startWithWindows} onChange={(v) => set('startWithWindows', v)} />) },
+    ...(loginSupported(state.app.platform) ? [
+      { id: 'start-windows', section: 'general', title: 'Start with Windows', text: 'Atlas starts with Windows, so play time is recorded even before you open it.', control: (
+        <Toggle label="Start with Windows" on={s.startWithWindows} onChange={(v) => set('startWithWindows', v)} />) },
+      { id: 'start-minimised', section: 'general', title: 'Start minimised', text: 'When Atlas starts with Windows it opens in the tray with no window. Turn off to open the window too.', control: (
+        <Toggle label="Start minimised" on={s.startMinimised} disabled={!s.startWithWindows} onChange={(v) => set('startMinimised', v)} />) },
+    ] : []),
     { id: 'keep-running', section: 'general', title: 'Keep running in the tray', text: 'Closing the window keeps tracking in the background. Turn off to quit Atlas when the window closes.', control: (
       <Toggle label="Keep running in the tray" on={s.keepRunning} onChange={(v) => set('keepRunning', v)} />) },
     { id: 'start-page', section: 'general', title: 'Start page', text: 'Where Atlas opens: Home or one of your games.', control: (
@@ -62,11 +72,23 @@ export default function Settings({ state, section = 'general', toggleFavourite }
     { id: 'rollover', section: 'tracking', title: 'Day starts at', text: 'When a new day begins for daily things. Play after midnight but before this hour can still count for the day before. Saved now; day views will use it step by step.', control: (
       <HourSelect label="Day starts at" value={s.dayRollover} onChange={(v) => set('dayRollover', v)} />) },
 
+    { id: 'shortcuts', section: 'interface', title: 'Keyboard shortcuts', text: 'See every shortcut. You can also press ? anywhere.', control: (
+      <button className="btn" onClick={() => window.dispatchEvent(new Event('atlas:shortcuts'))}>Show shortcuts</button>) },
     { id: 'density', section: 'interface', title: 'Density', text: 'Comfortable has more room around things. Compact fits more on screen.', control: (
       <div className="seg small" role="group" aria-label="Density">
         {['comfortable', 'compact'].map((d) => (
           <button key={d} className={s.density === d ? 'on' : ''} aria-pressed={s.density === d} onClick={() => set('density', d)}>{d === 'compact' ? 'Compact' : 'Comfortable'}</button>
         ))}
+      </div>) },
+    { id: 'text-size', section: 'interface', title: 'Text size', text: 'Scales all text and spacing.', control: (
+      <div className="seg small" role="group" aria-label="Text size">
+        {TEXT_SIZES.map((d) => <button key={d} className={s.textSize === d ? 'on' : ''} aria-pressed={s.textSize === d} onClick={() => set('textSize', d)}>{TEXT_LABELS[d]}</button>)}
+      </div>) },
+    { id: 'high-contrast', section: 'interface', title: 'High contrast', text: 'Brighter text and borders, same layout.', control: (
+      <Toggle label="High contrast" on={s.highContrast} onChange={(v) => set('highContrast', v)} />) },
+    { id: 'colour-blind', section: 'interface', title: 'Colour-blind safe charts', text: 'Game colours get a second cue: letters and patterns.', control: (
+      <div className="seg small" role="group" aria-label="Colour-blind safe charts">
+        {CB_MODES.map((d) => <button key={d} className={s.colourBlind === d ? 'on' : ''} aria-pressed={s.colourBlind === d} onClick={() => set('colourBlind', d)}>{CB_LABELS[d]}</button>)}
       </div>) },
 
     ...state.games.map((g) => ({ id: `track-${g.id}`, section: 'games', title: g.name, text: g.processes.join(' · '), label: <span className="set-game"><img src={g.icon} alt="" />{g.name}</span>, control: (
@@ -97,6 +119,11 @@ export default function Settings({ state, section = 'general', toggleFavourite }
       <button className="btn" onClick={() => window.atlas.openDataFolder()}>Open</button>) },
     { id: 'delete', section: 'data', title: 'Delete play history', text: 'Removes all recorded sessions. Asks before deleting.', control: (
       <button className="btn danger" disabled={!state.realSessions} onClick={() => window.atlas.clearHistory()}>Delete</button>) },
+    { id: 'errors', section: 'data', title: 'Error log', text: errorLogText(errorList), control: (
+      <span className="set-buttons">
+        <button className="btn" disabled={!errorList.length} onClick={() => navigator.clipboard.writeText(report(errorList))}>Copy</button>
+        <button className="btn" disabled={!errorList.length} onClick={() => window.atlas.clearErrors().then(() => setErrorList([]))}>Clear</button>
+      </span>) },
     ...EXTRA_ROWS,
   ];
 
@@ -140,6 +167,7 @@ export default function Settings({ state, section = 'general', toggleFavourite }
               ))}
             </section>
           )}
+          {section === 'interface' && !searching ? <A11yPreview games={state.games} settings={s} /> : null}
         </div>
       </div>
     </div>

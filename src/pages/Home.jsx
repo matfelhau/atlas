@@ -9,7 +9,7 @@ import Lanes from './Lanes.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
-import { summary, fromForm, clockText } from '../stamina.js';
+import { summary, fromForm, clockText, format as whenText } from '../stamina.js';
 import { statusLines } from '../home.js';
 import { sinceLast, next24, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
@@ -149,7 +149,7 @@ function StreakWarning({ state }) {
   return (
     <section className="widget streak-warning" role="status">
       {list.slice(0, 2).map((w) => (
-        <div key={w.game}><b>{w.name}</b>: play today to keep your {days(w.days)} streak.</div>
+        <div key={w.game}><b>{w.name}</b>: play today to keep your {w.days}-day streak.</div>
       ))}
     </section>
   );
@@ -187,7 +187,7 @@ function Next24Widget({ state }) {
         {r.items.map((i) => (
           <div key={i.game + i.kind + i.at + i.title} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
             <span className="event-name">{i.title}</span>
-            <span className="muted">{dayTime(i.at)}</span>
+            <span className="muted">{whenText(i.at, Date.now())}</span>
           </div>
         ))}
       </div>

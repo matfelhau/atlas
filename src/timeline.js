@@ -103,3 +103,6 @@ export function heatLevel(ms, max) {
   if (!(ms > 0) || !(max > 0)) return 0;
   return Math.min(4, Math.max(1, Math.ceil((ms / max) * 4)));
 }
+
+// "One month ago" hører til i år: på eldre år ville den vist noe fra et annet år enn siden.
+export const showMonthAgo = (year, now = Date.now()) => year === new Date(now).getFullYear();

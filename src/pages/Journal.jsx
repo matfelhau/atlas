@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { PERIODS, groupByDay, startOfDay, hours, duration, clock, DAY } from '../time.js';
-import { timeByTag, entryFor, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
+import { timeByTag, emptyTagText, entryFor, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
 
 const LABEL = { '7d': '7 days', '30d': '30 days', '90d': '90 days', all: 'All time' };
 const day = (t) => {
@@ -40,7 +40,7 @@ export default function Journal({ game, sessions, journal, setJournal }) {
               <div className="meter"><i style={{ width: `${(b.ms / max) * 100}%` }} /></div>
               <b>{hours(b.ms)}</b>
             </div>
-          )) : <div className="muted small">Nothing to show yet.</div>}
+          )) : <div className="muted small">{emptyTagText(list)}</div>}
         </section>
         {notes.length > 0 && (
           <section className="widget">

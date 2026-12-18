@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { characterGroups } from './games/index.js';
-import { search, history, visit, move, canBack, canForward, isSearchKey } from './nav.js';
+import { search, history, visit, move, canBack, canForward, isSearchKey, SHORTCUTS_HREF } from './nav.js';
+import { matchesShortcut } from './shortcuts.js';
 import Bell from './Bell.jsx';
+import { runningGames, runningChip } from '../electron/startup.cjs';
 import { pinnedItems, recentItems, searchBoost } from './pins.js';
 import { pinsEnv, charHref } from './pinsEnv.js';
 
@@ -9,7 +11,7 @@ const MAX = 8;
 
 // Tittellinjen: søk i hele appen (Ctrl+K) og status for tidsmålingen.
 export default function TopBar({ state, scrolled, setInbox }) {
-  const playing = (state.playing || []).map((p) => state.games.find((g) => g.id === p)).filter(Boolean);
+  const playing = runningGames(state.playing, state.games);
 
   return (
     <div className={scrolled ? 'titlebar scrolled' : 'titlebar'}>
@@ -22,7 +24,7 @@ export default function TopBar({ state, scrolled, setInbox }) {
           <a className="status-chip paused" href="#/settings" title="No new sessions are recorded">Tracking paused</a>
         ) : playing.length ? (
           <a className="status-chip on" href={`#/game/${playing[0].id}`} title={`Recording play time: ${playing.map((g) => g.name).join(', ')}`}>
-            <i />Playing {playing[0].short || playing[0].name}{playing.length > 1 ? ` +${playing.length - 1}` : ''}
+            <i />{runningChip(playing)}
           </a>
         ) : (
           <span className="status-chip" title="Atlas records play time while it runs in the tray"><i />Tracking</span>
@@ -52,9 +54,8 @@ function NavButtons() {
       if (next !== ref.current) { ref.current = next; setH(next); }
     };
     const onKey = (e) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (matchesShortcut('back', e)) { e.preventDefault(); go(-1); }
+      else if (matchesShortcut('forward', e)) { e.preventDefault(); go(1); }
     };
     // Knapp 3 og 4 er musens tilbake- og fremknapp.
     const onMouse = (e) => {
@@ -108,7 +109,8 @@ function Search({ games, pins }) {
 
   const go = (r) => {
     if (!r) return;
-    location.hash = r.href;
+    if (r.href === SHORTCUTS_HREF) window.dispatchEvent(new Event('atlas:shortcuts'));
+    else location.hash = r.href;
     setQ('');
     setOpen(false);
     input.current?.blur();

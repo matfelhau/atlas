@@ -6,6 +6,7 @@ const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
 const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
+const Startup = require('./startup.cjs');
 const demo = require('./demo.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
@@ -33,6 +34,7 @@ const { applySavings } = require('./savings.cjs');
 const { applyGoals } = require('./goals.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
+const ErrorLog = require('./errorlog.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -58,6 +60,13 @@ let notifyTimer = null;
 let backupTimer = null;
 let backups = []; // Backup.list(), oppdateres når en backup lages eller gjenopprettes
 let pending = new Map(); // holdte varsler (nøkkel -> hendelse), i minnet; avledede hendelser kommer tilbake av seg selv
+let errors = null; // lokal feil- og krasjlogg (errors.json), se electron/errorlog.cjs
+const logError = (kind, err, where = '') => {
+  console.error(kind, where, err);
+  try { errors?.log(kind, err, where); } catch { /* loggen må aldri krasje appen */ }
+};
+process.on('uncaughtException', (e) => logError('main', e));
+process.on('unhandledRejection', (e) => logError('promise', e, 'main'));
 const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
 
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
@@ -91,7 +100,7 @@ function state() {
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
-    app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged, recovered: store.recovered },
+    app: { platform: process.platform, version: app.getVersion(), data: store.file, packaged: app.isPackaged, recovered: store.recovered },
     backups, // automatiske og manuelle backuper, nyeste først (electron/backup.cjs)
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
@@ -151,6 +160,7 @@ function createWindow(hash) {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
   });
   win.setMenu(null);
+  win.webContents.on('render-process-gone', (_e, d) => logError('crash', `Window closed unexpectedly: ${d.reason} (exit code ${d.exitCode})`, 'window'));
   win.loadFile(path.join(DIST, 'index.html'), to ? { hash: to.slice(1) } : undefined);
   win.once('ready-to-show', () => (SHOT ? win.showInactive() : win.show()));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
@@ -249,11 +259,21 @@ function createTray() {
   tray.on('right-click', () => tray.popUpContextMenu(menu()));
 }
 
+function applyLogin(enabled, startMinimised) {
+  const item = Startup.loginItem(enabled, startMinimised);
+  if (!item) return false;
+  app.setLoginItemSettings(item);
+  return true;
+}
+
 function change(key, value) {
-  if (key === 'startWithWindows') {
-    if (typeof value !== 'boolean') return;
-    app.setLoginItemSettings({ openAtLogin: value, args: ['--hidden'] });
-  } else if (!settings.write(store.data, key, value)) return;
+  if (key === Startup.LOGIN_KEY) {
+    if (!settings.valid(key, value) || !applyLogin(value, settings.read(store.data).startMinimised)) return;
+  } else {
+    if (!settings.write(store.data, key, value)) return;
+    // Start minimised endrer argumentene til en allerede slått på oppstart.
+    if (key === 'startMinimised') applyLogin(app.getLoginItemSettings().openAtLogin, value);
+  }
   store.save();
   if (key === 'paused' || key === 'disabledGames') tracker?.tick();
   push();
@@ -399,6 +419,10 @@ ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
 ipcMain.handle('set-manual', (_e, id, values) => (typeof id === 'string' && scanner ? scanner.setManual(id, values) : false));
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
+// Feilloggen: rendereren melder feil (validert i errorlog.cjs), Settings leser og tømmer.
+ipcMain.handle('log-error', (_e, kind, message, stack, where) => (['renderer', 'render', 'promise'].includes(kind) ? errors?.log(kind, { message, stack }, where) : false));
+ipcMain.handle('errors', () => errors?.list || []);
+ipcMain.handle('clear-errors', () => { errors?.clear(); return true; });
 ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
 // Idea 78: eksport og import (logikken ligger i electron/transfer.cjs).
 const MAX_IMPORT = 50 * 1024 * 1024;
@@ -540,7 +564,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['goals', '#/game/genshin/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['goals-hsr', '#/game/hsr/plan/goals']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);
@@ -548,6 +572,21 @@ async function screenshots() {
   await snap('character-talents-short', '#/game/genshin/characters/raiden-shogun/talents', 1280, 800);
   await snap('character-tall', '#/game/genshin/characters/raiden-shogun', 1280, 1100);
   await snap('character-empty', '#/game/genshin/characters/furina', 1280, 800);
+  // Ideas 85 and 87: shortcuts overlay and right-click menus.
+  for (const [w, h] of [[1280, 800], [900, 620]]) {
+    await snap(`shortcuts-${w}`, '#/', w, h);
+    await win.webContents.executeJavaScript("window.dispatchEvent(new Event('atlas:shortcuts'))");
+    await snap(`shortcuts-${w}`, '#/', w, h);
+    await win.webContents.executeJavaScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+    await snap(`menu-char-${w}`, '#/game/genshin/characters', w, h);
+    await win.webContents.executeJavaScript("document.querySelector('.cards .card').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 260 }))");
+    await new Promise((r) => setTimeout(r, 300));
+    fs.writeFileSync(path.join(out, `menu-char-${w}.png`), (await win.webContents.capturePage()).toPNG());
+    await win.webContents.executeJavaScript("document.querySelector('.rail a[title=\"Genshin Impact\"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 30, clientY: 150 }))");
+    await new Promise((r) => setTimeout(r, 300));
+    fs.writeFileSync(path.join(out, `menu-game-${w}.png`), (await win.webContents.capturePage()).toPNG());
+    await win.webContents.executeJavaScript("document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))");
+  }
   await snap('character-scanned', '#/game/genshin/characters/mualani', 1280, 900);
   await snap('character-scanned-talents', '#/game/genshin/characters/mualani/talents', 1280, 900);
   await snap('settings-tall', '#/settings', 1280, 1300);
@@ -573,6 +612,8 @@ app.whenReady().then(() => {
   }
   // Backup før dataene lastes, så en ny versjon aldri rører en fil uten at det finnes en kopi.
   if (!SHOT) { try { Backup.auto(app.getPath('userData'), { version: app.getVersion() }); } catch (e) { console.error('backup', e); } }
+  errors = new ErrorLog.ErrorLog(app.getPath('userData'), app.getVersion());
+  app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') logError('crash', `${d.type} process ${d.reason} (exit code ${d.exitCode})`, d.type); });
   store = new Store(app.getPath('userData'));
   if (!SHOT) backups = Backup.list(app.getPath('userData'));
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }

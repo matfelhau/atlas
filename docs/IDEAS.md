@@ -2,11 +2,11 @@
 
 All brainstormed feature ideas with their status. Numbers match the idea control panel (claude.ai artifact "Atlas – idékontrollpanel") and the mockups in the project files folder `ideer/`.
 
-**Keep this file updated**: when a PR builds an idea, set its status to `Built (#109)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
+**Keep this file updated**: when a PR builds an idea, set its status to `Built (#112)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
 
 **Rule:** only Mathias decides what gets built. Suggestions from Maya or anyone else are added as proposals (M1, M2, …, see the section below) and never start building work.
 
-Statuses: `Built (#109)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Considered` (Mathias has seen it and did not pick it) · `Not picked` (new, Mathias has not looked at it yet).
+Statuses: `Built (#112)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Considered` (Mathias has seen it and did not pick it) · `Not picked` (new, Mathias has not looked at it yet).
 
 **Idea control panel:** the claude.ai artifact "Atlas – idékontrollpanel" (https://claude.ai/artifact/DbKrzPtnJBaN5F2AxNhX6z) is where Mathias steers the ideas (e.g. "D7, fix it" or "build 35"). It shows the same statuses with all mockups and variants. Whenever this file changes (new ideas, Maya proposals, statuses), update that page too; its source is in project files `ideer/side/` (page.json + tpl.html, render with render.py).
 
@@ -66,6 +66,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M7, Top five by player value:** **Waiting for Mathias.** Recommendation: yes, use it as the order for the remaining work (strengthen 44, 1, 35; build 111 and 93 early). 1) 44 next useful action across games, 2) 1 save or pull, 3) 111 one farm run helps several characters, 4) 35 don't miss real reset deadlines, 5) 93 what a patch changes for your account. 44, 1 and 35 are already on main: strengthen the flow rather than rebuild. Competitors (Paimon.moe, Star Rail Station, ZZZ's official Signal Search stats) already have wish logs, timelines and planners; Atlas should win by linking what is urgent to the next action, not by more stats pages.
 - **M8, Data sources for 5/93/103/104:** **Taken.** official maintenance notices for patches, separate banner notices for phases and event notices for start/end. Genshin https://www.hoyolab.com/accountCenter/postList?id=1015537 · HSR https://www.hoyolab.com/accountcenter/postList?id=172534910 · ZZZ https://zenless.hoyoverse.com/en-us/news. Keep server and time zone; mark a time as estimated until confirmed.
 - **M9, Do first from Versions (93A + 103A):** **Taken.** Do first on the game Overview shows at most one unfinished step from the Versions › Update day checklist, linking to the same row. Test: tick maintenance compensation in Versions and it disappears from Overview at once. Mockup `ideer/maya/M9-do-first-fra-versions.png` (for review, not implementation).
+- **M10, Who should wear this? (130A) + Artifact inventory (96) + Team builder (13):** **Waiting for Mathias** (130 is not approved). Recommendation: yes, include it if 130 is picked. Besides the best fit, show who loses the piece: if the artifact was last seen on Yelan and both she and Furina are in the two selected Abyss teams, show "Yelan uses it in team 2" under Furina. Show "unknown owner" when the scan does not confirm ownership. Same card in Gear, no new page, no automatic moving. Test: with both teams selected the conflict shows before the player marks a new owner; removing Yelan from team 2 removes the warning. Mockup `ideer/maya/M10-130A-lagkonflikt.png`.
 
 ## Planlegging og trekk
 
@@ -173,7 +174,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 55 | Birthdays and anniversaries | Considered |  |  |
 | 56 | Today's reading | Considered |  |  |
 | 57 | Atlas cards | Considered |  |  |
-| 58 | Hall of fame | Picked |  | Mathias liked all three variants 58A, 58B, 58C. |
+| 58 | Hall of fame | Built (#112) |  | Mathias liked all three variants 58A, 58B, 58C. Built: game side menu Progress > Hall of fame, Records > Hall of fame, record line on character pages. |
 | 59 | Character of the day | Considered |  |  |
 | 60 | Codex and soundtrack | Built (#93) |  |  |
 
@@ -225,12 +226,12 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 85 | Keyboard shortcuts page | Picked |  |  |
+| 85 | Keyboard shortcuts page | Built (#110) |  |  |
 | 86 | What's new in Atlas | Picked |  |  |
-| 87 | Right-click menus | Picked |  |  |
+| 87 | Right-click menus | Built (#110) |  |  |
 | 88 | Multi-select on characters | Picked |  |  |
-| 89 | Accessibility | Picked |  |  |
-| 90 | Startup and running status | Picked |  |  |
+| 89 | Accessibility | Built (#111) |  |  |
+| 90 | Startup and running status | Built (#107) |  |  |
 
 ## Runde 4 · Dashbord per spill
 
@@ -309,6 +310,16 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 126 | Cooldowns | Not picked |  | From Claude. Variants 126A–126B. Expeditions, transformer and other cooldowns read from screen. Lives in D: Genshin › Play › Today, og samlet på Home › Today. Maya M5: only with an action in 35/44 (waiting for Mathias). |
 | 127 | Event history | Not picked |  | From Claude. Completed events and rewards per version with completion chart. Lives in D: Genshin › Play › Versions › Events. Maya M5: belongs in 105 (waiting for Mathias). |
 | 128 | Progress per hour | Not picked |  | From Claude. Upgrades, primos and resin used per hour of play, weekly trend. Lives in D: Genshin › Play › Sessions › Efficiency. Maya M5: set aside (waiting for Mathias). |
+
+## Runde 8 · Fra idé-agenten
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 129 | Daily check-in reminder | Not picked |  | From Claude. Reminder and link for the HoYoLAB daily check-in per game; no login or automation. Source: popular auto check-in tools on Reddit/GitHub. Lives in D: Home › Today (én linje per spill). |
+| 130 | Who should wear this? | Not picked |  | From Claude. Variants 130A–130B. After a scan, rank which of your characters a new artifact suits. Source: HSR 2.4 relic recommendations (Siliconera). Lives in D: Genshin › Account › Gear › Artifacts. Maya M10 (waiting for Mathias). |
+| 131 | Card collection (TCG) | Not picked |  | From Claude. Genius Invokation card collection read from the card book. Source: collection trackers like Paimon.moe. Lives in D: Genshin › Account › Collection › Cards. |
+| 132 | Next cycle readiness | Not picked |  | From Claude. Variants 132A–132B. Next endgame lineup vs your built teams before reset. Source: pre-reset planning posts on Reddit. Lives in D: Genshin › Progress › Endgame, og én linje per spill på Home › Week. |
+| 133 | Monthly shop | Not picked |  | From Claude. Monthly starglitter shop: this month's 4★ and whether a copy helps you. Lives in D: Genshin › Pulls › Shop. |
 
 ## Build plan for picked ideas
 

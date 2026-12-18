@@ -32,6 +32,65 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Klikker gjennom appen som en bruker (scripts/qa/run.mjs): smoke-test med demo-data, første start uten data,
+  # oppstartstid og minne mot scripts/qa/budget.json, lett tilgjengelighetssjekk, og skjermbilder av hver side
+  # sammenlignet med main. Se docs/QA.md.
+  qa:
+    name: QA (click-through, first run, performance, screenshots)
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Click-through, first run, performance and accessibility
+        id: run
+        run: xvfb-run -a node scripts/qa/run.mjs --smoke --first-run --perf --a11y --shots qa/after --report qa/report.md
+        continue-on-error: true
+      - name: Screenshots of the base branch
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          git worktree add ../base "origin/${{ github.base_ref }}"
+          (cd ../base && npm ci --no-audit --no-fund && npm run build)
+          xvfb-run -a node scripts/qa/run.mjs --app ../base --shots qa/before
+          node scripts/qa/diff.mjs qa/before qa/after qa/diff --report qa/diff.md
+      - name: Summary
+        if: always()
+        run: |
+          cat qa/report.md qa/diff.md 2>/dev/null > qa/summary.md || true
+          cat qa/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment on the PR
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          { echo "<!-- atlas-qa -->"; echo "## QA"; cat qa/summary.md; } > qa/comment.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- atlas-qa -->"))][0].id // empty')
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@qa/comment.md >/dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@qa/comment.md >/dev/null; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-screenshots
+          path: qa/
+          retention-days: 14
+      - name: Fail if the click-through found problems
+        if: steps.run.outcome == 'failure'
+        run: echo "::error::QA found problems, see the summary" && exit 1
+
   review:
     name: Claude review
     needs: test
@@ -120,7 +179,7 @@ jobs:
 
   merge:
     name: Auto-merge
-    needs: [test, review]
+    needs: [test, qa, review]
     if: >-
       needs.review.outputs.verdict == 'approve' &&
       github.event.pull_request.head.repo.full_name == github.repository

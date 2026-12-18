@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { measure, series, pace, paceLabel, progress, milestoneList, chartModel, settle, summary, templatesFor, categoriesOf, deadlineFor, defaultTarget, fromTemplate, newId, unitOf, STATE_TONE, DEADLINES, MAX_GOALS } from '../goals.js';
+import { measure, series, pace, paceLabel, progress, milestoneList, chartModel, settle, canReopen, reopenGoal, summary, templatesFor, categoriesOf, deadlineFor, defaultTarget, fromTemplate, newId, unitOf, STATE_TONE, DEADLINES, MAX_GOALS } from '../goals.js';
 import { parseDay } from '../time.js';
 
 const fmtDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -103,7 +103,7 @@ function Detail({ game, goal, ctx, goals, setGoals, now }) {
   const model = chartModel(goal, v, pts, p, now);
   const ms = milestoneList(goal, v, p.rate || 0, now);
   const update = (patch) => setGoals(goals.map((g) => (g.id === goal.id ? { ...g, ...patch } : g)));
-  const reopen = () => { const { doneAt, ...rest } = goal; setGoals(goals.map((g) => (g.id === goal.id ? { ...rest, status: 'active' } : g))); };
+  const reopen = () => setGoals(goals.map((g) => (g.id === goal.id ? reopenGoal(g, v) : g)));
   const remove = () => { setGoals(goals.filter((g) => g.id !== goal.id)); location.hash = href(game); };
   const hours = goal.metric.kind === 'hours';
   return (
@@ -112,7 +112,7 @@ function Detail({ game, goal, ctx, goals, setGoals, now }) {
         <a className="muted goals-back" href={href(game)}>All goals</a>
         <div className="goal-actions">
           {goal.status === 'active' && <button className="btn" onClick={() => update({ status: 'dropped' })}>Drop goal</button>}
-          {goal.status !== 'active' && <button className="btn" onClick={reopen}>Reopen</button>}
+          {canReopen(goal, v) && <button className="btn" onClick={reopen}>Reopen</button>}
           <button className="btn danger" onClick={remove}>Delete</button>
         </div>
       </div>

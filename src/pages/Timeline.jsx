@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { characterGroups, gameModule } from '../games/index.js';
 import { evaluate } from '../achievements.js';
 import { collectionItems } from '../collection.js';
-import { weeklyTracks, milestones, monthAgo, heatLevel } from '../timeline.js';
+import { weeklyTracks, milestones, monthAgo, heatLevel, showMonthAgo } from '../timeline.js';
 import { duration, dayKey } from '../time.js';
 
 const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
@@ -95,7 +95,7 @@ export default function Timeline({ state, year: wanted }) {
           </div>
         </div>
 
-        <div className="widget">
+        {showMonthAgo(year) && <div className="widget">
           <div className="w-head">One month ago<span className="w-note">{ago ? fmt(ago.at, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span></div>
           {ago && !ago.played.length && !ago.note && !ago.milestones.length && <div className="empty muted">Nothing played or noted on {dayKey(ago.at)}.</div>}
           {ago?.note && <div className="tlw-note">{ago.note}</div>}
@@ -105,7 +105,7 @@ export default function Timeline({ state, year: wanted }) {
           {ago?.milestones.map((m, i) => (
             <div key={i} className="tlw-item"><i className={`tlw-mark ${m.kind}`} /><b>{m.label}</b><span className="muted">{KINDS[m.kind]}</span></div>
           ))}
-        </div>
+        </div>}
       </div>
     </div>
   );

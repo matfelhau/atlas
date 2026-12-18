@@ -24,6 +24,12 @@ summary and code health (`npm run health`). Read **[docs/ROUTINES.md](docs/ROUTI
 them, and keep that file up to date when you do. PR titles become the release notes, so write
 them as short, user-facing sentences in English.
 
+## Testing and QA
+
+- Atlas is test-driven. A dedicated QA agent click-tests the app continuously; see **[docs/QA.md](docs/QA.md)** for the checks, the error log and the backlog.
+- Every PR runs the QA job: a click-through of every page with demo data and without data, startup time and memory, light accessibility and screenshots compared with `main`. A crash, blank page, `NaN`/`undefined` on screen, sideways scrolling or an entry in the app's error log fails it.
+- New pages are covered automatically once something links to them. If a page is only reachable another way, add a link or extend `scripts/qa/run.mjs`.
+
 ## Pull requests
 
 - Run `npm test` and `npm run build` before you open a PR. Unit tests live in `test/` (Node's built-in test runner).

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { measure, series, rate, progress, pace, paceLabel, milestoneList, chartModel, settle, summary, templatesFor, categoriesOf, deadlineFor, autoMilestones, defaultTarget, fromTemplate, newId, cleanGoal, cleanGoals, applyGoals, dayDiff } from '../src/goals.js';
+import { measure, series, rate, progress, pace, paceLabel, milestoneList, chartModel, settle, canReopen, reopenGoal, summary, templatesFor, categoriesOf, deadlineFor, autoMilestones, defaultTarget, fromTemplate, newId, cleanGoal, cleanGoals, applyGoals, dayDiff } from '../src/goals.js';
 import fs from 'node:fs';
 import { GOALS } from '../src/games/genshin-goals.js';
 import { menuFor } from '../src/workspace.js';
@@ -278,4 +278,23 @@ test('menu: Goals sits under Plan for gacha and life-sim, and hides without the 
   const life = menuFor({ id: 'petit-planet', genre: 'life-sim' }, ['goals']).flatMap((s) => s.items).find((i) => i.key === 'plan');
   assert.equal(life.view, 'goals');
   assert.equal(menuFor({ id: 'x', genre: 'gacha' }, []).flatMap((s) => s.items).some((i) => i.key === 'plan'), false);
+});
+
+test('reopen: dropped goals reopen; a reached done goal stays done (settle would flip it back), a done goal below target reopens', () => {
+  const ctx = { sessions: [sess(1, 10)] };
+  const done = settle([goal({ id: 'a', target: 5 })], () => ctx, NOW)[0];
+  const value = measure(done, ctx, NOW);
+  assert.equal(canReopen(done, value), false);
+  assert.equal(reopenGoal(done, value), done);
+  const dropped = goal({ id: 'd', target: 5, status: 'dropped' });
+  assert.equal(canReopen(dropped, value), true);
+  const re = reopenGoal(dropped, value);
+  assert.equal(re.status, 'active');
+  // a reopened goal that is still reached would flip back; reopening only done goals whose value fell below the target avoids that
+  assert.equal(settle([re], () => ctx, NOW)[0].status, 'done');
+  assert.equal(canReopen(done, 2), true);
+  const back = reopenGoal(done, 2);
+  assert.equal(back.status, 'active');
+  assert.equal('doneAt' in back, false);
+  assert.equal(canReopen(goal({ id: 'x', target: 5 }), 0), false, 'active goals are not reopened');
 });
