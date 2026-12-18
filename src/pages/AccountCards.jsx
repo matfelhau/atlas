@@ -26,7 +26,7 @@ export function AccountView({ game, mod, feats, state, owned, details = null, no
   const enkaOf = (c) => details?.characters?.[c.id]?.enka;
   const show = hasChars ? showcase(mod.characters, state.builds?.[game.id], owned, 5, enkaOf) : [];
   const steps = hasPlan ? fromPlan(mod, state.plan?.[game.id], details, now) : [];
-  const first = [res && <Resources key="r" res={res} />, pulls && <Pulls key="p" pulls={pulls} />].filter(Boolean);
+  const first = [res && <Resources key="r" res={res} />, pulls && <Pulls key="p" pulls={pulls} rank={game.pulls.ranks?.[5]} />].filter(Boolean);
   const second = [
     hasChars && <Showcase key="s" game={game} mod={mod} rows={show} loaded={loaded} />,
     hasPlan && <Plan key="f" game={game} steps={steps} />,
@@ -58,7 +58,7 @@ function Resources({ res }) {
   );
 }
 
-function Pulls({ pulls }) {
+function Pulls({ pulls, rank = 'top-rank' }) {
   const t = pulls.target;
   const [tone, label] = t ? (t.status === 'short' ? ['down', `Short by ${t.short}`] : TARGET[t.status] || TARGET.unknown) : [];
   return (
@@ -72,7 +72,7 @@ function Pulls({ pulls }) {
         </div>
         <div>
           {pulls.guaranteed !== null && (
-            <div className="kv-row"><span>Next 5★</span><span className={`chip${pulls.guaranteed ? ' up' : ''}`}>{pulls.guaranteed ? 'Guaranteed' : '50/50'}</span></div>
+            <div className="kv-row"><span>Next {rank}</span><span className={`chip${pulls.guaranteed ? ' up' : ''}`}>{pulls.guaranteed ? 'Guaranteed' : '50/50'}</span></div>
           )}
           <div className="kv-row"><span>Saved</span><b>{pulls.have === null ? 'Unknown' : `${pulls.have} pulls`}</b></div>
           {t && <div className="kv-row"><span>First wishlist target</span><span>{t.name} <span className={`chip${tone ? ` ${tone}` : ''}`}>{label}</span></span></div>}

@@ -376,6 +376,17 @@ test('scan is a notification type, bell on and Windows off by default, and avail
   assert.equal(N.TYPE_INFO.find((t) => t.id === 'scan').available, true);
 });
 
+test('scanEvents: attributes name the saved fields and group individual stats', () => {
+  const body = (...fields) => N.scanEvents({
+    entries: [sl(5, { screen: 'attributes', changed: fields.length, fields })],
+  }, {}, SCAN_NOW)[0].body;
+  assert.equal(body('level'), 'Level saved');
+  assert.equal(body('stats'), 'Stats saved');
+  assert.equal(body('level', 'stats'), 'Level, Stats saved');
+  assert.equal(body('stat.hp', 'stat.atk', 'stats'), 'Stats saved');
+  assert.equal(body('ascension'), 'Ascension saved');
+});
+
 test('scanEvents: one event per character per day with a stable key, href and merged labels', () => {
   const log = { entries: [sl(5, { fields: ['level'], screen: 'attributes' }), sl(10), sl(20, { fields: ['talents'], screen: 'talents' })] };
   const ev = N.scanEvents(log, { mualani: 'Mualani' }, SCAN_NOW);
@@ -477,6 +488,15 @@ test('conflictEvents: one check event per conflict with a stable key, text and l
   const t = N.conflictEvents({ mualani: confRec({}, { level: undefined, talents: [8, 8, 9] }) }, {}, SCAN_NOW);
   assert.deepEqual([t[0].key, t[0].body], ['conflict:mualani:talents:8 / 8 / 8', 'You set 8 / 8 / 9, the scanner read 8 / 8 / 8']);
   assert.deepEqual(N.conflictEvents({ mualani: confRec() }, {}, SCAN_NOW).map((e) => e.key), [ev[0].key], 'same key every time');
+});
+
+test('conflictEvents: an unchanged read after a manual edit starts its own 24-hour window', () => {
+  const lastRead = SCAN_NOW - 60e3;
+  const records = { a: confRec({ updated: SCAN_NOW - 25 * 3600e3, lastRead }) };
+  const events = N.conflictEvents(records, {}, SCAN_NOW);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].expires, lastRead + 24 * 3600e3);
+  assert.deepEqual(N.conflictEvents(records, {}, events[0].expires + 1), []);
 });
 
 test('conflictEvents: none for locked, kept or equal values, old scans or bad input', () => {

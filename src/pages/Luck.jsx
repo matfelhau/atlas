@@ -5,22 +5,23 @@ const round = (n) => (n === null ? '–' : Math.round(n));
 
 export default function Luck({ game, value }) {
   const cfg = game.pulls;
+  const rank = cfg.ranks?.[5] || 'top-rank';
   const r = luckReport(value?.log, cfg);
   const rec = r.record;
   const names = Object.fromEntries(cfg.banners.map((b) => [b.id, b.name]));
   if (!r.sample) {
-    return <div className="widget luck-page"><div className="muted pulls-empty">No 5★ logged yet. Add 5★ pulls on the Pity tab and the luck report fills in.</div></div>;
+    return <div className="widget luck-page"><div className="muted pulls-empty">No {rank} logged yet. Add {rank} pulls on the Pity tab and the luck report fills in.</div></div>;
   }
   return (
     <div className="luck-page" style={{ '--accent': game.accent }}>
       <div className="statbar kpis">
-        <div className="stat"><div className="stat-value">{r.sample}</div><div className="label">5★ logged</div></div>
+        <div className="stat"><div className="stat-value">{r.sample}</div><div className="label">{rank} logged</div></div>
         <div className="stat"><div className="stat-value">{round(r.avg)}</div><div className="label">Average pity</div></div>
         <div className="stat"><div className="stat-value">{pct(rec.rate)}</div><div className="label">50/50 won</div>{rec.won + rec.lost > 0 && <span className="chip">{rec.won} of {rec.won + rec.lost}</span>}</div>
       </div>
-      {!r.enough && <div className="muted pulls-empty">Only {r.sample} 5★ logged. Luck comparisons need at least {MIN_FOR_VERDICT}, so the numbers below are shown without a verdict.</div>}
+      {!r.enough && <div className="muted pulls-empty">Only {r.sample} {rank} logged. Luck comparisons need at least {MIN_FOR_VERDICT}, so the numbers below are shown without a verdict.</div>}
       <section className="widget">
-        <div className="label">5★ pity distribution</div>
+        <div className="label">{rank} pity distribution</div>
         <div className="luck-hist">
           {r.buckets.map((b) => (
             <div key={b.from} className="luck-col" title={`${b.from}-${b.to}: ${b.count}`}>
@@ -36,7 +37,7 @@ export default function Luck({ game, value }) {
         {r.banners.map((b) => (
           <div key={b.id} className="pulls-row">
             <span>{b.name}</span>
-            <b>{b.count ? `${round(b.avg)} avg of ${b.count}` : 'No 5★ yet'}</b>
+            <b>{b.count ? `${round(b.avg)} avg of ${b.count}` : `No ${rank} yet`}</b>
             <span className="muted">soft {b.soft} · hard {b.hard}</span>
             {b.verdict === 'early' && <span className="chip up">Before soft pity</span>}
             {b.verdict === 'late' && <span className="chip down">In soft pity</span>}
@@ -51,7 +52,7 @@ export default function Luck({ game, value }) {
         <div className="pulls-row"><span className="muted">Guaranteed or unknown</span><b>{rec.guaranteed}</b></div>
       </section>
       <section className="widget">
-        <div className="label">Latest 5★</div>
+        <div className="label">Latest {rank}</div>
         {r.latest.map((e, i) => (
           <div key={i} className="pulls-row">
             <b>{e.name}</b>

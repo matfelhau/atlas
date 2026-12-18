@@ -11,7 +11,7 @@ module.exports = {
   features: ['journal', 'versions', 'goals', 'odds'],
   tags: ['Story', 'Dailies', 'Simulated Universe', 'Event', 'Farming', 'Warps'],
   // Pulls: valuta, pull-gjenstand og bannertyper (5★: hard 90/80, myk start ca. 74/66).
-  pulls: { currency: 'Stellar Jade', item: 'Star Rail Special Pass', rate: 160, banners: [
+  pulls: { currency: 'Stellar Jade', item: 'Star Rail Special Pass', rate: 160, ranks: { 5: '5★', 4: '4★' }, banners: [
     { id: 'character', name: 'Character banner', hard: 90, soft: 74, guarantee: true },
     { id: 'weapon', name: 'Light cone banner', hard: 80, soft: 66, guarantee: true },
   ] },

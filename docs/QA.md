@@ -92,14 +92,14 @@ Status: **open**, **fixed (#PR)**, **Needs Mathias** (product decision).
 | Q9 | Game › Pulls › Luck | Empty state ends with "Sample size: 0." | small | fixed (#115) |
 | Q10 | ZZZ Overview | "New version ~Wed 03:00" has a stray "~"; HSR says "Version 4.8 Wed 03:00" | small | by design: "~" marks an expected date, used everywhere |
 | Q11 | Game names | Compact labels use registry short names, headings and tooltips use full names. Short September dates use "Sep". | small | fixed (issue #209) |
-| Q12 | Character list | Card names fail colour contrast (axe: 22 cards) | small | open |
-| Q13 | Search box | No visible focus ring when tabbing to it | small | fixed (#115): stronger focus border |
+| Q12 | Character list | Unowned card names failed colour contrast (axe: 22 cards) | small | fixed (#205) |
+| Q13 | Search box | No visible focus ring when tabbing to it | small | fixed (#115, #205) with an outline on the input itself |
 | Q14 | Settings › Games | Every game is listed twice (tracking, then favourite) and Home has a third place for favourites | big | Needs Mathias |
 | Q15 | Pulls | Genshin has 5 views, HSR/ZZZ only Pity/Luck; Insights › Pulls repeats the same cards per game | big | Needs Mathias |
 | Q16 | Collection | 11 of 12 characters are under "Unknown date", each with "Set date" | big | Needs Mathias |
 | Q17 | Settings › General/Privacy | Sign-in "Coming soon" and full privacy controls for a sign-in that does not exist yet | big | decided: keep, sign-in is a planned feature |
 | Q18 | Home › Event rewards | Event names wrapped one word per line and "Add event" broke over two lines in the narrow panel (found by the new squeezed-text check) | small | fixed (#115) |
-| Q19 | Import (Settings › Data) | `import-apply` puts the merged file into the store with `Object.assign` without running it through `electron/migrate.cjs`, so an export with odd shapes could leave a key with the wrong type (found by the daily security review) | small | open |
+| Q19 | Import (Settings › Data) | `import-apply` puts the merged file into the store with `Object.assign` without running it through `electron/migrate.cjs`, so an export with odd shapes could leave a key with the wrong type (found by the daily security review) | small | fixed (#204) |
 
 ### Round 2 (2026-12-18)
 
@@ -132,9 +132,9 @@ The crawler now also visits pages reached by a button (Home › Week, Characters
 | Q32 | Pulls › Spending (empty) | "Add purchase" stretched across the whole page; a button directly in `.empty` now keeps its normal width | small | fixed (#163) |
 | Q33 | Genshin config | Welkin pass had two names ("Blessing of the Welkin" / "... Moon") | small | fixed (#163) |
 | Q34 | CI screenshots | Compared with the newest `main`, so other PRs' changes showed up as differences (81 false changes on #137); now compares with the base the run was merged with | small | fixed (#163) |
-| Q35 | HSR Pulls › Odds | "By next patch" shows "–" although 4.8 is in the config: the patch is only looked up when the game has a savings model (`src/odds.js:97`) | small | open |
+| Q35 | HSR Pulls › Odds | Look up the next patch independently of the savings model so both tracks show the upcoming version and use available pulls. | small | fixed (issue #206) |
 | Q36 | Genshin Savings | Spiral Abyss income is counted twice a month (`on: [1, 16]`) but the reset is monthly (`monthly: 16`); amount needs checking against the game | small | open, with Drift (data) |
-| Q37 | ZZZ Pulls | Pages say "5★" although ZZZ uses S-Rank (hard-coded in `Pulls.jsx`, `Luck.jsx`); needs a label in the pulls config | small | open |
+| Q37 | ZZZ Pulls | Pages say "5★" although ZZZ uses S-Rank (hard-coded in `Pulls.jsx`, `Luck.jsx`); needs a label in the pulls config | small | fixed (#207) |
 | Q38 | Weekly bosses | Each row has an empty grey icon square (`Endgame.jsx:49`); "resets Monday 04:00" is server time while Home shows 03:00 local | small | open, with Build |
 | Q39 | Demo data | Still no teams, scans, artifacts or spending in the demo data, so Next upgrade (M3), Who should wear this (130) and all scanner pages have only been seen as empty states | small | done (PR 169) |
 | Q40 | Character pages (screenshots) | Remote character art loads or not depending on the network, which makes screenshot comparisons flicker | small | open |
@@ -152,4 +152,4 @@ Click-through: 0 problems on 111 pages with demo data and 110 on first run; star
 | Q45 | QA crawl | Characters › Roster and Patch changes were taken for a character id, so the character pages dropped out of the click-through | small | done (PR 186 and the follow-up) |
 | Q46 | Scanner › Activity, roster | A read that changes nothing never updates "last read" (`scanner.cjs` `apply` only saves on a change), so a character read every day still shows up under "Not read in 14 days" and as stale on the roster. Needs a last-read stamp that does not write the file on every tick | medium | open, with Build |
 | Q47 | Settings › Games | Every game is listed twice with the same look: the tracking switch, then "<Game> favourite" (idea 46). Group them into one row per game | small | open, with Design |
-| Q48 | Scanner notifications | A save that only changed stats is announced as "Level saved" (`notify.scanEvents`, not confirmed by a run) | small | open |
+| Q48 | Scanner notifications | Stats-only saves were announced as "Level saved". Notifications now distinguish level, ascension and stats. | small | fixed (#208) |

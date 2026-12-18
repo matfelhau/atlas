@@ -8,7 +8,7 @@ import { parseDay } from '../src/time.js';
 
 const page = '../../src/pages/Recap.jsx';
 const game = {
-  id: 'genshin', pulls: { banners: [{ id: 'character', name: 'Character banner' }] },
+  id: 'genshin', pulls: { ranks: { 5: '5★', 4: '4★' }, banners: [{ id: 'character', name: 'Character banner' }] },
   patches: { cycle: 42, known: [['7.0', '2026-08-12'], ['7.1', '2026-09-23'], ['7.2', '2026-11-04'], ['7.3', '2026-12-16']] },
 };
 const now = parseDay('2026-12-18');
@@ -31,7 +31,7 @@ test('recap uses the shared classes and has the three columns and the Events wid
   const c = classes(html);
   for (const k of ['statbar', 'kpis', 'stat', 'big', 'label', 'widget', 'w-head', 'w-note', 'seg', 'small', 'meter', 'chip', 'up']) assert.ok(c.has(k), `uses .${k}`);
   assert.equal(c.has('btn'), false, 'no buttons beyond the picker');
-  for (const t of ['Version recap', 'Did', 'Pulled', 'Not marked', 'Events', 'Marked per version', 'Play time', 'Days played', '5-star pulls', 'Events marked']) assert.ok(html.includes(t), t);
+  for (const t of ['Version recap', 'Did', 'Pulled', 'Not marked', 'Events', 'Marked per version', 'Play time', 'Days played', '5★ pulls', 'Events marked']) assert.ok(html.includes(t), t);
   assert.match(html, /Ended Mon 2[34] Nov|Ended \w{3} \d+ \w{3} · 42 days/);
   assert.match(html, /1 of 2 marked/);
   assert.match(html, /1 sessions? tagged Story/);
