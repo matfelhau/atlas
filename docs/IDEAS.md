@@ -356,7 +356,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 145 | Data Bank (Wuthering Waves) | Not picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. |
 | 146 | Agent trust (ZZZ) | Not picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. |
 | 147 | Routine runner | Not picked |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). |
-| 148 | Savings in all games | Not picked |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. |
+| 148 | Savings in all games | Built (#279) |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. |
 
 ## Runde 12 · Små ting som lønner seg
 
