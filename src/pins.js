@@ -1,7 +1,7 @@
 // Rene hjelpere for pins, nylig besøkt og favorittspill. Validering og lagring er delt med main (electron/pins.cjs).
 // Testes i test/pins.test.mjs.
 import pins from '../electron/pins.cjs';
-import { parseRoute } from './nav.js';
+import { parseRoute, isTrayRoute, legacyRedirect } from './nav.js';
 
 export const { PINNED_MAX, RECENTS_MAX, emptyPins, readPins, applyPins, recordable, recentKey } = pins;
 
@@ -48,6 +48,12 @@ export function railOrder(games, favourites) {
 
 // Én rute som visningsinnslag { title, sub, icon, round?, game? } eller null når spillet eller figuren er fjernet.
 // env: { games, mod(gameId) -> spillmodul | null, pageLabel(game, route) -> sidenavn i spillet }.
+// Et besøk fra adresselinjen: tray-ruter og gamle ruter (som straks sendes videre) huskes ikke.
+export function visitFromHash(p, hash, at, games) {
+  if (isTrayRoute(hash) || legacyRedirect(parseRoute(hash), games)) return readPins(p);
+  return recordVisit(p, hash, at, games);
+}
+
 export function describe(href, env) {
   const route = parseRoute(href);
   const [page, id, tab, item, sub] = route;

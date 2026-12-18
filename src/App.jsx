@@ -21,7 +21,7 @@ import { applySavings } from './savings.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 import { applyProfile } from './profile.js';
-import { applyPins, recordVisit, togglePin, toggleFavouriteGame, railOrder } from './pins.js';
+import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, railOrder } from './pins.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -86,8 +86,8 @@ export default function App() {
   useEffect(() => { if (redirect) location.replace(redirect); }, [redirect]);
   useEffect(() => {
     const st = latest.current;
-    if (!st || isTrayRoute(location.hash) || legacyRedirect(parseRoute(location.hash), st.games)) return;
-    const next = recordVisit(st.pins, location.hash, Date.now(), st.games);
+    if (!st) return;
+    const next = visitFromHash(st.pins, location.hash, Date.now(), st.games);
     if (next.recents === st.pins?.recents) return;
     setState((cur) => cur && { ...cur, pins: next });
     window.atlas.setPins(next);

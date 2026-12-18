@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   emptyPins, togglePin, isPinned, recordVisit, clearRecents, toggleFavouriteGame, railOrder, describe, pinnedItems, recentItems, searchBoost,
-  RECENTS_MAX, PINNED_MAX, applyPins,
+  RECENTS_MAX, PINNED_MAX, applyPins, visitFromHash,
 } from '../src/pins.js';
 import { search } from '../src/nav.js';
 
@@ -129,4 +129,21 @@ test('search ordering: pins then recents first, also before anything is typed', 
 test('shared validation is used by applyPins from the renderer module', () => {
   const r = applyPins(emptyPins(), games, { pinned: [{ game: 'genshin', id: 'furina' }], recents: [], favourites: ['hsr'] });
   assert.deepEqual(r.favourites, ['hsr']);
+});
+
+test('describe gives Insights views and Records their own targets and titles', () => {
+  assert.equal(describe('#/insights/wrapped/2026', env).target, '#/insights/wrapped');
+  assert.equal(describe('#/insights', env).target, '#/insights');
+  assert.equal(describe('#/insights', env).title, 'Insights');
+  assert.equal(describe('#/records', env).title, 'Records');
+  assert.equal(describe('#/records', env).target, '#/records');
+});
+
+test('visitFromHash records new routes but never legacy or tray routes', () => {
+  const p = emptyPins();
+  for (const h of ['#/collection', '#/pulls', '#/compare', '#/timeline', '#/report/2026-12', '#/wrapped/2026', '#/achievements']) {
+    assert.deepEqual(visitFromHash(p, h, T, games).recents, [], h);
+  }
+  assert.deepEqual(visitFromHash(p, '#/insights/compare', T, games).recents.map((r) => r.href), ['#/insights/compare']);
+  assert.deepEqual(visitFromHash(p, '#/records', T, games).recents.map((r) => r.href), ['#/records']);
 });

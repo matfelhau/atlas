@@ -63,3 +63,8 @@ test('store has an empty pins key and round-trips pins through a flush and reloa
   fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify({ version: 1, sessions: [] }));
   assert.deepEqual(P.readPins(new Store(dir).data.pins), P.emptyPins());
 });
+
+test('applyPins keeps recents for Insights and Records pages', () => {
+  const r = P.applyPins(P.emptyPins(), GAMES, { ...P.emptyPins(), recents: [{ href: '#/insights/report/2026-12', at: T }, { href: '#/records', at: T - 1 }, { href: '#/nowhere', at: T - 2 }] });
+  assert.deepEqual(r.recents.map((x) => x.href), ['#/insights/report/2026-12', '#/records']);
+});
