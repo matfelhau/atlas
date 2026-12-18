@@ -11,7 +11,10 @@
 //   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
+//   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
+//                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
+const { validateChecklist } = require('../checklist.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const FEATURES = ['characters', 'teams', 'plan', 'banners'];
@@ -44,6 +47,7 @@ function validate(g) {
     if (p.cycle !== undefined && !(Number.isInteger(p.cycle) && p.cycle > 0)) bad('patches.cycle must be a whole number of days');
     for (const key of ['open', 'phase2At']) if (p[key] !== undefined && !TIME.test(p[key])) bad(`patches.${key} must look like "11:00 UTC+8"`);
   }
+  if (g.checklist !== undefined) validateChecklist(g.checklist, bad);
   for (const r of g.resets || []) {
     if (!r.name || !TIME.test(r.at || '')) bad(`reset ${JSON.stringify(r)} needs a name and "at"`);
     const monthly = Number.isInteger(r.monthly) && r.monthly >= 1 && r.monthly <= 28;

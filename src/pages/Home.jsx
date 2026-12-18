@@ -4,6 +4,7 @@ import {
 } from '../time.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
+import ChecklistCard from '../ChecklistCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
 import { summary, fromForm, clockText } from '../stamina.js';
@@ -13,7 +14,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, setNote, setStamina }) {
+export default function Home({ state, setNote, setCheck, setStamina }) {
   const { games, sessions } = state;
   const rows = games
     .map((g) => ({ g, s: stats(sessions, g.id) }))
@@ -42,6 +43,8 @@ export default function Home({ state, setNote, setStamina }) {
       </header>
 
       <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />
+
+      <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />
 
       <div className="games compact">
         {rows.map(({ g, s }) => (

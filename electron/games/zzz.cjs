@@ -10,6 +10,12 @@ module.exports = {
   features: [],
   stamina: { name: 'Battery Charge', max: 240, minutes: 6 },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 21, phase2At: '12:00 UTC+1', known: [['3.3', '2026-10-21'], ['3.4', '2026-12-02']] },
+  // Nullstilles 04:00 servertid; Europa-serveren er UTC+1 (sommertid er ikke regnet med). Ukentlig nullstilling er mandag.
+  checklist: {
+    reset: { hour: 4, utcOffset: 1 },
+    daily: [{ id: 'engagement', label: 'Daily activity (Engagement)' }, { id: 'battery', label: 'Spend Battery' }],
+    weekly: [{ id: 'hunt', label: 'Notorious Hunt' }],
+  },
   resets: [
     { name: 'Deadly Assault', every: 14, from: '2026-12-18', at: '04:00 UTC+1' },
     { name: 'Shiyu Defense', every: 14, from: '2026-12-25', at: '04:00 UTC+1' },
