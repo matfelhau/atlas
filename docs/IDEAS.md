@@ -2,7 +2,7 @@
 
 All brainstormed feature ideas with their status. Numbers match the idea control panel (claude.ai artifact "Atlas – idékontrollpanel") and the mockups in the project files folder `ideer/`.
 
-**Keep this file updated**: when a PR builds an idea, set its status to `Built (#88)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
+**Keep this file updated**: when a PR builds an idea, set its status to `Built (#PR)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
 
 **Rule:** only Mathias decides what gets built. Suggestions from Maya or anyone else are added as proposals (M1, M2, …, see the section below) and never start building work.
 
