@@ -10,18 +10,20 @@ const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', mon
 // Med ukjent garanti viser tallene 50/50 (det sikre anslaget), og linjen gir begge.
 function Track({ s }) {
   const r = s.branches ? s.branches.fifty : s;
+  const none = s.have === null; // ingen lommebok: Unknown, aldri 0 pulls / 0 % (M2)
   const patchLabel = s.patch ? `By ${s.patch.version || fmt(s.patch.day)}` : 'By next patch';
   return (
     <>
       <p className="muted">Chance to get {s.name} with the pulls you have.</p>
       <div className="statbar kpis">
-        <div className="stat"><div className="big">{pct(r.now)}</div><div className="label">Now</div><span className="chip">{s.have} pulls</span></div>
-        <div className="stat"><div className="big">{s.patch ? pct(r.byPatch) : '–'}</div><div className="label">{patchLabel}</div><span className="chip">{s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'}</span></div>
+        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : pct(r.now)}</div><div className="label">Now</div>{none ? <span className="muted">Enter your pulls on the Pulls page.</span> : <span className="chip">{s.have} pulls</span>}</div>
+        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : s.patch ? pct(r.byPatch) : '–'}</div><div className="label">{patchLabel}</div>{(none && s.patch) ? null : <span className="chip">{s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'}</span>}</div>
       </div>
       <section className="widget">
         <div className="w-head">Odds<span className="w-note">Estimate</span></div>
         <div className="kv-row"><b>50% at {r.need50 ?? '–'} pulls, 90% at {r.need90 ?? '–'} pulls</b></div>
-        {s.branches && <div className="kv-row">Guarantee unknown. If guaranteed {pct(s.branches.guaranteed.now)}. If 50/50 {pct(s.branches.fifty.now)}.</div>}
+        {s.branches && none && <div className="kv-row">Guarantee unknown.</div>}
+        {s.branches && !none && <div className="kv-row">Guarantee unknown. If guaranteed {pct(s.branches.guaranteed.now)}. If 50/50 {pct(s.branches.fifty.now)}.</div>}
         <div className="muted small">Pity {s.pity}{s.known ? (s.guaranteed ? ', guaranteed' : ', 50/50') : ''}. Includes soft pity and the 50/50. Rates are community estimates.</div>
       </section>
     </>
