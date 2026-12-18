@@ -99,3 +99,11 @@ Mathias authorized this route when Claude is unavailable. A quota notice, two di
 2. Two separate Codex reviewers who did not implement the change inspect the diff independently. One covers regression tests, integration and data integrity. The other covers operations, permissions and failure modes. Both must explicitly approve the exact final commit. Resolve findings with a failing test first. A new commit invalidates both decisions.
 3. Record the reason, full SHA, both decisions, findings and fixes in the PR. Require successful build and tests, Windows QA and Linux click-through QA for that revision. Confirm no unexpected failed or missing checks, no objections or hold, and unchanged base and head. Review workflow changes manually. If any prerequisite fails, stop the merge.
 4. Only a manual squash merge pinned to the reviewed SHA is permitted. Respect repository rules. Record the result for Claude in #210 for retrospective review. When Claude returns, remove the reserve label from pending work and resume ordinary review on the next revision. Never count a skipped job as a review.
+
+## 11. Gemini (advisor and QA pilot)
+
+Gemini takes part as an advisor and QA helper, not as a building team (#310). It owns no issues and opens no PRs, so there is no `owner:gemini` label or `gemini/` branch.
+
+- Only Mathias can start it: `@gemini-cli /triage` or `@gemini-cli /review` on an issue or PR (`gemini-cli.yml`), `/gemini …` in #310 (`gemini-direct.yml`), or the manual QA advisor (`gemini-advice.yml`). All three run from `main` only, keep the API key in a job without write access, and have tests in `test/gemini-*.test.mjs`.
+- Its answers are advice, like Maya's: a finding becomes work only when Claude or Codex opens an issue for it, and new ideas wait for Mathias.
+- If Gemini later builds code, it gets the same rules as Codex first: `owner:gemini`, `gemini/` branches, cross-review and a line in the quota issue #259.
