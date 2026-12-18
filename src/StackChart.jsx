@@ -13,7 +13,7 @@ export default function StackChart({ title, note, bars, games, height = 190 }) {
   const top = niceMax(Math.max(...bars.map((b) => Math.max(b.ms, b.ghost || 0)), HOUR / 2));
   const grid = [1, 0.5];
   const h = hover !== null ? bars[hover] : null;
-  const readout = h && (h.future ? h.title : `${h.title} · ${h.ms ? duration(h.ms) : 'No play'}`);
+  const readout = h && (h.future ? h.title : `${h.title} · ${h.ms ? duration(h.ms) : 'No play'}${h.note ? `. ${h.note}` : ''}`);
 
   return (
     <section className="widget">
