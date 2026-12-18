@@ -50,6 +50,29 @@ function fromEnka(ours, enka) {
   };
 }
 
+// Ukentlig boss for et materiale (Weekly bosses, idé 117). genshin-db merker ukesboss-materialer
+// med kilden "… Challenge Reward", og bossen er den ene fienden av typen BOSS som har materialet i
+// rewardPreview. Vanlige boss-materialer ("Dropped by …") og uklare treff gir null: da viser appen
+// "Source unknown" i stedet for å gjette.
+function bossIndex(enemies) {
+  const byItem = new Map();
+  for (const e of enemies || []) {
+    if (!e || e.enemyType !== 'BOSS') continue;
+    for (const r of e.rewardPreview || []) {
+      const k = String(r.id);
+      if (!byItem.has(k)) byItem.set(k, []);
+      if (!byItem.get(k).some((b) => b.id === String(e.id))) byItem.get(k).push({ id: String(e.id), name: e.name });
+    }
+  }
+  return byItem;
+}
+
+function weeklyBoss(material, index) {
+  if (!material || !(material.sources || []).some((src) => /challenge reward/i.test(src))) return null;
+  const found = index.get(String(material.id)) || [];
+  return found.length === 1 ? found[0] : null;
+}
+
 async function main() {
   const g = require('genshin-db');
   const enka = await (await fetch(ENKA)).json();
@@ -115,10 +138,14 @@ async function main() {
     };
   }
 
+  const bosses = bossIndex(g.enemies('names', { matchCategories: true }).map((n) => g.enemies(n)));
   const mats = {};
   for (const id of Object.keys(materials)) {
     const m = g.materials(id, { queryLanguages: ['English'], matchAliases: false }) || findMaterial(id);
-    if (m) mats[id] = { name: m.name, icon: m.images?.filename_icon || null, days: m.daysOfWeek || [] };
+    if (!m) continue;
+    mats[id] = { name: m.name, icon: m.images?.filename_icon || null, days: m.daysOfWeek || [] };
+    const boss = weeklyBoss(m, bosses);
+    if (boss) mats[id].boss = boss;
   }
 
   const weapons = {};
@@ -152,4 +179,4 @@ function findMaterial(id) {
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { fromEnka };
+module.exports = { fromEnka, bossIndex, weeklyBoss };
