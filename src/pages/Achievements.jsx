@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { evaluate, summary, progressText } from '../achievements.js';
+import HallOfFame from './HallOfFame.jsx';
 
 const shortDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const FILTERS = [['all', 'All'], ['earned', 'Earned'], ['progress', 'In progress']];
 
-export default function Achievements({ state }) {
+export default function Achievements({ state, view = '' }) {
   const [filter, setFilter] = useState('all');
   const list = useMemo(
     () => evaluate({ sessions: state.sessions, owned: state.owned, games: state.games }),
@@ -20,6 +21,12 @@ export default function Achievements({ state }) {
         <span className="muted">Across all games</span>
       </header>
 
+      <div className="tabs">
+        <a href="#/records" className={view !== 'hall-of-fame' ? 'on' : ''}>Achievements</a>
+        <a href="#/records/hall-of-fame" className={view === 'hall-of-fame' ? 'on' : ''}>Hall of fame</a>
+      </div>
+
+      {view === 'hall-of-fame' ? <HallOfFame state={state} /> : <>
       <div className="statbar kpis">
         <div className="stat">
           <div className="stat-value">{sum.earned} / {sum.total}</div>
@@ -63,6 +70,7 @@ export default function Achievements({ state }) {
           </div>
         ))}
       </div>
+      </>}
     </div>
   );
 }

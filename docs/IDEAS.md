@@ -2,11 +2,11 @@
 
 All brainstormed feature ideas with their status. Numbers match the idea control panel (claude.ai artifact "Atlas – idékontrollpanel") and the mockups in the project files folder `ideer/`.
 
-**Keep this file updated**: when a PR builds an idea, set its status to `Built (#PR)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
+**Keep this file updated**: when a PR builds an idea, set its status to `Built (#112)` in the same PR. When Mathias picks, drops or changes an idea, update the row and add the note.
 
 **Rule:** only Mathias decides what gets built. Suggestions from Maya or anyone else are added as proposals (M1, M2, …, see the section below) and never start building work.
 
-Statuses: `Built (#PR)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Considered` (Mathias has seen it and did not pick it) · `Not picked` (new, Mathias has not looked at it yet).
+Statuses: `Built (#112)` with the first app version that has it · `In progress` · `Picked` (wanted, not built) · `Later` · `Dropped ✕` · `Considered` (Mathias has seen it and did not pick it) · `Not picked` (new, Mathias has not looked at it yet).
 
 **Idea control panel:** the claude.ai artifact "Atlas – idékontrollpanel" (https://claude.ai/artifact/DbKrzPtnJBaN5F2AxNhX6z) is where Mathias steers the ideas (e.g. "D7, fix it" or "build 35"). It shows the same statuses with all mockups and variants. Whenever this file changes (new ideas, Maya proposals, statuses), update that page too; its source is in project files `ideer/side/` (page.json + tpl.html, render with render.py).
 
@@ -174,7 +174,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 55 | Birthdays and anniversaries | Considered |  |  |
 | 56 | Today's reading | Considered |  |  |
 | 57 | Atlas cards | Considered |  |  |
-| 58 | Hall of fame | Picked |  | Mathias liked all three variants 58A, 58B, 58C. |
+| 58 | Hall of fame | Built (#112) |  | Mathias liked all three variants 58A, 58B, 58C. Built: game side menu Progress > Hall of fame, Records > Hall of fame, record line on character pages. |
 | 59 | Character of the day | Considered |  |  |
 | 60 | Codex and soundtrack | Built (#93) |  |  |
 

@@ -12,6 +12,7 @@ import Luck from './Luck.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
+import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
@@ -98,6 +99,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Collection state={state} setObtained={setObtained} gameId={game.id} />
       ) : current === 'codex' ? (
         <Codex gameId={game.id} mod={mod} owned={owned} region={route.view} />
+      ) : current === 'hall-of-fame' ? (
+        <HallOfFame state={state} gameId={game.id} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
       ) : current === 'pulls' && view === 'luck' ? (
