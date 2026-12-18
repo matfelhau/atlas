@@ -164,3 +164,13 @@ test('review: older files get an empty review and the newest fixture keeps its i
   assert.deepEqual(r.choices, { 'mualani|cons|1': null, 'mualani|talents|9/9/9': [9, 9, 8] });
   assert.deepEqual(migrate({ review: [] }).review, { items: [], choices: {} }, 'a wrong type falls back to an empty review');
 });
+
+test('valuehist: older files get an empty history and the newest fixture keeps its rows', () => {
+  assert.deepEqual(load('0.1.17-review.json').store.data.valuehist, {});
+  assert.deepEqual(EMPTY.valuehist, {});
+  const V = require('../electron/valuehist.cjs');
+  const h = V.read(load('0.1.18-valuehist.json').store.data.valuehist);
+  assert.equal(h.mualani.length, 5);
+  assert.equal(h.mualani[3].ignored, true);
+  assert.deepEqual(migrate({ valuehist: [] }).valuehist, {}, 'a wrong type falls back to {}');
+});

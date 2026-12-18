@@ -13,7 +13,7 @@ test('each case is a widget with the title in its head; no primary button', asyn
   const html = await render(page, { cards, resolve() {} }, 'Review');
   const c = classes(html);
   for (const k of ['widget', 'w-head', 'chip', 'btn', 'ghost', 'search', 'muted']) assert.ok(c.has(k), `uses .${k}`);
-  assert.equal((html.match(/<section class="widget">/g) || []).length, 2);
+  assert.equal((html.match(/<section class="widget">/g) || []).length, 3, 'two cases plus the Conflicts section');
   assert.match(html, /<div class="w-head">Mualani · Level<\/div>/);
   assert.match(html, /<div class="w-head">Furina · Constellation<\/div>/);
   assert.equal(html.includes('primary'), false);

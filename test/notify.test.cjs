@@ -466,3 +466,25 @@ test('saved settings from before check existed keep their choices and get the ch
   assert.deepEqual(s.notifyTypes.scan, { bell: false, windows: false });
   assert.deepEqual(s.notifyTypes.check, { bell: true, windows: false });
 });
+
+// Idea 77: a conflict between your value and a scan reaches the bell as a check event.
+const confRec = (over = {}, m = {}) => ({ level: 80, cons: 1, talents: [8, 8, 8], updated: SCAN_NOW - 60e3, manual: { level: 90, at: SCAN_NOW - 3600e3, ...m }, ...over });
+
+test('conflictEvents: one check event per conflict with a stable key, text and link', () => {
+  const ev = N.conflictEvents({ mualani: confRec() }, { mualani: 'Mualani' }, SCAN_NOW);
+  assert.equal(ev.length, 1);
+  assert.deepEqual([ev[0].key, ev[0].type, ev[0].title, ev[0].body, ev[0].href], ['conflict:mualani:level:80', 'check', "Check Mualani's level", 'You set 90, the scanner read 80', '#/game/genshin/scanner/review']);
+  const t = N.conflictEvents({ mualani: confRec({}, { level: undefined, talents: [8, 8, 9] }) }, {}, SCAN_NOW);
+  assert.deepEqual([t[0].key, t[0].body], ['conflict:mualani:talents:8 / 8 / 8', 'You set 8 / 8 / 9, the scanner read 8 / 8 / 8']);
+  assert.deepEqual(N.conflictEvents({ mualani: confRec() }, {}, SCAN_NOW).map((e) => e.key), [ev[0].key], 'same key every time');
+});
+
+test('conflictEvents: none for locked, kept or equal values, old scans or bad input', () => {
+  assert.deepEqual(N.conflictEvents({ a: confRec({}, { locked: ['level'] }) }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents({ a: confRec({}, { keep: { level: 80 } }) }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents({ a: confRec({ level: 90 }) }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents({ a: confRec({ updated: SCAN_NOW - 25 * 3600e3 }) }, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents(undefined, {}, SCAN_NOW), []);
+  assert.deepEqual(N.conflictEvents({ a: confRec() }, {}, NaN), []);
+  assert.deepEqual(N.conflictEvents({ a: null }, {}, SCAN_NOW), []);
+});

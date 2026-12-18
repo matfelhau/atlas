@@ -307,4 +307,24 @@ function checkEvents(review, names, now) {
   }));
 }
 
-module.exports = { checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };
+// Idé 77: en konflikt (du la inn en verdi, skanneren leste en annen) gir én hendelse av typen check. Ikke for låste felt, og bare
+// når skanningen er fra de siste 24 timene. records: { karakter-id: { level, cons, talents, updated, manual } }.
+function conflictEvents(records, names, now) {
+  const Review = require('./review.cjs');
+  const ValueHist = require('./valuehist.cjs');
+  if (!validNow(now) || !isObj(records)) return [];
+  const text = (v) => (Array.isArray(v) ? v.join(' / ') : String(v));
+  const out = [];
+  for (const [char, rec] of Object.entries(records)) {
+    if (!isObj(rec) || !(now - rec.updated <= DAY)) continue;
+    for (const c of ValueHist.conflicts(rec)) {
+      out.push({
+        key: `conflict:${char}:${c.field}:${text(c.scanned)}`, type: 'check', game: 'genshin', expires: rec.updated + DAY, href: '#/game/genshin/scanner/review',
+        title: `Check ${(names && names[char]) || char}'s ${Review.fieldName(c.field)}`, body: `You set ${text(c.mine)}, the scanner read ${text(c.scanned)}`,
+      });
+    }
+  }
+  return out;
+}
+
+module.exports = { conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, eventList, eventEndEvents, staminaEvents };
