@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import Logo from '../Logo.jsx';
 import { scanText } from '../character.js';
 
@@ -46,7 +47,9 @@ function Row({ title, text, children }) {
   );
 }
 
-export default function Settings({ state }) {
+export default function Settings({ state, anchor = '' }) {
+  // #/settings/games ruller til spilllista (brukes av + i rail).
+  useEffect(() => { if (anchor) document.getElementById(`set-${anchor}`)?.scrollIntoView(); }, [anchor]);
   const s = state.settings;
   const set = (k, v) => window.atlas.setSetting(k, v);
   const disabled = new Set(s.disabledGames);
@@ -78,7 +81,7 @@ export default function Settings({ state }) {
         </Row>
       </section>
 
-      <section className="widget">
+      <section className="widget" id="set-games">
         <div className="w-head">Tracking</div>
         <Row title="Pause tracking" text="No new sessions are recorded while paused.">
           <Toggle label="Pause tracking" on={s.paused} onChange={(v) => set('paused', v)} />

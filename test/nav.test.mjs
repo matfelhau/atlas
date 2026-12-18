@@ -136,3 +136,45 @@ test('old game tab hashes map to the workspace routes', async () => {
   assert.equal(to('#/game/genshin'), null);
   assert.equal(to('#/game/genshin/characters/furina/build'), null);
 });
+
+test('isSearchKey matches Ctrl/Cmd+K only', async () => {
+  const { isSearchKey } = await import('../src/nav.js');
+  assert.equal(isSearchKey({ ctrlKey: true, key: 'k' }), true);
+  assert.equal(isSearchKey({ metaKey: true, key: 'K' }), true);
+  assert.equal(isSearchKey({ key: 'k' }), false);
+  assert.equal(isSearchKey({ ctrlKey: true, shiftKey: true, key: 'k' }), false);
+  assert.equal(isSearchKey({ ctrlKey: true, altKey: true, key: 'k' }), false);
+  assert.equal(isSearchKey({ ctrlKey: true, key: 'j' }), false);
+  assert.equal(isSearchKey(null), false);
+});
+
+test('railActive picks the active rail item and keeps old routes on Home', async () => {
+  const { railActive, parseRoute } = await import('../src/nav.js');
+  const ids = ['genshin', 'hsr'];
+  assert.equal(railActive(parseRoute('#/'), ids), 'home');
+  assert.equal(railActive(parseRoute('#/game/hsr/plan'), ids), 'hsr');
+  assert.equal(railActive(parseRoute('#/game/unknown'), ids), 'home');
+  assert.equal(railActive(parseRoute('#/settings/games'), ids), 'settings');
+  assert.equal(railActive(parseRoute('#/pulls'), ids), 'home');
+});
+
+test('history and back/forward still work across the rail routes', () => {
+  let h = history('#/');
+  h = visit(h, '#/game/genshin');
+  h = visit(h, '#/settings/games');
+  assert.equal(canBack(h), true);
+  assert.equal(move(h, -1).stack[move(h, -1).i], '#/game/genshin');
+});
+
+test('homeView maps old and new Home routes', async () => {
+  const { homeView } = await import('../src/nav.js');
+  assert.deepEqual(homeView(parseRoute('#/')), { home: true, tab: 'today' });
+  assert.deepEqual(homeView(parseRoute('')), { home: true, tab: 'today' });
+  assert.deepEqual(homeView(parseRoute('#/home')), { home: true, tab: 'today' });
+  assert.deepEqual(homeView(parseRoute('#/home/week')), { home: true, tab: 'week' });
+  assert.deepEqual(homeView(parseRoute('#/home/bogus')), { home: true, tab: 'today' });
+  // Andre ruter (alle de gamle) er ikke Home
+  for (const h of ['#/pulls', '#/collection', '#/timeline', '#/profile', '#/compare', '#/achievements', '#/game/genshin', '#/settings', '#/wrapped/2026']) {
+    assert.equal(homeView(parseRoute(h)).home, false, h);
+  }
+});

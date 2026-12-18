@@ -9,13 +9,16 @@ import ChecklistCard from '../ChecklistCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
 import { summary, fromForm, clockText } from '../stamina.js';
+import { statusLines } from '../home.js';
+import { homeView } from '../nav.js';
 
 const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, setNote, setEvents, setCheck, setStamina }) {
+export default function Home({ state, route = [], setNote, setEvents, setCheck, setStamina }) {
+  const { tab } = homeView(route);
   const { games, sessions } = state;
   const rows = games
     .map((g) => ({ g, s: stats(sessions, g.id) }))
@@ -38,57 +41,93 @@ export default function Home({ state, setNote, setEvents, setCheck, setStamina }
   return (
     <div className="page library-page">
       <header className="page-head">
-        <h1>Library</h1>
+        <h1>Home</h1>
         <span className="muted">{fmt(Date.now(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-        <a className="btn coll-link" href="#/achievements">Achievements</a>
-        <a className="btn coll-link" href="#/compare">Compare</a>
-        <a className="btn" href="#/pulls">Pulls</a>
-        <a className="btn" href="#/collection">Collection</a>
-        <a className="btn" href="#/timeline">Timeline</a>
-        <a className="btn" href="#/profile">Profile</a>
+        <div className="seg home-tabs">
+          <button className={tab === 'today' ? 'on' : ''} onClick={() => { location.hash = '#/'; }}>Today</button>
+          <button className={tab === 'week' ? 'on' : ''} onClick={() => { location.hash = '#/home/week'; }}>Week</button>
+        </div>
       </header>
 
-      <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />
-
-      <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />
-
-      <div className="games compact">
-        {rows.map(({ g, s }) => (
-          <a key={g.id} className="game-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
-            <span className={g.focus ? 'game-thumb full' : 'game-thumb'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus, transformOrigin: g.focus } : undefined} /></span>
-            <div className="game-info">
-              <div className="game-meta">
-                <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{g.short || g.name}</span></span>
-                {s.last && <span className="muted">{ago(s.last)}</span>}
-              </div>
-              <div className="game-meta">
-                <span>{s.total ? <><b>{hours(s.total)}</b> played</> : <span className="muted">No sessions yet</span>}</span>
-                <span className="muted week-txt">{s.week ? `${hours(s.week)} last 7 days` : ''}</span>
-              </div>
-              <div className="mini" title="This week">
-                {thisWeek.map((d) => {
-                  const ms = d.by[g.id] || 0;
-                  return <i key={d.day} className={ms ? (d.now ? 'now' : '') : 'zero'} style={ms ? { height: `${Math.max(12, (ms / weekMax) * 100)}%` } : undefined} />;
-                })}
-              </div>
-            </div>
-          </a>
+      {/* Samme sider som før i toppen av Library, nå som en kompakt rad. */}
+      <nav className="home-more" aria-label="More">
+        <span className="muted">More</span>
+        {[['Collection', '#/collection'], ['Pulls', '#/pulls'], ['Achievements', '#/achievements'], ['Profile', '#/profile'], ['Compare', '#/compare'], ['Timeline', '#/timeline']].map(([name, href]) => (
+          <a key={name} className="btn" href={href}>{name}</a>
         ))}
-      </div>
+      </nav>
 
-      <div className="lib-grid">
-        <div className="span2"><Week games={games} sessions={sessions} days={thisWeek} /></div>
-        <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />
-        <ComingUp games={games} events={events} />
-        {setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />}
-        <Streaks games={games} sessions={sessions} />
-        {sessions.length > 0 && <Records games={games} sessions={sessions} />}
-        {sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />}
-      </div>
-      <div className="library-cal">
-        <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />
-      </div>
+      {tab === 'week' ? (
+        <>
+          <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />
+          <div className="games compact">
+            {rows.map(({ g, s }) => (
+              <a key={g.id} className="game-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
+                <span className={g.focus ? 'game-thumb full' : 'game-thumb'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus, transformOrigin: g.focus } : undefined} /></span>
+                <div className="game-info">
+                  <div className="game-meta">
+                    <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{g.short || g.name}</span></span>
+                    {s.last && <span className="muted">{ago(s.last)}</span>}
+                  </div>
+                  <div className="game-meta">
+                    <span>{s.total ? <><b>{hours(s.total)}</b> played</> : <span className="muted">No sessions yet</span>}</span>
+                    <span className="muted week-txt">{s.week ? `${hours(s.week)} last 7 days` : ''}</span>
+                  </div>
+                  <div className="mini" title="This week">
+                    {thisWeek.map((d) => {
+                      const ms = d.by[g.id] || 0;
+                      return <i key={d.day} className={ms ? (d.now ? 'now' : '') : 'zero'} style={ms ? { height: `${Math.max(12, (ms / weekMax) * 100)}%` } : undefined} />;
+                    })}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+          <div className="lib-grid">
+            <div className="span2"><Week games={games} sessions={sessions} days={thisWeek} /></div>
+            <Streaks games={games} sessions={sessions} />
+            {sessions.length > 0 && <Records games={games} sessions={sessions} />}
+            {sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Tom, umerket plass for "urgent actions" (forslag M1, ikke godkjent). Ikke bygg noe her før Mathias sier ja. */}
+          <div className="home-urgent" />
+          <StatusLines state={state} />
+          <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />
+          <div className="lib-grid">
+            <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />
+            <ComingUp games={games} events={events} />
+            {setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />}
+          </div>
+          <div className="library-cal">
+            <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+/* ---------- én statuslinje per spill ---------- */
+
+function StatusLines({ state }) {
+  const lines = statusLines(state, Date.now());
+  if (!lines.length) return null;
+  return (
+    <section className="widget home-status">
+      <div className="w-head">Games</div>
+      {lines.map(({ game: g, parts, empty }) => (
+        <a key={g.id} className="status-line" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
+          <span className="thumb"><img src={g.icon} alt="" /></span>
+          <b>{g.short || g.name}</b>
+          <span className="status-parts muted">
+            {empty ? 'Nothing tracked yet' : parts.map((p, i) => <span key={i} className={p.strong ? 'strong' : ''}>{p.text}</span>)}
+          </span>
+        </a>
+      ))}
+    </section>
   );
 }
 
