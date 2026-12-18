@@ -279,6 +279,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .sum-gauge .small { margin-top: 4px; }
 .sum-cell { padding: 4px 18px; border-left: 1px solid var(--line); text-align: center; }
 .sum-cell .label { margin-top: 4px; }
+.sum-cell .chip { white-space: normal; overflow-wrap: anywhere; }
 
 .chart2 { display: grid; grid-template-columns: 36px 1fr; height: 190px; padding-bottom: 20px; }
 .y { position: relative; }
