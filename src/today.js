@@ -36,7 +36,7 @@ function spans(state, g) {
 }
 
 // Alle hendelser med fast tidspunkt for ett spill: { at, kind, title, ... }. Brukes av begge widgetene.
-function timed(state, g, from, to) {
+export function timed(state, g, from, to) {
   const out = [];
   const name = nameOf(g);
   for (const s of spans(state, g)) {

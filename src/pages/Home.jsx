@@ -18,6 +18,7 @@ import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
 import Shelf from '../Shelf.jsx';
+import WelcomeBack from '../WelcomeBack.jsx';
 import { filterComing } from '../shelf.js';
 import NextCycle from './NextCycle.jsx';
 import LayoutArea from '../LayoutArea.jsx';
@@ -28,7 +29,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setVersionNote, setShelf }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -126,6 +127,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           <div className="home-urgent"><DoNow state={state} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} /></div>
           <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
             'streak-warning': <StreakWarning state={state} />,
+            welcome: <WelcomeBack state={state} setWelcome={setWelcome} />,
             since: <SinceWidget state={state} />,
             next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} />,

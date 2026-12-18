@@ -25,8 +25,20 @@ function sessions(game, { seed, days, chance, length }) {
   return out;
 }
 
+// Petit Planet: spilt for 40 til 25 dager siden, så igjen i går kveld. Brukes av Welcome back i demo-modus.
+const DAY0 = 24 * H;
+function petitPlanet() {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const at = (daysAgo, hour, min) => +midnight - daysAgo * DAY0 + hour * H + min * 60_000;
+  const out = [40, 36, 32, 28, 25].map((d) => ({ game: 'petit-planet', start: at(d, 19, 30), end: at(d, 19, 30) + 45 * 60_000, demo: true }));
+  out.push({ game: 'petit-planet', start: at(1, 19, 30), end: at(1, 20, 30), demo: true });
+  return out;
+}
+
 module.exports = function demo() {
   return [
+    ...petitPlanet(),
     ...sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 }),
     ...sessions('hsr', { seed: 21, days: 60, chance: 0.25, length: 1.2 }),
     ...sessions('zzz', { seed: 42, days: 20, chance: 0.2, length: 0.9 }),

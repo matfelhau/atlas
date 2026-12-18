@@ -1630,3 +1630,8 @@ a.hof-row:hover { color: var(--select); }
 .shelf-tip > span:first-child { flex: 1 1 280px; }
 @media (max-width: 1100px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .shelf { grid-template-columns: minmax(0, 1fr); } }
+
+/* Home › Today › Welcome back */
+.welcome-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 12px 0; }
+.welcome-back .w-actions { display: flex; gap: 8px; }
+@media (max-width: 1100px) { .welcome-groups { grid-template-columns: 1fr; } }
