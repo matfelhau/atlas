@@ -129,7 +129,7 @@ function state() {
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: dd.pulls || store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: dd.goals || store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
-    savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
+    savings: dd.savings || store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra, reserve } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
@@ -484,7 +484,7 @@ ipcMain.handle('set-version-note', (_e, gameId, version, value) => {
 
 // Savings-innstillinger (Welkin, ekstra inntekt). Valideringen ligger i electron/savings.cjs (delt med src/savings.js).
 ipcMain.handle('set-savings', (_e, gameId, value) => {
-  const next = applySavings(store.data.savings, games, gameId, value);
+  const next = applySavings(store.data.savings, games, gameId, demo.stripDemoSavings(value, store.data.savings?.[gameId], gameId, settings.read(store.data).demo));
   if (!next) return;
   store.data.savings = next;
   store.save();

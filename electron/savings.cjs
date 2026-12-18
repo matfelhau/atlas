@@ -1,7 +1,8 @@
 // Delt validering for Savings-innstillinger (Welkin av/på og ekstra inntekt): brukes av main.cjs (set-savings)
-// og av renderen (src/savings.js). Lagret form: { [gameId]: { welkin?: true, extra?: heltall per dag }.
+// og av renderen (src/savings.js). Lagret form: { [gameId]: { welkin?: true, extra?: heltall per dag, reserve?: heltall 1..MAX_RESERVE pulls }.
 // Standardverdier (welkin av, extra 0) lagres ikke. Testes i test/savings-store.test.cjs.
 const MAX_EXTRA = 10000;
+const MAX_RESERVE = 2000; // pulls spilleren vil beholde
 
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 
@@ -14,6 +15,10 @@ function cleanSavings(value) {
   if (value.extra !== undefined && value.extra !== null && value.extra !== '') {
     if (!Number.isInteger(value.extra) || value.extra < 0 || value.extra > MAX_EXTRA) return null;
     if (value.extra > 0) out.extra = value.extra;
+  }
+  if (value.reserve !== undefined && value.reserve !== null && value.reserve !== '') {
+    if (!Number.isInteger(value.reserve) || value.reserve < 0 || value.reserve > MAX_RESERVE) return null;
+    if (value.reserve > 0) out.reserve = value.reserve;
   }
   return out;
 }
@@ -47,4 +52,4 @@ function validateModel(s, bad) {
   }
 }
 
-module.exports = { MAX_EXTRA, cleanSavings, applySavings, validateModel };
+module.exports = { MAX_EXTRA, MAX_RESERVE, cleanSavings, applySavings, validateModel };

@@ -103,3 +103,17 @@ export function oddsSummary(game, pullsState, savings, target, now = Date.now(),
   if (known) return { ...out, ...mk(flag) };
   return { ...out, now: null, byPatch: null, need50: null, need90: null, branches: { guaranteed: mk(true), fifty: mk(false) } };
 }
+
+// Sjansen for målet med bare de frie pullene (etter reserven). game = spilloppføring med rates, pullsState = state.pulls[game.id],
+// target = { id, name, track? }, free = frie pulls (null = ukjent). null uten free, mål eller kurve. Ukjent pity teller som 0.
+// Er garantien ukjent, er chance null og begge tilfeller ligger i branches { guaranteed, fifty }.
+export function reserveOdds(game, pullsState, target, free, rates = game?.rates) {
+  const banners = game?.pulls?.banners || [];
+  const track = target?.track || banners[0]?.id;
+  const cfg = rates?.[track];
+  if (free === null || free === undefined || !target || !cfg) return null;
+  const pity = Math.max(0, pullsState?.pity?.[track] || 0);
+  const name = target.name || banners.find((b) => b.id === track)?.name;
+  if (guaranteeKnown(pullsState, track, cfg)) return { name, track, known: true, chance: chanceWithin(free, pity, !!pullsState?.guaranteed?.[track], cfg) };
+  return { name, track, known: false, chance: null, branches: { guaranteed: chanceWithin(free, pity, true, cfg), fifty: chanceWithin(free, pity, false, cfg) } };
+}

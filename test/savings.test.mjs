@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween, walletValue, netByVersion, averageNet } from '../src/savings.js';
+import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween, walletValue, netByVersion, averageNet, reserveStatus } from '../src/savings.js';
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const MODEL = { income: [
@@ -266,4 +266,36 @@ test('averageNet uses ended full versions only and returns null with none', () =
   assert.equal(averageNet([]), null);
   assert.equal(averageNet(undefined), null);
   assert.equal(averageNet([row({ net: -600 }), row({ net: 100 })]), -250);
+});
+
+test('reserveStatus: free pulls before the reserve and the shortfall', () => {
+  assert.deepEqual(reserveStatus(120, 90), { set: true, reserve: 90, free: 30, short: 0 });
+  assert.equal(reserveStatus(120, 110).free, 10);
+  assert.deepEqual(reserveStatus(120, 150), { set: true, reserve: 150, free: 0, short: 30 });
+  assert.deepEqual(reserveStatus(90, 90), { set: true, reserve: 90, free: 0, short: 0 });
+  assert.deepEqual(reserveStatus(null, 90), { set: true, reserve: 90, free: null, short: null });
+});
+
+test('reserveStatus: no valid reserve means not set and everything is free', () => {
+  for (const r of [0, undefined, -5, 1.5, '90', null]) assert.deepEqual(reserveStatus(120, r), { set: false, reserve: 0, free: 120, short: 0 });
+  assert.deepEqual(reserveStatus(null, 0), { set: false, reserve: 0, free: null, short: 0 });
+});
+
+test('summary: reserve fields, no reserveByPatch without patch date or wallet, targets unchanged by the reserve', () => {
+  const game = { id: 'g', pulls: { rate: 160, banners: [BANNER] }, savings: MODEL, patches: { cycle: 42, known: [['5.0', '2026-01-20']] } };
+  const now = at(2026, 1, 10);
+  const wallet = { wallet: { currency: 19200, items: 0 }, pity: { character: 10 } };
+  const names = { a: 'A', b: 'B' };
+  const plain = summary(game, wallet, {}, ['a', 'b'], names, now);
+  const kept = summary(game, wallet, { reserve: 50 }, ['a', 'b'], names, now);
+  assert.deepEqual(kept.targets, plain.targets);
+  assert.deepEqual(kept.series, plain.series);
+  assert.deepEqual(kept.reserve, { set: true, reserve: 50, free: 70, short: 0 });
+  assert.equal(kept.reserveByPatch.free, kept.byPatch - 50);
+  assert.equal(kept.pityKnown, true);
+  assert.equal(plain.reserve.set, false);
+  assert.equal(summary(game, null, { reserve: 5 }, [], names, now).reserveByPatch, null);
+  assert.equal(summary(game, null, { reserve: 5 }, [], names, now).pityKnown, false);
+  const noPatch = summary({ ...game, patches: undefined }, wallet, { reserve: 5 }, [], names, now);
+  assert.equal(noPatch.reserveByPatch, null);
 });

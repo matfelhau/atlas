@@ -72,6 +72,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Characters', text: 'Bold text in character descriptions' },
 
       // Planning
+      { type: 'new', area: 'Planning', text: 'Pick a pull reserve in Savings and see the chance with the pulls left' },
       { type: 'new', area: 'Planning', text: 'Pulls page with pity, wallet and 5-star log per gacha game' },
       { type: 'new', area: 'Planning', text: 'Savings: projected pulls by the next patch and wishlist coverage' },
       { type: 'new', area: 'Planning', text: 'See your real primogem change per version on Savings' },

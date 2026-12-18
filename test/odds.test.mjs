@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rateCurve, chanceWithin, chanceSeries, pullsFor, guaranteeKnown, oddsSummary } from '../src/odds.js';
+import { rateCurve, chanceWithin, chanceSeries, pullsFor, guaranteeKnown, oddsSummary, reserveOdds } from '../src/odds.js';
 import { PULLS as G } from '../src/games/genshin-pulls.js';
 import { PULLS as H } from '../src/games/hsr-pulls.js';
 
@@ -182,4 +182,24 @@ test('no wallet and unknown guarantee: both branches have null now', () => {
   assert.equal(s.have, null);
   assert.equal(s.branches.guaranteed.now, null);
   assert.equal(s.branches.fifty.byPatch, null);
+});
+
+test('reserveOdds: known guarantee equals chanceWithin, unknown gives both branches, missing input gives null', () => {
+  const game = { pulls: { banners: [{ id: 'character', name: 'Character banner' }] }, rates: G };
+  const target = { id: 'furina', name: 'Furina', track: 'character' };
+  const known = { pity: { character: 40 }, guaranteed: { character: true } };
+  const r = reserveOdds(game, known, target, 60);
+  assert.equal(r.known, true);
+  assert.equal(r.name, 'Furina');
+  near(r.chance, chanceWithin(60, 40, true, C), 1e-12);
+  const unk = reserveOdds(game, {}, target, 60);
+  assert.equal(unk.known, false);
+  assert.equal(unk.chance, null);
+  near(unk.branches.guaranteed, chanceWithin(60, 0, true, C), 1e-12);
+  near(unk.branches.fifty, chanceWithin(60, 0, false, C), 1e-12);
+  assert.ok(unk.branches.guaranteed > unk.branches.fifty);
+  assert.equal(reserveOdds(game, known, target, null), null);
+  assert.equal(reserveOdds(game, known, null, 60), null);
+  assert.equal(reserveOdds({ ...game, rates: {} }, known, target, 60), null);
+  assert.equal(reserveOdds(game, known, target, 0).chance, 0);
 });

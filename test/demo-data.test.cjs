@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'savings', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -48,6 +48,7 @@ test('demo data never replaces what the user has', () => {
     shelf: { genshin: { status: 'side', at: 1 } },
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
+    savings: { genshin: { welkin: true } },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
 });
@@ -235,4 +236,16 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(b.reveals.map((r) => [r.name, r.verdict]), [['Demo character A', 'want'], ['Demo character B', 'maybe'], ['Demo weapon', 'skip'], ['Demo event', null]]);
   assert.equal(b.reveals.filter((r) => r.note).length, 1);
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
+});
+
+test('demo savings: the reserve of 10 is added only when nothing is stored, and stripDemoSavings removes it', () => {
+  assert.deepEqual(demo.withDemoData({}, true, NOW).savings.genshin, { reserve: 10 });
+  assert.equal(demo.withDemoData({ savings: { genshin: { welkin: true } } }, true, NOW).savings, undefined);
+  assert.equal(demo.withDemoData({}, false, NOW).savings, undefined);
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, undefined, 'genshin', true), {});
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, welkin: true }, {}, 'genshin', true), { welkin: true });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 40 }, undefined, 'genshin', true), { reserve: 40 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, { welkin: true }, 'genshin', true), { reserve: 10 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, undefined, 'genshin', false), { reserve: 10 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, undefined, 'hsr', true), { reserve: 10 });
 });

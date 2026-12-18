@@ -1,0 +1,73 @@
+// Render-test for Reserve i Savings (#135): delte klasser og tekster fra docs/specs/135.md.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { render, classes } from './helpers/render.mjs';
+import { summary } from '../src/savings.js';
+
+const require = createRequire(import.meta.url);
+const genshin = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
+const page = '../../src/pages/Savings.jsx';
+const now = Date.parse('2026-12-18T12:00:00Z');
+const mod = { characters: [{ id: 'furina', name: 'Furina' }] };
+const wallet = (pulls) => ({ wallet: { currency: pulls * 160, items: 0 }, pity: { character: 20 }, guaranteed: { character: false } });
+
+const show = (value, settings, wishlist = ['furina']) => {
+  const s = summary(genshin, value, settings, wishlist, { furina: 'Furina' }, now);
+  return render(page, { game: genshin, mod, value, settings, setSettings() {}, wishlist, s }, 'Reserve');
+};
+
+test('reserve set with a wallet: shared classes, two stats and the exact summary line', async () => {
+  const html = await show(wallet(120), { reserve: 90 });
+  const c = classes(html);
+  for (const k of ['widget', 'w-head', 'w-note', 'kpis', 'big', 'label', 'kv-row', 'muted', 'search']) assert.ok(c.has(k), `uses .${k}`);
+  for (const k of ['chip', 'up', 'down', 'primary', 'btn']) assert.equal(c.has(k), false, `no .${k}`);
+  assert.match(html, /<div class="w-head">Reserve<span class="w-note">You choose it<\/span><\/div>/);
+  assert.match(html, /<div class="big">30<\/div><div class="label">Before your reserve<\/div>/);
+  assert.match(html, /<div class="big">90<\/div><div class="label">Reserved<\/div>/);
+  assert.equal((html.match(/class="stat"/g) || []).length, 2);
+  assert.match(html, /120 pulls now\. 90 reserved\. 30 before you touch the reserve\./);
+  assert.match(html, /Pulls to keep in reserve/);
+  assert.match(html, /type="number" min="0" max="2000" value="90"/);
+  assert.match(html, /\d+% chance to get Furina with 30 pulls\./);
+  assert.match(html, /Estimate/);
+  assert.match(html, /Character banner pity<\/span><b>20<\/b>/);
+  assert.match(html, /Guarantee<\/span><b>50\/50<\/b>/);
+  assert.doesNotMatch(html, /Pull or skip|verdict|Skip/i);
+});
+
+test('no reserve: .empty line and hint, the input, no .kpis', async () => {
+  const html = await show(wallet(120), {});
+  assert.match(html, /<div class="empty"><span>No reserve set\.<\/span><span class="muted">Enter the pulls you want to keep\. Atlas shows what is left to use\.<\/span><\/div>/);
+  assert.equal(classes(html).has('kpis'), false);
+  assert.doesNotMatch(html, /chance to get/);
+  assert.match(html, /<input/);
+});
+
+test('no wallet: Unknown with the hint, never 0, no chance row', async () => {
+  const html = await show(null, { reserve: 90 });
+  assert.match(html, /<div class="big"><span class="muted">Unknown<\/span><\/div><div class="label">Before your reserve<\/div><span class="muted">Enter your pulls on the Pulls page\.<\/span>/);
+  assert.doesNotMatch(html, /chance to get|pulls now|short of/);
+});
+
+test('short of the reserve: free is 0 and the plain short line shows', async () => {
+  const html = await show(wallet(120), { reserve: 150 });
+  assert.match(html, /<div class="big">0<\/div><div class="label">Before your reserve<\/div>/);
+  assert.match(html, /You are 30 pulls short of your reserve\./);
+  assert.match(html, /0% chance to get Furina with 0 pulls\./);
+  assert.equal(classes(html).has('chip'), false);
+});
+
+test('unknown guarantee: both cases, guarantee row Unknown, pity row Unknown without stored pity', async () => {
+  const html = await show({ wallet: { currency: 120 * 160, items: 0 } }, { reserve: 90 });
+  assert.match(html, /Guarantee unknown\. If guaranteed [^.]+%\. If 50\/50 [^.]+%\./);
+  assert.match(html, /Guarantee<\/span><b>Unknown<\/b>/);
+  assert.match(html, /pity<\/span><b>Unknown<\/b>/);
+  assert.equal((html.match(/class="kv-row"/g) || []).length, 3);
+});
+
+test('no wishlist character: the hint line instead of the chance', async () => {
+  const html = await show(wallet(120), { reserve: 90 }, []);
+  assert.match(html, /Add a character to your wishlist to see the chance\./);
+  assert.doesNotMatch(html, /chance to get/);
+});

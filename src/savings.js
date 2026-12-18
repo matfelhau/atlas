@@ -3,7 +3,7 @@
 import shared from '../electron/savings.cjs';
 import { patches } from './time.js';
 import { totalPulls } from './pulls.js';
-export const { MAX_EXTRA, cleanSavings, applySavings } = shared;
+export const { MAX_EXTRA, MAX_RESERVE, cleanSavings, applySavings } = shared;
 
 const DAY_MS = 86400000;
 const WEEK = 7;
@@ -109,6 +109,15 @@ export function weekly(model, settings, base, from, to, rate = 160, eventIds = n
   return out.map((d) => ({ day: addDays(from, d), pulls: base + incomeUntil(model, settings, from, addDays(from, d), rate, eventIds).pulls }));
 }
 
+// Reserven spilleren velger (pulls å beholde). have = pulls (null uten lommebok). Satt = heltall 1 eller mer.
+// Uten reserve er free = have og short = 0. Uten lommebok er free og short null, aldri 0.
+export function reserveStatus(have, reserve) {
+  const set = Number.isInteger(reserve) && reserve >= 1;
+  if (!set) return { set: false, reserve: 0, free: have, short: 0 };
+  if (have === null) return { set: true, reserve, free: null, short: null };
+  return { set: true, reserve, free: Math.max(0, have - reserve), short: Math.max(0, reserve - have) };
+}
+
 // Alt Savings-fanen viser, samlet. game = spilloppføring (pulls, savings, patches), value = state.pulls[game.id],
 // wishlist = id-er, names = id -> navn. Uten patchdato er prognosen null og bare "nå" regnes.
 // events = event-listen fra build() i src/events.js; id-ene hindrer at en belønning telles to ganger.
@@ -123,6 +132,9 @@ export function summary(game, value, settings, wishlist, names, now, rate = game
   const targets = (wishlist || []).map((id) => ({ id, name: names?.[id] || id }));
   return {
     have, patch, income, byPatch,
+    reserve: reserveStatus(have, settings?.reserve),
+    reserveByPatch: byPatch === null ? null : reserveStatus(byPatch, settings?.reserve),
+    pityKnown: Number.isFinite(value?.pity?.[banner.id]),
     pity: Math.max(0, value?.pity?.[banner.id] || 0),
     guaranteed: !!banner.guarantee && !!value?.guaranteed?.[banner.id],
     daysLeft: patch ? daysBetween(now, patch.day) : null,

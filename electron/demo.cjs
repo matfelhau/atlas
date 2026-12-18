@@ -268,6 +268,8 @@ module.exports.played = (now = Date.now()) => ({
 // Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
 const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
 module.exports.stamina = (now = Date.now()) => ({ value: 142, at: demoStaminaAt(now) });
+// Demo-reserve for Savings: 10 av de 24 demo-pullene (3840 primogems).
+module.exports.savings = () => ({ reserve: 10 });
 module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
 module.exports.goals = (now = Date.now()) => {
   const { cleanGoal } = require('./goals.cjs');
@@ -353,6 +355,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
+  if (empty(data?.savings?.genshin)) out.savings = { ...(data?.savings || {}), genshin: module.exports.savings() };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
@@ -387,6 +390,15 @@ module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, d
   drop('pity');
   drop('guaranteed');
   return Object.keys(out).length ? out : null;
+};
+
+// Fjerner demo-reserven før lagring: bare når demo er på, brukeren ikke har egne Savings-valg for spillet og reserven
+// fortsatt er demo-verdien. Andre felt (Welkin, extra) beholdes.
+module.exports.stripDemoSavings = function stripDemoSavings(value, stored, gameId, demoOn) {
+  if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
+  if (value.reserve !== module.exports.savings().reserve) return value;
+  const { reserve, ...rest } = value;
+  return rest;
 };
 
 // Fjerner demo-kjøp (id "demo-*") før lagring.
