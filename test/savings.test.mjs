@@ -97,7 +97,7 @@ test('summary: wallet, pity, patch projection; empty state; game without patches
   assert.equal(s.byPatch, 12 + 11);
   assert.equal(s.targets[0].name, 'Aya');
   const e = summary(game, undefined, undefined, undefined, undefined, now);
-  assert.equal(e.have, 0);
+  assert.equal(e.have, null);
   assert.deepEqual(e.targets, []);
   const n = summary({ ...game, patches: undefined }, {}, {}, ['a'], {}, now);
   assert.equal(n.patch, null);
@@ -105,4 +105,38 @@ test('summary: wallet, pity, patch projection; empty state; game without patches
   assert.equal(n.byPatch, null);
   assert.deepEqual(n.series, []);
   assert.equal(n.targets[0].name, 'a');
+});
+
+test('summary without a wallet is unknown, not 0, but income is still estimated', () => {
+  const game = { id: 'g', pulls: { rate: 160, banners: [BANNER] }, savings: MODEL, patches: { known: [['1.1', '2027-01-03']] } };
+  const s = summary(game, undefined, {}, ['a', 'b'], { a: 'Aya' }, at(2026, 12, 28));
+  assert.equal(s.have, null);
+  assert.equal(s.byPatch, null);
+  assert.deepEqual(s.series, []);
+  assert.ok(s.income.pulls > 0);
+  for (const t of s.targets) { assert.equal(t.now, 'unknown'); assert.equal(t.patch, 'unknown'); assert.equal(t.short, null); }
+  const k = summary(game, { wallet: { currency: 0, items: 0 } }, {}, ['a'], {}, at(2026, 12, 28));
+  assert.equal(k.have, 0);
+  assert.equal(k.targets[0].now, 'short');
+  assert.equal(k.series.length > 0, true);
+});
+
+test('incomeUntil skips lines whose id is an event id and lists them in skipped', () => {
+  const plain = incomeUntil(MODEL, { extra: 10 }, at(2026, 12, 28), at(2027, 1, 3));
+  assert.deepEqual(plain.skipped, []);
+  const same = incomeUntil(MODEL, { extra: 10 }, at(2026, 12, 28), at(2027, 1, 3), 160, new Set());
+  assert.equal(same.pulls, plain.pulls);
+  const r = incomeUntil(MODEL, { extra: 10 }, at(2026, 12, 28), at(2027, 1, 3), 160, new Set(['daily', 'extra']));
+  assert.deepEqual(r.skipped, ['daily', 'extra']);
+  assert.equal(r.lines.some((l) => l.id === 'daily' || l.id === 'extra'), false);
+  assert.ok(r.currency < plain.currency);
+});
+
+test('summary passes event ids on, so a reward is not counted twice', () => {
+  const game = { id: 'g', pulls: { rate: 160, banners: [BANNER] }, savings: MODEL, patches: { known: [['1.1', '2027-01-03']] } };
+  const w = { wallet: { currency: 160 } };
+  const a = summary(game, w, {}, [], {}, at(2026, 12, 28));
+  const b = summary(game, w, {}, [], {}, at(2026, 12, 28), 160, [{ id: 'daily' }]);
+  assert.ok(b.income.pulls < a.income.pulls);
+  assert.deepEqual(b.income.skipped, ['daily']);
 });

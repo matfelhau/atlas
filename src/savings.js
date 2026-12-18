@@ -32,21 +32,28 @@ function monthlyHits(on, from, to) {
 
 // Inntekt fra og med dagen etter `from` til og med `to`. Hver linje: { id, name, unit, amount }.
 // settings = { welkin?, extra? } (extra = valuta per dag). Gir pulls avrundet ned (valuta / rate + pull-gjenstander).
-export function incomeUntil(model, settings, from, to, rate = 160) {
+// Event-belønninger er aldri en del av inntekten: en linje hvis id er i `eventIds` hoppes over og listes i `skipped`.
+export function incomeUntil(model, settings, from, to, rate = 160, eventIds = null) {
   const days = Math.max(0, daysBetween(from, to));
   const set = settings || {};
   const lines = [];
+  const skipped = [];
+  const isEvent = (id) => !!eventIds && eventIds.has(id);
   for (const i of model?.income || []) {
+    if (isEvent(i.id)) { skipped.push(i.id); continue; }
     if (i.toggle === 'welkin' && !set.welkin) continue;
     const times = i.per === 'day' ? days : monthlyHits(i.on || [], from, to);
     lines.push({ id: i.id, name: i.name, unit: i.unit, amount: times * i.amount });
   }
-  if (Number.isInteger(set.extra) && set.extra > 0) lines.push({ id: 'extra', name: 'Extra income', unit: 'currency', amount: days * set.extra });
+  if (Number.isInteger(set.extra) && set.extra > 0) {
+    if (isEvent('extra')) skipped.push('extra');
+    else lines.push({ id: 'extra', name: 'Your extra income', unit: 'currency', amount: days * set.extra });
+  }
   const sum = (u) => lines.filter((l) => l.unit === u).reduce((a, l) => a + l.amount, 0);
   const r = Number.isFinite(rate) && rate > 0 ? rate : 160;
   const currency = sum('currency');
   const items = sum('pull');
-  return { days, lines, currency, items, pulls: Math.floor(currency / r) + items };
+  return { days, lines, skipped, currency, items, pulls: Math.floor(currency / r) + items };
 }
 
 // Pulls som trengs for én 5★ (C0): best = til myk pity (heldig, vinner 50/50), worst = hard pity, og dobbelt
@@ -58,12 +65,14 @@ export function needFor(banner, pity = 0, guaranteed = false) {
   return { best: Math.max(1, banner.soft - p), worst: hard - p };
 }
 
-// Status mot en mengde pulls: 'covered' (rekker i verste fall), 'maybe' (rekker bare med flaks), 'short'.
-const statusOf = (need, pulls) => (need.worst <= pulls ? 'covered' : need.best <= pulls ? 'maybe' : 'short');
+// Status mot en mengde pulls: 'covered' (rekker i verste fall), 'maybe' (rekker bare med flaks), 'short',
+// og 'unknown' når vi ikke vet hvor mange pulls som finnes (null).
+const statusOf = (need, pulls) => (pulls === null ? 'unknown' : need.worst <= pulls ? 'covered' : need.best <= pulls ? 'maybe' : 'short');
 
 // Ønskelisten i rekkefølge med kumulativ fordeling: mål nr. 2 får bare det som er igjen etter mål nr. 1.
 // targets = [{ id, name }], have = pulls nå, byPatch = pulls nå + inntekt (null uten patchdato).
 // Gir [{ id, name, best, worst, bestCum, worstCum, now, patch, short }]; short = manglende pulls i verste fall ved patch (eller nå).
+// Med have === null er now/patch 'unknown' og short null.
 export function allocate(targets, banner, state, have, byPatch = null) {
   let bestCum = 0;
   let worstCum = 0;
@@ -76,8 +85,8 @@ export function allocate(targets, banner, state, have, byPatch = null) {
     return {
       id: t.id, name: t.name, best: n.best, worst: n.worst, bestCum, worstCum,
       now: statusOf(cum, have),
-      patch: byPatch === null ? null : statusOf(cum, byPatch),
-      short: Math.max(0, worstCum - horizon),
+      patch: have === null ? 'unknown' : byPatch === null ? null : statusOf(cum, byPatch),
+      short: have === null ? null : Math.max(0, worstCum - horizon),
     };
   });
 }
@@ -90,23 +99,27 @@ export function nextPatch(game, now) {
 }
 
 // Pulls ved starten av hver uke fram til målet: [{ day, pulls }], første punkt er i dag. Siste punkt er målet.
-export function weekly(model, settings, base, from, to, rate = 160) {
+export function weekly(model, settings, base, from, to, rate = 160, eventIds = null) {
+  if (base === null) return [];
   const total = daysBetween(from, to);
   if (total <= 0) return [];
   const out = [];
   for (let d = 0; d < total; d += WEEK) out.push(d);
   out.push(total);
-  return out.map((d) => ({ day: addDays(from, d), pulls: base + incomeUntil(model, settings, from, addDays(from, d), rate).pulls }));
+  return out.map((d) => ({ day: addDays(from, d), pulls: base + incomeUntil(model, settings, from, addDays(from, d), rate, eventIds).pulls }));
 }
 
 // Alt Savings-fanen viser, samlet. game = spilloppføring (pulls, savings, patches), value = state.pulls[game.id],
 // wishlist = id-er, names = id -> navn. Uten patchdato er prognosen null og bare "nå" regnes.
-export function summary(game, value, settings, wishlist, names, now, rate = game.pulls.rate || 160) {
+// events = event-listen fra build() i src/events.js; id-ene hindrer at en belønning telles to ganger.
+// Uten pulls (have === null) er byPatch null, målene 'unknown', short null og series tom; income er fortsatt et estimat.
+export function summary(game, value, settings, wishlist, names, now, rate = game.pulls.rate || 160, events = []) {
   const banner = game.pulls.banners[0];
   const have = totalPulls(value?.wallet, rate);
   const patch = nextPatch(game, now);
-  const income = patch ? incomeUntil(game.savings, settings, now, patch.day, rate) : null;
-  const byPatch = income ? have + income.pulls : null;
+  const eventIds = new Set((events || []).map((e) => e.id));
+  const income = patch ? incomeUntil(game.savings, settings, now, patch.day, rate, eventIds) : null;
+  const byPatch = income && have !== null ? have + income.pulls : null;
   const targets = (wishlist || []).map((id) => ({ id, name: names?.[id] || id }));
   return {
     have, patch, income, byPatch,
@@ -114,6 +127,6 @@ export function summary(game, value, settings, wishlist, names, now, rate = game
     guaranteed: !!banner.guarantee && !!value?.guaranteed?.[banner.id],
     daysLeft: patch ? daysBetween(now, patch.day) : null,
     targets: allocate(targets, banner, { pity: value?.pity?.[banner.id], guaranteed: value?.guaranteed?.[banner.id] }, have, byPatch),
-    series: patch ? weekly(game.savings, settings, have, now, patch.day, rate) : [],
+    series: patch ? weekly(game.savings, settings, have, now, patch.day, rate, eventIds) : [],
   };
 }
