@@ -313,3 +313,10 @@ test('playtime genre falls back nowhere: it has its own template and an unknown 
   assert.deepEqual(keys(m), [['play', ['overview', 'journal']]]);
   assert.ok(menuFor({ id: 'u-y', genre: 'nope' }, ['plan']).some((s) => s.key === 'progress'));
 });
+
+test('Gaps follows Roster only when enabled and never resolves as a character', () => {
+  const views = feats => menuFor(gacha, feats).find(s => s.key === 'account').items.find(i => i.key === 'characters').views.map(v => v.key);
+  assert.deepEqual(views(['characters','gaps']).slice(0,2), ['roster','gaps']);
+  assert.ok(!views(['characters']).includes('gaps'));
+  assert.deepEqual(resolve(['characters','gaps'], gacha), { page:'characters', view:'gaps', item:'', sub:'', redirect:null });
+});
