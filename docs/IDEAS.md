@@ -35,7 +35,7 @@ Dropped: 7 (Play budget). Later: 21 (Share cards). Waiting for sign-in: 49, 50, 
 
 Mathias reviewed concepts A, B and C (mockups in project files `ideer/struktur-A|B|C/`). He liked B2 (Today/Week dashboard), B3/B4 (side menu per game), C4 (notification bell), A3 and A4 (underlined sub-tabs); A2 needs improvement; A1 (text sitemap) was not useful; C3 (cross-game Planner hub) was unclear, because planning belongs per game.
 
-**D combines those** (mockups `ideer/struktur-D/D1–D8`, spec in this section):
+**D combines those** (mockups `ideer/struktur-D/D1–D7`, D5A/D5B = two improved Patch prep designs (pick one), D8B = map of where things live; spec in this section). Mathias 2026-12-18: likes D so far; D5 should be developed further (done: D5A/D5B); original D8 was unclear (replaced by D8B).
 - One shared **Home** for all games (B2 with Today | Week). Today shows at most three actions (proposal M1), one status line per game, then pinned widgets. Calm when nothing is urgent.
 - Every game has its **own workspace and dashboard**: a left side menu (≈200 px) with sections from the genre template (gacha: Play, Account, Pulls, Progress; life-sim: Play, Season, Collect). Pages with several views use underlined sub-tabs (Pulls: Banners | Savings | Pity | Luck; Plan: Upgrades | Patch prep | Goals).
 - Planning lives **per game**; cross-game only as summaries on Home.
@@ -50,6 +50,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 - **M1, Today (44) + Reset lanes (35):** show at most three actions drawn from the checklist (4), event rewards (6) and the upgrade plan (16), each with game icon, one reason and a link to the right place. Hide finished items. If nothing is urgent, keep the page calm. Reuse the reset logic; no new countdowns.
 - **M2, Patch prep (5) + Savings (1) + Upgrade plan (16):** show the bottleneck, e.g. "Pulls: on track · Materials: farm Thursday". Keep resources you have apart from estimated income. Show "Unknown" when the data is missing, and never count the same reward twice.
+- Mockups for M1–M3: project files `ideer/maya/` (M1-reise, M2-flaskehals, M3-lag-til-plan). Rule: every Maya proposal gets its own mockup.
 - **M3, Team builder (13) → Build targets (14) → Upgrade plan (16):** from a team, pick one character and add its next concrete upgrade to the existing queue. Explain the priority, avoid duplicates, never change the team automatically.
 
 ## Planlegging og trekk
@@ -216,6 +217,51 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 88 | Multi-select on characters | Picked |  |  |
 | 89 | Accessibility | Picked |  |  |
 | 90 | Startup and running status | Picked |  |  |
+
+## Runde 4 · Dashbord per spill
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 91 | Account overview (gacha) | Not picked |  | Variants 91A and 91B. Lives in D: Genshin › Play › Overview. |
+| 92 | Life-sim overview | Not picked |  | Variants 92A and 92B. Lives in D: Petit Planet › Play › Overview. |
+| 93 | Version-day mode | Not picked |  | Variants 93A and 93B. Lives in D: Genshin › Play › Overview (på oppdateringsdagen). |
+| 94 | This week in this game | Not picked |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. |
+
+## Runde 4 · Karakterer, dypere
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 95 | Weapon collection | Not picked |  | Variants 95A and 95B. Lives in D: Genshin › Account › Gear › Weapons. |
+| 96 | Artifact inventory | Not picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. |
+| 97 | Notes and tiers | Not picked |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. |
+| 98 | Patch changes for your roster | Not picked |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. |
+
+## Runde 4 · Mer fra skjermen
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 99 | Bag counts from screen | Not picked |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. |
+| 100 | Endgame result reader | Not picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. |
+| 101 | Commissions and Battle Pass read | Not picked |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. |
+| 102 | Achievements and map % | Not picked |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. |
+
+## Runde 4 · Patch-rytmen
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 103 | Update day | Not picked |  | Variants 103A and 103B. Lives in D: Genshin › Play › Versions eller Home › Today. |
+| 104 | Livestream day | Not picked |  | Variants 104A and 104B. Lives in D: Genshin › Play › Versions › Livestream. |
+| 105 | Version recap | Not picked |  | Variants 105A and 105B. Lives in D: Genshin › Play › Versions › Recap. |
+| 106 | Version diary | Not picked |  | Variants 106A and 106B. Lives in D: Home › Week. |
+
+## Runde 4 · Villkort
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 107 | Pull odds | Not picked |  | Variants 107A and 107B. Lives in D: Genshin › Pulls › Odds. |
+| 108 | Accounts | Not picked |  | Variants 108A and 108B. Lives in D: Kontovelger øverst i spillets sidemeny. |
+| 109 | Gallery | Not picked |  | Variants 109A and 109B. Lives in D: Genshin › Play › Gallery. |
+| 110 | Breaks and rest days | Not picked |  | Variants 110A and 110B. Lives in D: Home › Week og spillets meny. |
 
 ## Build plan for picked ideas
 
