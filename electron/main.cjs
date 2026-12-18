@@ -103,6 +103,7 @@ function state() {
   const owned = { ...store.data.owned };
   if (useDemo && !owned.genshin?.length) owned.genshin = demo.OWNED;
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
+  const dd = demo.withDemoData(store.data, useDemo); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   return {
     games,
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
@@ -113,14 +114,14 @@ function state() {
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
-    spending: store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
+    spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     versionNotes: store.data.versionNotes || {}, // Version diary: { spill: { versjon: notat } } (electron/versionNotes.cjs)
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
-    teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
+    teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
     sessionPlan: store.data.sessionPlan || {}, // Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     updateDay: UpdateDay.read(store.data.updateDay), // Update day: avkrysninger per spill og versjon (electron/updateday.cjs)
@@ -128,7 +129,7 @@ function state() {
     resinLog: ResinLog.readLog(store.data.resinLog, games, Date.now()), // alle leste resin-verdier per spill (electron/resinlog.cjs), for Wasted resin
     profile: Profile.readProfile(store.data.profile), // lokal profil (electron/profile.cjs), klar for synk med konto
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
-    gear: Gear.cleanGear(store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
+    gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
     realm: useDemo ? {} : Realm.cleanRealm(store.data.realm, Date.now()), // siste leste coins og butikkvarer i teapot (electron/realm.cjs), aldri demo-data
     pins: Pins.readPins(store.data.pins), // pins, nylig besøkt og favorittspill (electron/pins.cjs)
     visit: Visit.readVisit(store.data.visit), // sist åpnet, for Today › Since last time (electron/visit.cjs)
@@ -142,7 +143,7 @@ function state() {
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
     banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
-    valuehist: ValueHist.read(store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
+    valuehist: ValueHist.read(dd.valuehist || store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
     scanlog: ScanLog.read(store.data.scanlog), // skannerloggen (electron/scanlog.cjs), bare ekte lesinger
@@ -444,7 +445,7 @@ ipcMain.handle('set-savings', (_e, gameId, value) => {
 });
 // Spending: kjøplogg og månedsbudsjett for ett spill. Valideringen ligger i electron/spending.cjs (delt med src/spending.js).
 ipcMain.handle('set-spending', (_e, gameId, value) => {
-  const next = applySpending(store.data.spending, games, gameId, value);
+  const next = applySpending(store.data.spending, games, gameId, demo.stripDemoSpending(value));
   if (!next) return;
   store.data.spending = next;
   store.save();
@@ -465,7 +466,7 @@ ipcMain.handle('weeklyBosses:toggle', (_e, gameId, bossId) => {
 });
 // Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).
 ipcMain.handle('set-teams', (_e, gameId, teams) => {
-  const clean = Teams.sanitizeForGame(games, gameId, teams);
+  const clean = Teams.sanitizeForGame(games, gameId, demo.stripDemoTeams(teams, store.data.teams?.[gameId], gameId, settings.read(store.data).demo));
   if (!clean) return;
   store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
   store.save();
