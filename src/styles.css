@@ -1289,3 +1289,6 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .xfer-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .xfer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 900px) { .xfer-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .xfer-row { flex-wrap: wrap; } }
+/* En side som feilet (src/ErrorBoundary.jsx) */
+.crashed { display: grid; gap: 10px; justify-items: start; }
+.crashed-actions { display: flex; gap: 8px; margin-top: 8px; }

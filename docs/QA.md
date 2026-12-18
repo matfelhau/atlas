@@ -1,0 +1,75 @@
+# QA: continuous testing of Atlas
+
+Atlas is a test-driven project. One dedicated QA agent (the "Continuously test Atlas" thread) keeps
+click-testing the app like a user, fixes small problems right away and lists bigger ones here for the
+next iteration. Only Mathias decides product questions; those are marked **Needs Mathias**.
+
+## What runs, and when
+
+| Check | Where | Blocks merge? |
+|---|---|---|
+| Unit tests (`npm test`) | every PR, `pr.yml` job *Build and test* | yes |
+| Click-through with demo data: every page type, crashes, blank pages, `NaN`/`undefined`, sideways scrolling, broken local images, console errors, links that fall back to Home, and the app's own error log | every PR, job *QA* | yes |
+| First run without data: fresh data folder, demo off, every page must show an empty state, not an error | every PR, job *QA* | yes |
+| Startup time and memory against `scripts/qa/budget.json` | every PR, job *QA* | yes |
+| Accessibility, light: colour contrast, names on buttons/links/images, Tab focus ring (axe-core) | every PR, job *QA* | no, report only |
+| Screenshots of every page compared with `main` (pixelmatch) | every PR, job *QA*; images in the `qa-screenshots` artifact, summary as a PR comment | no, report only |
+| Visual review by the QA agent (looks at the screenshots like a user) | scheduled QA run | findings go to the backlog below |
+
+Run locally (Linux needs `xvfb-run -a` in front):
+
+```
+npm run build
+node scripts/qa/run.mjs                       # smoke, first run, perf, a11y
+node scripts/qa/run.mjs --shots qa/after      # screenshots of every page type
+node scripts/qa/diff.mjs qa/before qa/after qa/diff
+```
+
+Code: `scripts/qa/run.mjs` (drives the built app with Playwright's Electron support),
+`scripts/qa/lib.mjs` (pure checks, tested in `test/qa.test.mjs`), `scripts/qa/diff.mjs`.
+New page types are found automatically by following the links in the app, so a new page is covered
+as soon as something links to it.
+
+## Error and crash log (routine 4)
+
+Atlas keeps a local log of errors and crashes in `errors.json` in the data folder
+(`electron/errorlog.cjs`). Nothing leaves the PC. It records errors in the main process, errors and
+unhandled promises in the window, pages that fail to render (they now show "Something went wrong on
+this page" instead of a black window) and crashed processes. The same error within a minute is
+counted, not repeated; the newest 200 are kept. **Settings › Data › Error log** shows the count and
+the latest one, with Copy and Clear.
+
+Every QA run reads the log (`window.atlas.errors()`), and any entry fails the click-through.
+
+## Scheduled QA run
+
+Each run: read `/mnt/project-files/rutiner/budsjett.json` first (docs/ROUTINES.md section 5),
+build latest `main`, run `scripts/qa/run.mjs --shots`, look through the screenshots, then fix small
+problems in a PR (with tests for any logic) and add the rest below. One short message in Norwegian
+to Mathias only when something needs him.
+
+## Backlog
+
+Status: **open**, **fixed (#PR)**, **Needs Mathias** (product decision).
+
+### Round 1 (2026-12-18)
+
+| # | Where | Problem | Size | Status |
+|---|---|---|---|---|
+| Q1 | Settings › Notifications | Page crashed (black window) because rows without a data source had no default | small | fixed (#106) |
+| Q2 | Settings › Notifications | "Quiet hours" text wraps one letter per line next to its two selects and toggle; content starts 32px further right than other Settings pages | small | open |
+| Q3 | Game › Journal | "Where the time went" says "Nothing to show yet" while the list next to it has many sessions (untagged time is not shown); label "30 DAYS" vs filter "30D" | small | open |
+| Q4 | Insights › Timeline, past years | "No play time recorded in 2022" but the "One month ago" panel still shows a 2026 session | small | open |
+| Q5 | Character › Materials | Every material row has an empty grey square instead of an icon | small | open |
+| Q6 | Home › Next 24 hours | All rows show "Fri 18 Dec · 03:00", same as today's date, so they read as past; Overview says "Today 03:00" | small | open |
+| Q7 | Home streak | "keep your 2 days streak" should be "2-day streak" | small | open |
+| Q8 | Overview › All time | "Last 30d ▲36h" uses an up-arrow for a plain total; use words | small | open |
+| Q9 | Game › Pulls › Luck | Empty state ends with "Sample size: 0." | small | open |
+| Q10 | ZZZ Overview | "New version ~Wed 03:00" has a stray "~"; HSR says "Version 4.8 Wed 03:00" | small | open |
+| Q11 | Game names | "Star Rail"/"ZZZ" next to "Honkai: Star Rail"/"Zenless Zone Zero"; "Sept" vs "Sep" | small | open |
+| Q12 | Character list | Card names fail colour contrast (axe: 22 cards) | small | open |
+| Q13 | Search box | No visible focus ring when tabbing to it | small | open |
+| Q14 | Settings › Games | Every game is listed twice (tracking, then favourite) and Home has a third place for favourites | big | Needs Mathias |
+| Q15 | Pulls | Genshin has 5 views, HSR/ZZZ only Pity/Luck; Insights › Pulls repeats the same cards per game | big | Needs Mathias |
+| Q16 | Collection | 11 of 12 characters are under "Unknown date", each with "Set date" | big | Needs Mathias |
+| Q17 | Settings › General/Privacy | Sign-in "Coming soon" and full privacy controls for a sign-in that does not exist yet | big | Needs Mathias |
