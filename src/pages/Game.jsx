@@ -8,6 +8,7 @@ import Teams from './Teams.jsx';
 import Versions from './Versions.jsx';
 import Journal from './Journal.jsx';
 import Savings from './Savings.jsx';
+import Luck from './Luck.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
 import Character from './Character.jsx';
@@ -83,6 +84,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
         <Versions game={game} sessions={state.sessions} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
+      ) : current === 'pulls' && view === 'luck' ? (
+        <Luck game={game} value={state.pulls?.[game.id]} />
       ) : current === 'pulls' && view === 'pity' ? (
         <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v) => setPulls(game.id, v)} /></div>
       ) : current === 'pulls' && view === 'reruns' ? (

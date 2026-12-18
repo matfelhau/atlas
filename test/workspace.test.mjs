@@ -15,7 +15,7 @@ test('gacha with every feature has the four sections', () => {
     ['progress', ['plan']],
   ]);
   const pulls = m[2].items[0];
-  assert.deepEqual(pulls.views.map((v) => v.href), ['#/game/genshin/pulls/banners', '#/game/genshin/pulls/savings', '#/game/genshin/pulls/pity', '#/game/genshin/pulls/reruns']);
+  assert.deepEqual(pulls.views.map((v) => v.href), ['#/game/genshin/pulls/banners', '#/game/genshin/pulls/savings', '#/game/genshin/pulls/pity', '#/game/genshin/pulls/reruns', '#/game/genshin/pulls/luck']);
   assert.deepEqual(m[3].items[0].views.map((v) => v.key), ['upgrades', 'prep']);
   assert.equal(m[0].items[0].href, '#/game/genshin');
   assert.equal(m[1].items[2].href, '#/collection');
@@ -37,7 +37,7 @@ test('single view means no sub-tabs but the item still knows its view', () => {
   const noPulls = menuFor({ id: 'z', genre: 'gacha' }, ['banners', 'savings']).find((s) => s.key === 'pulls').items[0];
   assert.deepEqual(noPulls.views.map((v) => v.key), ['banners', 'savings', 'reruns']);
   const onlyPity = menuFor(gacha, []).find((s) => s.key === 'pulls').items[0];
-  assert.deepEqual([onlyPity.views, onlyPity.view], [[], 'pity']);
+  assert.deepEqual([onlyPity.views.map((v) => v.key), onlyPity.view], [['pity', 'luck'], 'pity']);
 });
 
 test('life-sim template has Play, Season and Collect', () => {
