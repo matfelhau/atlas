@@ -223,7 +223,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 87 | Right-click menus | Picked |  |  |
 | 88 | Multi-select on characters | Picked |  |  |
 | 89 | Accessibility | Picked |  |  |
-| 90 | Startup and running status | Picked |  |  |
+| 90 | Startup and running status | Built (#PR) |  |  |
 
 ## Runde 4 · Dashbord per spill
 

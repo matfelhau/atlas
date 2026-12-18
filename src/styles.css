@@ -1268,3 +1268,6 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .priv-val.hidden { color: var(--muted); }
 .priv-note { margin-top: 12px; }
 @media (max-width: 900px) { .priv-grid { grid-template-columns: 1fr; } }
+
+/* 90: spill som kjører nå får en grønn ring rundt ikonet i sidelinjen (ingen tid, ingen tall). */
+.rail a.running img { opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #5bd69a; }

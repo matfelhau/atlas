@@ -6,6 +6,7 @@ const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
 const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
+const Startup = require('./startup.cjs');
 const demo = require('./demo.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
@@ -85,7 +86,7 @@ function state() {
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
-    app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged },
+    app: { platform: process.platform, version: app.getVersion(), data: store.file, packaged: app.isPackaged },
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
@@ -242,11 +243,21 @@ function createTray() {
   tray.on('right-click', () => tray.popUpContextMenu(menu()));
 }
 
+function applyLogin(enabled, startMinimised) {
+  const item = Startup.loginItem(enabled, startMinimised);
+  if (!item) return false;
+  app.setLoginItemSettings(item);
+  return true;
+}
+
 function change(key, value) {
-  if (key === 'startWithWindows') {
-    if (typeof value !== 'boolean') return;
-    app.setLoginItemSettings({ openAtLogin: value, args: ['--hidden'] });
-  } else if (!settings.write(store.data, key, value)) return;
+  if (key === Startup.LOGIN_KEY) {
+    if (!settings.valid(key, value) || !applyLogin(value, settings.read(store.data).startMinimised)) return;
+  } else {
+    if (!settings.write(store.data, key, value)) return;
+    // Start minimised endrer argumentene til en allerede slått på oppstart.
+    if (key === 'startMinimised') applyLogin(app.getLoginItemSettings().openAtLogin, value);
+  }
   store.save();
   if (key === 'paused' || key === 'disabledGames') tracker?.tick();
   push();

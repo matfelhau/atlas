@@ -96,6 +96,7 @@ export default function App() {
   if (isTrayRoute(location.hash)) return <TrayPanel state={state} setState={setState} />;
 
   const [page, id, tab, extra, sub] = route;
+  const running = new Set(state.playing || []);
   const active = railActive(route, state.games.map((g) => g.id));
   const me = profileView(readProfile(state.profile), state.games, gameModule);
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
@@ -192,7 +193,7 @@ export default function App() {
         <a href="#/" className={active === 'home' ? 'on' : ''} title="Home"><HomeIcon /></a>
         <div className="rail-sep" />
         {railOrder(state.games, state.pins?.favourites).map((g) => (
-          <a key={g.id} href={`#/game/${g.id}`} className={active === g.id ? 'on' : ''} title={g.name}>
+          <a key={g.id} href={`#/game/${g.id}`} className={[active === g.id ? 'on' : '', running.has(g.id) ? 'running' : ''].join(' ').trim()} title={running.has(g.id) ? `${g.name} (running)` : g.name}>
             <img src={g.icon} alt="" />
           </a>
         ))}
