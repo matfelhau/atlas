@@ -24,12 +24,13 @@ function checkRanges(session, ranges) {
   const list = [];
   for (const r of ranges) {
     if (!r || !Number.isFinite(r.from) || !Number.isFinite(r.to)) return { error: ERR.outside };
-    const from = Math.round(r.from / MINUTE) * MINUTE, to = Math.round(r.to / MINUTE) * MINUTE;
-    if (to <= from) return { error: ERR.order };
-    // Grensene er hele minutter, unntatt at en grense innenfor et halvt minutt fra øktens start/slutt legges på selve
-    // start/slutt. Samme regel gir samme svar når et lagret strekk renses på nytt (idempotent), så forhåndsvisning = lagret tid.
-    const a = from <= session.start + MINUTE / 2 ? session.start : from;
-    const b = to >= session.end - MINUTE / 2 ? session.end : to;
+    if (r.to <= r.from) return { error: ERR.order };
+    // Grensene er hele minutter. Selve øktens start/slutt (med sekunder) beholdes, så et lagret strekk renses til samme svar
+    // på nytt (idempotent). En avrundet start før økten klippes til øktens start, og en slutt innenfor et halvt minutt fra øktens slutt legges på slutten; "17:41" på en økt som starter 17:40:45
+    // blir 17:41:00 og trekker fra 60 sekunder, ikke 75.
+    const a = r.from === session.start ? session.start : Math.max(session.start, Math.round(r.from / MINUTE) * MINUTE);
+    const rt = Math.round(r.to / MINUTE) * MINUTE;
+    const b = r.to === session.end || rt >= session.end - MINUTE / 2 ? session.end : rt;
     if (b - a < MINUTE) return { error: ERR.outside };
     list.push({ from: a, to: b });
   }

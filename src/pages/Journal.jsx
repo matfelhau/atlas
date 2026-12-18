@@ -72,7 +72,7 @@ export default function Journal({ game, sessions: grouped, journal, setJournal, 
   );
 }
 
-function Session({ s, rows, tags, entry, editing, setOpen, save, saveAway }) {
+export function Session({ s, rows, tags, entry, editing, setOpen, save, saveAway }) {
   const real = !s.demo;
   const [correcting, setCorrecting] = useState(false);
   const time = `${clock(s.start)} – ${clock(s.end)}`;
@@ -92,7 +92,7 @@ function Session({ s, rows, tags, entry, editing, setOpen, save, saveAway }) {
             </div>
             <input className="search" placeholder="Short note" maxLength={MAX_NOTE} defaultValue={entry?.note || ''} aria-label="Note"
               onBlur={(e) => e.target.value.trim() !== (entry?.note || '') && save({ tags: entry?.tags || [], note: e.target.value })} />
-            {setAway && !correcting && <button className="text-btn" onClick={() => setCorrecting(true)}>Correct play time</button>}
+            {saveAway && !correcting && <button className="text-btn" onClick={() => setCorrecting(true)}>Correct play time</button>}
             <button className="btn" onClick={() => { close(); setOpen(null); }}>Done</button>
           </div>
         ) : (

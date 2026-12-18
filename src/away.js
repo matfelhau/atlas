@@ -14,10 +14,19 @@ export function parseClock(session, text) {
   const h = +m[1], min = +m[2];
   if (h > 23 || min > 59) return null;
   const day = new Date(startOfDay(session.start));
-  let t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, min).getTime();
   const floor = Math.floor(session.start / MINUTE) * MINUTE;
-  if (t < floor) t = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, h, min).getTime();
-  return t <= session.end + MINUTE - 1 ? t : null;
+  // Alle tidspunkt der veggklokka viser h:min, på øktens startdag og dagen etter. Et klokkeslett som ikke finnes
+  // (vårens hopp, 02:15 i Oslo) gir ingen treff; et som finnes to ganger (høstens 02:xx) gir begge, og vi tar det første ved eller etter øktens start.
+  const hits = [];
+  for (const add of [0, 1]) {
+    const base = new Date(day.getFullYear(), day.getMonth(), day.getDate() + add, h, min).getTime();
+    for (let k = -4; k <= 4; k++) {
+      const t = base + k * 30 * MINUTE, d = new Date(t);
+      if (d.getHours() === h && d.getMinutes() === min && t >= floor) hits.push(t);
+    }
+  }
+  const t = Math.min(...hits);
+  return Number.isFinite(t) && t <= session.end + MINUTE - 1 ? t : null;
 }
 
 // Spilt tid i økten når strekkene er trukket fra (ms).
