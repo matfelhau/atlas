@@ -858,6 +858,26 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .jr-edit .w-head { margin: 0; min-height: 0; }
 .jr-edit .btn:last-child { justify-self: start; }
 
+/* Compare (spilletid side om side) */
+.cp-pick { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.cp-pick .select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 6px 10px; font-size: 13px; }
+.cp-row { display: grid; grid-template-columns: 1fr 140px 1fr; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cp-row:last-child { border-bottom: 0; }
+.cp-row .label { text-align: center; }
+.cp-head { padding-top: 0; }
+.cp-head b:last-child { text-align: right; }
+.cp-cell { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.cp-cell b { min-width: 72px; font-size: 16px; }
+.cp-cell.a { flex-direction: row-reverse; }
+.cp-cell.a b { text-align: left; }
+.cp-cell.b b { text-align: right; order: 2; }
+.cp-cell.win { color: var(--text); }
+.cp-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+.cp-cell.a .cp-bar i { float: right; }
+.cp-bar i { display: block; height: 100%; background: var(--dim); }
+.cp-cell.win .cp-bar i { background: var(--accent, #6fe3c8); }
+
+
 /* ---------- Savings ---------- */
 .savings { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
 .savings-cols { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
@@ -883,6 +903,10 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .mixkey .kv-row { display: flex; justify-content: space-between; align-items: center; }
 .mixkey b { font-variant-numeric: tabular-nums; }
 .mix-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; }
+
+/* Notifications (Settings) */
+.quiet { display: inline-flex; align-items: center; gap: 8px; }
+select.btn { color-scheme: dark; padding: 5px 8px; }
 
 /* ---------- Tray panel (#/tray) ---------- */
 .tray-panel { height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); }
