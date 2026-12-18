@@ -354,3 +354,13 @@ module.exports.stripDemoTeams = function stripDemoTeams(teams, stored, gameId, d
   }
   return out;
 };
+
+// Livestream day: the page shows the demo board when demo is on and the user has none, so a save from that page sends the
+// demo rows along. Drop them before saving: demo codes are DEMOCODE<n>, demo reveals have a demo- id.
+module.exports.stripDemoLivestream = (board) => {
+  if (!board || typeof board !== 'object') return board;
+  const out = { ...board };
+  if (Array.isArray(board.codes)) out.codes = board.codes.filter((c) => !/^DEMOCODE\d+$/.test(String(c?.code ?? '')));
+  if (Array.isArray(board.reveals)) out.reveals = board.reveals.filter((r) => !(typeof r?.id === 'string' && r.id.startsWith('demo-')));
+  return out;
+};

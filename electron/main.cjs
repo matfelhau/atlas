@@ -550,7 +550,7 @@ ipcMain.handle('set-update-day', (_e, gameId, version, itemId, done) => {
 });
 // Livestream day: lagrer koder og reveals for én versjon. Validering i electron/livestream.cjs (delt med src/livestream.js).
 ipcMain.handle('set-livestream', (_e, gameId, version, board) => {
-  const next = Livestream.applyBoard(store.data.livestream, games, gameId, version, board);
+  const next = Livestream.applyBoard(store.data.livestream, games, gameId, version, demo.stripDemoLivestream(board));
   if (!next) return false;
   store.data.livestream = next;
   store.save();

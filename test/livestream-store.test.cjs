@@ -120,3 +120,16 @@ test('the real game files validate and ship without a livestream field by defaul
   const games = require('../electron/games/index.cjs');
   assert.ok(games.every((g) => g.livestream === undefined || Array.isArray(g.livestream.known)));
 });
+
+test('stripDemoLivestream keeps demo rows out of a saved board', () => {
+  const Demo = require('../electron/demo.cjs');
+  const shown = Object.values(Demo.livestream().genshin)[0];
+  const saved = Demo.stripDemoLivestream({ codes: [...shown.codes, { code: 'REALCODE1', used: false }], reveals: [...shown.reveals, { id: 'r1', name: 'Real reveal', verdict: 'want', note: '' }] });
+  assert.deepEqual(saved.codes, [{ code: 'REALCODE1', used: false }]);
+  assert.deepEqual(saved.reveals.map((r) => r.id), ['r1']);
+  const g = { ...game, id: 'genshin' };
+  const next = L.applyBoard({}, [g], 'genshin', '7.3', Demo.stripDemoLivestream({ codes: shown.codes, reveals: shown.reveals }));
+  const stored = JSON.stringify(next || {});
+  assert.ok(!stored.includes('DEMOCODE') && !stored.includes('demo-'), 'no demo rows stored');
+  assert.equal(Demo.stripDemoLivestream(null), null);
+});
