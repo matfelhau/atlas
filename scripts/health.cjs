@@ -146,7 +146,8 @@ function analyze(files, { entries = ENTRIES, maxLines = MAX_LINES } = {}) {
       if (u.prod.has(name)) continue;
       // Brukt i samme fil (utenom selve eksporten) er ikke død kode, bare en unødvendig eksport.
       const own = (text.match(new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\b`, 'g')) || []).length;
-      const entry = { file, name, usedInFile: own > 2 };
+      // Én forekomst er selve eksporten; én til betyr at filen bruker navnet selv.
+      const entry = { file, name, usedInFile: own > 1 };
       if (u.test.has(name) || u.allTest) { if (!entry.usedInFile) testOnlyExports.push(entry); }
       else unusedExports.push(entry);
     }

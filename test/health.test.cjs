@@ -99,3 +99,13 @@ test('analyze: files only npm scripts load are not unimported', () => {
   assert.deepEqual(r.unimported, []);
   assert.deepEqual(r.unusedExports, []);
 });
+
+test('analyze: an export used once inside its own file counts as used in the file', () => {
+  const files = {
+    'src/main.jsx': "import { run } from './lib.js';\nrun();",
+    'src/lib.js': 'export const LIMIT = 3;\nexport const run = () => LIMIT;\nexport const dead = 1;',
+  };
+  const r = H.analyze(files, { entries: ['src/main.jsx'] });
+  assert.equal(r.unusedExports.find((x) => x.name === 'LIMIT').usedInFile, true);
+  assert.equal(r.unusedExports.find((x) => x.name === 'dead').usedInFile, false);
+});
