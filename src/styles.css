@@ -1284,3 +1284,42 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .a11y-bars .bar { display: block; width: 100%; max-width: 34px; border-radius: 3px 3px 1px 1px; }
 .a11y-bars .tick { position: static; color: var(--dim); font-size: 11px; }
 .a11y-preview + .widget { margin-top: 16px; }
+
+/* Ideas 85 and 87: shortcuts overlay and right-click menu */
+.overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: #0009; animation: in .12s ease-out; }
+.dialog { width: min(980px, 100%); max-height: 100%; overflow: auto; border-radius: 12px; background: var(--bg); border: 1px solid #2e3237; box-shadow: 0 24px 64px #000a; padding: 18px 20px; }
+.keys-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+.keys-head h2 { margin: 0; font-size: 20px; }
+.keys-head .icon-btn { margin-left: auto; align-self: center; }
+.keys-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.keys-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--select); margin-bottom: 6px; }
+.keys-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 13.5px; }
+.keys-row + .keys-row { border-top: 1px solid var(--line); }
+.keys-keys { display: flex; gap: 4px; flex: none; }
+.keys-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
+.ctx { position: fixed; z-index: 70; min-width: 200px; padding: 4px; border-radius: 8px; background: var(--surface); border: 1px solid #2e3237; box-shadow: 0 12px 32px #0008; animation: in .12s ease-out; outline: none; }
+.ctx button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 7px 10px; border-radius: 5px; font-size: 13px; text-align: left; color: var(--text); }
+.ctx button.on { background: var(--raised); }
+.ctx button:disabled { color: var(--muted); opacity: .55; cursor: default; }
+.ctx button.danger { color: #ff9aa8; }
+.ctx-sep { height: 1px; margin: 4px 6px; background: var(--line); }
+
+/* 90: spill som kjører nå får en grønn ring rundt ikonet i sidelinjen (ingen tid, ingen tall). */
+.rail a.running img { opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #5bd69a; }
+
+/* Idea 78: Settings > Data, export and import */
+.xfer-import { display: grid; gap: 12px; padding-bottom: 12px; }
+.xfer-drop { display: grid; justify-items: center; gap: 10px; padding: 22px 12px; border: 1px dashed var(--line); border-radius: 8px; }
+.xfer-drop.over { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 6%, transparent); }
+.xfer-error { padding: 10px 12px; border-radius: 6px; font-size: 13px; color: #ff9aa8; background: #1e1621; border: 1px solid #4a2a38; }
+.xfer-preview { display: grid; gap: 10px; padding-top: 4px; }
+.xfer-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.xfer-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.xfer-stats b { display: block; font-size: 22px; }
+.xfer-stats span { font-size: 12px; color: var(--muted); }
+.xfer-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.xfer-row .xfer-who { flex: 1; min-width: 0; }
+.xfer-row .chip { margin-top: 0; }
+.xfer-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.xfer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) { .xfer-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .xfer-row { flex-wrap: wrap; } }

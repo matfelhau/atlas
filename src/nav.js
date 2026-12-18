@@ -1,4 +1,5 @@
 // Ren navigasjonslogikk for toppbaren (testes i test/nav.test.mjs).
+import { matchesShortcut } from './shortcuts.js';
 
 // "#/game/genshin/characters/Furina" -> ['game', 'genshin', 'characters', 'Furina']
 export function parseRoute(hash) {
@@ -33,7 +34,7 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
       if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${game.short || game.name} character`, href: `#/game/${game.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
-  const pages = [['Home', '#/'], ['Insights', '#/insights'], ...INSIGHTS_VIEWS.map(([k, name]) => [`Insights: ${name}`, k === 'wrapped' ? `#/insights/wrapped/${year}` : `#/insights/${k}`]), ['Records', '#/records'], ['Profile', '#/profile'], ['Reset lanes', '#/home/week'], ['Settings', '#/settings']];
+  const pages = [['Home', '#/'], ['Insights', '#/insights'], ...INSIGHTS_VIEWS.map(([k, name]) => [`Insights: ${name}`, k === 'wrapped' ? `#/insights/wrapped/${year}` : `#/insights/${k}`]), ['Records', '#/records'], ['Keyboard shortcuts', SHORTCUTS_HREF], ['Profile', '#/profile'], ['Reset lanes', '#/home/week'], ['Settings', '#/settings']];
   // Sider inne i spillene: samlingen (spill med karakterer) og pulls (gacha-spill).
   for (const { game } of groups) pages.push([`${game.short || game.name} collection`, `#/game/${game.id}/collection`]);
   for (const g of games) if (g.pulls) pages.push([`${g.short || g.name} pulls`, `#/game/${g.id}/pulls`]);
@@ -44,8 +45,11 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
   return hits.sort((a, b) => a.r - b.r || (boost[a.href] ?? 9) - (boost[b.href] ?? 9) || a.kind - b.kind).slice(0, max).map(({ r, kind, ...h }) => h);
 }
 
+// Snarveisoversikten er ikke en side: søket åpner den som overlegg (TopBar sjekker denne adressen).
+export const SHORTCUTS_HREF = '#shortcuts';
+
 // Ctrl+K (Cmd+K på Mac) fokuserer søkefeltet.
-export const isSearchKey = (e) => !!e && !!(e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key || '').toLowerCase() === 'k';
+export const isSearchKey = (e) => matchesShortcut('search', e);
 
 // Rail-lenke til et sted er aktiv: "settings" for innstillinger, "profile" for profilknappen, spill-id for spillsider,
 // ellers Home (også Insights og Records, som nås fra Home).

@@ -1,0 +1,213 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const T = require('../electron/transfer.cjs');
+const settings = require('../electron/settings.cjs');
+const Store = require('../electron/store.cjs');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const NOW = Date.parse('2026-12-17T10:00:00Z');
+const data = () => ({
+  sessions: [{ game: 'genshin', start: 1000, end: 61000 }, { game: 'hsr', start: 5000, end: 9000 }],
+  owned: { genshin: ['a', 'b'] }, wishlist: { genshin: ['c'] }, notes: { '2026-12-01': 'hi' },
+  plan: {}, obtained: { genshin: { a: { date: '2026-01' } } }, pulls: { genshin: { wallet: 5 } },
+  teams: {}, targets: {}, savings: {}, journal: { 'genshin:1000': { tags: ['x'] } }, events: {},
+});
+const builds = () => ({ furina: { id: 'furina', level: 90, cons: 1, updated: 200 }, nahida: { id: 'nahida', level: 80, cons: 2, updated: 100 } });
+const exported = (extra = {}) => T.buildExport({ data: data(), builds: builds(), settings: { ...settings.DEFAULTS, density: 'compact' }, version: '0.1.3', now: NOW, ...extra });
+const parsed = (f) => { const r = T.parse(JSON.stringify(f)); assert.ok(r.ok, r.error); return r.file; };
+
+test('export carries schema, app version and date', () => {
+  const f = exported();
+  assert.equal(f.format, 'atlas-export');
+  assert.equal(f.schema, T.SCHEMA);
+  assert.equal(f.app, '0.1.3');
+  assert.equal(f.exported, '2026-12-17T10:00:00.000Z');
+  assert.equal(f.scope, 'all');
+});
+
+test('round trip: export then import into an empty Atlas equals the original', () => {
+  const f = parsed(exported());
+  const r = T.merge(f, { data: {}, builds: {}, settings: {} }, { settings: true });
+  const orig = data();
+  for (const k of Object.keys(orig)) assert.deepEqual(r.data[k], orig[k], k);
+  assert.deepEqual(r.builds, builds());
+  assert.equal(r.settings.density, 'compact');
+});
+
+test('round trip survives the real store file on disk', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-'));
+  const s = new Store(dir);
+  Object.assign(s.data, data());
+  s.flush();
+  const f = parsed(T.buildExport({ data: new Store(dir).data, builds: {}, settings: {}, version: '1', now: NOW }));
+  assert.deepEqual(f.data.sessions, data().sessions);
+});
+
+test('demo data is never exported: no demo setting, no demo builds, no invalid sessions', () => {
+  const f = exported({ settings: { ...settings.DEFAULTS, demo: true, startWithWindows: true }, builds: { ...builds(), fake: { id: 'fake', demo: true, level: 1 } } });
+  assert.ok(!('demo' in f.settings));
+  assert.ok(!('startWithWindows' in f.settings));
+  assert.ok(!('fake' in f.builds));
+  const g = T.buildExport({ data: { ...data(), sessions: [{ game: 'x', start: 5, end: 1 }, null, { game: 'genshin', start: 1, end: 2 }] }, builds: {}, settings: {}, version: '1' });
+  assert.equal(g.data.sessions.length, 1);
+});
+
+test('a hand-edited file cannot switch demo on or inject settings', () => {
+  const f = exported();
+  f.settings = { demo: true, startWithWindows: true, density: 'nope', keepRunning: false, bogus: 1 };
+  assert.deepEqual(parsed(f).settings, { keepRunning: false });
+});
+
+test('characters-only export has no sessions or settings', () => {
+  const f = exported({ scope: 'characters' });
+  assert.equal(f.scope, 'characters');
+  assert.ok(!f.data.sessions);
+  assert.ok(!f.settings);
+  assert.deepEqual(Object.keys(f.builds), ['furina', 'nahida']);
+  assert.deepEqual(f.data.owned, { genshin: ['a', 'b'] });
+  assert.throws(() => exported({ scope: 'everything' }));
+});
+
+test('old, unknown, newer and foreign files are rejected with a message', () => {
+  const bad = (x) => T.parse(typeof x === 'string' ? x : JSON.stringify(x));
+  for (const r of [bad('{nope'), bad('[]'), bad('null'), bad({ schema: 1 }), bad({ format: 'other', schema: 1 }), bad({ format: 'atlas-export' }), bad({ format: 'atlas-export', schema: 0 }), bad({ format: 'atlas-export', schema: '1' }), bad({ format: 'atlas-export', schema: 1.5 })]) {
+    assert.equal(r.ok, false);
+    assert.ok(r.error.length > 10);
+  }
+  assert.match(bad({ format: 'atlas-export', schema: T.SCHEMA + 1 }).error, /newer Atlas/);
+});
+
+test('partial files import what they have and ignore the rest', () => {
+  const r = T.parse(JSON.stringify({ format: 'atlas-export', schema: 1, data: { sessions: [{ game: 'g', start: 1, end: 2 }, 'junk'], owned: 'oops', notes: { d: 'x' } } }));
+  assert.ok(r.ok);
+  assert.deepEqual(Object.keys(r.file.data).sort(), ['notes', 'sessions']);
+  assert.equal(r.file.data.sessions.length, 1);
+  assert.deepEqual(r.file.builds, {});
+  const m = T.merge(r.file, { data: data(), builds: builds(), settings: {} }, {});
+  assert.equal(m.data.owned, undefined, 'keys not in the file are left alone');
+  assert.equal(m.builds, null);
+  assert.equal(m.settings, null);
+});
+
+test('prototype-polluting keys are dropped', () => {
+  const r = T.parse('{"format":"atlas-export","schema":1,"data":{"notes":{"__proto__":{"x":1},"ok":"y"}},"builds":{"__proto__":{"a":1}}}');
+  assert.deepEqual(Object.keys(r.file.data.notes), ['ok']);
+  const m = T.merge(r.file, { data: {}, builds: {} }, {});
+  assert.equal({}.x, undefined);
+  assert.equal(m.data.notes.ok, 'y');
+});
+
+test('merge: sessions dedupe on game and start, nothing is lost, order by start', () => {
+  const f = parsed(exported());
+  f.data.sessions.push({ game: 'genshin', start: 500, end: 900 }, { game: 'hsr', start: 1000, end: 2000 });
+  const mine = { ...data(), sessions: [{ game: 'genshin', start: 1000, end: 99999 }, { game: 'zzz', start: 7, end: 8 }] };
+  const m = T.merge(f, { data: mine, builds: {}, settings: {} }, {});
+  const s = m.data.sessions;
+  assert.equal(s.length, 5);
+  assert.equal(s.find((x) => x.game === 'genshin' && x.start === 1000).end, 99999, 'my copy wins a duplicate');
+  assert.deepEqual(s.map((x) => x.start), [7, 500, 1000, 1000, 5000]);
+  assert.equal(m.counts.sessions, 3);
+});
+
+test('merge: importing the same file twice changes nothing', () => {
+  const f = parsed(exported());
+  const cur = { data: data(), builds: builds(), settings: {} };
+  const m = T.merge(f, cur, {});
+  assert.deepEqual(m.data, cur.data);
+  assert.deepEqual(m.builds, cur.builds);
+  assert.equal(m.counts.sessions + m.counts.builds + m.counts.other, 0);
+});
+
+test('merge: builds keep the newest by scan time; manual entries count', () => {
+  const f = parsed(exported());
+  f.builds.furina = { id: 'furina', level: 70, updated: 50 }; // older than mine
+  f.builds.nahida = { id: 'nahida', level: 90, updated: 300 }; // newer
+  f.builds.kazuha = { id: 'kazuha', level: 1, updated: 0, manual: { level: 40, at: 900 } }; // new
+  const mine = { furina: { id: 'furina', level: 90, updated: 200 }, nahida: { id: 'nahida', level: 80, updated: 100 } };
+  const m = T.merge(f, { data: {}, builds: mine, settings: {} }, {});
+  assert.equal(m.builds.furina.level, 90);
+  assert.equal(m.builds.nahida.level, 90);
+  assert.equal(m.builds.kazuha.manual.at, 900);
+  const p = T.preview(f, { data: {}, builds: mine, settings: {} });
+  assert.deepEqual(p.builds.map((b) => [b.id, b.status]).sort(), [['furina', 'older'], ['kazuha', 'new'], ['nahida', 'newer']]);
+});
+
+test('merge: per-character choices override the newest rule', () => {
+  const f = parsed(exported());
+  f.builds.furina = { id: 'furina', level: 70, updated: 50 };
+  f.builds.nahida = { id: 'nahida', level: 99, updated: 999 };
+  const mine = builds();
+  const m = T.merge(f, { data: {}, builds: mine, settings: {} }, { choices: { furina: 'file', nahida: 'mine' } });
+  assert.equal(m.builds.furina.level, 70);
+  assert.equal(m.builds.nahida.level, 80);
+  assert.equal(mine.furina.level, 90, 'the input is not mutated');
+});
+
+test('merge: lists are united, other data keeps mine and fills the gaps', () => {
+  const f = parsed(exported());
+  f.data.owned = { genshin: ['b', 'z'], hsr: ['q'] };
+  f.data.notes = { '2026-12-01': 'theirs', '2026-12-02': 'new' };
+  f.data.obtained = { genshin: { a: { date: '1999' }, b: { date: '2026-02' } } };
+  const m = T.merge(f, { data: data(), builds: {}, settings: {} }, {});
+  assert.deepEqual(m.data.owned, { genshin: ['a', 'b', 'z'], hsr: ['q'] });
+  assert.equal(m.data.notes['2026-12-01'], 'hi');
+  assert.equal(m.data.notes['2026-12-02'], 'new');
+  assert.equal(m.data.obtained.genshin.a.date, '2026-01');
+  assert.equal(m.data.obtained.genshin.b.date, '2026-02');
+});
+
+test('merge: settings only come along when asked for', () => {
+  const f = parsed(exported());
+  const cur = { data: {}, builds: {}, settings: { density: 'comfortable' } };
+  assert.equal(T.merge(f, cur, {}).settings, null);
+  assert.equal(T.merge(f, cur, { settings: true }).settings.density, 'compact');
+  assert.deepEqual(T.preview(f, cur).settings.find((s) => s.key === 'density'), { key: 'density', from: 'comfortable', to: 'compact' });
+});
+
+test('replace: the file wins for what it contains and leaves the rest', () => {
+  const f = parsed(exported());
+  f.data.sessions = [{ game: 'genshin', start: 1, end: 2 }];
+  const m = T.merge(f, { data: data(), builds: { old: { id: 'old', updated: 1 } }, settings: {} }, { mode: 'replace' });
+  assert.deepEqual(m.data.sessions, [{ game: 'genshin', start: 1, end: 2 }]);
+  assert.deepEqual(Object.keys(m.builds).sort(), ['furina', 'nahida']);
+});
+
+test('preview counts what a merge would add and never changes anything', () => {
+  const f = parsed(exported());
+  const cur = { data: { ...data(), sessions: [data().sessions[0]] }, builds: {}, settings: {} };
+  const before = JSON.stringify(cur);
+  const p = T.preview(f, cur, { nameOf: (id) => id.toUpperCase() });
+  assert.equal(JSON.stringify(cur), before);
+  assert.deepEqual(p.sessions, { inFile: 2, add: 1, duplicate: 1 });
+  assert.equal(p.builds[0].name, 'FURINA');
+  assert.equal(p.builds.every((b) => b.status === 'new'), true);
+  assert.equal(p.lists.owned, 0);
+});
+
+test('invalid import options are rejected', () => {
+  for (const o of [null, 'merge', { mode: 'x' }, { settings: 'yes' }, { choices: [] }, { choices: { a: 'both' } }, { choices: { __proto__x: 1 } }]) assert.equal(T.cleanOpts(o), null);
+  assert.deepEqual(T.cleanOpts({}), { mode: 'merge', settings: false, choices: {} });
+  assert.throws(() => T.merge(parsed(exported()), { data: {} }, { mode: 'x' }));
+});
+
+test('CSV: header, rows, quoting and formula guard', () => {
+  const csv = T.sessionsCsv([{ game: 'hsr', start: 3600000, end: 7260000 }, { game: 'g', start: 0, end: 60000 }, { game: 'bad', start: 5, end: 1 }], (id) => (id === 'hsr' ? 'Honkai: "Star", Rail' : id === 'g' ? '=SUM(A1)' : id));
+  const lines = csv.split('\r\n');
+  assert.equal(lines[0], 'game,start,end,minutes');
+  assert.equal(lines[1], "'=SUM(A1),1970-01-01T00:00:00.000Z,1970-01-01T00:01:00.000Z,1");
+  assert.equal(lines[2], '"Honkai: ""Star"", Rail",1970-01-01T01:00:00.000Z,1970-01-01T02:01:00.000Z,61');
+  assert.equal(lines.length, 4);
+  assert.equal(csv.endsWith('\r\n'), true);
+  assert.equal(T.csvField('a\nb'), '"a\nb"');
+  assert.equal(T.csvField(null), '');
+  assert.equal(T.csvField(-5), '-5');
+  assert.equal(T.sessionsCsv([]), 'game,start,end,minutes\r\n');
+});
+
+test('file names include the date', () => {
+  assert.equal(T.fileName(NOW), 'atlas-2026-12-17.atlas');
+  assert.equal(T.fileName(NOW, 'csv'), 'atlas-2026-12-17.csv');
+  assert.equal(T.fileName(NOW, 'atlas', 'characters'), 'atlas-characters-2026-12-17.atlas');
+});
