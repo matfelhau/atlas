@@ -250,3 +250,12 @@ test('file names include the date', () => {
   assert.equal(T.fileName(NOW, 'csv'), 'atlas-2026-12-17.csv');
   assert.equal(T.fileName(NOW, 'atlas', 'characters'), 'atlas-characters-2026-12-17.atlas');
 });
+
+test('breaks are included in full exports only', () => {
+  const data = { breaks: { rest: ['2026-12-18'], trips: [] } };
+  const file = parsed(exported({ data }));
+  assert.deepEqual(file.data.breaks, data.breaks);
+  const current = { data: { breaks: { rest: ['2026-12-17'], trips: [] } } };
+  assert.deepEqual(T.merge(file, current, {}).data.breaks.rest, ['2026-12-17', '2026-12-18']);
+  assert.equal(exported({ data, scope: 'characters' }).data.breaks, undefined);
+});

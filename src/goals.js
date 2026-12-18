@@ -1,3 +1,4 @@
+import { restDays } from './breaks.js';
 // Ren logikk for Goals (Plan › Goals): framdrift, tempo, prognose og maler. Testes i test/goals.test.mjs.
 // Validering er delt med main (electron/goals.cjs). Et mål måles alltid mot data appen allerede har:
 // spilletid, spilte dager, streak og eide karakterer. Ingen manuell framdrift, ingen tikkende tid.
@@ -27,7 +28,7 @@ export function measure(goal, ctx = {}, now = Date.now()) {
   switch (goal.metric?.kind) {
     case 'hours': return round1(sessions.reduce((n, s) => n + Math.max(0, Math.min(s.end, now) - s.start), 0) / HOUR);
     case 'days': return activeDays(sessions, from, now + 1);
-    case 'streak': return streak(sessions.filter((s) => s.end > from), now).best;
+    case 'streak': return streak(sessions.filter((s) => s.end > from), now, restDays(ctx.breaks, ctx.gameId ?? sessions[0]?.game)).best;
     case 'owned': return new Set(owned).size;
     case 'set': { const mine = new Set(owned); return goal.metric.ids.filter((id) => mine.has(id)).length; }
     default: return 0;

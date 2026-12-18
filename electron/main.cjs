@@ -53,6 +53,8 @@ const knownCharacters = Object.fromEntries(games.filter(g => g.features?.include
 }));
 const Gear = require('./gear.cjs');
 const Bag = require('./bag.cjs');
+const Breaks = require('./breaks.cjs');
+const breakIds = games.map(g => g.id);
 const Played = require('./played.cjs');
 const Shelf = require('./shelf.cjs');
 const Welcome = require('./welcome.cjs');
@@ -160,6 +162,7 @@ function state() {
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
+    breaks: Breaks.cleanBreaks(dd.breaks || store.data.breaks, breakIds),
     played: Played.cleanPlayed(dd.played || store.data.played, games), // Records › Played log (electron/played.cjs); demo-rader bare i minnet
     patchChangesDemo: useDemo ? demo.PATCH_CHANGES : [], // Patch changes: prøverader, bare i minnet i demo-modus (docs/specs/98.md)
     shelf: Shelf.cleanShelf(dd.shelf || store.data.shelf, games), // Game shelf: status per spill (electron/shelf.cjs), demo-status bare i minnet
@@ -368,14 +371,20 @@ function manualRecords() {
 // Karakternavn per atlas-id for varslene fra skanneren.
 const scanNames = () => Object.fromEntries((scanner?.data?.characters || []).map((c) => [c.id, c.name]));
 
+let lastLocalDay = Breaks.localDay(Date.now());
 function notifyTick() {
   if (!store) return;
+  const day = Breaks.localDay(Date.now());
+  if (day !== lastLocalDay) {
+    lastLocalDay = day;
+    push();
+  }
   const now = Date.now();
   const s = settings.read(store.data);
   const wishes = games.flatMap((g) => Notify.wishEvents(g.id, store.data.wishlist?.[g.id], banners?.data?.[g.id], now));
   const endings = games.flatMap((g) => Notify.eventEndEvents(g.id, Notify.eventList(g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [], store.data.events?.[g.id]), now));
   const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now), ...Notify.livestreamEvents(games, now), ...endings, ...Notify.staminaEvents(games, store.data.stamina, now), ...Notify.cooldownEvents(games, store.data.cooldowns, now), ...Notify.checkinEvents(games, store.data.checkin, now), ...Notify.scanEvents(store.data.scanlog, scanNames(), now), ...Notify.checkEvents(store.data.review, scanNames(), now), ...Notify.conflictEvents(manualRecords(), scanNames(), now)];
-  const { hold, toasts, bell, done } = Notify.schedule(events, { settings: s, playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
+  const { hold, toasts, bell, done } = Notify.schedule(events, { settings: s, breaks: Breaks.cleanBreaks(store.data.breaks, breakIds), playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
   pending = new Map(hold.map((e) => [e.key, e]));
   const before = store.data.inbox;
   store.data.inbox = Inbox.record(Inbox.record(before, bell.held, 'held', now), bell.sent, 'sent', now);
@@ -636,6 +645,19 @@ ipcMain.handle('set-char-note', (_e, gameId, value) => {
   return true;
 });
 
+ipcMain.handle('set-breaks', (_e, action) => {
+  if (settings.read(store.data).demo) return false;
+  const now = Date.now();
+  const start = new Date(now).setHours(0, 0, 0, 0);
+  const played = Object.keys(store.data.active).length > 0 ||
+    store.data.sessions.some(s => s.start <= now && s.end > start && s.end > s.start);
+  const next = Breaks.applyBreaks(store.data.breaks, breakIds, action, Breaks.localDay(now), played);
+  if (!next) return false;
+  store.data.breaks = next;
+  store.save();
+  push();
+  return true;
+});
 // Records › Played log: { status?, finishedOn?, rating?, at? } eller null for å fjerne. Lagrer aldri demo-rader.
 ipcMain.handle('set-played', (_e, gameId, value) => {
   if (settings.read(store.data).demo && !Object.keys(store.data.played || {}).length) return false;

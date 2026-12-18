@@ -232,38 +232,51 @@ export function daily(sessions) {
 }
 
 // Dager på rad. "current" lever videre ut i dag selv om du ikke har spilt ennå i dag.
-export function streak(sessions, now = Date.now()) {
+export function streak(sessions, now = Date.now(), rest = null) {
   const days = [...daily(sessions).keys()].sort((a, b) => a - b);
-  let best = 0, bestEnd = 0, run = 0, prev = null;
+  // Count only unplayed dates strictly between the endpoints. Stop at the first miss.
+  function bridge(from, to) {
+    if (from === null || from > to) return null;
+    let count = 0;
+    for (let t = nextDay(from); t < to; t = nextDay(t)) {
+      if (!rest?.has(t)) return null;
+      count++;
+    }
+    return count;
+  }
+  let best = 0, bestEnd = 0, run = 0, prev = null, rested = 0;
   for (const d of days) {
-    run = prev !== null && nextDay(prev) === d ? run + 1 : 1;
+    const gap = bridge(prev, d);
+    run = gap === null ? 1 : run + 1;
+    rested = gap === null ? 0 : rested + gap;
     if (run >= best) { best = run; bestEnd = d; } // ved likt vinner den siste rekken
     prev = d;
   }
   const today = startOfDay(now);
-  const yesterday = startOfDay(today - 12 * HOUR);
-  const current = prev === today || prev === yesterday ? run : 0;
-  return { current, best, bestEnd, playedToday: prev === today };
+  const tail = bridge(prev, today);
+  const current = tail === null ? 0 : run;
+  return { current, best, bestEnd, playedToday: prev === today, rested: current ? rested + tail : 0 };
 }
 
 // Stripe over de siste n dagene (eldst først, siste er i dag) for ett spill:
 // hver dag har on (spilt) og run (del av streaken som pågår nå).
-export function streakStrip(sessions, n = 30, now = Date.now()) {
+export function streakStrip(sessions, n = 30, now = Date.now(), rest = null) {
   const played = daily(sessions);
-  const st = streak(sessions, now);
+  const st = streak(sessions, now, rest);
   const today = startOfDay(now);
   const days = [];
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
-    days.push(d.getTime());
+    days.push(startOfDay(d.getTime()));
   }
   // Rekken slutter i dag, eller i går hvis du ikke har spilt ennå i dag.
   const end = st.playedToday ? n - 1 : n - 2;
   const cells = days.map((day, i) => ({
     day,
     on: played.has(day),
-    run: st.current > 0 && i <= end && i > end - st.current,
+    rest: !played.has(day) && !!rest?.has(day),
+    run: played.has(day) && i <= end && i > end - st.current - st.rested,
   }));
   return { ...st, cells };
 }

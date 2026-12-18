@@ -1,3 +1,5 @@
+const { localDay, restSet } = require('./breaks.cjs');
+const REST_TYPES = ['reset', 'stamina', 'check', 'cooldown', 'checkin'];
 // Varsler (Windows-toasts): all beslutningslogikk ligger her, uten Electron og uten timere.
 // main.cjs sender bare det schedule() sier skal sendes. Hendelser er { key, type, game, title, body, expires? }
 // der key er stabil (samme hendelse får alltid samme nøkkel), så den bare varsles én gang.
@@ -134,9 +136,15 @@ function schedule(events, state, now) {
   const quiet = s.quietHours === true && inQuiet(hourOf(now, st.utcOffsetMin), s.quietFrom, s.quietTo);
   const hold = quiet || (s.notifyHold !== false && playing);
   const seen = new Set();
+  const resting = new Map();
+  const day = Number.isFinite(st.utcOffsetMin) ? new Date(now + st.utcOffsetMin * 60000).toISOString().slice(0,10) : localDay(now);
   for (const e of events) {
     if (!isObj(e) || typeof e.key !== 'string' || !e.key || !TYPES.includes(e.type)) continue;
     if (typeof e.game === 'string' && muted[e.game] === true) continue;
+    if (st.breaks && REST_TYPES.includes(e.type)) {
+      if (!resting.has(e.game)) resting.set(e.game, restSet(st.breaks, e.game).has(day));
+      if (resting.get(e.game)) continue;
+    }
     if (Object.hasOwn(done, e.key) || seen.has(e.key)) continue;
     if (validNow(e.expires) && now >= e.expires) continue;
     const p = pref(s, e.type);
@@ -390,4 +398,4 @@ function conflictEvents(records, names, now) {
   return out;
 }
 
-module.exports = { checkinEvents, CHECKIN_BEFORE, cooldownEvents, conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, livestreamEvents, eventList, eventEndEvents, staminaEvents };
+module.exports = { REST_TYPES, checkinEvents, CHECKIN_BEFORE, cooldownEvents, conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, livestreamEvents, eventList, eventEndEvents, staminaEvents };

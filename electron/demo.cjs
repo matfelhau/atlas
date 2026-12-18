@@ -6,10 +6,10 @@ function rng(seed) {
 }
 
 // Mest kveldsspilling, mer i helgene. Samme frø gir samme data hver gang.
-function sessions(game, { seed, days, chance, length }) {
+function sessions(game, { seed, days, chance, length }, now = Date.now()) {
   const rnd = rng(seed);
   const out = [];
-  const midnight = new Date();
+  const midnight = new Date(now);
   midnight.setHours(0, 0, 0, 0);
   for (let d = 1; d < days; d++) {
     const day = new Date(+midnight - d * 24 * H);
@@ -350,6 +350,22 @@ module.exports.checkin = (now = Date.now()) => {
   return out;
 };
 
+module.exports.breaks = function breaks(now = Date.now()) {
+  const { localDay } = require('./breaks.cjs');
+  const day = offset => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + offset);
+    return localDay(d);
+  };
+  const played = new Set(sessions('genshin', { seed: 7, days: 15, chance: 0.55, length: 1.8 }, now)
+    .flatMap(s => [localDay(s.start), localDay(s.end - 1)]));
+  const gaps = Array.from({ length: 14 }, (_, i) => day(-1-i)).filter(d => !played.has(d));
+  return { rest: gaps.slice(0,2).sort(), trips: [
+    { id: 'demo-trip', name: 'Trip to Bergen', from: day(6), to: day(9), game: null },
+    { id: 'demo-exam', name: 'Exam week', from: day(12), to: day(18), game: 'genshin' },
+  ] };
+};
+
 module.exports.charNotes = function charNotes(now = Date.now()) {
   const tiers = {};
   for (const id of module.exports.OWNED) {
@@ -384,6 +400,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
       weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now) } };
   }
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
+  if (!data?.breaks?.rest?.length && !data?.breaks?.trips?.length && !data?.sessions?.length) out.breaks = module.exports.breaks(now);
   if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
