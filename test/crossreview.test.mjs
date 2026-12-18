@@ -1,7 +1,7 @@
 // Cross-review gate between Claude and Codex (scripts/collab/crossreview.mjs, docs/COLLAB.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, marker, codexVerdict, checksState, isSmall, SMALL_WAIT_H, BIG_WAIT_H } from '../scripts/collab/crossreview.mjs';
+import { decide, marker, codexVerdict, checksState, isSmall, needsCrossReview, headTime, SINCE, SMALL_WAIT_H, BIG_WAIT_H } from '../scripts/collab/crossreview.mjs';
 
 const HEAD = '2026-12-18T10:00:00Z';
 const at = (h) => new Date(Date.parse(HEAD) + h * 3600e3).toISOString();
@@ -11,7 +11,7 @@ const green = [
   { id: 3, name: 'Claude review', status: 'completed', conclusion: 'success' },
 ];
 const base = (over = {}) => ({
-  pr: { additions: 40, deletions: 10, draft: false, mergeable_state: 'clean' },
+  pr: { additions: 40, deletions: 10, draft: false, mergeable_state: 'clean', head: { ref: 'claude/x' }, created_at: SINCE },
   labels: ['needs-review'],
   files: ['src/week.js', 'test/week.test.mjs'],
   runs: green,
@@ -32,7 +32,7 @@ test('marker reads explicit verdict lines', () => {
 });
 
 test('PRs without the label, drafts, hold and .github changes are skipped', () => {
-  assert.equal(decide(base({ labels: [] })).action, 'skip');
+  assert.equal(decide(base({ labels: [], pr: { ...base().pr, head: { ref: 'codex/x' } } })).action, 'skip');
   assert.equal(decide(base({ pr: { ...base().pr, draft: true } })).action, 'skip');
   assert.equal(decide(base({ labels: ['needs-review', 'hold'] })).action, 'skip');
   assert.equal(decide(base({ files: ['.github/workflows/pr.yml'] })).action, 'skip');
@@ -90,6 +90,7 @@ test('big or sensitive PRs never merge without Codex, and get blocked once after
   assert.equal(decide(big).action, 'wait');
   assert.equal(decide({ ...big, now: at(BIG_WAIT_H) }).action, 'block');
   assert.equal(decide({ ...big, now: at(BIG_WAIT_H + 5), labels: ['needs-review', 'blocked'] }).action, 'wait');
+  assert.equal(decide({ ...big, labels: ['needs-review', 'blocked'], items: [codex({ state: 'APPROVED' })] }).action, 'merge');
   assert.equal(isSmall({ additions: 5, deletions: 0 }, ['electron/migrate.cjs']), false);
   assert.equal(isSmall({ additions: 5, deletions: 0 }, Array.from({ length: 9 }, (_, i) => `src/x${i}.js`)), false);
   assert.equal(isSmall({ additions: 150, deletions: 50 }, ['src/a.js']), true);
@@ -97,4 +98,26 @@ test('big or sensitive PRs never merge without Codex, and get blocked once after
 
 test('merge conflicts wait even when Codex approved', () => {
   assert.equal(decide(base({ pr: { ...base().pr, mergeable_state: 'dirty' }, items: [codex({ state: 'APPROVED' })] })).action, 'wait');
+});
+
+test('claude/ PRs need cross-review even without the label; older PRs and codex/ PRs do not', () => {
+  assert.equal(needsCrossReview({ head: { ref: 'claude/a' }, created_at: SINCE }, []), true);
+  assert.equal(needsCrossReview({ head: { ref: 'claude/a' }, created_at: '2026-12-18T09:00:00Z' }, []), false);
+  assert.equal(needsCrossReview({ head: { ref: 'claude/a' }, created_at: '2026-12-18T09:00:00Z' }, ['needs-review']), true);
+  assert.equal(needsCrossReview({ head: { ref: 'codex/a' }, created_at: SINCE }, []), false);
+  assert.equal(decide(base({ labels: [], now: at(SMALL_WAIT_H) })).action, 'merge');
+});
+
+test('a blocked small PR is never merged by the timer', () => {
+  assert.equal(decide(base({ labels: ['needs-review', 'blocked'], now: at(SMALL_WAIT_H + 10) })).action, 'wait');
+});
+
+test('the wait starts when the head reached the PR, not at the commit date', () => {
+  const runs = [{ started_at: at(7) }, { started_at: at(7.2) }, {}];
+  assert.equal(headTime(runs, HEAD), at(7));
+  assert.equal(headTime([], HEAD), HEAD);
+  // Committed at 10:00, pushed at 17:00: 6 h after the commit is not 6 h of waiting.
+  assert.equal(decide(base({ headAt: headTime(runs, HEAD), now: at(SMALL_WAIT_H + 1) })).action, 'wait');
+  // A Codex approval of the previous head (before the push) does not count for the new one.
+  assert.equal(codexVerdict([codex({ state: 'APPROVED', at: at(6) })], headTime(runs, HEAD)), null);
 });

@@ -18,6 +18,8 @@ export const REQUIRED_CHECKS = ['Build and test', 'QA', 'Claude review'];
 // A PR is "small" when the existing auto-merge may take it after SMALL_WAIT_H without an answer.
 export const SMALL = { lines: 200, files: 8 };
 export const SMALL_WAIT_H = 6;
+// PRs opened before the cross-review started keep the old auto-merge (pr.yml uses the same date).
+export const SINCE = '2026-12-18T14:00:00Z';
 export const BIG_WAIT_H = 24;
 // Files where a mistake can lose user data or change the merge gate: never "small".
 const SENSITIVE = [/^\.github\//, /^electron\/migrate\.cjs$/, /^electron\/store/, /^electron\/backup\.cjs$/, /^electron\/main\.cjs$/];
@@ -35,7 +37,8 @@ export function marker(body) {
 // Codex' automatic review says this when it has nothing to report.
 const CLEAN = /didn[’']?t find any (major )?issues|no (major )?issues found/i;
 
-// The newest Codex verdict on the current head, or null.
+// The newest Codex verdict on the current head, or null. A 👍 reaction keeps its first date, so it
+// only counts for the first head; on later rounds Codex answers with a review or a marker line.
 // items: [{ kind: 'review'|'comment'|'reaction', login, association, state, body, content, at }]
 export function codexVerdict(items, headAt) {
   const since = Date.parse(headAt);
@@ -80,9 +83,22 @@ export function isSmall(pr, files) {
   return !files.some((f) => SENSITIVE.some((re) => re.test(f)));
 }
 
+// Claude teams' PRs opened after SINCE always need Codex' review, with or without the label.
+export function needsCrossReview(pr, labels) {
+  if (labels.includes(LABEL)) return true;
+  return String(pr.head?.ref || '').startsWith('claude/') && Date.parse(pr.created_at) >= Date.parse(SINCE);
+}
+
+// When the head commit reached the PR: the first check run on it. A commit's own date can be
+// hours older than the push, so it is only the fallback.
+export function headTime(runs, commitDate) {
+  const starts = runs.map((r) => Date.parse(r.started_at)).filter((t) => !Number.isNaN(t));
+  return starts.length ? new Date(Math.min(...starts)).toISOString() : commitDate;
+}
+
 // Returns { action: 'merge' | 'wait' | 'block' | 'skip', reason }.
 export function decide({ pr, labels, files, runs, items, headAt, now }) {
-  if (!labels.includes(LABEL)) return { action: 'skip', reason: 'no needs-review label' };
+  if (!needsCrossReview(pr, labels)) return { action: 'skip', reason: 'no cross-review needed' };
   if (pr.draft) return { action: 'skip', reason: 'draft' };
   if (labels.includes(HOLD)) return { action: 'skip', reason: 'hold' };
   if (files.some((f) => f.startsWith('.github/'))) return { action: 'skip', reason: 'changes .github/, merged by hand' };
@@ -92,13 +108,15 @@ export function decide({ pr, labels, files, runs, items, headAt, now }) {
   const verdict = codexVerdict(items, headAt);
   if (verdict === 'approve') return { action: 'merge', reason: 'Codex approved' };
   if (verdict === 'request_changes') return { action: 'wait', reason: 'Codex requested changes' };
+  // A blocked PR waits for Codex or Mathias; time alone never merges it.
+  if (labels.includes(BLOCKED)) return { action: 'wait', reason: 'blocked' };
   const waited = (Date.parse(now) - Date.parse(headAt)) / H;
   if (isSmall(pr, files)) {
     return waited >= SMALL_WAIT_H
       ? { action: 'merge', reason: `small PR, no Codex answer in ${SMALL_WAIT_H} h` }
       : { action: 'wait', reason: 'waiting for Codex (small PR)' };
   }
-  if (waited >= BIG_WAIT_H && !labels.includes(BLOCKED)) return { action: 'block', reason: `no Codex review in ${BIG_WAIT_H} h` };
+  if (waited >= BIG_WAIT_H) return { action: 'block', reason: `no Codex review in ${BIG_WAIT_H} h` };
   return { action: 'wait', reason: 'waiting for Codex' };
 }
 
@@ -123,7 +141,7 @@ function gather(n) {
   const files = pages(`${R}/pulls/${n}/files`).map((f) => f.filename);
   const runs = pages(`${R}/commits/${pr.head.sha}/check-runs`);
   const commit = api(`${R}/commits/${pr.head.sha}`);
-  const headAt = commit.commit.committer.date;
+  const headAt = headTime(runs, commit.commit.committer.date);
   const items = [
     ...pages(`${R}/pulls/${n}/reviews`).map((r) => ({ kind: 'review', login: r.user?.login, association: r.author_association, state: r.state, body: r.body, at: r.submitted_at })),
     ...pages(`${R}/issues/${n}/comments`).map((c) => ({ kind: 'comment', login: c.user?.login, association: c.author_association, body: c.body, at: c.created_at })),
@@ -146,7 +164,9 @@ function act(n, input, d) {
 
 async function main() {
   const only = process.argv[2];
-  const list = only ? [Number(only)] : pages(`repos/${repo()}/issues?state=open&labels=${LABEL}`).filter((i) => i.pull_request).map((i) => i.number);
+  const list = only ? [Number(only)] : pages(`repos/${repo()}/pulls?state=open`)
+    .filter((p) => needsCrossReview(p, p.labels.map((l) => l.name)))
+    .map((p) => p.number);
   for (const n of list) {
     try {
       const input = gather(n);

@@ -38,6 +38,9 @@ Everyone follows the same rules: [AGENTS.md](../AGENTS.md), [docs/DESIGN.md](DES
   - Small PR (at most 200 changed lines and 8 files, no data store, backup, migration or workflow files) without an answer from Codex in 6 hours: merged as before.
   - Bigger PR without an answer in 24 hours: gets `blocked` and a comment, and the Claude team asks Mathias whether to wait or merge.
   - PRs that change `.github/` are merged by hand after the checks pass, never automatically.
+  - A `blocked` PR is never merged by the timer, only by a Codex approval or by Mathias.
+  - PRs opened before 2026-12-18 14:00 UTC keep the old auto-merge.
+- Codex' 👍 reaction only counts the first time. On later rounds Codex answers with a review or a `Codex review: …` line.
 
 ## 5. Disagreement
 
