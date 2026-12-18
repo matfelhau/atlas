@@ -23,6 +23,7 @@ import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
 import { applyPulls } from './pulls.js';
 import { applyJournal } from './journal.js';
+import { applyVersionNote } from './versionDiary.js';
 import { applySavings } from './savings.js';
 import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
@@ -150,6 +151,12 @@ export default function App() {
     setState({ ...state, journal });
     window.atlas.setJournal(gameId, start, value);
   };
+  const setVersionNote = (gameId, version, value) => {
+    const versionNotes = applyVersionNote(state.versionNotes, state.games, gameId, version, value);
+    if (!versionNotes) return;
+    setState({ ...state, versionNotes });
+    window.atlas.setVersionNote(gameId, version, value);
+  };
   const setSavings = (gameId, value) => {
     const savings = applySavings(state.savings, state.games, gameId, value);
     if (!savings) return;
@@ -276,7 +283,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
         )}
         </ErrorBoundary>
       </main>

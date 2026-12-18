@@ -1540,6 +1540,25 @@ a.hof-row:hover { color: var(--select); }
 .dr-type { line-height: 1.3; }
 .dr-radius { width: 52px; height: 40px; display: grid; place-items: center; background: var(--raised); border: 1px solid var(--line-strong); font-size: 12px; color: var(--muted); }
 
+/* Version diary (Home > Week): one lane per game on a shared time axis. Colours come from --accent and the tokens. */
+.vdy-row { display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: stretch; border-top: 1px solid var(--line); }
+.vdy-axis { border-top: 0; }
+.vdy-axis .vdy-track { height: 34px; }
+.vdy-game { align-self: center; font-weight: 600; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdy-track { position: relative; height: 76px; overflow: hidden; }
+.vdy-tick { position: absolute; top: 0; font-size: 11px; color: var(--muted); transform: translateX(-50%); }
+.vdy-today-label { position: absolute; bottom: 0; font-size: 11px; color: var(--text); transform: translateX(-50%); white-space: nowrap; }
+.vdy-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.vdy-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); opacity: .6; pointer-events: none; }
+.vdy-seg { position: absolute; top: 8px; bottom: 8px; min-width: 6px; box-sizing: border-box; padding: 4px 8px; border-radius: 6px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; gap: 1px; font-size: 12px; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.vdy-seg:hover, .vdy-seg.sel { border-color: var(--accent); }
+.vdy-seg.est { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-style: dashed; color: var(--muted); }
+.vdy-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vdy-name .chip { margin: 0 0 0 6px; }
+.vdy-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.vdy-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.vdy-edit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.vdy-edit .search { flex: 1; min-width: 200px; }
 /* Idea 113 and 125: session plan and routine time */
 .session-plan > .muted { margin: 0 0 16px; }
 .sp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }

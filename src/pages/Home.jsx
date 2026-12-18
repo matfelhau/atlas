@@ -6,6 +6,7 @@ import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
 import EventRewards from './EventRewards.jsx';
 import Lanes from './Lanes.jsx';
+import VersionDiary from '../VersionDiary.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
@@ -24,7 +25,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setVersionNote }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -110,6 +111,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
               ))}
             </div>
           ),
+          'version-diary': <VersionDiary games={games} sessions={sessions} notes={state.versionNotes} setNote={setVersionNote} />,
           week: <Week games={games} sessions={sessions} days={thisWeek} state={state} />,
           streaks: <Streaks games={games} sessions={sessions} />,
           records: sessions.length > 0 && <Records games={games} sessions={sessions} />,
