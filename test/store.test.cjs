@@ -47,3 +47,13 @@ test('store has an empty wishlist, also for data files from before the wishlist'
   s.flush();
   assert.deepEqual(new Store(dir).data.wishlist, { genshin: ['nahida'] });
 });
+
+test('store has an empty plan, also for data files from before the plan', () => {
+  const dir = tmpDir();
+  fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify({ version: 1, sessions: [], owned: {} }));
+  const s = new Store(dir);
+  assert.deepEqual(s.data.plan, {});
+  s.data.plan.genshin = [{ id: 'a', char: 'furina', kind: 'level', from: 1, to: 20 }];
+  s.flush();
+  assert.deepEqual(new Store(dir).data.plan, { genshin: [{ id: 'a', char: 'furina', kind: 'level', from: 1, to: 20 }] });
+});

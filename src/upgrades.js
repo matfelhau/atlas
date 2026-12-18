@@ -9,7 +9,10 @@ export const BOOKS_PER_RUN = 6.6;     // snitt ~2.2 lilla bøker per runde = ~6.
 export const EXP_PER_RUN = 40000;     // én ley line-runde (20 resin) gir ca. 40 000 erfaring
 // Grov erfaring per nivå: [nivå fra og med, erfaring for å komme ett nivå videre].
 const EXP_BRACKETS = [[1, 1500], [20, 4500], [40, 10000], [50, 16000], [60, 24000], [70, 32000], [80, 60000]];
-export const MAX_LEVEL = 90;
+import plan from '../electron/plan.cjs';
+
+// Samme validering som main-prosessen (electron/plan.cjs).
+export const { valid, MAX_LEVEL } = plan;
 
 const expAt = (level) => EXP_BRACKETS.filter(([from]) => level >= from).pop()[1];
 
@@ -27,15 +30,6 @@ const bookTier = (id) => [1, 3, 9][(id - 104301) % 3];
 const isBoss = (id) => id >= 113000 && id < 114000;
 
 const dayNum = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
-
-// Er oppgaven gyldig? Talent 1-10 (to > from), nivå 1-90.
-export function valid(item) {
-  if (!item || typeof item.char !== 'string' || !item.char) return false;
-  const { from, to } = item;
-  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to <= from) return false;
-  if (item.kind === 'talent') return [0, 1, 2].includes(item.slot) && to <= 10;
-  return item.kind === 'level' && to <= MAX_LEVEL;
-}
 
 // Kostnad for ett steg: { resin, days } der days er ukedager (0 = søndag) eller null når alle dager passer.
 // `details` er genshin-details.json (characters[slug].costs.talent, materials).

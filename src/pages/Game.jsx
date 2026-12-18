@@ -43,7 +43,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
       </div>
 
       {current === 'characters' ? (
-        <Characters key={item} gameId={game.id} mod={mod} query={item} owned={owned} />
+        <Characters key={item} gameId={game.id} mod={mod} query={item} owned={owned} builds={state.builds?.[game.id]} />
       ) : current === 'plan' ? (
         <Plan gameId={game.id} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} />
       ) : current === 'banners' ? (

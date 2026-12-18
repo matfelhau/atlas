@@ -13,6 +13,7 @@ const Banners = require('./banners.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
+const { cleanPlan } = require('./plan.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -173,10 +174,7 @@ ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
 // Oppgraderingsplan: kø av { id, char, kind, slot, from, to } per spill (rekkefølgen er prioriteten).
 ipcMain.handle('set-plan', (_e, gameId, items) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(items)) return;
-  const int = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
-  const clean = items.filter((i) => i && typeof i.id === 'string' && typeof i.char === 'string' && i.char
-    && (i.kind === 'talent' ? [0, 1, 2].includes(i.slot) && int(i.to, 10) : i.kind === 'level' && int(i.to, 90)) && int(i.from, 90) && i.to > i.from)
-    .map(({ id, char, kind, slot, from, to }) => ({ id: id.slice(0, 40), char: char.slice(0, 60), kind, ...(kind === 'talent' ? { slot } : {}), from, to })).slice(0, 100);
+  const clean = cleanPlan(items);
   store.data.plan = { ...(store.data.plan || {}), [gameId]: clean };
   store.save();
 });
