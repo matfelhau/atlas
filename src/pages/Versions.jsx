@@ -1,9 +1,10 @@
+import { uiDate } from '../labels.js';
 import { useMemo } from 'react';
 import { stats, duration, hours, HOUR } from '../time.js';
 import UpdateDay from './UpdateDay.jsx';
 import { versionsFrom, versionTable, rhythm, firstWeekShare } from '../versions.js';
 
-const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const day = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const label = (v) => v.name || day(v.start);
 
 // Versions-siden har to visninger: Timeline (spilletid per versjon) og Update day (src/pages/UpdateDay.jsx).

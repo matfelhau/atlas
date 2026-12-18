@@ -1,3 +1,4 @@
+import { shortGame } from '../labels.js';
 import { useMemo, useState } from 'react';
 import { build, open, sortByEnd, remainingReward, atStake, endLabel, toggleClaimed, setReward, addManual, removeManual, localEnd } from '../events.js';
 import { features, gameModule } from '../games/index.js';
@@ -63,7 +64,7 @@ export default function EventRewards({ games, state, setEvents }) {
         <div className="evr-add">
           {mine.length > 1 && (
             <select className="search" value={gameId} onChange={(e) => setForm({ ...form, game: e.target.value })}>
-              {mine.map((g) => <option key={g.id} value={g.id}>{g.short || g.name}</option>)}
+              {mine.map((g) => <option key={g.id} value={g.id}>{shortGame(g)}</option>)}
             </select>
           )}
           <input className="search" placeholder="Event name" value={form.name} maxLength={80} onChange={(e) => setForm({ ...form, name: e.target.value })} />

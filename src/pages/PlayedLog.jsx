@@ -1,9 +1,10 @@
+import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
 import { rows as logRows, kpis as logKpis, addable, defaultStatus } from '../played.js';
 import { hours, dayKey } from '../time.js';
 
 const STATUS = [['playing', 'Playing'], ['finished', 'Finished'], ['backlog', 'Backlog']];
-const shortDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const shortDate = (t) => uiDate(t, { day: 'numeric', month: 'short', year: 'numeric' });
 const UNKNOWN = 'Unknown';
 // 0h er en ekte verdi for et spill som aldri er spilt; null er ukjent.
 export const hoursText = (ms) => (ms == null ? UNKNOWN : ms === 0 ? '0h' : hours(ms));

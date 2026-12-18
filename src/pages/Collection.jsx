@@ -1,8 +1,9 @@
+import { uiDate, shortGame } from '../labels.js';
 import { useEffect, useMemo, useState } from 'react';
 import { characterGroups, gameModule } from '../games/index.js';
 import { collectionItems, groupByMonth, HOWS, howLabel } from '../collection.js';
 
-const monthName = (m) => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const monthName = (m) => uiDate(new Date(+m.slice(0, 4), +m.slice(5) - 1, 1), { month: 'long', year: 'numeric' });
 
 // gameId: vises inne i et spills arbeidsflate (bare det spillet, uten egen tittel og spillvelger).
 export default function Collection({ state, setObtained, gameId = '' }) {
@@ -42,7 +43,7 @@ export default function Collection({ state, setObtained, gameId = '' }) {
           <div className="seg">
             <button className={only ? '' : 'on'} onClick={() => setOnly('')}>All games</button>
             {groups.map(({ game }) => (
-              <button key={game.id} className={only === game.id ? 'on' : ''} onClick={() => setOnly(game.id)}>{game.short || game.name}</button>
+              <button key={game.id} className={only === game.id ? 'on' : ''} onClick={() => setOnly(game.id)}>{shortGame(game)}</button>
             ))}
           </div>
         )}
@@ -70,7 +71,7 @@ export default function Collection({ state, setObtained, gameId = '' }) {
                       <div className="card-art">
                         <img src={c.icon || c.remote} alt="" loading="lazy" decoding="async" />
                         {c.element && mod.elementIcon && <img className="card-el" src={mod.elementIcon(c.element)} alt={c.element} />}
-                        {groups.length > 1 && it.game.icon && <img className="coll-game" src={it.game.icon} alt={it.game.short || it.game.name} />}
+                        {groups.length > 1 && it.game.icon && <img className="coll-game" src={it.game.icon} alt={shortGame(it.game)} />}
                       </div>
                       <div className="card-name">{(mod.label || ((n) => n))(c.name)}</div>
                     </a>

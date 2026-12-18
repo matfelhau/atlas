@@ -1,3 +1,4 @@
+import { uiDate as fmt, shortGame } from './labels.js';
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
@@ -25,14 +26,13 @@ export function ago(t) {
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
   if (days < 7) return `${days} days ago`;
-  return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return fmt(t, { day: 'numeric', month: 'short' });
 }
 
 export function clock(t) {
   return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
-const fmt = (t, o) => new Date(t).toLocaleDateString('en-GB', o);
 
 // Samlet statistikk per spill, beregnet fra lagrede økter.
 export function stats(sessions, gameId) {
@@ -389,7 +389,7 @@ export function resetEvents(game, from, until) {
 
 // Tittel i "Coming up": "Star Rail 4.8", "Genshin phase 2 banners", "Spiral Abyss resets".
 export function eventTitle(e, g) {
-  const name = g.short || g.name;
+  const name = shortGame(g);
   if (e.title) return e.title;
   if (e.kind === 'reset') return `${e.name} resets`;
   if (e.kind === 'phase2') return `${name} phase 2 banners`;

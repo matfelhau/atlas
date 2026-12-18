@@ -1,3 +1,4 @@
+import { uiDate as dm } from './labels.js';
 // Rene hjelpere for Next cycle readiness (Progress › Endgame og Home › Week). Testes i test/endgame.test.mjs.
 // Ingen React og ingen spillnavn her: modusene og lagplassene kommer fra spillmodulen (mod.endgame).
 import { resetEvents, serverTime, parseDay, clock } from './time.js';
@@ -142,7 +143,6 @@ export function nearestMode(game, modes, now) {
 }
 
 // Tekster. Fast klokkeslett, aldri nedtelling.
-const dm = (at, o) => new Date(at).toLocaleDateString('en-GB', o);
 export const weekday = (at) => dm(at, { weekday: 'short' });
 export const resetText = (at) => `${weekday(at)} ${dm(at, { day: 'numeric' })} ${dm(at, { month: 'short' })} ${clock(at)}`;
 export const homeResetText = (at) => `${weekday(at)} ${clock(at)}`;

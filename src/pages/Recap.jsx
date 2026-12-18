@@ -1,9 +1,10 @@
+import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
 import { stats, hours } from '../time.js';
 import { recapVersions, recapFor, eventShares } from '../recap.js';
 
-const date = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const long = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const date = (t) => uiDate(t, { day: 'numeric', month: 'short' });
+const long = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 const label = (v) => v.name || date(v.start);
 const n = (x) => x.toLocaleString('en-GB');
 
