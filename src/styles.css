@@ -935,6 +935,38 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .quiet { display: inline-flex; align-items: center; gap: 8px; }
 select.btn { color-scheme: dark; padding: 5px 8px; }
 
+/* ---------- Profile ---------- */
+.page.profile-page { padding-top: 0; }
+.profile-page .banner { height: 200px; }
+.profile-page .banner::after { background: linear-gradient(0deg, var(--bg), transparent 60%), linear-gradient(180deg, var(--bg), transparent 35%); }
+.prof-head { display: flex; align-items: flex-end; gap: 18px; margin: -44px 0 20px; position: relative; z-index: 1; }
+.prof-avatar { width: 96px; height: 96px; flex: none; border-radius: 50%; overflow: hidden; background: var(--raised); border: 3px solid var(--bg); display: grid; place-items: center; }
+.prof-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.prof-avatar .avatar { width: 100%; height: 100%; font-size: 32px; }
+.prof-who { flex: 1; min-width: 0; padding-bottom: 4px; }
+.prof-who h1 { font-size: 26px; }
+.prof-actions { display: flex; gap: 8px; padding-bottom: 6px; }
+.prof-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; margin-top: 16px; align-items: start; }
+.prof-main, .prof-side { display: grid; gap: 16px; }
+.prof-fav { grid-template-columns: repeat(6, 1fr); }
+.prof-game { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.w-head + .prof-game { border-top: 0; }
+.prof-game-name { flex: 1; min-width: 0; }
+.prof-chip { margin-top: 0; }
+.prof-hours { min-width: 48px; text-align: right; }
+.prof-uid { display: grid; gap: 2px; }
+.prof-uid .search { width: 170px; }
+.prof-err { font-size: 11.5px; color: #ff8a8a; }
+.prof-picker { display: flex; flex-wrap: wrap; gap: 8px; max-height: 220px; overflow-y: auto; }
+.prof-picker button { width: 52px; height: 52px; padding: 0; border-radius: 8px; overflow: hidden; background: var(--raised); border: 2px solid transparent; opacity: .7; }
+.prof-picker.round button { border-radius: 50%; }
+.prof-picker button:hover { opacity: 1; }
+.prof-picker button.on { border-color: var(--select); opacity: 1; }
+.prof-picker img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.prof-sub { margin-top: 14px; }
+.prof-marks { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 1000px) { .prof-grid { grid-template-columns: 1fr; } .prof-fav { grid-template-columns: repeat(3, 1fr); } }
+
 /* ---------- Tray panel (#/tray) ---------- */
 .tray-panel { height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); }
 .tray-head { display: flex; align-items: center; gap: 10px; }

@@ -80,6 +80,11 @@ test("features accept 'plan' and reject unknown features", () => {
   assert.throws(() => validate({ ...base(), features: ['plan', 'nope'] }), /features must be among/);
 });
 
+test('uidLength must be [min, max] whole digits', () => {
+  assert.doesNotThrow(() => validate({ ...base(), uidLength: [9, 10] }));
+  for (const u of [[10, 9], [0, 5], ['9', '10'], [9], 9, [9, 30]]) assert.throws(() => validate({ ...base(), uidLength: u }), /uidLength/, JSON.stringify(u));
+});
+
 test("features accept 'versions'", () => {
   assert.doesNotThrow(() => validate({ ...base(), features: ['versions'] }));
 });

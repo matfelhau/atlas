@@ -9,6 +9,7 @@
 //   accent                    spillets farge (#RRGGBB).
 //   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch), 'versions' (trenger patches), 'journal' (krever en modul i src/games/ bortsett fra versions og journal).
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
+//   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
@@ -51,6 +52,8 @@ function validate(g) {
     if (p.cycle !== undefined && !(Number.isInteger(p.cycle) && p.cycle > 0)) bad('patches.cycle must be a whole number of days');
     for (const key of ['open', 'phase2At']) if (p[key] !== undefined && !TIME.test(p[key])) bad(`patches.${key} must look like "11:00 UTC+8"`);
   }
+  const ul = g.uidLength;
+  if (ul !== undefined && !(Array.isArray(ul) && ul.length === 2 && Number.isInteger(ul[0]) && Number.isInteger(ul[1]) && ul[0] > 0 && ul[0] <= ul[1] && ul[1] <= 20)) bad('uidLength must be [min, max] digits');
   if (g.pulls !== undefined) {
     const u = g.pulls;
     if (!u || typeof u !== 'object' || !u.currency || !u.item || typeof u.currency !== 'string' || typeof u.item !== 'string') bad('pulls needs currency and item names');

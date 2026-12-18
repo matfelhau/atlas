@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setCheck: (gameId, itemId, checked) => ipcRenderer.invoke('set-check', gameId, itemId, checked),
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),
   setTargets: (gameId, charId, targets) => ipcRenderer.invoke('set-targets', gameId, charId, targets),
+  setProfile: (value) => ipcRenderer.invoke('set-profile', value),
   setNote: (day, text) => ipcRenderer.invoke('set-note', day, text),
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
   notifyTest: () => ipcRenderer.invoke('notify-test'),
