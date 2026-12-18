@@ -740,45 +740,21 @@
     "demo": false,
     "startWithWindows": true
   },
-  "seasonBoard": {
-    "petit-planet": {
-      "seasons": [
-        {
-          "id": "m1a",
-          "name": "Autumn",
-          "start": "2026-11-09",
-          "end": "2026-12-06"
-        },
-        {
-          "id": "m1b",
-          "name": "Winter",
-          "start": "2026-12-14",
-          "end": "2027-01-10"
-        }
-      ],
-      "todos": [
-        {
-          "id": "m1t1",
-          "season": "m1a",
-          "text": "Finish the harvest festival",
-          "missable": true,
-          "doneDay": "2026-11-20"
-        },
-        {
-          "id": "m1t2",
-          "season": "m1a",
-          "text": "Upgrade the greenhouse",
-          "missable": false,
-          "doneDay": null
-        },
-        {
-          "id": "m1t3",
-          "season": "m1b",
-          "text": "Collect snow crystals",
-          "missable": true,
-          "doneDay": null
-        }
-      ]
-    }
+  "welcome": {
+    "genshin": 1765200000000
+  },
+  "breaks": {
+    "rest": [
+      "2026-12-18"
+    ],
+    "trips": [
+      {
+        "id": "1",
+        "name": "Trip",
+        "from": "2026-12-24",
+        "to": "2026-12-27",
+        "game": null
+      }
+    ]
   }
 }

@@ -1,3 +1,4 @@
+import { restsToday } from './breaks.js';
 import { shortGame } from './labels.js';
 // "Do now" på Home › Today (forslag M1): høyst tre handlinger fra sjekklisten, event-belønninger og oppgraderingsplanen.
 // Ren logikk, testes i test/do-now.test.mjs. Ingen nedtelling: alle tider er faste klokkeslett.
@@ -13,7 +14,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // state = { games, checklist, events, eventFeed, plan }, mods = { [gameId]: gameModule }, details = { [gameId]: details } (valgfri;
 // uten den er talentkostnader ukjente og oppgraderinger hoppes over). Gir [{ key, game, kind, score, title, reason, act }].
 export function candidates(state, mods = {}, now = Date.now(), details = {}) {
-  const games = Array.isArray(state?.games) ? state.games : [];
+  const games = Array.isArray(state?.games) ? state.games.filter(g => !restsToday(state.breaks, g.id, now)) : [];
   const order = Object.fromEntries(games.map((g, i) => [g.id, i]));
   const out = [];
   const push = (game, kind, key, title, reason, act) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act });

@@ -4,6 +4,7 @@ import Characters from './Characters.jsx';
 import Overview from './Overview.jsx';
 import Banners from './Banners.jsx';
 import Plan from './Plan.jsx';
+import MostUsed from './MostUsed.jsx';
 import Teams from './Teams.jsx';
 import Versions from './Versions.jsx';
 import Recap from './Recap.jsx';
@@ -103,12 +104,14 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <SeasonBoard game={game} value={state.seasonBoard?.[game.id]} setValue={(v) => setSeasonBoard(game.id, v)} />
       ) : current === 'characters' && view === 'notes' ? (
         <CharacterNotes gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
+      ) : current === 'characters' && view === 'most-used' ? (
+        <MostUsed key={game.id} gameId={game.id} mod={mod} owned={owned} teams={state.teams?.[game.id]} builds={state.builds?.[game.id]} sampleTeams={state.sampleTeams?.[game.id]} />
       ) : current === 'characters' && view === 'patch-changes' ? (
         <PatchChanges game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} demoRows={state.settings?.demo ? state.patchChangesDemo : null} />
       ) : current === 'characters' ? (
         <Characters view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
       ) : current === 'plan' && view === 'goals' ? (
-        <Goals game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
+        <Goals breaks={state.breaks} game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
         <Plan gameId={game.id} game={game} resinLog={state.resinLog?.[game.id]} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} weekly={state.weeklyBosses?.[game.id]} reset={game.checklist?.reset} bag={state.bag?.[game.id]} bagAll={state.bag} scannerOn={!!state.settings?.scanner} setBag={setBag} />
       ) : current === 'endgame' ? (

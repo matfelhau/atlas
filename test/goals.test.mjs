@@ -298,3 +298,7 @@ test('reopen: dropped goals reopen; a reached done goal stays done (settle would
   assert.equal('doneAt' in back, false);
   assert.equal(canReopen(goal({ id: 'x', target: 5 }), 0), false, 'active goals are not reopened');
 });
+
+test('streak goals bridge time off', () => {
+  assert.equal(measure(goal({ metric: { kind: 'streak' } }), { sessions: [sess(2), sess(0)], breaks: { rest: ['2026-12-17'] } }, NOW), 2);
+});
