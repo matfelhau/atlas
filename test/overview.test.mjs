@@ -128,3 +128,19 @@ test('withLast validates the page key', () => {
   assert.deepEqual(withLast({}, 'a', 'plan/prep'), { a: 'plan/prep' });
   for (const bad of ['', 'a/b/c', '/x', 'Plan', 'x y', null, 7, 'a'.repeat(40)]) assert.equal(withLast({}, 'a', bad), null);
 });
+
+test('Do first on Overview shows the first open Update day step and moves on when it is ticked', async () => {
+  const { doFirstRow } = await import('../src/overview.js');
+  const game = { id: 'genshin', patches: { open: '11:00 UTC+8', known: [['7.3', '2026-12-16'], ['7.4', '2027-01-05', { compensation: 300 }]] } };
+  const now = Date.parse('2027-01-04T10:00:00Z');
+  const row = doFirstRow(game, ['versions'], {}, now);
+  assert.deepEqual([row.key, row.version, row.href], ['download', '7.4', '#/game/genshin/versions/update']);
+  assert.equal(typeof row.label, 'string');
+  const next = doFirstRow(game, ['versions'], { '7.4': { download: true } }, now);
+  assert.notEqual(next.key, 'download', 'a ticked step leaves Overview at once');
+  const all = Object.fromEntries(['download', 'compensation', 'event-primos', 'scan-roster'].map((k) => [k, true]));
+  assert.equal(doFirstRow(game, ['versions'], { '7.4': all }, now), null);
+  assert.equal(doFirstRow(game, [], {}, now), null, 'games without the versions feature never show it');
+  assert.equal(doFirstRow({ id: 'x', patches: { open: '11:00 UTC+8', known: [['7.3', '2026-12-16']] } }, ['versions'], {}, now), null, 'no announced version');
+  assert.equal(doFirstRow(null, ['versions'], {}, now), null);
+});

@@ -6,6 +6,7 @@ import { streak, resetEvents, startOfDay, duration, hours, DAY } from './time.js
 import { summary, format } from './stamina.js';
 import { nextReset } from './checklist.js';
 import { nextPatch } from './home.js';
+import { doFirst } from './updateDay.js';
 
 export const { MODES, DEFAULT_MODE, validMode, validPage, withMode, withLast } = shared;
 
@@ -88,4 +89,13 @@ export function jumpBack(menu, last, gameId) {
   if (!item) return null;
   const v = item.views?.find((x) => x.key === view);
   return v ? { label: `${item.label} · ${v.label}`, href: v.href } : { label: item.label, href: item.href };
+}
+
+// "Do first" på Overview (#103, Maya M9): første åpne punkt på Update day-sjekklista, med lenke til den siden.
+// ticks = state.updateDay[spill]. Null når spillet ikke har versions, ingen versjon er kunngjort, eller alt er krysset av.
+export function doFirstRow(game, feats = [], ticks = {}, now = Date.now(), currency = null) {
+  if (!game?.id || !feats.includes('versions')) return null;
+  const first = doFirst(game, ticks, now, currency);
+  if (!first) return null;
+  return { key: first.item.id, label: first.item.label, version: first.version, href: `#/game/${game.id}/versions/update` };
 }
