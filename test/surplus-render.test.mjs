@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render, classes } from './helpers/render.mjs';
-const page = (rows, unknown = false) => render('../../src/pages/SurplusView.jsx', { rows, unknown }, 'SurplusView');
+const page = (rows, unknown = false) => render('../../src/pages/Bag.jsx', { rows, unknown }, 'SurplusView');
 const base = { id: '1', name: 'Teachings of Freedom', toName: 'Guide to Freedom', have: 86, left: 60,
   need: 26, ratio: 3, crafts: 20, state: 'needed', toShort: 5 };
 

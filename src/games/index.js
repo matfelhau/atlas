@@ -7,7 +7,7 @@
 //   find(id)        én karakter eller null
 //   label(name)     kort visningsnavn ("Kamisato Ayaka" -> "Ayaka")
 //   teams           { groups, tags } for Teams-fanen (se genshin.js): lagmoduser, resonansmerkelapper og sesonger
-//   plan            { unit, perDay, weekdays, kinds, stepCost, finishDates } for Plan-fanen (se genshin-plan.js); krever loadDetails
+//   plan            { unit, perDay, weekdays, kinds, stepCost, finishDates, conversions? } for Plan-fanen (se genshin-plan.js); krever loadDetails
 //   events          { currency, pull } for Event rewards-kortet (se genshin-events.js)
 //   elements        [[navn, ikonnavn]], elementIcon(navn) og tone { navn: farge } for filtre og fordeling
 //   codex           { regions, glossary, ost } fra <id>-codex.json (se src/codex.js); krever characters

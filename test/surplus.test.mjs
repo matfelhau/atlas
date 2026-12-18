@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { needByMaterial, rows as bagRows } from '../src/bag.js';
 import { groupBySource } from '../src/sharedFarming.js';
-import { stepCost } from '../src/upgrades.js';
-import { bookConversions, surplusRows, surplusState, surplusText } from '../src/surplus.js';
+import { stepCost, bookConversions } from '../src/upgrades.js';
+import { surplusRows, surplusState, surplusText } from '../src/surplus.js';
 
 const now = +new Date(2026, 11, 18, 12);
 const day = 86400000;

@@ -1,24 +1,13 @@
-import { bookTier, valid } from './upgrades.js';
+import { valid } from './upgrades.js';
 import { staleScan } from './roster.js';
 import { uiDate } from './labels.js';
 
-// Only direct neighbours in the same talent book series can be crafted.
-export function bookConversions(materials) {
-  const series = new Map();
-  for (const [id, material] of Object.entries(materials || {})) {
-    const name = /^(?:Teachings of|Guide to|Philosophies of) (.+)$/.exec(material?.name)?.[1];
-    if (!name) continue;
-    if (!series.has(name)) series.set(name, {});
-    series.get(name)[bookTier(id, materials)] = id;
-  }
-  const pairs = [];
-  for (const books of series.values()) {
-    for (const tier of [1, 3]) {
-      const from = books[tier], to = books[tier * 3];
-      if (from && to) pairs.push({ from, to, ratio: 3 });
-    }
-  }
-  return pairs;
+// A single unknown step makes the combined material need unreliable.
+export function surplusFor(plan, bag, needs, queue, details, now = Date.now()) {
+  if (!details || !plan?.conversions) return null;
+  if (surplusState(queue, details, plan.stepCost) === 'unknown') return { rows: [], unknown: true };
+  const { materials } = details;
+  return { rows: surplusRows(bag, needs, materials, plan.conversions(materials), now), unknown: false };
 }
 
 export function surplusState(queue, details, stepCost) {

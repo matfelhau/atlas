@@ -153,10 +153,15 @@ module.exports.PLAN = [
 module.exports.WISHLIST = ['neuvillette', 'mavuika'];
 
 // Demo-plan og -ønskeliste i det vinduet ser: bare når demo er på og brukeren ikke har egne for spillet. Endrer aldri data.
+function sampleBagAndPlan(data) {
+  const bag = data?.bag?.genshin;
+  return !data?.plan?.genshin?.length && empty(bag?.items) && empty(bag?.held);
+}
+
 module.exports.withDemoLists = function withDemoLists(data, demoOn) {
   const plan = { ...(data?.plan || {}) };
   const wishlist = { ...(data?.wishlist || {}) };
-  if (demoOn && !plan.genshin?.length) plan.genshin = module.exports.PLAN;
+  if (demoOn && sampleBagAndPlan(data)) plan.genshin = module.exports.PLAN;
   if (demoOn && !wishlist.genshin?.length) wishlist.genshin = module.exports.WISHLIST;
   return { plan, wishlist };
 };
@@ -250,6 +255,10 @@ module.exports.bag = (now = Date.now()) => {
   const item = (count, ago, conf, src = 'scan') => ({ count, at: now - ago * H, conf, src });
   return {
     items: {
+      // Guide to Light is needed, Justice is optional, Ingenuity needs a fresh scan.
+      104327: item(45, 3, 98),
+      104342: item(20, 6, 95),
+      104333: item(27, 20 * 24, 93),
       [short1]: item(Math.max(0, need[short1] - 15), 3, 96),
       [short2]: item(Math.max(0, need[short2] - 9), 3, 88),
       [enough]: item(need[enough] + 24, 26, 78),
@@ -390,7 +399,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   // Replace can remove ownership without removing private rankings. Always pair samples.
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
-  if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};
