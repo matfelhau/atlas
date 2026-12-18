@@ -106,8 +106,15 @@ function prune(dir, protectedName = null) {
   for (const kind of KINDS) {
     // Navnene sorterer kronologisk (dato, så klokkeslett).
     const mine = names.filter((n) => parseName(n)?.kind === kind).sort().reverse();
-    const limit = KEEP[kind] - (mine.includes(protectedName) ? 1 : 0);
-    for (const n of mine.filter((name) => name !== protectedName).slice(limit)) {
+    if (mine.length <= KEEP[kind]) continue;
+    // Unreadable copies must not evict a usable backup. Leave them for recovery.
+    let remaining = KEEP[kind] - (mine.includes(protectedName) ? 1 : 0);
+    for (const n of mine) {
+      if (n === protectedName || !load(dir, n)) continue;
+      if (remaining > 0) {
+        remaining--;
+        continue;
+      }
       fs.rmSync(path.join(dir, DIR, n), { force: true });
       removed++;
     }

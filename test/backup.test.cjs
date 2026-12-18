@@ -145,6 +145,23 @@ test('create: an unreadable new copy cannot displace a readable backup or report
   });
   assert.throws(() => Backup.create(dir, 'restore', { at: at(18) }), /backup/i);
   assert.deepEqual(Backup.list(dir).map((b) => b.name).sort(), existing);
+  Backup.create(dir, 'manual', { at: at(19) });
+  assert.deepEqual(Backup.list(dir).filter(b => b.kind === 'restore').map(b => b.name).sort(), existing);
+});
+
+test('prune: newer broken restore files never count against the readable quota', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const existing = Array.from({ length: Backup.KEEP.restore }, (_, i) =>
+    Backup.create(dir, 'restore', { at: at(1 + i) }));
+  for (let i = 0; i < existing.length; i++) {
+    write(dir, path.join(Backup.DIR, Backup.fileName('restore', at(10 + i))), '{broken');
+  }
+  Backup.create(dir, 'manual', { at: at(19) });
+  for (const name of existing) assert.ok(Backup.load(dir, name));
+  const fresh = Backup.create(dir, 'restore', { at: at(20) });
+  assert.deepEqual(Backup.list(dir).filter(b => b.kind === 'restore').map(b => b.name).sort(),
+    [...existing.slice(1), fresh].sort());
 });
 
 test('prune keeps the newest of each kind and never removes the other kinds', () => {
