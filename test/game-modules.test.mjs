@@ -97,3 +97,24 @@ test('prep tab needs characters, loadDetails and a plan config, like plan', () =
   assert.deepEqual(features(g, { genshin: { ...full, plan: undefined } }), ['characters']);
   assert.deepEqual(features(g, {}), []);
 });
+
+test('endgame needs characters and loadDetails, and every ENDGAME mode is a reset in the game file', async () => {
+  await import('./helpers/render.mjs'); // registers the JSON loader used by the game modules
+  const { ENDGAME } = await import('../src/games/genshin-endgame.js');
+  const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
+  const genshin = games.find((g) => g.id === 'genshin');
+  assert.ok(genshin.features.includes('endgame'));
+  const g = { id: 'genshin', features: ['endgame'] };
+  assert.deepEqual(features(g, { genshin: { characters: [furina], loadDetails() {}, plan: {} } }), ['endgame']);
+  assert.deepEqual(features(g, { genshin: { characters: [furina], plan: {} } }), []);
+  assert.deepEqual(features(g, { genshin: { loadDetails() {}, plan: {} } }), []);
+  const resets = genshin.resets.map((r) => r.name);
+  for (const m of ENDGAME.modes) assert.ok(resets.includes(m.name), m.name);
+  // Slots are the ones the Teams page saves.
+  assert.deepEqual(ENDGAME.modes.flatMap((m) => m.halves.map((h) => h.slot)), ['abyssA', 'abyssB', 'theater']);
+  assert.ok(slotKeys(TEAMS).includes('abyssA'));
+  assert.ok(Array.isArray(ENDGAME.cycles));
+  const file = (await import('../src/data/genshin-endgame.json', { with: { type: 'json' } })).default;
+  assert.match(file.updated, /^\d{4}-\d{2}-\d{2}$/);
+  for (const c of file.cycles) assert.ok(c.source && /^https:\/\//.test(c.source), 'every shipped cycle names an official source URL');
+});

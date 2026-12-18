@@ -94,7 +94,7 @@ test('jumpBack keeps one last page per game and drops removed pages', () => {
   const a = jumpBack(menuFor(gacha, feats), last, 'genshin');
   assert.deepEqual(a, { label: 'Plan · Patch prep', href: '#/game/genshin/plan/prep' });
   const b = jumpBack(menuFor({ id: 'hsr', genre: 'gacha' }, feats), last, 'hsr');
-  assert.deepEqual(b, { label: 'Journal', href: '#/game/hsr/journal' });
+  assert.deepEqual(b, { label: 'Sessions', href: '#/game/hsr/journal' });
   // feature removed -> no shortcut
   assert.equal(jumpBack(menuFor(gacha, ['characters']), last, 'genshin'), null);
   // view removed -> the page itself

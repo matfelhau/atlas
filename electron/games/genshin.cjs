@@ -26,6 +26,12 @@ module.exports = {
     { id: 'theater', name: 'Imaginarium Theater', amount: 800, unit: 'currency', per: 'month', on: [1] },
     { id: 'shop', name: 'Shop fates', amount: 5, unit: 'pull', per: 'month', on: [1] },
   ] },
+  // Spending: forslag til kjøp (bare navn og type, aldri pris; brukeren skriver inn beløpet selv).
+  spending: { presets: [
+    { id: 'welkin', type: 'pass', name: 'Blessing of the Welkin Moon' },
+    { id: 'battle-pass', type: 'battle-pass', name: 'Gnostic Hymn' },
+    { id: 'crystals', type: 'top-up', name: 'Genesis Crystals' },
+  ] },
   stamina: { name: 'Original Resin', max: 200, minutes: 8 },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 20, phase2At: '18:00 UTC+1', known: [['7.0', '2026-08-12'], ['7.1', '2026-09-23'], ['7.2', '2026-11-04'], ['7.3', '2026-12-16']] },
   // Nullstilles 04:00 servertid; Europa-serveren er UTC+1 (sommertid er ikke regnet med). Ukentlig nullstilling er mandag.

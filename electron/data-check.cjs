@@ -50,6 +50,44 @@ function checkResets(g, today) {
   return out;
 }
 
+// Neste nullstilling (dag, UTC-midnatt) for en reset-regel fra og med i dag, eller null.
+function nextResetDay(r, today) {
+  if (r.monthly) {
+    const t = new Date(today);
+    for (let i = 0; i < 3; i++) {
+      const d = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + i, r.monthly);
+      if (d >= today) return d;
+    }
+    return null;
+  }
+  if (r.every > 0 && r.from) {
+    const from = dayMs(r.from);
+    return from >= today ? from : from + Math.ceil((today - from) / DAY / r.every) * r.every * DAY;
+  }
+  return null;
+}
+
+// Lineups for endgame (src/data/<spill>-endgame.json): hver modus med en nullstilling i løpet av 14 dager må ha en syklus
+// som starter den dagen. endgame = { cycles: [{ mode, start }] }.
+function checkEndgame(endgame, games, today) {
+  const out = [];
+  const cycles = Array.isArray(endgame?.cycles) ? endgame.cycles : [];
+  for (const g of (games || []).filter((x) => x.features?.includes('endgame'))) {
+    for (const r of g.resets || []) {
+      const day = nextResetDay(r, today);
+      if (day === null) continue;
+      const date = isoDay(day);
+      const left = daysBetween(today, day);
+      if (cycles.some((c) => c.mode === r.name && c.start === date)) {
+        out.push({ level: 'ok', game: g.id, what: 'endgame', text: `Lineup for the ${r.name} reset on ${date} is in the file.` });
+      } else {
+        out.push({ level: left <= SOON ? 'warn' : 'info', game: g.id, what: 'endgame', text: `No lineup for the ${r.name} reset on ${date}` });
+      }
+    }
+  }
+  return out;
+}
+
 function checkSnapshot(name, snap, now, gameIds) {
   const out = [];
   if (!snap || typeof snap !== 'object') return [{ level: 'stale', game: null, what: name, text: `${name} snapshot is missing or unreadable.` }];
@@ -67,10 +105,11 @@ function checkSnapshot(name, snap, now, gameIds) {
 }
 
 // games: liste fra electron/games; banners/events: innholdet i *-snapshot.json; now: ms.
-function checkData({ games, banners, events, now = Date.now() }) {
+function checkData({ games, banners, events, endgame, now = Date.now() }) {
   const today = dayMs(isoDay(now));
   const out = [];
   for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today));
+  out.push(...checkEndgame(endgame, games, today));
   const has = (f) => (games || []).filter((g) => g.features?.includes(f)).map((g) => g.id);
   if (has('banners').length) out.push(...checkSnapshot('banners', banners, now, has('banners')));
   if (has('events').length) out.push(...checkSnapshot('events', events, now, has('events')));
@@ -97,4 +136,4 @@ function report(findings, now = Date.now()) {
 
 const needsWork = (findings) => findings.some((f) => f.level === 'stale' || f.level === 'warn');
 
-module.exports = { SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, report, needsWork };
+module.exports = { SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, report, needsWork };

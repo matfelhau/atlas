@@ -1,0 +1,190 @@
+// Rene hjelpere for Next cycle readiness (Progress › Endgame og Home › Week). Testes i test/endgame.test.mjs.
+// Ingen React og ingen spillnavn her: modusene og lagplassene kommer fra spillmodulen (mod.endgame).
+import { resetEvents, serverTime, parseDay, clock } from './time.js';
+import { mergeTargets, targetRows } from './targets.js';
+
+const DAY = 86_400_000;
+export const LOOK_AHEAD = 45 * DAY;
+export const HOME_DAYS = 7;
+export const TEAM_SIZE = 4;
+export const WISH_MAX = 50;
+
+const str = (v) => (typeof v === 'string' ? v.trim() : '');
+const validDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parseDay(s)) && new Date(parseDay(s)).getDate() === Number(s.slice(8, 10));
+
+// Gyldige sykluser: ukjent modus, ugyldig dato, ukjent plass og fiender uten navn fjernes.
+export function cleanCycles(raw, modes) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const c of raw) {
+    const mode = (modes || []).find((m) => m.name === c?.mode);
+    if (!mode || !validDay(str(c.start)) || !Array.isArray(c.halves)) continue;
+    const halves = [];
+    for (const h of c.halves) {
+      if (!mode.halves.some((x) => x.slot === h?.slot)) continue;
+      const enemies = (Array.isArray(h.enemies) ? h.enemies : []).filter((e) => str(e?.name)).map((e) => ({ name: str(e.name), boss: e.boss === true }));
+      const elements = (Array.isArray(h.elements) ? h.elements : []).map(str).filter(Boolean);
+      halves.push({ slot: h.slot, enemies, ...(elements.length ? { elements } : {}) });
+    }
+    if (halves.length) out.push({ mode: mode.name, start: str(c.start), source: str(c.source), halves });
+  }
+  return out;
+}
+
+// Neste nullstilling for en modus etter `now`, eller null (ukjent modus eller spill uten resets).
+export function nextReset(game, modeName, now) {
+  const at = resetEvents(game, now, now + LOOK_AHEAD).find((e) => e.name === modeName && e.at > now)?.at;
+  return at ? { at } : null;
+}
+
+const resetSpec = (game, modeName) => (game.resets || []).find((r) => r.name === modeName)?.at;
+
+// Syklusen som hører til neste nullstilling, ellers den som går nå. { cycle, at, when: 'next' | 'current' } eller null.
+export function pickCycle(cycles, game, mode, now) {
+  const spec = resetSpec(game, mode);
+  const mine = (cycles || []).filter((c) => c.mode === mode);
+  const startsAt = (c) => serverTime(parseDay(c.start), spec);
+  const next = nextReset(game, mode, now);
+  if (next) {
+    const cycle = mine.find((c) => startsAt(c) === next.at);
+    if (cycle) return { cycle, at: next.at, when: 'next' };
+  }
+  const prev = resetEvents(game, now - LOOK_AHEAD, now).filter((e) => e.name === mode && e.at <= now).pop();
+  const cycle = prev && mine.find((c) => startsAt(c) === prev.at);
+  return cycle ? { cycle, at: prev.at, when: 'current' } : null;
+}
+
+const round1 = (n) => Math.round(n * 10) / 10;
+const val = (s, n) => (s.pct ? `${round1(n)}%` : Math.round(n).toLocaleString('en-US'));
+
+// Status for én halvdel. team = fire id-er eller null. ctx = { owned: Set, chars: { id: { name, element, rarity } }, rows: { id: targetRows } }.
+export function halfStatus(half, team, ctx) {
+  const ids = Array.isArray(team) ? team.slice(0, TEAM_SIZE) : [];
+  if (ids.length < TEAM_SIZE || ids.some((id) => !id)) return { status: 'notReady', reason: 'No full team saved' };
+  const name = (id) => ctx.chars?.[id]?.name || id;
+  const gone = ids.find((id) => !ctx.owned?.has(id));
+  if (gone) return { status: 'notReady', reason: `${name(gone)} is not owned` };
+  const rowsOf = (id) => ctx.rows?.[id] || [];
+  if (!ids.some((id) => rowsOf(id).length)) return { status: 'unknown', reason: 'No build targets for this team' };
+  for (const id of ids) if (rowsOf(id).some((r) => r.current === null)) return { status: 'unknown', reason: `${name(id)} is not scanned` };
+
+  const misses = [];
+  for (const id of ids) {
+    for (const r of rowsOf(id)) {
+      if (r.status === 'under') misses.push(`${name(id)} ${r.short} ${val(r, r.current)} of ${val(r, r.target.min)}`);
+      else if (r.status === 'over') misses.push(`${name(id)} ${r.short} ${val(r, r.current)}, target up to ${val(r, r.target.max)}`);
+    }
+  }
+  const want = half?.elements || [];
+  if (want.length && !ids.some((id) => want.includes(ctx.chars?.[id]?.element))) misses.push(`No ${want.join(' or ')} character`);
+  if (!misses.length) return { status: 'ready', reason: '' };
+  return { status: misses.length >= 3 ? 'notReady' : 'close', reason: misses[0] };
+}
+
+// Andel av målene som er nådd (ukjent teller som 0). Uten mål: 0.
+export function share(rows) {
+  return rows?.length ? rows.filter((r) => r.status === 'met').length / rows.length : 0;
+}
+
+// Fire eide figurer til en halvdel: element i `elements`, så andel mål nådd, så sjeldenhet, så navn. null med færre enn fire.
+export function suggestTeam(half, ctx, used = new Set()) {
+  const want = half?.elements || [];
+  const pool = [...(ctx.owned || [])].filter((id) => ctx.chars?.[id] && !used.has(id));
+  const key = (id) => [want.includes(ctx.chars[id].element) ? 1 : 0, share(ctx.rows?.[id]), ctx.chars[id].rarity || 0];
+  pool.sort((a, b) => {
+    const ka = key(a), kb = key(b);
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i];
+    return ctx.chars[a].name.localeCompare(ctx.chars[b].name);
+  });
+  return pool.length >= TEAM_SIZE ? pool.slice(0, TEAM_SIZE) : null;
+}
+
+// Figurer man ikke eier med et av elementene kilden nevner: sjeldenhet, så navn. Tom uten `elements`.
+export function unownedFits(half, ctx, limit = 3) {
+  const want = half?.elements || [];
+  if (!want.length) return [];
+  return Object.keys(ctx.chars || {})
+    .filter((id) => !ctx.owned?.has(id) && want.includes(ctx.chars[id].element))
+    .sort((a, b) => (ctx.chars[b].rarity || 0) - (ctx.chars[a].rarity || 0) || ctx.chars[a].name.localeCompare(ctx.chars[b].name))
+    .slice(0, limit);
+}
+
+// Ønskelisten med id lagt til. Samme liste (===) når ingenting endres: allerede med, tom id eller full.
+export function addWish(ids, id, max = WISH_MAX) {
+  const list = Array.isArray(ids) ? ids : [];
+  if (typeof id !== 'string' || !id || list.includes(id) || list.length >= max) return list;
+  return [...list, id];
+}
+
+// Verste status først: Not ready, Not scanned, Close, Ready.
+const WORST = ['notReady', 'unknown', 'close', 'ready'];
+export function worst(statuses) {
+  const list = statuses || [];
+  return WORST.find((s) => list.includes(s)) || null;
+}
+
+// Home-linjen for en modus: { mode, at, status } eller null når nullstillingen er mer enn 7 dager unna.
+// picked = pickCycle(...) eller null (ukjent lineup). statuses = status per halvdel.
+export function homeLine(game, mode, picked, statuses, now) {
+  const next = nextReset(game, mode, now);
+  if (!next || next.at - now > HOME_DAYS * DAY) return null;
+  return { mode, at: next.at, status: picked?.when === 'next' ? worst(statuses) : null };
+}
+
+// Modusen med nærmeste nullstilling (ikke bare syv dager), for Home. modes = ENDGAME.modes.
+export function nearestMode(game, modes, now) {
+  let best = null;
+  for (const m of modes || []) {
+    const r = nextReset(game, m.name, now);
+    if (r && (!best || r.at < best.at)) best = { mode: m.name, at: r.at };
+  }
+  return best;
+}
+
+// Tekster. Fast klokkeslett, aldri nedtelling.
+const dm = (at, o) => new Date(at).toLocaleDateString('en-GB', o);
+export const weekday = (at) => dm(at, { weekday: 'short' });
+export const resetText = (at) => `${weekday(at)} ${dm(at, { day: 'numeric' })} ${dm(at, { month: 'short' })} ${clock(at)}`;
+export const homeResetText = (at) => `${weekday(at)} ${clock(at)}`;
+
+export const STATUS = {
+  ready: { label: 'Ready', chip: 'up' },
+  close: { label: 'Close', chip: 'strong' },
+  notReady: { label: 'Not ready', chip: 'down' },
+  unknown: { label: 'Not scanned', chip: '' },
+};
+
+// Fiender med bosser først, så navn.
+export const sortEnemies = (enemies) => [...(enemies || [])].sort((a, b) => Number(b.boss) - Number(a.boss) || a.name.localeCompare(b.name));
+
+// Grunnlaget for statusene: eide figurer, figurdata og målrader per figur.
+// details = loadDetails(); builds = state.builds[game]; targets = state.targets[game]; presets = mod.targetPresets.
+export function buildContext({ characters, owned, builds, details, targets, presets, buildsByChar }) {
+  const chars = Object.fromEntries((characters || []).map((c) => [c.id, { name: c.name, element: c.element, rarity: c.rarity }]));
+  const byChar = buildsByChar(characters, builds, (c) => details?.characters?.[c.id]);
+  const rows = {};
+  for (const c of characters || []) {
+    const t = mergeTargets(presets, targets, c.id).targets;
+    rows[c.id] = Object.keys(t).length ? targetRows(byChar[c.id]?.stats, t) : [];
+  }
+  return { owned: new Set(owned || []), chars, rows };
+}
+
+// Én kort per modus: hvilken syklus, og per halvdel status, forslag og ueide treff.
+export function evaluate({ game, endgame, teams, ctx, now }) {
+  return endgame.modes.map((mode) => {
+    const picked = pickCycle(endgame.cycles, game, mode.name, now);
+    const used = new Set();
+    const halves = picked ? mode.halves.map((h) => {
+      const data = picked.cycle.halves.find((x) => x.slot === h.slot);
+      if (!data) return null;
+      const team = teams?.[h.slot] || [];
+      const { status, reason } = halfStatus(data, team, ctx);
+      const suggestion = suggestTeam(data, ctx, used);
+      for (const id of suggestion || []) used.add(id);
+      const same = !!suggestion && team.length === TEAM_SIZE && suggestion.every((id) => team.includes(id));
+      return { slot: h.slot, title: h.title, enemies: sortEnemies(data.enemies), elements: data.elements || [], team, status, reason, suggestion, same, fits: unownedFits(data, ctx) };
+    }).filter(Boolean) : [];
+    return { mode: mode.name, picked, halves };
+  });
+}

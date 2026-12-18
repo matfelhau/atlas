@@ -12,8 +12,9 @@ const TEMPLATES = {
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
+        { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
-      { key: 'journal', label: 'Journal', needs: 'journal' },
+      { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
     ] },
     { key: 'account', label: 'Account', pages: [
       { key: 'characters', label: 'Characters', needs: 'characters' },
@@ -29,6 +30,7 @@ const TEMPLATES = {
         { key: 'pity', label: 'Pity', needs: 'pulls' },
         { key: 'reruns', label: 'Reruns', needs: 'banners' },
         { key: 'luck', label: 'Luck', needs: 'pulls' },
+        { key: 'spending', label: 'Spending', needs: 'pulls' },
         { key: 'odds', label: 'Odds', needs: 'odds' },
       ] },
     ] },
@@ -49,8 +51,9 @@ const TEMPLATES = {
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
+        { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
-      { key: 'journal', label: 'Journal', needs: 'journal' },
+      { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
     ] },
     { key: 'season', label: 'Season', pages: [
       { key: 'plan', label: 'Plan', views: [
