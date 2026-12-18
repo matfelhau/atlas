@@ -47,6 +47,7 @@ export function RecapView({ game, versions, sessions, state, hasEvents, currency
   }
 
   const ev = r.events;
+  const rank = game.pulls?.ranks?.[5] || 'top-rank';
   const unmarked = ev.list.filter((e) => !e.claimed);
   const banner = (id) => game.pulls?.banners?.find((b) => b.id === id)?.name || id;
   return (
@@ -57,7 +58,7 @@ export function RecapView({ game, versions, sessions, state, hasEvents, currency
       <div className="statbar kpis">
         <div className="stat"><div className="big">{r.play.ms ? hours(r.play.ms) : '0h'}</div><div className="label">Play time</div></div>
         <div className="stat"><div className="big">{r.play.days}</div><div className="label">Days played</div></div>
-        <div className="stat"><div className="big">{r.fiveStars.length}</div><div className="label">5-star pulls</div></div>
+        <div className="stat"><div className="big">{r.fiveStars.length}</div><div className="label">{rank} pulls</div></div>
         <div className="stat"><div className="big">{ev.total ? `${ev.marked} of ${ev.total}` : 'Unknown'}</div><div className="label">Events marked</div></div>
       </div>
       <div className="lib-grid">
@@ -79,7 +80,7 @@ export function RecapView({ game, versions, sessions, state, hasEvents, currency
                 <div className="kv-row" key={`${p.date}-${p.name}-${i}`}><b>{p.name}</b><span className="muted">{p.pity} pulls · {banner(p.banner)}</span></div>
               ))}
             </div>
-          ) : <div className="muted">No 5-star logged</div>}
+          ) : <div className="muted">No {rank} logged</div>}
         </section>
         <section className="widget">
           <div className="w-head">Not marked</div>
