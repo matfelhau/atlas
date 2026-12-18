@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'Track achievement counts and map exploration in Genshin Impact' },
+      { type: 'new', area: 'Characters', text: 'Pick several characters to add them to your wishlist, mark them as owned, copy their builds or save a picture' },
       { type: 'new', area: 'Characters', text: 'Rank your characters and add a personal note for each one' },
       { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
       // Home
