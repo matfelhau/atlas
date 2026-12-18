@@ -35,6 +35,7 @@ const { applyGoals } = require('./goals.cjs');
 const WeeklyBosses = require('./weeklybosses.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
+const { isSafeExternal } = require('./links.cjs');
 const ErrorLog = require('./errorlog.cjs');
 
 const SHOT = process.argv.includes('--shot');
@@ -165,7 +166,8 @@ function createWindow(hash) {
   win.webContents.on('render-process-gone', (_e, d) => logError('crash', `Window closed unexpectedly: ${d.reason} (exit code ${d.exitCode})`, 'window'));
   win.loadFile(path.join(DIST, 'index.html'), to ? { hash: to.slice(1) } : undefined);
   win.once('ready-to-show', () => (SHOT ? win.showInactive() : win.show()));
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  // Bare http(s) åpnes i nettleseren; andre protokoller kunne startet programmer på PC-en (electron/links.cjs).
+  win.webContents.setWindowOpenHandler(({ url }) => { if (isSafeExternal(url)) shell.openExternal(url); return { action: 'deny' }; });
   // Lukking ødelegger vinduet (frigjør minne); målingen fortsetter fra systemstatusfeltet,
   // med mindre "Keep running in the tray" er slått av.
   win.on('closed', () => {
