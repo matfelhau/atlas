@@ -105,7 +105,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 27 | What to play now | Not picked |  |  |
 | 28 | Game news | Not picked |  |  |
 | 29 | Atlas achievements | In progress |  | In progress in PR 68. |
-| 30 | Timeline | Picked |  | Build after 29 and 18. |
+| 30 | Timeline | Built (#77) |  | Build after 29 and 18. |
 
 ## Runde 2 · Mange spill
 
