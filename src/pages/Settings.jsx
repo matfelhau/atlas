@@ -5,6 +5,7 @@ import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
 import settingsLib from '../../electron/settings.cjs';
 import NotificationSettings from './NotificationSettings.jsx';
 import PrivacySettings from './PrivacySettings.jsx';
+import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
 import { backupLabel, backupSummary } from '../backups.js';
 import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
@@ -78,8 +79,8 @@ export default function Settings({ state, section = 'general', toggleFavourite }
 
     { id: 'demo', section: 'data', title: 'Show demo data', text: 'Sample sessions so you can see the statistics before you have played. Never saved, never mixed with your own data.', control: (
       <Toggle label="Show demo data" on={s.demo} onChange={(v) => set('demo', v)} />) },
-    { id: 'export', section: 'data', title: 'Export data', text: `${state.realSessions} recorded sessions, owned characters and settings as one JSON file.`, control: (
-      <button className="btn" onClick={() => window.atlas.exportData()}>Export</button>) },
+    ...ExportRows({ state }),
+    IMPORT_ROW,
     { id: 'backups', section: 'data', title: 'Backups', text: backupSummary(backups, state.app.recovered), control: (
       <span className="set-buttons">
         <button className="btn" onClick={() => window.atlas.backupNow()}>Back up now</button>
