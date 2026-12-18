@@ -34,7 +34,7 @@ import { isPinned } from '../pins.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setSessionPlan, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setLivestream, setSessionPlan, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -117,7 +117,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'versions' && view === 'recap' ? (
         <Recap game={game} state={state} feats={feats} currency={mod?.events?.currency} />
       ) : current === 'versions' ? (
-        <Versions game={game} sessions={state.sessions} view={view} mod={mod} ticks={state.updateDay?.[game.id]} setTick={(v, id, done) => setUpdateDay(game.id, v, id, done)} />
+        <Versions game={game} sessions={state.sessions} view={view} mod={mod} ticks={state.updateDay?.[game.id]} setTick={(v, id, done) => setUpdateDay(game.id, v, id, done)} board={state.livestream?.[game.id]} setBoard={(v, b) => setLivestream(game.id, v, b)} />
       ) : current === 'collection' ? (
         <Collection state={state} setObtained={setObtained} gameId={game.id} />
       ) : current === 'scanner' ? (

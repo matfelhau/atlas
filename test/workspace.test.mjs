@@ -151,8 +151,8 @@ test('Versions has the Recap view in both templates, and an unknown view falls b
   for (const g of [{ id: 'genshin', genre: 'gacha' }, { id: 'petit-planet', genre: 'life-sim' }]) {
     const m = menuFor(g, ['versions']);
     const v = m[0].items.find((i) => i.key === 'versions');
-    assert.deepEqual(v.views.map((x) => x.key), ['timeline', 'update', 'recap']);
-    assert.equal(v.views[2].href, `#/game/${g.id}/versions/recap`);
+    assert.deepEqual(v.views.map((x) => x.key), ['timeline', 'update', 'livestream', 'recap']);
+    assert.equal(v.views[3].href, `#/game/${g.id}/versions/recap`);
     assert.equal(pick(m, { page: 'versions', view: 'recap' }).view, 'recap');
     assert.equal(pick(m, { page: 'versions', view: '' }).view, 'timeline', 'plain #/game/<id>/versions still opens the timeline');
     assert.equal(pick(m, { page: 'versions', view: 'zzz' }).view, 'timeline');
@@ -243,4 +243,17 @@ test('resolve: the views of Characters are not character ids (idea 98)', () => {
   assert.equal(pick(menu, resolve(['characters'], gacha)).view, 'roster');
   assert.equal(pick(menu, resolve(['characters', 'furina'], gacha)).view, 'roster');
   assert.equal(pick(menu, resolve(['characters', 'patch-changes'], gacha)).view, 'patch-changes');
+});
+
+test('Versions has a Livestream view after Update day for every game with patches, and none without (idea 104)', () => {
+  for (const g of [{ id: 'genshin', genre: 'gacha' }, { id: 'petit-planet', genre: 'life-sim' }]) {
+    const m = menuFor(g, ['versions']);
+    const v = m[0].items.find((i) => i.key === 'versions');
+    const keys = v.views.map((x) => x.key);
+    assert.equal(keys.indexOf('livestream'), keys.indexOf('update') + 1);
+    assert.equal(v.views.find((x) => x.key === 'livestream').label, 'Livestream');
+    assert.equal(v.views.find((x) => x.key === 'livestream').href, `#/game/${g.id}/versions/livestream`);
+    assert.equal(pick(m, { page: 'versions', view: 'livestream' }).view, 'livestream');
+    assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
+  }
 });

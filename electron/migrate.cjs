@@ -11,7 +11,7 @@ const EMPTY = {
   seasons: {},
   checklist: {}, updateDay: {}, events: {}, stamina: {}, savings: {}, spending: {}, notified: {}, journal: {}, versionNotes: {}, profile: {}, inbox: { items: [], read: [] },
   pins: { version: 1, pinned: [], recents: [], favourites: [] }, visit: { last: 0, current: 0 }, weeklyBosses: {}, story: {}, eventLog: {}, gear: {}, sessionPlan: {}, resinLog: {}, realm: {},
-  scanlog: { entries: [] }, review: { items: [], choices: {} }, valuehist: {}, cooldowns: {}, checkin: {}, walletLog: {}, shelf: {}, played: {},
+  scanlog: { entries: [] }, review: { items: [], choices: {} }, valuehist: {}, cooldowns: {}, checkin: {}, walletLog: {}, shelf: {}, played: {}, livestream: {},
 };
 
 const kind = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);

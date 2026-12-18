@@ -211,3 +211,14 @@ test('walletLog: older files get an empty log and the newest fixture keeps its r
   assert.equal(list.length, 3);
   assert.deepEqual(migrate({ walletLog: [] }).walletLog, {}, 'a wrong type falls back to {}');
 });
+
+test('livestream: older files get an empty store key and the newest fixture keeps its boards (idea 104)', () => {
+  assert.deepEqual(EMPTY.livestream, {});
+  assert.deepEqual(load('0.1.25-cooldowns.json').store.data.livestream, {});
+  const Livestream = require('../electron/livestream.cjs');
+  const b = Livestream.read(load('0.1.34-livestream.json').store.data.livestream);
+  assert.deepEqual(Object.keys(b.genshin), ['7.3']);
+  assert.equal(b.genshin['7.3'].codes.length, 2);
+  assert.equal(b.genshin['7.3'].reveals.length, 3);
+  assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
+});

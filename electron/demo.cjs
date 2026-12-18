@@ -245,6 +245,22 @@ module.exports.nextKnown = (gameId, now) => {
   return (game?.patches?.known || []).map((k) => k[1]).sort().find((d) => d > dayStr(now)) || null;
 };
 
+// Livestream day (spec 104): { genshin: { [newest version in patches.known]: board } }. Names are plainly marked as demo:
+// Atlas never invents real reveals. The stream date itself is never faked (it comes from the game file).
+module.exports.livestream = () => {
+  const { cmp } = require('./updateday.cjs');
+  const known = require('./games/genshin.cjs').patches.known.map((k) => k[0]).sort(cmp);
+  return { genshin: { [known[known.length - 1]]: {
+    codes: [{ code: 'DEMOCODE01', used: true }, { code: 'DEMOCODE02', used: false }],
+    reveals: [
+      { id: 'demo-character-a', name: 'Demo character A', verdict: 'want', note: 'Demo note: would build around this one.' },
+      { id: 'demo-character-b', name: 'Demo character B', verdict: 'maybe', note: '' },
+      { id: 'demo-weapon', name: 'Demo weapon', verdict: 'skip', note: '' },
+      { id: 'demo-event', name: 'Demo event', verdict: null, note: '' },
+    ],
+  } } };
+};
+
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
 
@@ -289,6 +305,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
+  if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };
@@ -335,5 +352,15 @@ module.exports.stripDemoTeams = function stripDemoTeams(teams, stored, gameId, d
     const demoIds = module.exports.TEAMS[slot];
     out[slot] = Array.isArray(ids) && demoIds ? ids.map((id, i) => (id === demoIds[i] ? null : id)) : ids;
   }
+  return out;
+};
+
+// Livestream day: the page shows the demo board when demo is on and the user has none, so a save from that page sends the
+// demo rows along. Drop them before saving: demo codes are DEMOCODE<n>, demo reveals have a demo- id.
+module.exports.stripDemoLivestream = (board) => {
+  if (!board || typeof board !== 'object') return board;
+  const out = { ...board };
+  if (Array.isArray(board.codes)) out.codes = board.codes.filter((c) => !/^DEMOCODE\d+$/.test(String(c?.code ?? '')));
+  if (Array.isArray(board.reveals)) out.reveals = board.reveals.filter((r) => !(typeof r?.id === 'string' && r.id.startsWith('demo-')));
   return out;
 };
