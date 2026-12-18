@@ -884,6 +884,10 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .mixkey b { font-variant-numeric: tabular-nums; }
 .mix-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; }
 
+/* Notifications (Settings) */
+.quiet { display: inline-flex; align-items: center; gap: 8px; }
+select.btn { color-scheme: dark; padding: 5px 8px; }
+
 /* ---------- Tray panel (#/tray) ---------- */
 .tray-panel { height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); }
 .tray-head { display: flex; align-items: center; gap: 10px; }
