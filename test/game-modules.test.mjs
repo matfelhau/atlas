@@ -144,6 +144,13 @@ test("waste (idea 118) needs the game's stamina, not a module", () => {
   assert.deepEqual(features({ id: 'hsr', features: [], stamina: res }, {}), [], 'a game must list the feature');
 });
 
+test('homes (Home journal) needs no module and is on for Petit Planet only', async () => {
+  const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
+  assert.deepEqual(features({ id: 'x', features: ['homes'] }, {}), ['homes']);
+  for (const g of games) assert.equal(features(g, modules).includes('homes') || features(g, {}).includes('homes'), g.id === 'petit-planet', g.id);
+  assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), ['journal', 'goals', 'homes'].filter((f) => features({ id: 'petit-planet', features: [f] }, {}).length));
+});
+
 test('patch-changes needs the patchChanges field on the module (idea 98)', () => {
   const g = { id: 'genshin', features: ['characters', 'patch-changes'] };
   const mod = { characters: [furina], find: () => null };

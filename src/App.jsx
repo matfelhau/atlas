@@ -39,6 +39,7 @@ import { applyShelf, railGames } from './shelf.js';
 import { applyWelcome } from './welcome.js';
 import { applyCheck } from './checklist.js';
 import { applySessionPlan, stampCheck } from './sessionPlan.js';
+import { applyHomeJournal } from './homeJournal.js';
 import { applyTick } from './updateDay.js';
 import { applyBoard } from './livestream.js';
 import { applyStamina } from './stamina.js';
@@ -218,6 +219,12 @@ export default function App() {
     }
     setState({ ...state, checklist, sessionPlan });
   };
+  const setHomeJournal = (gameId, list) => {
+    const homeJournal = applyHomeJournal(state.homeJournal, state.games, gameId, list);
+    if (!homeJournal) return;
+    setState({ ...state, homeJournal });
+    window.atlas.setHomeJournal(gameId, list);
+  };
   const setSessionPlan = (gameId, value) => {
     const sessionPlan = applySessionPlan(state.sessionPlan, state.games, gameId, value);
     if (!sessionPlan) return;
@@ -355,7 +362,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (

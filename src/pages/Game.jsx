@@ -10,6 +10,7 @@ import Versions from './Versions.jsx';
 import Recap from './Recap.jsx';
 import Journal from './Journal.jsx';
 import SessionPlan from './SessionPlan.jsx';
+import HomeJournal from './HomeJournal.jsx';
 import Savings from './Savings.jsx';
 import { build as buildEvents } from '../events.js';
 import Spending from './Spending.jsx';
@@ -39,7 +40,7 @@ import { isPinned } from '../pins.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setLivestream, setSessionPlan, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -142,6 +143,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Codex gameId={game.id} mod={mod} owned={owned} region={route.view} />
       ) : current === 'hall-of-fame' ? (
         <HallOfFame state={state} gameId={game.id} />
+      ) : current === 'home-journal' ? (
+        <HomeJournal game={game} projects={state.homeJournal?.[game.id] || []} sessions={s.list} journal={state.journal} setProjects={(l) => setHomeJournal(game.id, l)} />
       ) : current === 'journal' && view === 'plan' ? (
         <SessionPlan game={game} value={state.sessionPlan?.[game.id]} sessions={s.list} checks={state.checklist?.checks} setPlan={(v) => setSessionPlan(game.id, v)} setCheck={setCheck} />
       ) : current === 'today' ? (
