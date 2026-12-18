@@ -40,7 +40,7 @@ export default function Characters({ gameId, mod, owned, builds, query: initial 
     });
     openMenu(e, items, (it) => {
       if (it.id === 'wish') setWish(wished ? wish.filter((x) => x !== c.id) : [...wish, c.id]);
-      else if (it.id === 'owned') setOwned(mine ? owned.filter((x) => x !== c.id) : [...owned, c.id]);
+      else if (it.id === 'owned') setOwned(c.id, !mine);
       else if (it.id === 'pin') togglePin(c.id);
     });
   };

@@ -106,14 +106,14 @@ function state() {
   const s = settings.read(store.data);
   if (s.demo && !demoSessions) demoSessions = demo();
   const useDemo = s.demo;
-  const owned = { ...store.data.owned };
-  if (useDemo && !owned.genshin?.length) owned.genshin = demo.OWNED;
+  const builds = Builds.builds(s, scanner, store.data.owned);
+  const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const dd = demo.withDemoData(store.data, useDemo); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   return {
     games,
     // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
-    sessions: [...SessionMerge.mergeSessions(store.data.sessions, SessionMerge.gapMs(s.mergeGap)), ...(useDemo ? SessionMerge.mergeSessions(demoSessions, SessionMerge.gapMs(s.mergeGap)) : [])],
+    sessions: SessionMerge.mergeSessions(sessions, SessionMerge.gapMs(s.mergeGap)),
     owned,
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
@@ -163,7 +163,7 @@ function state() {
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
     scanlog: ScanLog.read(store.data.scanlog), // skannerloggen (electron/scanlog.cjs), bare ekte lesinger
     scanner: { genshin: { running: !!tracker?.running.has('genshin'), size: scanner?.size || null, sizeAt: scanner?.sizeAt || null } }, // Scanner › Health
-    builds: { genshin: Builds.builds(s, scanner) },
+    builds: { genshin: builds },
     history: { genshin: history ? history.data.chars : {} }, // daterte build-bilder (electron/history.cjs)
   };
 }
@@ -402,10 +402,13 @@ ipcMain.handle('set-inbox-read', (_e, value) => {
   store.data.inbox = next;
   store.save();
 });
-ipcMain.handle('set-owned', (_e, gameId, ids) => {
-  if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
-  store.data.owned[gameId] = ids.filter((x) => typeof x === 'string');
+ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
+  if (!games.some((g) => g.id === gameId)) return;
+  const next = demo.changeOwned(store.data.owned[gameId], id, selected);
+  if (!next) return;
+  store.data.owned[gameId] = next;
   store.save();
+  push();
 });
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {

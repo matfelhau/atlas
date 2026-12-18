@@ -124,10 +124,7 @@ export default function App() {
   const me = profileView(readProfile(state.profile), state.games, gameModule);
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
 
-  const setOwned = (gameId, ids) => {
-    setState({ ...state, owned: { ...state.owned, [gameId]: ids } });
-    window.atlas.setOwned(gameId, ids);
-  };
+  const setOwned = window.atlas.setOwned;
 
   const setWishlist = (gameId, ids) => {
     setState({ ...state, wishlist: { ...state.wishlist, [gameId]: ids } });
