@@ -10,3 +10,9 @@ Gemini suggests independent QA scenarios for Kontrollrom. It does not see the cu
 4. Download the gemini-advice artifact within seven days. Treat the text as untrusted advice. Independently reproduce findings using synthetic data, then route verified issues to Plan or QA through GitHub. Do not execute output.
 
 The other scenarios cover offline sync conflicts and selective profile sharing. The [Interactions API](https://ai.google.dev/gemini-api/docs/interactions) request uses store=false. This is not a contractual guarantee of zero provider retention. Remove the secret or disable the workflow to stop use. A chat session in Gemini is separate and does not automatically receive these reports.
+
+## Direct requests in issue #310
+
+After manual review and deployment of gemini-direct.yml to main, keep #310 open. The repository owner can post a new comment containing only `/gemini G03 sync`. Use a fresh G-number (03 through 999999) for each request. Supported topics are restore, sync and profiles. Edits, reruns, earlier IDs and other authors are ignored. Check the Actions log before requesting a fresh ID after failure, since an API request may already have succeeded.
+
+GitHub Actions checks the command and earlier IDs, sends the selected synthetic scenario to Gemini and posts a bounded plain-text answer as github-actions[bot] in #310. No Codex relay or polling is involved. The model cannot browse the issue or read arbitrary questions. The workflow has repository issues write permission, with its destination fixed in code. Each accepted command can consume API quota. Disable Gemini issue advice in Actions to stop direct requests.

@@ -1,0 +1,49 @@
+name: Gemini issue advice
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  respond:
+    if: >-
+      github.repository == 'matfelhau/atlas' && github.event.issue.number == 310 &&
+      github.actor == 'matfelhau' && github.run_attempt == 1 &&
+      github.ref == 'refs/heads/main' && startsWith(github.event.comment.body, '/gemini ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/gemini-direct.mjs
+            scripts/gemini-advice.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@v8
+        id: check
+        with:
+          script: |
+            const { pending } = await import(process.cwd() + '/scripts/gemini-direct.mjs');
+            const params = { ...context.repo, issue_number: 310, per_page: 100 };
+            const pages = github.paginate.iterator(github.rest.issues.listComments, params);
+            const task = await pending(context.payload, pages);
+            if (task) core.setOutput('topic', task.topic);
+      - if: steps.check.outputs.topic != ''
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SCENARIO: ${{ steps.check.outputs.topic }}
+        run: node scripts/gemini-advice.mjs
+      - uses: actions/github-script@v8
+        if: steps.check.outputs.topic != ''
+        with:
+          script: |
+            const { command, report } = await import(process.cwd() + '/scripts/gemini-direct.mjs');
+            const { id, topic } = command(context.payload);
+            const text = require('node:fs').readFileSync('gemini-advice.txt', 'utf8');
+            await github.rest.issues.createComment({
+              ...context.repo, issue_number: 310, body: report(id, topic, text)
+            });
