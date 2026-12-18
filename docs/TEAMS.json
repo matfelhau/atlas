@@ -37,7 +37,7 @@
           "name": "Nye ideer løpende",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYHhTbeZy632vX3YSHpXGjCd",
           "status": "hviler",
-          "now": "Vanlig tempo: ny runde hver 6. time, oftere når Mathias er aktiv.",
+          "now": "Ny takt: én runde hver 3. time, også når Mathias er aktiv.",
           "last": {
             "text": "Runde 12, ideene 149–153",
             "pr": null,
@@ -45,7 +45,7 @@
           },
           "next": {
             "text": "Runde 13",
-            "at": "2026-12-18T18:42:00Z"
+            "at": "2026-12-18T15:42:00Z"
           },
           "updated": "2026-12-18T12:43:44Z"
         }

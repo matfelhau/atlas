@@ -211,6 +211,7 @@ Mathias (2026-12-18): ideas should be worked out and testable before we spend ti
 task given to a developer should be so concrete that they can "just build it". Roles:
 
 - **Idea team** only finds new ideas and adds them to the register and the idea control panel. It never builds or writes specs.
+  Pace (Mathias, 2026-12-18): one round every 3 hours, also while Mathias is active, so tokens go to building. Raise it again only if he asks for more ideas.
 - **Plan team** turns ideas Mathias approved into specs in `docs/specs/<number>.md` (template: `docs/specs/README.md`):
   mockup, place in the D structure, files and function signatures, data model, exact UI text, acceptance criteria and
   test cases. It also triages Maya's proposals and keeps the idea control panel in sync, and agrees the order with the build team.
