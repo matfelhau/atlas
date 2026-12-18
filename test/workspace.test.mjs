@@ -280,3 +280,10 @@ test('Versions has a Livestream view after Update day for every game with patche
     assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
   }
 });
+
+test('Gaps follows Roster only when enabled and never resolves as a character', () => {
+  const views = feats => menuFor(gacha, feats).find(s => s.key === 'account').items.find(i => i.key === 'characters').views.map(v => v.key);
+  assert.deepEqual(views(['characters','gaps']).slice(0,2), ['roster','gaps']);
+  assert.ok(!views(['characters']).includes('gaps'));
+  assert.deepEqual(resolve(['characters','gaps'], gacha), { page:'characters', view:'gaps', item:'', sub:'', redirect:null });
+});
