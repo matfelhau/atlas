@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Tray, globalShortcut, Menu, ipcMain, nativeImage, shell, Notification, dialog, net, desktopCapturer, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { registerGallery } = require('./gallery-ipc.cjs');
 const os = require('os');
 const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
@@ -145,6 +146,7 @@ function state() {
     sessions: SessionMerge.mergeSessions(sessions, SessionMerge.gapMs(s.mergeGap)),
     owned,
     ...seasons.read(store.data, useDemo),
+    gallery: store.data.gallery,
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
@@ -1080,6 +1082,12 @@ app.whenReady().then(() => {
   errors = new ErrorLog.ErrorLog(app.getPath('userData'), app.getVersion());
   app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') logError('crash', `${d.type} process ${d.reason} (exit code ${d.exitCode})`, d.type); });
   store = new Store(app.getPath('userData'));
+  registerGallery({
+    ipcMain, games, fs: fs.promises, dialog, nativeImage, shell, pictures: app.getPath('pictures'),
+    data: () => store.data,
+    save: () => { store.save(); push(); },
+    demo: id => settings.read(store.data).demo && id === 'genshin' ? demo.gallery(Date.now(), demoSessions) : [],
+  });
   if (!SHOT) backups = Backup.list(app.getPath('userData'));
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.

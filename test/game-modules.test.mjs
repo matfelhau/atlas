@@ -166,6 +166,12 @@ test('exploration needs kinds in the game config, not a module', () => {
   assert.deepEqual(features({ id: 'genshin', features: ['exploration'] }, {}), []);
 });
 
+test('Gallery only requires the game feature and ships for Genshin', async () => {
+  const { default: games } = await import('../electron/games/index.cjs');
+  assert.deepEqual(games.filter(g => features(g, {}).includes('gallery')).map(g => g.id), ['genshin']);
+  assert.equal(games.find(g => g.id === 'genshin').gallery.wishReader, false);
+});
+
 test('Gaps uses verified role keys and roster ids, including a populated demo', async () => {
   const { createRequire } = await import('node:module');
   const load = createRequire(import.meta.url);
