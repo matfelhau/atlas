@@ -95,3 +95,13 @@ test('search finds the Pulls page', () => {
   const r = search('pull', games, []);
   assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Pulls', '#/pulls', 'Page']]);
 });
+
+test('isTrayRoute recognises the tray panel hash only', async () => {
+  const { isTrayRoute } = await import('../src/nav.js');
+  assert.equal(isTrayRoute('#/tray'), true);
+  assert.equal(isTrayRoute('#tray'), true);
+  assert.equal(isTrayRoute('#/trayx'), false);
+  assert.equal(isTrayRoute('#/game/tray'), false);
+  assert.equal(isTrayRoute(''), false);
+  assert.equal(isTrayRoute(undefined), false);
+});
