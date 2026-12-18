@@ -15,6 +15,7 @@ const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
 const { applyObtained } = require('./obtained.cjs');
 const Teams = require('./teams.cjs');
+const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
 
 const SHOT = process.argv.includes('--shot');
@@ -51,6 +52,7 @@ function state() {
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
+    checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
@@ -188,6 +190,14 @@ ipcMain.handle('set-teams', (_e, gameId, teams) => {
   if (!clean) return;
   store.data.teams = { ...(store.data.teams || {}), [gameId]: clean };
   store.save();
+});
+// Sjekkliste: kryss av/fra én oppgave. Validering og periodenøkler ligger i electron/checklist.cjs (delt med src/checklist.js).
+ipcMain.handle('set-check', (_e, gameId, itemId, checked) => {
+  const next = Checklist.applyCheck(store.data.checklist, games, gameId, itemId, checked, Date.now());
+  if (!next) return false;
+  store.data.checklist = next;
+  store.save();
+  return true;
 });
 // Byggemål for én figur: { stat: { min?, max? } }. Tom eller ugyldig fjerner målene (validering i electron/targets.cjs).
 ipcMain.handle('set-targets', (_e, gameId, charId, targets) => {

@@ -10,6 +10,7 @@ import UpdateBar from './UpdateBar.jsx';
 import { parseRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
+import { applyCheck } from './checklist.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -77,6 +78,11 @@ export default function App() {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
   };
+  const setCheck = (gameId, itemId, checked) => {
+    const next = applyCheck(state.checklist, state.games, gameId, itemId, checked, Date.now());
+    if (next) setState({ ...state, checklist: next });
+    window.atlas.setCheck(gameId, itemId, checked);
+  };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
     if (next) setState({ ...state, targets: next });
@@ -118,7 +124,7 @@ export default function App() {
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} setNote={setNote} />
+          <Home state={state} setNote={setNote} setCheck={setCheck} />
         )}
       </main>
     </div>
