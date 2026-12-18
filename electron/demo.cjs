@@ -384,20 +384,11 @@ module.exports.charNotes = function charNotes(now = Date.now()) {
   return { genshin: { tiers, notes: { furina: { text: 'Plays every team I have. Stop at C2.', at: now } } } };
 };
 
-const noCharNotes = data => empty(data?.tiers) && empty(data?.notes);
-
-// Apply individual edits to the stored maps, never to the example rows.
-module.exports.stripDemoCharNotes = function stripDemoCharNotes(all, stored, demoOn) {
-  if (!demoOn || !noCharNotes(stored?.genshin)) return all;
-  const result = { ...all };
-  delete result.genshin;
-  return result;
-};
-
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now(), builds = null) {
   const out = {};
   if (!demoOn) return out;
-  if (usesSampleRoster(data, builds) && noCharNotes(data?.charNotes?.genshin)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
+  // Replace can remove ownership without removing private rankings. Always pair samples.
+  if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };

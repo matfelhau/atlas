@@ -637,14 +637,9 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   return true;
 });
 ipcMain.handle('set-char-note', (_e, gameId, value) => {
-  if (typeof gameId !== 'string' || !Object.hasOwn(knownCharacters, gameId)) return false;
-  const id = value?.tier?.char ?? value?.note?.char;
-  if (id !== undefined && !knownCharacters[gameId].has(id)) return false;
-  const stored = store.data.charNotes;
-  const base = demo.stripDemoCharNotes(stored, stored, settings.read(store.data).demo);
-  const next = CharNotes.applyCharNote(base, Object.keys(knownCharacters), gameId, value, Date.now());
+  const next = CharNotes.ownedChange(store.data, knownCharacters, gameId, value, Date.now());
   if (!next) return false;
-  store.data.charNotes = CharNotes.cleanCharNotes(next, knownCharacters);
+  store.data.charNotes = next;
   store.save();
   return true;
 });

@@ -61,6 +61,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Games', text: 'Zenless Zone Zero pulls use S-Rank labels' },
 
       // Characters
+      { type: 'fixed', area: 'Characters', text: 'Keep personal notes and rankings separate from demo characters after an import' },
       { type: 'new', area: 'Characters', text: 'Character page for Genshin characters, with art behind every tab' },
       { type: 'new', area: 'Characters', text: 'Constellation tab drawn like the in-game screen' },
       { type: 'new', area: 'Characters', text: 'Edit level, constellation and talents by hand' },
