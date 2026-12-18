@@ -10,7 +10,11 @@ import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import TrayPanel from './TrayPanel.jsx';
 import { parseRoute, isTrayRoute, railActive, settingsPage, startRoute, legacyRedirect } from './nav.js';
-import { characterGroups, gameModule } from './games/index.js';
+import { characterGroups, gameModule, features } from './games/index.js';
+import ShortcutsOverlay from './ShortcutsOverlay.jsx';
+import ContextMenu, { openMenu } from './ContextMenu.jsx';
+import { gameMenu } from './contextmenu.js';
+import { menuFor } from './workspace.js';
 import { readProfile, profileView } from './profile.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
@@ -21,7 +25,7 @@ import { applySavings } from './savings.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 import { applyProfile } from './profile.js';
-import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, railOrder } from './pins.js';
+import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, railOrder, isFavouriteGame } from './pins.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -193,7 +197,8 @@ export default function App() {
         <a href="#/" className={active === 'home' ? 'on' : ''} title="Home"><HomeIcon /></a>
         <div className="rail-sep" />
         {railOrder(state.games, state.pins?.favourites).map((g) => (
-          <a key={g.id} href={`#/game/${g.id}`} className={[active === g.id ? 'on' : '', running.has(g.id) ? 'running' : ''].join(' ').trim()} title={running.has(g.id) ? `${g.name} (running)` : g.name}>
+          <a key={g.id} href={`#/game/${g.id}`} className={[active === g.id ? 'on' : '', running.has(g.id) ? 'running' : ''].join(' ').trim()} title={running.has(g.id) ? `${g.name} (running)` : g.name}
+            onContextMenu={(e) => openMenu(e, gameMenu({ game: g, menu: menuFor(g, features(g)), favourite: isFavouriteGame(state.pins, g.id) }), (it) => { if (it.id === 'favourite') setPins(toggleFavouriteGame(state.pins, g.id)); })}>
             <img src={g.icon} alt="" />
           </a>
         ))}
@@ -222,6 +227,8 @@ export default function App() {
           <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
         )}
       </main>
+      <ShortcutsOverlay />
+      <ContextMenu />
     </div>
   );
 }
