@@ -270,7 +270,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 99 | Bag counts from screen | Built (#178) |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. Maya M13 (waiting for Mathias). |
 | 100 | Endgame result reader | Picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. |
 | 101 | Commissions and Battle Pass read | Picked |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
-| 102 | Achievements and map % | Picked |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
+| 102 | Achievements and map % | Built (#311) |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Patch-rytmen
 
@@ -338,7 +338,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 134 | Gear conflicts | Not picked |  | From Claude. Variants 134A–134B. Saved gear per team and warnings when two teams need the same piece. Source: ZZZ loadout requests (ComicBook). Lives in D: Genshin › Account › Teams. Mathias 2026-12-18: did not understand it; card expanded with an example, still undecided. Maya M18 (waiting for Mathias). |
-| 135 | Pull or skip? | Picked |  | From Claude. One pull/skip verdict per upcoming banner, combining savings, pity, rerun forecast and odds. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (taken). Picked 2026-12-18: build inside Savings (#1) as a reserve the player chooses (Maya M11), with odds from Pull odds (#107). No Pull/Skip verdict. |
+| 135 | Pull or skip? | Picked |  | From Claude. Built as a reserve the player sets under Savings, with pity, guarantee and odds shown beside it (spec 135, Maya M11). The original idea was one pull/skip verdict per upcoming banner; that verdict is not built. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (taken). Picked 2026-12-18: build inside Savings (#1) as a reserve the player chooses (Maya M11), with odds from Pull odds (#107). No Pull/Skip verdict. |
 | 136 | Expiring soon | Picked |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (taken). Maya M15 (taken). Picked 2026-12-18, with Maya M12 (play, claim and shop deadlines kept apart). |
 | 137 | Roster gaps | Picked |  | From Claude. Variants 137A–137B. Element x role matrix of built characters with gaps and banners that fill them. Source: role-based lists on Prydwen. Lives in D: Genshin › Account › Characters › Gaps. Picked 2026-12-18, variant 137A. |
 | 138 | Surplus materials | Picked |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. Maya M13 (taken). Picked 2026-12-18: build as a Surplus section on the Bag page (#99), with Maya M13. |
@@ -350,7 +350,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 139 | Echo tuning (Wuthering Waves) | Picked |  | From Claude. Echo tuning log for Wuthering Waves with substat hit rates vs expected. Needs WuWa as a game first. Source: wuwa-optimizer, Mobalytics echo guide. Lives in D: Wuthering Waves › Account › Gear › Echo tuning. Picked 2026-12-18. Needs Wuthering Waves as a game first. |
 | 140 | Reserved Trailblaze Power (Star Rail) | Picked |  | From Claude. Shows HSR Trailblaze Power and the reserve pool with when it fills. Lives in D: Honkai: Star Rail › Play › Today. Picked 2026-12-18: build as part of the Stamina plan (#3) for Star Rail. |
 | 141 | Weekly caps (ZZZ) | Picked |  | From Claude. ZZZ weekly limits read from screen. Lives in D: Zenless Zone Zero › Play › Today. Picked 2026-12-18: build as the ZZZ rows in Reset lanes (#35). |
-| 142 | Gifts and friends (Petit Planet) | Picked |  | From Claude. Learns villager gift preferences in Petit Planet from on-screen reactions. Lives in D: Petit Planet › Play › Friends. Picked 2026-12-18. |
+| 142 | Gifts and friends (Petit Planet) | Picked |  | From Claude. Learns villager gift preferences in Petit Planet from on-screen reactions. Lives in D: Petit Planet › Play › Friends. Picked 2026-12-18. No spec yet: waits until the game's gift system is known. |
 | 143 | Garage (NTE) | Picked |  | From Claude. NTE car collection and upgrades read from the garage screen. Lives in D: Neverness to Everness › Account › Collection › Garage. Picked 2026-12-18. Spec when the game's garage system is known. |
 
 ## Runde 11 · Mindre mas, flere spill
@@ -367,7 +367,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 149 | Monthly passes | Picked |  | From Claude. Days left on each monthly pass across games, with a reminder 3 days before expiry. Lives in D: Home › Week. Maya M15 (taken). Picked 2026-12-18, with Maya M15 (collect action instead of a renewal reminder). |
+| 149 | Monthly passes | Built (#315) |  | From Claude. Days left on each monthly pass across games, with a collect action for a pass you already have (spec 149, Maya M15). The original 3-day expiry reminder is not built. Lives in D: Home › Week. Maya M15 (taken). Picked 2026-12-18, with Maya M15 (collect action instead of a renewal reminder). |
 | 150 | Double drops | Picked |  | From Claude. Variants 150A–150B. Double-drop events with where to spend stamina today based on your plan. Lives in D: Home › Today and the game's Plan. Maya M14 (taken). Picked 2026-12-18: build as a ×2 badge on existing farm recommendations (Maya M14, closest to 150B). |
 | 151 | Echo of War (Star Rail) | Picked |  | From Claude. HSR weekly bosses with needs from your targets; same logic as Weekly bosses (#117). Lives in D: Honkai: Star Rail › Progress › Endgame. Picked 2026-12-18: build on the Weekly bosses page (#117), one page for all games. |
 | 152 | Garden and crafting (Petit Planet) | Picked |  | From Claude. Life-sim timers (crops, workshop, visitors) shown as clock times. Lives in D: Petit Planet › Play › Today. Picked 2026-12-18: build as Cooldowns (#126) for life-sim. |
