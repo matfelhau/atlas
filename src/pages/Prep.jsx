@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { prepSummary } from '../prep.js';
+import { prepSummary, prepHeadline, stripCells } from '../prep.js';
 
 const fmt = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const PULL_TONE = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'] };
@@ -9,16 +9,31 @@ export default function Prep({ game, mod, value, settings, wishlist, plan }) {
   useEffect(() => { let live = true; mod.loadDetails().then((d) => live && setDetails(d)).catch(() => {}); return () => { live = false; }; }, [mod]);
   const p = useMemo(() => prepSummary({ game, pulls: value, settings, wishlist, plan, details }, mod, Date.now()), [game, value, settings, wishlist, plan, details, mod]);
   if (!p.patch) return <div className="prep"><p className="muted">No patch date known for this game, so there is nothing to prepare for yet.</p></div>;
+  const h = prepHeadline(p, mod, Date.now(), game);
+  const cells = stripCells(p, Date.now());
   const name = (id) => mod.find(id)?.name || id;
   const weekdays = mod.plan.weekdays;
   return (
     <div className="prep">
-      <div className="statbar kpis">
-        <div className="stat"><div className="stat-value">{p.daysLeft}</div><div className="label">Days to {p.patch.version ? `${game.name} ${p.patch.version}` : 'next patch'}</div><span className="chip">{fmt(p.patch.day)}</span></div>
-        <div className="stat"><div className="stat-value">{p.pulls.byPatch}</div><div className="label">Pulls by then</div>{p.pulls.worst > 0 && <span className={`chip ${p.pulls.short ? 'down' : 'up'}`}>{p.pulls.short ? `${p.pulls.short} short` : 'Wishlist covered'}</span>}</div>
-        <div className="stat"><div className="stat-value">{p.resin.need.toLocaleString('en-GB')}</div><div className="label">{mod.plan.unit} needed</div>{!details && p.farm.length ? <span className="chip">Loading</span> : <span className={`chip ${p.resin.enough ? 'up' : 'down'}`}>{p.resin.enough ? 'Enough' : `${p.resin.short} short`} of {p.resin.available.toLocaleString('en-GB')}</span>}</div>
-        <div className="stat"><div className="stat-value">{p.strip.filter((d) => d.any).length}</div><div className="label">{mod.plan.farmLabel || 'Farm days left'}</div></div>
-      </div>
+      <section className="prep-head">
+        <div className="prep-top">
+          <div>
+            <span className="label">{h.label}</span>
+            <h3 className="prep-title">{h.headline}</h3>
+            <div className="prep-chips">{h.chips.map((c) => <span key={c.id} className={`chip ${c.tone}`}>{c.text}</span>)}</div>
+            <p className="muted prep-note-line">{h.note}</p>
+          </div>
+          <div className="prep-days"><div className="prep-days-n">{h.days} {h.days === 1 ? 'day' : 'days'}</div><div className="label">Until patch</div></div>
+        </div>
+        <div className="prep-cells">
+          {cells.map((c) => <div key={c.key} title={c.title} className={`prep-cell${c.today ? ' today' : ''}${c.next ? ' next' : ''}${c.patch ? ' patch' : ''}`}>{c.letter}<b>{c.num}</b><span>{c.farm && <i />}</span></div>)}
+        </div>
+        <div className="prep-legend muted">
+          {h.legend && <span><i />{h.legend}</span>}
+          <span className="prep-legend-fill" />
+          {h.nextFarm && <span>Next farm day: <b>{h.nextFarm}</b></span>}
+        </div>
+      </section>
       <div className="savings-cols">
         <section className="widget">
           <div className="label">Pulls for your wishlist</div>
@@ -29,11 +44,8 @@ export default function Prep({ game, mod, value, settings, wishlist, plan }) {
           {p.farm.map((f) => <div key={f.id} className="savings-row"><b>{name(f.char)}</b><span className="muted">{f.days ? f.days.map((d) => weekdays[d].slice(0, 3)).join(', ') + (mod.plan.openAllDay != null ? ` and ${weekdays[mod.plan.openAllDay].slice(0, 3)}` : '') : 'Any day'}</span><b>{f.resin} {mod.plan.unit}</b></div>)}
         </section>
         <section className="widget">
-          <div className="label">Next {p.daysLeft} days</div>
-          <div className="prep-strip">
-            {p.strip.map((d) => <i key={d.day} className={d.any ? 'on' : ''} title={`${fmt(d.day)}: ${d.any ? `${d.open.length} open` : 'none open'}`} />)}
-          </div>
-          <div className="prep-ends muted"><span>Today</span><span>{fmt(p.patch.day)}</span></div>
+          <div className="label">Materials</div>
+          {p.farm.length > 0 && <p className="muted savings-note">{p.resin.need.toLocaleString('en-GB')} {mod.plan.unit} needed, {p.resin.available.toLocaleString('en-GB')} available by patch day.</p>}
           <div className="label pulls-sub">Not covered</div>
           {p.checklist.map((c) => <div key={c.id} className={`prep-note ${c.tone}`}>{c.text}</div>)}
         </section>

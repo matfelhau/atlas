@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepSummary, farmStrip } from '../src/prep.js';
+import { prepSummary, farmStrip, prepHeadline, stripCells, shortDate } from '../src/prep.js';
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const GAME = {
@@ -114,4 +114,119 @@ test('the Genshin plan module supplies the prep terms', async () => {
   assert.ok(PLAN.farmLabel && PLAN.notCounted);
   const p = prepSummary(state({ plan: [item('x', 9999)] }), { ...MOD, plan: { ...MOD.plan, ...PLAN, stepCost: MOD.plan.stepCost } }, at(2027, 1, 25));
   assert.ok(p.checklist.some((c) => c.id === 'other' && /mora/.test(c.text)));
+});
+
+// ---- Headline, chips and strip cells (D5A) ----
+const MODG = { ...MOD, plan: { ...MOD.plan, farmItem: 'talent books' } };
+const head = (st, mod, now, game = GAME) => prepHeadline(prepSummary(st, mod, now), mod, now, game);
+const tag = (h) => Object.fromEntries(h.chips.map((c) => [c.id, c]));
+// 2026-12-20 er søndag; boktyper åpner man og tor (+ søndag), patch 27. jan.
+const BOOKS = () => state({ plan: [item('b', 60, [1, 4])], pulls: { wallet: { currency: 160 * 200 } } });
+
+test('headline: next farm day, pulls on track', () => {
+  const now = at(2027, 1, 19); // tirsdag
+  const h = head(BOOKS(), MODG, now);
+  assert.equal(h.headline, 'Farm talent books on Thursday');
+  assert.equal(h.label, 'Before game 7.4 · Wed 27 Jan'); // game uten short/name-felt bruker "game"
+  assert.equal(tag(h).pulls.text, 'Pulls · on track');
+  assert.equal(tag(h).pulls.tone, 'up');
+  assert.match(tag(h).materials.text, /^Materials · \d+ farm days? left$/);
+  assert.equal(h.days, 8);
+  assert.match(h.note, /^Thu 21 Jan is the next talent book day/);
+  assert.equal(h.nextFarm, 'Thu 21 Jan');
+});
+
+test('headline: today, tomorrow and far-away farm days', () => {
+  assert.equal(head(BOOKS(), MODG, at(2027, 1, 21)).headline, 'Farm talent books today');
+  assert.equal(head(BOOKS(), MODG, at(2027, 1, 19)).headline, 'Farm talent books on Thursday');
+  assert.equal(head(BOOKS(), MODG, at(2027, 1, 20)).headline, 'Farm talent books tomorrow');
+  assert.equal(head(BOOKS(), MODG, at(2027, 1, 24, 22)).headline, 'Farm talent books today'); // søndag er åpen for alle
+  assert.equal(head(BOOKS(), MODG, at(2027, 1, 18)).headline, 'Farm talent books today'); // mandag
+  const tmr = head(state({ plan: [item('b', 60, [2])], pulls: { wallet: { currency: 160 * 200 } } }), MODG, at(2027, 1, 18));
+  assert.equal(tmr.headline, 'Farm talent books tomorrow');
+  const far = head(state({ plan: [item('b', 60, [5])], pulls: { wallet: { currency: 160 * 200 } } }), MODG, at(2027, 1, 5)); // tir; fredag 8. er 3 dager unna, men søndag 10...
+  assert.equal(far.headline, 'Farm talent books on Friday');
+  const later = head(state({ plan: [item('b', 60, [5])], pulls: { wallet: { currency: 160 * 200 } } }), { ...MODG, plan: { ...MODG.plan, openAllDay: null } }, at(2027, 1, 9)); // lørdag -> fredag 15. er 6 dager unna
+  assert.equal(later.headline, 'Farm talent books on Friday');
+});
+
+test('headline: pulls short shows gold chip with the number', () => {
+  const h = head(state({ plan: [item('b', 60, [1, 4])], pulls: { wallet: { currency: 0 } } }), MODG, at(2027, 1, 20));
+  assert.match(tag(h).pulls.text, /^Pulls · short by \d+$/);
+  assert.equal(tag(h).pulls.tone, 'gold');
+  assert.match(h.note, /Pulls are \d+ short/);
+});
+
+test('headline: no farm days left and everything covered', () => {
+  // Bare nivåoppgaver (ingen ukedager): ingen bokdager, men planen er dekket.
+  const rich = state({ plan: [item('l', 40)], pulls: { wallet: { currency: 160 * 200 } } });
+  const h = head(rich, MODG, at(2027, 1, 20));
+  assert.equal(h.headline, "You're ready for 7.4");
+  assert.equal(tag(h).materials.text, 'Materials · ready');
+  assert.equal(tag(h).materials.tone, 'up');
+  assert.equal(h.note, 'Everything in your plan is ready before Wed 27 Jan.');
+  assert.equal(h.nextFarm, null);
+  assert.equal(h.legend, null);
+});
+
+test('headline: singular farm day, short resin and empty plan are not invented', () => {
+  const one = head(state({ plan: [item('b', 60, [4])], pulls: { wallet: { currency: 160 * 200 } } }), { ...MODG, plan: { ...MODG.plan, openAllDay: null } }, at(2027, 1, 20));
+  assert.equal(tag(one).materials.text, 'Materials · 1 farm day left');
+  assert.match(one.note, /the only one before Wed 27 Jan\.$/);
+  const bad = head(state({ plan: [item('b', 99999, [1])], pulls: { wallet: { currency: 160 * 200 } } }), MODG, at(2027, 1, 25));
+  assert.equal(tag(bad).materials.tone, 'down');
+  assert.match(tag(bad).materials.text, /short by .* resin/);
+  const empty = head(state({ plan: [], pulls: { wallet: { currency: 160 * 200 } } }), MODG, at(2027, 1, 20));
+  assert.equal(empty.headline, 'Nothing planned for 7.4 yet');
+  assert.equal(tag(empty).materials.text, 'Materials · no plan');
+  const noList = head(state({ wishlist: [], plan: [] }), MODG, at(2027, 1, 20));
+  assert.equal(tag(noList).pulls.text, 'Pulls · no wishlist');
+});
+
+test('headline: no patch date gives null; patch without version uses neutral wording', () => {
+  assert.equal(prepHeadline({ patch: null }, MODG, 1, GAME), null);
+  assert.equal(prepHeadline(null, MODG, 1, GAME), null);
+  const named = head(BOOKS(), MODG, at(2027, 1, 20), { ...GAME, short: 'Genshin' });
+  assert.equal(named.label, 'Before Genshin 7.4 · Wed 27 Jan');
+  const s = prepSummary(BOOKS(), MODG, at(2027, 1, 20));
+  const noVer = prepHeadline({ ...s, patch: { ...s.patch, version: undefined } }, MODG, at(2027, 1, 20), GAME);
+  assert.match(noVer.label, /^Before next patch · /);
+});
+
+test('non-Genshin module gets neutral wording', () => {
+  const plain = { ...MOD, plan: { ...MOD.plan, unit: 'energy' } }; // ingen farmItem
+  const texts = (h) => [h.headline, h.note, h.legend, ...h.chips.map((c) => c.text)].join(' | ').toLowerCase();
+  for (const st of [BOOKS(), state({ plan: [item('b', 99999, [1])] }), state({ plan: [] }), state({ plan: [item('l', 40)] })]) {
+    const t = texts(head(st, plain, at(2027, 1, 20)));
+    assert.ok(!t.includes('talent book') && !t.includes('resin') && !t.includes('genshin'), t);
+  }
+  assert.equal(head(BOOKS(), plain, at(2027, 1, 19)).headline, 'Farm materials on Thursday');
+});
+
+test('date formatting at month and year boundaries', () => {
+  assert.equal(shortDate(at(2026, 12, 31)), 'Thu 31 Dec');
+  assert.equal(shortDate(at(2027, 1, 1)), 'Fri 1 Jan');
+  assert.equal(shortDate(at(2028, 2, 29)), 'Tue 29 Feb');
+  const g = { ...GAME, patches: { cycle: 42, known: [['7.4', '2027-01-05']] } };
+  const now = at(2026, 12, 18);
+  const st = { ...BOOKS(), game: g };
+  const h = head(st, MODG, now, g);
+  assert.equal(h.label, 'Before game 7.4 · Tue 5 Jan');
+  assert.equal(h.days, 18);
+  const cells = stripCells(prepSummary(st, MODG, now), now);
+  assert.equal(cells.length, 19); // 18 dager + patchdagen
+  assert.deepEqual(cells.slice(0, 3).map((c) => c.num), ['18', '19', '20']);
+  assert.deepEqual(cells.slice(13, 15).map((c) => c.num), ['31', '1']); // månedsskiftet
+  assert.equal(cells[0].letter, 'F');
+  assert.equal(cells[0].today, true);
+  assert.equal(cells.filter((c) => c.next).length, 1);
+  assert.deepEqual(cells[18], { ...cells[18], patch: true, num: '7.4', letter: 'T', farm: false });
+});
+
+test('strip cells: farm days marked, none when there is no patch', () => {
+  assert.deepEqual(stripCells({ patch: null }, 1), []);
+  const now = at(2027, 1, 20);
+  const cells = stripCells(prepSummary(BOOKS(), MODG, now), now);
+  assert.deepEqual(cells.filter((c) => c.farm).map((c) => c.letter + c.num), ['T21', 'S24', 'M25']);
+  assert.equal(cells.find((c) => c.next).num, '21');
 });
