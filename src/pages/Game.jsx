@@ -16,6 +16,7 @@ import Spending from './Spending.jsx';
 import Luck from './Luck.jsx';
 import Odds from './Odds.jsx';
 import Goals from './Goals.jsx';
+import GameAchievements from './GameAchievements.jsx';
 import Endgame from './Endgame.jsx';
 import GearWeapons from './GearWeapons.jsx';
 import GearArtifacts from './GearArtifacts.jsx';
@@ -100,7 +101,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
           )}
 
       {current === 'characters' && view === 'notes' ? (
-        <CharacterNotes gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
+        <CharacterNotes key={state.charNotesDemo === game.id ? 'sample' : 'owned'} sample={state.charNotesDemo === game.id} gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
       ) : current === 'characters' && view === 'most-used' ? (
         <MostUsed key={game.id} gameId={game.id} mod={mod} owned={owned} teams={state.teams?.[game.id]} builds={state.builds?.[game.id]} sampleTeams={state.sampleTeams?.[game.id]} />
       ) : current === 'characters' && view === 'patch-changes' ? (
@@ -111,6 +112,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Goals breaks={state.breaks} game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
         <Plan gameId={game.id} game={game} resinLog={state.resinLog?.[game.id]} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} weekly={state.weeklyBosses?.[game.id]} reset={game.checklist?.reset} bag={state.bag?.[game.id]} bagAll={state.bag} scannerOn={!!state.settings?.scanner} setBag={setBag} />
+      ) : current === 'achievements' ? (
+        <GameAchievements game={game} mod={mod} progress={state.progress?.[game.id]} demo={state.progressDemo} />
       ) : current === 'endgame' ? (
         <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} />
       ) : current === 'pulls' && view === 'savings' ? (

@@ -189,3 +189,8 @@ test('stamina.checklist must be a daily checklist item of the game (spec 144)', 
   assert.doesNotThrow(() => validate({ ...base(), stamina: { name: 'Resin', max: 200, minutes: 8 } }));
   assert.equal(games.find((x) => x.id === 'genshin').stamina.checklist, 'resin');
 });
+
+test('monthly passes use game-specific config and require a checklist', () => {
+  assert.deepEqual(games.flatMap(g => g.passes || []).map(p => p.id), ['welkin','supply-pass','membership']);
+  assert.throws(() => validate({ ...base(), passes: [{ id: 'p', name: 'Pass' }] }), /pass/i);
+});

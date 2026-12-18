@@ -10,7 +10,8 @@ module.exports = {
   accent: '#7FE0D0',
   genre: 'gacha',
   // Feature 'bag' (idea 99) is built but stays off until Mathias has supplied real inventory screenshots and the regions are checked (docs/specs/99.md, open question 2).
-  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story'],
+  achievements: { reader: false }, // Leave minReward unset pending confirmation (spec 102).
+  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story'],
   story: { reader: false },
   tags: ['Story', 'Exploration', 'Dailies', 'Abyss', 'Event', 'Farming', 'Wishes'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).
@@ -35,6 +36,7 @@ module.exports = {
     { id: 'crystals', type: 'top-up', name: 'Genesis Crystals' },
   ] },
   // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
+  passes: [{ id: 'welkin', name: 'Blessing of the Welkin Moon' }],
   checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
   stamina: { name: 'Original Resin', max: 200, minutes: 8, checklist: 'resin' },
   // Serenitea Pot: coins per time per trust rank. Bare tall bekreftet i spillet (skjermbilde som fixture) fylles inn; resten er null,

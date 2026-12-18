@@ -1,3 +1,4 @@
+import { rows as passRows, MAX_LEFT } from '../passes.js';
 import TimeOff from '../TimeOff.jsx';
 import { restDays } from '../breaks.js';
 import { uiDate as fmt, shortGame } from '../labels.js';
@@ -36,7 +37,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setCheckin, setVersionNote, setShelf, setWelcome }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -135,6 +136,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           'version-diary': <VersionDiary games={games} sessions={sessions} notes={state.versionNotes} setNote={setVersionNote} />,
           week: <Week games={games} sessions={sessions} days={thisWeek} state={state} />,
           streaks: <Streaks games={games} sessions={sessions} breaks={state.breaks} />,
+          passes: <PassesWidget games={games} data={state.passes} passesDemo={state.passesDemo} setPass={setPass} now={Date.now()} />,
           'time-off': <TimeOff state={state} />,
           records: sessions.length > 0 && <Records games={games} sessions={sessions} />,
           wrapped: sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />,
@@ -142,7 +144,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
       ) : (
         <>
           <div className="home-urgent">
-            {busy ? <BusyDay state={state} setCheck={setCheck} setEvents={setEvents} setCheckin={setCheckin} /> : <DoNow state={state} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} />}
+            {busy ? <BusyDay state={state} setCheck={setCheck} setEvents={setEvents} setCheckin={setCheckin} /> : <DoNow state={state} setPass={setPass} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} />}
           </div>
           {!busy && <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
             'streak-warning': <StreakWarning state={state} />,
@@ -504,6 +506,56 @@ function WrappedCard({ games, sessions }) {
       <div className="big">{hours(w.total)}</div>
       <div className="label">{days(w.daysPlayed)} played</div>
     </a>
+  );
+}
+
+export function PassesWidget({ games, data, passesDemo = [], setPass, now, editing = null }) {
+  const [editor, setEditor] = useState(editing);
+  const list = passRows(games, data, now);
+  return (
+    <section className="widget">
+      <div className="w-head">Monthly passes<span className="w-note">Marked in Atlas</span></div>
+      {!list.length && <div className="empty"><div>No monthly passes for your games.</div>
+        <div className="muted">Games with a monthly pass show up here.</div></div>}
+      {list.map(r => {
+        const key = r.game.id + ':' + r.id;
+        const active = r.state === 'active';
+        const collected = r.collection === 'collected';
+        const change = action => { setPass(r.game.id, r.id, action); setEditor(null); };
+        const description = !active ? 'Not tracked.' : r.daysLeft === 1 ? 'Last day today.'
+          : r.daysLeft + ' days left. Last day ' + shortDate(r.last + 'T12:00:00') + '.';
+        return (
+          <div key={key} className="set-row">
+            <div>
+              <div className="set-title">{shortGame(r.game)} · {r.name}</div>
+              <div className="set-text">{description}</div>
+              {active && <div className="set-text">New day {hhmm(r.resetAt)}</div>}
+              {collected && <span className="chip up">Collected today</span>}
+              {editor === key && (
+                <form onSubmit={e => {
+                  e.preventDefault();
+                  change({ daysLeft: e.currentTarget.elements.left.valueAsNumber });
+                }} onKeyDown={e => { if (e.key === 'Escape') setEditor(null); }}>
+                  <label className="set-text">Days left, counting today
+                    <input name="left" className="search" type="number" min="0" max={MAX_LEFT} required
+                      defaultValue={passesDemo.includes(r.game.id) ? '' : r.daysLeft ?? ''} style={{ width: '100%' }} />
+                  </label>
+                  <button className="btn small">Save</button>
+                </form>
+              )}
+            </div>
+            <div className="set-buttons" style={{ flexDirection: 'column', alignItems: 'flex-end' }}>
+              {active && (collected
+                ? <button className="text-btn" onClick={() => change({ collected: false })}>Undo</button>
+                : <button className="btn small" onClick={() => change({ collected: true })}>Mark collected</button>)}
+              <button className="btn ghost small" aria-expanded={editor === key}
+                onClick={() => setEditor(editor === key ? null : key)}>Set days left</button>
+              {active && <button className="text-btn" onClick={() => change({ daysLeft: 0 })}>Stop tracking</button>}
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 

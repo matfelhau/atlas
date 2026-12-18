@@ -24,7 +24,7 @@ Keep a spec under one page. If building shows the spec is wrong, fix the spec in
 From the Design team review (`design/spec-review-1.md`). Every spec follows these:
 - **Components:** name the shared class for each UI piece. Actions are `.btn` (`.btn.small` inside widget headers and rows, `.btn.ghost.small` for secondary header actions), with at most one `.btn.primary` per view. Picking from a set is `.chip` buttons. Stats are `.big` + `.label` in a `.kpis` row. Boxes are `.widget` + `.w-head` (+ `.w-note` on the right). Empty is `.empty` (one line plus a muted hint) with at most one `.btn`. Bars are the existing `.meter`. Tables use the RosterTable style. No new button class, grey or font size.
 - **Sentence case in code:** write "Version {v} update", not "VERSION {v} UPDATE". `.label` and `.w-head` uppercase it with CSS.
-- **Status chips use the existing variants only:** good, done, bought, saved = `chip up`. Warning, failed, check, needs attention = `chip down`. Emphasis (New, Locked, Corrected, Needed) = `chip strong`. Neutral (Skip, No change, Owned, Wishlist) = plain `chip`. No new chip colours.
+- **Status chips use the existing variants only:** good, done, bought, saved = `chip up`. Something is wrong or missing and the user should act (Check, Scan again, Unreadable, Could not start) = `chip down`. A logged outcome such as Failed or Missed is a plain `chip`. Emphasis (New, Locked, Corrected, Needed) = `chip strong`. Neutral (Skip, No change, Owned, Wishlist) = plain `chip`. No new chip colours.
 - **No "+" or "▲" in text.** Use words, for example "{n} more pulls".
 - **No dashes inside a sentence.** Split it into two short sentences.
 
