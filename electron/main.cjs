@@ -41,6 +41,7 @@ const { applyGoals } = require('./goals.cjs');
 const WeeklyBosses = require('./weeklybosses.cjs');
 const Gear = require('./gear.cjs');
 const Realm = require('./realm.cjs');
+const ScanLog = require('./scanlog.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
 const { isSafeExternal } = require('./links.cjs');
@@ -139,6 +140,8 @@ function state() {
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
     banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
+    scanlog: ScanLog.read(store.data.scanlog), // skannerloggen (electron/scanlog.cjs), bare ekte lesinger
+    scanner: { genshin: { running: !!tracker?.running.has('genshin'), size: scanner?.size || null, sizeAt: scanner?.sizeAt || null } }, // Scanner › Health
     builds: { genshin: Builds.builds(s, scanner) },
     history: { genshin: history ? history.data.chars : {} }, // daterte build-bilder (electron/history.cjs)
   };
@@ -186,6 +189,13 @@ function startScanner() {
       store.data.resinLog = log;
       const fresh = Stamina.applyStamina(store.data.stamina, games, 'genshin', { value, at: now }, now);
       if (fresh) store.data.stamina = fresh;
+      store.save();
+      push();
+    },
+    onRead: (entry) => {
+      const log = ScanLog.record(store.data.scanlog, entry, Date.now());
+      if (log === store.data.scanlog) return;
+      store.data.scanlog = log;
       store.save();
       push();
     },
@@ -528,6 +538,28 @@ ipcMain.handle('open-main', (_e, hash) => { panel?.hide(); createWindow(TrayPane
 ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
 // Level, cons og talents lagt inn for hånd på karaktersiden (id = karakter-id, f.eks. 'mualani').
 ipcMain.handle('set-manual', (_e, id, values) => (typeof id === 'string' && scanner ? scanner.setManual(id, values) : false));
+// Scanner › Health: én lesing uten å lagre noe, og tømming av skannerloggen (med bekreftelse).
+ipcMain.handle('scan-test', async () => {
+  const off = (error) => ({ ok: false, screen: null, char: null, name: '', fields: [], error });
+  if (!scanner) return off('The scanner is not available.');
+  if (!settings.read(store.data).scanner) return off('Read character screens is off.');
+  if (!tracker?.running.has('genshin')) return off('Genshin is not running.');
+  return scanner.probe();
+});
+ipcMain.handle('clear-scanlog', async () => {
+  const n = ScanLog.read(store.data.scanlog).entries.length;
+  if (!n) return false;
+  const r = await dialog.showMessageBox(win, {
+    type: 'warning', buttons: ['Cancel', 'Clear log'], defaultId: 0, cancelId: 0, title: 'Clear scanner log',
+    message: `Clear all ${n} scanner log entries?`,
+    detail: 'Your scanned characters and their history are kept. Only the log of reads is emptied.',
+  });
+  if (r.response !== 1) return false;
+  store.data.scanlog = { entries: [] };
+  store.save();
+  push();
+  return true;
+});
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
 // Feilloggen: rendereren melder feil (validert i errorlog.cjs), Settings leser og tømmer.
@@ -675,7 +707,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
   await snap('version-diary-tall-900', '#/home/week', 900, 1500);
