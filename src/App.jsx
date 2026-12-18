@@ -9,7 +9,8 @@ import Achievements from './pages/Achievements.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
-import { parseRoute } from './nav.js';
+import TrayPanel from './TrayPanel.jsx';
+import { parseRoute, isTrayRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
@@ -60,6 +61,7 @@ export default function App() {
   const [state, setState] = useAtlas();
   const [scrolled, setScrolled] = useState(false);
   if (!state) return <div className="app" />;
+  if (isTrayRoute(location.hash)) return <TrayPanel state={state} setState={setState} />;
 
   const [page, id, tab, extra, sub] = route;
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;

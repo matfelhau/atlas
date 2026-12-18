@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog, net, desktopCapturer, screen } = require('electron');
+const { app, BrowserWindow, Tray, globalShortcut, Menu, ipcMain, nativeImage, shell, dialog, net, desktopCapturer, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -22,6 +22,7 @@ const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
 const Stamina = require('./stamina.cjs');
+const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
 
 const SHOT = process.argv.includes('--shot');
@@ -35,6 +36,7 @@ else if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
 let tray = null;
+let panel = null; // lite tray-panel (#/tray)
 let store;
 let tracker;
 let demoSessions = null;
@@ -105,11 +107,13 @@ function startScanner() {
   scanner.start();
 }
 
-function createWindow() {
+function createWindow(hash) {
+  const to = typeof hash === 'string' ? TrayPanel.openHash(hash) : null;
   if (win) {
     if (win.isMinimized()) win.restore();
     win.show();
     win.focus();
+    if (to) win.webContents.executeJavaScript(`location.hash=${JSON.stringify(to)}`).catch(() => {});
     return;
   }
   win = new BrowserWindow({
@@ -126,7 +130,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
   });
   win.setMenu(null);
-  win.loadFile(path.join(DIST, 'index.html'));
+  win.loadFile(path.join(DIST, 'index.html'), to ? { hash: to.slice(1) } : undefined);
   win.once('ready-to-show', () => (SHOT ? win.showInactive() : win.show()));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   // Lukking ødelegger vinduet (frigjør minne); målingen fortsetter fra systemstatusfeltet,
@@ -148,13 +152,42 @@ function recordHistory() {
 
 function push() {
   if (win) win.webContents.send('state', state());
+  if (panel && !panel.isDestroyed()) panel.webContents.send('state', state());
+}
+
+// Lite panel ved siden av systemstatusfeltet. Skjules når det mister fokus.
+function togglePanel() {
+  if (panel && !panel.isDestroyed() && panel.isVisible()) return panel.hide();
+  const size = { width: 360, height: 480 };
+  const b = tray?.getBounds();
+  // Uten ikonposisjon (f.eks. Linux) brukes musepekeren.
+  const at = b && b.width > 0 && b.height > 0 ? b : { ...screen.getCursorScreenPoint(), width: 0, height: 0 };
+  const work = screen.getDisplayNearestPoint({ x: at.x, y: at.y }).workArea;
+  const pos = TrayPanel.panelPosition(at, work, size) || { x: work.x + Math.round((work.width - size.width) / 2), y: work.y + Math.round((work.height - size.height) / 2) };
+  if (!panel || panel.isDestroyed()) {
+    panel = new BrowserWindow({
+      ...size, ...pos, show: false, frame: false, resizable: false, movable: false, maximizable: false, minimizable: false,
+      skipTaskbar: true, alwaysOnTop: true, fullscreenable: false, backgroundColor: '#16191D',
+      webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false },
+    });
+    panel.setMenu(null);
+    panel.loadFile(path.join(DIST, 'index.html'), { hash: '/tray' });
+    panel.on('blur', () => panel?.hide());
+    panel.on('closed', () => { panel = null; });
+    panel.once('ready-to-show', () => { panel.show(); panel.focus(); });
+    return;
+  }
+  panel.setBounds({ ...pos, ...size });
+  panel.webContents.send('state', state());
+  panel.show();
+  panel.focus();
 }
 
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(DIST, `tray${ICON}.png`)));
   tray.setToolTip(app.getName());
   const menu = () => Menu.buildFromTemplate([
-    { label: 'Open Atlas', click: createWindow },
+    { label: 'Open Atlas', click: () => createWindow() },
     {
       label: 'Pause tracking',
       type: 'checkbox',
@@ -164,7 +197,8 @@ function createTray() {
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
   ]);
-  tray.on('click', createWindow);
+  tray.on('click', togglePanel);
+  tray.on('double-click', () => { panel?.hide(); createWindow(); });
   tray.on('right-click', () => tray.popUpContextMenu(menu()));
 }
 
@@ -268,6 +302,8 @@ ipcMain.handle('set-note', (_e, day, text) => {
   store.data.notes = notes;
   store.save();
 });
+// Fra tray-panelet: åpne hovedvinduet (på en gitt side) og skjul panelet.
+ipcMain.handle('open-main', (_e, hash) => { panel?.hide(); createWindow(TrayPanel.openHash(hash)); });
 ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
 // Level, cons og talents lagt inn for hånd på karaktersiden (id = karakter-id, f.eks. 'mualani').
 ipcMain.handle('set-manual', (_e, id, values) => (typeof id === 'string' && scanner ? scanner.setManual(id, values) : false));
@@ -338,6 +374,7 @@ async function screenshots() {
 
 app.on('second-instance', () => createWindow());
 app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
+app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('before-quit', () => { tracker?.stop(); banners?.stop(); eventFeed?.stop(); scanner?.stop(); });
 
 app.whenReady().then(() => {
@@ -367,5 +404,6 @@ app.whenReady().then(() => {
     console.error('scanner', e); // uten skanner virker resten av appen som før
   }
   createTray();
+  globalShortcut.register('Control+Alt+A', togglePanel);
   if (!HIDDEN) createWindow();
 });
