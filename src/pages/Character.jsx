@@ -86,7 +86,7 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
     : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
     : current === 'compare' ? (comparable ? <Compare c={c} build={build} snapshots={snapshots} others={others} d={d} /> : <div className="widget empty muted">Nothing to compare with yet.</div>)
     : current === 'materials' ? <Materials details={details} build={build} materials={d.materials} />
-    : <About details={details} build={build} mine={mine} toggle={() => setOwned(mine ? owned.filter((x) => x !== c.id) : [...owned, c.id])}
+    : <About details={details} build={build} mine={mine} toggle={() => setOwned(c.id, !mine)}
       wished={wish.includes(c.id)} toggleWish={setWish && (() => setWish(wish.includes(c.id) ? wish.filter((x) => x !== c.id) : [...wish, c.id]))} />;
   return (
     <div className={current === 'build' ? 'hero' : 'hero wide'} style={{ '--el': tone }}>
