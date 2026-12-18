@@ -79,17 +79,21 @@ function state() {
   const useDemo = s.demo;
   const owned = { ...store.data.owned };
   if (useDemo && !owned.genshin?.length) owned.genshin = demo.OWNED;
+  const plan = { ...store.data.plan };
+  if (useDemo && !plan.genshin?.length) plan.genshin = demo.PLAN;
+  const wishlist = { ...store.data.wishlist };
+  if (useDemo && !wishlist.genshin?.length) wishlist.genshin = demo.WISHLIST;
   return {
     games,
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
     owned,
     notes: store.data.notes || {},
-    plan: store.data.plan || {}, // oppgraderingsplan per spill
+    plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
-    wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
+    wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)

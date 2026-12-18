@@ -93,3 +93,19 @@ test('an old saved genshinUid is ignored and can no longer be set', () => {
   assert.equal(settings.write(d, 'paused', true), true);
   assert.equal('genshinUid' in d.settings, false);
 });
+
+test('demo plan and wishlist are valid and only use real characters', () => {
+  const demo = require('../electron/demo.cjs');
+  const { valid } = require('../electron/plan.cjs');
+  const details = require('../src/data/genshin-details.json');
+  assert.ok(demo.PLAN.length >= 3);
+  for (const i of demo.PLAN) {
+    assert.ok(valid(i), `${i.id} is a valid plan item`);
+    assert.ok(details.characters[i.char], `${i.char} exists`);
+  }
+  assert.equal(new Set(demo.PLAN.map((i) => i.id)).size, demo.PLAN.length);
+  for (const id of demo.WISHLIST) {
+    assert.ok(details.characters[id], `${id} exists`);
+    assert.equal(demo.OWNED.includes(id), false, 'wishlist holds characters you do not own');
+  }
+});

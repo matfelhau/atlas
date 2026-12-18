@@ -65,3 +65,13 @@ module.exports.SCANS = {
     updated: Date.UTC(2026, 11, 17, 15, 0),
   },
 };
+
+// Demo-plan og ønskeliste (Test-teamets forslag), så Plan, By source, Endgame og Odds viser fylte sider i demo-modus.
+// Legges bare på i minnet når brukeren ikke har egen plan eller ønskeliste, og lagres aldri.
+module.exports.PLAN = [
+  { id: 'demo-1', char: 'raiden-shogun', kind: 'talent', slot: 2, from: 6, to: 9 },
+  { id: 'demo-2', char: 'furina', kind: 'talent', slot: 1, from: 6, to: 8 },
+  { id: 'demo-3', char: 'nahida', kind: 'talent', slot: 1, from: 6, to: 9 },
+  { id: 'demo-4', char: 'kamisato-ayaka', kind: 'level', from: 80, to: 90 },
+];
+module.exports.WISHLIST = ['neuvillette', 'mavuika'];
