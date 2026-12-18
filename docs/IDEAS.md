@@ -292,6 +292,17 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 121 | Calendar export | Later |  | From Claude. Variants 121A–121B. Export resets, banners and plan to an .ics calendar file or local feed. Lives in D: Innstillinger › Kalender. Maybe later. |
 | 122 | Preload and disk space | Later |  | From Claude. Preload dates, size estimate and free disk space per game. Lives in D: Home › Week. Maybe later. |
 
+## Runde 7 · Fra idé-agenten
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 123 | Domain drops | Not picked |  | From Claude. Variants 123A–123B. Log every artifact domain run from the reward screen with luck charts. Lives in D: Genshin › Account › Gear › Domain drops (ny lenke under Gear i sidemenyen). |
+| 124 | Primogem income | Not picked |  | From Claude. Variants 124A–124B. Primogem income by source per version, from scanner readings. Lives in D: Genshin › Pulls › Income (ny lenke under Pulls). |
+| 125 | Daily routine time | Not picked |  | From Claude. How long dailies take per day, from session time and scanner. Lives in D: Genshin › Play › Sessions (egen graf). |
+| 126 | Cooldowns | Not picked |  | From Claude. Variants 126A–126B. Expeditions, transformer and other cooldowns read from screen. Lives in D: Genshin › Play › Today, og samlet på Home › Today. |
+| 127 | Event history | Not picked |  | From Claude. Completed events and rewards per version with completion chart. Lives in D: Genshin › Play › Versions › Events. |
+| 128 | Progress per hour | Not picked |  | From Claude. Upgrades, primos and resin used per hour of play, weekly trend. Lives in D: Genshin › Play › Sessions › Efficiency. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
