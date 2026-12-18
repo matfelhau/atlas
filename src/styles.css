@@ -1497,19 +1497,8 @@ a.hof-row:hover { color: var(--select); }
 .ud-hist .chip { margin-top: 0; }
 @media (max-width: 1000px) { .ud-cols { grid-template-columns: minmax(0, 1fr); } }
 /* Idea 117: Progress > Endgame, weekly bosses */
-.eg-sub { margin: -4px 0 10px; font-size: 12px; }
-.eg-empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
-.eg-row { display: grid; grid-template-columns: minmax(0, 1fr) 74px 84px 28px; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-.eg-what { display: grid; gap: 2px; min-width: 0; }
-.eg-what .muted { font-size: 12px; overflow-wrap: anywhere; }
-.eg-row .chip { margin-top: 0; justify-self: start; }
-.eg-chip.needed { background: color-mix(in srgb, var(--gold) 10%, transparent); color: var(--gold); }
-.eg-chip.done { background: color-mix(in srgb, var(--pos) 12%, transparent); color: var(--pos); }
-.eg-row.skip .eg-what b, .eg-row.done .eg-what b { color: var(--muted); }
-.eg-price { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
-.eg-tick input { accent-color: var(--select); width: 16px; height: 16px; }
-.eg-tick:focus-within { outline: 2px solid var(--select); outline-offset: 2px; border-radius: 4px; }
-@media (max-width: 900px) { .eg-row { grid-template-columns: minmax(0, 1fr) 70px 28px; } .eg-price { grid-column: 1; text-align: left; font-size: 12px; color: var(--muted); } }
+.plan-row > input[type="checkbox"] { accent-color: var(--select); width: 15px; height: 15px; margin: 0; }
+.plan-row.done .plan-what b { color: var(--dim); text-decoration: line-through; }
 
 /* Idea 111: shared farming (By source) */
 .shared-farm .sf-head h3 { margin: 0 0 2px; }
