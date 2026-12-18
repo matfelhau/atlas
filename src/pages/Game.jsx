@@ -104,7 +104,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'endgame' ? (
         <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} />
       ) : current === 'pulls' && view === 'savings' ? (
-        <Savings game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
+        <Savings game={game} walletLog={state.walletLog?.[game.id]} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'plan' ? (
         <Prep game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wishlist={wish} plan={state.plan?.[game.id]} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'gear' ? (

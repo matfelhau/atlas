@@ -44,6 +44,7 @@ const Realm = require('./realm.cjs');
 const ScanLog = require('./scanlog.cjs');
 const Review = require('./review.cjs');
 const ValueHist = require('./valuehist.cjs');
+const WalletLog = require('./walletlog.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
 const { isSafeExternal } = require('./links.cjs');
@@ -143,6 +144,7 @@ function state() {
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
     banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
+    walletLog: (() => { const w = dd.walletLog || store.data.walletLog || {}; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
     valuehist: ValueHist.read(dd.valuehist || store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
@@ -418,6 +420,7 @@ ipcMain.handle('set-pulls', (_e, gameId, value) => {
   const next = applyPulls(store.data.pulls, games, gameId, value);
   if (!next) return;
   store.data.pulls = next;
+  store.data.walletLog = WalletLog.appendReading(store.data.walletLog, gameId, next[gameId]?.wallet, 'manual', Date.now()); // idé 124
   store.save();
 });
 // Øktjournal: merkelapper og notat for én ekte økt. Validering i electron/journal.cjs (delt med src/journal.js); demo-økter avvises.

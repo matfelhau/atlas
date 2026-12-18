@@ -131,6 +131,28 @@ module.exports.valueHistory = (now = Date.now()) => ({
   ],
 });
 
+// Lommebokavlesninger for Savings › Net income by version (idé 124): 3 til 4 per versjon i de tre siste versjonene,
+// datoene regnet fra patches.known i spillets config. Siste avlesning i hver versjon og første i neste krysser en grense,
+// og den midterste versjonen dekker under 80 % av dagene (viser "Partial"). Aldri etter `now`.
+const WALLET_PLAN = [
+  [[1, 3200, 2], [14, 4100, 3], [27, 6900, 3], [40, 9300, 4]],
+  [[2, 1500, 1], [9, 2400, 1], [17, 3400, 2]],
+  [[0, 800, 0], [1, 1150, 0], [2, 1500, 0]],
+];
+module.exports.walletLog = (now = Date.now()) => {
+  const known = require('./games/genshin.cjs').patches.known.map(([, d]) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).getTime(); }).filter((t) => t <= now);
+  const starts = known.slice(-3);
+  const out = [];
+  starts.forEach((start, i) => {
+    const plan = WALLET_PLAN[WALLET_PLAN.length - starts.length + i];
+    for (const [day, currency, items] of plan) {
+      const d = new Date(start); d.setDate(d.getDate() + day); d.setHours(9, 0, 0, 0);
+      if (+d <= now) out.push({ at: +d, currency, items, src: 'manual' });
+    }
+  });
+  return { genshin: out };
+};
+
 // Siste skannede artefakt for Gear › Artifacts, slik electron/gear.cjs lagrer den.
 module.exports.gearLast = (now = Date.now()) => ({
   relic: { slot: 'circlet', set: 15038, setName: 'Nymph\u2019s Dream', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_CRITICAL_HURT', value: 62.2 }, subs: [sub('CRITICAL', 7.8), sub('HP_PERCENT', 10.5), sub('ATTACK', 33), sub('ELEMENT_MASTERY', 23)] },
@@ -160,6 +182,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
+  if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   return out;
 };
 
