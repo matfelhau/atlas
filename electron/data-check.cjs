@@ -40,6 +40,13 @@ function checkPatches(g, today) {
   return out;
 }
 
+// Daily check-in (spec 129): the official address must be copied from HoYoLAB by the weekly check, never typed from memory.
+function checkCheckin(g) {
+  if (!g.checkin) return [];
+  if (g.checkin.url === null) return [{ level: 'warn', game: g.id, what: 'checkin', text: 'checkin.url is not filled. Copy the official check-in address from HoYoLAB.' }];
+  return [{ level: 'ok', game: g.id, what: 'checkin', text: 'Check-in address is in the file.' }];
+}
+
 function checkResets(g, today) {
   const out = [];
   for (const r of g.resets || []) {
@@ -119,7 +126,7 @@ function checkSnapshot(name, snap, now, gameIds) {
 function checkData({ games, banners, events, endgame, patchChanges, now = Date.now() }) {
   const today = dayMs(isoDay(now));
   const out = [];
-  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today));
+  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today), ...checkCheckin(g));
   out.push(...checkEndgame(endgame, games, today));
   for (const g of games || []) out.push(...checkPatchChanges(g, patchChanges?.[g.id], today));
   const has = (f) => (games || []).filter((g) => g.features?.includes(f)).map((g) => g.id);
@@ -148,4 +155,4 @@ function report(findings, now = Date.now()) {
 
 const needsWork = (findings) => findings.some((f) => f.level === 'stale' || f.level === 'warn');
 
-module.exports = { SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, checkPatchChanges, report, needsWork };
+module.exports = { checkCheckin, SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, checkPatchChanges, report, needsWork };

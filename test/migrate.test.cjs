@@ -175,6 +175,16 @@ test('valuehist: older files get an empty history and the newest fixture keeps i
   assert.deepEqual(migrate({ valuehist: [] }).valuehist, {}, 'a wrong type falls back to {}');
 });
 
+test('checkin: older files get an empty store key and the newest fixture keeps its days (spec 129)', () => {
+  assert.deepEqual(load('0.1.25-cooldowns.json').store.data.checkin, {});
+  assert.deepEqual(EMPTY.checkin, {});
+  const C = require('../electron/checkin.cjs');
+  const games = [{ id: 'genshin', checkin: { reset: { hour: 0, utcOffset: 8 } } }, { id: 'hsr', checkin: { reset: { hour: 0, utcOffset: 8 } } }];
+  const d = load('0.1.30-checkin.json').store.data;
+  assert.equal(C.read(d.checkin, games, Date.UTC(2026, 11, 18)).genshin.days.length, 4);
+  assert.deepEqual(migrate({ checkin: [] }).checkin, {}, 'a wrong type falls back to {}');
+});
+
 test('cooldowns: older files get an empty store key and the newest fixture keeps its readings', () => {
   assert.deepEqual(load('0.1.18-valuehist.json').store.data.cooldowns, {});
   assert.deepEqual(EMPTY.cooldowns, {});

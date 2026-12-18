@@ -65,6 +65,9 @@ A scheduled task runs every Monday. Each run:
    `adjustment`, `fix` or `optimization`; `text` is the official sentence, at most 300 characters;
    `char` is the id from `src/games/`). A version without character changes is `checked: true` with
    empty `changes`. `npm test` validates the file (`electron/patchchanges.cjs`).
+   For a `checkin` line ("checkin.url is not filled"), it copies the official daily check-in address from
+   HoYoLAB (an `https://` address on `hoyolab.com` or `hoyoverse.com`, from the official site, never from memory) into
+   `checkin.url` in `electron/games/<game>.cjs`, and confirms the check-in reset (00:00 UTC+8) on that page (spec 129).
 4. Opens one PR "Weekly data update (YYYY-MM-DD)" with the changes and the report in the
    description. Tests must stay green (`npm test` checks the game files). If nothing changed, no PR.
 5. Posts one short line in Norwegian to Mathias only if something changed.
