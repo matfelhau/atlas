@@ -280,3 +280,11 @@ test('Versions has a Livestream view after Update day for every game with patche
     assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
   }
 });
+
+test('Exploration follows Achievements in Progress and needs the exploration feature', () => {
+  const pages = feats => menuFor({ id: 'nte', genre: 'gacha' }, feats).find(s => s.key === 'progress').items;
+  const items = pages(['achievements', 'exploration']);
+  assert.deepEqual(items.map(i => i.key), ['achievements', 'exploration']);
+  assert.equal(items[1].href, '#/game/nte/exploration');
+  assert.deepEqual(pages(['achievements']).map(i => i.key), ['achievements']);
+});

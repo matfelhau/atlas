@@ -150,3 +150,11 @@ test('patch-changes needs the patchChanges field on the module (idea 98)', () =>
   assert.deepEqual(features(g, { genshin: mod }), ['characters']);
   assert.deepEqual(features(g, { genshin: { ...mod, patchChanges: { updated: null, versions: {} } } }), ['characters', 'patch-changes']);
 });
+
+test('exploration needs kinds in the game config, not a module', () => {
+  const game = { id: 'nte', features: ['exploration'], exploration: { kinds: [{ id: 'chests', label: 'Chests' }] } };
+  assert.deepEqual(features(game, {}), ['exploration']);
+  assert.deepEqual(features({ ...game, exploration: { kinds: [] } }, {}), []);
+  assert.deepEqual(features({ ...game, exploration: undefined }, {}), []);
+  assert.deepEqual(features({ id: 'genshin', features: ['exploration'] }, {}), []);
+});

@@ -99,11 +99,99 @@ test('cleaner validates rows and caps category count and daily history', () => {
   assert.deepEqual(capped.map, {});
   assert.deepEqual(capped.log, []);
   assert.equal(save({ g: capped }, { ach }), null);
-  assert.deepEqual(cleanProgress({ ach: { x: {}, bad: null } }), { ach: {}, map: {}, log: [] });
+  assert.deepEqual(cleanProgress({ ach: { x: {}, bad: null } }), { ach: {}, map: {}, log: [], areas: {}, areaLog: [] });
   let data = {};
   for (let day = 1; day <= 135; day++) {
     data = save(data, { ach: { ...ach, done: day, total: 150 } }, +new Date(2026, 0, day));
   }
   assert.equal(data.g.log.length, MAX_LOG);
   assert.equal(data.g.log[0].done, 16);
+});
+
+const { setArea, editAreas, MAX_AREAS } = require('../electron/gameprogress.cjs');
+const kinds = ['chests', 'landmarks'];
+const area = (value, data = {}, time = at) => setArea(data, ['g'], 'g', value, kinds, time);
+const harbor = { name: ' Harbor Quarter ', counts: { chests: { done: 31, total: 40 }, landmarks: { done: 8, total: 12 } } };
+
+test('setArea adds, replaces with a lower found, allows an unknown total and logs one entry per day', () => {
+  const first = area(harbor);
+  assert.deepEqual(first.g.areas['harbor-quarter'], { name: 'Harbor Quarter', counts: harbor.counts, at, src: 'manual' });
+  assert.deepEqual(first.g.areaLog, [{ day: '2026-12-04', done: 39 }]);
+  const lower = area({ ...harbor, slug: 'harbor-quarter', counts: { chests: { done: 2, total: null } } }, first, at + 1000);
+  assert.deepEqual(lower.g.areas['harbor-quarter'].counts, { chests: { done: 2, total: null } });
+  assert.deepEqual(lower.g.areaLog, [{ day: '2026-12-04', done: 2 }]);
+  assert.equal(area({ name: 'Empty' }).g.areas.empty.counts.chests, undefined);
+  const next = area({ name: 'Old Town', counts: { chests: { done: 1, total: 2 } } }, lower, at + 120000);
+  assert.deepEqual(next.g.areaLog, [{ day: '2026-12-04', done: 2 }, { day: '2026-12-05', done: 3 }].slice(0, 1).concat([{ day: '2026-12-05', done: 3 }]));
+  assert.equal(next.g.areas['harbor-quarter'].counts.chests.done, 2);
+});
+
+test('setArea keeps ach, map and log untouched and other games', () => {
+  const data = save({ other: { x: 1 } }, { ach });
+  const next = area(harbor, data);
+  assert.deepEqual(next.g.ach, data.g.ach);
+  assert.deepEqual(next.g.log, data.g.log);
+  assert.deepEqual(next.other, { x: 1 });
+  assert.deepEqual(save(next, { ach: { ...ach, done: 3 } }).g.areas, next.g.areas);
+});
+
+test('setArea rejects bad input', () => {
+  for (const value of [{ ...harbor, counts: { chests: { done: 41, total: 40 } } }, { ...harbor, counts: { chests: { done: 1, total: 0 } } },
+    { ...harbor, counts: { chests: { done: -1, total: 5 } } }, { ...harbor, counts: { chests: { done: 1.5, total: 5 } } },
+    { name: '  ' }, { name: '---' }, { name: 'x'.repeat(61) }, { ...harbor, counts: { oculi: { done: 1, total: 2 } } },
+    { slug: 'nope', name: 'Nope' }, { slug: 'harbor-quarter', name: 'Other name' }, { slug: 'nope', remove: true }, null, 'x']) {
+    assert.equal(area(value), null, JSON.stringify(value));
+  }
+  const first = area(harbor);
+  assert.equal(area({ ...harbor, name: 'harbor quarter' }, first), null, 'duplicate slug on add');
+  assert.equal(setArea(first, ['g'], 'x', harbor, kinds, at), null);
+  assert.equal(setArea(first, ['g'], 'g', harbor, [], at), null);
+  assert.equal(setArea(first, ['g'], 'g', harbor, kinds, NaN), null);
+});
+
+test('setArea stops at 40 districts and remove deletes one', () => {
+  let data = {};
+  for (let i = 0; i < MAX_AREAS; i++) data = area({ name: 'Area ' + String.fromCharCode(97 + Math.floor(i / 26), 97 + i % 26) }, data);
+  assert.equal(Object.keys(data.g.areas).length, MAX_AREAS);
+  assert.equal(area({ name: 'One more' }, data), null);
+  const removed = area({ slug: 'area-aa', remove: true }, data, at + 1000);
+  assert.equal(Object.keys(removed.g.areas).length, MAX_AREAS - 1);
+});
+
+test('remove drops the counts and logs the new sum', () => {
+  const removed = area({ slug: 'harbor-quarter', remove: true }, area(harbor), at + 1000);
+  assert.deepEqual(removed.g.areas, {});
+  assert.deepEqual(removed.g.areaLog, [{ day: '2026-12-04', done: 0 }]);
+});
+
+test('areaLog keeps one entry per day and at most 120', () => {
+  let data = {};
+  for (let i = 0; i < 125; i++) data = area({ name: 'A', counts: { chests: { done: i, total: null } }, ...(i ? { slug: 'a' } : {}) }, data, at + i * 86400000);
+  assert.equal(data.g.areaLog.length, MAX_LOG);
+  assert.equal(data.g.areaLog.at(-1).done, 124);
+  assert.equal(new Set(data.g.areaLog.map(r => r.day)).size, MAX_LOG);
+});
+
+test('cleanProgress drops kinds outside kindIds, bad area rows and keeps ach, map and log', () => {
+  const stored = { ach: {}, map: {}, log: [{ day: '2026-12-04', done: 1 }],
+    areas: { a: { name: 'A', at, src: 'manual', counts: { chests: { done: 1, total: 2 }, oculi: { done: 1, total: 2 }, landmarks: { done: 9, total: 3 } } },
+      b: { name: 'Wrong key', at, src: 'manual', counts: {} }, c: { name: 'C', at, src: 'scan', counts: {} } },
+    areaLog: [{ day: '2026-12-04', done: 1 }, { day: 'bad', done: 1 }] };
+  const clean = cleanProgress(stored, kinds);
+  assert.deepEqual(clean.areas, { a: { name: 'A', at, src: 'manual', counts: { chests: { done: 1, total: 2 } } } });
+  assert.deepEqual(clean.areaLog, [{ day: '2026-12-04', done: 1 }]);
+  assert.deepEqual(clean.log, stored.log);
+  assert.deepEqual(cleanProgress({ ach: {} }), { ach: {}, map: {}, log: [], areas: {}, areaLog: [] });
+});
+
+test('editAreas keeps a removed sample district in memory and never copies the sample into the store', () => {
+  const sample = area(harbor).g;
+  const real = { g: { ach: {}, map: {}, log: [], areas: {}, areaLog: [] } };
+  const removed = editAreas(real, sample, ['g'], 'g', { slug: 'harbor-quarter', remove: true }, kinds, at);
+  assert.equal(removed.all, real);
+  assert.deepEqual(removed.preview.areas, {});
+  const typed = editAreas(real, sample, ['g'], 'g', { name: 'Old Town', counts: {} }, kinds, at);
+  assert.deepEqual(Object.keys(typed.all.g.areas), ['old-town']);
+  assert.equal(typed.preview, null);
+  assert.equal(editAreas(real, null, ['g'], 'g', { slug: 'harbor-quarter', remove: true }, kinds, at), null);
 });

@@ -17,6 +17,7 @@ import Luck from './Luck.jsx';
 import Odds from './Odds.jsx';
 import Goals from './Goals.jsx';
 import GameAchievements from './GameAchievements.jsx';
+import Exploration from './Exploration.jsx';
 import Endgame from './Endgame.jsx';
 import GearWeapons from './GearWeapons.jsx';
 import GearArtifacts from './GearArtifacts.jsx';
@@ -114,6 +115,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Plan gameId={game.id} game={game} resinLog={state.resinLog?.[game.id]} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} weekly={state.weeklyBosses?.[game.id]} reset={game.checklist?.reset} bag={state.bag?.[game.id]} bagAll={state.bag} scannerOn={!!state.settings?.scanner} setBag={setBag} />
       ) : current === 'achievements' ? (
         <GameAchievements game={game} mod={mod} progress={state.progress?.[game.id]} demo={state.progressDemo} />
+      ) : current === 'exploration' ? (
+        <Exploration game={game} progress={state.progress?.[game.id]} demo={(state.areasDemo || []).includes(game.id)} />
       ) : current === 'endgame' ? (
         <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} />
       ) : current === 'pulls' && view === 'savings' ? (

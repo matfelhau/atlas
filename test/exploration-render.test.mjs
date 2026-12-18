@@ -1,0 +1,64 @@
+// Render test for Exploration (#71): shared classes only, labels from the game config.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { render, classes } from './helpers/render.mjs';
+
+const page = '../../src/pages/Exploration.jsx';
+const config = { area: 'District', areas: 'Districts', reader: false, kinds: [{ id: 'chests', label: 'Chests' }, { id: 'landmarks', label: 'Landmarks' }, { id: 'stories', label: 'Side stories' }] };
+const c = (done, total) => ({ done, total });
+const row = (name, counts) => [name.toLowerCase().replace(/ /g, '-'), { name, counts, at: Date.UTC(2026, 11, 4, 12), src: 'manual' }];
+const progress = {
+  areas: Object.fromEntries([
+    row('Harbor Quarter', { chests: c(31, 40), landmarks: c(8, 12), stories: c(3, 7) }),
+    row('Central Plaza', { chests: c(24, 24), landmarks: c(9, 9), stories: c(6, 6) }),
+    row('Wharf', { chests: c(5, null) }),
+    row('New Place', {}),
+  ]),
+  areaLog: [{ day: '2026-12-04', done: 100 }, { day: '2026-12-18', done: 120 }],
+};
+const view = (p) => render(page, { progress: p, config, save() {} }, 'ExplorationView');
+
+test('shows the stats, the table and Nearly done with the shared classes', async () => {
+  const html = await view(progress);
+  const cls = classes(html);
+  for (const k of ['kpis', 'statbar', 'stat', 'big', 'label', 'widget', 'w-head', 'w-note', 'meter', 'chip', 'kv-row', 'btn', 'small', 'ghost', 'roster']) assert.ok(cls.has(k), `uses .${k}`);
+  assert.equal(cls.has('primary'), false, 'no primary button');
+  assert.match(html, /<span class="w-note">Counts are typed by you<\/span>/);
+  assert.match(html, /Your own counts per district\. Atlas does not know the game’s totals\./);
+  assert.match(html, /Districts started/);
+  assert.match(html, /<span class="chip up">Finished<\/span>/);
+  assert.match(html, /31 of 40/);
+  assert.match(html, /5, total unknown/);
+  assert.match(html, /Add district/);
+  assert.match(html, /<th>Side stories<\/th>/);
+  assert.match(html, /Nearly done/);
+  assert.match(html, /<span class="chip">\d+ left<\/span>/);
+});
+
+test('missing counts and totals read Unknown, never 0, and have no meter', async () => {
+  const html = await view({ areas: Object.fromEntries([row('New Place', {})]) });
+  assert.equal((html.match(/<span class="muted">Unknown<\/span>/g) || []).length, 4, 'three kinds and Done');
+  assert.doesNotMatch(html, /<td>0<\/td>|>0%</);
+  assert.equal(classes(html).has('meter'), false);
+  assert.match(html, /<div class="big">Unknown<\/div>/);
+  assert.match(html, /Nothing close to done yet/);
+  assert.match(html, /Counters with a total show here\./);
+});
+
+test('no districts gives the empty state with one button and no stats', async () => {
+  const html = await view(undefined);
+  const cls = classes(html);
+  assert.match(html, /No districts yet/);
+  assert.match(html, /Add one by name, then type what you have found\./);
+  assert.equal((html.match(/<button/g) || []).length, 1);
+  assert.equal(cls.has('kpis'), false);
+  assert.equal(cls.has('primary'), false);
+  assert.ok(cls.has('empty'));
+});
+
+test('labels come from the config', async () => {
+  const html = await render(page, { progress: undefined, config: { ...config, area: 'Region', areas: 'Regions' }, save() {} }, 'ExplorationView');
+  assert.match(html, /No regions yet/);
+  assert.match(html, /Add region/);
+  assert.doesNotMatch(html, /District/);
+});
