@@ -7,6 +7,9 @@ export function parseRoute(hash) {
   });
 }
 
+// Tray-panelet laster samme app på "#/tray" og viser bare den lille visningen.
+export const isTrayRoute = (hash) => parseRoute(hash || '')[0] === 'tray';
+
 // Søk: spill, karakterer (for spill med "characters"-fanen) og sider. Treff i starten av navnet først.
 // groups: [{ game, characters, label }] fra characterGroups() i src/games/, ett per spill med karakterer.
 export function search(query, games, groups = [], { year = new Date().getFullYear(), max = 8 } = {}) {
