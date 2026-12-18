@@ -9,7 +9,10 @@ const TEMPLATES = {
   gacha: [
     { key: 'play', label: 'Play', pages: [
       { key: 'overview', label: 'Overview' },
-      { key: 'versions', label: 'Versions', needs: 'versions' },
+      { key: 'versions', label: 'Versions', views: [
+        { key: 'timeline', label: 'Timeline', needs: 'versions' },
+        { key: 'update', label: 'Update day', needs: 'versions' },
+      ] },
       { key: 'journal', label: 'Journal', needs: 'journal' },
     ] },
     { key: 'account', label: 'Account', pages: [
@@ -39,7 +42,10 @@ const TEMPLATES = {
   'life-sim': [
     { key: 'play', label: 'Play', pages: [
       { key: 'overview', label: 'Overview' },
-      { key: 'versions', label: 'Versions', needs: 'versions' },
+      { key: 'versions', label: 'Versions', views: [
+        { key: 'timeline', label: 'Timeline', needs: 'versions' },
+        { key: 'update', label: 'Update day', needs: 'versions' },
+      ] },
       { key: 'journal', label: 'Journal', needs: 'journal' },
     ] },
     { key: 'season', label: 'Season', pages: [

@@ -22,7 +22,7 @@ import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setGoals, setJournal, setPulls, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setGoals, setJournal, setPulls, setUpdateDay, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -97,7 +97,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'teams' ? (
         <Teams mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
       ) : current === 'versions' ? (
-        <Versions game={game} sessions={state.sessions} />
+        <Versions game={game} sessions={state.sessions} view={view} mod={mod} ticks={state.updateDay?.[game.id]} setTick={(v, id, done) => setUpdateDay(game.id, v, id, done)} />
       ) : current === 'collection' ? (
         <Collection state={state} setObtained={setObtained} gameId={game.id} />
       ) : current === 'codex' ? (

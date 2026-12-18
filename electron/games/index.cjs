@@ -13,6 +13,7 @@
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
+//                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
 //   savings                   inntektsmodell for Savings-fanen: { income: [{ id, name, amount, unit, per, on?, toggle? }] }. Se electron/savings.cjs.
 //   pulls                     bare for gacha-spill: { currency, item, rate, banners: [{ id, name, hard, soft, guarantee }] }.
@@ -21,6 +22,7 @@
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
 const { validateChecklist } = require('../checklist.cjs');
 const { validateModel } = require('../savings.cjs');
+const { validateExtra } = require('../updateday.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
@@ -49,6 +51,8 @@ function validate(g) {
     let prev = '';
     for (const k of p.known) {
       if (!Array.isArray(k) || typeof k[0] !== 'string' || !DAY.test(k[1] || '')) bad(`bad patch ${JSON.stringify(k)}`);
+      if (k.length > 3) bad(`bad patch ${JSON.stringify(k)}`);
+      if (k.length === 3) validateExtra(k[0], k[2], bad);
       if (k[1] <= prev) bad('patches.known must be in date order');
       prev = k[1];
     }

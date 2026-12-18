@@ -13,6 +13,7 @@
 //   codex           { regions, glossary, ost } fra <id>-codex.json (se src/codex.js); krever characters
 //   goals           { templates(characters) -> [{ id, label, blurb, ids }] } game-specific goal templates (se genshin-goals.js)
 //   records         { stats: [{ key, label, unit, value(build), piece?(relic) }] } for Hall of fame (se genshin-records.js, src/records.js); krever loadDetails
+//   updateDay       { currency } kort navn på premiumvalutaen i Update day ("primos"); uten modul brukes pulls.currency
 //   loadDetails()   valgfritt: lastes for rostertabellen (karakterdetaljer med build-id og settnavn)
 import * as genshin from './genshin.js';
 import { EVENTS } from './genshin-events.js';
@@ -35,6 +36,7 @@ const MODULES = {
     codex: genshin.CODEX,
     goals: GOALS,
     records: RECORDS,
+    updateDay: { currency: 'primos' },
   },
 };
 
