@@ -190,3 +190,22 @@ test('Scanner has Health, Activity and Review, and the Scanner item shows the op
   assert.equal(menuFor(gacha, ['scanner'], { scanner: 0 }).find((s) => s.key === 'account').items[0].count, undefined);
   assert.equal(menuFor(gacha, ['scanner'], { scanner: undefined }).find((s) => s.key === 'account').items[0].count, undefined);
 });
+
+test('Characters has Roster and Patch changes views only with the patch-changes feature (idea 98)', () => {
+  const chars = (feats) => menuFor(gacha, feats).find((x) => x.key === 'account').items.find((i) => i.key === 'characters');
+  const withIt = chars(['characters', 'patch-changes']);
+  assert.deepEqual(withIt.views.map((v) => [v.key, v.href]), [['roster', '#/game/genshin/characters/roster'], ['patch-changes', '#/game/genshin/characters/patch-changes']]);
+  assert.equal(withIt.view, 'roster');
+  assert.deepEqual(chars(['characters']).views, []);
+});
+
+test('resolve: the views of Characters are not character ids (idea 98)', () => {
+  assert.deepEqual(resolve(['characters', 'patch-changes'], gacha), { page: 'characters', view: 'patch-changes', item: '', sub: '', redirect: null });
+  assert.deepEqual(resolve(['characters', 'roster'], gacha), { page: 'characters', view: 'roster', item: '', sub: '', redirect: null });
+  assert.deepEqual(resolve(['characters', 'furina', 'build'], gacha), { page: 'characters', view: '', item: 'furina', sub: 'build', redirect: null });
+  assert.deepEqual(resolve(['characters'], gacha), { page: 'characters', view: '', item: '', sub: '', redirect: null });
+  const menu = menuFor(gacha, ['characters', 'patch-changes']);
+  assert.equal(pick(menu, resolve(['characters'], gacha)).view, 'roster');
+  assert.equal(pick(menu, resolve(['characters', 'furina'], gacha)).view, 'roster');
+  assert.equal(pick(menu, resolve(['characters', 'patch-changes'], gacha)).view, 'patch-changes');
+});
