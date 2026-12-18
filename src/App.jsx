@@ -170,7 +170,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} setSavings={setSavings} setJournal={setJournal} setPulls={setPulls} />
         ) : page === 'collection' ? (
           <Collection state={state} setObtained={setObtained} />
         ) : page === 'timeline' ? (

@@ -8,6 +8,7 @@ module.exports = {
   art: 'genshin/banner.webp',
   focus: '42% 22%',
   accent: '#7FE0D0',
+  genre: 'gacha',
   features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions'],
   tags: ['Story', 'Exploration', 'Dailies', 'Abyss', 'Event', 'Farming', 'Wishes'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).

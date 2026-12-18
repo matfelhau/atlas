@@ -27,7 +27,7 @@ export default function Pulls({ state, setPulls }) {
   );
 }
 
-function Column({ game, value = {}, save }) {
+export function Column({ game, value = {}, save }) {
   const cfg = game.pulls;
   const main = cfg.banners[0];
   const [edit, setEdit] = useState(false);

@@ -47,6 +47,11 @@ test('validate accepts a minimal game and the optional fields', () => {
   assert.doesNotThrow(() => validate({ ...base(), resets: [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }, { name: 'B', every: 14, from: '2026-12-18', at: '04:00 UTC-5' }] }));
 });
 
+test('validate accepts the known genres and the shipped games declare one', () => {
+  for (const genre of games.GENRES) assert.doesNotThrow(() => validate({ ...base(), genre }));
+  for (const g of load()) assert.ok(games.GENRES.includes(g.genre), g.id);
+});
+
 test('validate rejects broken game files with a clear message', () => {
   const bad = [
     [{ ...base(), id: 'Bad Id' }, /id/],
@@ -56,6 +61,7 @@ test('validate rejects broken game files with a clear message', () => {
     [{ ...base(), processes: ['x'] }, /processes/],
     [{ ...base(), accent: 'pink' }, /accent/],
     [{ ...base(), features: ['quests'] }, /features/],
+    [{ ...base(), genre: 'moba' }, /genre/],
     [{ ...base(), patches: { known: [] } }, /known/],
     [{ ...base(), patches: { known: [['1.0', '04.12.2026']] } }, /bad patch/],
     [{ ...base(), patches: { known: [['1.1', '2026-12-04'], ['1.0', '2026-11-01']] } }, /date order/],
