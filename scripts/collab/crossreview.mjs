@@ -14,7 +14,7 @@ export const HOLD = 'hold';
 // Codex' GitHub app. Other authors only count when they are the repo owner or a collaborator.
 export const CODEX_LOGINS = ['chatgpt-codex-connector[bot]', 'chatgpt-codex-connector'];
 export const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
-export const REQUIRED_CHECKS = ['Build and test', 'QA', 'Claude review'];
+export const REQUIRED_CHECKS = ['Build and test', 'QA', 'Windows QA', 'Claude review'];
 // A PR is "small" when the existing auto-merge may take it after SMALL_WAIT_H without an answer.
 export const SMALL = { lines: 200, files: 8 };
 export const SMALL_WAIT_H = 6;

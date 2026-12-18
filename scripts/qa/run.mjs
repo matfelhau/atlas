@@ -1,8 +1,9 @@
 // QA-runde mot den bygde appen (kjør `npm run build` først). Bruker Playwright sin Electron-støtte.
-//   node scripts/qa/run.mjs [--smoke] [--first-run] [--perf] [--a11y] [--shots <mappe>] [--report <fil.md>] [--app <mappe>]
+//   node scripts/qa/run.mjs [--click] [--smoke] [--first-run] [--perf] [--a11y] [--shots <mappe>] [--report <fil.md>] [--app <mappe>]
 // Uten valg: alle sjekkene unntatt skjermbilder. Avslutter med kode 1 hvis smoke, first-run eller perf finner noe.
 // På Linux uten skjerm: xvfb-run -a node scripts/qa/run.mjs
 import { _electron as electron } from 'playwright-core';
+import { qaRoot, clickRail } from './navigation.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,7 +11,7 @@ import { createRequire } from 'node:module';
 import { routeKey, shotName, nextRoutes, normHash, pageIssues, perfIssues, axeIssues, issuesMarkdown } from './lib.mjs';
 
 const require = createRequire(import.meta.url);
-const HERE = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const HERE = qaRoot(import.meta.url);
 const argApp = (() => { const i = process.argv.indexOf('--app'); return i > 0 ? path.resolve(process.argv[i + 1]) : null; })();
 // --app <mappe>: test en annen bygget utgave (f.eks. main i CI), med disse skriptene.
 const ROOT = argApp || HERE;
@@ -27,7 +28,7 @@ async function launch() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-qa-'));
   const t0 = Date.now();
   const app = await electron.launch({
-    args: [ROOT, '--no-sandbox'],
+    args: [ROOT, '--no-sandbox', '--user-data-dir=' + home],
     cwd: ROOT,
     env: { ...process.env, XDG_CONFIG_HOME: home, APPDATA: home, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' },
   });
@@ -136,6 +137,7 @@ if (want('--smoke') || want('--perf') || want('--a11y') || shots) {
     section(`Startup and memory (start ${s.startupMs} ms, memory ${Math.round(memoryMB)} MB)`, perfIssues(m, BUDGET), true);
   }
   if (want('--smoke') || shots) {
+    if (args.includes('--click')) await clickRail(s.page);
     const { issues, visited } = await crawl(s, { shots });
     if (want('--smoke')) section(`Smoke test with demo data (${visited.length} pages)`, [...issues, ...await logged(s.page)], true);
   }
@@ -148,6 +150,7 @@ if (want('--first-run')) {
   const s = await launch();
   await s.page.evaluate(() => window.atlas.setSetting('demo', false));
   await s.page.waitForTimeout(500);
+  if (args.includes('--click')) await clickRail(s.page);
   const { issues, visited } = await crawl(s);
   section(`First run without data (${visited.length} pages)`, [...issues, ...await logged(s.page)], true);
   await s.app.close();
