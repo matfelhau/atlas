@@ -190,3 +190,37 @@ test('store: cancel drops a planned write', async () => {
   await new Promise((r) => setTimeout(r, 30));
   assert.ok(!fs.existsSync(path.join(dir, 'atlas-data.json')));
 });
+
+test('restoreSafely: a broken backup stops nothing', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  fs.mkdirSync(path.join(dir, Backup.DIR));
+  write(dir, path.join(Backup.DIR, 'atlas-backup-2026-12-17.json'), '{broken');
+  const calls = [];
+  const ok = Backup.restoreSafely(dir, 'atlas-backup-2026-12-17.json', { stop: () => calls.push('stop'), resume: () => calls.push('resume') });
+  assert.equal(ok, false);
+  assert.deepEqual(calls, []);
+});
+
+test('restoreSafely: stops, restores, and does not resume on success', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const name = Backup.create(dir, 'daily', { at: at(17) });
+  write(dir, 'atlas-data.json', { version: 1, sessions: [] });
+  const calls = [];
+  assert.equal(Backup.restoreSafely(dir, name, { at: at(18), stop: () => calls.push('stop'), resume: () => calls.push('resume') }), true);
+  assert.deepEqual(calls, ['stop']);
+  assert.deepEqual(read(dir, 'atlas-data.json'), DATA);
+});
+
+test('restoreSafely: resumes when the restore fails after stopping', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const name = Backup.create(dir, 'daily', { at: at(17) });
+  const calls = [];
+  // stop() fjerner backupen, så selve gjenopprettingen feiler.
+  const stop = () => { calls.push('stop'); fs.rmSync(path.join(dir, Backup.DIR, name)); };
+  assert.equal(Backup.restoreSafely(dir, name, { at: at(18), stop, resume: () => calls.push('resume') }), false);
+  assert.deepEqual(calls, ['stop', 'resume']);
+  assert.deepEqual(read(dir, 'atlas-data.json'), DATA);
+});

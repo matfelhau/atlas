@@ -140,6 +140,17 @@ function restore(dir, name, { at = Date.now(), version = '' } = {}) {
   return true;
 }
 
+// Gjenoppretting slik appen gjør den: sjekker backupen før noe stoppes, kaller stop() (avslutt
+// sporing og skriv dataene), gjenoppretter, og kaller resume() hvis gjenopprettingen feiler.
+function restoreSafely(dir, name, { stop = () => {}, resume = () => {}, at = Date.now(), version = '' } = {}) {
+  if (!load(dir, name)) return false;
+  stop();
+  let ok = false;
+  try { ok = restore(dir, name, { at, version }); } catch { ok = false; }
+  if (!ok) resume();
+  return ok;
+}
+
 // Nyeste brukbare kopi av en fil (for når filen på disk er ødelagt). Gir { name, data } eller null.
 function latest(dir, file = 'atlas-data.json') {
   for (const b of list(dir)) {
@@ -150,4 +161,4 @@ function latest(dir, file = 'atlas-data.json') {
   return null;
 }
 
-module.exports = { FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, auto, load, restore, latest };
+module.exports = { FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, auto, load, restore, restoreSafely, latest };

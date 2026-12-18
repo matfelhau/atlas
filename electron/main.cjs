@@ -6,6 +6,7 @@ const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
 const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
+const Startup = require('./startup.cjs');
 const demo = require('./demo.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
@@ -30,6 +31,7 @@ const Notify = require('./notify.cjs');
 const Inbox = require('./inbox.cjs');
 const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
+const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
 
 const SHOT = process.argv.includes('--shot');
@@ -88,7 +90,7 @@ function state() {
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
-    app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged, recovered: store.recovered },
+    app: { platform: process.platform, version: app.getVersion(), data: store.file, packaged: app.isPackaged, recovered: store.recovered },
     backups, // automatiske og manuelle backuper, nyeste først (electron/backup.cjs)
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
@@ -246,11 +248,21 @@ function createTray() {
   tray.on('right-click', () => tray.popUpContextMenu(menu()));
 }
 
+function applyLogin(enabled, startMinimised) {
+  const item = Startup.loginItem(enabled, startMinimised);
+  if (!item) return false;
+  app.setLoginItemSettings(item);
+  return true;
+}
+
 function change(key, value) {
-  if (key === 'startWithWindows') {
-    if (typeof value !== 'boolean') return;
-    app.setLoginItemSettings({ openAtLogin: value, args: ['--hidden'] });
-  } else if (!settings.write(store.data, key, value)) return;
+  if (key === Startup.LOGIN_KEY) {
+    if (!settings.valid(key, value) || !applyLogin(value, settings.read(store.data).startMinimised)) return;
+  } else {
+    if (!settings.write(store.data, key, value)) return;
+    // Start minimised endrer argumentene til en allerede slått på oppstart.
+    if (key === 'startMinimised') applyLogin(app.getLoginItemSettings().openAtLogin, value);
+  }
   store.save();
   if (key === 'paused' || key === 'disabledGames') tracker?.tick();
   push();
@@ -390,15 +402,75 @@ ipcMain.handle('set-manual', (_e, id, values) => (typeof id === 'string' && scan
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
 ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
-ipcMain.handle('export-data', async () => {
+// Idea 78: eksport og import (logikken ligger i electron/transfer.cjs).
+const MAX_IMPORT = 50 * 1024 * 1024;
+let pendingImport = null; // fila som er lest og vist i forhåndsvisningen
+const nameOfGame = (id) => games.find((g) => g.id === id)?.name || id;
+const nameOfChar = (id) => scanner?.data?.characters?.find((c) => c.enka === id)?.name || id;
+// Bare ekte data: store.data og skannede karakterer. Demo finnes aldri her.
+const currentData = () => ({ data: store.data, builds: scanner ? scanner.chars : {}, settings: settings.read(store.data) });
+ipcMain.handle('export-atlas', async (_e, scope) => {
+  if (!Transfer.SCOPES.includes(scope)) return false;
   const r = await dialog.showSaveDialog(win, {
-    defaultPath: `atlas-export-${new Date().toISOString().slice(0, 10)}.json`,
-    filters: [{ name: 'JSON', extensions: ['json'] }],
+    defaultPath: Transfer.fileName(Date.now(), Transfer.EXT, scope),
+    filters: [{ name: 'Atlas export', extensions: [Transfer.EXT] }, { name: 'JSON', extensions: ['json'] }],
   });
   if (r.canceled || !r.filePath) return false;
-  store.flush();
-  fs.copyFileSync(store.file, r.filePath);
+  const cur = currentData();
+  const file = Transfer.buildExport({ ...cur, version: app.getVersion(), scope });
+  fs.writeFileSync(r.filePath, JSON.stringify(file, null, 2));
   return true;
+});
+ipcMain.handle('export-csv', async () => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: Transfer.fileName(Date.now(), 'csv'), filters: [{ name: 'CSV', extensions: ['csv'] }] });
+  if (r.canceled || !r.filePath) return false;
+  fs.writeFileSync(r.filePath, Transfer.sessionsCsv(store.data.sessions, nameOfGame));
+  return true;
+});
+function loadImport(text, name) {
+  const r = Transfer.parse(text);
+  pendingImport = r.ok ? r.file : null;
+  return r.ok ? { ok: true, name, preview: Transfer.preview(r.file, currentData(), { nameOf: nameOfChar }) } : { ok: false, name, error: r.error };
+}
+ipcMain.handle('import-pick', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Atlas export', extensions: [Transfer.EXT, 'json'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const f = r.filePaths[0];
+  try {
+    if (fs.statSync(f).size > MAX_IMPORT) return { ok: false, name: path.basename(f), error: 'This file is too large to be an Atlas export.' };
+    return loadImport(fs.readFileSync(f, 'utf8'), path.basename(f));
+  } catch {
+    return { ok: false, name: path.basename(f), error: 'The file could not be read.' };
+  }
+});
+// Fil dratt inn i vinduet: teksten kommer fra vinduet, men sjekkes på samme måte.
+ipcMain.handle('import-text', (_e, text, name) => {
+  if (typeof text !== 'string' || text.length > MAX_IMPORT) return { ok: false, name: '', error: 'This file is too large to be an Atlas export.' };
+  return loadImport(text, typeof name === 'string' ? name.slice(0, 120) : '');
+});
+ipcMain.handle('import-cancel', () => { pendingImport = null; });
+ipcMain.handle('import-apply', async (_e, opts) => {
+  const o = Transfer.cleanOpts(opts);
+  if (!pendingImport || !o) return false;
+  if (o.mode === 'replace') {
+    const r = await dialog.showMessageBox(win, {
+      type: 'warning', buttons: ['Cancel', 'Replace'], defaultId: 0, cancelId: 0, title: 'Replace everything',
+      message: 'Replace your data with the file?',
+      detail: 'Everything the file contains replaces what is on this PC. A copy of your current data is saved next to it first.',
+    });
+    if (r.response !== 1) return false;
+  }
+  const result = Transfer.merge(pendingImport, currentData(), o);
+  store.flush();
+  try { fs.copyFileSync(store.file, store.file.replace(/\.json$/, '.before-import.json')); } catch { /* sikkerhetskopi er best effort */ }
+  Object.assign(store.data, result.data);
+  if (result.settings) for (const [k, v] of Object.entries(result.settings)) settings.write(store.data, k, v);
+  if (result.builds && scanner) { scanner.save(result.builds); scanner.chars = result.builds; recordHistory(); }
+  store.flush();
+  pendingImport = null;
+  tracker?.tick();
+  push();
+  return result.counts;
 });
 // Backup: daglig og før oppdateringer (electron/backup.cjs). Skriver dataene til disk først.
 function runBackup(kind = null) {
@@ -419,7 +491,7 @@ ipcMain.handle('open-backups-folder', () => {
 });
 ipcMain.handle('restore-backup', async (_e, name) => {
   const b = backups.find((x) => x.name === name);
-  if (!b) return false;
+  if (!b || !Backup.load(app.getPath('userData'), name)) return false; // ødelagt backup: ikke spør
   const r = await dialog.showMessageBox(win, {
     type: 'warning',
     buttons: ['Cancel', 'Restore and restart'],
@@ -430,10 +502,12 @@ ipcMain.handle('restore-backup', async (_e, name) => {
     detail: 'Your current data is saved as a backup first, so you can go back. Atlas restarts afterwards.',
   });
   if (r.response !== 1) return false;
-  tracker?.stop();
-  store.flush(); // så åpne økter er med i backupen av det som er nå
-  store.cancel();
-  if (!Backup.restore(app.getPath('userData'), name, { version: app.getVersion() })) return false;
+  const ok = Backup.restoreSafely(app.getPath('userData'), name, {
+    version: app.getVersion(),
+    stop: () => { tracker?.stop(); store.flush(); store.cancel(); }, // åpne økter med i backupen av det som er nå
+    resume: () => tracker?.start(), // gjenopprettingen feilet: fortsett som før
+  });
+  if (!ok) return false;
   app.relaunch();
   app.exit(0);
   return true;
@@ -468,7 +542,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);
