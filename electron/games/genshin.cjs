@@ -9,10 +9,11 @@ module.exports = {
   focus: '42% 22%',
   accent: '#7FE0D0',
   genre: 'gacha',
-  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner'],
+  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story'],
+  story: { reader: false },
   tags: ['Story', 'Exploration', 'Dailies', 'Abyss', 'Event', 'Farming', 'Wishes'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).
-  pulls: { currency: 'Primogems', item: 'Intertwined Fate', rate: 160, banners: [
+  pulls: { currency: 'Primogems', item: 'Intertwined Fate', rate: 160, ranks: { 5: '5★', 4: '4★' }, banners: [
     { id: 'character', name: 'Character banner', hard: 90, soft: 74, guarantee: true },
     { id: 'weapon', name: 'Weapon banner', hard: 80, soft: 63, guarantee: true },
   ] },
@@ -32,6 +33,8 @@ module.exports = {
     { id: 'battle-pass', type: 'battle-pass', name: 'Gnostic Hymn' },
     { id: 'crystals', type: 'top-up', name: 'Genesis Crystals' },
   ] },
+  // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
+  checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
   stamina: { name: 'Original Resin', max: 200, minutes: 8 },
   // Serenitea Pot: coins per time per trust rank. Bare tall bekreftet i spillet (skjermbilde som fixture) fylles inn; resten er null,
   // og da vises bare det skanneren leste. Taket leses fra skjermen, aldri fra en tabell.
@@ -43,6 +46,12 @@ module.exports = {
     daily: [{ id: 'commissions', label: 'Daily commissions' }, { id: 'resin', label: 'Spend resin' }],
     weekly: [{ id: 'bosses', label: 'Weekly bosses' }, { id: 'bounties', label: 'Reputation bounties' }],
   },
+  // Cooldowns (Play › Today): hours = lengdene brukeren kan starte. Må bekreftes i spillet før merge (docs/specs/126.md, Open questions).
+  cooldowns: [
+    { id: 'expeditions', name: 'Expeditions', hours: [4, 8, 12, 20] },
+    { id: 'transformer', name: 'Parametric Transformer', hours: [166] },
+    { id: 'bounties', name: 'Reputation bounties', checklist: 'bounties' },
+  ],
   resets: [
     { name: 'Spiral Abyss', monthly: 16, at: '04:00 UTC+1' },
     { name: 'Imaginarium Theater', monthly: 1, at: '04:00 UTC+1' },

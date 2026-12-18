@@ -26,12 +26,52 @@ function sessions(game, { seed, days, chance, length }) {
 }
 
 module.exports = function demo() {
+  // A few Star Rail weeks between Genshin stretches, without adding more play time.
+  const now = Date.now();
+  const history = sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 });
   return [
-    ...sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 }),
+    ...history.map(s => {
+      const age = (now - s.start) / (24 * H);
+      return age >= 21 && age < 49 ? { ...s, game: 'hsr' } : s;
+    }),
     ...sessions('hsr', { seed: 21, days: 60, chance: 0.25, length: 1.2 }),
     ...sessions('zzz', { seed: 42, days: 20, chance: 0.2, length: 0.9 }),
+    ...sessions('petit-planet', { seed: 63, days: 14, chance: 0.5, length: 0.8 }),
   ];
 };
+
+// Én kilde per visning. En eksplisitt tom samling ([]) betyr at brukeren har valgt selv.
+module.exports.activity = function activity(data, demoOn, samples, builds) {
+  const owned = { ...data.owned };
+  if (demoOn && !owned.genshin && !builds?.scan?.count) owned.genshin = module.exports.OWNED;
+  return { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
+};
+
+// Bruk kun det ene valget fra vinduet, aldri hele listen det viser.
+module.exports.changeOwned = function changeOwned(stored, id, selected) {
+  if (typeof id !== 'string' || !id.trim() || typeof selected !== 'boolean') return null;
+  const ids = new Set(Array.isArray(stored) ? stored : []);
+  if (selected) ids.add(id);
+  else ids.delete(id);
+  return [...ids];
+};
+
+module.exports.story = function story(now = Date.now()) {
+  const tick = (done, locked = false) => ({ done, locked, src: 'manual', at: now });
+  return {
+    'imperatrix-umbrosa': tick(1),
+    'historia-antiqua': tick(2),
+    'animula-choragi': tick(1),
+    'fantastic-voyage': tick(3),
+    'umbrabilis-orchis': tick(0, true),
+  };
+};
+
+module.exports.PATCH_CHANGES = [
+  { char: 'furina', kind: 'adjustment', text: 'Sample change. Demo data, not from the patch notes.' },
+  { char: 'nahida', kind: 'fix', text: 'Sample change. Demo data, not from the patch notes.' },
+  { char: 'bennett', kind: 'optimization', text: 'Sample change. Demo data, not from the patch notes.' },
+];
 
 module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan'];
 
@@ -131,6 +171,28 @@ module.exports.valueHistory = (now = Date.now()) => ({
   ],
 });
 
+// Lommebokavlesninger for Savings › Net income by version (idé 124): 3 til 4 per versjon i de tre siste versjonene,
+// datoene regnet fra patches.known i spillets config. Siste avlesning i hver versjon og første i neste krysser en grense,
+// og den midterste versjonen dekker under 80 % av dagene (viser "Partial"). Aldri etter `now`.
+const WALLET_PLAN = [
+  [[1, 3200, 2], [14, 4100, 3], [27, 6900, 3], [40, 9300, 4]],
+  [[2, 1500, 1], [9, 2400, 1], [17, 3400, 2]],
+  [[0, 800, 0], [1, 1150, 0], [2, 1500, 0]],
+];
+module.exports.walletLog = (now = Date.now()) => {
+  const known = require('./games/genshin.cjs').patches.known.map(([, d]) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).getTime(); }).filter((t) => t <= now);
+  const starts = known.slice(-3);
+  const out = [];
+  starts.forEach((start, i) => {
+    const plan = WALLET_PLAN[WALLET_PLAN.length - starts.length + i];
+    for (const [day, currency, items] of plan) {
+      const d = new Date(start); d.setDate(d.getDate() + day); d.setHours(9, 0, 0, 0);
+      if (+d <= now) out.push({ at: +d, currency, items, src: 'manual' });
+    }
+  });
+  return { genshin: out };
+};
+
 // Siste skannede artefakt for Gear › Artifacts, slik electron/gear.cjs lagrer den.
 module.exports.gearLast = (now = Date.now()) => ({
   relic: { slot: 'circlet', set: 15038, setName: 'Nymph\u2019s Dream', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_CRITICAL_HURT', value: 62.2 }, subs: [sub('CRITICAL', 7.8), sub('HP_PERCENT', 10.5), sub('ATTACK', 33), sub('ELEMENT_MASTERY', 23)] },
@@ -147,6 +209,27 @@ module.exports.spending = (now = Date.now()) => ({
     { id: 'demo-5', date: dayStr(now - 14 * DAY), type: 'pass', name: 'Blessing of the Welkin Moon', amount: 5900 },
   ],
 });
+
+// Tre rader i Records › Played log (electron/played.cjs), bare i minnet.
+module.exports.played = (now = Date.now()) => ({
+  zzz: { status: 'finished', finishedOn: dayStr(now - 10 * DAY), rating: 4, at: now - 40 * DAY },
+  hsr: { status: 'playing', finishedOn: null, rating: null, at: now - 30 * DAY },
+  nte: { status: 'backlog', finishedOn: null, rating: null, at: now - 5 * DAY },
+});
+
+// Overview-kort (#91, #92): demo-resin og -pulls for Genshin, og to demo-mål for Petit Planet. Bare i minnet, strippes før lagring.
+// Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
+const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
+module.exports.stamina = (now = Date.now()) => ({ value: 142, at: demoStaminaAt(now) });
+module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
+module.exports.goals = (now = Date.now()) => {
+  const { cleanGoal } = require('./goals.cjs');
+  const created = now - 14 * DAY;
+  return [
+    cleanGoal({ id: 'demo-hours', template: 'hours', title: 'Play 20h in Petit Planet', metric: { kind: 'hours' }, target: 20, created, deadline: dayStr(now + 45 * DAY), baseline: 0, status: 'active', milestones: [10] }),
+    cleanGoal({ id: 'demo-days', template: 'days', title: 'Play 30 days in Petit Planet', metric: { kind: 'days' }, target: 30, created, deadline: null, baseline: 0, status: 'active', milestones: [10, 20] }),
+  ];
+};
 
 // Game shelf i demo-modus: noen spill med annen status enn Main. zzz venter på neste oppdatering (until fra spillets config, hvis kjent).
 module.exports.shelf = (now = Date.now(), until = null) => ({
@@ -167,15 +250,74 @@ const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids)
 
 // Demo-lag, -historikk, -artefakt og -kjøp i det vinduet ser: bare når demo er på og brukeren ikke har egne for Genshin.
 // Endrer aldri data. Gir bare nøklene som skal byttes ut.
+// Cooldowns i samme form som electron/cooldowns.cjs lagrer dem: en som er klar om 5 timer og en som ble klar for 2 timer siden.
+module.exports.cooldowns = (now = Date.now()) => ({
+  genshin: {
+    expeditions: { readyAt: now + 5 * H, at: now - 3 * H, src: 'manual' },
+    transformer: { readyAt: now - 2 * H, at: now - 168 * H, src: 'manual' },
+  },
+});
+
+// Daily check-in in the shape electron/checkin.cjs stores: Genshin with every day of the month so far marked except two (2 missed) and
+// today open, HSR with today marked, ZZZ with no entry (Unknown). Days follow the game's own check-in day (00:00 UTC+8).
+module.exports.checkin = (now = Date.now()) => {
+  const Checklist = require('./checklist.cjs');
+  const reset = { hour: 0, utcOffset: 8 };
+  const today = Checklist.gameDay(now, reset);
+  const month = today.slice(0, 7);
+  const upTo = Number(today.slice(8));
+  const past = Array.from({ length: upTo - 1 }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+  const skip = new Set(past.slice(-3, -1)); // two missed days, the newest past day is marked
+  const days = past.length >= 3 ? past.filter((d) => !skip.has(d)) : past;
+  const out = { hsr: { since: today, days: [today] } };
+  if (days.length) out.genshin = { since: days[0], days };
+  return out;
+};
+
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now()) {
   const out = {};
   if (!demoOn) return out;
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
+  if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
+  if (empty(data?.played)) out.played = module.exports.played(now);
+  if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
+  if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
+  if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
+  if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
+  if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
+  if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
+};
+
+// Fjerner demo-mål (id "demo-*") før lagring.
+module.exports.stripDemoGoals = (list) => (Array.isArray(list) ? list.filter((g) => !(typeof g?.id === 'string' && g.id.startsWith('demo-'))) : list);
+
+// Fjerner demo-resin før lagring: bare når demo er på, brukeren ikke har egen verdi, og verdien er den som ble vist (denne eller forrige time).
+module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameId, demoOn, now = Date.now()) {
+  if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object') return value;
+  const shown = [now, now - H].map((t) => module.exports.stamina(t));
+  return shown.some((d) => d.value === value.value && d.at === value.at) ? null : value;
+};
+
+// Fjerner demo-pulls før lagring: bare feltene som fortsatt har demo-verdien, og bare når brukeren ikke har egne pulls for spillet.
+// Gir null når ingenting er igjen.
+module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, demoOn) {
+  if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const d = module.exports.pulls();
+  const out = { ...value };
+  if (out.wallet && out.wallet.currency === d.wallet.currency && out.wallet.items === d.wallet.items) delete out.wallet;
+  const drop = (key) => {
+    if (!out[key] || typeof out[key] !== 'object' || out[key].character !== d[key].character) return;
+    const { character, ...rest } = out[key];
+    if (Object.keys(rest).length) out[key] = rest; else delete out[key];
+  };
+  drop('pity');
+  drop('guaranteed');
+  return Object.keys(out).length ? out : null;
 };
 
 // Fjerner demo-kjøp (id "demo-*") før lagring.

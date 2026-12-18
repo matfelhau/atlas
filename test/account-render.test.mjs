@@ -1,0 +1,142 @@
+// Render-test for kontokortene på Overview (#91): delte klasser og tekster fra docs/specs/91.md.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { render, classes } from './helpers/render.mjs';
+
+const require = createRequire(import.meta.url);
+const games = require('../electron/games/index.cjs');
+const genshin = games.find((g) => g.id === 'genshin');
+const petit = games.find((g) => g.id === 'petit-planet');
+const page = '../../src/pages/AccountCards.jsx';
+const now = Date.UTC(2026, 11, 18, 12, 0);
+const day = '2026-12-18';
+
+const mod = {
+  characters: [
+    { id: 'raiden', name: 'Raiden Shogun', rarity: 5, element: 'Electro', enka: 1, icon: 'r.png' },
+    { id: 'bennett', name: 'Bennett', rarity: 4, element: 'Pyro', enka: 2, icon: 'b.png' },
+  ],
+  find(id) { return this.characters.find((c) => c.id === id); },
+  label: (n) => n.split(' ')[0],
+  elementIcon: (e) => `el/${e}.png`,
+  loadDetails: async () => ({}),
+  plan: {
+    unit: 'resin',
+    kinds: [['0', 'Normal attack'], ['1', 'Elemental skill'], ['2', 'Elemental burst'], ['level', 'Level']],
+    stepCost: () => ({ resin: 60, days: null }),
+  },
+};
+const feats = ['characters', 'plan', 'savings'];
+const details = { characters: { raiden: { enka: 1 }, bennett: { enka: 2 } } };
+const full = {
+  stamina: { genshin: { value: 100, at: now - 3600e3 } },
+  pulls: { genshin: { wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } } },
+  builds: { genshin: { 1: { level: 90, cons: 2 }, 2: { level: 80, cons: 6 } } },
+  plan: { genshin: [{ id: 'p1', char: 'raiden', kind: 'talent', slot: 2, from: 6, to: 9 }] },
+  wishlist: { genshin: ['raiden'] },
+};
+const view = (state, props = {}) => render(page, { game: genshin, mod, feats, owned: ['raiden', 'bennett'], state, details, now, ...props }, 'AccountView');
+
+test('four cards use the shared classes', async () => {
+  const html = await view(full);
+  const c = classes(html);
+  for (const k of ['ov-cards', 'widget', 'w-head', 'w-note', 'meter', 'kv-row', 'chip', 'big', 'label', 'card', 'r5', 'owned']) assert.ok(c.has(k), `uses .${k}`);
+  for (const t of ['Resources', 'Pulls', 'Showcase', 'From your plan']) assert.ok(html.includes(`>${t}`), t);
+  assert.equal((html.match(/class="ov-cards"/g) || []).length, 2, 'two rows of two cards');
+  assert.equal(c.has('ov-cards one'), false);
+});
+
+test('Resources shows the stamina row, meter and fixed text, with chips', async () => {
+  const html = await view(full);
+  assert.match(html, /Original Resin<\/span><b>\d+ \/ 200<\/b>/);
+  assert.match(html, /<div class="meter"><i style="width:\d+%">/);
+  assert.match(html, /Full at /);
+  assert.match(html, /Seen /);
+  assert.match(html, /<span class="chip">2 dailies left<\/span>/);
+  assert.match(html, /<span class="chip">2 weekly tasks left<\/span>/);
+});
+
+test('done checklist chips are chip up', async () => {
+  const checks = { genshin: { commissions: day, resin: day, bosses: '2026-12-14', bounties: '2026-12-14' } };
+  const html = await view({ ...full, checklist: { checks } });
+  assert.match(html, /<span class="chip up">Dailies done<\/span>/);
+  assert.match(html, /<span class="chip up">Weekly tasks done<\/span>/);
+});
+
+test('overflowing stamina gets the over meter', async () => {
+  const html = await view({ ...full, stamina: { genshin: { value: 199, at: now - 3 * 3600e3 } } });
+  assert.match(html, /class="meter over"/);
+  assert.match(html, /Overflowing since /);
+});
+
+test('no stored stamina, pity or wallet read Unknown, and the note is empty', async () => {
+  const html = await view({});
+  assert.match(html, /Original Resin<\/span><b>Unknown<\/b>/);
+  assert.match(html, /<div class="big">Unknown<\/div>/);
+  assert.match(html, /Saved<\/span><b>Unknown<\/b>/);
+  assert.match(html, /Resources<span class="w-note"><\/span>/);
+  assert.equal(html.includes('0 pulls'), false);
+  assert.equal(html.includes('First wishlist target'), false, 'no wishlist, no target row');
+});
+
+test('Pulls shows pity with its label, Guaranteed, saved pulls and the wishlist target', async () => {
+  const html = await view(full);
+  assert.match(html, /<div class="big">47<\/div><div class="label">of 90 pity<\/div>/);
+  assert.match(html, /Next 5★<\/span><span class="chip up">Guaranteed<\/span>/);
+  assert.match(html, /Saved<\/span><b>24 pulls<\/b>/);
+  assert.match(html, /First wishlist target<\/span><span>Raiden Shogun <span class="chip( up| down)?">(Covered|Possible|Short by \d+)<\/span>/);
+});
+
+test('without guarantee flag the chip reads 50/50 in plain chip', async () => {
+  const html = await view({ ...full, pulls: { genshin: { pity: { character: 10 } } } });
+  assert.match(html, /<span class="chip">50\/50<\/span>/);
+});
+
+test('Showcase cards link to the character with level and constellation', async () => {
+  const html = await view(full);
+  assert.match(html, /<a class="card r5 owned" href="#\/game\/genshin\/characters\/raiden"/);
+  assert.match(html, /Lv\. 90 · C2/);
+  assert.match(html, /Your highest builds/);
+  assert.ok(html.indexOf('Raiden') < html.indexOf('Bennett'), 'highest level first');
+});
+
+test('empty Showcase and empty plan render .empty with one plain button each', async () => {
+  const html = await view({ ...full, builds: {}, plan: {} });
+  assert.match(html, /<div class="empty"><span>No builds yet<\/span><span class="muted">Scan a character or add its levels by hand\.<\/span><span><a class="btn" href="#\/game\/genshin\/characters">Open characters<\/a><\/span><\/div>/);
+  assert.match(html, /<div class="empty"><span>Nothing planned<\/span><span class="muted">Add an upgrade to see the next step here\.<\/span><span><a class="btn" href="#\/game\/genshin\/plan\/upgrades">Open plan<\/a><\/span><\/div>/);
+});
+
+test('From your plan shows the step title and cost line', async () => {
+  const html = await view(full);
+  assert.match(html, /Raiden Shogun Elemental burst to 9<\/span><span class="muted">About 60 resin\. Open today<\/span>/);
+  const unknown = await view(full, { details: null });
+  assert.match(unknown, /Cost unknown/);
+});
+
+test('no primary button, no plus sign, no arrows or dashes in the text', async () => {
+  for (const state of [full, {}, { ...full, builds: {}, plan: {} }]) {
+    const html = await view(state);
+    assert.equal(classes(html).has('primary'), false);
+    const text = html.replace(/<[^>]*>/g, ' ');
+    assert.equal(/[+▲›→–—]/.test(text), false, 'no + ▲ › → or dash in text');
+  }
+});
+
+test('a game without pulls and characters renders only what its config supports', async () => {
+  const html = await render(page, { game: petit, mod: null, feats: ['journal', 'goals'], owned: [], state: {}, now }, 'AccountView');
+  assert.equal(html, '', 'Petit Planet has no stamina, checklist, pulls, characters or plan');
+  const noPulls = await render(page, { game: { ...genshin, pulls: undefined }, mod, feats, owned: [], state: full, details, now }, 'AccountView');
+  assert.equal(noPulls.includes('>Pulls<'), false);
+  assert.ok(noPulls.includes('>Resources'));
+  const noChars = await view(full, { feats: ['plan'] });
+  assert.equal(noChars.includes('>Showcase'), false);
+});
+
+test('a single card in a row uses .ov-cards.one', async () => {
+  const html = await view(full, { feats: [] });
+  assert.equal(html.includes('>Showcase'), false);
+  assert.match(html, /<div class="ov-cards">/);
+  const one = await render(page, { game: { ...genshin, pulls: undefined }, mod: null, feats: [], owned: [], state: full, now }, 'AccountView');
+  assert.match(one, /^<div class="ov-cards one"><section class="widget"><div class="w-head">Resources/);
+});

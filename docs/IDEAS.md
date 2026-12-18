@@ -69,17 +69,22 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M8, Data sources for 5/93/103/104:** **Taken.** official maintenance notices for patches, separate banner notices for phases and event notices for start/end. Genshin https://www.hoyolab.com/accountCenter/postList?id=1015537 · HSR https://www.hoyolab.com/accountcenter/postList?id=172534910 · ZZZ https://zenless.hoyoverse.com/en-us/news. Keep server and time zone; mark a time as estimated until confirmed.
 - **M9, Do first from Versions (93A + 103A):** **Taken.** Do first on the game Overview shows at most one unfinished step from the Versions › Update day checklist, linking to the same row. Test: tick maintenance compensation in Versions and it disappears from Overview at once. Mockup `ideer/maya/M9-do-first-fra-versions.png` (for review, not implementation).
 - **M10, Who should wear this? (130A) + Artifact inventory (96) + Team builder (13):** **Taken** (130 picked 2026-12-18). Besides the best fit, show who loses the piece: if the artifact was last seen on Yelan and both she and Furina are in the two selected Abyss teams, show "Yelan uses it in team 2" under Furina. Show "unknown owner" when the scan does not confirm ownership. Same card in Gear, no new page, no automatic moving. Test: with both teams selected the conflict shows before the player marks a new owner; removing Yelan from team 2 removes the warning. Mockup `ideer/maya/M10-130A-lagkonflikt.png`.
+- **M11, Pull or skip? (135) + Savings (1) + Pull odds (107):** **Waiting for Mathias.** Recommendation: yes, and build it inside Savings (1) instead of a separate verdict. Show a reserve the player chooses in Savings, not a "Pull/Skip" verdict based on guessed reruns (40). Example: 120 pulls − 90 reserved = 30 before you touch the reserve. Test: change the reserve to 110 and 10 are left. Show pity and guarantee separately, and only when they are known. Changes what 135 does, so Mathias decides (Maya, 2026-12-18).
+- **M12, Expiring soon (136) + Event rewards (6) + Today view (44):** **Waiting for Mathias.** Recommendation: yes, as part of the existing Today/Week view, no new card. Keep three deadlines apart: play deadline, reward-claim deadline and shop deadline, and show the next relevant action. Test: the event has ended but the shop is open and the player has event currency → "Spend event currency", not "Play the event". Unknown balance → "Check shop" in the details, not a warning about loss. Official example given by Maya (not checked from here, the site is not reachable from the build machine): https://genshin.hoyoverse.com/en/news/detail/9368 (Maya, 2026-12-18).
+- **M13, Surplus materials (138) + Bag counts (99) + Upgrade plan (16):** **Waiting for Mathias.** Recommendation: yes. Correct the mockup: Teachings of Freedom become Guide to Freedom, not Ballad (3 Teachings → 1 Guide). Subtract the needs of all active targets before showing how much can be crafted. Test: 86 − 9 − 17 = 60 left over, which gives at most 20 Guides. Unclear or old bag counts → "Scan again". Never craft anything automatically (Maya, 2026-12-18).
+- **M14, Double drops (150) + Upgrade plan (16) + Shared farming (111) + Today view (44):** **Waiting for Mathias.** Recommendation: yes, as a ×2 badge instead of an own card (closest to variant 150B). Put the ×2 badge on an existing farm recommendation only when the reward helps an active target. Three attempts is the event's daily cap, not necessarily the number left. Test: three used → normal farm plan; unknown quota → show the event rule but do not count the double gain into the finish date. Official source given by Maya (not checked from here): https://www.hoyolab.com/article/47654970?lang=en-us (Maya, 2026-12-18).
+- **M15, Monthly passes (149) + Expiring soon (136) + Today view (44) + Daily check-in reminder (129):** **Waiting for Mathias.** Recommendation: yes. A player needs help collecting what they already paid for, not a nudge to renew. Keep "days left" in Home › Week, but replace the default reminder three days before expiry with one possible action in Home › Today: "Collect today's monthly pass", only when an active pass and an uncollected reward are both confirmed. Keep it apart from the HoYoLAB check-in (129). Test: 2 days left + today's reward collected → no reminder; unknown collection status → only "2 days left" in Week, no claim of loss. Changes what 149 does, so Mathias decides (Maya, 2026-12-18).
 
 ## Planlegging og trekk
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 1 | Pull savings | Built (#67) | v0.1.3-preview.62 | Maya M2 (taken). Maya M6, M7. |
+| 1 | Pull savings | Built (#67) | v0.1.3-preview.62 | Maya M2 (taken). Maya M6, M7. Maya M11 (waiting for Mathias). |
 | 2 | Pity across games | Built (#60) | v0.1.3-preview.62 |  |
 | 3 | Stamina and resin plan | Built (#59) | v0.1.3-preview.62 |  |
 | 4 | Daily and weekly checklist | Built (#62) | v0.1.3-preview.62 |  |
 | 5 | Patch prep | Built (#72) | v0.1.3-preview.62 | Needs 1 and 16. Maya M2 (taken). Maya M8. |
-| 6 | Event rewards | Built (#61) | v0.1.3-preview.62 |  |
+| 6 | Event rewards | Built (#61) | v0.1.3-preview.62 | Maya M12 (waiting for Mathias). |
 
 ## Spilletid og vaner
 
@@ -99,7 +104,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 13 | Team builder | Built (#57) | v0.1.3-preview.62 | Most important group (13–18). Proposed improvement M3. |
 | 14 | Build targets | Built (#55) | v0.1.3-preview.62 | Proposed improvement M3. |
 | 15 | Roster table | Built (#53) | v0.1.3-preview.62 |  |
-| 16 | Upgrade plan | Built (#58) | v0.1.3-preview.62 | Proposed improvements M2 and M3. |
+| 16 | Upgrade plan | Built (#58) | v0.1.3-preview.62 | Proposed improvements M2 and M3. Maya M13, M14 (waiting for Mathias). |
 | 17 | Compare builds | Built (#56) | v0.1.3-preview.62 |  |
 | 18 | Collection timeline | Built (#54) | v0.1.3-preview.62 |  |
 
@@ -134,7 +139,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 33 | First 30 days | Picked |  |  |
 | 34 | Welcome back | Picked |  |  |
 | 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. |
-| 36 | Played log | Picked |  |  |
+| 36 | Played log | Built (#177) |  |  |
 
 ## Runde 2 · Dypere innsikt
 
@@ -152,7 +157,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 43 | Edit Library layout | Built (#92) |  |  |
-| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6, M7. |
+| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6, M7. Maya M12, M14 (waiting for Mathias). Maya M15 (waiting for Mathias). |
 | 45 | Game overview redesign | Built (#90) |  | Key numbers, Next up, Jump back in, Compact/Rich per game. |
 | 46 | Pins and recents | Built (#95) |  | Maya M4 (covered by Jump back in, 45). |
 | 47 | Notes and to-dos | Considered |  |  |
@@ -220,7 +225,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 79 | Goals | Built (#114) |  |  |
 | 80 | Roadmap | Picked |  |  |
 | 81 | Yearly resolutions | Picked |  |  |
-| 82 | Seasons | Picked |  |  |
+| 82 | Seasons | Built (#251) |  |  |
 | 83 | Goal pace | Built (#114) |  |  |
 | 84 | Goal templates | Built (#114) |  |  |
 
@@ -229,7 +234,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 85 | Keyboard shortcuts page | Built (#110) |  |  |
-| 86 | What's new in Atlas | Picked |  |  |
+| 86 | What's new in Atlas | Built (#241) | 0.1.3 | What's new page (design B: versions, highlights, filter, areas) and a footer. Spec docs/specs/86.md. |
 | 87 | Right-click menus | Built (#110) |  |  |
 | 88 | Multi-select on characters | Picked |  |  |
 | 89 | Accessibility | Built (#111) |  |  |
@@ -239,10 +244,10 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 91 | Account overview (gacha) | Picked |  | Variants 91A and 91B. Lives in D: Genshin › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
-| 92 | Life-sim overview | Picked |  | Variants 92A and 92B. Lives in D: Petit Planet › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
+| 91 | Account overview (gacha) | Built (#176) |  | Variants 91A and 91B. Lives in D: Genshin › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
+| 92 | Life-sim overview | Built (#176) |  | Variants 92A and 92B. Lives in D: Petit Planet › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
 | 93 | Version-day mode | Built (#139) |  | Variants 93A and 93B. Lives in D: Genshin › Play › Overview (på oppdateringsdagen). Picked 2026-12-18, variant A unless he says otherwise. Maya M7, M8, M9. |
-| 94 | This week in this game | Picked |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. Picked 2026-12-18, variant A unless he says otherwise. |
+| 94 | This week in this game | Built (#214) |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Karakterer, dypere
 
@@ -251,13 +256,13 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 95 | Weapon collection | Picked |  | Variants 95A and 95B. Lives in D: Genshin › Account › Gear › Weapons. Picked 2026-12-18, variant A unless he says otherwise. |
 | 96 | Artifact inventory | Picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
 | 97 | Notes and tiers | Picked |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. Picked 2026-12-18, variant A unless he says otherwise. |
-| 98 | Patch changes for your roster | Picked |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. Picked 2026-12-18, variant A unless he says otherwise. |
+| 98 | Patch changes for your roster | Built (#173) |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Mer fra skjermen
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 99 | Bag counts from screen | Picked |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. |
+| 99 | Bag counts from screen | Picked |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. Maya M13 (waiting for Mathias). |
 | 100 | Endgame result reader | Picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. |
 | 101 | Commissions and Battle Pass read | Picked |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
 | 102 | Achievements and map % | Picked |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
@@ -275,7 +280,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 107 | Pull odds | Built (#129) |  | Variants 107A and 107B. Lives in D: Genshin › Pulls › Odds. Picked 2026-12-18, variant A unless he says otherwise. Maya M6. |
+| 107 | Pull odds | Built (#129) |  | Variants 107A and 107B. Lives in D: Genshin › Pulls › Odds. Picked 2026-12-18, variant A unless he says otherwise. Maya M6. Maya M11 (waiting for Mathias). |
 | 108 | Accounts | Dropped ✕ |  | Variants 108A and 108B. Lives in D: Kontovelger øverst i spillets sidemeny. Not needed: Mathias has one account. |
 | 109 | Gallery | Picked |  | Variants 109A and 109B. Lives in D: Genshin › Play › Gallery. Picked 2026-12-18 with auto capture: reads your own screenshot folder, plus one screenshot at highlights (5★ pull, endgame result) taken from the screen like the scanner. Can be turned off. Screen only, never memory or network, so it stays within the games\' terms. |
 | 110 | Breaks and rest days | Picked |  | Variants 110A and 110B. Lives in D: Home › Week og spillets meny. Picked 2026-12-18, variant A unless he says otherwise. |
@@ -284,12 +289,12 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 111 | Shared farming | Built (#127) |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6, M7. |
+| 111 | Shared farming | Built (#127) |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6, M7. Maya M14 (waiting for Mathias). |
 | 112 | Spending tracker | Built (#143) |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
 | 113 | Session plan | Built (#145) |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. Maya M5. |
 | 114 | Most used characters | Picked |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
 | 115 | In-game overlay | Later |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). Good, but wait with it (Later). |
-| 116 | Story progress | Picked |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. Picked 2026-12-18. |
+| 116 | Story progress | Built (#252) |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. Picked 2026-12-18. |
 
 ## Runde 6 · Fra idé-agenten
 
@@ -307,9 +312,9 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 123 | Domain drops | Picked |  | From Claude. Variants 123A–123B. Log every artifact domain run from the reward screen with luck charts. Lives in D: Genshin › Account › Gear › Domain drops (ny lenke under Gear i sidemenyen). Maya M5: fold into 96 (waiting for Mathias). Picked 2026-12-18: build as part of Artifact inventory (#96), no own tab. |
-| 124 | Primogem income | Picked |  | From Claude. Variants 124A–124B. Primogem income by source per version, from scanner readings. Lives in D: Genshin › Pulls › Income (ny lenke under Pulls). Maya M5: overlaps 1 (waiting for Mathias). Picked 2026-12-18: build as part of Pull savings (#1); net income, unknown changes as unknown (M5). |
+| 124 | Primogem income | Built (#174) |  | From Claude. Variants 124A–124B. Primogem income by source per version, from scanner readings. Built as the widget Net income by version at the bottom of Pulls › Savings. Maya M5: overlaps 1 (waiting for Mathias). Picked 2026-12-18: build as part of Pull savings (#1); net income, unknown changes as unknown (M5). |
 | 125 | Daily routine time | Built (#145) |  | From Claude. How long dailies take per day, from session time and scanner. Lives in D: Genshin › Play › Sessions (egen graf). Maya M5: belongs with 113/101 (waiting for Mathias). Picked 2026-12-18: build as part of Session plan (#113). |
-| 126 | Cooldowns | Picked |  | From Claude. Variants 126A–126B. Expeditions, transformer and other cooldowns read from screen. Lives in D: Genshin › Play › Today, og samlet på Home › Today. Maya M5: only with an action in 35/44 (waiting for Mathias). Picked 2026-12-18. Show "last confirmed", never guess (M5). |
+| 126 | Cooldowns | Built (#175) |  | From Claude. Variants 126A–126B. Expeditions, transformer and other cooldowns read from screen. Lives in D: Genshin › Play › Today, og samlet på Home › Today. Maya M5: only with an action in 35/44 (waiting for Mathias). Picked 2026-12-18. Show "last confirmed", never guess (M5). |
 | 127 | Event history | Built (#144) |  | From Claude. Completed events and rewards per version with completion chart. Lives in D: Genshin › Play › Versions › Events. Maya M5: belongs in 105 (waiting for Mathias). Picked 2026-12-18: build as part of Version recap (#105); unknown is not "not completed" (M5). |
 | 128 | Progress per hour | Dropped ✕ |  | From Claude. Upgrades, primos and resin used per hour of play, weekly trend. Lives in D: Genshin › Play › Sessions › Efficiency. Maya M5: set aside (waiting for Mathias). Dropped 2026-12-18. |
 
@@ -317,7 +322,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 129 | Daily check-in reminder | Picked |  | From Claude. Reminder and link for the HoYoLAB daily check-in per game; no login or automation. Source: popular auto check-in tools on Reddit/GitHub. Lives in D: Home › Today (én linje per spill). Picked 2026-12-18. |
+| 129 | Daily check-in reminder | Built (#183) |  | From Claude. Reminder and link for the HoYoLAB daily check-in per game; no login or automation. Source: popular auto check-in tools on Reddit/GitHub. Lives in D: Home › Today (én linje per spill). Picked 2026-12-18. Maya M15 (waiting for Mathias). |
 | 130 | Who should wear this? | Built (#146) |  | From Claude. Variants 130A–130B. After a scan, rank which of your characters a new artifact suits. Source: HSR 2.4 relic recommendations (Siliconera). Lives in D: Genshin › Account › Gear › Artifacts. Maya M10 (taken). Picked 2026-12-18 together with M10 (team conflict). |
 | 131 | Card collection (TCG) | Later |  | From Claude. Genius Invokation card collection read from the card book. Source: collection trackers like Paimon.moe. Lives in D: Genshin › Account › Collection › Cards. On hold (2026-12-18). |
 | 132 | Next cycle readiness | Built (#148) |  | From Claude. Variants 132A–132B. Next endgame lineup vs your built teams before reset. Source: pre-reset planning posts on Reddit. Lives in D: Genshin › Progress › Endgame, og én linje per spill på Home › Week. Picked 2026-12-18 and extended: show which bosses/enemies matter, suggest teams against them, a toggle that also shows characters you do not own, and one click adds such a character to the wishlist / pull plan. |
@@ -328,10 +333,10 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 134 | Gear conflicts | Not picked |  | From Claude. Variants 134A–134B. Saved gear per team and warnings when two teams need the same piece. Source: ZZZ loadout requests (ComicBook). Lives in D: Genshin › Account › Teams. |
-| 135 | Pull or skip? | Not picked |  | From Claude. One pull/skip verdict per upcoming banner, combining savings, pity, rerun forecast and odds. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. |
-| 136 | Expiring soon | Not picked |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. |
+| 135 | Pull or skip? | Not picked |  | From Claude. One pull/skip verdict per upcoming banner, combining savings, pity, rerun forecast and odds. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (waiting for Mathias). |
+| 136 | Expiring soon | Not picked |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (waiting for Mathias). Maya M15 (waiting for Mathias). |
 | 137 | Roster gaps | Not picked |  | From Claude. Variants 137A–137B. Element x role matrix of built characters with gaps and banners that fill them. Source: role-based lists on Prydwen. Lives in D: Genshin › Account › Characters › Gaps. |
-| 138 | Surplus materials | Not picked |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. |
+| 138 | Surplus materials | Not picked |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. Maya M13 (waiting for Mathias). |
 
 ## Runde 10 · Flere spill
 
@@ -352,6 +357,27 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 146 | Agent trust (ZZZ) | Not picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. |
 | 147 | Routine runner | Not picked |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). |
 | 148 | Savings in all games | Not picked |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. |
+
+## Runde 12 · Små ting som lønner seg
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 149 | Monthly passes | Not picked |  | From Claude. Days left on each monthly pass across games, with a reminder 3 days before expiry. Lives in D: Home › Week. Maya M15 (waiting for Mathias). |
+| 150 | Double drops | Not picked |  | From Claude. Variants 150A–150B. Double-drop events with where to spend stamina today based on your plan. Lives in D: Home › Today and the game's Plan. Maya M14 (waiting for Mathias). |
+| 151 | Echo of War (Star Rail) | Not picked |  | From Claude. HSR weekly bosses with needs from your targets; same logic as Weekly bosses (#117). Lives in D: Honkai: Star Rail › Progress › Endgame. |
+| 152 | Garden and crafting (Petit Planet) | Not picked |  | From Claude. Life-sim timers (crops, workshop, visitors) shown as clock times. Lives in D: Petit Planet › Play › Today. |
+| 153 | Luck vs other players | Not picked |  | From Claude. Compare pull luck with opted-in Atlas users. Needs sign-in. Source: wuwatracker global stats. Lives in D: Genshin › Pulls › Luck. |
+
+## Runde 13 · Fra Codex
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 154 | Correct play time | Not picked |  | From Codex. Left a game running over dinner? On the original session, mark 18:20–19:05 as away and preview the change to daily and weekly totals. Keep the recorded session, notes and tags intact so the correction can be undone. Lives in D: Game › Play › Sessions › Journal. |
+| 155 | Restore preview | Not picked |  | From Codex. Compare a backup with the current archive before restoring. Show which games, sessions and builds would be added, replaced or removed. Flag unreadable data and let the user cancel without writing anything. Lives in D: Settings › Data › Backups. |
+| 156 | Artifact upgrade history | Not picked |  | From Codex. Follow one artifact from +0 to +20. Pin it and compare recorded substats after each upgrade, even when the wearer changes. Leave missing rolls unknown and ask before linking similar pieces. Extends idea 96. Lives in D: Genshin › Account › Gear. |
+| 157 | First clear | Not picked |  | From Codex. Record attempts against one boss or challenge, including failed runs. After the first win, compare the team and one short change note with the last failed attempt. Count logged attempts only. Lives in D: Game › Progress › Endgame. |
+| 158 | Would I pull again? | Not picked |  | From Codex. Revisit a character 30 days after a logged pull and record Yes, No or Unsure with an optional private reason. Show past answers when considering a rerun, without guessing from play time. Extends idea 135. Lives in D: Game › Pulls › Reruns. |
+| 159 | Spoiler covers | Not picked |  | From Codex. Hide selected screenshots behind a neutral cover until a chosen quest is marked complete. Keep thumbnails and titles hidden in Atlas, allow a one-time reveal and leave original files untouched. Depends on ideas 109 and 116. Lives in D: Genshin › Play › Gallery. |
 
 ## Build plan for picked ideas
 

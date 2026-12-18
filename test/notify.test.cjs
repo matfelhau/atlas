@@ -376,6 +376,17 @@ test('scan is a notification type, bell on and Windows off by default, and avail
   assert.equal(N.TYPE_INFO.find((t) => t.id === 'scan').available, true);
 });
 
+test('scanEvents: attributes name the saved fields and group individual stats', () => {
+  const body = (...fields) => N.scanEvents({
+    entries: [sl(5, { screen: 'attributes', changed: fields.length, fields })],
+  }, {}, SCAN_NOW)[0].body;
+  assert.equal(body('level'), 'Level saved');
+  assert.equal(body('stats'), 'Stats saved');
+  assert.equal(body('level', 'stats'), 'Level, Stats saved');
+  assert.equal(body('stat.hp', 'stat.atk', 'stats'), 'Stats saved');
+  assert.equal(body('ascension'), 'Ascension saved');
+});
+
 test('scanEvents: one event per character per day with a stable key, href and merged labels', () => {
   const log = { entries: [sl(5, { fields: ['level'], screen: 'attributes' }), sl(10), sl(20, { fields: ['talents'], screen: 'talents' })] };
   const ev = N.scanEvents(log, { mualani: 'Mualani' }, SCAN_NOW);
@@ -479,6 +490,15 @@ test('conflictEvents: one check event per conflict with a stable key, text and l
   assert.deepEqual(N.conflictEvents({ mualani: confRec() }, {}, SCAN_NOW).map((e) => e.key), [ev[0].key], 'same key every time');
 });
 
+test('conflictEvents: an unchanged read after a manual edit starts its own 24-hour window', () => {
+  const lastRead = SCAN_NOW - 60e3;
+  const records = { a: confRec({ updated: SCAN_NOW - 25 * 3600e3, lastRead }) };
+  const events = N.conflictEvents(records, {}, SCAN_NOW);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].expires, lastRead + 24 * 3600e3);
+  assert.deepEqual(N.conflictEvents(records, {}, events[0].expires + 1), []);
+});
+
 test('conflictEvents: none for locked, kept or equal values, old scans or bad input', () => {
   assert.deepEqual(N.conflictEvents({ a: confRec({}, { locked: ['level'] }) }, {}, SCAN_NOW), []);
   assert.deepEqual(N.conflictEvents({ a: confRec({}, { keep: { level: 80 } }) }, {}, SCAN_NOW), []);
@@ -487,4 +507,121 @@ test('conflictEvents: none for locked, kept or equal values, old scans or bad in
   assert.deepEqual(N.conflictEvents(undefined, {}, SCAN_NOW), []);
   assert.deepEqual(N.conflictEvents({ a: confRec() }, {}, NaN), []);
   assert.deepEqual(N.conflictEvents({ a: null }, {}, SCAN_NOW), []);
+});
+
+// Spec 126: cooldowns reach the bell.
+const CD_NOW = new Date(2026, 11, 18, 14, 20).getTime();
+const cdGames = [{ id: 'genshin', name: 'Genshin Impact', cooldowns: [{ id: 'transformer', name: 'Parametric Transformer', hours: [166] }, { id: 'bounties', name: 'Reputation bounties', checklist: 'bounties' }] }];
+const cdStore = (readyAt, atMs = readyAt - 166 * 3600e3) => ({ genshin: { transformer: { readyAt, at: atMs, src: 'manual' } } });
+
+test('cooldown is a notification type: bell on, Windows off by default, with a Settings row', () => {
+  assert.ok(N.TYPES.includes('cooldown'));
+  assert.deepEqual(N.SETTINGS.defaults.notifyTypes.cooldown, { bell: true, windows: false });
+  const row = N.TYPE_INFO.find((t) => t.id === 'cooldown');
+  assert.deepEqual([row.label, row.text, row.available], ['Cooldowns', 'Something you started is ready again', true]);
+});
+
+test('cooldownEvents fires at readyAt, not before, not after 24 h', () => {
+  const store = cdStore(CD_NOW);
+  assert.equal(N.cooldownEvents(cdGames, store, CD_NOW - 1).length, 0, 'not before');
+  const [e, ...rest] = N.cooldownEvents(cdGames, store, CD_NOW);
+  assert.equal(rest.length, 0);
+  assert.equal(e.type, 'cooldown');
+  assert.equal(e.game, 'genshin');
+  assert.equal(e.key, `cooldown:genshin:transformer:${CD_NOW}`);
+  assert.equal(e.expires, CD_NOW + 24 * 3600e3);
+  assert.equal(e.href, '#/game/genshin/today');
+  assert.equal(e.title, 'Parametric Transformer is ready');
+  assert.match(e.body, /^From what you confirmed \d\d:\d\d\. You may already have collected it\.$/);
+  assert.equal(N.cooldownEvents(cdGames, store, CD_NOW + 24 * 3600e3 - 1).length, 1);
+  assert.equal(N.cooldownEvents(cdGames, store, CD_NOW + 24 * 3600e3).length, 0, 'not after 24 h');
+});
+
+test('cooldownEvents skips idle, bounties, unknown ids, junk and a game without cooldowns', () => {
+  assert.equal(N.cooldownEvents(cdGames, { genshin: { transformer: { readyAt: null, at: CD_NOW - 1000, src: 'manual' } } }, CD_NOW).length, 0, 'collected');
+  assert.equal(N.cooldownEvents(cdGames, { genshin: { bounties: { readyAt: CD_NOW - 1000, at: CD_NOW - 2000, src: 'manual' } } }, CD_NOW).length, 0);
+  assert.equal(N.cooldownEvents(cdGames, { genshin: { nope: { readyAt: CD_NOW - 1000, at: CD_NOW - 2000, src: 'manual' } } }, CD_NOW).length, 0);
+  assert.equal(N.cooldownEvents([{ id: 'genshin' }], cdStore(CD_NOW), CD_NOW).length, 0);
+  for (const x of [undefined, null, [], 'x']) assert.deepEqual(N.cooldownEvents(cdGames, x, CD_NOW), []);
+  assert.deepEqual(N.cooldownEvents(undefined, cdStore(CD_NOW), CD_NOW), []);
+  assert.deepEqual(N.cooldownEvents(cdGames, cdStore(CD_NOW), NaN), []);
+});
+
+test('cooldownEvents: starting again gives a new key, so it is announced again', () => {
+  const a = N.cooldownEvents(cdGames, cdStore(CD_NOW), CD_NOW)[0].key;
+  const b = N.cooldownEvents(cdGames, cdStore(CD_NOW + 3600e3), CD_NOW + 3600e3)[0].key;
+  assert.notEqual(a, b);
+});
+
+test('a ready cooldown goes to the bell only by default, and once', () => {
+  const events = N.cooldownEvents(cdGames, cdStore(CD_NOW), CD_NOW);
+  const state = { settings: { notify: true }, playing: [], notified: {}, utcOffsetMin: 0 };
+  const r = N.schedule(events, state, CD_NOW);
+  assert.equal(r.bell.sent.length, 1);
+  assert.equal(r.send.length, 0, 'no Windows popup by default');
+  const again = N.schedule(events, { ...state, notified: N.markSent({}, r.done, CD_NOW) }, CD_NOW + 60e3);
+  assert.equal(again.bell.sent.length, 0, 'only once');
+  const muted = N.schedule(events, { ...state, settings: { notify: true, notifyMute: { genshin: true } } }, CD_NOW);
+  assert.equal(muted.bell.sent.length, 0, 'muted games stay quiet');
+});
+
+test('saved notifyTypes from before cooldowns keep their choices and get the default for it', () => {
+  const old = Object.fromEntries(N.TYPES.filter((t) => t !== 'cooldown').map((t) => [t, { bell: false, windows: false }]));
+  const out = N.migrate({ notifyTypes: old });
+  assert.deepEqual(out.notifyTypes.cooldown, { bell: true, windows: false });
+  assert.deepEqual(out.notifyTypes.session, { bell: false, windows: false });
+});
+
+// Daily check-in (spec 129). Check-in day ends 00:00 UTC+8 = 16:00 UTC.
+test('checkinEvents fires only in the last 6 hours, when today is not marked and a day was marked before', () => {
+  const reset = { hour: 0, utcOffset: 8 };
+  const games = [{ id: 'genshin', short: 'Genshin', name: 'Genshin Impact', checkin: { name: 'HoYoLAB daily check-in', url: null, reset } }, { id: 'nte', short: 'NTE' }];
+  const used = { genshin: { since: '2026-12-01', days: ['2026-12-01'] } };
+  const reset16 = Date.UTC(2026, 11, 18, 16);
+  assert.deepEqual(N.checkinEvents(games, used, reset16 - 6 * 3600e3 - 1), [], 'more than 6 hours before');
+  const [e] = N.checkinEvents(games, used, reset16 - 6 * 3600e3);
+  assert.equal(e.type, 'checkin');
+  assert.equal(e.key, 'checkin:genshin:2026-12-18');
+  assert.equal(e.expires, reset16);
+  assert.equal(e.href, '#/');
+  assert.equal(e.game, 'genshin');
+  assert.equal(e.title, 'Genshin check-in not marked');
+  assert.match(e.body, /^The day ends \d\d:\d\d\. Open the check-in from Home\.$/);
+  assert.equal(N.checkinEvents(games, used, reset16 - 1).length, 1);
+  assert.deepEqual(N.checkinEvents(games, used, reset16), [], 'a new day has just started');
+  assert.equal(N.checkinEvents(games, used, reset16 + 20 * 3600e3)[0].key, 'checkin:genshin:2026-12-19', 'the next day gives a new key');
+});
+
+test('checkinEvents stays quiet when today is marked, with zero stored days and for games without checkin', () => {
+  const reset = { hour: 0, utcOffset: 8 };
+  const games = [{ id: 'genshin', short: 'Genshin', checkin: { name: 'x', url: null, reset } }, { id: 'nte', short: 'NTE' }];
+  const near = Date.UTC(2026, 11, 18, 14);
+  assert.deepEqual(N.checkinEvents(games, { genshin: { since: '2026-12-01', days: ['2026-12-01', '2026-12-18'] } }, near), []);
+  assert.deepEqual(N.checkinEvents(games, {}, near), []);
+  assert.deepEqual(N.checkinEvents(games, { genshin: { since: '2026-12-01', days: [] } }, near), []);
+  assert.deepEqual(N.checkinEvents(games, { nte: { since: '2026-12-01', days: ['2026-12-01'] } }, near), []);
+  assert.deepEqual(N.checkinEvents(games, null, near), []);
+  assert.deepEqual(N.checkinEvents(null, { genshin: { days: ['2026-12-01'] } }, near), []);
+  assert.deepEqual(N.checkinEvents(games, { genshin: { days: ['2026-12-01'] } }, NaN), []);
+});
+
+test('the check-in type is bell only by default and follows schedule()', () => {
+  assert.ok(N.TYPES.includes('checkin'));
+  assert.deepEqual(N.pref({}, 'checkin'), { bell: true, windows: false });
+  assert.ok(N.TYPE_INFO.some((t) => t.id === 'checkin' && t.label === 'Daily check-in' && t.text === "Today's check-in is not marked and the day ends soon"));
+  const e = { key: 'checkin:genshin:2026-12-18', type: 'checkin', game: 'genshin', title: 't', body: 'b' };
+  const r = N.schedule([e], { settings: { notify: true }, notified: {} }, at(15));
+  assert.equal(r.bell.sent.length, 1);
+  assert.equal(r.send.length, 0, 'no Windows popup by default');
+  const muted = N.schedule([e], { settings: { notifyMute: { genshin: true } }, notified: {} }, at(15));
+  assert.equal(muted.bell.sent.length, 0);
+  const off = N.schedule([e], { settings: { notifyTypes: { ...N.SETTINGS.defaults.notifyTypes, checkin: { bell: false, windows: false } } }, notified: {} }, at(15));
+  assert.equal(off.bell.sent.length, 0);
+});
+
+test('old saved notifyTypes without checkin get the bell-only default', () => {
+  const old = Object.fromEntries(N.TYPES.filter((t) => t !== 'checkin').map((t) => [t, { bell: true, windows: true }]));
+  const m = N.migrate({ notifyTypes: old });
+  assert.deepEqual(m.notifyTypes.checkin, { bell: true, windows: false });
+  assert.deepEqual(m.notifyTypes.session, { bell: true, windows: true });
 });

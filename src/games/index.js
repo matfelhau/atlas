@@ -15,12 +15,14 @@
 //   records         { stats: [{ key, label, unit, value(build), piece?(relic) }] } for Hall of fame (se genshin-records.js, src/records.js); krever loadDetails
 //   updateDay       { currency } kort navn på premiumvalutaen i Update day ("primos"); uten modul brukes pulls.currency
 //   endgame         { modes, cycles } for Next cycle readiness (se genshin-endgame.js, src/endgame.js); krever loadDetails
+//   patchChanges    { updated, versions } fra <id>-patch-changes.json: offisielle endringer per versjon (src/patchChanges.js, electron/patchchanges.cjs); krever characters
 //   targetPresets   { [karakter-id]: mål } forslag til byggemål (src/targets.js)
 //   loadDetails()   valgfritt: lastes for rostertabellen (karakterdetaljer med build-id og settnavn)
 import * as genshin from './genshin.js';
 import { EVENTS } from './genshin-events.js';
 import { RECORDS } from './genshin-records.js';
 import { ENDGAME } from './genshin-endgame.js';
+import PATCH_CHANGES from '../data/genshin-patch-changes.json';
 import TARGET_PRESETS from '../data/genshin-targets.json';
 import { GOALS } from './genshin-goals.js';
 import { PULLS as GENSHIN_PULLS } from './genshin-pulls.js';
@@ -31,6 +33,7 @@ const MODULES = {
   genshin: {
     characters: genshin.CHARACTERS,
     find: genshin.findCharacter,
+    story: genshin.story,
     label: genshin.shortName,
     elements: genshin.ELEMENTS,
     elementIcon: genshin.elementIcon,
@@ -45,6 +48,7 @@ const MODULES = {
     endgame: ENDGAME,
     targetPresets: TARGET_PRESETS,
     updateDay: { currency: 'primos' },
+    patchChanges: PATCH_CHANGES,
   },
 };
 

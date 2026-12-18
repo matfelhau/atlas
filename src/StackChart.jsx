@@ -1,3 +1,4 @@
+import { shortGame } from './labels.js';
 import { useState } from 'react';
 import { duration, niceMax, HOUR } from './time.js';
 import { chartKey, swatchStyle } from './a11y.js';
@@ -56,7 +57,7 @@ export function Legend({ games, by }) {
   return (
     <div className="legend">
       {shown.map((g) => (
-        <span key={g.id}><i className="dot" style={swatchStyle(key[g.id].color, key[g.id].pattern)} />{key[g.id].letter && <em className="key-letter">{key[g.id].letter}</em>}{g.name}<b>{duration(by[g.id])}</b></span>
+        <span key={g.id} title={g.name}><i className="dot" style={swatchStyle(key[g.id].color, key[g.id].pattern)} />{key[g.id].letter && <em className="key-letter">{key[g.id].letter}</em>}{shortGame(g)}<b>{duration(by[g.id])}</b></span>
       ))}
     </div>
   );

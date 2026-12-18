@@ -3,6 +3,8 @@
 // electron/games/*.cjs og de innebygde kopiene av bannere og events.
 // Ren funksjon uten nett og filer; scripts/data-check.cjs leser filene og skriver rapporten.
 
+const { cmp } = require('./updateday.cjs');
+
 const DAY = 24 * 60 * 60 * 1000;
 const SOON = 14; // dager: en patch som ikke er bekreftet så tett på, må sjekkes nå
 const OLD_SNAPSHOT = 14; // dager før en innebygd kopi regnes som gammel
@@ -36,6 +38,13 @@ function checkPatches(g, today) {
   const level = left <= SOON ? 'warn' : 'info';
   out.push({ level, game: g.id, what: 'patches', text: `Next version after ${lastV} is only predicted (${isoDay(next)}, in ${left} days). Confirm it once announced.` });
   return out;
+}
+
+// Daily check-in (spec 129): the official address must be copied from HoYoLAB by the weekly check, never typed from memory.
+function checkCheckin(g) {
+  if (!g.checkin) return [];
+  if (g.checkin.url === null) return [{ level: 'warn', game: g.id, what: 'checkin', text: 'checkin.url is not filled. Copy the official check-in address from HoYoLAB.' }];
+  return [{ level: 'ok', game: g.id, what: 'checkin', text: 'Check-in address is in the file.' }];
 }
 
 function checkResets(g, today) {
@@ -88,6 +97,15 @@ function checkEndgame(endgame, games, today) {
   return out;
 }
 
+// Patch changes (src/data/<spill>-patch-changes.json): nyeste versjon som har startet må være lest i de offisielle notatene.
+function checkPatchChanges(g, data, today) {
+  const started = (g.patches?.known || []).filter(([, d]) => dayMs(d) <= today).map(([v]) => v).sort(cmp);
+  const v = started[started.length - 1];
+  if (!g.features?.includes('patch-changes') || !v) return [];
+  if (data?.versions?.[v]?.checked === true) return [{ level: 'ok', game: g.id, what: 'patch-changes', text: `Patch changes for ${v} are checked.` }];
+  return [{ level: 'warn', game: g.id, what: 'patch-changes', text: `Patch changes for ${v} are not checked. Read the official update details.` }];
+}
+
 function checkSnapshot(name, snap, now, gameIds) {
   const out = [];
   if (!snap || typeof snap !== 'object') return [{ level: 'stale', game: null, what: name, text: `${name} snapshot is missing or unreadable.` }];
@@ -105,11 +123,12 @@ function checkSnapshot(name, snap, now, gameIds) {
 }
 
 // games: liste fra electron/games; banners/events: innholdet i *-snapshot.json; now: ms.
-function checkData({ games, banners, events, endgame, now = Date.now() }) {
+function checkData({ games, banners, events, endgame, patchChanges, now = Date.now() }) {
   const today = dayMs(isoDay(now));
   const out = [];
-  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today));
+  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today), ...checkCheckin(g));
   out.push(...checkEndgame(endgame, games, today));
+  for (const g of games || []) out.push(...checkPatchChanges(g, patchChanges?.[g.id], today));
   const has = (f) => (games || []).filter((g) => g.features?.includes(f)).map((g) => g.id);
   if (has('banners').length) out.push(...checkSnapshot('banners', banners, now, has('banners')));
   if (has('events').length) out.push(...checkSnapshot('events', events, now, has('events')));
@@ -136,4 +155,4 @@ function report(findings, now = Date.now()) {
 
 const needsWork = (findings) => findings.some((f) => f.level === 'stale' || f.level === 'warn');
 
-module.exports = { SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, report, needsWork };
+module.exports = { checkCheckin, SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, checkPatchChanges, report, needsWork };

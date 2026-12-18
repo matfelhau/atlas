@@ -12,11 +12,11 @@ const by = (rows, id) => rows.find((r) => r.id === id);
 test('with no log everything is unknown and nothing is NaN', () => {
   const rows = checks(log(), { scannerOn: true, running: false, size: null });
   assert.deepEqual(rows.map((r) => [r.id, r.state, r.text]), [
-    ['genshin', 'unknown', 'Not running'], ['size', 'unknown', 'Unknown'], ['layout', 'unknown', 'Not enough reads yet'], ['language', 'unknown', 'Unknown'],
+    ['genshin', 'unknown', 'Not running'], ['size', 'unknown', 'Unknown'], ['layout', 'unknown', 'Not enough reads yet'], ['language', 'unknown', 'Unknown'], ['cost', 'unknown', 'Unknown'],
   ]);
   assert.equal(JSON.stringify(rows).includes('NaN'), false);
   assert.deepEqual(accuracy(log(), NOW).map((a) => a.pct), [null, null, null, null, null, null]);
-  assert.deepEqual(checks(undefined, {}).map((r) => r.state), ['unknown', 'unknown', 'unknown', 'unknown']);
+  assert.deepEqual(checks(undefined, {}).map((r) => r.state), ['unknown', 'unknown', 'unknown', 'unknown', 'unknown']);
 });
 
 test('Genshin check follows running', () => {
@@ -116,4 +116,17 @@ test('test result text', () => {
   assert.equal(testSummary(null), 'Nothing to read. Open a character screen in Genshin.');
   assert.equal(fieldLabel('relic.sands'), 'Sands');
   assert.equal(fieldLabel('weapon.id'), 'Weapon');
+});
+
+test('check time: unknown before the first check, ok when fast, warn when slow', async () => {
+  const { costCheck, SLOW_CHECK, YIELDS_TEXT, checks } = await import('../src/scannerHealth.js');
+  assert.deepEqual(costCheck(null), { id: 'cost', label: 'Check time', state: 'unknown', text: 'Unknown' });
+  assert.equal(costCheck({ capture: 80, total: null }).state, 'unknown');
+  assert.deepEqual(costCheck({ capture: 80.4, total: 310.6 }), { id: 'cost', label: 'Check time', state: 'ok', text: '311 ms, screen capture 80 ms' });
+  assert.equal(costCheck({ capture: 900, total: SLOW_CHECK + 1 }).state, 'warn');
+  assert.equal(costCheck({ total: SLOW_CHECK }).state, 'ok');
+  assert.equal(costCheck({ total: 12 }).text, '12 ms');
+  // Preview som lar den offisielle appen skanne sier fra; ellers ingen ekstra rad.
+  assert.equal(checks(undefined, { yields: true }).find((r) => r.id === 'yields').text, YIELDS_TEXT);
+  assert.equal(checks(undefined, {}).some((r) => r.id === 'yields'), false);
 });

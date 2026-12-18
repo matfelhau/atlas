@@ -32,8 +32,10 @@ export function parseInput(field, text) {
     if (!parts.every((p) => /^\d+$/.test(p))) return null;
     v = parts.map(Number);
   } else {
-    if (!/^\d+([.,]\d+)?$/.test(t)) return null;
-    v = Number(t.replace(',', '.'));
+    // "38,041" er et tusenskille (slik spillet viser HP), ikke 38.041. "45,2" er fortsatt desimal.
+    if (/^\d{1,3}(,\d{3})+$/.test(t)) v = Number(t.replace(/,/g, ''));
+    else if (/^\d+([.,]\d+)?$/.test(t)) v = Number(t.replace(',', '.'));
+    else return null;
   }
   return validValue(field, v) ? v : null;
 }

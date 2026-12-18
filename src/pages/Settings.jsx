@@ -73,6 +73,10 @@ export default function Settings({ state, section = 'general', toggleFavourite }
 
     { id: 'pause', section: 'tracking', title: 'Pause tracking', text: 'No new sessions are recorded while paused.', control: (
       <Toggle label="Pause tracking" on={s.paused} onChange={(v) => set('paused', v)} />) },
+    { id: 'merge-gap', section: 'tracking', title: 'Join short breaks', text: 'Sessions in the same game with a shorter break than this show as one session, break included, also for play you already have. Your saved sessions are not changed.', control: (
+      <select className="btn" aria-label="Join short breaks" value={s.mergeGap} onChange={(e) => set('mergeGap', Number(e.target.value))}>
+        {settingsLib.GAP_CHOICES.map((m) => <option key={m} value={m}>{m ? `Under ${m} min` : 'Off'}</option>)}
+      </select>) },
     { id: 'rollover', section: 'tracking', title: 'Day starts at', text: 'When a new day begins for daily things. Play after midnight but before this hour can still count for the day before. Saved now; day views will use it step by step.', control: (
       <HourSelect label="Day starts at" value={s.dayRollover} onChange={(v) => set('dayRollover', v)} />) },
 

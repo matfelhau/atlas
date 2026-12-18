@@ -1,3 +1,4 @@
+import { shortGame } from '../labels.js';
 import { useMemo, useState } from 'react';
 import { characterGroups, gameModule } from '../games/index.js';
 import { stats, hours } from '../time.js';
@@ -103,7 +104,7 @@ export default function Profile({ state, setProfile }) {
               <div className="w-head prof-sub">Banner</div>
               <div className="seg">
                 <button className={cur.banner ? '' : 'on'} onClick={() => set({ banner: null })}>None</button>
-                {state.games.map((g) => <button key={g.id} className={cur.banner === g.id ? 'on' : ''} onClick={() => set({ banner: g.id })}>{g.short || g.name}</button>)}
+                {state.games.map((g) => <button key={g.id} className={cur.banner === g.id ? 'on' : ''} onClick={() => set({ banner: g.id })}>{shortGame(g)}</button>)}
               </div>
             </section>
           )}

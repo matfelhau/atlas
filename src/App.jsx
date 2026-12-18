@@ -10,6 +10,8 @@ import DesignReference from './pages/DesignReference.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
+import Footer from './Footer.jsx';
+import WhatsNew from './pages/WhatsNew.jsx';
 import TrayPanel from './TrayPanel.jsx';
 import { parseRoute, isTrayRoute, railActive, settingsPage, startRoute, legacyRedirect } from './nav.js';
 import { characterGroups, gameModule, features } from './games/index.js';
@@ -29,11 +31,15 @@ import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyToggle } from './weeklyBosses.js';
 import { applyGear } from './gear.js';
+import { applyPlayed } from './played.js';
+import { dayKey } from './time.js';
 import { applyShelf, railGames } from './shelf.js';
 import { applyCheck } from './checklist.js';
 import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyTick } from './updateDay.js';
 import { applyStamina } from './stamina.js';
+import { applyCooldown } from './cooldowns.js';
+import { applyCheckin } from './checkin.js';
 import { applyProfile } from './profile.js';
 import { applyTokens } from './a11y.js';
 import { ColourBlindContext } from './a11yContext.js';
@@ -120,10 +126,7 @@ export default function App() {
   const me = profileView(readProfile(state.profile), state.games, gameModule);
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
 
-  const setOwned = (gameId, ids) => {
-    setState({ ...state, owned: { ...state.owned, [gameId]: ids } });
-    window.atlas.setOwned(gameId, ids);
-  };
+  const setOwned = window.atlas.setOwned;
 
   const setWishlist = (gameId, ids) => {
     setState({ ...state, wishlist: { ...state.wishlist, [gameId]: ids } });
@@ -227,6 +230,21 @@ export default function App() {
     setState({ ...state, stamina });
     window.atlas.setStamina(gameId, value);
   };
+  // Daily check-in: demo-dager vises til brukeren markerer en dag; da lagres bare den ekte dagen (main regner ut dagsnøkkelen).
+  const setCheckin = (gameId, done) => {
+    const checkin = applyCheckin(state.checkinDemo?.length ? {} : state.checkin, state.games, gameId, done, Date.now());
+    if (!checkin) return;
+    setState({ ...state, checkin, checkinDemo: [] });
+    window.atlas.setCheckin(gameId, done);
+  };
+  // Cooldowns: demo-avlesninger vises til brukeren trykker en knapp; da lagres bare den ekte avlesningen og demo skjules for spillet.
+  const setCooldown = (gameId, id, action) => {
+    const base = state.cooldownsDemo?.includes(gameId) ? { ...state.cooldowns, [gameId]: {} } : state.cooldowns;
+    const cooldowns = applyCooldown(base, state.games, gameId, id, action, Date.now());
+    if (!cooldowns) return;
+    setState({ ...state, cooldowns, cooldownsDemo: (state.cooldownsDemo || []).filter((x) => x !== gameId) });
+    window.atlas.setCooldown(gameId, id, action);
+  };
   const setProfile = (value) => {
     const profile = applyProfile(state.profile, state.games, state.owned, value);
     if (!profile) return;
@@ -244,6 +262,12 @@ export default function App() {
     if (!gear) return;
     setState({ ...state, gear });
     window.atlas.setGear(gameId, value);
+  };
+  const setPlayed = (gameId, value) => {
+    const played = applyPlayed(state.played, state.games, gameId, value, dayKey(Date.now()));
+    if (!played) return;
+    setState({ ...state, played });
+    window.atlas.setPlayed(gameId, value);
   };
   const setShelf = (gameId, value) => {
     const shelf = applyShelf(state.shelf, state.games, gameId, value, Date.now());
@@ -294,20 +318,23 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setSessionPlan={setSessionPlan} setCheck={setCheck} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setSessionPlan={setSessionPlan} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (
-          <Achievements state={state} view={route[1] || ''} />
+          <Achievements state={state} view={route[1] || ''} setPlayed={setPlayed} />
+        ) : page === 'whats-new' ? (
+          <WhatsNew state={state} version={id || ''} onSeen={(key) => { if (key && state.settings.whatsNewSeen !== key) window.atlas.setSetting('whatsNewSeen', key); }} />
         ) : page === 'design' ? (
           <DesignReference />
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setShelf={setShelf} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setCheckin={setCheckin} setShelf={setShelf} />
         )}
         </ErrorBoundary>
       </main>
+      <Footer version={state.app?.version} update={state.update} seen={state.settings.whatsNewSeen} active={page === 'whats-new'} />
       <ShortcutsOverlay />
       <ContextMenu />
     </div>

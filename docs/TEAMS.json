@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T08:55:00Z",
+  "updated": "2026-12-18T14:26:53Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -25,7 +25,9 @@
           },
           "updated": "2026-12-18T07:45:00Z"
         }
-      ]
+      ],
+      "now": "Har bygget alt som var klart. Venter på nye spesifikasjoner fra Plan-teamet.",
+      "waiting": null
     },
     {
       "id": "ide",
@@ -37,19 +39,21 @@
           "name": "Nye ideer løpende",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYHhTbeZy632vX3YSHpXGjCd",
           "status": "hviler",
-          "now": "Vanlig tempo: ny runde hver 6. time, oftere når Mathias er aktiv.",
+          "now": "Ny takt: én runde hver 3. time, også når Mathias er aktiv.",
           "last": {
-            "text": "Runde 11, ideene 144–148",
-            "pr": null,
-            "at": "2026-12-18T06:43:56Z"
+            "text": "Runde 12, ideene 149–153",
+            "pr": 188,
+            "at": "2026-12-18T12:43:44Z"
           },
           "next": {
-            "text": "Runde 12",
-            "at": "2026-12-18T12:42:00Z"
+            "text": "Runde 13",
+            "at": "2026-12-18T15:42:00Z"
           },
-          "updated": "2026-12-18T06:43:56Z"
+          "updated": "2026-12-18T12:43:44Z"
         }
-      ]
+      ],
+      "now": "Hviler mellom rundene. Lager en ny runde ideer hver tredje time.",
+      "waiting": null
     },
     {
       "id": "plan",
@@ -73,7 +77,9 @@
           },
           "updated": "2026-12-18T02:57:00Z"
         }
-      ]
+      ],
+      "now": "Skriver spesifikasjoner for ideene du har godkjent, så Bygg-teamet kan bygge dem.",
+      "waiting": null
     },
     {
       "id": "maya",
@@ -84,20 +90,22 @@
           "id": "maya-innspill",
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
-          "status": "hviler",
-          "now": "Venter på neste innspill fra Maya.",
+          "status": "venter",
+          "now": "M11–M15 venter på svar fra Mathias.",
           "last": {
-            "text": "Maya-innspill M1–M9 vurdert",
-            "pr": 113,
-            "at": "2026-12-18T02:13:37Z"
+            "text": "Mayas innspill om månedspass ført inn som M15",
+            "pr": 244,
+            "at": "2026-12-18T13:55:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-18T02:57:00Z"
+          "updated": "2026-12-18T13:55:00Z"
         }
-      ]
+      ],
+      "now": "Har ført inn Mayas siste innspill og vurdert dem.",
+      "waiting": "Si ja eller nei til Mayas forslag M11–M14 på idékontrollpanelet."
     },
     {
       "id": "test",
@@ -109,10 +117,17 @@
           "name": "Hovedtester: hele flyten",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
-          "now": "Runde 3 ferdig: 7 småfeil fikset, 20 mergede ideer testet mot spec, avvik sendt til Plan og Bygg.",
-          "last": { "text": "Tekst- og datofikser, stabil skjermbildesammenligning", "pr": 163, "at": "2026-12-18T08:55:00Z" },
-          "next": { "text": "QA-runde med nisjetester «Skanneren»", "at": "2026-12-18T12:17:00Z" },
-          "updated": "2026-12-18T08:55:00Z"
+          "now": "Runde 4 ferdig: 0 feil i klikktesten, 3 småfeil fikset, ideene 31, 98, 124 og 126 testet mot spec.",
+          "last": {
+            "text": "Skannerfikser og klikktesten finner karaktersidene igjen",
+            "pr": 186,
+            "at": "2026-12-18T12:50:00Z"
+          },
+          "next": {
+            "text": "QA-runde med nisjetester «Tilgjengelighet»",
+            "at": "2026-12-18T16:17:00Z"
+          },
+          "updated": "2026-12-18T12:50:00Z"
         },
         {
           "id": "test-tid",
@@ -120,8 +135,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fant 5 små tidsfeil og at «Day starts at» ikke brukes ennå. Neste tur om fem runder.",
-          "last": { "text": "Første runde: sommertid, månedsslutt, lokal dato", "pr": 137, "at": "2026-12-18T05:10:00Z" },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-19T00:17:00Z" },
+          "last": {
+            "text": "Første runde: sommertid, månedsslutt, lokal dato",
+            "pr": 137,
+            "at": "2026-12-18T05:10:00Z"
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-19T00:17:00Z"
+          },
           "updated": "2026-12-18T05:10:00Z"
         },
         {
@@ -130,8 +152,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fant 7 små datafeil og 4 ting som trenger en avgjørelse om hvor komplett hvert spill skal være.",
-          "last": { "text": "Første runde: data og begreper per spill", "pr": 163, "at": "2026-12-18T08:55:00Z" },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-19T04:17:00Z" },
+          "last": {
+            "text": "Første runde: data og begreper per spill",
+            "pr": 163,
+            "at": "2026-12-18T08:55:00Z"
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-19T04:17:00Z"
+          },
           "updated": "2026-12-18T08:55:00Z"
         },
         {
@@ -139,10 +168,17 @@
           "name": "Nisjetester: skanneren",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
-          "now": "Fokus: Skjermlesing av builds og talenter, manuelle verdier, feillesing og karaktersider med data.",
-          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T12:17:00Z" },
-          "updated": "2026-12-18T02:40:00Z"
+          "now": "Fant 2 småfeil (fikset) og at «sist lest» ikke oppdateres når ingenting endret seg (til Bygg).",
+          "last": {
+            "text": "Første runde: review, aktivitet og sist lest",
+            "pr": 186,
+            "at": "2026-12-18T12:50:00Z"
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-19T08:17:00Z"
+          },
+          "updated": "2026-12-18T12:50:00Z"
         },
         {
           "id": "test-tilgjengelighet",
@@ -150,8 +186,15 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fokus: Tastatur, kontrast, zoom 200 %, kompakt visning og smalt vindu (900 px).",
-          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T16:17:00Z" },
+          "last": {
+            "text": "Ikke kjørt ennå",
+            "pr": null,
+            "at": null
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-18T16:17:00Z"
+          },
           "updated": "2026-12-18T02:40:00Z"
         },
         {
@@ -160,11 +203,20 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fokus: Gamle datafiler, eksport/import, backup og gjenoppretting, demo av/på, ødelagte filer.",
-          "last": { "text": "Ikke kjørt ennå", "pr": null, "at": null },
-          "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-18T20:17:00Z" },
+          "last": {
+            "text": "Ikke kjørt ennå",
+            "pr": null,
+            "at": null
+          },
+          "next": {
+            "text": "Neste tur i rotasjonen",
+            "at": "2026-12-18T20:17:00Z"
+          },
           "updated": "2026-12-18T02:40:00Z"
         }
-      ]
+      ],
+      "now": "Siste testrunde er ferdig uten feil i klikktesten. Neste runde går av seg selv.",
+      "waiting": "Fire valg om hvor komplett hvert spill skal være (fra datatesten)."
     },
     {
       "id": "drift",
@@ -193,19 +245,21 @@
           "name": "Backup og kodehelse",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY3GmULCgn1VKqxPGU4pXVa3",
           "status": "hviler",
-          "now": "Rutinene går av seg selv: daglig sikkerhet og kodehelse, ukentlige avhengigheter og søndagsrapport.",
+          "now": "Daglig runde ferdig. Neste: sikkerhet og kodehelse i morgen tidlig.",
           "last": {
-            "text": "Kodehelserapport, faste rutiner og tryggere gjenoppretting",
-            "pr": 108,
-            "at": "2026-12-18T02:12:37Z"
+            "text": "Sikkerhet: lenker åpnes bare som vanlige nettadresser (133). Kodehelse: riktigere rapport (136).",
+            "pr": 136,
+            "at": "2026-12-18T04:50:00Z"
           },
           "next": {
             "text": "Daglig sikkerhet og kodehelse",
-            "at": "2026-12-18T03:23:00Z"
+            "at": "2026-12-19T03:23:00Z"
           },
-          "updated": "2026-12-18T02:45:00Z"
+          "updated": "2026-12-18T04:50:00Z"
         }
-      ]
+      ],
+      "now": "Dagens rutiner er kjørt. Neste runde med sikkerhet og kodehelse går i morgen tidlig.",
+      "waiting": null
     },
     {
       "id": "design",
@@ -216,20 +270,48 @@
           "id": "design",
           "name": "Designsystem og designreview",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJBHL7ZZ3BEC7HuLh2ULT5Y",
-          "status": "aktiv",
-          "now": "Designsystemet er i PR 126 (venter på CI). Har gått gjennom Plan-teamets 16 specs: alle Design OK med små endringer.",
+          "status": "hviler",
+          "now": "Designmalen er merget. Ser over nye specs og UI-PR-er når de kommer.",
           "last": {
-            "text": "Felles designsystem: én knappestil, fargetokens, designsjekk i testene og referanseside",
+            "text": "Felles designsystem merget; 22 specs gjennomgått (alle Design OK)",
             "pr": 126,
-            "at": "2026-12-18T02:55:00Z"
+            "at": "2026-12-18T04:52:00Z"
           },
           "next": {
-            "text": "Ser over Plan-teamets specs (PR 121) og alle nye UI-PR-er",
+            "text": "Neste spec-batch fra Plan-teamet og UI-PR-er fra Bygg-teamet",
             "at": null
           },
-          "updated": "2026-12-18T02:47:00Z"
+          "updated": "2026-12-18T04:52:00Z"
         }
-      ]
+      ],
+      "now": "Ser over nye spesifikasjoner og skjermendringer etter hvert som de kommer.",
+      "waiting": null
+    },
+    {
+      "id": "codex",
+      "name": "Codex-teamet",
+      "mission": "Kontrollrom samordner fem avdelinger med Claude via GitHub. Idéer og konsept vurderer forslag. Samling og utstyr, Karakterer og analyse og Spilletid og vaner utvikler. Testing og kvalitetssikring kontrollerer begge parter.",
+      "agents": [
+        {
+          "id": "codex",
+          "name": "Codex (ChatGPT)",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYAVBgzZ95cFF3Cqqqowjxnv",
+          "status": "aktiv",
+          "now": "Samordner testresultater og venter på gyldig kryssreview før neste sammenslåing.",
+          "last": {
+            "text": "Journalen viser begge notatene når spilløkter slås sammen.",
+            "pr": 254,
+            "at": "2026-12-18T14:12:47Z"
+          },
+          "next": {
+            "text": "Følg opp kryssreview med Claude og send forslagene til idéteamet.",
+            "at": null
+          },
+          "updated": "2026-12-18T14:26:53Z"
+        }
+      ],
+      "now": "Vi sjekker at sesonger, våpen, notater og hviledager fungerer sammen og forbereder seks nye forslag.",
+      "waiting": null
     }
   ],
   "external": [
@@ -240,18 +322,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M10",
-        "text": "Vis hvem som mister artefakten i «Who should wear this?» (#130)",
-        "at": "2026-12-18T02:23:30Z"
+        "id": "M15",
+        "text": "«Hent dagens månedspass» på Today i stedet for fornyelsesvarsel (#149)",
+        "at": "2026-12-18T13:52:03Z"
       },
       "inputs": {
-        "total": 10,
+        "total": 15,
         "taken": 8,
         "covered": 1,
-        "waiting": 1,
+        "waiting": 6,
         "dropped": 0
       },
-      "updated": "2026-12-18T02:27:40Z"
+      "updated": "2026-12-18T13:55:00Z"
     }
   ]
 }
