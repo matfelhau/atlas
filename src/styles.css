@@ -935,6 +935,15 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .quiet { display: inline-flex; align-items: center; gap: 8px; }
 select.btn { color-scheme: dark; padding: 5px 8px; }
 
+/* Achievements */
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.ach { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.ach:not(.done) .ach-title { color: var(--muted); }
+.ach-title { font-weight: 700; }
+.ach .chip { align-self: flex-start; }
+.ach-bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.ach-bar i { display: block; height: 100%; background: var(--gold); }
+
 /* ---------- Profile ---------- */
 .page.profile-page { padding-top: 0; }
 .profile-page .banner { height: 200px; }

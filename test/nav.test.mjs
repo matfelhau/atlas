@@ -96,6 +96,11 @@ test('search finds the Pulls page', () => {
   assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Pulls', '#/pulls', 'Page']]);
 });
 
+test('søk finner Achievements-siden', () => {
+  const r = search('achiev', games, []);
+  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Achievements', '#/achievements', 'Page']]);
+});
+
 test('search finds the Profile page', () => {
   const r = search('profile', [], []);
   assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Profile', '#/profile', 'Page']]);

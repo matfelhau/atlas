@@ -81,7 +81,7 @@ Input from Maya (2026-12-18, on Mathias's behalf, not a choice): use B's game wo
 | 26 | Redeem codes | Not picked | small |  |
 | 27 | What to play now | Not picked | medium |  |
 | 28 | Game news | Not picked | medium |  |
-| 29 | Atlas achievements | Picked | medium |  |
+| 29 | Atlas achievements | Built (#68) | medium |  |
 | 30 | Timeline | Picked | medium | Build after 29 and 18. |
 
 ## Runde 2 · Mange spill
