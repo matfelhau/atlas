@@ -1,3 +1,5 @@
+import TimeOff from '../TimeOff.jsx';
+import { restDays } from '../breaks.js';
 import { uiDate as fmt, shortGame } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
@@ -20,6 +22,7 @@ import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
 import Shelf from '../Shelf.jsx';
+import WelcomeBack from '../WelcomeBack.jsx';
 import { filterComing } from '../shelf.js';
 import NextCycle from './NextCycle.jsx';
 import LayoutArea from '../LayoutArea.jsx';
@@ -29,7 +32,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setCheckin, setVersionNote, setShelf }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -88,7 +91,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
 
       {tab === 'week' ? (
         <LayoutArea tab="week" layout={layout} editing={editing} onChange={setDraft} items={{
-          kpis: <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />,
+          kpis: <Kpis breaks={state.breaks} games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />,
           lanes: <Lanes state={state} />,
           games: (
             <div className="games compact">
@@ -118,7 +121,8 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           shelf: <Shelf state={state} setShelf={setShelf} />,
           'version-diary': <VersionDiary games={games} sessions={sessions} notes={state.versionNotes} setNote={setVersionNote} />,
           week: <Week games={games} sessions={sessions} days={thisWeek} state={state} />,
-          streaks: <Streaks games={games} sessions={sessions} />,
+          streaks: <Streaks games={games} sessions={sessions} breaks={state.breaks} />,
+          'time-off': <TimeOff state={state} />,
           records: sessions.length > 0 && <Records games={games} sessions={sessions} />,
           wrapped: sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />,
         }} />
@@ -127,6 +131,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           <div className="home-urgent"><DoNow state={state} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} /></div>
           <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
             'streak-warning': <StreakWarning state={state} />,
+            welcome: <WelcomeBack state={state} setWelcome={setWelcome} />,
             since: <SinceWidget state={state} />,
             next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} />,
@@ -293,15 +298,13 @@ function StatusLines({ state }) {
 
 /* ---------- tallrad øverst ---------- */
 
-function Kpis({ games, sessions, days: d, next }) {
+function Kpis({ breaks, games, sessions, days: d, next }) {
   const total = d.reduce((n, x) => n + x.ms, 0);
   const last = useMemo(() => week(sessions, Date.now(), -1), [sessions]);
   // Samme antall dager av forrige uke, så mandag ikke ser ut som et stort fall.
   const before = last.slice(0, d.filter((x) => !x.future).length).reduce((n, x) => n + x.ms, 0);
   const delta = before ? (total - before) / before : null;
-  const best = useMemo(() => games
-    .map((g) => ({ g, ...streak(sessions.filter((s) => s.game === g.id)) }))
-    .sort((a, b) => b.current - a.current)[0], [games, sessions]);
+  const best = streak(sessions, Date.now(), restDays(breaks, null));
   const year = new Date().getFullYear();
   const y = useMemo(() => wrapped(sessions, new Date(year, 0, 1).getTime(), new Date(year + 1, 0, 1).getTime()), [sessions, year]);
   const g = next && games.find((x) => x.id === next.game);
@@ -317,7 +320,7 @@ function Kpis({ games, sessions, days: d, next }) {
       <div className="stat">
         <div className="stat-value">{best?.current ? days(best.current) : '–'}</div>
         <div className="label">Current streak</div>
-        {best?.current > 0 && <span className="chip" title={best.g.name}>{shortGame(best.g)}</span>}
+        {best.rested > 0 && <span className="chip">{best.rested} rest {best.rested === 1 ? 'day' : 'days'}</span>}
       </div>
       <div className="stat">
         <div className="stat-value">{hours(y.total)}</div>
@@ -391,16 +394,17 @@ function Week({ games, sessions, days: d, state }) {
 
 /* ---------- daglig streak per spill ---------- */
 
-function Streaks({ games, sessions }) {
+function Streaks({ games, sessions, breaks }) {
   // Med i avhengighetene så stripen flytter seg om appen står åpen over midnatt.
   const today = startOfDay(Date.now());
   const rows = useMemo(() => games
     .map((g) => {
       const list = sessions.filter((s) => s.game === g.id);
-      return { g, ...streakStrip(list, STRIP), any: list.length > 0 };
+      return { g, ...streakStrip(list, STRIP, today, restDays(breaks, g.id)), any: list.length > 0 };
     })
     .filter((r) => r.any)
-    .sort((a, b) => b.current - a.current || b.best - a.best), [games, sessions, today]);
+    .sort((a, b) => b.current - a.current || b.best - a.best), [games, sessions, today, breaks]);
+  const kept = rows.find(r => r.rested > 0);
   const top = rows.reduce((m, r) => (!m || r.best > m.best ? r : m), null);
   const axis = rows[0]?.cells || [];
 
@@ -415,7 +419,7 @@ function Streaks({ games, sessions }) {
             <a key={r.g.id} className="strip-row" href={`#/game/${r.g.id}`} style={{ '--accent': r.g.accent }}>
               <span className="thumb"><img src={r.g.icon} alt={r.g.name} /></span>
               <span className="strip">
-                {r.cells.map((c) => <i key={c.day} className={c.run ? 'run' : c.on ? 'on' : ''} />)}
+                {r.cells.map((c) => <i key={c.day} title={c.rest ? 'Rest day' : undefined} className={c.rest ? 'rest' : c.run ? 'run' : c.on ? 'on' : ''} />)}
               </span>
               <b className={r.current ? '' : 'muted'}>{r.current ? `${r.current}d` : '–'}</b>
             </a>
@@ -425,6 +429,7 @@ function Streaks({ games, sessions }) {
             <span>{shortDate(axis[Math.floor(axis.length / 2)].day)}</span>
             <span>Today</span>
           </div>
+          {kept && <div className="muted small">{shortGame(kept.g)} · Kept alive by {kept.rested} rest {kept.rested === 1 ? 'day' : 'days'}</div>}
           {top?.best > 0 && (
             <div className="kv streak-best"><span className="muted">Best streak</span><b>{days(top.best)} · {shortGame(top.g)}</b></div>
           )}

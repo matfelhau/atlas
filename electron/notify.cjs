@@ -1,3 +1,5 @@
+const { localDay, restSet } = require('./breaks.cjs');
+const REST_TYPES = ['reset', 'stamina', 'check', 'cooldown', 'checkin'];
 // Varsler (Windows-toasts): all beslutningslogikk ligger her, uten Electron og uten timere.
 // main.cjs sender bare det schedule() sier skal sendes. Hendelser er { key, type, game, title, body, expires? }
 // der key er stabil (samme hendelse får alltid samme nøkkel), så den bare varsles én gang.
@@ -134,9 +136,20 @@ function schedule(events, state, now) {
   const quiet = s.quietHours === true && inQuiet(hourOf(now, st.utcOffsetMin), s.quietFrom, s.quietTo);
   const hold = quiet || (s.notifyHold !== false && playing);
   const seen = new Set();
+  const resting = new Map();
+  const eventDay = at => Number.isFinite(st.utcOffsetMin)
+    ? new Date(at + st.utcOffsetMin * 60000).toISOString().slice(0,10)
+    : localDay(at);
+  const today = eventDay(now);
   for (const e of events) {
     if (!isObj(e) || typeof e.key !== 'string' || !e.key || !TYPES.includes(e.type)) continue;
     if (typeof e.game === 'string' && muted[e.game] === true) continue;
+    if (st.breaks && REST_TYPES.includes(e.type)) {
+      if (!resting.has(e.game)) resting.set(e.game, restSet(st.breaks, e.game));
+      const days = resting.get(e.game);
+      // Reminders may be regenerated or released from hold after midnight.
+      if (days.has(today) || (validNow(e.at) && days.has(eventDay(e.at)))) continue;
+    }
     if (Object.hasOwn(done, e.key) || seen.has(e.key)) continue;
     if (validNow(e.expires) && now >= e.expires) continue;
     const p = pref(s, e.type);
@@ -187,7 +200,7 @@ function resetEvents(games, checks, now) {
     if (end - now > REMIND_BEFORE) continue;
     const open = daily.filter((i) => !checklist.isDone(i, checks, now));
     if (!open.length) continue;
-    out.push({ key: `reset:${g.id}:${checklist.gameDay(now, r)}`, type: 'reset', game: g.id, expires: end, title: `${g.name || g.id} resets soon`, body: `Not done today: ${open.map((i) => i.label).join(', ')}.` });
+    out.push({ key: `reset:${g.id}:${checklist.gameDay(now, r)}`, type: 'reset', game: g.id, at: end - REMIND_BEFORE, expires: end, title: `${g.name || g.id} resets soon`, body: `Not done today: ${open.map((i) => i.label).join(', ')}.` });
   }
   return out;
 }
@@ -286,7 +299,7 @@ function staminaEvents(games, stamina, now) {
     if (!e || e.value >= cfg.max || !(cfg.minutes > 0)) continue;
     const full = e.at + (cfg.max - e.value) * cfg.minutes * 60e3;
     if (!(full <= now && now - full < DAY)) continue;
-    out.push({ key: `stamina:${g.id}:${full}`, type: 'stamina', game: g.id, expires: full + DAY, title: `${cfg.name} is full`, body: `${cfg.max} / ${cfg.max}, from the value you entered.` });
+    out.push({ key: `stamina:${g.id}:${full}`, type: 'stamina', game: g.id, at: full, expires: full + DAY, title: `${cfg.name} is full`, body: `${cfg.max} / ${cfg.max}, from the value you entered.` });
   }
   return out;
 }
@@ -304,7 +317,7 @@ function cooldownEvents(games, cooldowns, now) {
       if (!e || e.readyAt === null || !(e.readyAt <= now && now - e.readyAt < DAY)) continue;
       const d = new Date(e.at);
       const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      out.push({ key: `cooldown:${g.id}:${c.id}:${e.readyAt}`, type: 'cooldown', game: g.id, expires: e.readyAt + DAY, href: `#/game/${g.id}/today`, title: `${c.name} is ready`, body: `From what you confirmed ${hhmm}. You may already have collected it.` });
+      out.push({ key: `cooldown:${g.id}:${c.id}:${e.readyAt}`, type: 'cooldown', game: g.id, at: e.readyAt, expires: e.readyAt + DAY, href: `#/game/${g.id}/today`, title: `${c.name} is ready`, body: `From what you confirmed ${hhmm}. You may already have collected it.` });
     }
   }
   return out;
@@ -326,7 +339,7 @@ function checkinEvents(games, checkin, now) {
     if (e.days.includes(day) || end - now > CHECKIN_BEFORE) continue;
     const d = new Date(end);
     const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    out.push({ key: `checkin:${g.id}:${day}`, type: 'checkin', game: g.id, expires: end, href: '#/', title: `${g.short || g.name || g.id} check-in not marked`, body: `The day ends ${hhmm}. Open the check-in from Home.` });
+    out.push({ key: `checkin:${g.id}:${day}`, type: 'checkin', game: g.id, at: end - CHECKIN_BEFORE, expires: end, href: '#/', title: `${g.short || g.name || g.id} check-in not marked`, body: `The day ends ${hhmm}. Open the check-in from Home.` });
   }
   return out;
 }
@@ -364,7 +377,7 @@ function checkEvents(review, names, now) {
   const Review = require('./review.cjs');
   if (!validNow(now)) return [];
   return Review.read(review).items.filter((i) => now - i.at <= DAY && i.at <= now).map((i) => ({
-    key: `check:${i.char}:${i.field}:${i.raw}`, type: 'check', game: 'genshin', expires: i.at + DAY, href: '#/game/genshin/scanner/review',
+    key: `check:${i.char}:${i.field}:${i.raw}`, type: 'check', game: 'genshin', at: i.at, expires: i.at + DAY, href: '#/game/genshin/scanner/review',
     title: `Check ${(names && names[i.char]) || i.char}'s ${Review.fieldName(i.field)}`, body: `Read as \u201c${i.raw}\u201d`,
   }));
 }
@@ -382,7 +395,7 @@ function conflictEvents(records, names, now) {
     if (readAt === null || now - readAt > DAY) continue;
     for (const c of ValueHist.conflicts(rec)) {
       out.push({
-        key: `conflict:${char}:${c.field}:${text(c.scanned)}`, type: 'check', game: 'genshin', expires: readAt + DAY, href: '#/game/genshin/scanner/review',
+        key: `conflict:${char}:${c.field}:${text(c.scanned)}`, type: 'check', game: 'genshin', at: readAt, expires: readAt + DAY, href: '#/game/genshin/scanner/review',
         title: `Check ${(names && names[char]) || char}'s ${Review.fieldName(c.field)}`, body: `You set ${text(c.mine)}, the scanner read ${text(c.scanned)}`,
       });
     }
@@ -390,4 +403,4 @@ function conflictEvents(records, names, now) {
   return out;
 }
 
-module.exports = { checkinEvents, CHECKIN_BEFORE, cooldownEvents, conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, livestreamEvents, eventList, eventEndEvents, staminaEvents };
+module.exports = { REST_TYPES, checkinEvents, CHECKIN_BEFORE, cooldownEvents, conflictEvents, checkEvents, scanEvents, TYPES, TYPE_INFO, CHANNELS, SETTINGS, migrate, pref, withType, withMute, hourOf, inQuiet, schedule, markSent, duration, sessionEvents, resetEvents, wishEvents, patchStart, versionEvents, livestreamEvents, eventList, eventEndEvents, staminaEvents };
