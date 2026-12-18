@@ -10,7 +10,8 @@ module.exports = {
   accent: '#7FE0D0',
   genre: 'gacha',
   // Feature 'bag' (idea 99) is built but stays off until Mathias has supplied real inventory screenshots and the regions are checked (docs/specs/99.md, open question 2).
-  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story'],
+  achievements: { reader: false }, // Leave minReward unset pending confirmation (spec 102).
+  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story'],
   story: { reader: false },
   tags: ['Story', 'Exploration', 'Dailies', 'Abyss', 'Event', 'Farming', 'Wishes'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).

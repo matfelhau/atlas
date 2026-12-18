@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'progress', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -42,6 +42,7 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
+    progress: { genshin: { ach: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
     pulls: { genshin: { pity: { character: 3 } } },
@@ -53,6 +54,18 @@ test('demo data never replaces what the user has', () => {
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
+});
+
+test('sample progress is clean and real entries replace the sample as a whole', () => {
+  const { cleanProgress } = require('../electron/gameprogress.cjs');
+  const sample = demo.progress(NOW);
+  assert.deepEqual(cleanProgress(sample), sample);
+  assert.equal(Object.keys(sample.ach).length, 7);
+  assert.deepEqual(Object.values(sample.map).map(r => r.pct), [100, 98, 84, 71]);
+  assert.equal(sample.log.length, 2);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).progress.genshin, sample);
+  const real = { progress: { genshin: { map: { liyue: { pct: 1 } } } } };
+  assert.equal(demo.withDemoData(real, true, NOW).progress, undefined);
 });
 
 test('demo teams, history, gear and purchases survive the shared validators', () => {
