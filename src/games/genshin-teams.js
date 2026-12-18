@@ -16,11 +16,9 @@ export function resonanceTags(elements) {
   return out;
 }
 
-// PLASSHOLDER: sesongene er et beste gjett, ikke hentet fra spillet. Rett dem når kjente data finnes.
-export const THEATER_SEASONS = [
-  { start: '2026-11-01', elements: ['Anemo', 'Geo', 'Dendro'] },
-  { start: '2026-12-01', elements: ['Pyro', 'Hydro', 'Electro'] },
-];
+// Sesongenes elementer (Imaginarium Theater). Tom til vi har ekte data: da vises ingen sjekk og
+// ingenting flagges (aldri oppdiktede data som fakta). Format: { start: 'YYYY-MM-DD', elements: [...] }.
+export const THEATER_SEASONS = [];
 
 export const TEAMS = {
   groups: [

@@ -59,7 +59,8 @@ test('the genshin module carries the Genshin team modes, resonance and theater s
   assert.deepEqual(starts, [...starts].sort());
   assert.equal(new Set(starts).size, starts.length);
   for (const s of theater.seasons) assert.ok(s.elements.length && s.elements.every((e) => known.includes(e)), JSON.stringify(s));
-  assert.equal(currentSeason(theater.seasons, Date.parse('2026-12-17T12:00:00Z')).start, '2026-12-01');
+  // Ingen ekte sesongdata ennå: ingen sesong, så ingenting flagges.
+  assert.equal(currentSeason(theater.seasons, Date.parse('2026-12-17T12:00:00Z')), null);
   // Resonans.
   assert.deepEqual(mod.teams.tags(['Pyro', 'Pyro', 'Hydro', 'Cryo']), ['Pyro resonance']);
   assert.deepEqual(mod.teams.tags(['Pyro', 'Pyro', 'Hydro', 'Hydro']), ['Pyro resonance', 'Hydro resonance']);
