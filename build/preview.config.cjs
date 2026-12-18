@@ -21,5 +21,8 @@ module.exports = {
     artifactName: 'Atlas-Preview-Setup-${version}.${ext}',
     shortcutName: 'Atlas Preview',
   },
+  // Release notes (scripts/release.cjs preview-notes) havner i preview.yml, så appen kan vise
+  // «What's new» i oppdateringsstripen. Workflowen setter ATLAS_NOTES_FILE.
+  ...(process.env.ATLAS_NOTES_FILE ? { releaseInfo: { releaseNotesFile: process.env.ATLAS_NOTES_FILE } } : {}),
   publish: base.publish.map((p) => ({ ...p, releaseType: 'draft', channel: 'preview' })),
 };

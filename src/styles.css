@@ -312,12 +312,15 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .app:has(.update-bar) .rail { grid-row: 1 / 4; }
 .app:has(.update-bar) .main { grid-row: 3; }
 .app:has(.update-bar) .titlebar { background: var(--bg); }
-.update-bar { grid-column: 2; grid-row: 2; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 32px; background: var(--gold); color: #0d0f10; font-size: 13px; font-weight: 600; animation: in .18s ease-out; }
+.update-bar { grid-column: 2; grid-row: 2; z-index: 10; position: relative; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 32px; background: var(--gold); color: #0d0f10; font-size: 13px; font-weight: 600; animation: in .18s ease-out; }
 .update-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .update-bar { animation: none; } }
 .update-x { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: #0d0f10b3; cursor: pointer; }
 .update-x:hover { background: #0d0f1014; color: #0d0f10; }
 @media (max-width: 1000px) { .update-bar { padding-left: 20px; } }
+.update-notes { position: absolute; top: 44px; right: 20px; width: 380px; max-height: 60vh; overflow-y: auto; z-index: 30; padding: 8px 10px 10px; border-radius: 8px; background: var(--surface); border: 1px solid #2e3237; box-shadow: 0 12px 32px #0008; color: var(--text); font-weight: 400; animation: in .12s ease-out; }
+.update-notes ul { margin: 0; padding: 0 6px 0 22px; display: grid; gap: 6px; font-size: 13px; }
+.update-notes .muted { padding: 8px 6px 0; }
 
 /* ---------- innstillinger ---------- */
 .settings { max-width: 760px; display: grid; gap: 16px; align-content: start; }
@@ -327,6 +330,7 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .set-title { font-weight: 600; }
 .set-text { color: var(--muted); font-size: 12.5px; margin-top: 2px; max-width: 520px; overflow-wrap: anywhere; }
 .set-control { flex: none; }
+.set-buttons { display: flex; gap: 8px; align-items: center; }
 .set-game { display: inline-flex; align-items: center; gap: 10px; }
 .set-game img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
 .toggle { width: 40px; height: 22px; border-radius: 11px; background: #2a2e33; position: relative; transition: background .15s; }
