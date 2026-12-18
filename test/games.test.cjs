@@ -22,9 +22,29 @@ test('every game gets an icon, art and short name, generated when missing', () =
   }
   const by = Object.fromEntries(games.map((g) => [g.id, g]));
   assert.equal(by.genshin.icon, 'icons/genshin.png', 'real icons are kept');
-  assert.match(by.nte.icon, /^data:image\/svg\+xml,/);
-  assert.match(by['petit-planet'].art, /^data:image\/svg\+xml,/);
-  assert.match(decodeURIComponent(by.nte.icon), /#E6007E/);
+  const made = withDefaults({ ...base(), name: 'Neverness to Everness', accent: '#E6007E' });
+  assert.match(made.icon, /^data:image\/svg\+xml,/);
+  assert.match(made.art, /^data:image\/svg\+xml,/);
+  assert.match(decodeURIComponent(made.icon), /#E6007E/);
+});
+
+test('NTE and Petit Planet use real art, not the generated placeholder', () => {
+  const by = Object.fromEntries(games.map((g) => [g.id, g]));
+  assert.equal(by.nte.icon, 'icons/nte.png');
+  assert.equal(by.nte.art, 'nte-hero.jpg');
+  assert.equal(by['petit-planet'].icon, 'icons/petit-planet.png');
+  assert.equal(by['petit-planet'].art, 'petit-planet-hero.jpg');
+});
+
+test('every icon and banner a game points to exists in public/', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const g of games) {
+    for (const f of [g.icon, g.art]) {
+      if (f.startsWith('data:')) continue;
+      assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), `${g.id}: public/${f} is missing`);
+    }
+  }
 });
 
 test('initials for generated icons', () => {

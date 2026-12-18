@@ -1,12 +1,14 @@
 // Petit Planet (HoYoverse), global lansering 4. des. 2026 kl. 09:00 UTC+8.
 // Spillprosessen er PetitPlanet.exe (HoYoPlay-launcheren teller ikke). Ingen 1.1-dato er annonsert,
 // så "cycle" står tomt til vi vet hvor lange patchene er; da vises ingen gjettede datoer.
-// Ingen bilder i appen ennå: ikon og banner lages fra navn og farge (se ./index.cjs).
+// Bilder fra planet.hoyoverse.com: banner = nøkkelbildet for 1.0 (vinter), ikon = app-ikonet fra lanseringsplakaten.
 module.exports = {
   id: 'petit-planet',
   name: 'Petit Planet',
   short: 'Petit Planet',
   processes: ['PetitPlanet.exe'],
+  icon: 'icons/petit-planet.png',
+  art: 'petit-planet-hero.jpg',
   accent: '#F7A8C4',
   genre: 'life-sim',
   features: ['journal'],
