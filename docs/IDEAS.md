@@ -281,6 +281,17 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 115 | In-game overlay | Not picked |  | From Claude. Variants 115A–115B. Click-through overlay window with resin, session plan and play time. Lives in D: Innstillinger › Overlay (vises over spillet). |
 | 116 | Story progress | Not picked |  | From Claude. Story quests and hangout endings per character. Lives in D: Genshin › Account › Characters › Story. |
 
+## Runde 6 · Fra idé-agenten
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 117 | Weekly bosses | Not picked |  | From Claude. Weekly boss discounts left and which bosses still drop what your targets need. Lives in D: Genshin › Progress › Endgame. |
+| 118 | Wasted resin | Not picked |  | From Claude. Variants 118A–118B. Resin lost at the cap per day and month, with the usual days. Lives in D: Genshin › Progress › Plan. |
+| 119 | Friendship levels | Not picked |  | From Claude. Companionship level per character and who is closest to level 10. Lives in D: Genshin › Account › Characters › Friendship. |
+| 120 | Realm currency | Not picked |  | From Claude. Teapot coins vs cap and weekly realm shop purchases. Lives in D: Genshin › Play › Today. |
+| 121 | Calendar export | Not picked |  | From Claude. Variants 121A–121B. Export resets, banners and plan to an .ics calendar file or local feed. Lives in D: Innstillinger › Kalender. |
+| 122 | Preload and disk space | Not picked |  | From Claude. Preload dates, size estimate and free disk space per game. Lives in D: Home › Week. |
+
 ## Build plan for picked ideas
 
 Rules for every wave: one parallel agent per idea, each its own PR; new behaviour comes with new tests in `test/` (AGENTS.md); logic in testable modules; no Genshin in shared UI; follow the mockup PNG; screen-only data.
