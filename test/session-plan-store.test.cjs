@@ -108,7 +108,7 @@ test('dayRange follows the server reset, or the local calendar day', () => {
 
 test('migrate: the new fixture loads and an old file gets sessionPlan {}', () => {
   const dir = path.join(__dirname, 'fixtures', 'data');
-  const f = JSON.parse(fs.readFileSync(path.join(dir, '0.1.6-session-plan.json'), 'utf8'));
+  const f = JSON.parse(fs.readFileSync(path.join(dir, '0.1.8-session-plan.json'), 'utf8'));
   const d = migrate(f);
   assert.equal(d.sessionPlan.genshin.plans.length, 1);
   assert.deepEqual(S.cleanSessionPlan(d.sessionPlan.genshin), d.sessionPlan.genshin, 'the fixture is already clean');

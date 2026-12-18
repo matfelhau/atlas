@@ -5,6 +5,8 @@ import { valid, bookTier, isBoss, levelExp, domainOpen, SERVER, DOMAIN_RUN, BOSS
 const dayNum = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
 const MORA = 202;
 const SERIES = /^(?:Teachings of|Guide to|Philosophies of) (.+)$/;
+import { bossOf, DISCOUNTED_RUNS, FULL_PRICE } from './weeklyBosses.js';
+
 const KIND_ORDER = { domain: 0, 'weekly-boss': 1, boss: 2, leyline: 3, other: 4 };
 
 // Hvor mange serverdøgn til domenet åpner (0 = i dag). Uten ukedager er det alltid åpent.
@@ -24,14 +26,18 @@ function sourceOf(id, details) {
     const weekdays = (mat.days || []).map((d) => dayNum[d]).filter((d) => d != null);
     return { kind: 'domain', id: `books-${series.toLowerCase().replace(/\W+/g, '-')}`, name: `${series} books`, ...(weekdays.length && weekdays.length < 7 ? { weekdays } : {}), tier };
   }
-  if (isBoss(id)) return { kind: 'weekly-boss', id: `weekly-${id}`, name: mat.name };
+  if (isBoss(id)) {
+    const boss = bossOf(mat); // ukebossen fra datafilen (#117); uten den blir materialet sin egen gruppe
+    return boss ? { kind: 'weekly-boss', id: `weekly-${boss.id}`, name: boss.name } : { kind: 'weekly-boss', id: `weekly-${id}`, name: mat.name };
+  }
   return { kind: 'other', id: 'other', name: 'Other' };
 }
 
 // groupBySource(queue, details, now, server) -> [{ source, chars, items, runs, resin, separate, openToday }]
 // Uløste behov per gruppe. resin = delte runder; separate = summen av hver karakters egne runder (resin).
 // Alt er estimat (DOMAIN_RUN, BOSS_RUN, BOOKS_PER_RUN, EXP_PER_RUN). Bag-tall brukes ikke.
-export function groupBySource(queue, details, now = Date.now(), server = SERVER) {
+// discount = rabatterte ukeboss-runder igjen denne uka (#117): de første koster BOSS_RUN, resten FULL_PRICE, i listens rekkefølge.
+export function groupBySource(queue, details, now = Date.now(), server = SERVER, discount = DISCOUNTED_RUNS) {
   const groups = new Map();
   const add = (source, char, materialId, need, unit) => {
     if (!(need > 0)) return;
@@ -76,7 +82,17 @@ export function groupBySource(queue, details, now = Date.now(), server = SERVER)
       opensIn: source.kind === 'domain' ? daysUntilOpen(now, source.weekdays, server) : 0,
     };
   });
-  return out.sort((a, b) => b.chars.length - a.chars.length || a.opensIn - b.opensIn || KIND_ORDER[a.source.kind] - KIND_ORDER[b.source.kind] || a.source.id.localeCompare(b.source.id));
+  // Other (ukjent kilde) er ikke et farmested, så den står alltid sist.
+  out.sort((a, b) => (a.source.kind === 'other') - (b.source.kind === 'other') || b.chars.length - a.chars.length || a.opensIn - b.opensIn || KIND_ORDER[a.source.kind] - KIND_ORDER[b.source.kind] || a.source.id.localeCompare(b.source.id));
+  let left = Number.isFinite(discount) ? Math.max(0, discount) : DISCOUNTED_RUNS;
+  for (const g of out) {
+    if (g.source.kind !== 'weekly-boss') continue;
+    const cheap = Math.min(left, g.runs);
+    left -= cheap;
+    g.resin = cheap * BOSS_RUN + (g.runs - cheap) * FULL_PRICE;
+    g.separate = g.resin; // en bossrunde deles ikke mellom karakterer på noen kjent måte
+  }
+  return out;
 }
 
 // Spart resin ved å ta de delte rundene først: sum av separate runder minus delte runder, aldri negativ.

@@ -43,4 +43,4 @@ function applyEvents(all, gameIds, gameId, value) {
   return next;
 }
 
-module.exports = { MAX_MANUAL, MAX_IDS, MAX_NAME, MAX_REWARD, cleanEvents, applyEvents };
+module.exports = { MAX_MANUAL, MAX_IDS, MAX_NAME, MAX_REWARD, isId, isReward, cleanEvents, applyEvents };

@@ -52,7 +52,11 @@ A scheduled task runs every Monday. Each run:
    sources (HoYoverse news and livestream announcements, the publisher's site, or reliable game
    press) and updates `patches.known` and `resets` in `electron/games/<game>.cjs`, with the source
    in the file's comment. Never guess a date: a predicted date stays predicted (the app already
-   shows it as "Expected") until it is announced.
+   shows it as "Expected") until it is announced. For an `endgame` line ("No lineup for the ... reset"),
+   it adds the cycle to `src/data/genshin-endgame.json` from official sources only (HoYoverse news,
+   or the in-game lineup once it is live), with the source URL in `source`: `mode`, `start` (the
+   reset day, `YYYY-MM-DD`) and `halves` with `slot`, `enemies` and, only if the source names them,
+   `elements`. No leaks, no guesses; without an official lineup the app shows "Next lineup not known yet".
 4. Opens one PR "Weekly data update (YYYY-MM-DD)" with the changes and the report in the
    description. Tests must stay green (`npm test` checks the game files). If nothing changed, no PR.
 5. Posts one short line in Norwegian to Mathias only if something changed.

@@ -61,6 +61,10 @@ export default function Settings({ state, section = 'general', toggleFavourite }
         <option value="home">Home</option>
         {state.games.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
       </select>) },
+    { id: 'currency', section: 'general', title: 'Currency', text: 'Used on the Spending pages.', control: (
+      <select className="btn" aria-label="Currency" value={s.currency} onChange={(e) => set('currency', e.target.value)}>
+        {settingsLib.CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+      </select>) },
     { id: 'about', section: 'general', title: `Atlas ${state.app.version}`, text: `About and updates. ${UPDATE_TEXT[state.update.status]?.(state.update) ?? ''}`, label: <span className="set-game"><Logo size={22} />Atlas {state.app.version}</span>,
       detail: UPDATE_TEXT[state.update.status]?.(state.update) ?? '', control: state.update.status === 'ready' ? (
         <button className="btn primary" onClick={() => window.atlas.installUpdate()}>Restart to update</button>
