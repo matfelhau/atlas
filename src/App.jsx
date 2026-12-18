@@ -30,8 +30,8 @@ import { applySavings } from './savings.js';
 import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyToggle } from './weeklyBosses.js';
-import { applyGear } from './gear.js';
 import { setCount as applyBagCount } from './bag.js';
+import { planGearChange, withSavedWeapons } from './gear.js';
 import { applyPlayed } from './played.js';
 import { dayKey } from './time.js';
 import { applyShelf, railGames } from './shelf.js';
@@ -264,11 +264,13 @@ export default function App() {
     setState({ ...state, pins });
     window.atlas.setPins(pins);
   };
-  const setGear = (gameId, value) => {
-    const gear = applyGear(state.gear, state.games.map((g) => g.id), gameId, value, state.owned[gameId] || []);
-    if (!gear) return;
-    setState({ ...state, gear });
-    window.atlas.setGear(gameId, value);
+  const setGear = async (gameId, value) => {
+    const change = planGearChange(state, gameId, value);
+    if (!change) return;
+    if (change.gear) setState(prev => ({ ...prev, gear: change.gear }));
+    if (!change.persist) return;
+    const weapons = await window.atlas.setGear(gameId, value);
+    if (!change.gear) setState(prev => withSavedWeapons(prev, gameId, weapons));
   };
   const setBag = (gameId, id, value) => {
     const bag = applyBagCount(state.bag, state.games.map((g) => g.id), gameId, id, value);

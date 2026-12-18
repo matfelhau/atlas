@@ -30,6 +30,7 @@ export const CHANGELOG = [
 
       // Games
       { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },
+      { type: 'new', area: 'Games', text: 'See equipped and unused weapons in Genshin Gear' },
       { type: 'new', area: 'Games', text: 'This week in each game\'s overview' },
       { type: 'new', area: 'Games', text: 'Petit Planet and Neverness to Everness, with real art' },
       { type: 'new', area: 'Games', text: 'Each game has its own side menu, built from its genre' },

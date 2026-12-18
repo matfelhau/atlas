@@ -2,7 +2,7 @@ import shared from '../electron/gear.cjs';
 
 // Rene hjelpere for Gear › Artifacts: hvem en nyskannet artefakt passer til (docs/specs/130.md). Testes i test/gear.test.mjs.
 // builds er nøklet på karakterens id: { [id]: { relics: [{ slot, set, ... }], sets? } }.
-export const { cleanGear, applyGear, signature } = shared;
+export const { cleanWeapon, cleanGear, applyGear, signature } = shared;
 
 // Målstat -> artefaktens stat. Prosent-ATK/HP/DEF har ingen plass her: de har ingen grunnstat å regne mot.
 const PROP = {
@@ -99,3 +99,65 @@ export const conflictText = (ownerName, c) => `${ownerName} uses it in team ${c.
 
 // Teamlinjer for "Your Abyss teams": [{ team, half, ids }].
 export const abyssTeams = (teams) => HALVES.map(([key, team, half]) => ({ team, half, ids: (teams?.[key] || []).filter(Boolean) }));
+
+// Demo is selected separately for builds and gear. Show only one source in a collection.
+export function collectionSources(builds, weapons = []) {
+  const saved = weapons.filter(w => !w.id.startsWith('demo-'));
+  if (!builds?.demo) return { builds, weapons: saved };
+  return saved.length ? { builds: null, weapons: saved } : { builds, weapons };
+}
+
+export function weaponRows(stored = [], builds, details, nameOf = id => id) {
+  const rows = [];
+  const matched = new Set();
+  function add(w, char) {
+    const info = details?.weapons?.[w.weapon];
+    rows.push({ key: char ? 'char-' + char : 'item-' + w.id, id: w.id ?? null, weapon: w.weapon,
+      name: info?.name ?? 'Unknown weapon', rarity: info?.rarity ?? null, icon: info?.icon ?? null,
+      refinement: w.refinement, level: w.level, char, charName: char ? nameOf(char) : null, stored: !char });
+  }
+  for (const [char, build] of Object.entries(builds || {})) {
+    const weapon = build?.weapon;
+    if (!weapon) continue;
+    const w = { weapon: weapon.id, level: weapon.level ?? null, refinement: weapon.refinement ?? null };
+    const copy = stored.find(x => !matched.has(x.id) && shared.sameWeapon(x, w));
+    if (copy) matched.add(copy.id);
+    add(w, char);
+  }
+  for (const w of stored) if (!matched.has(w.id)) add(w, null);
+  return rows;
+}
+
+export const sortWeapons = rows => [...rows].sort((a, b) =>
+  b.rarity - a.rarity || b.level - a.level || a.name.localeCompare(b.name));
+
+export function filterWeapons(rows, filter) {
+  if (filter === 'equipped') return rows.filter(r => r.char);
+  if (filter === 'unused') return rows.filter(r => !r.char);
+  if (filter === 'five') return rows.filter(r => r.rarity === 5);
+  return rows;
+}
+
+export function weaponStats(rows) {
+  const unused = filterWeapons(rows, 'unused');
+  return { known: rows.length, equipped: rows.length - unused.length, unused: unused.length,
+    unusedFive: filterWeapons(unused, 'five').length };
+}
+
+// Demo copies never enter IPC. Owner changes keep their existing optimistic update.
+// Real weapon changes wait for main's IDs, including the first add over sample rows.
+export function planGearChange(state, gameId, value) {
+  const action = shared.rendererAction(state.games, gameId, value);
+  if (!action) return null;
+  const id = action === 'editWeapon' ? value.editWeapon.id : value.removeWeapon;
+  const demo = id?.startsWith('demo-');
+  if (action !== 'owner' && !demo) return { persist: true, gear: null };
+  const gear = applyGear(state.gear, [gameId], gameId, value, state.owned?.[gameId]);
+  return gear && { persist: !demo, gear };
+}
+
+export function withSavedWeapons(state, gameId, weapons) {
+  if (!Array.isArray(weapons)) return state;
+  const entry = { ...state.gear?.[gameId], weapons };
+  return { ...state, gear: { ...state.gear, [gameId]: entry } };
+}

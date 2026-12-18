@@ -842,6 +842,12 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .targets .btn { margin-top: 10px; width: 100%; }
 
 /* Roster table (Characters-fanen, tabellvisning) */
+.gear-weapons table.roster { display: table; font-size: 13px; }
+.gear-weapons .roster :is(td, th) { white-space: normal; padding: 8px; }
+.gear-weapons .roster tbody tr { cursor: default; }
+.gear-weapons .roster td:last-child { text-align: right; }
+.gear-weapons .roster th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.gear-weapons .w-head { flex-wrap: wrap; }
 .roster-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
 .roster-wrap .roster { display: table; }
 .roster { width: 100%; border-collapse: collapse; font-size: 14px; }
