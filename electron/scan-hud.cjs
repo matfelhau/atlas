@@ -63,9 +63,9 @@ function parseShop(text) {
     const name = (q ? q[1] : rest).trim();
     if (!name || name.length > MAX_NAME) continue;
     out.push({ name, qty: q ? Number(q[2]) : null, soldOut: sold });
-    if (out.length >= MAX_ITEMS) break;
   }
-  return out;
+  // Anker: en vare må ha antall (xN) eller Sold Out. Vanlig menytekst uten dem er ikke en butikk.
+  return out.filter((i) => i.qty !== null || i.soldOut).slice(0, MAX_ITEMS);
 }
 
 module.exports = { parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };

@@ -34,6 +34,12 @@ test('shop: headers, numbers and garbage are skipped', () => {
   for (const v of ['', null, undefined, 7]) assert.deepEqual(parseShop(v), []);
 });
 
+test('shop: ordinary menu text without a quantity or Sold Out gives nothing', () => {
+  assert.deepEqual(parseShop('Settings\nAudio Language\nDisplay Brightness\nPaimon Menu'), []);
+  assert.deepEqual(parseShop('Fresh Fish\nCrown of Insight'), [], 'names alone are not anchors');
+  assert.deepEqual(parseShop('Settings\nFresh Fish x10').map((i) => i.name), ['Fresh Fish'], 'only anchored lines are kept');
+});
+
 test('shop: at most 40 rows', () => {
   const text = Array.from({ length: 60 }, (_, i) => `Item number ${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))} x1`).join('\n');
   assert.equal(parseShop(text).length, 40);
