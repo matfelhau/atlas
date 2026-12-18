@@ -186,3 +186,7 @@ test('settingsSection finds the notifications page and ignores anchors and other
   assert.equal(settingsSection(parseRoute('#/game/notifications')), null);
   assert.equal(railActive(parseRoute('#/settings/notifications'), ['genshin']), 'settings');
 });
+
+test('search finds the monthly report page', () => {
+  assert.deepEqual(search('monthly', games, chars, { year: 2026 }).map((x) => x.href), ['#/report']);
+});

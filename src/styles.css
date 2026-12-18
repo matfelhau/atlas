@@ -1099,6 +1099,14 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .status-parts .strong { color: var(--text); font-weight: 600; }
 .home-status { margin-bottom: 16px; }
 
+/* Idea 38: Monthly report */
+.report-pick { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.report-pick select { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; }
+.report-pick .off { pointer-events: none; opacity: .4; }
+.report-text { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.5; }
+.report-text li::marker { color: var(--dim); }
+.plot .ghost { position: absolute; left: 15%; right: 15%; height: 0; border-top: 2px solid var(--text); opacity: .55; pointer-events: none; }
+
 /* Idea 39: Luck report */
 .luck-page { display: grid; gap: 16px; }
 .luck-hist { display: flex; align-items: flex-end; gap: 6px; height: 140px; margin-top: 12px; }
