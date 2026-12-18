@@ -39,10 +39,12 @@ import { applyShelf, railGames } from './shelf.js';
 import { applyWelcome } from './welcome.js';
 import { applyCheck } from './checklist.js';
 import { applySessionPlan, stampCheck } from './sessionPlan.js';
+import { applyHomeJournal } from './homeJournal.js';
 import { applyTick } from './updateDay.js';
 import { applyBoard } from './livestream.js';
 import { applyStamina } from './stamina.js';
 import { applyCooldown } from './cooldowns.js';
+import { changePass } from './passes.js';
 import { applyCheckin } from './checkin.js';
 import { applyProfile } from './profile.js';
 import { applyTokens } from './a11y.js';
@@ -217,6 +219,12 @@ export default function App() {
     }
     setState({ ...state, checklist, sessionPlan });
   };
+  const setHomeJournal = (gameId, list) => {
+    const homeJournal = applyHomeJournal(state.homeJournal, state.games, gameId, list);
+    if (!homeJournal) return;
+    setState({ ...state, homeJournal });
+    window.atlas.setHomeJournal(gameId, list);
+  };
   const setSessionPlan = (gameId, value) => {
     const sessionPlan = applySessionPlan(state.sessionPlan, state.games, gameId, value);
     if (!sessionPlan) return;
@@ -238,6 +246,13 @@ export default function App() {
     if (!stamina) return;
     setState({ ...state, stamina });
     window.atlas.setStamina(gameId, value);
+  };
+  const setPass = async (gameId, passId, change) => {
+    const next = changePass(state.passes, !!state.passesDemo?.length, state.games, gameId, passId, change, Date.now());
+    if (!next) return;
+    setState({ ...state, passes: next.passes, passesDemo: next.demo ? Object.keys(next.passes) : [] });
+    // The main process may have crossed the reset since this render.
+    if (!await window.atlas.setPass(gameId, passId, change)) setState(await window.atlas.state());
   };
   // Daily check-in: demo-dager vises til brukeren markerer en dag; da lagres bare den ekte dagen (main regner ut dagsnøkkelen).
   const setCheckin = (gameId, done) => {
@@ -347,7 +362,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (
@@ -359,7 +374,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
         )}
         </ErrorBoundary>
       </main>
