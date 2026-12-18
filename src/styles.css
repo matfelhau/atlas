@@ -1098,3 +1098,10 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .status-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
 .status-parts .strong { color: var(--text); font-weight: 600; }
 .home-status { margin-bottom: 16px; }
+
+/* Idea 39: Luck report */
+.luck-page { display: grid; gap: 16px; }
+.luck-hist { display: flex; align-items: flex-end; gap: 6px; height: 140px; margin-top: 12px; }
+.luck-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.luck-col i { display: block; width: 100%; min-height: 2px; background: var(--accent); border-radius: 3px 3px 0 0; }
+.luck-n, .luck-x { font-size: 11px; color: var(--muted); }
