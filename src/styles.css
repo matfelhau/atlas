@@ -1099,6 +1099,25 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .status-parts .strong { color: var(--text); font-weight: 600; }
 .home-status { margin-bottom: 16px; }
 
+/* ---------- idé 48: innstillinger med seksjoner ---------- */
+.settings { max-width: 980px; }
+.settings .page-head { align-items: center; justify-content: space-between; }
+.set-search { width: 240px; padding: 7px 12px; border-radius: 6px; background: var(--raised); border: 1px solid #2e3237; color: var(--text); font: inherit; font-size: 13px; user-select: text; }
+.set-search:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+.set-layout { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 20px; align-items: start; }
+.set-menu { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; }
+.set-menu a { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 6px; color: var(--muted); font-weight: 600; font-size: 13px; }
+.set-menu a:hover { color: var(--text); }
+.set-menu a.on { background: var(--raised); color: var(--text); }
+.set-count { color: var(--dim); font-weight: 400; }
+.set-body { display: grid; gap: 16px; min-width: 0; }
+.set-single { display: block; }
+.set-body .notif-settings { max-width: none; }
+.app.compact .set-row, .app.compact .notif-row { padding-top: 6px; padding-bottom: 6px; }
+.app.compact .widget { padding-top: 10px; padding-bottom: 10px; }
+.app.compact .page { gap: 10px; }
+@media (max-width: 760px) { .set-layout { grid-template-columns: 1fr; } .set-menu { flex-direction: row; flex-wrap: wrap; position: static; } }
+
 /* Idea 40: rerun forecast */
 .rerun-row { display: grid; grid-template-columns: 170px 1fr; gap: 2px 18px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; }
 .rerun-row:first-of-type { border-top: 0; }
