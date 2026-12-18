@@ -241,7 +241,7 @@ test('livestream: older files get an empty store key and the newest fixture keep
 });
 
 test('away: the 0.1.60 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
-  const d = load('0.1.60-away.json').store.data;
+  const d = load('0.1.66-away.json').store.data;
   const [key, ranges] = Object.entries(d.away)[0];
   assert.match(key, /^genshin:\d+$/);
   assert.equal(ranges.length, 1);

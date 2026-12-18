@@ -10,7 +10,7 @@ const EXT = 'atlas';
 
 // Nøkler i atlas-data.json som tas med. sessions er en liste, resten er objekter per spill.
 const LIST_KEYS = ['sessions'];
-const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'targets', 'savings', 'spending', 'journal', 'away', 'events', 'sessionPlan', 'breaks'];
+const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'targets', 'savings', 'spending', 'journal', 'away', 'events', 'sessionPlan', 'breaks', 'homeJournal'];
 const CHAR_KEYS = ['owned', 'wishlist', 'plan', 'obtained', 'targets', 'teams'];
 const SCOPES = ['all', 'characters'];
 const SKIP_SETTINGS = ['demo', 'startWithWindows']; // demo lagres aldri; Windows-oppstart er maskinens
@@ -58,6 +58,14 @@ function buildExport({ data, builds, settings, version, now = Date.now(), scope 
   return out;
 }
 
+function cleanHomeJournal(all) {
+  const { cleanProjects } = require('./homejournal.cjs');
+  const { stripDemoHomeJournal } = require('./demo.cjs');
+  const out = {};
+  for (const [g, l] of Object.entries(all)) if (safeKey(g) && Array.isArray(l)) out[g] = cleanProjects(stripDemoHomeJournal(l));
+  return out;
+}
+
 // Les og sjekk en fil. Gir { ok: true, file } med bare gyldige deler, eller { ok: false, error }.
 function parse(text) {
   let raw;
@@ -73,6 +81,8 @@ function parse(text) {
   const src = isObj(raw.data) ? raw.data : {};
   if (Array.isArray(src.sessions)) data.sessions = src.sessions.map(cleanSession).filter(Boolean);
   for (const k of MAP_KEYS) if (isObj(src[k])) data[k] = plain(src[k]);
+  // Home journal: rens hvert spills prosjektliste (form, grenser, skjermbilde-stier) og dropp demo-prosjekter.
+  if (data.homeJournal) data.homeJournal = cleanHomeJournal(data.homeJournal);
   const file = {
     format: FORMAT,
     schema: raw.schema,
