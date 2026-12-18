@@ -302,3 +302,10 @@ test('Collections is the first Collect page for life-sim and only with the colle
   assert.equal(menuFor(g, ['collections']).find((s) => s.key === 'collect').items[0].href, '#/game/pp/collections');
   assert.equal(menuFor({ id: 'gi', genre: 'gacha' }, ['collections', 'characters']).some((s) => s.items.some((i) => i.key === 'collections')), false);
 });
+
+test('Gaps follows Roster only when enabled and never resolves as a character', () => {
+  const views = feats => menuFor(gacha, feats).find(s => s.key === 'account').items.find(i => i.key === 'characters').views.map(v => v.key);
+  assert.deepEqual(views(['characters','gaps']).slice(0,2), ['roster','gaps']);
+  assert.ok(!views(['characters']).includes('gaps'));
+  assert.deepEqual(resolve(['characters','gaps'], gacha), { page:'characters', view:'gaps', item:'', sub:'', redirect:null });
+});

@@ -7,7 +7,7 @@
 //   find(id)        én karakter eller null
 //   label(name)     kort visningsnavn ("Kamisato Ayaka" -> "Ayaka")
 //   teams           { groups, tags } for Teams-fanen (se genshin.js): lagmoduser, resonansmerkelapper og sesonger
-//   plan            { unit, perDay, weekdays, kinds, stepCost, finishDates } for Plan-fanen (se genshin-plan.js); krever loadDetails
+//   plan            { unit, perDay, weekdays, kinds, stepCost, finishDates, conversions? } for Plan-fanen (se genshin-plan.js); krever loadDetails
 //   events          { currency, pull } for Event rewards-kortet (se genshin-events.js)
 //   elements        [[navn, ikonnavn]], elementIcon(navn) og tone { navn: farge } for filtre og fordeling
 //   codex           { regions, glossary, ost } fra <id>-codex.json (se src/codex.js); krever characters
@@ -15,6 +15,7 @@
 //   records         { stats: [{ key, label, unit, value(build), piece?(relic) }] } for Hall of fame (se genshin-records.js, src/records.js); krever loadDetails
 //   updateDay       { currency } kort navn på premiumvalutaen i Update day ("primos"); uten modul brukes pulls.currency
 //   endgame         { modes, cycles } for Next cycle readiness (se genshin-endgame.js, src/endgame.js); krever loadDetails
+//   roles           role keys and built level for the Gaps matrix
 //   patchChanges    { updated, versions } fra <id>-patch-changes.json: offisielle endringer per versjon (src/patchChanges.js, electron/patchchanges.cjs); krever characters
 //   targetPresets   { [karakter-id]: mål } forslag til byggemål (src/targets.js)
 //   loadDetails()   valgfritt: lastes for rostertabellen (karakterdetaljer med build-id og settnavn)
@@ -22,6 +23,7 @@ import * as genshin from './genshin.js';
 import { EVENTS } from './genshin-events.js';
 import { RECORDS } from './genshin-records.js';
 import { ENDGAME } from './genshin-endgame.js';
+import { ROLES } from './genshin-roles.js';
 import PATCH_CHANGES from '../data/genshin-patch-changes.json';
 import TARGET_PRESETS from '../data/genshin-targets.json';
 import { GOALS } from './genshin-goals.js';
@@ -48,6 +50,7 @@ const MODULES = {
     endgame: ENDGAME,
     targetPresets: TARGET_PRESETS,
     updateDay: { currency: 'primos' },
+    roles: ROLES,
     patchChanges: PATCH_CHANGES,
   },
 };

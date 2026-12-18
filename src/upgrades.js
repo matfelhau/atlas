@@ -27,6 +27,26 @@ export function levelExp(from, to) {
 // grønne (1 / 3 / 9). Kjennes igjen på navnet i materials, så nye serier (104320 og oppover) virker.
 const BOOK_TIER = { Teachings: 1, Guide: 3, Philosophies: 9 };
 export const bookTier = (id, materials) => BOOK_TIER[String(materials?.[id]?.name || '').split(' ')[0]] || 0;
+
+// Only direct neighbours in the same talent book series can be crafted.
+export function bookConversions(materials) {
+  const series = new Map();
+  for (const [id, material] of Object.entries(materials || {})) {
+    const name = /^(?:Teachings of|Guide to|Philosophies of) (.+)$/.exec(material?.name)?.[1];
+    if (!name) continue;
+    if (!series.has(name)) series.set(name, {});
+    series.get(name)[bookTier(id, materials)] = id;
+  }
+  const pairs = [];
+  for (const books of series.values()) {
+    for (const tier of [1, 3]) {
+      const from = books[tier], to = books[tier * 3];
+      if (from && to) pairs.push({ from, to, ratio: 3 });
+    }
+  }
+  return pairs;
+}
+
 // Ukentlig boss-materiale i talentkostnader (113xxx).
 export const isBoss = (id) => id >= 113000 && id < 114000;
 
