@@ -55,8 +55,9 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 - **M1, Today (44) + Reset lanes (35):** show at most three actions drawn from the checklist (4), event rewards (6) and the upgrade plan (16), each with game icon, one reason and a link to the right place. Hide finished items. If nothing is urgent, keep the page calm. Reuse the reset logic; no new countdowns.
 - **M2, Patch prep (5) + Savings (1) + Upgrade plan (16):** show the bottleneck, e.g. "Pulls: on track · Materials: farm Thursday". Keep resources you have apart from estimated income. Show "Unknown" when the data is missing, and never count the same reward twice.
-- Mockups for M1–M3: project files `ideer/maya/` (M1-reise, M2-flaskehals, M3-lag-til-plan). Rule: every Maya proposal gets its own mockup.
+- Mockups for M1–M3: project files `ideer/maya/` (M1-reise, M2-flaskehals, M3-lag-til-plan, M4-fortsett). Rule: every Maya proposal gets its own mockup.
 - **M3, Team builder (13) → Build targets (14) → Upgrade plan (16):** from a team, pick one character and add its next concrete upgrade to the existing queue. Explain the priority, avoid duplicates, never change the team automatically.
+- **M4, Pins and recents (46):** every game gets its own "Continue where you left off" place. Genshin remembers Pulls › Savings even after you open Star Rail › Relics. Overview stays the fixed start page, with one direct shortcut to the last sub-page (no extra list or tab). If that sub-page was removed, hide the shortcut. Test: switch between two games and check that each game's shortcut points back to the right place. Mockup `ideer/maya/M4-fortsett.png`.
 
 ## Planlegging og trekk
 
@@ -142,7 +143,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 43 | Edit Library layout | Picked |  |  |
 | 44 | Today view | Picked |  | Proposed improvement M1 (not approved). |
 | 45 | Game overview redesign | Picked |  |  |
-| 46 | Pins and recents | Picked |  |  |
+| 46 | Pins and recents | Picked |  | Proposal M4 (Maya, not approved): per-game "Continue" shortcut. |
 | 47 | Notes and to-dos | Not picked |  |  |
 | 48 | Settings with sections | Picked |  |  |
 
