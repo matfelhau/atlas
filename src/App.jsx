@@ -65,6 +65,10 @@ export default function App() {
     window.atlas.setWishlist(gameId, ids);
   };
 
+  const setTeams = (gameId, teams) => {
+    setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
+    window.atlas.setTeams(gameId, teams);
+  };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
     if (next) setState({ ...state, targets: next });
@@ -100,7 +104,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTargets={setTargets} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
