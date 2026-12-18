@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { addPull, combined, pityStatus, recent, stats, totalPulls } from '../pulls.js';
+
+const pct = (r) => (r === null ? '–' : `${Math.round(r * 100)}%`);
+const avg = (a) => (a === null ? '–' : Math.round(a));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const num = (s) => (s === '' ? 0 : Number(s));
+
+export default function Pulls({ state, setPulls }) {
+  const games = state.games.filter((g) => g.pulls);
+  const all = combined(state.pulls, games.map((g) => g.id));
+  return (
+    <div className="page pulls-page">
+      <header className="page-head">
+        <h1>Pulls</h1>
+        <span className="muted">Entered by hand from the in-game history screen</span>
+      </header>
+      <div className="statbar kpis">
+        <div className="stat"><div className="stat-value">{pct(all.rate)}</div><div className="label">50/50 won</div>{all.won + all.lost > 0 && <span className="chip">{all.won} of {all.won + all.lost}</span>}</div>
+        <div className="stat"><div className="stat-value">{avg(all.avg)}</div><div className="label">Average 5★ pity</div></div>
+        <div className="stat"><div className="stat-value">{all.count}</div><div className="label">5★ logged</div><span className="chip">{games.length} {games.length === 1 ? 'game' : 'games'}</span></div>
+      </div>
+      <div className="pulls-cols">
+        {games.map((g) => <Column key={g.id} game={g} value={state.pulls?.[g.id]} save={(v) => setPulls(g.id, v)} />)}
+      </div>
+    </div>
+  );
+}
+
+function Column({ game, value = {}, save }) {
+  const cfg = game.pulls;
+  const main = cfg.banners[0];
+  const [edit, setEdit] = useState(false);
+  const [add, setAdd] = useState(false);
+  const st = stats(value.log);
+  const main5 = pityStatus(value.pity?.[main.id], main);
+  const names = Object.fromEntries(cfg.banners.map((b) => [b.id, b.name]));
+  return (
+    <section className="widget pulls-col" style={{ '--accent': game.accent }}>
+      <div className="pulls-head">
+        <img src={game.icon} alt="" />
+        <b>{game.name}</b>
+        {main.guarantee && <span className="chip strong">{value.guaranteed?.[main.id] ? 'Guaranteed' : '50/50'}</span>}
+      </div>
+      <div className="pulls-pity">
+        <span><b className="big">{main5.pity}</b> <span className="muted">/ {main5.hard}</span></span>
+        <span className="muted">Soft pity at {main.soft}</span>
+      </div>
+      <div className="tgt-bar pulls-bar"><i style={{ width: `${main5.pct}%` }} /><s style={{ left: `${main5.softPct}%` }} /></div>
+      {cfg.banners.slice(1).map((b) => {
+        const p = pityStatus(value.pity?.[b.id], b);
+        return <div key={b.id} className="pulls-row"><span className="muted">{b.name}</span><b>{p.pity} / {p.hard}{b.guarantee && value.guaranteed?.[b.id] ? ' · guaranteed' : ''}</b></div>;
+      })}
+      <div className="pulls-row"><span className="muted">{cfg.item}s and {cfg.currency}</span><b>{totalPulls(value.wallet, cfg.rate)} pulls</b></div>
+      <div className="label pulls-sub">Last 5★</div>
+      {!st.count && <div className="muted pulls-empty">No 5★ logged yet.</div>}
+      {recent(value.log).map((e, i) => (
+        <div key={i} className="pulls-row">
+          <b>{e.name}</b>
+          <span className="muted">{names[e.banner]} · at {e.pity}</span>
+          {e.won5050 === true && <span className="chip up">Won</span>}
+          {e.won5050 === false && <span className="chip down">Lost</span>}
+          {e.won5050 === null && <span className="chip">Guaranteed</span>}
+        </div>
+      ))}
+      <div className="pulls-row"><span className="muted">50/50 won</span><b>{st.won} of {st.won + st.lost}</b></div>
+      <div className="pulls-row"><span className="muted">Average 5★ pity</span><b>{avg(st.avg)}</b></div>
+      <div className="pulls-btns">
+        <button className="btn" aria-pressed={edit} onClick={() => { setEdit(!edit); setAdd(false); }}>Edit counters</button>
+        <button className="btn" aria-pressed={add} onClick={() => { setAdd(!add); setEdit(false); }}>Add 5★</button>
+      </div>
+      {edit && <EditForm cfg={cfg} value={value} save={(v) => { save(v); setEdit(false); }} />}
+      {add && <AddForm cfg={cfg} value={value} save={(v) => { save(v); setAdd(false); }} />}
+    </section>
+  );
+}
+
+function EditForm({ cfg, value, save }) {
+  const [d, setD] = useState({ currency: value.wallet?.currency ?? '', items: value.wallet?.items ?? '', pity: { ...value.pity }, guaranteed: { ...value.guaranteed } });
+  const submit = () => save({ ...value, wallet: { currency: num(d.currency), items: num(d.items) }, pity: Object.fromEntries(Object.entries(d.pity).map(([k, v]) => [k, num(v)])), guaranteed: d.guaranteed });
+  return (
+    <div className="pulls-form">
+      <label className="muted">{cfg.currency}<input className="search" type="number" min="0" value={d.currency} onChange={(e) => setD({ ...d, currency: e.target.value })} /></label>
+      <label className="muted">{cfg.item}s<input className="search" type="number" min="0" value={d.items} onChange={(e) => setD({ ...d, items: e.target.value })} /></label>
+      {cfg.banners.map((b) => (
+        <div key={b.id} className="pulls-form-row">
+          <label className="muted">{b.name} pity<input className="search" type="number" min="0" max={b.hard - 1} value={d.pity[b.id] ?? ''} onChange={(e) => setD({ ...d, pity: { ...d.pity, [b.id]: e.target.value } })} /></label>
+          {b.guarantee && <label className="muted"><input type="checkbox" checked={!!d.guaranteed[b.id]} onChange={(e) => setD({ ...d, guaranteed: { ...d.guaranteed, [b.id]: e.target.checked } })} /> Guaranteed</label>}
+        </div>
+      ))}
+      <button className="btn primary" onClick={submit}>Save</button>
+    </div>
+  );
+}
+
+function AddForm({ cfg, value, save }) {
+  const [e, setE] = useState({ name: '', pity: '', date: today(), banner: cfg.banners[0].id, won: '' });
+  const entry = { name: e.name, pity: Number(e.pity), date: e.date, banner: e.banner, won5050: e.won === '' ? null : e.won === 'won' };
+  const next = addPull(value, entry, cfg);
+  return (
+    <div className="pulls-form">
+      <input className="search" placeholder="Name" value={e.name} onChange={(x) => setE({ ...e, name: x.target.value })} />
+      <input className="search" type="number" min="1" placeholder="Pity when pulled" value={e.pity} onChange={(x) => setE({ ...e, pity: x.target.value })} />
+      <input className="search" type="date" value={e.date} onChange={(x) => setE({ ...e, date: x.target.value })} />
+      <select className="search" value={e.banner} onChange={(x) => setE({ ...e, banner: x.target.value })}>{cfg.banners.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+      <select className="search" value={e.won} onChange={(x) => setE({ ...e, won: x.target.value })}>
+        <option value="">Guaranteed or unknown</option><option value="won">Won 50/50</option><option value="lost">Lost 50/50</option>
+      </select>
+      <button className="btn primary" disabled={!next} onClick={() => save(next)}>Add</button>
+    </div>
+  );
+}

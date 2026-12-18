@@ -15,6 +15,7 @@ const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
 const { applyPlan } = require('./plan.cjs');
 const { applyObtained } = require('./obtained.cjs');
+const { applyPulls } = require('./pulls.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
 const Targets = require('./targets.cjs');
@@ -53,6 +54,7 @@ function state() {
     notes: store.data.notes || {},
     plan: store.data.plan || {}, // oppgraderingsplan per spill
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
+    pulls: store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     wishlist: store.data.wishlist || {}, // figurer man vil ha, per spill
     teams: store.data.teams || {}, // lag fra Teams-fanen, per spill
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
@@ -193,6 +195,13 @@ ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
   const next = applyObtained(store.data.obtained, games.map((g) => g.id), gameId, charId, values);
   if (!next) return;
   store.data.obtained = next;
+  store.save();
+});
+// Pulls: lommebok, pity og 5★-logg per spill. Valideringen ligger i electron/pulls.cjs (delt med src/pulls.js).
+ipcMain.handle('set-pulls', (_e, gameId, value) => {
+  const next = applyPulls(store.data.pulls, games, gameId, value);
+  if (!next) return;
+  store.data.pulls = next;
   store.save();
 });
 // Lag (Teams-fanen): plassnavn -> opptil 4 id-er eller null. Rensingen ligger i electron/teams.cjs (delt med src/teams.js).

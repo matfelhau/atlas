@@ -4,12 +4,14 @@ import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
 import Wrapped from './pages/Wrapped.jsx';
 import Collection from './pages/Collection.jsx';
+import Pulls from './pages/Pulls.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import { parseRoute } from './nav.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
+import { applyPulls } from './pulls.js';
 import { applyCheck } from './checklist.js';
 import { applyStamina } from './stamina.js';
 
@@ -79,6 +81,12 @@ export default function App() {
     setState({ ...state, obtained });
     window.atlas.setObtained(gameId, charId, values);
   };
+  const setPulls = (gameId, value) => {
+    const pulls = applyPulls(state.pulls, state.games, gameId, value);
+    if (!pulls) return;
+    setState({ ...state, pulls });
+    window.atlas.setPulls(gameId, value);
+  };
   const setTeams = (gameId, teams) => {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
@@ -132,6 +140,8 @@ export default function App() {
           <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setPlan={setPlan} />
         ) : page === 'collection' ? (
           <Collection state={state} setObtained={setObtained} />
+        ) : page === 'pulls' ? (
+          <Pulls state={state} setPulls={setPulls} />
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (

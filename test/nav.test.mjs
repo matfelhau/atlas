@@ -90,3 +90,8 @@ test('search finds the Collection page', () => {
   const r = search('collec', games, []);
   assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Collection', '#/collection', 'Page']]);
 });
+
+test('search finds the Pulls page', () => {
+  const r = search('pull', games, []);
+  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Pulls', '#/pulls', 'Page']]);
+});

@@ -784,6 +784,25 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .roster-cv { display: inline-block; width: 64px; height: 3px; margin-right: 10px; vertical-align: middle; border-radius: 2px; background: var(--raised); }
 .roster-cv i { display: block; height: 100%; border-radius: 2px; background: var(--accent, var(--text)); }
 
+/* ---------- Pulls: pity på tvers av spill ---------- */
+.pulls-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.pulls-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.pulls-head img { width: 28px; height: 28px; border-radius: 6px; }
+.pulls-head .chip { margin: 0 0 0 auto; }
+.pulls-pity { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; font-size: 12.5px; }
+.pulls-bar { position: relative; margin-bottom: 12px; }
+.pulls-bar i { background: var(--accent); }
+.pulls-bar s { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--muted); }
+.pulls-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.pulls-row > :nth-child(2) { margin-left: auto; }
+.pulls-row .chip { margin: 0; }
+.pulls-sub { margin-top: 10px; }
+.pulls-empty { padding: 8px 0; font-size: 13px; }
+.pulls-btns { display: flex; gap: 8px; margin-top: 12px; }
+.pulls-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.pulls-form .search { width: 100%; }
+.pulls-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.pulls-form label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
 /* ---------- Checklist: daglige og ukentlige oppgaver på Home ---------- */
 .checklist { margin-bottom: 16px; }
 .checklist .statbar { margin: 0 0 14px; background: var(--bg); }
