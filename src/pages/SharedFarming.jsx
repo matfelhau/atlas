@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { groupBySource, resinSaved } from '../sharedFarming.js';
-import { weekKey, discountLeft } from '../weeklyBosses.js';
+import { doneThisWeek, discountLeft } from '../weeklyBosses.js';
 import { valid } from '../upgrades.js';
 
 // By source (idea 111): the upgrade plan grouped by where the materials drop.
@@ -9,8 +9,7 @@ export default function SharedFarming({ gameId, mod, plan, weekly, reset }) {
   useEffect(() => { let live = true; mod.loadDetails().then((d) => live && setAll(d)); return () => { live = false; }; }, [mod]);
   const items = (plan || []).filter(valid);
   // Rabatterte ukeboss-runder igjen denne uka, fra avkrysningene på Endgame (#117).
-  const done = weekly?.week === weekKey(Date.now(), reset) ? weekly.done : [];
-  const left = discountLeft(done.length);
+  const left = discountLeft(doneThisWeek(weekly, Date.now(), reset).length);
   const groups = useMemo(() => (all ? groupBySource(items, all, Date.now(), undefined, left) : []), [items, all, left]); // eslint-disable-line react-hooks/exhaustive-deps
   return <SourceGroups gameId={gameId} mod={mod} empty={items.length === 0} groups={groups} details={all} left={left} />;
 }

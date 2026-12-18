@@ -79,10 +79,7 @@ function state() {
   const useDemo = s.demo;
   const owned = { ...store.data.owned };
   if (useDemo && !owned.genshin?.length) owned.genshin = demo.OWNED;
-  const plan = { ...store.data.plan };
-  if (useDemo && !plan.genshin?.length) plan.genshin = demo.PLAN;
-  const wishlist = { ...store.data.wishlist };
-  if (useDemo && !wishlist.genshin?.length) wishlist.genshin = demo.WISHLIST;
+  const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   return {
     games,
     sessions: useDemo ? [...store.data.sessions, ...demoSessions] : store.data.sessions,
@@ -304,12 +301,13 @@ ipcMain.handle('set-owned', (_e, gameId, ids) => {
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
+  ids = demo.stripDemoWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo);
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
 });
 // Oppgraderingsplan: kø av { id, char, kind, slot, from, to } per spill (rekkefølgen er prioriteten).
 ipcMain.handle('set-plan', (_e, gameId, items) => {
-  const next = applyPlan(store.data.plan, games.map((g) => g.id), gameId, items);
+  const next = applyPlan(store.data.plan, games.map((g) => g.id), gameId, demo.stripDemoPlan(items));
   if (!next) return;
   store.data.plan = next;
   store.save();

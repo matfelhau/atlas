@@ -75,3 +75,21 @@ module.exports.PLAN = [
   { id: 'demo-4', char: 'kamisato-ayaka', kind: 'level', from: 80, to: 90 },
 ];
 module.exports.WISHLIST = ['neuvillette', 'mavuika'];
+
+// Demo-plan og -ønskeliste i det vinduet ser: bare når demo er på og brukeren ikke har egne for spillet. Endrer aldri data.
+module.exports.withDemoLists = function withDemoLists(data, demoOn) {
+  const plan = { ...(data?.plan || {}) };
+  const wishlist = { ...(data?.wishlist || {}) };
+  if (demoOn && !plan.genshin?.length) plan.genshin = module.exports.PLAN;
+  if (demoOn && !wishlist.genshin?.length) wishlist.genshin = module.exports.WISHLIST;
+  return { plan, wishlist };
+};
+
+// Fjerner demo-elementer før lagring, så de aldri havner i brukerens data (også om demo slås av etterpå).
+// Planen: elementer med id "demo-*". Ønskelisten: demo-figurene, men bare når det var demo-lista som ble vist
+// (brukeren hadde ingen egen), så en figur brukeren selv har lagt til før blir stående.
+module.exports.stripDemoPlan = (items) => (Array.isArray(items) ? items.filter((i) => !(typeof i?.id === 'string' && i.id.startsWith('demo-'))) : items);
+module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameId, demoOn) {
+  if (!Array.isArray(ids) || !demoOn || gameId !== 'genshin' || stored?.length) return ids;
+  return ids.filter((id) => !module.exports.WISHLIST.includes(id));
+};

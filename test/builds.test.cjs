@@ -109,3 +109,23 @@ test('demo plan and wishlist are valid and only use real characters', () => {
     assert.equal(demo.OWNED.includes(id), false, 'wishlist holds characters you do not own');
   }
 });
+
+test('demo plan and wishlist show only with demo on and no own data, and are never saved', () => {
+  const demo = require('../electron/demo.cjs');
+  const own = { plan: { genshin: [{ id: 'p1', char: 'furina', kind: 'level', from: 1, to: 20 }] }, wishlist: { genshin: ['arlecchino'] } };
+  assert.deepEqual(demo.withDemoLists({}, true), { plan: { genshin: demo.PLAN }, wishlist: { genshin: demo.WISHLIST } }, 'empty + demo on');
+  assert.deepEqual(demo.withDemoLists(own, true), { plan: own.plan, wishlist: own.wishlist }, 'own data wins');
+  assert.deepEqual(demo.withDemoLists({}, false), { plan: {}, wishlist: {} }, 'demo off shows nothing');
+  const data = {};
+  demo.withDemoLists(data, true);
+  assert.deepEqual(data, {}, 'never writes into the store');
+  // Saving after editing the demo plan keeps only the user's own items.
+  const edited = [...demo.PLAN, { id: 'u1', char: 'nahida', kind: 'level', from: 1, to: 20 }];
+  assert.deepEqual(demo.stripDemoPlan(edited).map((i) => i.id), ['u1']);
+  assert.equal(demo.stripDemoPlan(null), null);
+  // Wishlist: demo names are dropped only while the demo list was showing.
+  assert.deepEqual(demo.stripDemoWishlist([...demo.WISHLIST, 'arlecchino'], [], 'genshin', true), ['arlecchino']);
+  assert.deepEqual(demo.stripDemoWishlist(['neuvillette'], ['neuvillette'], 'genshin', true), ['neuvillette'], 'the user added it before');
+  assert.deepEqual(demo.stripDemoWishlist(['neuvillette'], [], 'genshin', false), ['neuvillette'], 'demo off');
+  assert.deepEqual(demo.stripDemoWishlist(['neuvillette'], [], 'hsr', true), ['neuvillette'], 'other games have no demo list');
+});
