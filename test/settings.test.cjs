@@ -100,3 +100,9 @@ test('busyDay defaults to off and accepts only a day string or empty text (spec 
   assert.equal(settings.write(data, 'busyDay', 5), false);
   assert.equal(settings.valid('busyDay', '2026-1-8'), false);
 });
+
+test('gallery capture is opt-in and only accepts booleans', () => {
+  assert.equal(settings.read({}).autoShots, false);
+  assert.equal(settings.valid('autoShots', true), true);
+  assert.equal(settings.valid('autoShots', 1), false);
+});

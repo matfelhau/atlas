@@ -5,10 +5,12 @@ const { SETTINGS: OVERVIEW } = require('./overview.cjs');
 const { SETTINGS: LAYOUT } = require('./layout.cjs');
 const { SETTINGS: PRIVACY } = require('./privacy.cjs');
 const { SETTINGS: A11Y } = require('./a11y.cjs');
+const { SETTINGS: GALLERY } = require('./gallery.cjs');
 const { SETTINGS: STARTUP, LOGIN_KEY } = require('./startup.cjs');
 const { GAP_CHOICES, DEFAULT_GAP } = require('./sessionmerge.cjs');
 
 const DEFAULTS = {
+  ...GALLERY.defaults,
   keepRunning: true,      // lukk vindu = fortsett i systemstatusfeltet
   paused: false,          // pause all tidsmåling
   disabledGames: [],      // spill som ikke skal måles
@@ -33,6 +35,7 @@ const DENSITIES = ['comfortable', 'compact'];
 const CURRENCIES = ['NOK', 'SEK', 'DKK', 'EUR', 'USD', 'GBP'];
 
 const VALID = {
+  ...GALLERY.valid,
   density: (v) => DENSITIES.includes(v),
   startPage: (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,40}$/.test(v),
   currency: (v) => CURRENCIES.includes(v),
