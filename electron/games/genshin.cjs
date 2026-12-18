@@ -8,12 +8,22 @@ module.exports = {
   art: 'genshin/banner.webp',
   focus: '42% 22%',
   accent: '#7FE0D0',
-  features: ['characters', 'teams', 'plan', 'banners', 'journal'],
+  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'journal'],
   tags: ['Story', 'Exploration', 'Dailies', 'Abyss', 'Event', 'Farming', 'Wishes'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).
   pulls: { currency: 'Primogems', item: 'Intertwined Fate', rate: 160, banners: [
     { id: 'character', name: 'Character banner', hard: 90, soft: 74, guarantee: true },
     { id: 'weapon', name: 'Weapon banner', hard: 80, soft: 63, guarantee: true },
+  ] },
+  // Savings: fast inntektsmodell (anslag, ikke lest fra spillet). Beløp er per dag eller per kreditert dag i måneden
+  // (on = dager i måneden). Abyss/Theater forutsetter full clear, Welkin er valgfritt (innstilling i fanen).
+  // Ekstra inntekt (events, oppdrag) legger brukeren inn selv i fanen.
+  savings: { income: [
+    { id: 'daily', name: 'Daily commissions', amount: 60, unit: 'currency', per: 'day' },
+    { id: 'welkin', name: 'Blessing of the Welkin', amount: 90, unit: 'currency', per: 'day', toggle: 'welkin' },
+    { id: 'abyss', name: 'Spiral Abyss', amount: 600, unit: 'currency', per: 'month', on: [1, 16] },
+    { id: 'theater', name: 'Imaginarium Theater', amount: 800, unit: 'currency', per: 'month', on: [1] },
+    { id: 'shop', name: 'Shop fates', amount: 5, unit: 'pull', per: 'month', on: [1] },
   ] },
   stamina: { name: 'Original Resin', max: 200, minutes: 8 },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 20, phase2At: '18:00 UTC+1', known: [['7.0', '2026-08-12'], ['7.1', '2026-09-23'], ['7.2', '2026-11-04'], ['7.3', '2026-12-16']] },

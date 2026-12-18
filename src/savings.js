@@ -1,0 +1,119 @@
+// Ren logikk for Savings-fanen: inntekt fram til neste patch, og om pullene rekker til ønskelisten.
+// Testes i test/savings.test.mjs. Validering av innstillingene er delt med main (electron/savings.cjs).
+import shared from '../electron/savings.cjs';
+import { patches } from './time.js';
+import { totalPulls } from './pulls.js';
+export const { MAX_EXTRA, cleanSavings, applySavings } = shared;
+
+const DAY_MS = 86400000;
+const WEEK = 7;
+
+// Lokal midnatt for et tidspunkt (samme dagsbegrep som src/time.js).
+export const startOfDay = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+// Hele kalenderdager fra a til b (negativt hvis b er før a). Round gjør at sommertid ikke gir 23/25-timers feil.
+export const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / DAY_MS);
+const addDays = (t, n) => { const d = new Date(startOfDay(t)); d.setDate(d.getDate() + n); return d.getTime(); };
+
+// Antall måneds-krediteringer (dag i måneden i `on`) som havner etter `from` og til og med `to` (lokale dager).
+function monthlyHits(on, from, to) {
+  const a = startOfDay(from);
+  const b = startOfDay(to);
+  if (b <= a) return 0;
+  let n = 0;
+  const d = new Date(a);
+  for (let y = d.getFullYear(), m = d.getMonth(); new Date(y, m, 1).getTime() <= b; m++) {
+    for (const day of on) {
+      const t = new Date(y, m, day).getTime();
+      if (t > a && t <= b) n++;
+    }
+  }
+  return n;
+}
+
+// Inntekt fra og med dagen etter `from` til og med `to`. Hver linje: { id, name, unit, amount }.
+// settings = { welkin?, extra? } (extra = valuta per dag). Gir pulls avrundet ned (valuta / rate + pull-gjenstander).
+export function incomeUntil(model, settings, from, to, rate = 160) {
+  const days = Math.max(0, daysBetween(from, to));
+  const set = settings || {};
+  const lines = [];
+  for (const i of model?.income || []) {
+    if (i.toggle === 'welkin' && !set.welkin) continue;
+    const times = i.per === 'day' ? days : monthlyHits(i.on || [], from, to);
+    lines.push({ id: i.id, name: i.name, unit: i.unit, amount: times * i.amount });
+  }
+  if (Number.isInteger(set.extra) && set.extra > 0) lines.push({ id: 'extra', name: 'Extra income', unit: 'currency', amount: days * set.extra });
+  const sum = (u) => lines.filter((l) => l.unit === u).reduce((a, l) => a + l.amount, 0);
+  const r = Number.isFinite(rate) && rate > 0 ? rate : 160;
+  const currency = sum('currency');
+  const items = sum('pull');
+  return { days, lines, currency, items, pulls: Math.floor(currency / r) + items };
+}
+
+// Pulls som trengs for én 5★ (C0): best = til myk pity (heldig, vinner 50/50), worst = hard pity, og dobbelt
+// hvis 50/50 kan tapes. Pity og garanti gjelder bare for første mål; senere mål starter på 0 uten garanti.
+export function needFor(banner, pity = 0, guaranteed = false) {
+  const p = Number.isFinite(pity) ? Math.min(Math.max(Math.floor(pity), 0), banner.hard - 1) : 0;
+  const g = !!banner.guarantee && !!guaranteed;
+  const hard = banner.hard * (banner.guarantee && !g ? 2 : 1);
+  return { best: Math.max(1, banner.soft - p), worst: hard - p };
+}
+
+// Status mot en mengde pulls: 'covered' (rekker i verste fall), 'maybe' (rekker bare med flaks), 'short'.
+const statusOf = (need, pulls) => (need.worst <= pulls ? 'covered' : need.best <= pulls ? 'maybe' : 'short');
+
+// Ønskelisten i rekkefølge med kumulativ fordeling: mål nr. 2 får bare det som er igjen etter mål nr. 1.
+// targets = [{ id, name }], have = pulls nå, byPatch = pulls nå + inntekt (null uten patchdato).
+// Gir [{ id, name, best, worst, bestCum, worstCum, now, patch, short }]; short = manglende pulls i verste fall ved patch (eller nå).
+export function allocate(targets, banner, state, have, byPatch = null) {
+  let bestCum = 0;
+  let worstCum = 0;
+  return (targets || []).map((t, i) => {
+    const n = needFor(banner, i === 0 ? state?.pity : 0, i === 0 ? state?.guaranteed : false);
+    bestCum += n.best;
+    worstCum += n.worst;
+    const cum = { best: bestCum, worst: worstCum };
+    const horizon = byPatch ?? have;
+    return {
+      id: t.id, name: t.name, best: n.best, worst: n.worst, bestCum, worstCum,
+      now: statusOf(cum, have),
+      patch: byPatch === null ? null : statusOf(cum, byPatch),
+      short: Math.max(0, worstCum - horizon),
+    };
+  });
+}
+
+// Neste patch etter `now`: { version, day, expected } eller null uten patchdato i spillets config.
+export function nextPatch(game, now) {
+  const today = startOfDay(now);
+  const found = patches(game, addDays(today, 400)).find((p) => p.day > today);
+  return found ? { version: found.version, day: found.day, expected: found.expected } : null;
+}
+
+// Pulls ved starten av hver uke fram til målet: [{ day, pulls }], første punkt er i dag. Siste punkt er målet.
+export function weekly(model, settings, base, from, to, rate = 160) {
+  const total = daysBetween(from, to);
+  if (total <= 0) return [];
+  const out = [];
+  for (let d = 0; d < total; d += WEEK) out.push(d);
+  out.push(total);
+  return out.map((d) => ({ day: addDays(from, d), pulls: base + incomeUntil(model, settings, from, addDays(from, d), rate).pulls }));
+}
+
+// Alt Savings-fanen viser, samlet. game = spilloppføring (pulls, savings, patches), value = state.pulls[game.id],
+// wishlist = id-er, names = id -> navn. Uten patchdato er prognosen null og bare "nå" regnes.
+export function summary(game, value, settings, wishlist, names, now, rate = game.pulls.rate || 160) {
+  const banner = game.pulls.banners[0];
+  const have = totalPulls(value?.wallet, rate);
+  const patch = nextPatch(game, now);
+  const income = patch ? incomeUntil(game.savings, settings, now, patch.day, rate) : null;
+  const byPatch = income ? have + income.pulls : null;
+  const targets = (wishlist || []).map((id) => ({ id, name: names?.[id] || id }));
+  return {
+    have, patch, income, byPatch,
+    pity: Math.max(0, value?.pity?.[banner.id] || 0),
+    guaranteed: !!banner.guarantee && !!value?.guaranteed?.[banner.id],
+    daysLeft: patch ? daysBetween(now, patch.day) : null,
+    targets: allocate(targets, banner, { pity: value?.pity?.[banner.id], guaranteed: value?.guaranteed?.[banner.id] }, have, byPatch),
+    series: patch ? weekly(game.savings, settings, have, now, patch.day, rate) : [],
+  };
+}

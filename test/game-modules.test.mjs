@@ -80,3 +80,10 @@ test('plan tab needs characters, loadDetails and a plan config', () => {
   assert.deepEqual(features(g, { genshin: { ...full, loadDetails: undefined } }), ['characters']);
   assert.deepEqual(features(g, {}), [], 'no module at all');
 });
+
+test('savings tab needs a characters module and is hidden without one', () => {
+  const g = { id: 'genshin', features: ['characters', 'savings'] };
+  assert.deepEqual(features(g, modules), ['characters', 'savings']);
+  assert.deepEqual(features(g, { genshin: { find: modules.genshin.find } }), [], 'no characters: both hidden');
+  assert.deepEqual(features(g, {}), []);
+});

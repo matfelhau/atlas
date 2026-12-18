@@ -784,6 +784,15 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .roster-cv { display: inline-block; width: 64px; height: 3px; margin-right: 10px; vertical-align: middle; border-radius: 2px; background: var(--raised); }
 .roster-cv i { display: block; height: 100%; border-radius: 2px; background: var(--accent, var(--text)); }
 
+/* Event rewards (kort på Library) */
+.event-rewards .events { display: grid; gap: 6px; margin-top: 10px; }
+.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) auto 72px auto auto; }
+.event-rewards .evr.done { opacity: .55; }
+.event-rewards .evr .btn { padding: 4px 12px; font-size: 12px; }
+.event-rewards .evr .search.num { height: 28px; }
+.event-rewards .evr-end { white-space: nowrap; font-size: 12px; }
+.event-rewards .w-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.event-rewards .evr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 /* ---------- Pulls: pity på tvers av spill ---------- */
 .pulls-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
 .pulls-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
@@ -848,3 +857,46 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .jr-edit { display: grid; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--raised); }
 .jr-edit .w-head { margin: 0; min-height: 0; }
 .jr-edit .btn:last-child { justify-self: start; }
+
+/* ---------- Savings ---------- */
+.savings { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.savings-cols { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+.savings-note { font-size: 12.5px; margin: 8px 0 0; }
+.savings-target { margin-top: 12px; }
+.savings-row { display: flex; align-items: baseline; gap: 12px; font-size: 13.5px; }
+.savings-row .muted { flex: 1; font-size: 12px; }
+.savings-row .chip { margin: 0; }
+.savings-extra { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
+.savings-extra input { width: 92px; }
+.savings-chart { display: flex; align-items: flex-end; gap: 10px; height: 140px; margin-top: 12px; }
+.savings-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; font-size: 11.5px; }
+.savings-bar i { display: block; width: 100%; max-width: 34px; border-radius: 4px 4px 0 0; background: var(--select); opacity: .55; }
+.savings-bar:first-child i { opacity: 1; }
+@media (max-width: 900px) { .savings-cols { grid-template-columns: 1fr; } }
+/* ---------- How you play (session mix) ---------- */
+.mixbar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+.mixbar i { display: block; min-width: 2px; }
+.mix-short { background: #3f4a52; }
+.mix-normal { background: #6c93a0; }
+.mix-long { background: var(--accent); }
+.mixkey { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13px; }
+.mixkey .kv-row { display: flex; justify-content: space-between; align-items: center; }
+.mixkey b { font-variant-numeric: tabular-nums; }
+.mix-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; }
+
+/* ---------- Tray panel (#/tray) ---------- */
+.tray-panel { height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); }
+.tray-head { display: flex; align-items: center; gap: 10px; }
+.tray-head svg, .tray-head img { width: 22px; height: 22px; }
+.tray-head .status-chip { margin-left: auto; }
+.tray-kpis { display: grid; grid-template-columns: 1fr 1fr; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+.tray-kpis div { display: grid; gap: 2px; padding: 12px 14px; }
+.tray-kpis div + div { border-left: 1px solid var(--line); }
+.tray-kpis b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.tray-sec { display: grid; gap: 8px; }
+.tray-games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tray-game { display: grid; justify-items: center; gap: 3px; padding: 10px 4px; border-radius: 8px; background: var(--raised); font-size: 12.5px; text-align: center; }
+.tray-game:hover { background: #262a30; }
+.tray-game img { width: 36px; height: 36px; border-radius: 8px; }
+.tray-game .muted { font-size: 11.5px; }
+.tray-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
