@@ -1698,6 +1698,11 @@ button.chip { margin-top: 0; }
 @media (max-width: 1100px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .shelf { grid-template-columns: minmax(0, 1fr); } }
 
+/* Home › Today › Welcome back */
+.welcome-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 12px 0; }
+.welcome-back .w-actions { display: flex; gap: 8px; }
+@media (max-width: 1100px) { .welcome-groups { grid-template-columns: 1fr; } }
+
 /* First 30 days (docs/specs/33.md): diagram til venstre, milepæler til høyre, én kolonne under 1100 px. */
 .f30 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .f30-chart .area { height: 200px; }
