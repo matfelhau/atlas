@@ -79,3 +79,11 @@ test("features accept 'plan' and reject unknown features", () => {
   assert.doesNotThrow(() => validate({ ...base(), features: ['characters', 'plan'] }));
   assert.throws(() => validate({ ...base(), features: ['plan', 'nope'] }), /features must be among/);
 });
+
+test("feature 'prep' is accepted only with pulls, patches and the plan feature", () => {
+  const ok = { ...base(), features: ['characters', 'plan', 'prep'], pulls: { currency: 'Gems', item: 'Wish', banners: [{ id: 'c', name: 'C', hard: 90, soft: 74 }] }, patches: { known: [['1.0', '2026-12-04']] } };
+  assert.doesNotThrow(() => validate(ok));
+  assert.throws(() => validate({ ...ok, features: ['characters', 'prep'] }), /needs pulls, patches and the plan/);
+  assert.throws(() => validate({ ...ok, patches: undefined }), /needs pulls, patches and the plan/);
+  assert.throws(() => validate({ ...ok, pulls: undefined }), /needs pulls, patches and the plan/);
+});
