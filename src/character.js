@@ -3,6 +3,7 @@
 // (fast) og builden fra skjermleseren eller det som er lagt inn for hånd (electron/builds.cjs).
 
 import { ago } from './time.js';
+import { matchesShortcut } from './shortcuts.js';
 
 export const ENKA_UI = 'https://enka.network/ui/';
 export const enkaIcon = (name) => (name ? `${ENKA_UI}${name}.png` : null);
@@ -267,10 +268,8 @@ export const charHref = (gameId, id, tab = 'build') => `#/game/${gameId}/charact
 // Piltastene bytter karakter, men ikke når du skriver i et felt eller har Edit-skjemaet åpent
 // (da ville det du har skrevet forsvinne).
 export function switchKey(e, editing = false) {
-  if (editing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return 0;
-  const t = e.target?.tagName;
-  if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || e.target?.isContentEditable) return 0;
-  return e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+  if (editing) return 0;
+  return matchesShortcut('prevChar', e) ? -1 : matchesShortcut('nextChar', e) ? 1 : 0;
 }
 
 // Nyere figurer i genshin-db har **uthevet** tekst i beskrivelsene. Deler teksten i biter
