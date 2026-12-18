@@ -167,17 +167,20 @@ test('the tracker knows which games run even when tracking is paused or off', as
 test('resin is saved only after the same value is read twice in a row, and not repeated within ten minutes', async () => {
   const got = [];
   const hud = 'Original Resin 143/200';
-  const { s, calls } = fake(tmp(), ['x', hud, 'x', hud, 'x', hud, 'x', 'Original Resin 144/200', 'x', 'Original Resin 144/200'], { onResin: (v, at) => got.push([v, at]) });
+  const { s, calls } = fake(tmp(), ['x', hud, 'x', hud, 'x', 'x', hud, 'x', 'Original Resin 144/200', 'x', 'Original Resin 144/200'], { onResin: (v, at) => got.push([v, at]) });
   await s.tick(1); // first read of 143: pending
   assert.deepEqual(got, []);
   await s.tick(2); // second read: saved
   assert.deepEqual(got, [[143, 2]]);
-  await s.tick(3); // same value again soon: not sent again
+  const M = Scanner.HUD_REST;
+  await s.tick(3); // just saved: the HUD is left alone for a minute (only the head is read)
+  assert.equal(calls.length, 5);
+  await s.tick(M + 2); // same value again: not sent again
   assert.equal(got.length, 1);
-  await s.tick(4);
-  await s.tick(5); // 144 twice: saved
-  assert.deepEqual(got.at(-1), [144, 5]);
-  assert.equal(calls.length, 10);
+  await s.tick(M + 3);
+  await s.tick(M + 4); // 144 twice: saved
+  assert.deepEqual(got.at(-1), [144, M + 4]);
+  assert.equal(calls.length, 11);
 });
 
 test('a different value in between or noise resets the two-in-a-row rule', async () => {
@@ -193,7 +196,7 @@ test('a repeated value is sent again after ten minutes, and without onResin the 
   const { s } = fake(tmp(), ['x', hud, 'x', hud, 'x', hud, 'x', hud], { onResin: (v, at) => got.push(at) });
   await s.tick(1000); await s.tick(2000);
   await s.tick(11 * 60_000); await s.tick(11 * 60_000 + 1000);
-  assert.deepEqual(got, [2000, 11 * 60_000]);
+  assert.deepEqual(got, [2000, 11 * 60_000 + 1000], 'after ten minutes it again takes two reads in a row');
   const none = fake(tmp(), ['x']);
   await none.s.tick(1);
   assert.equal(none.calls.length, 1, 'only the head region is read');
@@ -483,4 +486,61 @@ test('wordsOf reads both the old words list and the blocks tree, and skips words
   const tree = Scanner.wordsOf({ blocks: [{ paragraphs: [{ lines: [{ words: [{ text: '7', confidence: 80, bbox }] }] }] }] });
   assert.equal(tree[0].conf, 80);
   assert.deepEqual(Scanner.wordsOf(undefined), []);
+});
+
+// Ytelse: hvor mye skanneren gjør mens du spiller uten å ha en karakterskjerm oppe (det vanlige).
+// Budsjettet er antall skjermbilder og OCR-kall per minutt. Øker det, merkes det i spillet.
+test('performance budget: ten minutes in the open world stays within 6 captures and 15 OCR calls a minute', async () => {
+  let captures = 0;
+  let ocr = 0;
+  let n = 0;
+  const moving = () => { const f = frame(); f.bgra.fill((++n * 37) % 200, 0, f.bgra.length); return f; }; // bildet endrer seg hele tiden
+  const s = new Scanner(tmp(), {
+    capture: async () => { captures++; return [moving()]; },
+    encode: (b) => b,
+    ocr: async () => { ocr++; return ocr % 7 === 0 ? 'Original Resin 120/200' : 'x'; }, // resin skimtes av og til
+    data, onResin: () => {}, onRealm: () => {},
+  });
+  let now = 0;
+  let delay = Scanner.INTERVAL;
+  const MIN = 10;
+  while (now < MIN * 60_000) {
+    await s.tick(now);
+    delay = Scanner.nextDelay(delay, s.seen);
+    now += delay;
+  }
+  assert.ok(captures / MIN <= 6.5, `${captures / MIN} captures a minute`);
+  assert.ok(ocr / MIN <= 15, `${ocr / MIN} OCR calls a minute`);
+  assert.ok(captures > 0 && ocr >= captures, 'the loop did run');
+  assert.ok(Number.isFinite(s.cost.total) && Number.isFinite(s.cost.capture) && s.cost.total >= s.cost.capture, 'each check records how long it took');
+});
+
+test('performance: after resin is saved the HUD is not read again for a minute', async () => {
+  const hud = 'Original Resin 143/200';
+  const { s, calls } = fake(tmp(), ['x', hud, 'x', hud], { onResin: () => {} });
+  await s.tick(0); await s.tick(10_000);
+  assert.equal(calls.length, 4);
+  for (let t = 20_000; t < 10_000 + Scanner.HUD_REST; t += 10_000) await s.tick(t);
+  assert.equal(calls.length, 4 + 5, 'only the head region is read while the HUD rests');
+  await s.tick(10_000 + Scanner.HUD_REST);
+  assert.equal(calls.length, 4 + 5 + 2, 'then the HUD is read again');
+});
+
+test('a disabled scanner (other Atlas app reading, or the game closed) takes no screenshot at all', async () => {
+  let captures = 0;
+  const s = new Scanner(tmp(), { capture: async () => { captures++; return [frame()]; }, encode: (b) => b, ocr: async () => 'x', data, enabled: () => false });
+  for (let i = 0; i < 20; i++) await s.tick(i * 2500);
+  assert.equal(captures, 0);
+});
+
+test('a manual test read (probe) leaves the last check time alone, also when it returns early', async () => {
+  const s = new Scanner(tmp(), { capture: async () => [], encode: (b) => b, ocr: async () => 'x', data });
+  await s.tick(1000);
+  const cost = s.cost;
+  assert.ok(Number.isFinite(cost.total));
+  await s.probe(2000);
+  assert.deepEqual(s.cost, cost);
+  const never = new Scanner(tmp(), { capture: async () => [frame()], encode: (b) => b, ocr: async () => 'x', data });
+  await never.probe(1);
+  assert.equal(never.cost, null, 'no automatic check yet: still unknown');
 });
