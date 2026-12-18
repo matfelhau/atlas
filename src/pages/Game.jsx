@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { stats, hours, ago } from '../time.js';
 import Characters from './Characters.jsx';
-import Stats from './Stats.jsx';
+import Overview from './Overview.jsx';
 import Banners from './Banners.jsx';
 import Plan from './Plan.jsx';
 import Teams from './Teams.jsx';
@@ -15,6 +15,7 @@ import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
 import { gameModule, features } from '../games/index.js';
+import { pageKey, withLast } from '../overview.js';
 
 export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTeams, setTargets, setPlan, setSavings, setJournal, setPulls }) {
   const s = stats(state.sessions, game.id);
@@ -28,6 +29,14 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
   const current = entry?.key || 'overview';
   // Gamle fane-ruter (#/game/<id>/banners osv.) flyttes til ny plass.
   useEffect(() => { if (route.redirect) location.replace(route.redirect); }, [route.redirect]);
+  // Husk siste side i dette spillet (Jump back in på Overview). Karakterside og oversikt huskes ikke.
+  const lastKey = route.item ? null : pageKey(entry, view);
+  const lastPage = state.settings?.lastPage;
+  useEffect(() => {
+    if (!lastKey || lastPage?.[game.id] === lastKey) return;
+    const next = withLast(lastPage, game.id, lastKey);
+    if (next) window.atlas.setSetting('lastPage', next);
+  }, [lastKey, game.id, lastPage]);
   const setMine = (ids) => setOwned(game.id, ids);
   const wish = state.wishlist?.[game.id] || [];
   const setWish = (ids) => setWishlist(game.id, ids);
@@ -93,7 +102,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
       ) : current === 'pulls' ? (
         <Banners game={game} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} owned={owned} wish={wish} setWish={setWish} />
       ) : (
-        <Stats game={game} mod={feats.includes('characters') ? mod : null} list={s.list} owned={owned} />
+        <Overview game={game} mod={mod} feats={feats} state={state} list={s.list} owned={owned} menu={menu} />
       )}
         </div>
       </div>

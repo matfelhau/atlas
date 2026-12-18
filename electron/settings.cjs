@@ -1,6 +1,7 @@
 // Alle innstillinger på ett sted: standardverdier og validering.
 // Nye innstillinger legges til her; ukjente nøkler avvises.
 const { SETTINGS: NOTIFY, migrate } = require('./notify.cjs');
+const { SETTINGS: OVERVIEW } = require('./overview.cjs');
 
 const DEFAULTS = {
   keepRunning: true,      // lukk vindu = fortsett i systemstatusfeltet
@@ -11,6 +12,7 @@ const DEFAULTS = {
   density: 'comfortable', // 'comfortable' | 'compact': klasse på app-roten
   startPage: 'home',      // 'home' eller et spill-id: siden Atlas åpner på
   dayRollover: 4,         // timen (0-23) da "i dag" starter; lagres nå, brukes av dagsvelgere etter hvert
+  ...OVERVIEW.defaults,   // spilloversikt: Compact/Rich og siste side per spill
   ...NOTIFY.defaults,     // varsler: Windows-hovedbryter, Bell/Windows per type, gruppering, dempede spill, hold, stille timer
 };
 
@@ -24,6 +26,7 @@ const VALID = {
   paused: (v) => typeof v === 'boolean',
   demo: (v) => typeof v === 'boolean',
   scanner: (v) => typeof v === 'boolean',
+  ...OVERVIEW.valid,
   ...NOTIFY.valid,
   disabledGames: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
 };

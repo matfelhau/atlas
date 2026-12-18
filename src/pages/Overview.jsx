@@ -1,0 +1,67 @@
+import { useState } from 'react';
+import Stats from './Stats.jsx';
+import { kpis, nextUp, jumpBack, modeFor, withMode, MODES } from '../overview.js';
+
+const LABEL = { compact: 'Compact', rich: 'Rich' };
+
+// Spillets Overview: nøkkeltall, Next up, Jump back in, og de tunge widgetene (Stats) etter valgt visning.
+export default function Overview({ game, mod, feats, state, list, owned, menu }) {
+  const modes = state.settings?.overviewMode;
+  const mode = modeFor(modes, game.id);
+  const [open, setOpen] = useState(false);
+  const now = Date.now();
+  const keys = kpis(game, feats, {
+    sessions: list, owned, total: mod?.characters?.length || 0, stamina: state.stamina?.[game.id],
+  }, now);
+  const next = nextUp(game, { banners: state.banners?.[game.id] }, now);
+  const back = jumpBack(menu, state.settings?.lastPage, game.id);
+  const setMode = (m) => {
+    const next = withMode(modes, game.id, m);
+    if (next) window.atlas.setSetting('overviewMode', next);
+    setOpen(false);
+  };
+  const heavy = mode === 'rich' || open;
+
+  return (
+    <div className="ov">
+      <div className="ov-bar">
+        <div className="seg small" role="group" aria-label="Overview layout">
+          {MODES.map((m) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{LABEL[m]}</button>)}
+        </div>
+      </div>
+      {keys.length > 0 && (
+        <div className="ov-kpis">
+          {keys.map((k) => (
+            <section key={k.key} className="widget ov-kpi">
+              <div className="big">{k.value}</div>
+              <div className="label">{k.label}</div>
+              {k.note && <span className="muted small">{k.note}</span>}
+            </section>
+          ))}
+        </div>
+      )}
+      <div className="ov-cards">
+        <section className="widget">
+          <div className="w-head">Next up</div>
+          {next.length ? next.map((n) => (
+            <div key={n.key} className="kv-row"><span>{n.label}</span><b>{n.when}</b></div>
+          )) : <div className="muted small">Nothing scheduled yet</div>}
+        </section>
+        <section className="widget">
+          <div className="w-head">Jump back in</div>
+          {back ? (
+            <a className="btn" href={back.href}>{back.label} ›</a>
+          ) : <div className="muted small">Pages you open show up here</div>}
+        </section>
+      </div>
+      {heavy ? (
+        <>
+          <Stats game={game} mod={feats.includes('characters') ? mod : null} list={list} owned={owned} />
+          {mode === 'compact' && <button className="more" onClick={() => setOpen(false)}>Hide details</button>}
+        </>
+      ) : (
+        <button className="more" onClick={() => setOpen(true)}>Show details</button>
+      )}
+    </div>
+  );
+}
