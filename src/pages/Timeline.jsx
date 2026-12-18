@@ -53,23 +53,23 @@ export default function Timeline({ state, year: wanted }) {
         <div className="w-head">Your year by week<span className="w-note">{marks.length} milestones</span></div>
         {!tracks.length && <div className="empty muted">No play time recorded in {year}.</div>}
         {tracks.length > 0 && (
-          <div className="tl-grid" style={{ '--weeks': weeks.length }}>
-            <div className="tl-row tl-marks">
+          <div className="tlw-grid" style={{ '--weeks': weeks.length }}>
+            <div className="tlw-row tlw-marks">
               <span />
-              <div className="tl-strip">
+              <div className="tlw-strip">
                 {marks.map((m, i) => (
-                  <i key={i} className={`tl-mark ${m.kind}`} style={{ gridColumn: weekOf(m.at) + 1 }} title={`${fmt(m.at, { day: 'numeric', month: 'short' })} · ${KINDS[m.kind]}: ${m.label}`} />
+                  <i key={i} className={`tlw-mark ${m.kind}`} style={{ gridColumn: weekOf(m.at) + 1 }} title={`${fmt(m.at, { day: 'numeric', month: 'short' })} · ${KINDS[m.kind]}: ${m.label}`} />
                 ))}
               </div>
             </div>
             {tracks.map((t) => {
               const g = byId[t.game];
               return (
-                <div key={t.game} className="tl-row" style={{ '--accent': g?.accent }}>
-                  <span className="tl-name" title={g?.name || t.game}>{g?.icon ? <img src={g.icon} alt="" /> : null}{g?.short || g?.name || t.game}</span>
-                  <div className="tl-strip">
+                <div key={t.game} className="tlw-row" style={{ '--accent': g?.accent }}>
+                  <span className="tlw-name" title={g?.name || t.game}>{g?.icon ? <img src={g.icon} alt="" /> : null}{g?.short || g?.name || t.game}</span>
+                  <div className="tlw-strip">
                     {t.weeks.map((ms, i) => (
-                      <span key={i} className={`tl-cell l${heatLevel(ms, t.max)}`} title={`Week of ${fmt(weeks[i].from, { day: 'numeric', month: 'short' })} · ${ms ? duration(ms) : 'No play'}`} />
+                      <span key={i} className={`tlw-cell l${heatLevel(ms, t.max)}`} title={`Week of ${fmt(weeks[i].from, { day: 'numeric', month: 'short' })} · ${ms ? duration(ms) : 'No play'}`} />
                     ))}
                   </div>
                 </div>
@@ -79,14 +79,14 @@ export default function Timeline({ state, year: wanted }) {
         )}
       </div>
 
-      <div className="tl-lower">
+      <div className="tlw-lower">
         <div className="widget">
           <div className="w-head">Milestones<span className="w-note">{year}</span></div>
           {!marks.length && <div className="empty muted">Nothing yet. Notes, new characters, patches and achievements show up here.</div>}
-          <div className="tl-list">
+          <div className="tlw-list">
             {marks.map((m, i) => (
-              <div key={i} className="tl-item">
-                <i className={`tl-mark ${m.kind}`} />
+              <div key={i} className="tlw-item">
+                <i className={`tlw-mark ${m.kind}`} />
                 <span className="muted">{fmt(m.at, { day: 'numeric', month: 'short' })}{m.est ? ' (est.)' : ''}</span>
                 <b>{m.label}</b>
                 <span className="muted">{KINDS[m.kind]}</span>
@@ -98,12 +98,12 @@ export default function Timeline({ state, year: wanted }) {
         <div className="widget">
           <div className="w-head">One month ago<span className="w-note">{ago ? fmt(ago.at, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span></div>
           {ago && !ago.played.length && !ago.note && !ago.milestones.length && <div className="empty muted">Nothing played or noted on {dayKey(ago.at)}.</div>}
-          {ago?.note && <div className="tl-note">{ago.note}</div>}
+          {ago?.note && <div className="tlw-note">{ago.note}</div>}
           {ago?.played.map((p) => (
-            <div key={p.game} className="tl-item"><b>{byId[p.game]?.short || byId[p.game]?.name || p.game}</b><span className="muted">{duration(p.ms)}</span></div>
+            <div key={p.game} className="tlw-item"><b>{byId[p.game]?.short || byId[p.game]?.name || p.game}</b><span className="muted">{duration(p.ms)}</span></div>
           ))}
           {ago?.milestones.map((m, i) => (
-            <div key={i} className="tl-item"><i className={`tl-mark ${m.kind}`} /><b>{m.label}</b><span className="muted">{KINDS[m.kind]}</span></div>
+            <div key={i} className="tlw-item"><i className={`tlw-mark ${m.kind}`} /><b>{m.label}</b><span className="muted">{KINDS[m.kind]}</span></div>
           ))}
         </div>
       </div>
