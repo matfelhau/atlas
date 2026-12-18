@@ -419,7 +419,7 @@ ipcMain.handle('open-backups-folder', () => {
 });
 ipcMain.handle('restore-backup', async (_e, name) => {
   const b = backups.find((x) => x.name === name);
-  if (!b || !Backup.load(app.getPath('userData'), name)) return false; // ødelagt backup: ikke stopp noe
+  if (!b || !Backup.load(app.getPath('userData'), name)) return false; // ødelagt backup: ikke spør
   const r = await dialog.showMessageBox(win, {
     type: 'warning',
     buttons: ['Cancel', 'Restore and restart'],
@@ -430,13 +430,12 @@ ipcMain.handle('restore-backup', async (_e, name) => {
     detail: 'Your current data is saved as a backup first, so you can go back. Atlas restarts afterwards.',
   });
   if (r.response !== 1) return false;
-  tracker?.stop();
-  store.flush(); // så åpne økter er med i backupen av det som er nå
-  store.cancel();
-  if (!Backup.restore(app.getPath('userData'), name, { version: app.getVersion() })) {
-    tracker?.start(); // gjenopprettingen feilet: fortsett som før
-    return false;
-  }
+  const ok = Backup.restoreSafely(app.getPath('userData'), name, {
+    version: app.getVersion(),
+    stop: () => { tracker?.stop(); store.flush(); store.cancel(); }, // åpne økter med i backupen av det som er nå
+    resume: () => tracker?.start(), // gjenopprettingen feilet: fortsett som før
+  });
+  if (!ok) return false;
   app.relaunch();
   app.exit(0);
   return true;
