@@ -648,3 +648,25 @@ test('old saved notifyTypes without checkin get the bell-only default', () => {
   assert.deepEqual(m.notifyTypes.checkin, { bell: true, windows: false });
   assert.deepEqual(m.notifyTypes.session, { bell: true, windows: true });
 });
+
+test('rest drops reminders including held ones for just one game', () => {
+  const breaks = { trips: [{ game: 'g', from: '2026-12-18', to: '2026-12-18' }] };
+  const events = ['reset','stamina','check','cooldown','checkin','version'].map(type => ev(type, { type, game: 'g' }));
+  events.push(ev('other', { type: 'reset', game: 'h' }));
+  for (const playing of [true, false]) {
+    const result = N.schedule(events, st({}, { breaks, playing }), at(12));
+    assert.deepEqual(result, N.schedule(events.slice(-2), st({}, { playing }), at(12)));
+  }
+});
+
+test('a cooldown ready on a rest day stays silent on first launch after midnight', () => {
+  const ready = at(23, 55);
+  const now = ready + 10 * 60000;
+  const events = N.cooldownEvents(cdGames, cdStore(ready), now);
+  assert.equal(events.length, 1);
+  assert.equal(N.schedule(events, st(), now).bell.sent.length, 1);
+  for (const day of ['2026-12-18', '2026-12-19']) {
+    const state = st({}, { breaks: { rest: [day] } });
+    assert.deepEqual(N.schedule(events, state, now), N.schedule([], state, now));
+  }
+});

@@ -28,12 +28,14 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'savings', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'savings', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
+    charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
+    breaks: { rest: ['2026-12-17'], trips: [] },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
@@ -248,4 +250,14 @@ test('demo savings: the reserve of 10 is added only when nothing is stored, and 
   assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, { welkin: true }, 'genshin', true), { reserve: 10 });
   assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, undefined, 'genshin', false), { reserve: 10 });
   assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }, undefined, 'hsr', true), { reserve: 10 });
+});
+
+test('demo breaks stay separate', () => {
+  const b = demo.breaks(NOW);
+  assert.equal(b.rest.length, 2);
+  assert.equal(b.trips.length, 2);
+  assert.deepEqual(require('../electron/breaks.cjs').cleanBreaks(b, ['genshin']), b);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).breaks, b);
+  const real = { rest: ['2026-12-01'], trips: [] };
+  assert.deepEqual(demo.withDemoData({ breaks: real }, true, NOW).breaks, undefined);
 });

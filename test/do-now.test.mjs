@@ -148,3 +148,7 @@ test('a row moves up when the one above it is done', () => {
   const after = doNow(week, MODS, SUN_NIGHT).rows.map((r) => r.kind);
   assert.deepEqual(after, ['daily']);
 });
+
+test('rest hides all candidates', () => {
+  assert.deepEqual(candidates(base({ breaks: { rest: ['2026-12-20'] } }), MODS, SUN_NIGHT), []);
+});

@@ -238,3 +238,9 @@ test('the savings reserve fixture loads unchanged and the reserve is kept after 
   assert.deepEqual(d.savings.genshin, { welkin: true, reserve: 90 });
   assert.deepEqual(migrate(raw('0.1.39-gear-weapons.json')).savings.genshin.reserve, undefined);
 });
+
+test('missing breaks start empty and stored dates survive migration', () => {
+  const file = '0.1.51-breaks.json';
+  assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
+  assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
+});
