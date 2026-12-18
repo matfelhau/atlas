@@ -232,3 +232,13 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.equal(b.genshin['7.3'].reveals.length, 3);
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
+
+test('away: the 0.1.46 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
+  const d = load('0.1.46-away.json').store.data;
+  const [key, ranges] = Object.entries(d.away)[0];
+  assert.match(key, /^genshin:\d+$/);
+  assert.equal(ranges.length, 1);
+  assert.deepEqual(load('0.1.40-char-notes.json').store.data.away, {});
+  assert.deepEqual(migrate({ away: [1, 2] }).away, {});
+  assert.deepEqual(migrate({ away: 'x' }).away, {});
+});

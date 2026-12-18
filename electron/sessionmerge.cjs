@@ -17,12 +17,13 @@ function mergeSessions(sessions, gap) {
   for (const s of list) {
     const key = `${s.game}:${s.demo ? 'demo' : 'real'}`; // demo-økter slås aldri sammen med ekte
     const prev = last[key];
-    if (prev && s.start - prev.end <= gap) {
+    if (prev && !s.cut && s.start - prev.end <= gap) { // en bit etter et "borte"-strekk (away.cjs) slås aldri sammen med biten før
       // Journalen trenger også første sluttid før den erstattes av gruppens slutt.
       prev.ends = [...(prev.ends || [prev.end]), s.end];
       prev.end = Math.max(prev.end, s.end);
       prev.parts = (prev.parts || 1) + 1;
       prev.starts = [...(prev.starts || []), s.start]; // starttidene til de senere delene (journalen er knyttet til dem)
+      if (prev.recs || prev.rec || s.rec) prev.recs = [...(prev.recs || [prev.rec, ...new Array(prev.parts - 2).fill(undefined)]), s.rec]; // lagret økt per del (korrigert spilletid)
       continue;
     }
     const copy = { ...s };
