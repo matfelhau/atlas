@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('atlas', {
   setManual: (id, values) => ipcRenderer.invoke('set-manual', id, values),
   scanTest: () => ipcRenderer.invoke('scan-test'),
   clearScanlog: () => ipcRenderer.invoke('clear-scanlog'),
+  reviewResolve: (id, value) => ipcRenderer.invoke('review-resolve', id, value),
+  reviewCrop: (id) => ipcRenderer.invoke('review-crop', id),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   openDataFolder: () => ipcRenderer.invoke('open-data-folder'),

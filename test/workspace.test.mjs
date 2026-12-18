@@ -177,7 +177,16 @@ test('Account › Scanner appears only with the scanner feature, after Codex, an
   assert.equal(pick(menuFor(gacha, []), resolve(['scanner'], gacha)).item.key, 'overview', 'hidden page falls back to the overview');
 });
 
-test('Scanner has the Health and Activity views', () => {
+test('Scanner view links', () => {
   const item = menuFor(gacha, ['scanner']).find((s) => s.key === 'account').items[0];
-  assert.deepEqual(item.views.map((v) => [v.key, v.href]), [['health', '#/game/genshin/scanner/health'], ['activity', '#/game/genshin/scanner/activity']]);
+  assert.deepEqual(item.views.map((v) => [v.key, v.href]), [['health', '#/game/genshin/scanner/health'], ['activity', '#/game/genshin/scanner/activity'], ['review', '#/game/genshin/scanner/review']]);
+});
+
+test('Scanner has Health, Activity and Review, and the Scanner item shows the open reviews as its count', () => {
+  const m = menuFor(gacha, ['scanner'], { scanner: 3 });
+  const item = m.find((s) => s.key === 'account').items[0];
+  assert.deepEqual(item.views.map((v) => v.key), ['health', 'activity', 'review']);
+  assert.equal(item.count, 3);
+  assert.equal(menuFor(gacha, ['scanner'], { scanner: 0 }).find((s) => s.key === 'account').items[0].count, undefined);
+  assert.equal(menuFor(gacha, ['scanner'], { scanner: undefined }).find((s) => s.key === 'account').items[0].count, undefined);
 });

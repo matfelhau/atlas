@@ -37,7 +37,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
   const feats = features(game);
   const route = resolve([tab, item, sub], game);
   const owned = state.owned[game.id] || [];
-  const counts = { characters: owned.length, teams: state.teams?.[game.id]?.length, plan: state.plan?.[game.id]?.length };
+  const counts = { characters: owned.length, teams: state.teams?.[game.id]?.length, plan: state.plan?.[game.id]?.length, scanner: state.review?.items?.length };
   const menu = menuFor(game, feats, counts);
   const { item: entry, view, section } = pick(menu, route);
   const current = entry?.key || 'overview';

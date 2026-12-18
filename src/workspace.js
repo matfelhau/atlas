@@ -23,7 +23,7 @@ const TEMPLATES = {
       { key: 'gear', label: 'Gear', needs: 'gear', views: [{ key: 'artifacts', label: 'Artifacts', needs: 'gear' }] },
       { key: 'collection', label: 'Collection', needs: 'characters' },
       { key: 'codex', label: 'Codex', needs: 'codex' },
-      { key: 'scanner', label: 'Scanner', needs: 'scanner', views: [{ key: 'health', label: 'Health', needs: 'scanner' }, { key: 'activity', label: 'Activity', needs: 'scanner' }] },
+      { key: 'scanner', label: 'Scanner', needs: 'scanner', views: [{ key: 'health', label: 'Health', needs: 'scanner' }, { key: 'activity', label: 'Activity', needs: 'scanner' }, { key: 'review', label: 'Review', needs: 'scanner' }] },
     ] },
     { key: 'pulls', label: 'Pulls', pages: [
       { key: 'pulls', label: 'Pulls', views: [
