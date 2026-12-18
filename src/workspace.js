@@ -16,6 +16,7 @@ const TEMPLATES = {
         { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
       { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
+      { key: 'gallery', label: 'Gallery', needs: 'gallery' },
     ] },
     { key: 'account', label: 'Account', pages: [
       { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }, { key: 'story', label: 'Story', needs: 'story' }] },
@@ -57,6 +58,7 @@ const TEMPLATES = {
         { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
       { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
+      { key: 'gallery', label: 'Gallery', needs: 'gallery' },
     ] },
     { key: 'season', label: 'Season', pages: [
       { key: 'plan', label: 'Plan', views: [

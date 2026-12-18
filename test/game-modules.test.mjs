@@ -144,3 +144,9 @@ test('patch-changes needs the patchChanges field on the module (idea 98)', () =>
   assert.deepEqual(features(g, { genshin: mod }), ['characters']);
   assert.deepEqual(features(g, { genshin: { ...mod, patchChanges: { updated: null, versions: {} } } }), ['characters', 'patch-changes']);
 });
+
+test('Gallery only requires the game feature and ships for Genshin', async () => {
+  const { default: games } = await import('../electron/games/index.cjs');
+  assert.deepEqual(games.filter(g => features(g, {}).includes('gallery')).map(g => g.id), ['genshin']);
+  assert.equal(games.find(g => g.id === 'genshin').gallery.wishReader, false);
+});

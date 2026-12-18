@@ -570,6 +570,14 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .stars { color: var(--gold); letter-spacing: 1px; }
 .char-tabs { align-items: center; margin-top: 0; }
 .tabs-fill { flex: 1; }
+
+/* Shared picture button and responsive Gallery grid */
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.tile-btn { display: block; min-width: 0; overflow: hidden; border-radius: 8px; background: var(--raised); color: var(--muted); font-size: 12px; text-align: left; padding-bottom: 8px; }
+.tile-btn > :first-child { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--sunken); margin-bottom: 8px; }
+.tile-btn > span:not(:first-child) { margin: 0 8px; }
+.tile-btn:hover { outline: 1px solid var(--line-hover); }
+.tile-btn:focus-visible, .tile-btn[aria-expanded="true"] { outline: 2px solid var(--select); outline-offset: 2px; }
 .char-tabs .btn, .char-sync { margin-bottom: 6px; }
 .char-sync { display: flex; align-items: center; gap: 10px; }
 .char-grid { display: grid; gap: 16px; }

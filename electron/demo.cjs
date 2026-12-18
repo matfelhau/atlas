@@ -50,6 +50,26 @@ module.exports.changeOwned = function changeOwned(stored, id, selected) {
   return [...ids];
 };
 
+module.exports.gallery = function gallery(now = Date.now(), samples = module.exports()) {
+  const days = new Map();
+  for (const s of samples || []) {
+    if (s.game !== 'genshin' || !s.demo || s.start > now) continue;
+    days.set(new Date(s.start).toDateString(), s.start);
+    if (days.size === 2) break;
+  }
+  const starts = days.size === 2 ? [...days.values()] : [1, 2].map(daysAgo => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - daysAgo);
+    return d.setHours(18, 0, 0, 0);
+  });
+  return starts.flatMap((start, i) => [0, 1, 2].map(j => {
+    const kind = j === 2 ? (i ? 'pull' : 'endgame') : null;
+    const key = 'demo-' + i + '-' + j;
+    return { key, name: key + '.png', demo: true, at: start + j * 60000, auto: !!kind, kind,
+      thumb: (i + j) % 2 ? './genshin/banner.webp' : './genshin/splash.png' };
+  })).sort((a, b) => b.at - a.at);
+};
+
 module.exports.story = function story(now = Date.now()) {
   const tick = (done, locked = false) => ({ done, locked, src: 'manual', at: now });
   return {

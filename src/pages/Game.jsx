@@ -8,6 +8,7 @@ import Teams from './Teams.jsx';
 import Versions from './Versions.jsx';
 import Recap from './Recap.jsx';
 import Journal from './Journal.jsx';
+import Gallery from './Gallery.jsx';
 import SessionPlan from './SessionPlan.jsx';
 import Savings from './Savings.jsx';
 import { build as buildEvents } from '../events.js';
@@ -96,7 +97,9 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
             </div>
           )}
 
-      {current === 'characters' && view === 'patch-changes' ? (
+      {current === 'gallery' ? (
+        <Gallery key={game.id} gameId={game.id} mod={mod} state={state} />
+      ) : current === 'characters' && view === 'patch-changes' ? (
         <PatchChanges game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} demoRows={state.settings?.demo ? state.patchChangesDemo : null} />
       ) : current === 'characters' ? (
         <Characters view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />

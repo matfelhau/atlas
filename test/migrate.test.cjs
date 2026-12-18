@@ -211,3 +211,8 @@ test('walletLog: older files get an empty log and the newest fixture keeps its r
   assert.equal(list.length, 3);
   assert.deepEqual(migrate({ walletLog: [] }).walletLog, {}, 'a wrong type falls back to {}');
 });
+
+test('older profiles start without gallery folders and saved folders survive', () => {
+  assert.deepEqual(migrate(raw('0.1.32-story.json')).gallery, {});
+  assert.deepEqual(load('0.1.38-gallery.json').store.data.gallery.genshin.folders, ['C:\\Example\\Shots']);
+});

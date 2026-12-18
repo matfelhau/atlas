@@ -171,3 +171,15 @@ test('demo wallet log is added only with demo on and an empty real log', () => {
   assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined);
   assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
 });
+
+test('six sample screenshots use bundled art inside demo sessions on two local days', () => {
+  const samples = demo.gallery(NOW);
+  assert.equal(samples.length, 6);
+  assert.equal(new Set(samples.map(f => new Date(f.at).toDateString())).size, 2);
+  assert.deepEqual(samples.filter(f => f.kind).map(f => f.kind).sort(), ['endgame', 'pull']);
+  const sessions = demo().filter(s => s.game === 'genshin');
+  for (const f of demo.gallery(Date.now(), sessions)) {
+    assert.ok(f.demo && f.thumb.startsWith('./genshin/'));
+    assert.ok(sessions.some(s => s.start <= f.at && s.end >= f.at));
+  }
+});

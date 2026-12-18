@@ -244,3 +244,13 @@ test('resolve: the views of Characters are not character ids (idea 98)', () => {
   assert.equal(pick(menu, resolve(['characters', 'furina'], gacha)).view, 'roster');
   assert.equal(pick(menu, resolve(['characters', 'patch-changes'], gacha)).view, 'patch-changes');
 });
+
+test('Gallery follows Sessions only when enabled in either game template', () => {
+  for (const genre of GENRES) {
+    const game = { id: 'example', genre };
+    const pages = features => menuFor(game, features)[0].items.map(p => p.key);
+    assert.ok(!pages(['journal']).includes('gallery'));
+    const keys = pages(['journal', 'gallery']);
+    assert.equal(keys[keys.indexOf('journal') + 1], 'gallery');
+  }
+});
