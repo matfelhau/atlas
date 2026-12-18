@@ -72,5 +72,5 @@ Status: **open**, **fixed (#PR)**, **Needs Mathias** (product decision).
 | Q14 | Settings › Games | Every game is listed twice (tracking, then favourite) and Home has a third place for favourites | big | Needs Mathias |
 | Q15 | Pulls | Genshin has 5 views, HSR/ZZZ only Pity/Luck; Insights › Pulls repeats the same cards per game | big | Needs Mathias |
 | Q16 | Collection | 11 of 12 characters are under "Unknown date", each with "Set date" | big | Needs Mathias |
+| Q17 | Settings › General/Privacy | Sign-in "Coming soon" and full privacy controls for a sign-in that does not exist yet | big | decided: keep, sign-in is a planned feature |
 | Q18 | Home › Event rewards | Event names wrapped one word per line and "Add event" broke over two lines in the narrow panel (found by the new squeezed-text check) | small | fixed (#115) |
-| Q17 | Settings › General/Privacy | Sign-in "Coming soon" and full privacy controls for a sign-in that does not exist yet | big | Needs Mathias |
