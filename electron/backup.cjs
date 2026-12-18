@@ -75,7 +75,8 @@ function create(dir, kind, { at = Date.now(), version = '' } = {}) {
     }
   }
   writeAtomic(path.join(dir, DIR, name), JSON.stringify(b));
-  prune(dir);
+  if (!load(dir, name)) throw new Error('Could not read the new backup');
+  prune(dir, name);
   return name;
 }
 
@@ -97,15 +98,23 @@ function list(dir) {
   return out.sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
 }
 
-// Beholder de nyeste KEEP[kind] av hver type og sletter resten.
-function prune(dir) {
+// Den nye kopien teller innenfor kvoten også når klokka er stilt tilbake.
+function prune(dir, protectedName = null) {
   let names = [];
   try { names = fs.readdirSync(path.join(dir, DIR)); } catch { return 0; }
   let removed = 0;
   for (const kind of KINDS) {
     // Navnene sorterer kronologisk (dato, så klokkeslett).
     const mine = names.filter((n) => parseName(n)?.kind === kind).sort().reverse();
-    for (const n of mine.slice(KEEP[kind])) {
+    if (mine.length <= KEEP[kind]) continue;
+    // Unreadable copies must not evict a usable backup. Leave them for recovery.
+    let remaining = KEEP[kind] - (mine.includes(protectedName) ? 1 : 0);
+    for (const n of mine) {
+      if (n === protectedName || !load(dir, n)) continue;
+      if (remaining > 0) {
+        remaining--;
+        continue;
+      }
       fs.rmSync(path.join(dir, DIR, n), { force: true });
       removed++;
     }

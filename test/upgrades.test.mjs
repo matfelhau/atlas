@@ -130,3 +130,17 @@ test('newer book series (id 104320 and up) count, using the real data', async ()
   assert.ok(aino.days && aino.days.length === 3 && aino.days.includes(0));
   assert.equal(bookTier(1, null), 0);
 });
+
+test('every catalogued teaching and guide converts only to its matching next tier', async () => {
+  const { bookConversions } = await import('../src/upgrades.js');
+  const { materials } = (await import('../src/data/genshin-details.json', { with: { type: 'json' } })).default;
+  const pairs = bookConversions(materials);
+  const source = Object.keys(materials).filter(id => [1, 3].includes(bookTier(id, materials)));
+  assert.ok(source.length > 0);
+  assert.deepEqual(pairs.map(p => p.from).sort(), source.sort());
+  for (const { from, to, ratio } of pairs) {
+    assert.equal(ratio, 3);
+    assert.equal(bookTier(to, materials), bookTier(from, materials) * 3);
+    assert.equal(materials[from].name.split(' ').slice(2).join(' '), materials[to].name.split(' ').slice(2).join(' '));
+  }
+});

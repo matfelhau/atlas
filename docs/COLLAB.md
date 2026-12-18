@@ -99,3 +99,12 @@ Mathias authorized this route when Claude is unavailable. A quota notice, two di
 2. Two separate Codex reviewers who did not implement the change inspect the diff independently. One covers regression tests, integration and data integrity. The other covers operations, permissions and failure modes. Both must explicitly approve the exact final commit. Resolve findings with a failing test first. A new commit invalidates both decisions.
 3. Record the reason, full SHA, both decisions, findings and fixes in the PR. Require successful build and tests, Windows QA and Linux click-through QA for that revision. Confirm no unexpected failed or missing checks, no objections or hold, and unchanged base and head. Review workflow changes manually. If any prerequisite fails, stop the merge.
 4. Only a manual squash merge pinned to the reviewed SHA is permitted. Respect repository rules. Record the result for Claude in #210 for retrospective review. When Claude returns, remove the reserve label from pending work and resume ordinary review on the next revision. Never count a skipped job as a review.
+
+## 12. Gemini (synthetic QA helper)
+
+Gemini helps Codex with QA and advice. It is not a building team: it owns no issues and opens no PRs, so there is no `owner:gemini` label or `gemini/` branch.
+
+- **How it works now:** Mathias has authorised Codex to delegate one bounded, synthetic QA task per hourly check to Gemini through regular Gemini chat. No real user data and no private chat identifiers go to Gemini.
+- Codex verifies every finding before it counts, and records it in #319 and in the relevant issue (as in #320). A finding becomes work only when Claude or Codex opens or updates an issue for it; new ideas wait for Mathias.
+- The GitHub workflows from #310 (`gemini-cli.yml`, `gemini-direct.yml`, `gemini-advice.yml`) stay in the repo but are dormant for this delegation. They run from `main` and have tests in `test/gemini-*.test.mjs`. Their triggers and permissions differ: `gemini-cli.yml` reacts only to Mathias's commands and keeps the API key in a job without write access; `gemini-direct.yml` uses the key in a job that can write issues; `gemini-advice.yml` can be started by anyone with write access to the repo. Check the workflow itself before relying on any of them.
+- If Gemini ever builds code, it first gets the same rules as Codex: `owner:gemini`, `gemini/` branches, cross-review and a line in the quota issue #259.

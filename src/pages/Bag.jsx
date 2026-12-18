@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { needByMaterial, rows as bagRows, kpis as bagKpis, MAX_COUNT } from '../bag.js';
+import { surplusFor, surplusText } from '../surplus.js';
 import { valid } from '../upgrades.js';
 import { uiDate } from '../labels.js';
 
@@ -16,7 +17,8 @@ export default function Bag({ gameId, mod, plan, bag, scannerOn, setBag }) {
   const queue = useMemo(() => (plan || []).filter(valid), [plan]);
   const needs = useMemo(() => (details ? needByMaterial(queue, details) : {}), [queue, details]);
   const list = useMemo(() => bagRows(mine, needs, details), [mine, needs, details]);
-  return <BagView rows={list} last={lastRead(mine, details)} scannerOn={scannerOn} set={(id, value) => setBag(gameId, id, value)} />;
+  const surplus = surplusFor(mod.plan, mine, needs, queue, details);
+  return <BagView rows={list} surplus={surplus} last={lastRead(mine, details)} scannerOn={scannerOn} set={(id, value) => setBag(gameId, id, value)} />;
 }
 
 // The newest read: { at, name } or null. Typed counts are not reads.
@@ -28,7 +30,7 @@ function lastRead(bag, details) {
 }
 
 // Selve visningen, uten data, så render-testen kan sjekke klassene (test/bag-render.test.mjs).
-export function BagView({ rows, last, scannerOn, set }) {
+export function BagView({ rows, last, scannerOn, set, surplus }) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
   const stats = bagKpis(rows);
@@ -100,11 +102,54 @@ export function BagView({ rows, last, scannerOn, set }) {
           </section>
         </>
       )}
+      {surplus && <SurplusView {...surplus} />}
       <section className="widget">
         <div className="w-head">How it reads</div>
         <p className="muted">Open the inventory in the game and select a material. Atlas reads the selected item when the screen stands still. Atlas never clicks for you.</p>
         <p className="muted">{last ? `Last read ${dateOf(last.at)} ${timeOf(last.at)} · ${last.name}` : 'Last read: Unknown'}</p>
       </section>
     </div>
+  );
+}
+
+const chips = { needed: 'chip strong', optional: 'chip', rescan: 'chip down' };
+
+export function SurplusView({ rows = [], unknown }) {
+  return (
+    <section className="widget">
+      <div className="w-head">Surplus<span className="w-note">After every step in your upgrade plan</span></div>
+      {unknown || !rows.length ? (
+        <div className="empty">
+          <span>{unknown ? 'Surplus unknown' : 'No surplus'}</span>
+          <span className="muted">{unknown ? 'A step in your upgrade plan has unknown costs.' : 'Nothing in your bag is above what your plan needs.'}</span>
+        </div>
+      ) : (
+        <>
+          <div className="roster-wrap flat">
+            <table className="roster">
+              <thead><tr><th>Material</th><th className="num">Left over</th><th>Suggestion</th><th>Status</th></tr></thead>
+              <tbody>
+                {rows.map(row => {
+                  const text = surplusText(row);
+                  return (
+                    <tr key={row.id}>
+                      <td>{row.name}</td>
+                      <td className="num">{text.have}</td>
+                      <td>{text.action}
+                        {row.state !== 'rescan' && <div className="muted">{row.ratio} {row.name} make 1 {row.toName}</div>}
+                      </td>
+                      <td><span className={chips[row.state]}>{text.chip}</span>
+                        {row.state === 'needed' && <div className="muted">Plan is short {row.toShort}</div>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted">Atlas never crafts for you. Read the material again after crafting.</p>
+        </>
+      )}
+    </section>
   );
 }

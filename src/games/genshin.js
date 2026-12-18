@@ -25,7 +25,13 @@ export const findCharacter = (id) => CHARACTERS.find((c) => c.id === id) || null
 // Talents, constellations, profil og materialer (src/data/genshin-details.json, ca. 1 MB) lastes
 // først når en karakterside åpnes, så resten av appen starter like raskt.
 let details = null;
-export const loadDetails = () => (details ||= import('../data/genshin-details.json').then((m) => m.default));
+export function loadDetails() {
+  details ||= import('../data/genshin-details.json').then(m => m.default).catch(error => {
+    details = null;
+    throw error;
+  });
+  return details;
+}
 
 // Codex-siden: regioner, fraksjoner, ordliste og OST-lenker (frakoblet JSON).
 export const CODEX = codexData;
