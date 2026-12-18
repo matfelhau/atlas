@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseScan, applyScan, summary, readHead } = require('./scan-parse.cjs');
 const img = require('./scan-image.cjs');
+const hud = require('./scan-hud.cjs');
 
 const INTERVAL = 2500; // så ofte skjermen sjekkes mens en karakterskjerm er åpen
 const MAX_DELAY = 10_000; // uten karakterskjerm dobles ventetiden opp til dette (2,5 → 5 → 10 s)
@@ -30,9 +31,11 @@ class Scanner {
   // data: navn på karakterer, våpen, sett, talents og constellations (se scan-parse.cjs),
   // enabled: () => bool (skanning på og Genshin kjører), onChange: () => void,
   // onRelic: (result) => void, kalt når en enkelt artefakt ble lest (result.patch.relic).
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic }) {
+  // onRealm: ({ coins?, rank?, shop? }, now) => void, kalt når teapot- eller butikkskjermen ble lest (Realm currency).
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm });
+    this.realmSig = {}; // sist sette utseende per område (teapot, shop), og om det er lest
     this.busy = false;
     this.sig = null; // hvordan panelet så ut ved forrige sjekk
     this.read = false; // om det bildet allerede er lest
@@ -131,11 +134,40 @@ class Scanner {
         return out;
       }
       this.sig = null;
+      if (this.onRealm) for (const frame of frames) await this.realm(frame, now);
       return null;
     } catch {
       return null;
     } finally {
       this.busy = false;
+    }
+  }
+
+  // Uten karakterskjerm: er teapot eller realm-butikken åpen? Hvert område leses først når det har stått stille i to
+  // sjekker, og bare én gang per bilde. Teksten må også gi tall (parseTeapot/parseShop), ellers skjer ingenting.
+  async realm(frame, now) {
+    const { width: W, height: H } = frame;
+    for (const key of ['teapot', 'shop']) {
+      const r = img.rect(W, H, img.REGIONS[key]);
+      const part = crop(frame, r);
+      const sig = img.signature(part, r.width, r.height);
+      const prev = this.realmSig[key];
+      if (!prev || !img.same(sig, prev.sig)) {
+        this.realmSig[key] = { sig, read: false };
+        continue;
+      }
+      if (prev.read) continue;
+      const text = await this.text(part, r.width, r.height, 'bright', '6');
+      const out = {};
+      if (key === 'teapot') {
+        const t = hud.parseTeapot(text);
+        if (t) Object.assign(out, { coins: t.coins, rank: t.rank });
+      } else {
+        const items = hud.parseShop(text);
+        if (items.length) out.shop = items;
+      }
+      prev.read = true;
+      if (Object.keys(out).length) this.onRealm(out, now);
     }
   }
 

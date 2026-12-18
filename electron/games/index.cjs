@@ -11,6 +11,7 @@
 //   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch), 'versions' (trenger patches), 'goals' (mål med fremdrift fra spilletid og samling), 'codex' (krever codex-fil i src/games/), 'records' (Hall of fame; krever `records` i spillmodulen), 'journal' (krever en modul i src/games/ bortsett fra versions og journal).
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
+//   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
 //   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
@@ -28,7 +29,7 @@ const { validateExtra } = require('../updateday.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
-const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'realm'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -46,6 +47,13 @@ function validate(g) {
     if (!st || typeof st.name !== 'string' || !st.name) bad('stamina.name is missing');
     if (!(Number.isInteger(st.max) && st.max > 0 && st.max <= 10000)) bad('stamina.max must be a whole number');
     if (!(Number.isInteger(st.minutes) && st.minutes > 0 && st.minutes <= 600)) bad('stamina.minutes must be a whole number of minutes per point');
+  }
+  const rm = g.realm;
+  if (rm !== undefined) {
+    if (!rm || typeof rm.ranks !== 'object' || rm.ranks === null || Array.isArray(rm.ranks)) bad('realm.ranks must be an object');
+    for (const [k, v] of Object.entries(rm.ranks)) {
+      if (!/^[1-9]\d?$/.test(k) || !v || typeof v !== 'object' || !(v.perHour === null || (Number.isFinite(v.perHour) && v.perHour > 0))) bad(`realm.ranks.${k} must be { perHour: number or null }`);
+    }
   }
   const p = g.patches;
   if (p) {

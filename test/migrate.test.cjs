@@ -122,3 +122,14 @@ test('eventLog: older files get an empty archive and the newest fixture keeps it
   const bad = migrate({ eventLog: [] });
   assert.deepEqual(bad.eventLog, {}, 'a wrong type falls back to an empty archive');
 });
+
+test('realm: older files get an empty store key and the newest fixture keeps its coins and shop', () => {
+  assert.deepEqual(load('0.1.10-version-notes.json').store.data.realm, {});
+  assert.deepEqual(EMPTY.realm, {});
+  const d = load('0.1.15-realm.json').store.data;
+  const clean = require('../electron/realm.cjs').cleanRealm(d.realm, Date.now());
+  assert.equal(clean.genshin.coins.value, 2140);
+  assert.equal(clean.genshin.coins.cap, 2400);
+  assert.equal(clean.genshin.shop.items.length, 2);
+  assert.deepEqual(migrate({ realm: [] }).realm, {}, 'a wrong type falls back to {}');
+});

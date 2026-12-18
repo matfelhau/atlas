@@ -6,6 +6,9 @@
 const REGIONS = {
   head: [0.06, 0, 0.25, 0.08], // "Hydro / Mualani" øverst til venstre
   panel: [0.74, 0.1, 0.985, 0.97], // panelet til høyre med stats, våpen, talents osv.
+  // Serenitea Pot (Realm currency). Plasseringen må kontrolleres mot ekte skjermbilder (docs/specs/120.md).
+  teapot: [0.55, 0.02, 0.985, 0.2], // "Realm Currency 2140/2400" og "Trust Rank 8"
+  shop: [0.1, 0.12, 0.9, 0.95], // realm-butikkens vareliste
 };
 
 // Midten av de seks constellation-ikonene (høyre side av Constellation-fanen).

@@ -118,3 +118,8 @@ test('endgame needs characters and loadDetails, and every ENDGAME mode is a rese
   assert.match(file.updated, /^\d{4}-\d{2}-\d{2}$/);
   for (const c of file.cycles) assert.ok(c.source && /^https:\/\//.test(c.source), 'every shipped cycle names an official source URL');
 });
+
+test('realm needs only the realm table on the game itself', () => {
+  assert.deepEqual(features({ id: 'genshin', features: ['realm'], realm: { ranks: {} } }, {}), ['realm']);
+  assert.deepEqual(features({ id: 'genshin', features: ['realm'] }, {}), []);
+});
