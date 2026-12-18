@@ -4,6 +4,7 @@ import {
 } from '../time.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
+import EventRewards from './EventRewards.jsx';
 import { wishEvents } from '../banners.js';
 import { characterNames } from '../games/index.js';
 
@@ -12,7 +13,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, setNote }) {
+export default function Home({ state, setNote, setEvents }) {
   const { games, sessions } = state;
   const rows = games
     .map((g) => ({ g, s: stats(sessions, g.id) }))
@@ -69,6 +70,7 @@ export default function Home({ state, setNote }) {
       <div className="lib-grid">
         <div className="span2"><Week games={games} sessions={sessions} days={thisWeek} /></div>
         <ComingUp games={games} events={events} />
+        {setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />}
         <Streaks games={games} sessions={sessions} />
         {sessions.length > 0 && <Records games={games} sessions={sessions} />}
         {sessions.length > 0 && <WrappedCard games={games} sessions={sessions} />}
