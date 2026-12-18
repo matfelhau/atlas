@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T20:25:00Z",
+  "updated": "2026-12-18T20:55:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -93,18 +93,18 @@
           "status": "venter",
           "now": "M18–M22 og M7 venter på svar fra Mathias.",
           "last": {
-            "text": "M16–M23 ført inn. M23 (rollematrisen) tas med, M18–M22 venter",
+            "text": "M16–M24 ført inn. M23 og M24 tas med, M18–M22 venter",
             "pr": 260,
-            "at": "2026-12-18T20:25:00Z"
+            "at": "2026-12-18T20:55:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-18T20:25:00Z"
+          "updated": "2026-12-18T20:55:00Z"
         }
       ],
-      "now": "Har ført inn Mayas sjekk av rollematrisen (M23) og gitt den videre til byggingen.",
+      "now": "Har ført inn Mayas funn om «100 % sjanse» i Savings og Odds (M24) og gitt det til byggingen.",
       "waiting": "Si ja eller nei til seks av Mayas forslag: M18–M22 og M7."
     },
     {
@@ -322,18 +322,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M23",
-        "text": "Rollematrisen viser vanlige roller, ikke lagkombinasjoner (#137)",
-        "at": "2026-12-18T20:20:47Z"
+        "id": "M24",
+        "text": "Vis «If [name] is featured: X%» i Savings og Odds, ikke «100% chance» for en figur som ikke er på banneret",
+        "at": "2026-12-18T20:50:02Z"
       },
       "inputs": {
-        "total": 23,
-        "taken": 15,
+        "total": 24,
+        "taken": 16,
         "covered": 1,
         "waiting": 6,
         "dropped": 1
       },
-      "updated": "2026-12-18T20:25:00Z"
+      "updated": "2026-12-18T20:55:00Z"
     }
   ]
 }
