@@ -9,6 +9,10 @@ Short version:
 - Write all UI text in English.
 - Verify visually with `npm run shot` and look at `shots/*.png` at both window widths.
 
+## Ideas
+
+- All feature ideas and their status live in **[docs/IDEAS.md](docs/IDEAS.md)**. When a PR builds an idea, set its status to `Built (#PR)` in the same PR.
+
 ## Pull requests
 
 - Run `npm test` and `npm run build` before you open a PR. Unit tests live in `test/` (Node's built-in test runner).
