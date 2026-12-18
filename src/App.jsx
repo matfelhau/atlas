@@ -193,7 +193,7 @@ export default function App() {
         ) : page === 'wrapped' ? (
           <Wrapped key={id || ''} state={state} period={id} />
         ) : (
-          <Home state={state} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
+          <Home state={state} route={route} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} />
         )}
       </main>
     </div>

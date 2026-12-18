@@ -76,3 +76,11 @@ export function move(h, d) {
 
 export const canBack = (h) => h.i > 0;
 export const canForward = (h) => h.i < h.stack.length - 1;
+
+// Home har to faner: "#/" og "#/home" er Today, "#/home/week" er Week. Alle gamle ruter fortsetter å virke.
+export const HOME_TABS = ['today', 'week'];
+export function homeView(route) {
+  if (route.length === 0) return { home: true, tab: 'today' };
+  if (route[0] !== 'home') return { home: false, tab: 'today' };
+  return { home: true, tab: route[1] === 'week' ? 'week' : 'today' };
+}
