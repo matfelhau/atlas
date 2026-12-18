@@ -1,12 +1,19 @@
 import { useMemo } from 'react';
 import { stats, duration, hours, HOUR } from '../time.js';
+import UpdateDay from './UpdateDay.jsx';
 import { versionsFrom, versionTable, rhythm, firstWeekShare } from '../versions.js';
 
 const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const label = (v) => v.name || day(v.start);
 
-// Versions-fanen: spilletid per spillversjon og patch rhythm (dag 1 til slutten av versjonen).
-export default function Versions({ game, sessions }) {
+// Versions-siden har to visninger: Timeline (spilletid per versjon) og Update day (src/pages/UpdateDay.jsx).
+// Timeline: spilletid per spillversjon og patch rhythm (dag 1 til slutten av versjonen).
+export default function Versions({ game, sessions, view, mod, ticks, setTick }) {
+  if (view === 'update') return <UpdateDay game={game} mod={mod} ticks={ticks} setTick={setTick} />;
+  return <Timeline game={game} sessions={sessions} />;
+}
+
+function Timeline({ game, sessions }) {
   const list = useMemo(() => stats(sessions, game.id).list, [sessions, game.id]);
   const versions = useMemo(() => versionsFrom(game, Date.now()), [game]);
   const rows = useMemo(() => versionTable(list, versions), [list, versions]);

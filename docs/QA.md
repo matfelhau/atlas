@@ -99,6 +99,7 @@ Status: **open**, **fixed (#PR)**, **Needs Mathias** (product decision).
 | Q16 | Collection | 11 of 12 characters are under "Unknown date", each with "Set date" | big | Needs Mathias |
 | Q17 | Settings › General/Privacy | Sign-in "Coming soon" and full privacy controls for a sign-in that does not exist yet | big | decided: keep, sign-in is a planned feature |
 | Q18 | Home › Event rewards | Event names wrapped one word per line and "Add event" broke over two lines in the narrow panel (found by the new squeezed-text check) | small | fixed (#115) |
+| Q19 | Import (Settings › Data) | `import-apply` puts the merged file into the store with `Object.assign` without running it through `electron/migrate.cjs`, so an export with odd shapes could leave a key with the wrong type (found by the daily security review) | small | open |
 
 ### Round 2 (2026-12-18)
 
@@ -107,11 +108,11 @@ Merged ideas 111, 117 and 107 were tested against their specs; the mismatches ar
 
 | # | Where | Problem | Size | Status |
 |---|---|---|---|---|
-| Q19 | Streaks (`src/time.js` `nextDay`) | A streak broke on the daylight-saving day in time zones where midnight is skipped (Santiago, Cairo) | small | fixed (#137) |
-| Q20 | Days played, "days" goals (`activeDays`) | A session over midnight on the 25-hour night counted as one day, not two | small | fixed (#137) |
-| Q21 | Sessions timeline (`dayBlocks`) | Sessions were placed as if every day has 24 hours; a late session on the 25-hour day was invisible | small | fixed (#137) |
-| Q22 | Export file name | Used the UTC date, so an export just after midnight got yesterday's date | small | fixed (#137) |
-| Q23 | Goal deadlines | "3 months" from 30 Nov gave 2 March instead of 28 Feb | small | fixed (#137) |
-| Q24 | Settings › Tracking › Day starts at | The setting is saved but nothing uses it yet: streaks and day views still change at midnight (the row says so) | big | Needs Mathias: build it (spec needed) or hide the setting until then |
-| Q25 | Demo data | No upgrade plan or wishlist in the demo data, so Shared farming, Weekly bosses and Pull odds only show empty states in screenshots | small | open |
-| Q26 | Weekly bosses (117) | No boss rows can appear yet: the data has no material-to-boss links (waiting for the Drift team's data script) | big | open, with Drift (see HANDOFFS) |
+| Q20 | Streaks (`src/time.js` `nextDay`) | A streak broke on the daylight-saving day in time zones where midnight is skipped (Santiago, Cairo) | small | fixed (#137) |
+| Q21 | Days played, "days" goals (`activeDays`) | A session over midnight on the 25-hour night counted as one day, not two | small | fixed (#137) |
+| Q22 | Sessions timeline (`dayBlocks`) | Sessions were placed as if every day has 24 hours; a late session on the 25-hour day was invisible | small | fixed (#137) |
+| Q23 | Export file name | Used the UTC date, so an export just after midnight got yesterday's date | small | fixed (#137) |
+| Q24 | Goal deadlines | "3 months" from 30 Nov gave 2 March instead of 28 Feb | small | fixed (#137) |
+| Q25 | Settings › Tracking › Day starts at | The setting is saved but nothing uses it yet: streaks and day views still change at midnight (the row says so) | big | Needs Mathias: build it (spec needed) or hide the setting until then |
+| Q26 | Demo data | No upgrade plan or wishlist in the demo data, so Shared farming, Weekly bosses and Pull odds only show empty states in screenshots | small | open |
+| Q27 | Weekly bosses (117) | No boss rows can appear yet: the data has no material-to-boss links (waiting for the Drift team's data script) | big | open, with Drift (see HANDOFFS) |
