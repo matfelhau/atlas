@@ -67,3 +67,9 @@ test('store has an empty inbox, also for old data files, and it round-trips', ()
   s.flush();
   assert.deepEqual(new Store(dir).data.inbox, s.data.inbox);
 });
+
+test('inbox accepts the events and stamina types and still drops unknown ones', () => {
+  const Inbox = require('../electron/inbox.cjs');
+  const box = Inbox.record(undefined, [{ key: 'a', type: 'events', game: 'g', title: 't', body: 'b' }, { key: 'b', type: 'stamina', game: 'g', title: 't', body: 'b' }, { key: 'c', type: 'nope', title: 't', body: 'b' }], 'sent', 1000);
+  assert.deepEqual(Inbox.read(box).items.map((i) => i.key).sort(), ['a', 'b']);
+});

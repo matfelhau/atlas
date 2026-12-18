@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
+import { settingsSection, railActive, parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
 
 const games = [
   { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters', 'banners'] },
@@ -177,4 +177,12 @@ test('homeView maps old and new Home routes', async () => {
   for (const h of ['#/pulls', '#/collection', '#/timeline', '#/profile', '#/compare', '#/achievements', '#/game/genshin', '#/settings', '#/wrapped/2026']) {
     assert.equal(homeView(parseRoute(h)).home, false, h);
   }
+});
+
+test('settingsSection finds the notifications page and ignores anchors and other pages', () => {
+  assert.equal(settingsSection(parseRoute('#/settings/notifications')), 'notifications');
+  assert.equal(settingsSection(parseRoute('#/settings')), null);
+  assert.equal(settingsSection(parseRoute('#/settings/games')), null);
+  assert.equal(settingsSection(parseRoute('#/game/notifications')), null);
+  assert.equal(railActive(parseRoute('#/settings/notifications'), ['genshin']), 'settings');
 });
