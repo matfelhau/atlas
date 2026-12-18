@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { characterGroups } from './games/index.js';
 import { search, history, visit, move, canBack, canForward, isSearchKey } from './nav.js';
 import Bell from './Bell.jsx';
+import { pinnedItems, recentItems, searchBoost } from './pins.js';
+import { pinsEnv, charHref } from './pinsEnv.js';
 
 const MAX = 8;
 
@@ -12,7 +14,7 @@ export default function TopBar({ state, scrolled, setInbox }) {
   return (
     <div className={scrolled ? 'titlebar scrolled' : 'titlebar'}>
       <span className="bar-fill"><NavButtons /></span>
-      <Search games={state.games} />
+      <Search games={state.games} pins={state.pins} />
       <span className="bar-status">
         <Bell inbox={state.inbox} setInbox={setInbox} />
         {state.settings.demo && <a className="demo-chip" href="#/settings" title="Sample data is shown. Turn it off in Settings.">Demo data</a>}
@@ -78,7 +80,7 @@ function NavButtons() {
   );
 }
 
-function Search({ games }) {
+function Search({ games, pins }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
@@ -97,7 +99,12 @@ function Search({ games }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const results = useMemo(() => search(q, games, characterGroups(games), { max: MAX }), [q, games]);
+  // Pins og nylig besøkt kommer først i lista, og vises før noe er skrevet.
+  const boost = useMemo(() => {
+    const env = pinsEnv(games);
+    return searchBoost(pinnedItems(pins, env, charHref), recentItems(pins, env), MAX);
+  }, [games, pins]);
+  const results = useMemo(() => search(q, games, characterGroups(games), { max: MAX, ...boost }), [q, games, boost]);
 
   const go = (r) => {
     if (!r) return;
@@ -122,7 +129,7 @@ function Search({ games }) {
           else if (e.key === 'Escape') { setQ(''); e.currentTarget.blur(); }
         }} />
       {!q && <span className="kbd">Ctrl K</span>}
-      {open && q.trim() && (
+      {open && (q.trim() || results.length > 0) && (
         <div className="search-results">
           {results.length ? results.map((r, i) => (
             <button key={r.href} className={i === sel ? 'on' : ''} onMouseEnter={() => setSel(i)} onMouseDown={(e) => { e.preventDefault(); go(r); }}>

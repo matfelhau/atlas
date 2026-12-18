@@ -17,7 +17,7 @@ const UPDATE_TEXT = {
   error: () => 'Could not check for updates. Atlas will try again later.',
 };
 
-export default function Settings({ state, section = 'general' }) {
+export default function Settings({ state, section = 'general', toggleFavourite }) {
   const [query, setQuery] = useState('');
   const s = state.settings;
   // Samme validering som main bruker; ugyldige verdier sendes aldri.
@@ -66,6 +66,8 @@ export default function Settings({ state, section = 'general' }) {
     ...state.games.map((g) => ({ id: `track-${g.id}`, section: 'games', title: g.name, text: g.processes.join(' · '), label: <span className="set-game"><img src={g.icon} alt="" />{g.name}</span>, control: (
       <Toggle label={`Track ${g.name}`} on={!disabled.has(g.id)}
         onChange={(v) => set('disabledGames', v ? s.disabledGames.filter((x) => x !== g.id) : [...s.disabledGames, g.id])} />) })),
+    ...(toggleFavourite ? state.games.map((g) => ({ id: `fav-${g.id}`, section: 'games', title: `Favourite: ${g.name}`, text: 'Favourite games come first in the left rail.', label: <span className="set-game"><img src={g.icon} alt="" />{g.name} <span className="muted">favourite</span></span>, control: (
+      <Toggle label={`Favourite ${g.name}`} on={(state.pins?.favourites || []).includes(g.id)} onChange={() => toggleFavourite(g.id)} />) })) : []),
     { id: 'scan', section: 'games', title: 'Read character screens', text: `Genshin builds. ${scanText(s.scanner, state.builds?.genshin?.scan)}`, detail: scanText(s.scanner, state.builds?.genshin?.scan), control: (
       <Toggle label="Read character screens" on={s.scanner} onChange={(v) => set('scanner', v)} />) },
 

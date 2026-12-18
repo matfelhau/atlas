@@ -12,6 +12,8 @@ import { characterNames } from '../games/index.js';
 import { summary, fromForm, clockText } from '../stamina.js';
 import { statusLines } from '../home.js';
 import { homeView } from '../nav.js';
+import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
+import { pinsEnv, charHref } from '../pinsEnv.js';
 import LayoutArea from '../LayoutArea.jsx';
 import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
@@ -20,7 +22,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], setNote, setEvents, setCheck, setStamina }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -123,6 +125,9 @@ export default function Home({ state, route = [], setNote, setEvents, setCheck, 
           {/* Tom, umerket plass for "urgent actions" (forslag M1, ikke godkjent). Ikke bygg noe her før Mathias sier ja. */}
           <div className="home-urgent" />
           <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
+            pins: <PinnedWidget state={state} />,
+            recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
+            favourites: <FavouritesWidget state={state} toggleFavourite={toggleFavourite} />,
             status: <StatusLines state={state} />,
             checklist: <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />,
             stamina: <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />,
@@ -133,6 +138,72 @@ export default function Home({ state, route = [], setNote, setEvents, setCheck, 
         </>
       )}
     </div>
+  );
+}
+
+/* ---------- pins, nylig besøkt og favorittspill (idé 46) ---------- */
+
+// Tre widgets i Home-katalogen (src/layout.js): kan flyttes, endres i størrelse og skjules.
+function usePinsData(state) {
+  const env = useMemo(() => pinsEnv(state.games), [state.games]);
+  const pinned = useMemo(() => pinnedItems(state.pins, env, charHref), [state.pins, env]);
+  const recents = useMemo(() => recentItems(state.pins, env).slice(0, 6), [state.pins, env]);
+  return { pinned, recents };
+}
+
+function PinnedWidget({ state }) {
+  const { pinned } = usePinsData(state);
+  return (
+    <section className="widget">
+      <div className="w-head">Pinned characters <span className="w-note">{pinned.length ? `${pinned.length} pinned · across games` : ''}</span></div>
+      {pinned.length ? (
+        <div className="pin-cards">
+          {pinned.map((p) => (
+            <a key={`${p.game}/${p.id}`} className="pin-card" href={p.href} title={p.title}>
+              {p.gameIcon && <img className="pin-game" src={p.gameIcon} alt="" />}
+              <span className="pin-star" aria-hidden="true">★</span>
+              {p.icon && <img className="pin-art" src={p.icon} alt="" />}
+              <b>{p.title}</b>
+              <span className="muted">{p.sub}</span>
+            </a>
+          ))}
+        </div>
+      ) : <div className="muted small">No pinned characters yet. Open a character and use Pin to keep them here.</div>}
+    </section>
+  );
+}
+
+function RecentsWidget({ state, clearRecents }) {
+  const { recents } = usePinsData(state);
+  if (!recents.length) return null;
+  return (
+    <section className="widget">
+      <div className="w-head">Recently viewed {clearRecents && <button className="btn pin-clear" onClick={clearRecents}>Clear</button>}</div>
+      {recents.map((r) => (
+        <a key={r.href} className="pin-row" href={r.href}>
+          {r.icon ? <img src={r.icon} alt="" className={r.round ? 'round' : ''} /> : <span className="ph" />}
+          <span className="pin-row-main"><b>{r.title}</b><span className="muted">{r.sub}</span></span>
+          <span className="muted">{ago(r.at)}</span>
+        </a>
+      ))}
+    </section>
+  );
+}
+
+function FavouritesWidget({ state, toggleFavourite }) {
+  const ordered = railOrder(state.games, state.pins?.favourites || []);
+  if (state.games.length < 2 || !toggleFavourite) return null;
+  return (
+    <section className="widget">
+      <div className="w-head">Favourite games <span className="w-note">First in the rail</span></div>
+      {ordered.map((g) => (
+        <div key={g.id} className="pin-row">
+          <img src={g.icon} alt="" />
+          <span className="pin-row-main"><b>{g.name}</b></span>
+          <button className="btn pin-fav" aria-pressed={isFavouriteGame(state.pins, g.id)} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => toggleFavourite(g.id)}>{isFavouriteGame(state.pins, g.id) ? '★' : '☆'}</button>
+        </div>
+      ))}
+    </section>
   );
 }
 

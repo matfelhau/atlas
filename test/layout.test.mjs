@@ -24,20 +24,20 @@ test('default layout lists every widget in catalog order, all visible', () => {
 
 test('move reorders, clamps, and ignores unknown ids', () => {
   const d = L.defaultLayout('today');
-  assert.deepEqual(ids(L.move(d, 'calendar', 0)).slice(0, 2), ['calendar', 'status']);
+  assert.deepEqual(ids(L.move(d, 'calendar', 0)).slice(0, 2), ['calendar', 'pins']);
   assert.equal(ids(L.move(d, 'status', 99)).at(-1), 'status');
   assert.equal(ids(L.move(d, 'status', -5))[0], 'status');
-  assert.equal(L.move(d, 'status', 0), d);
+  assert.equal(L.move(d, 'pins', 0), d);
   assert.equal(L.move(d, 'ghost', 1), d);
   assert.equal(L.move(d, 'status', 1.5), d);
-  assert.equal(d[0].id, 'status'); // not mutated
+  assert.equal(d[0].id, 'pins'); // not mutated
 });
 
 test('shift moves one visible step and skips hidden widgets', () => {
   let d = L.defaultLayout('today');
   d = L.setHidden(d, 'checklist', true);
-  assert.deepEqual(ids(L.shift(d, 'status', 1)).slice(0, 3), ['checklist', 'stamina', 'status']);
-  assert.equal(L.shift(d, 'status', -1), d);
+  assert.deepEqual(ids(L.shift(d, 'status', 1)).slice(3, 6), ['checklist', 'stamina', 'status']);
+  assert.equal(L.shift(d, 'pins', -1), d);
   assert.equal(L.shift(d, 'calendar', 1), d);
   assert.equal(L.shift(d, 'checklist', 1), d); // hidden widgets are not moved
   assert.equal(L.shift(d, 'status', 2), d);
@@ -71,7 +71,7 @@ test('normalize drops unknown ids and duplicates, fixes sizes, appends new widge
     null, 'x', { size: 'M' },
   ];
   const n = L.normalize('today', raw);
-  assert.deepEqual(ids(n), ['calendar', 'status', 'checklist', 'stamina', 'coming', 'rewards']);
+  assert.deepEqual(ids(n), ['calendar', 'status', 'pins', 'recents', 'favourites', 'checklist', 'stamina', 'coming', 'rewards']);
   assert.deepEqual(n[0], { id: 'calendar', size: 'S', hidden: true });
   assert.deepEqual(n[1], { id: 'status', size: 'L', hidden: false });
 });
@@ -146,4 +146,12 @@ test('week catalog includes reset lanes', () => {
   // A saved layout from before lanes existed gets it appended
   const old = L.defaultLayout('week').filter((e) => e.id !== 'lanes');
   assert.ok(L.normalize('week', old).some((e) => e.id === 'lanes'));
+});
+
+test('today catalog includes pins, recents and favourites widgets', () => {
+  const ids = L.defaultLayout('today').map((e) => e.id);
+  for (const id of ['pins', 'recents', 'favourites']) assert.ok(ids.includes(id), id);
+  // A layout saved before these existed gets them appended
+  const old = L.defaultLayout('today').filter((e) => !['pins', 'recents', 'favourites'].includes(e.id));
+  assert.ok(L.normalize('today', old).some((e) => e.id === 'pins'));
 });
