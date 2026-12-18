@@ -21,6 +21,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 | 13 | Security review of new changes (storage, screen reading, network) | daily (04:23 Oslo, same run as 10) | routines thread (scheduled task) | `/security-review`, section 13 below |
 | 14 | Team handoffs: questions and answers between the idea, plan, design, build and test teams | on every question | Plan team (coordinator) | `docs/HANDOFFS.md`, section 14 below |
 | 15 | Design review: every UI PR and spec checked against the design template | every UI PR and every new spec, plus a look through each QA screenshot set | Design team | `docs/DESIGN.md` §4.2 and §10, `test/design.test.mjs`, section 15 below |
+| 16 | Quota sharing with Codex: tell Codex when Claude is down or back, and balance work against both 5-hour limits | automatic in CI + on every budget change | CI and the coordinator | `docs/COLLAB.md` §9, section 16 below |
 
 Every scheduled run writes one line about what it did to the shared log
 `/mnt/project-files/rutiner/ukelogg.md`, so the Sunday summary can include it.
@@ -288,4 +289,12 @@ everywhere, buttons first.
 - **Each QA screenshot set**: look for drift (misaligned panels, a new grey, a button that looks
   different) and fix it in a small PR with a before/after screenshot.
 - Keep `docs/DESIGN.md`, `src/design.js` and the reference page `#/design` in step in the same PR.
+
+## 16. Quota sharing with Codex
+
+Claude and Codex each have a usage limit that resets every 5 hours. The aim is that they are never both out at once.
+
+- The `claude-status` issue (#259) shows `🟢 up` or `🔴 down` in its title. CI updates it on every Claude review (`scripts/collab/claude-status.mjs`, tests in `test/claude-status.test.mjs`): a usage-limit failure sets down, the next working review sets up.
+- Whenever the coordinator changes `rutiner/budsjett.json`, it also runs `node scripts/collab/claude-status.mjs set down|up "<reason, reset time>"` (down for `pause`/`stopp`, up for `normal`/`spar`), and after a usage-limit cut-off the first Claude run that continues sets up again.
+- Codex posts `Codex quota: <percent> % used, resets <UTC time>` in the same issue. The coordinator copies the latest one into `budsjett.json` as `codex` (`used`, `resets`, `at`) and balances: when Codex is low, Claude teams take free and unstarted Codex issues; when Claude is low, the coordinator moves work to Codex (docs/COLLAB.md §9).
 
