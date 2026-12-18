@@ -86,7 +86,7 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Runde 2 ferdig: 5 tidsfeil fikset, avvik mot spec for 111, 117 og 107 sendt til Plan-teamet.",
-          "last": { "text": "Sommertid- og datofeil fikset (streak, dager spilt, eksportnavn, frister)", "pr": 133, "at": "2026-12-18T05:10:00Z" },
+          "last": { "text": "Sommertid- og datofeil fikset (streak, dager spilt, eksportnavn, frister)", "pr": 137, "at": "2026-12-18T05:10:00Z" },
           "next": { "text": "QA-runde med nisjetester «Data per spill»", "at": "2026-12-18T08:17:00Z" },
           "updated": "2026-12-18T05:10:00Z"
         },
@@ -96,7 +96,7 @@
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
           "now": "Fant 5 små tidsfeil og at «Day starts at» ikke brukes ennå. Neste tur om fem runder.",
-          "last": { "text": "Første runde: sommertid, månedsslutt, lokal dato", "pr": 133, "at": "2026-12-18T05:10:00Z" },
+          "last": { "text": "Første runde: sommertid, månedsslutt, lokal dato", "pr": 137, "at": "2026-12-18T05:10:00Z" },
           "next": { "text": "Neste tur i rotasjonen", "at": "2026-12-19T00:17:00Z" },
           "updated": "2026-12-18T05:10:00Z"
         },
