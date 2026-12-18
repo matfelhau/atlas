@@ -8,7 +8,7 @@ const VERSION = 1;
 
 const EMPTY = {
   version: VERSION, sessions: [], active: {}, owned: {}, notes: {}, wishlist: {}, goals: {}, teams: {}, targets: {}, obtained: {}, plan: {}, pulls: {},
-  checklist: {}, updateDay: {}, events: {}, stamina: {}, savings: {}, notified: {}, journal: {}, profile: {}, inbox: { items: [], read: [] },
+  checklist: {}, updateDay: {}, events: {}, stamina: {}, savings: {}, spending: {}, notified: {}, journal: {}, profile: {}, inbox: { items: [], read: [] },
   pins: { version: 1, pinned: [], recents: [], favourites: [] }, visit: { last: 0, current: 0 }, weeklyBosses: {},
 };
 
