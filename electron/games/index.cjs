@@ -17,6 +17,7 @@
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
+//   livestream                { known: [{ version, date: 'YYYY-MM-DD', at?: '20:00 UTC+8', confirmed?: true }] }: strømmedato fra den offisielle kunngjøringen (valgfri, trenger patches). Fylles av den ukentlige datasjekken. Se electron/livestream.cjs.
 //   savings                   inntektsmodell for Savings-fanen: { income: [{ id, name, amount, unit, per, on?, toggle? }] }. Se electron/savings.cjs.
 //   spending                  valgfritt, krever pulls: { presets: [{ id, type, name }] } = forslag til kjøp i Spending-fanen. Bare navn og type, aldri pris. Se electron/spending.cjs.
 //   pulls                     bare for gacha-spill: { currency, item, rate, ranks: { 5, 4 }, banners: [{ id, name, hard, soft, guarantee }] }.
@@ -30,10 +31,11 @@ const { validateConfig: validateCooldowns } = require('../cooldowns.cjs');
 const { validateModel } = require('../savings.cjs');
 const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
+const { validateConfig: validateLivestream } = require('../livestream.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
-const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story'];
+const FEATURES = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -72,6 +74,10 @@ function validate(g) {
     }
     if (p.cycle !== undefined && !(Number.isInteger(p.cycle) && p.cycle > 0)) bad('patches.cycle must be a whole number of days');
     for (const key of ['open', 'phase2At']) if (p[key] !== undefined && !TIME.test(p[key])) bad(`patches.${key} must look like "11:00 UTC+8"`);
+  }
+  if (g.livestream !== undefined) {
+    if (!p) bad('livestream needs patches');
+    validateLivestream(g.livestream, bad);
   }
   const ul = g.uidLength;
   if (ul !== undefined && !(Array.isArray(ul) && ul.length === 2 && Number.isInteger(ul[0]) && Number.isInteger(ul[1]) && ul[0] > 0 && ul[0] <= ul[1] && ul[1] <= 20)) bad('uidLength must be [min, max] digits');

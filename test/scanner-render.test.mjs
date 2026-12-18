@@ -41,7 +41,7 @@ test('accuracy table has the four columns and the not enough reads cell', async 
   for (const h of ['Screen', 'Reads', 'Corrected', 'Accuracy']) assert.match(html, new RegExp(`<th[^>]*>${h}</th>`));
   assert.match(html, /<td>Weapon<\/td><td class="num">5<\/td><td class="num">1<\/td><td class="num">80%<\/td>/);
   assert.match(html, /Not enough reads/);
-  assert.equal((html.match(/<tr>/g) || []).length, 7);
+  assert.equal((html.match(/<tr>/g) || []).length, 8);
 });
 
 test('Test a read is a plain btn and Clear log is btn danger; both sit in one row', async () => {

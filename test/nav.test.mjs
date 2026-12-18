@@ -110,6 +110,9 @@ test('search finds the Profile page', () => {
 test('search finds Insights views', () => {
   assert.deepEqual(search('compar', games, []).map((x) => x.href), ['#/insights/compare']);
   assert.deepEqual(search('timel', [], []).map((x) => x.href), ['#/insights/timeline']);
+  assert.deepEqual(search('first 30', [], []).map((x) => x.href), ['#/insights/first30']);
+  assert.equal(insightsView(['insights', 'first30', 'nte']).param, 'nte');
+  assert.deepEqual(INSIGHTS_VIEWS.map(([k]) => k).slice(0, 3), ['report', 'compare', 'first30']);
 });
 
 test('isTrayRoute recognises the tray panel hash only', async () => {

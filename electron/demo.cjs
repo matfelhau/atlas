@@ -25,11 +25,27 @@ function sessions(game, { seed, days, chance, length }) {
   return out;
 }
 
+// NTE er på dag 12 av sine første 30: én økt på 10 av de siste 12 dagene (11 dager siden er første dag), 1 til 3 timer hver.
+// Dagene 5 siden og i dag er hoppet over, så "i dag" aldri får en økt som ligger fram i tid.
+function nteStart() {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const out = [];
+  for (const d of [11, 10, 9, 8, 7, 6, 4, 3, 2, 1]) {
+    const day = new Date(+midnight);
+    day.setDate(day.getDate() - d);
+    const start = +day + 18 * H;
+    out.push({ game: 'nte', start, end: start + (1 + (d % 3)) * H, demo: true });
+  }
+  return out;
+}
+
 module.exports = function demo() {
   // A few Star Rail weeks between Genshin stretches, without adding more play time.
   const now = Date.now();
   const history = sessions('genshin', { seed: 7, days: 125, chance: 0.55, length: 1.8 });
   return [
+    ...nteStart(),
     ...history.map(s => {
       const age = (now - s.start) / (24 * H);
       return age >= 21 && age < 49 ? { ...s, game: 'hsr' } : s;
@@ -193,11 +209,42 @@ module.exports.walletLog = (now = Date.now()) => {
   return { genshin: out };
 };
 
-// Siste skannede artefakt for Gear › Artifacts, slik electron/gear.cjs lagrer den.
+// Sample weapons are generated in memory only.
+module.exports.gearWeapons = (at = Date.now()) => {
+  const { weapons } = require('../src/data/genshin-details.json');
+  const ids = new Map(Object.entries(weapons).map(([id, w]) => [w.name, Number(id)]));
+  return [['Skyward Atlas', 1], ['Aquila Favonia', 1], ['Favonius Sword', 5], ['The Flute', 3], ['Sacrificial Bow', 2]]
+    .map(([name, refinement], i) => ({ id: 'demo-' + i, weapon: ids.get(name), refinement, level: 90 - i * 10, at, src: 'manual' }));
+};
+
 module.exports.gearLast = (now = Date.now()) => ({
   relic: { slot: 'circlet', set: 15038, setName: 'Nymph\u2019s Dream', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_CRITICAL_HURT', value: 62.2 }, subs: [sub('CRITICAL', 7.8), sub('HP_PERCENT', 10.5), sub('ATTACK', 33), sub('ELEMENT_MASTERY', 23)] },
   char: 'mualani', at: now - 2 * H, owner: null,
 });
+
+// Bag-tall for Progress › Plan › Bag, slik electron/bag.cjs lagrer dem: materialer fra talentkostnadene til karakterene i PLAN,
+// to for lite, ett nok, ett med en holdt verdi og ett skrevet inn for hånd.
+module.exports.bag = (now = Date.now()) => {
+  const details = require('../src/data/genshin-details.json');
+  const need = {};
+  for (const it of module.exports.PLAN) {
+    if (it.kind !== 'talent') continue;
+    const costs = details.characters?.[it.char]?.costs?.talent || {};
+    for (let l = it.from + 1; l <= it.to; l++) for (const [id, n] of costs[`lvl${l}`] || []) if (id !== 202) need[id] = (need[id] || 0) + n;
+  }
+  const ids = Object.keys(need).sort((a, b) => need[b] - need[a] || a.localeCompare(b));
+  const [short1, short2, enough, held, typed] = ids;
+  const item = (count, ago, conf, src = 'scan') => ({ count, at: now - ago * H, conf, src });
+  return {
+    items: {
+      [short1]: item(Math.max(0, need[short1] - 15), 3, 96),
+      [short2]: item(Math.max(0, need[short2] - 9), 3, 88),
+      [enough]: item(need[enough] + 24, 26, 78),
+      [typed]: item(need[typed] + 5, 50, null, 'manual'),
+    },
+    held: { [held]: { value: need[held] + 40, conf: 52, at: now - 2 * H } },
+  };
+};
 
 // Noen kjøp de siste månedene i Spending-formen (electron/spending.cjs). Id-ene starter med "demo-" og avvises av valideringen uansett.
 module.exports.spending = (now = Date.now()) => ({
@@ -245,6 +292,22 @@ module.exports.nextKnown = (gameId, now) => {
   return (game?.patches?.known || []).map((k) => k[1]).sort().find((d) => d > dayStr(now)) || null;
 };
 
+// Livestream day (spec 104): { genshin: { [newest version in patches.known]: board } }. Names are plainly marked as demo:
+// Atlas never invents real reveals. The stream date itself is never faked (it comes from the game file).
+module.exports.livestream = () => {
+  const { cmp } = require('./updateday.cjs');
+  const known = require('./games/genshin.cjs').patches.known.map((k) => k[0]).sort(cmp);
+  return { genshin: { [known[known.length - 1]]: {
+    codes: [{ code: 'DEMOCODE01', used: true }, { code: 'DEMOCODE02', used: false }],
+    reveals: [
+      { id: 'demo-character-a', name: 'Demo character A', verdict: 'want', note: 'Demo note: would build around this one.' },
+      { id: 'demo-character-b', name: 'Demo character B', verdict: 'maybe', note: '' },
+      { id: 'demo-weapon', name: 'Demo weapon', verdict: 'skip', note: '' },
+      { id: 'demo-event', name: 'Demo event', verdict: null, note: '' },
+    ],
+  } } };
+};
+
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
 
@@ -278,9 +341,14 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   const out = {};
   if (!demoOn) return out;
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
+  if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
-  if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
+  const gear = data?.gear?.genshin || {};
+  if (!gear.last || !gear.weapons?.length) {
+    out.gear = { ...data?.gear, genshin: { ...gear, last: gear.last || module.exports.gearLast(now),
+      weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now) } };
+  }
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
   if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
@@ -289,6 +357,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
+  if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };
@@ -335,5 +404,15 @@ module.exports.stripDemoTeams = function stripDemoTeams(teams, stored, gameId, d
     const demoIds = module.exports.TEAMS[slot];
     out[slot] = Array.isArray(ids) && demoIds ? ids.map((id, i) => (id === demoIds[i] ? null : id)) : ids;
   }
+  return out;
+};
+
+// Livestream day: the page shows the demo board when demo is on and the user has none, so a save from that page sends the
+// demo rows along. Drop them before saving: demo codes are DEMOCODE<n>, demo reveals have a demo- id.
+module.exports.stripDemoLivestream = (board) => {
+  if (!board || typeof board !== 'object') return board;
+  const out = { ...board };
+  if (Array.isArray(board.codes)) out.codes = board.codes.filter((c) => !/^DEMOCODE\d+$/.test(String(c?.code ?? '')));
+  if (Array.isArray(board.reveals)) out.reveals = board.reveals.filter((r) => !(typeof r?.id === 'string' && r.id.startsWith('demo-')));
   return out;
 };
