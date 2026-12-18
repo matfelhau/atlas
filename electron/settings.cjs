@@ -3,6 +3,7 @@
 const { SETTINGS: NOTIFY, migrate } = require('./notify.cjs');
 const { SETTINGS: OVERVIEW } = require('./overview.cjs');
 const { SETTINGS: LAYOUT } = require('./layout.cjs');
+const { SETTINGS: PRIVACY } = require('./privacy.cjs');
 
 const DEFAULTS = {
   keepRunning: true,      // lukk vindu = fortsett i systemstatusfeltet
@@ -15,6 +16,7 @@ const DEFAULTS = {
   dayRollover: 4,         // timen (0-23) da "i dag" starter; lagres nå, brukes av dagsvelgere etter hvert
   ...OVERVIEW.defaults,   // spilloversikt: Compact/Rich og siste side per spill
   ...LAYOUT.defaults,     // Home: rekkefølge, størrelse og skjulte widgets per fane
+  ...PRIVACY.defaults,    // personvern: hvem som kan se status, spilletid, figurer og UID (nobody som standard; ingenting sendes)
   ...NOTIFY.defaults,     // varsler: Windows-hovedbryter, Bell/Windows per type, gruppering, dempede spill, hold, stille timer
 };
 
@@ -30,6 +32,7 @@ const VALID = {
   scanner: (v) => typeof v === 'boolean',
   ...OVERVIEW.valid,
   ...LAYOUT.valid,
+  ...PRIVACY.valid,
   ...NOTIFY.valid,
   disabledGames: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string'),
 };
