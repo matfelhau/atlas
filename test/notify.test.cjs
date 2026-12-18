@@ -323,6 +323,29 @@ test('wish events: new banner and ending soon, wishlist ids use dashes', () => {
   assert.deepEqual(N.wishEvents('genshin', ['hu-tao'], [null, { start: 'x' }], now), []);
 });
 
+test('livestream events: the 24 hours before a confirmed start, nothing else (idea 104)', () => {
+  const start = Date.UTC(2027, 0, 15, 12, 0); // 20:00 UTC+8
+  const g = (k) => ({ id: 'genshin', name: 'Genshin Impact', livestream: { known: [{ version: '7.4', date: '2027-01-15', at: '20:00 UTC+8', confirmed: true, ...k }] } });
+  const e = N.livestreamEvents([g()], start - 3600e3);
+  assert.equal(e.length, 1);
+  assert.equal(e[0].key, 'livestream:genshin:7.4');
+  assert.equal(e[0].type, 'version');
+  assert.equal(e[0].expires, start);
+  assert.equal(e[0].title, 'Genshin Impact 7.4 livestream today');
+  assert.match(e[0].body, /^Starts \d\d:\d\d your time\.$/);
+  assert.equal(N.livestreamEvents([g()], start - 24 * 3600e3).length, 1, 'exactly 24 hours before');
+  assert.deepEqual(N.livestreamEvents([g()], start - 24 * 3600e3 - 1), []);
+  assert.deepEqual(N.livestreamEvents([g()], start), [], 'not at or after the start');
+  assert.deepEqual(N.livestreamEvents([g()], start + 3600e3), []);
+  assert.deepEqual(N.livestreamEvents([g({ confirmed: undefined })], start - 3600e3), [], 'unconfirmed');
+  assert.deepEqual(N.livestreamEvents([g({ confirmed: false })], start - 3600e3), []);
+  assert.deepEqual(N.livestreamEvents([g({ at: undefined, confirmed: undefined })], start - 3600e3), [], 'no time');
+  assert.deepEqual(N.livestreamEvents([{ id: 'x' }, null], start), []);
+  assert.deepEqual(N.livestreamEvents(undefined, start), []);
+  assert.ok(N.TYPES.includes('version'), 'uses the existing type, no new one');
+  assert.equal(require('../electron/notifygroups.cjs').groupOf('version'), 'versions');
+});
+
 test('version events: patch day only, from patches.open', () => {
   assert.equal(N.patchStart('2026-12-16', '11:00 UTC+8'), Date.UTC(2026, 11, 16, 3, 0));
   assert.equal(N.patchStart('nope', '11:00 UTC+8'), null);

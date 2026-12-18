@@ -4,6 +4,7 @@ import { nextReset } from './checklist.js';
 import { summary, fullAt } from './stamina.js';
 import { cooldownState } from './cooldowns.js';
 import visit from '../electron/visit.cjs';
+import notify from '../electron/notify.cjs';
 
 // Ren logikk for Home › Today: "Since last time", "Next 24 hours" og streak-varsel (idé 44). Testes i test/today.test.mjs.
 // Bruker bare data appen allerede har (økter, bannere, eventliste, patcher, stamina, sjekklistens nullstilling).
@@ -101,6 +102,11 @@ export function next24(state, now = Date.now(), max = 8) {
     if (g.stamina && entry && summary(entry, now, g.stamina)) {
       const t = fullAt(entry.value, entry.at, g.stamina);
       if (t !== null && t >= now && t <= end) items.push({ game: g.id, kind: 'stamina', at: t, title: `${g.stamina.name} full` });
+    }
+    // Livestream (spec 104): bare bekreftede streamer (klokkeslett fra offisiell kunngjøring) i vinduet.
+    for (const k of Array.isArray(g.livestream?.known) ? g.livestream.known : []) {
+      const at = k?.confirmed === true ? notify.patchStart(k.date, k.at) : null;
+      if (at !== null && at >= now && at <= end) items.push({ game: g.id, kind: 'livestream', at, title: `${name} ${k.version} livestream` });
     }
     // Cooldowns (spec 126): bare timere som kjører og blir klare i vinduet. Bounties er ikke med (ukentlig nullstilling står allerede her).
     for (const c of Array.isArray(g.cooldowns) ? g.cooldowns : []) {

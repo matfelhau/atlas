@@ -32,7 +32,8 @@ test('empty states and controls for available readers', async () => {
 
 test('Most used is a Teams-only view and never interpreted as a character', () => {
   const views = features => menuFor({ id: 'example' }, features).flatMap(s => s.items).find(v => v.key === 'characters').views;
-  const enabled = views(['characters', 'teams', 'patch-changes']);
+  const enabled = views(['characters', 'teams', 'patch-changes', 'story']);
+  assert.deepEqual(enabled.map(v => v.key), ['roster', 'notes', 'most-used', 'patch-changes', 'story']);
   assert.equal(enabled.find(v => v.key === 'most-used').href, '#/game/example/characters/most-used');
   assert.equal(views(['characters']).some(v => v.key === 'most-used'), false);
   assert.equal(resolve(['characters', 'most-used']).view, 'most-used');
