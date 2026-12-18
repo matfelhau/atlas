@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import Stats from './Stats.jsx';
+import VersionDay from './VersionDay.jsx';
+import { versionDayState } from '../versionDay.js';
 import { kpis, nextUp, jumpBack, doFirstRow, modeFor, withMode, MODES } from '../overview.js';
 
 const LABEL = { compact: 'Compact', rich: 'Rich' };
@@ -14,7 +16,9 @@ export default function Overview({ game, mod, feats, state, list, owned, menu })
     sessions: list, owned, total: mod?.characters?.length || 0, stamina: state.stamina?.[game.id],
   }, now);
   const next = nextUp(game, { banners: state.banners?.[game.id] }, now);
-  const first = doFirstRow(game, feats, state.updateDay?.[game.id], now, mod?.updateDay?.currency || game.pulls?.currency?.toLowerCase() || null);
+  const currency = mod?.updateDay?.currency || game.pulls?.currency?.toLowerCase() || null;
+  const day = feats.includes('versions') ? versionDayState(game, now, state.settings?.dismissedVersion?.[game.id]) : null;
+  const first = day ? null : doFirstRow(game, feats, state.updateDay?.[game.id], now, currency);
   const back = jumpBack(menu, state.settings?.lastPage, game.id);
   const setMode = (m) => {
     const next = withMode(modes, game.id, m);
@@ -41,6 +45,7 @@ export default function Overview({ game, mod, feats, state, list, owned, menu })
           ))}
         </div>
       )}
+      {day && <VersionDay game={game} mod={mod} state={state} day={day} owned={owned} currency={currency} />}
       {first && (
         <div className="ov-cards one">
           <section className="widget">
