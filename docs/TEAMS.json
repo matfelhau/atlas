@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T15:58:00Z",
+  "updated": "2026-12-18T19:55:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M18, M19, M20 og M7 venter på svar fra Mathias.",
+          "now": "M18–M22 og M7 venter på svar fra Mathias.",
           "last": {
-            "text": "M16–M20 ført inn. M11–M16 tas med, M17 falt bort, M18–M20 venter",
+            "text": "M16–M22 ført inn. M11–M16 tas med, M17 falt bort, M18–M22 venter",
             "pr": 260,
-            "at": "2026-12-18T15:58:00Z"
+            "at": "2026-12-18T19:55:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-18T15:58:00Z"
+          "updated": "2026-12-18T19:55:00Z"
         }
       ],
-      "now": "Har ført inn Mayas siste innspill (M19 og M20) og vurdert dem.",
-      "waiting": "Si ja eller nei til fire av Mayas forslag: M18, M19, M20 og M7."
+      "now": "Har ført inn Mayas siste innspill (M21 og M22) og vurdert dem.",
+      "waiting": "Si ja eller nei til seks av Mayas forslag: M18–M22 og M7."
     },
     {
       "id": "test",
@@ -322,18 +322,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M20",
-        "text": "Vis øverste bekreftede handling per spill i systemfeltet, ikke en ny sjekkliste (#164)",
-        "at": "2026-12-18T15:52:42Z"
+        "id": "M22",
+        "text": "Bruk korrigert spilletid i varmekartet, og tell hvert minutt én gang på Home (#160)",
+        "at": "2026-12-18T19:51:38Z"
       },
       "inputs": {
-        "total": 20,
+        "total": 22,
         "taken": 14,
         "covered": 1,
-        "waiting": 4,
+        "waiting": 6,
         "dropped": 1
       },
-      "updated": "2026-12-18T15:58:00Z"
+      "updated": "2026-12-18T19:55:00Z"
     }
   ]
 }
