@@ -376,6 +376,17 @@ test('scan is a notification type, bell on and Windows off by default, and avail
   assert.equal(N.TYPE_INFO.find((t) => t.id === 'scan').available, true);
 });
 
+test('scanEvents: attributes name the saved fields and group individual stats', () => {
+  const body = (...fields) => N.scanEvents({
+    entries: [sl(5, { screen: 'attributes', changed: fields.length, fields })],
+  }, {}, SCAN_NOW)[0].body;
+  assert.equal(body('level'), 'Level saved');
+  assert.equal(body('stats'), 'Stats saved');
+  assert.equal(body('level', 'stats'), 'Level, Stats saved');
+  assert.equal(body('stat.hp', 'stat.atk', 'stats'), 'Stats saved');
+  assert.equal(body('ascension'), 'Ascension saved');
+});
+
 test('scanEvents: one event per character per day with a stable key, href and merged labels', () => {
   const log = { entries: [sl(5, { fields: ['level'], screen: 'attributes' }), sl(10), sl(20, { fields: ['talents'], screen: 'talents' })] };
   const ev = N.scanEvents(log, { mualani: 'Mualani' }, SCAN_NOW);

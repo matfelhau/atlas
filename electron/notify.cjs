@@ -316,7 +316,7 @@ function checkinEvents(games, checkin, now) {
 
 // Skanneren: én hendelse per karakter per lokal dag når en lesing lagret noe nytt (status saved med endrede verdier),
 // bare for lesinger de siste 24 timene så en gammel logg ikke fyller klokka første gang. names: { karakter-id: navn }.
-const SCAN_LABEL = { attributes: 'Level', weapon: 'Weapon', artifact: 'Artifact', sets: 'Artifact sets', talents: 'Talents', constellation: 'Constellations' };
+const SCAN_LABEL = { level: 'Level', ascension: 'Ascension', stats: 'Stats', weapon: 'Weapon', artifact: 'Artifact', sets: 'Artifact sets', talents: 'Talents', constellation: 'Constellations' };
 function scanEvents(scanlog, names, now) {
   const ScanLog = require('./scanlog.cjs');
   if (!validNow(now)) return [];
@@ -329,8 +329,10 @@ function scanEvents(scanlog, names, now) {
     const cur = byKey.get(key) || { key, char: e.char, at: e.at, labels: [] };
     cur.at = Math.max(cur.at, e.at);
     for (const f of e.fields) {
-      const l = SCAN_LABEL[ScanLog.screenOf(f)];
-      if (l && !cur.labels.includes(l)) cur.labels.push(l);
+      const screen = ScanLog.screenOf(f);
+      const field = f.startsWith('stat.') ? 'stats' : f;
+      const label = SCAN_LABEL[screen === 'attributes' ? field : screen];
+      if (label && !cur.labels.includes(label)) cur.labels.push(label);
     }
     byKey.set(key, cur);
   }
