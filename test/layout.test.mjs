@@ -1,0 +1,134 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import * as L from '../src/layout.js';
+
+const require = createRequire(import.meta.url);
+const settings = require('../electron/settings.cjs');
+const Store = require('../electron/store.cjs');
+const shared = require('../electron/layout.cjs');
+const ids = (l) => l.map((e) => e.id);
+
+test('default layout lists every widget in catalog order, all visible', () => {
+  for (const tab of L.TABS) {
+    const d = L.defaultLayout(tab);
+    assert.deepEqual(ids(d), L.WIDGETS[tab].map((w) => w.id));
+    assert.ok(d.every((e) => !e.hidden && L.SIZES.includes(e.size)));
+    assert.equal(L.isDefault(tab, d), true);
+  }
+  assert.deepEqual(L.defaultLayout('nope'), []);
+});
+
+test('move reorders, clamps, and ignores unknown ids', () => {
+  const d = L.defaultLayout('today');
+  assert.deepEqual(ids(L.move(d, 'calendar', 0)).slice(0, 2), ['calendar', 'status']);
+  assert.equal(ids(L.move(d, 'status', 99)).at(-1), 'status');
+  assert.equal(ids(L.move(d, 'status', -5))[0], 'status');
+  assert.equal(L.move(d, 'status', 0), d);
+  assert.equal(L.move(d, 'ghost', 1), d);
+  assert.equal(L.move(d, 'status', 1.5), d);
+  assert.equal(d[0].id, 'status'); // not mutated
+});
+
+test('shift moves one visible step and skips hidden widgets', () => {
+  let d = L.defaultLayout('today');
+  d = L.setHidden(d, 'checklist', true);
+  assert.deepEqual(ids(L.shift(d, 'status', 1)).slice(0, 3), ['checklist', 'stamina', 'status']);
+  assert.equal(L.shift(d, 'status', -1), d);
+  assert.equal(L.shift(d, 'calendar', 1), d);
+  assert.equal(L.shift(d, 'checklist', 1), d); // hidden widgets are not moved
+  assert.equal(L.shift(d, 'status', 2), d);
+});
+
+test('resize accepts S/M/L only', () => {
+  const d = L.defaultLayout('today');
+  assert.equal(L.resize(d, 'stamina', 'L').find((e) => e.id === 'stamina').size, 'L');
+  assert.equal(L.resize(d, 'stamina', 'XL'), d);
+  assert.equal(L.resize(d, 'stamina', 'S'), d);
+  assert.equal(L.resize(d, 'ghost', 'L'), d);
+});
+
+test('hide and show keep the position and are idempotent', () => {
+  const d = L.defaultLayout('week');
+  const h = L.setHidden(d, 'records', true);
+  assert.deepEqual(ids(h), ids(d));
+  assert.deepEqual(ids(L.hidden(h)), ['records']);
+  assert.equal(L.visible(h).length, d.length - 1);
+  assert.equal(L.setHidden(h, 'records', true), h);
+  assert.equal(L.setHidden(h, 'records', false).find((e) => e.id === 'records').hidden, false);
+  assert.equal(L.setHidden(d, 'ghost', true), d);
+});
+
+test('normalize drops unknown ids and duplicates, fixes sizes, appends new widgets', () => {
+  const raw = [
+    { id: 'calendar', size: 'S', hidden: true },
+    { id: 'removed-widget', size: 'M', hidden: false },
+    { id: 'calendar', size: 'L', hidden: false },
+    { id: 'status', size: 'huge', hidden: 'yes' },
+    null, 'x', { size: 'M' },
+  ];
+  const n = L.normalize('today', raw);
+  assert.deepEqual(ids(n), ['calendar', 'status', 'checklist', 'stamina', 'coming', 'rewards']);
+  assert.deepEqual(n[0], { id: 'calendar', size: 'S', hidden: true });
+  assert.deepEqual(n[1], { id: 'status', size: 'L', hidden: false });
+});
+
+test('normalize handles invalid input', () => {
+  for (const bad of [undefined, null, 5, 'x', {}, []]) assert.deepEqual(L.normalize('today', bad), L.defaultLayout('today'));
+});
+
+test('a widget added in a later version shows up last and visible', () => {
+  const saved = L.defaultLayout('today').filter((e) => e.id !== 'rewards').reverse();
+  const n = L.normalize('today', saved);
+  assert.equal(n.at(-1).id, 'rewards');
+  assert.equal(n.at(-1).hidden, false);
+  assert.equal(n[0].id, 'calendar');
+});
+
+test('settings validation accepts a layout and rejects bad shapes', () => {
+  const ok = { today: L.defaultLayout('today') };
+  assert.equal(shared.layoutOk(ok), true);
+  assert.equal(shared.layoutOk({}), true);
+  const e = { id: 'a', size: 'S', hidden: false };
+  for (const bad of [null, [], 'x', { other: [] }, { today: 'x' }, { today: [{ id: 'a', size: 'XL', hidden: false }] },
+    { today: [{ id: 'A b', size: 'S', hidden: false }] }, { today: [{ id: 'a', size: 'S' }] }, { today: [e, e] },
+    { today: Array.from({ length: 31 }, (_, i) => ({ id: `w${i}`, size: 'S', hidden: false })) }]) {
+    assert.equal(shared.layoutOk(bad), false, JSON.stringify(bad));
+  }
+});
+
+test('layout round-trips through settings and the store', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-'));
+  const a = new Store(dir);
+  assert.deepEqual(settings.read(a.data).homeLayout, {});
+  let t = L.setHidden(L.move(L.defaultLayout('today'), 'calendar', 0), 'rewards', true);
+  t = L.resize(t, 'stamina', 'M');
+  assert.equal(settings.write(a.data, 'homeLayout', L.toSettings(settings.read(a.data).homeLayout, 'today', t)), true);
+  assert.equal(settings.write(a.data, 'homeLayout', L.toSettings(settings.read(a.data).homeLayout, 'week', L.defaultLayout('week'))), true);
+  a.flush();
+  const b = new Store(dir);
+  const saved = settings.read(b.data).homeLayout;
+  assert.deepEqual(L.fromSettings('today', saved), t);
+  assert.deepEqual(Object.keys(saved).sort(), ['today', 'week']);
+  assert.equal(settings.write(b.data, 'homeLayout', { today: 'nope' }), false);
+  assert.deepEqual(L.fromSettings('today', settings.read(b.data).homeLayout), t);
+});
+
+test('toSettings keeps other tabs and tolerates a bad base', () => {
+  const base = { week: L.defaultLayout('week') };
+  const out = L.toSettings(base, 'today', L.defaultLayout('today'));
+  assert.deepEqual(Object.keys(out).sort(), ['today', 'week']);
+  assert.deepEqual(Object.keys(L.toSettings(null, 'today', null)), ['today']);
+  assert.deepEqual(L.fromSettings('week', null), L.defaultLayout('week'));
+});
+
+test('reset restores the default and isDefault notices changes', () => {
+  const changed = L.resize(L.defaultLayout('today'), 'status', 'S');
+  assert.equal(L.isDefault('today', changed), false);
+  assert.equal(L.isDefault('today', L.defaultLayout('today')), true);
+  assert.equal(L.label('today', 'coming'), 'Coming up');
+  assert.equal(L.label('today', 'zzz'), 'zzz');
+});
