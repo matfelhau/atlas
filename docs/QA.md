@@ -18,6 +18,7 @@ Keep desktop checks in Actions. Only use Atlas Preview locally for checks requir
 | Click-through with demo data: every page type, crashes, blank pages, `NaN`/`undefined`, sideways scrolling, text squeezed into a narrow column, broken local images, console errors, links that fall back to Home, and the app's own error log | every PR, job *QA* | yes |
 | First run without data: fresh data folder, demo off, every page must show an empty state, not an error | every PR, job *QA* | yes |
 | Startup time and memory against `scripts/qa/budget.json` | every PR, job *QA* | yes |
+| Scanner load while playing: screenshots and OCR calls a minute in the open world (`test/scanner-loop.test.cjs`, budget 6 and 15) | every PR, job *Build and test* | yes |
 | Accessibility, light: colour contrast, names on buttons/links/images, Tab focus ring (axe-core) | every PR, job *QA* | no, report only |
 | Screenshots of every page compared with `main` (pixelmatch) | every PR, job *QA*; images in the `qa-screenshots` artifact, summary as a PR comment | no, report only |
 | Visual review by the QA agent (looks at the screenshots like a user) | scheduled QA run | findings go to the backlog below |
@@ -159,3 +160,5 @@ Click-through: 0 problems on 111 pages with demo data and 110 on first run; star
 | Q46 | Scanner › Activity, roster | A read that changes nothing never updates "last read" (`scanner.cjs` `apply` only saves on a change), so a character read every day still shows up under "Not read in 14 days" and as stale on the roster. Needs a last-read stamp that does not write the file on every tick | medium | open, with Build |
 | Q47 | Settings › Games | Every game is listed twice with the same look: the tracking switch, then "<Game> favourite" (idea 46). Group them into one row per game | small | open, with Design |
 | Q48 | Scanner notifications | Stats-only saves were announced as "Level saved". Notifications now distinguish level, ascension and stats. | small | fixed (#208) |
+| Q49 | Scanner, two apps | Atlas and Atlas Preview both took screenshots and ran OCR while Genshin was running. Preview now rests its scanner while Atlas is open; the HUD is left alone for a minute after resin is saved; Scanner › Health shows how long a check takes on this PC | small | done |
+| Q50 | Scanner load on Windows | Not measured on a real Windows PC yet: full-resolution capture of every display every 2.5 to 10 s (`captureScreens` in `main.cjs`) and `tasklist` every 20 s. Use the new "Check time" row on Scanner › Health to read the real cost; if capture is slow, capture only the display the game is on | medium | open |
