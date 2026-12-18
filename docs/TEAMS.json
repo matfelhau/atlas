@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T13:30:00Z",
+  "updated": "2026-12-18T13:55:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -91,17 +91,17 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M11–M14 venter på svar fra Mathias.",
+          "now": "M11–M15 venter på svar fra Mathias.",
           "last": {
-            "text": "Mayas samlede gjennomgang ført inn som M11–M14",
-            "pr": 203,
-            "at": "2026-12-18T13:30:00Z"
+            "text": "Mayas innspill om månedspass ført inn som M15",
+            "pr": 244,
+            "at": "2026-12-18T13:55:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-18T13:30:00Z"
+          "updated": "2026-12-18T13:55:00Z"
         }
       ],
       "now": "Har ført inn Mayas siste innspill og vurdert dem.",
@@ -322,18 +322,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M14",
-        "text": "×2-merke på farmanbefalingen bare når belønningen hjelper et aktivt mål (#150)",
-        "at": "2026-12-18T13:21:15Z"
+        "id": "M15",
+        "text": "«Hent dagens månedspass» på Today i stedet for fornyelsesvarsel (#149)",
+        "at": "2026-12-18T13:52:03Z"
       },
       "inputs": {
-        "total": 14,
+        "total": 15,
         "taken": 8,
         "covered": 1,
-        "waiting": 5,
+        "waiting": 6,
         "dropped": 0
       },
-      "updated": "2026-12-18T13:30:00Z"
+      "updated": "2026-12-18T13:55:00Z"
     }
   ]
 }
