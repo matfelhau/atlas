@@ -26,6 +26,12 @@ export function report(id, topic, text) {
     + excerpt + (clean.length > 2400 ? '\n\nSvar avkortet.' : '');
 }
 
+export function receiptId(c) {
+  if (c.user?.login !== 'github-actions[bot]' || c.user.type !== 'Bot') return null;
+  return /^\*\*Gemini · (G\d+) · (?:restore|sync|profiles|ask)\*\*/.exec(c.body)?.[1]
+    ?? /^\*\*Gemini CLI · (C\d+)\*\*/.exec(c.body)?.[1] ?? null;
+}
+
 // Serial workflow group. Keep the reservation even if the runner dies after calling Google.
 export async function reserve(queue, now = new Date()) {
   if (!await queue.active()) return null;
@@ -34,9 +40,9 @@ export async function reserve(queue, now = new Date()) {
   let recent = 0;
   for await (const c of queue.comments()) {
     if (c.user?.login === 'github-actions[bot]' && c.user.type === 'Bot') {
-      const receipt = /^\*\*Gemini · (G\d+) · (restore|sync|profiles|ask)\*\*/.exec(c.body);
+      const receipt = receiptId(c);
       if (receipt) {
-        used.add(receipt[1]);
+        used.add(receipt);
         if (!(now - Date.parse(c.created_at) >= 86400000)) recent++;
       }
     } else {
