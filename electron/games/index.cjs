@@ -10,6 +10,7 @@
 //   features                  ekstra faner: 'characters', 'banners' (krever en modul i src/games/).
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
+//   pulls                     bare for gacha-spill: { currency, item, rate, banners: [{ id, name, hard, soft, guarantee }] }.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
@@ -36,6 +37,18 @@ function validate(g) {
     }
     if (p.cycle !== undefined && !(Number.isInteger(p.cycle) && p.cycle > 0)) bad('patches.cycle must be a whole number of days');
     for (const key of ['open', 'phase2At']) if (p[key] !== undefined && !TIME.test(p[key])) bad(`patches.${key} must look like "11:00 UTC+8"`);
+  }
+  if (g.pulls !== undefined) {
+    const u = g.pulls;
+    if (!u || typeof u !== 'object' || !u.currency || !u.item || typeof u.currency !== 'string' || typeof u.item !== 'string') bad('pulls needs currency and item names');
+    if (u.rate !== undefined && !(Number.isInteger(u.rate) && u.rate > 0)) bad('pulls.rate must be a whole number');
+    if (!Array.isArray(u.banners) || !u.banners.length) bad('pulls.banners needs at least one banner');
+    const ids = new Set();
+    for (const b of u.banners) {
+      if (!b || !/^[a-z0-9-]+$/.test(b.id || '') || !b.name || ids.has(b.id)) bad(`bad pulls banner ${JSON.stringify(b)}`);
+      ids.add(b.id);
+      if (!Number.isInteger(b.hard) || b.hard < 2 || !Number.isInteger(b.soft) || b.soft < 1 || b.soft >= b.hard) bad(`pulls banner ${b.id} needs whole numbers with soft < hard`);
+    }
   }
   for (const r of g.resets || []) {
     if (!r.name || !TIME.test(r.at || '')) bad(`reset ${JSON.stringify(r)} needs a name and "at"`);

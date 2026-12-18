@@ -37,7 +37,8 @@ export default function Home({ state, setNote }) {
       <header className="page-head">
         <h1>Library</h1>
         <span className="muted">{fmt(Date.now(), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-        <a className="btn coll-link" href="#/collection">Collection</a>
+        <a className="btn coll-link" href="#/pulls">Pulls</a>
+        <a className="btn" href="#/collection">Collection</a>
       </header>
 
       <Kpis games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />

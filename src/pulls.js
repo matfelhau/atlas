@@ -1,0 +1,63 @@
+// Ren logikk for Pulls-siden: pity, 50/50-statistikk og redigering. Testes i test/pulls.test.mjs.
+// Validering og lagring er delt med main-prosessen (electron/pulls.cjs).
+import shared from '../electron/pulls.cjs';
+export const { MAX_LOG, validDay, cleanEntry, cleanPulls, applyPulls } = shared;
+
+// Antall pulls lommeboken rekker. rate = valuta per pull (160 for Genshin, HSR og ZZZ).
+export function totalPulls(wallet, rate = 160) {
+  const n = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+  const r = Number.isFinite(rate) && rate > 0 ? rate : 160;
+  return n(wallet?.items) + Math.floor(n(wallet?.currency) / r);
+}
+
+// Status for en pity-teller mot bannerets config { hard, soft }. left = pulls igjen til garantert 5★.
+export function pityStatus(pity, cfg) {
+  const hard = cfg.hard;
+  const p = Number.isFinite(pity) ? Math.min(Math.max(Math.floor(pity), 0), hard) : 0;
+  return {
+    pity: p, hard, soft: cfg.soft,
+    inSoft: p >= cfg.soft,
+    atHard: p >= hard,
+    left: hard - p,
+    pct: (p / hard) * 100,
+    softPct: (cfg.soft / hard) * 100,
+  };
+}
+
+// Statistikk for 5★-loggen. 50/50 teller bare treff med won5050 true/false (null = garantert, hoppes over).
+// Gir rate null når ingen 50/50 er logget, og avg null når loggen er tom.
+export function stats(log) {
+  const list = Array.isArray(log) ? log : [];
+  const won = list.filter((e) => e?.won5050 === true).length;
+  const lost = list.filter((e) => e?.won5050 === false).length;
+  const pities = list.map((e) => e?.pity).filter((p) => Number.isFinite(p) && p > 0);
+  return {
+    count: list.length,
+    won, lost,
+    rate: won + lost ? won / (won + lost) : null,
+    avg: pities.length ? pities.reduce((a, b) => a + b, 0) / pities.length : null,
+  };
+}
+
+// Samlet over flere spill: { gameId: { log } } -> samme form som stats().
+export function combined(all, ids) {
+  return stats(ids.flatMap((id) => all?.[id]?.log || []));
+}
+
+// Siste 5★ først (dato, så senere tillegg først ved lik dato).
+export function recent(log, n = 4) {
+  return (Array.isArray(log) ? log : []).map((e, i) => [e, i]).sort(([a, i], [b, j]) => (a.date < b.date ? 1 : a.date > b.date ? -1 : j - i)).slice(0, n).map(([e]) => e);
+}
+
+// Legg til en 5★: telleren for banneret nullstilles. Tapt 50/50 gir garanti neste gang, vunnet fjerner den,
+// ukjent (null) lar flagget stå. Gir null hvis oppføringen er ugyldig.
+export function addPull(value, entry, cfg) {
+  const e = cleanEntry(entry, cfg);
+  if (!e) return null;
+  const v = value || {};
+  const guaranteed = { ...(v.guaranteed || {}) };
+  if (e.won5050 === false) guaranteed[e.banner] = true;
+  else if (e.won5050 === true) delete guaranteed[e.banner];
+  else if (guaranteed[e.banner]) delete guaranteed[e.banner]; // garantert 5★ brukte garantien
+  return { ...v, pity: { ...(v.pity || {}), [e.banner]: 0 }, guaranteed, log: [...(v.log || []), e].slice(-MAX_LOG) };
+}
