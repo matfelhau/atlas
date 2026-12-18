@@ -314,6 +314,30 @@
       "4.7": "Finish the new story first"
     }
   },
+  "resinLog": {
+    "genshin": [
+      {
+        "at": 1765000000000,
+        "value": 120,
+        "src": "manual"
+      },
+      {
+        "at": 1765043200000,
+        "value": 200,
+        "src": "scan"
+      },
+      {
+        "at": 1765108000000,
+        "value": 64,
+        "src": "scan"
+      },
+      {
+        "at": 1765180000000,
+        "value": 200,
+        "src": "scan"
+      }
+    ]
+  },
   "realm": {
     "genshin": {
       "coins": {

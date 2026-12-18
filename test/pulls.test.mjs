@@ -9,7 +9,9 @@ test('totalPulls: items plus whole pulls from currency, bad input counts as 0', 
   assert.equal(totalPulls({ currency: 3200, items: 5 }), 25);
   assert.equal(totalPulls({ currency: 159, items: 0 }), 0);
   assert.equal(totalPulls({ currency: 320 }, 80), 4);
-  assert.equal(totalPulls(undefined), 0);
+  assert.equal(totalPulls({ currency: 320 }), 2);
+  assert.equal(totalPulls({ items: 3 }), 3);
+  assert.equal(totalPulls({ currency: 0, items: 0 }), 0); // kjent null
   assert.equal(totalPulls({ currency: -5, items: NaN }), 0);
   assert.equal(totalPulls({ currency: 320 }, 0), 2); // ugyldig rate faller tilbake til 160
 });
@@ -92,4 +94,11 @@ test('applyPulls (renderer copy) accepts a valid value and rejects unknown games
   const games = [{ id: 'genshin', pulls: cfg }, { id: 'nte' }];
   assert.ok(applyPulls({}, games, 'genshin', { pity: { character: 5 } }).genshin);
   assert.equal(applyPulls({}, games, 'nte', { pity: { character: 5 } }), null);
+});
+
+test('totalPulls: a missing wallet or no numbers is unknown (null), never 0', () => {
+  assert.equal(totalPulls(undefined), null);
+  assert.equal(totalPulls(null), null);
+  assert.equal(totalPulls({}), null);
+  assert.equal(totalPulls({ currency: 'x', items: NaN }), null);
 });

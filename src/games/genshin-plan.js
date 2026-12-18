@@ -12,6 +12,8 @@ export const PLAN = {
   perDay: RESIN_PER_DAY,
   weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
   kinds: [['0', 'Normal attack'], ['1', 'Elemental skill'], ['2', 'Elemental burst'], ['level', 'Level']],
-  stepCost,     // (item, details) -> { resin, days }
+  levelCaps: [20, 40, 50, 60, 70, 80], // ascension caps, used by Team to next upgrade
+  talentGoal: 8,                       // talent level a suggestion aims for
+  stepCost,     // (item, details) -> { resin, days } eller { resin: null, days: null, unknown: true } (ukjent kostnad)
   finishDates,  // (costs, perDay, from) -> ['YYYY-MM-DD' | null]
 };

@@ -230,3 +230,69 @@ test('strip cells: farm days marked, none when there is no patch', () => {
   assert.deepEqual(cells.filter((c) => c.farm).map((c) => c.letter + c.num), ['T21', 'S24', 'M25']);
   assert.equal(cells.find((c) => c.next).num, '21');
 });
+
+// ---- Honesty (M2): unknown is not 0, and never "ready" ----
+const MODU = { ...MOD, plan: { ...MOD.plan, farmItem: 'talent books', stepCost: (i) => (i.unknown ? { resin: null, days: null, unknown: true } : { resin: i.cost, days: i.days || null }) } };
+const unk = (id) => ({ ...item(id, 0), unknown: true });
+const RICH = { wallet: { currency: 160 * 200 } };
+const NOW = at(2026, 12, 20);
+
+test('an unknown cost is counted apart: need excludes it, enough and ready are false', () => {
+  const p = prepSummary(state({ plan: [item('a', 100), unk('u')], pulls: RICH }), MODU, NOW);
+  assert.equal(p.resin.need, 100);
+  assert.equal(p.resin.unknown, 1);
+  assert.equal(p.resin.enough, false);
+  assert.equal(p.ready, false);
+  assert.ok(p.checklist.some((c) => c.id === 'unknown' && c.tone === 'warn' && /1 upgrade has no cost data yet: Alice\./.test(c.text)));
+  const h = prepHeadline(p, MODU, NOW, GAME);
+  assert.equal(h.chips.find((c) => c.id === 'materials').text, 'Materials · 1 unknown');
+  assert.equal(h.chips.find((c) => c.id === 'materials').tone, '');
+  assert.ok(!/ready/i.test(h.headline + h.chips.map((c) => c.text).join(' ')));
+});
+
+test('a missing wallet is unknown pulls: not ready, plain chip, warning line', () => {
+  const p = prepSummary(state({ pulls: undefined }), MODU, NOW);
+  assert.equal(p.pulls.have, null);
+  assert.equal(p.pulls.byPatch, null);
+  assert.equal(p.pulls.short, null);
+  assert.equal(p.ready, false);
+  assert.ok(p.checklist.some((c) => c.id === 'wallet' && c.tone === 'warn' && c.text === 'Your pulls are not entered yet, so they are not counted.'));
+  assert.ok(!p.checklist.some((c) => c.id === 'pulls'));
+  const h = prepHeadline(p, MODU, NOW, GAME);
+  const chip = h.chips.find((c) => c.id === 'pulls');
+  assert.deepEqual([chip.text, chip.tone], ['Pulls · unknown', '']);
+  assert.ok(p.pulls.targets.every((t) => t.now === 'unknown' && t.patch === 'unknown'));
+});
+
+test('unknowns give the fill in the gaps headline once nothing is left to farm', () => {
+  // 2027-01-26 er tirsdag, dagen før patch: ingen bokdag igjen.
+  const p = prepSummary(state({ pulls: undefined, plan: [item('a', 100)] }), MODU, at(2027, 1, 26));
+  assert.equal(prepHeadline(p, MODU, at(2027, 1, 26), GAME).headline, 'Fill in the gaps before 7.4');
+});
+
+test('everything known and covered is ready, with the ready chip and headline', () => {
+  const now = at(2027, 1, 26);
+  const p = prepSummary(state({ pulls: RICH, plan: [item('a', 100)] }), MODU, now);
+  assert.equal(p.ready, true);
+  assert.equal(p.resin.unknown, 0);
+  const h = prepHeadline(p, MODU, now, GAME);
+  assert.equal(h.chips.find((c) => c.id === 'materials').text, 'Materials · ready');
+  assert.equal(h.chips.find((c) => c.id === 'materials').tone, 'up');
+  assert.equal(h.headline, "You're ready for 7.4");
+});
+
+test('not ready when short, with nothing planned or without a patch', () => {
+  const now = at(2027, 1, 26);
+  assert.equal(prepSummary(state({ pulls: RICH, plan: [item('a', 500)] }), MODU, now).ready, false);
+  assert.equal(prepSummary(state({ pulls: { wallet: { currency: 0 } } }), MODU, now).ready, false);
+  assert.equal(prepSummary(state({ pulls: RICH, plan: [], wishlist: [] }), MODU, now).ready, false);
+});
+
+test('an event id clash in the income model is not double counted through prepSummary', () => {
+  const game = { ...GAME, savings: { income: [...GAME.savings.income, { id: 'ev1', name: 'Event', amount: 1600, unit: 'currency', per: 'day' }] } };
+  const base = prepSummary(state({ game, pulls: { wallet: { currency: 0 } } }), MODU, NOW);
+  const guarded = prepSummary(state({ game, pulls: { wallet: { currency: 0 } }, events: [{ id: 'ev1', reward: 1600 }] }), MODU, NOW);
+  assert.ok(guarded.pulls.byPatch < base.pulls.byPatch);
+  const same = prepSummary(state({ game: GAME, pulls: { wallet: { currency: 0 } } }), MODU, NOW);
+  assert.equal(guarded.pulls.byPatch, same.pulls.byPatch);
+});

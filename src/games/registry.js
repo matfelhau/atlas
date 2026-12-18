@@ -1,9 +1,9 @@
 // Rene hjelpere for spillmodulene (testes i test/game-modules.test.mjs). MODULES ligger i ./index.js.
 
 // Hvilke felt en modul må ha for hver "feature" i electron/games/.
-const NEEDS = { characters: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], events: ['events'], savings: ['characters'], prep: ['characters', 'loadDetails', 'plan'], journal: [], versions: [], codex: ['characters', 'find', 'codex'], records: ['characters', 'loadDetails', 'records'], goals: [], odds: [], endgame: ['characters', 'loadDetails', 'plan'], gear: ['characters', 'loadDetails'], realm: [] };
+const NEEDS = { characters: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], events: ['events'], savings: ['characters'], prep: ['characters', 'loadDetails', 'plan'], journal: [], versions: [], codex: ['characters', 'find', 'codex'], records: ['characters', 'loadDetails', 'records'], goals: [], odds: [], endgame: ['characters', 'loadDetails', 'plan'], gear: ['characters', 'loadDetails'], realm: [], waste: [] };
 // Features som bare trenger data på selve spillet (ingen modul i src/games/): Versions trenger patchdatoer.
-const GAME_ONLY = { versions: (g) => !!g.patches?.known?.length, realm: (g) => !!g.realm };
+const GAME_ONLY = { versions: (g) => !!g.patches?.known?.length, realm: (g) => !!g.realm, waste: (g) => !!g.stamina };
 
 // Fanene et spill faktisk kan vise: en feature uten modul (eller med mangelfull modul) skjules
 // i stedet for å krasje siden.

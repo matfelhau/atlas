@@ -9,6 +9,7 @@ const REGIONS = {
   // Serenitea Pot (Realm currency). Plasseringen må kontrolleres mot ekte skjermbilder (docs/specs/120.md).
   teapot: [0.55, 0.02, 0.985, 0.2], // "Realm Currency 2140/2400" og "Trust Rank 8"
   shop: [0.1, 0.12, 0.9, 0.95], // realm-butikkens vareliste
+  hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
 };
 
 // Midten av de seks constellation-ikonene (høyre side av Constellation-fanen).

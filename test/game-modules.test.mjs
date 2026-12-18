@@ -123,3 +123,10 @@ test('realm needs only the realm table on the game itself', () => {
   assert.deepEqual(features({ id: 'genshin', features: ['realm'], realm: { ranks: {} } }, {}), ['realm']);
   assert.deepEqual(features({ id: 'genshin', features: ['realm'] }, {}), []);
 });
+
+test("waste (idea 118) needs the game's stamina, not a module", () => {
+  const res = { name: 'Original Resin', max: 200, minutes: 8 };
+  assert.deepEqual(features({ id: 'genshin', features: ['waste'], stamina: res }, {}), ['waste']);
+  assert.deepEqual(features({ id: 'hsr', features: ['waste'] }, {}), [], 'no stamina, no wasted resin');
+  assert.deepEqual(features({ id: 'hsr', features: [], stamina: res }, {}), [], 'a game must list the feature');
+});

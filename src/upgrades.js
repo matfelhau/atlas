@@ -12,7 +12,7 @@ const EXP_BRACKETS = [[1, 1500], [20, 4500], [40, 10000], [50, 16000], [60, 2400
 import plan from '../electron/plan.cjs';
 
 // Samme validering som main-prosessen (electron/plan.cjs).
-export const { valid, MAX_LEVEL } = plan;
+export const { valid, MAX_LEVEL, MAX_ITEMS } = plan;
 
 const expAt = (level) => EXP_BRACKETS.filter(([from]) => level >= from).pop()[1];
 
@@ -33,16 +33,19 @@ export const isBoss = (id) => id >= 113000 && id < 114000;
 const dayNum = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
 
 // Kostnad for ett steg: { resin, days } der days er ukedager (0 = søndag) eller null når alle dager passer.
+// Nivåsteg er et anslag (snitt erfaring per runde). Ukjent kostnad gir { resin: null, days: null, unknown: true }:
+// ugyldig steg, eller et talentsteg der costs.talent mangler eller mangler lvl{N} for et nivå i from+1..to.
 // `details` er genshin-details.json (characters[slug].costs.talent, materials).
 export function stepCost(item, details) {
-  if (!valid(item)) return { resin: 0, days: null };
+  if (!valid(item)) return { resin: null, days: null, unknown: true };
   if (item.kind === 'level') return { resin: Math.ceil(levelExp(item.from, item.to) / EXP_PER_RUN) * DOMAIN_RUN, days: null };
   const costs = details?.characters?.[item.char]?.costs?.talent || {};
+  for (let l = item.from + 1; l <= item.to; l++) if (!Array.isArray(costs[`lvl${l}`])) return { resin: null, days: null, unknown: true };
   let books = 0;
   let boss = 0;
   let days = null;
   for (let l = item.from + 1; l <= item.to; l++) {
-    for (const [id, n] of costs[`lvl${l}`] || []) {
+    for (const [id, n] of costs[`lvl${l}`]) {
       const tier = bookTier(id, details?.materials);
       if (tier) {
         books += n * tier;
@@ -80,17 +83,19 @@ export function domainOpen(date, weekdays, server = SERVER) {
 // Ferdigdato per oppgave. `costs` er [{ resin, days }] i køens rekkefølge. Resin kommer inn `perDay` hver dag
 // (første dag teller med) og brukes i køens rekkefølge på dager domenet er åpent; blokkerte oppgaver slipper
 // de neste forbi. Gir "YYYY-MM-DD" per oppgave (null om det ikke blir ferdig innen 400 dager).
+// En oppgave med ukjent kostnad (resin null) hoppes over og får dato null; de andre dateres som vanlig.
 export function finishDates(costs, perDay = RESIN_PER_DAY, from = Date.now(), server = SERVER) {
   const left = costs.map((c) => Math.max(0, c.resin || 0));
   const done = left.map(() => null);
+  const skip = costs.map((c) => c.resin === null || c.resin === undefined);
   const start = serverDay(from, server);
   let pool = 0;
-  for (let i = 0; i < 400 && done.some((d, k) => d === null); i++) {
+  for (let i = 0; i < 400 && done.some((d, k) => d === null && !skip[k]); i++) {
     const day = start + i;
     pool += Math.max(0, perDay);
     const wd = weekdayOf(day);
     costs.forEach((c, k) => {
-      if (done[k] !== null) return;
+      if (done[k] !== null || skip[k]) return;
       const open = wd === 0 || !c.days?.length || c.days.includes(wd);
       if (open) {
         const use = Math.min(pool, left[k]);
