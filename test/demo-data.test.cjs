@@ -13,7 +13,7 @@ const games = [{ id: 'genshin', pulls: {} }];
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['checkin', 'cooldowns', 'gear', 'shelf', 'spending', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['checkin', 'cooldowns', 'gear', 'goals', 'pulls', 'shelf', 'spending', 'stamina', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -22,6 +22,9 @@ test('demo data never replaces what the user has', () => {
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
     gear: { genshin: { last: { relic: {} } } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
+    stamina: { genshin: { value: 10, at: 5 } },
+    pulls: { genshin: { pity: { character: 3 } } },
+    goals: { 'petit-planet': [{ id: 'mine' }] },
     cooldowns: { genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
@@ -77,6 +80,48 @@ test('withDemoData does not change its input', () => {
   const copy = JSON.stringify(data);
   demo.withDemoData(data, true, NOW);
   assert.equal(JSON.stringify(data), copy);
+});
+
+test('demo resin, pulls and goals fill only empty values and are stripped before saving (#91, #92)', () => {
+  const Goals = require('../electron/goals.cjs');
+  const Pulls = require('../electron/pulls.cjs');
+  const Stamina = require('../electron/stamina.cjs');
+  const d = demo.withDemoData({}, true, NOW);
+  assert.equal(d.stamina.genshin.value, 142);
+  assert.ok(NOW - d.stamina.genshin.at >= 3600e3 && NOW - d.stamina.genshin.at < 2 * 3600e3, 'read about an hour ago');
+  assert.deepEqual(d.pulls.genshin, { wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
+  assert.equal(d.goals['petit-planet'].length, 2);
+  assert.ok(d.goals['petit-planet'].every((g) => g.id.startsWith('demo-') && g.status === 'active'));
+  assert.ok(d.goals['petit-planet'].some((g) => g.deadline) && d.goals['petit-planet'].some((g) => !g.deadline));
+  // the shared validators accept the demo values
+  const pullGames = [{ id: 'genshin', pulls: { banners: [{ id: 'character', hard: 90, soft: 74, guarantee: true }] } }];
+  assert.deepEqual(Pulls.applyPulls({}, pullGames, 'genshin', d.pulls.genshin).genshin, d.pulls.genshin);
+  assert.ok(Stamina.cleanStamina(d.stamina.genshin, 200, NOW));
+  // goals
+  assert.deepEqual(demo.stripDemoGoals([...d.goals['petit-planet'], { id: 'g-1' }]), [{ id: 'g-1' }]);
+  assert.equal(JSON.stringify(Goals.applyGoals({}, [{ id: 'petit-planet', features: ['goals'] }], 'petit-planet', demo.stripDemoGoals(d.goals['petit-planet']))).includes('demo-'), false);
+  assert.equal(demo.stripDemoGoals(null), null);
+  // stamina: the untouched demo value is dropped, a typed one is kept, a user's own value stays
+  assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, NOW), null);
+  assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, NOW + 1000), null, 'same hour');
+  const typed = { value: 142, at: NOW - 5 * 60e3 };
+  assert.equal(demo.stripDemoStamina(typed, undefined, 'genshin', true, NOW), typed);
+  assert.equal(demo.stripDemoStamina(d.stamina.genshin, { value: 1, at: 2 }, 'genshin', true, NOW), d.stamina.genshin);
+  assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', false, NOW), d.stamina.genshin);
+  // pulls: untouched demo fields go, changed ones stay
+  assert.equal(demo.stripDemoPulls(d.pulls.genshin, undefined, 'genshin', true), null);
+  const edited = { ...d.pulls.genshin, pity: { character: 60 }, wallet: { currency: 100, items: 1 } };
+  assert.deepEqual(demo.stripDemoPulls(edited, undefined, 'genshin', true), { wallet: { currency: 100, items: 1 }, pity: { character: 60 } });
+  assert.deepEqual(demo.stripDemoPulls({ ...d.pulls.genshin, log: [{ id: 1 }] }, undefined, 'genshin', true), { log: [{ id: 1 }] });
+  assert.deepEqual(demo.stripDemoPulls(d.pulls.genshin, { pity: { character: 1 } }, 'genshin', true), d.pulls.genshin);
+  assert.deepEqual(demo.stripDemoPulls(d.pulls.genshin, undefined, 'genshin', false), d.pulls.genshin);
+});
+
+test('demo sessions include Petit Planet', () => {
+  const list = demo();
+  const mine = list.filter((s) => s.game === 'petit-planet');
+  assert.ok(mine.length > 0);
+  assert.ok(mine.every((s) => s.demo && s.end > s.start));
 });
 
 test('demo cooldowns: one running timer and one ready two hours ago, valid for the shared cleaner', () => {
