@@ -2,6 +2,8 @@
 // One shared validation for main (IPC handlers, scanner) and the renderer (src/wasted.js).
 // Stored shape: { [gameId]: [{ at, value, src }] }, `src` is 'scan' or 'manual'. Tested in test/resinlog.test.cjs.
 
+const Stamina = require('./stamina.cjs');
+
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const SKEW = 5 * 60_000; // a little clock drift is fine, readings from the future are not
@@ -58,4 +60,14 @@ function readLog(all, games, now = Date.now()) {
   return out;
 }
 
-module.exports = { cleanReading, cleanLog, appendReading, readLog, SOURCES, KEEP, MAX_READINGS };
+// A typed-in stamina value (Home): saves it and logs it as a manual reading. Clearing (null) removes the value and keeps
+// the log. Gives { stamina, resinLog } or null for an unknown game, a game without `stamina` or a bad value.
+// Shared by the set-stamina handler in main and the tests.
+function setManual(data, games, gameId, value, now = Date.now()) {
+  const stamina = Stamina.applyStamina(data?.stamina, games, gameId, value, now);
+  if (!stamina) return null;
+  const log = value == null ? null : appendReading(data?.resinLog, games, gameId, { ...stamina[gameId], src: 'manual' }, now);
+  return { stamina, resinLog: log || (plain(data?.resinLog) ? data.resinLog : undefined) };
+}
+
+module.exports = { setManual, cleanReading, cleanLog, appendReading, readLog, SOURCES, KEEP, MAX_READINGS };

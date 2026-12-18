@@ -214,3 +214,10 @@ test('resolveField from Review is recorded as review', () => {
   s.resolveField('mualani', 'level', 85, '90', 9);
   assert.deepEqual(got[0], ['review', [['level', 80, 85], ['ascension', null, 6]]]);
 });
+
+test('record stores nothing for demo data and returns the same object', () => {
+  assert.equal(V.record(undefined, 'a', [ch('level', 1, 2)], 'scan', 1, true), undefined);
+  const h = V.record(undefined, 'a', [ch('level', 1, 2)], 'scan', 1);
+  assert.equal(V.record(h, 'b', [ch('level', 1, 2)], 'manual', 2, true), h);
+  assert.deepEqual(Object.keys(V.record(h, 'b', [ch('level', 1, 2)], 'manual', 2, false)), ['a', 'b']);
+});

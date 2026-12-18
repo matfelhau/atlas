@@ -47,7 +47,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // Legger endringer i historikken. changes: [{ field, from, to, ignored? }]. Identiske etterfølgende rader (samme felt, samme
 // til-verdi og kilde) føres ikke. Gir samme objekt tilbake når ingenting ble ført.
-function record(hist, charId, changes, src, at) {
+// demo: true (demo data on and nothing real owned) records nothing, history is only for real characters.
+function record(hist, charId, changes, src, at, demo = false) {
+  if (demo === true) return hist;
   if (typeof charId !== 'string' || !charId || !SRC.includes(src) || !Number.isFinite(at) || !Array.isArray(changes)) return hist;
   const cur = read(hist);
   const list = [...(cur[charId] || [])];

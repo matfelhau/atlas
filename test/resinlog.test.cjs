@@ -65,3 +65,24 @@ test('readLog cleans every game and drops games without stamina', () => {
   assert.deepEqual(out, { genshin: [r(now - MIN, 5)] });
   assert.deepEqual(R.readLog(null, G, now), {});
 });
+
+test('setManual: a typed value is saved and logged as a manual reading', () => {
+  const res = R.setManual({}, G, 'genshin', { value: 120, at: now - MIN }, now);
+  assert.deepEqual(res.stamina, { genshin: { value: 120, at: now - MIN } });
+  assert.deepEqual(res.resinLog, { genshin: [r(now - MIN, 120, 'manual')] });
+});
+
+test('setManual: clearing removes the value but keeps the history', () => {
+  const data = { stamina: { genshin: { value: 120, at: now - MIN } }, resinLog: { genshin: [r(now - MIN, 120, 'manual')] } };
+  const res = R.setManual(data, G, 'genshin', null, now);
+  assert.deepEqual(res.stamina, {});
+  assert.deepEqual(res.resinLog, data.resinLog);
+  assert.equal(R.setManual({}, G, 'genshin', undefined, now).resinLog, undefined);
+});
+
+test('setManual: games without stamina, unknown games and bad values change nothing', () => {
+  assert.equal(R.setManual({}, G, 'nostam', { value: 5, at: now }, now), null);
+  assert.equal(R.setManual({}, G, 'nope', { value: 5, at: now }, now), null);
+  assert.equal(R.setManual({}, G, 'genshin', { value: 201, at: now }, now), null);
+  assert.equal(R.setManual({}, G, 'genshin', { value: 5, at: now + DAY }, now), null);
+});
