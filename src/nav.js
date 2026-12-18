@@ -35,7 +35,7 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
       if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${shortGame(game)} character`, href: `#/game/${game.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
-  const pages = [['Home', '#/'], ['Insights', '#/insights'], ...INSIGHTS_VIEWS.map(([k, name]) => [`Insights: ${name}`, k === 'wrapped' ? `#/insights/wrapped/${year}` : `#/insights/${k}`]), ['Records', '#/records'], ['Keyboard shortcuts', SHORTCUTS_HREF], ['Profile', '#/profile'], ['Reset lanes', '#/home/week'], ['Game shelf', '#/home/week'], ['Settings', '#/settings']];
+  const pages = [['Home', '#/'], ['Insights', '#/insights'], ...INSIGHTS_VIEWS.map(([k, name]) => [`Insights: ${name}`, k === 'wrapped' ? `#/insights/wrapped/${year}` : `#/insights/${k}`]), ['Records', '#/records'], ['Keyboard shortcuts', SHORTCUTS_HREF], ['Profile', '#/profile'], ["What's new", '#/whats-new'], ['Reset lanes', '#/home/week'], ['Game shelf', '#/home/week'], ['Settings', '#/settings']];
   // Sider inne i spillene: samlingen (spill med karakterer) og pulls (gacha-spill).
   for (const { game } of groups) pages.push([`${shortGame(game)} collection`, `#/game/${game.id}/collection`]);
   for (const g of games) if ((g.features || []).includes('records')) pages.push([`${shortGame(g)} hall of fame`, `#/game/${g.id}/hall-of-fame`]);
@@ -112,7 +112,7 @@ export const startRoute = (startPage, gameIds = []) => (startPage && startPage !
 export const HOME_LINKS = [['Insights', '#/insights'], ['Records', '#/records']];
 
 // Insights: én side med understrekede faner. Rute "#/insights/<visning>[/<param>]". Ukjent visning -> første.
-export const INSIGHTS_VIEWS = [['report', 'Monthly report'], ['compare', 'Compare'], ['timeline', 'Timeline'], ['wrapped', 'Wrapped'], ['pulls', 'Pulls']];
+export const INSIGHTS_VIEWS = [['report', 'Monthly report'], ['compare', 'Compare'], ['first30', 'First 30 days'], ['timeline', 'Timeline'], ['shift', 'Attention shift'], ['wrapped', 'Wrapped'], ['pulls', 'Pulls']];
 export function insightsView(route) {
   if (route[0] !== 'insights') return null;
   const known = INSIGHTS_VIEWS.some(([k]) => k === route[1]);

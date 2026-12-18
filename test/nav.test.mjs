@@ -110,6 +110,9 @@ test('search finds the Profile page', () => {
 test('search finds Insights views', () => {
   assert.deepEqual(search('compar', games, []).map((x) => x.href), ['#/insights/compare']);
   assert.deepEqual(search('timel', [], []).map((x) => x.href), ['#/insights/timeline']);
+  assert.deepEqual(search('first 30', [], []).map((x) => x.href), ['#/insights/first30']);
+  assert.equal(insightsView(['insights', 'first30', 'nte']).param, 'nte');
+  assert.deepEqual(INSIGHTS_VIEWS.map(([k]) => k).slice(0, 3), ['report', 'compare', 'first30']);
 });
 
 test('isTrayRoute recognises the tray panel hash only', async () => {
@@ -272,7 +275,7 @@ test('every command palette page resolves to a valid route', () => {
   for (const q of ['a', 'e', 'i', 'o', 'u', 's', 'r', 'p', 'c', 't', 'h', 'm']) hits.push(...search(q, g, groups, { year: 2026, max: 100 }));
   const pageHits = hits.filter((h) => h.hint === 'Page');
   assert.ok(pageHits.length >= 10);
-  const top = new Set(['insights', 'records', 'profile', 'settings', 'home', undefined]);
+  const top = new Set(['insights', 'records', 'profile', 'settings', 'home', 'whats-new', undefined]);
   for (const h of pageHits) {
     if (h.href === SHORTCUTS_HREF) continue; // overlay, not a route
     const r = parseRoute(h.href);

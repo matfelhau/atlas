@@ -9,6 +9,9 @@ const REGIONS = {
   // Serenitea Pot (Realm currency). Plasseringen må kontrolleres mot ekte skjermbilder (docs/specs/120.md).
   teapot: [0.55, 0.02, 0.985, 0.2], // "Realm Currency 2140/2400" og "Trust Rank 8"
   shop: [0.1, 0.12, 0.9, 0.95], // realm-butikkens vareliste
+  // Bag counts (idea 99). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av inventaret (docs/specs/99.md).
+  bagDetail: [0.7, 0.08, 0.985, 0.3], // navnet på valgt materiale i panelet til høyre
+  bagGrid: [0.05, 0.13, 0.66, 0.95], // rutenettet; tallet står under hver rute
   hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
 };
 
@@ -106,4 +109,41 @@ function consUnlocked(bgra, W, H) {
   return n < 0 ? 6 : n;
 }
 
-module.exports = { REGIONS, CONS_NODES, frame, rect, at, binarize, signature, same, consUnlocked };
+// Ruten som er valgt i inventaret: den har en lys ramme. Gir { x, y, width, height } i bildets egne piksler, eller null.
+// Finner en lys vannrett kant, så en like lang kant et stykke under, og sjekker at begge sidene også er lyse.
+// Bare en pikselsjekk (som consUnlocked); grensene må måles mot ekte skjermbilder.
+function selectedCell(bgra, w, h) {
+  const bright = (x, y) => {
+    const i = (y * w + x) * 4;
+    return Math.min(bgra[i], bgra[i + 1], bgra[i + 2]) >= 225;
+  };
+  const minSide = Math.max(8, Math.round(w * 0.06));
+  const maxSide = Math.round(w * 0.25);
+  const share = (x0, y0, x1, y1) => {
+    let n = 0;
+    let hit = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { n += 1; if (bright(x, y)) hit += 1; }
+    return n ? hit / n : 0;
+  };
+  for (let y = 0; y < h - minSide; y++) {
+    let x = 0;
+    while (x < w) {
+      if (!bright(x, y)) { x += 1; continue; }
+      const x0 = x;
+      while (x < w && bright(x, y)) x += 1;
+      const x1 = x - 1;
+      const side = x1 - x0 + 1;
+      if (side < minSide || side > maxSide || (y > 0 && share(x0, y - 1, x1, y - 1) > 0.9)) continue; // bare øverste rad av en kant
+      for (let ch = Math.round(side * 0.9); ch <= Math.round(side * 1.4) && y + ch < h; ch++) {
+        const bottom = Math.max(...[0, 1, 2].map((d) => share(x0, y + ch - d, x1, y + ch - d)));
+        if (bottom < 0.9) continue;
+        const left = Math.max(share(x0, y, x0, y + ch), share(x0 + 1, y, x0 + 1, y + ch), share(x0 + 2, y, x0 + 2, y + ch));
+        const right = Math.max(share(x1, y, x1, y + ch), share(x1 - 1, y, x1 - 1, y + ch), share(x1 - 2, y, x1 - 2, y + ch));
+        if (left >= 0.9 && right >= 0.9) return { x: x0, y, width: side, height: ch + 1 };
+      }
+    }
+  }
+  return null;
+}
+
+module.exports = { REGIONS, CONS_NODES, frame, rect, at, binarize, signature, same, consUnlocked, selectedCell };

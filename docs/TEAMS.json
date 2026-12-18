@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T13:55:00Z",
+  "updated": "2026-12-18T14:26:53Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -290,27 +290,27 @@
     {
       "id": "codex",
       "name": "Codex-teamet",
-      "mission": "Codex (ChatGPT, «Astra») bygger egne avgrensede oppgaver fra GitHub Issues og reviewer Claude-teamenes PR-er. Regler: docs/COLLAB.md.",
+      "mission": "Kontrollrom samordner fem avdelinger med Claude via GitHub. Idéer og konsept vurderer forslag. Samling og utstyr, Karakterer og analyse og Spilletid og vaner utvikler. Testing og kvalitetssikring kontrollerer begge parter.",
       "agents": [
         {
           "id": "codex",
           "name": "Codex (ChatGPT)",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYAVBgzZ95cFF3Cqqqowjxnv",
           "status": "aktiv",
-          "now": "Startet 18.12. Eier spec 94 This week in this game (issue #191) og skannerens sist-lest-stempel (#193). Reviewer PR-er med needs-review.",
+          "now": "Samordner testresultater og venter på gyldig kryssreview før neste sammenslåing.",
           "last": {
-            "text": "Samarbeid satt opp: issues, labels og kryssreview",
-            "pr": null,
-            "at": "2026-12-18T13:30:00Z"
+            "text": "Journalen viser begge notatene når spilløkter slås sammen.",
+            "pr": 254,
+            "at": "2026-12-18T14:12:47Z"
           },
           "next": {
-            "text": "Wave G (HSR/ZZZ) når Plan-teamet har specene klare (#198)",
+            "text": "Følg opp kryssreview med Claude og send forslagene til idéteamet.",
             "at": null
           },
-          "updated": "2026-12-18T13:30:00Z"
+          "updated": "2026-12-18T14:26:53Z"
         }
       ],
-      "now": "Bygger «This week in this game» og skannerens sist-lest-stempel, og ser over Claude-teamenes PR-er.",
+      "now": "Vi sjekker at sesonger, våpen, notater og hviledager fungerer sammen og forbereder seks nye forslag.",
       "waiting": null
     }
   ],

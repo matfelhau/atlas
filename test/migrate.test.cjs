@@ -122,7 +122,7 @@ test('validSession: needs a game and numeric start and end', () => {
 
 test('game achievement counts and map values survive migration', () => {
   assert.deepEqual(migrate(raw('0.1.31-played.json')).progress, {});
-  const { progress } = migrate(raw('0.1.37-progress.json'));
+  const { progress } = migrate(raw('0.1.42-progress.json'));
   assert.equal(progress.genshin.ach.wonders.done, 44);
   assert.equal(progress.genshin.map.inazuma.pct, 84);
 });
@@ -189,6 +189,16 @@ test('valuehist: older files get an empty history and the newest fixture keeps i
   assert.deepEqual(migrate({ valuehist: [] }).valuehist, {}, 'a wrong type falls back to {}');
 });
 
+test('bag: older files get an empty store, the newest fixture keeps its counts and they pass cleanBag', () => {
+  const Bag = require('../electron/bag.cjs');
+  assert.deepEqual(load('0.1.18-valuehist.json').store.data.bag, {});
+  assert.deepEqual(EMPTY.bag, {});
+  const d = load('0.1.35-bag.json').store.data;
+  assert.equal(Object.keys(d.bag.genshin.items).length, 3);
+  assert.deepEqual(Bag.cleanBag(d.bag), d.bag);
+  assert.deepEqual(migrate({ bag: [] }).bag, {}, 'a wrong type falls back to an empty store');
+});
+
 test('checkin: older files get an empty store key and the newest fixture keeps its days (spec 129)', () => {
   assert.deepEqual(load('0.1.25-cooldowns.json').store.data.checkin, {});
   assert.deepEqual(EMPTY.checkin, {});
@@ -217,4 +227,15 @@ test('walletLog: older files get an empty log and the newest fixture keeps its r
   const list = W.readLog(load('0.1.24-walletlog.json').store.data.walletLog, 'genshin', 1767000000000);
   assert.equal(list.length, 3);
   assert.deepEqual(migrate({ walletLog: [] }).walletLog, {}, 'a wrong type falls back to {}');
+});
+
+test('livestream: older files get an empty store key and the newest fixture keeps its boards (idea 104)', () => {
+  assert.deepEqual(EMPTY.livestream, {});
+  assert.deepEqual(load('0.1.25-cooldowns.json').store.data.livestream, {});
+  const Livestream = require('../electron/livestream.cjs');
+  const b = Livestream.read(load('0.1.34-livestream.json').store.data.livestream);
+  assert.deepEqual(Object.keys(b.genshin), ['7.3']);
+  assert.equal(b.genshin['7.3'].codes.length, 2);
+  assert.equal(b.genshin['7.3'].reveals.length, 3);
+  assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });

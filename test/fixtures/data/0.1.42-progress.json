@@ -11,6 +11,7 @@
   "obtained": {},
   "plan": {},
   "pulls": {},
+  "seasons": {},
   "checklist": {},
   "updateDay": {},
   "events": {},
@@ -39,6 +40,8 @@
   "story": {},
   "eventLog": {},
   "gear": {},
+  "charNotes": {},
+  "bag": {},
   "sessionPlan": {},
   "progress": {
     "genshin": {
@@ -82,5 +85,6 @@
   "checkin": {},
   "walletLog": {},
   "shelf": {},
-  "played": {}
+  "played": {},
+  "livestream": {}
 }

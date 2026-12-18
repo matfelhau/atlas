@@ -1,3 +1,4 @@
+import Seasons from './Seasons.jsx';
 import { uiDate as fmt, shortGame } from '../labels.js';
 import { useEffect, useMemo, useState } from 'react';
 import { characterGroups, gameModule } from '../games/index.js';
@@ -78,6 +79,8 @@ export default function Timeline({ state, year: wanted }) {
           </div>
         )}
       </div>
+
+      <Seasons state={state} year={year} />
 
       <div className="tlw-lower">
         <div className="widget">
