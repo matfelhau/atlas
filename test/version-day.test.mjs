@@ -75,3 +75,19 @@ test('plan changes come from real data only and never use "+"', () => {
   assert.deepEqual(planChanges(null, 160), []);
   assert.equal(planChanges(v, 160).some((c) => c.chip.includes('+')), false);
 });
+
+test('focusPending focuses the stored row once and clears the key', async () => {
+  const { focusPending, FOCUS_KEY, rowId } = await import('../src/updateDay.js');
+  const mem = new Map([[FOCUS_KEY, 'compensation']]);
+  const store = { getItem: (k) => mem.get(k) ?? null, removeItem: (k) => mem.delete(k) };
+  const calls = [];
+  const el = { scrollIntoView: (o) => calls.push(['scroll', o.block]), focus: () => calls.push(['focus']) };
+  const doc = { getElementById: (id) => (id === rowId('compensation') ? el : null) };
+  assert.equal(focusPending(store, doc), true);
+  assert.deepEqual(calls, [['scroll', 'center'], ['focus']]);
+  assert.equal(mem.has(FOCUS_KEY), false);
+  assert.equal(focusPending(store, doc), false, 'nothing pending the second time');
+  mem.set(FOCUS_KEY, 'gone');
+  assert.equal(focusPending(store, doc), false, 'unknown row');
+  assert.equal(mem.has(FOCUS_KEY), false);
+});
