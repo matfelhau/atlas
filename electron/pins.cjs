@@ -9,7 +9,7 @@ const PINNED_MAX = 12;
 const RECENTS_MAX = 20;
 const HREF_MAX = 200;
 // Hjemsider utenfor spillene som kan komme i "Recently viewed".
-const PAGES = ['collection', 'pulls', 'achievements', 'profile', 'compare', 'timeline', 'report', 'wrapped'];
+const PAGES = ['insights', 'records', 'collection', 'pulls', 'achievements', 'profile', 'compare', 'timeline', 'report', 'wrapped'];
 
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const eid = (v) => typeof v === 'string' && v.length > 0 && v.length <= 80;

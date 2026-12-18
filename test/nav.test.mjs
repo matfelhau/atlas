@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { settingsSection, railActive, parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
+import { menuFor } from '../src/workspace.js';
+import { HOME_LINKS, INSIGHTS_VIEWS, insightsView, insightsHref, legacyRedirect, settingsSection, railActive, parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
 
 const games = [
   { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters', 'banners'] },
@@ -50,7 +51,7 @@ test('search ranks prefix matches first and finds pages', () => {
   // Treff i starten av navnet kommer først: spill ("Star Rail"), så sider ("Settings"); "Kamisato" kommer bare med på ord-treff.
   assert.deepEqual(r.slice(0, 2).map((x) => x.label), ['Honkai: Star Rail', 'Settings']);
   assert.ok(r.findIndex((x) => x.label === 'Raiden Shogun') > r.findIndex((x) => x.label === 'Settings'));
-  assert.deepEqual(search('wrapped', games, chars, { year: 2026 }).map((x) => x.href), ['#/wrapped/2026']);
+  assert.deepEqual(search('wrapped', games, chars, { year: 2026 }).map((x) => x.href), ['#/insights/wrapped/2026']);
   assert.equal(search('a', games, chars, { max: 2 }).length, 2);
 });
 
@@ -86,19 +87,19 @@ test('move stays put at the ends and history is capped', () => {
   assert.equal(move(move(big, -1), 1).stack[99], '#/p/149');
 });
 
-test('search finds the Collection page', () => {
-  const r = search('collec', games, []);
-  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Collection', '#/collection', 'Page']]);
+test('search finds the per-game Collection page', () => {
+  const r = search('collec', games, chars);
+  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Genshin collection', '#/game/genshin/collection', 'Page']]);
 });
 
-test('search finds the Pulls page', () => {
-  const r = search('pull', games, []);
-  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Pulls', '#/pulls', 'Page']]);
+test('search finds Pulls only for games with a pulls setup', () => {
+  const g = [{ ...games[0], pulls: { banners: [] } }, games[1]];
+  assert.deepEqual(search('pull', g, []).map((x) => x.href).filter((h) => h.startsWith('#/game')), ['#/game/genshin/pulls']);
 });
 
-test('søk finner Achievements-siden', () => {
-  const r = search('achiev', games, []);
-  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Achievements', '#/achievements', 'Page']]);
+test('search finds Records (the old Achievements page)', () => {
+  assert.deepEqual(search('record', games, []).map((x) => [x.label, x.href, x.hint]), [['Records', '#/records', 'Page']]);
+  assert.deepEqual(search('achiev', games, []), []);
 });
 
 test('search finds the Profile page', () => {
@@ -106,9 +107,9 @@ test('search finds the Profile page', () => {
   assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Profile', '#/profile', 'Page']]);
 });
 
-test('search finds the Compare page', () => {
-  const r = search('compar', games, []);
-  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Compare', '#/compare', 'Page']]);
+test('search finds Insights views', () => {
+  assert.deepEqual(search('compar', games, []).map((x) => x.href), ['#/insights/compare']);
+  assert.deepEqual(search('timel', [], []).map((x) => x.href), ['#/insights/timeline']);
 });
 
 test('isTrayRoute recognises the tray panel hash only', async () => {
@@ -121,10 +122,6 @@ test('isTrayRoute recognises the tray panel hash only', async () => {
   assert.equal(isTrayRoute(undefined), false);
 });
 
-test('search finds the Timeline page', () => {
-  const r = search('timel', [], []);
-  assert.deepEqual(r.map((x) => [x.label, x.href, x.hint]), [['Timeline', '#/timeline', 'Page']]);
-});
 
 test('old game tab hashes map to the workspace routes', async () => {
   const { resolve } = await import('../src/workspace.js');
@@ -156,6 +153,9 @@ test('railActive picks the active rail item and keeps old routes on Home', async
   assert.equal(railActive(parseRoute('#/game/unknown'), ids), 'home');
   assert.equal(railActive(parseRoute('#/settings/games'), ids), 'settings');
   assert.equal(railActive(parseRoute('#/pulls'), ids), 'home');
+  assert.equal(railActive(parseRoute('#/insights/compare'), ids), 'home');
+  assert.equal(railActive(parseRoute('#/records'), ids), 'home');
+  assert.equal(railActive(parseRoute('#/profile'), ids), 'profile');
 });
 
 test('history and back/forward still work across the rail routes', () => {
@@ -206,10 +206,84 @@ test('startRoute opens a game only when it exists', async () => {
 });
 
 test('search finds the monthly report page', () => {
-  assert.deepEqual(search('monthly', games, chars, { year: 2026 }).map((x) => x.href), ['#/report']);
+  assert.deepEqual(search('monthly', games, chars, { year: 2026 }).map((x) => x.href), ['#/insights/report']);
 });
 
 test('search finds the Reset lanes page on Home > Week', async () => {
   const { search } = await import('../src/nav.js');
   assert.deepEqual(search('reset lanes', [])[0], { label: 'Reset lanes', hint: 'Page', href: '#/home/week' });
+});
+
+const navGames = [
+  { id: 'hsr', features: [] },
+  { id: 'genshin', features: ['characters'], pulls: { banners: [] } },
+  { id: 'nte', features: ['characters'], pulls: { banners: [] } },
+];
+const go = (hash, g = navGames) => legacyRedirect(parseRoute(hash), g);
+
+test('legacyRedirect sends every old top-level route to its new place', () => {
+  assert.equal(go('#/collection'), '#/game/genshin/collection');
+  assert.equal(go('#/pulls'), '#/game/genshin/pulls/pity');
+  assert.equal(go('#/achievements'), '#/records');
+  assert.equal(go('#/compare'), '#/insights/compare');
+  assert.equal(go('#/timeline'), '#/insights/timeline');
+  assert.equal(go('#/timeline/2025'), '#/insights/timeline/2025');
+  assert.equal(go('#/report'), '#/insights/report');
+  assert.equal(go('#/report/2026-11'), '#/insights/report/2026-11');
+  assert.equal(go('#/wrapped'), '#/insights/wrapped');
+  assert.equal(go('#/wrapped/2026'), '#/insights/wrapped/2026');
+  assert.equal(go('#/wrapped/2026-03'), '#/insights/wrapped/2026-03');
+});
+
+test('legacyRedirect leaves new and unrelated routes alone and never loops', () => {
+  for (const h of ['#/', '#/home/week', '#/insights/compare', '#/records', '#/profile', '#/settings/games', '#/game/genshin/collection', '#/game/genshin/pulls/pity']) assert.equal(go(h), null, h);
+  for (const h of ['#/collection', '#/pulls', '#/achievements', '#/compare', '#/timeline/2025', '#/report/2026-11', '#/wrapped/2026']) assert.equal(go(go(h)), null, h);
+});
+
+test('legacyRedirect falls back to Home when no game fits and honours a custom collection check', () => {
+  assert.equal(go('#/collection', []), '#/');
+  assert.equal(go('#/pulls', [navGames[0]]), '#/');
+  assert.equal(legacyRedirect(['collection'], navGames, (g) => g.id === 'nte'), '#/game/nte/collection');
+});
+
+test('Insights view parsing: known views, params and the default', () => {
+  assert.equal(insightsView(['game', 'x']), null);
+  assert.deepEqual(insightsView(['insights']), { view: 'report', param: '' });
+  assert.deepEqual(insightsView(['insights', 'nope', '2026']), { view: 'report', param: '' });
+  assert.deepEqual(insightsView(['insights', 'wrapped', '2026']), { view: 'wrapped', param: '2026' });
+  assert.deepEqual(insightsView(['insights', 'compare']), { view: 'compare', param: '' });
+  for (const [k] of INSIGHTS_VIEWS) assert.equal(insightsView(['insights', k]).view, k);
+  assert.equal(insightsHref('report', '2026-12'), '#/insights/report/2026-12');
+  assert.equal(insightsHref('compare'), '#/insights/compare');
+});
+
+test('Home header links go only to Insights and Records', () => {
+  assert.deepEqual(HOME_LINKS, [['Insights', '#/insights'], ['Records', '#/records']]);
+});
+
+test('every command palette page resolves to a valid route', () => {
+  const g = [
+    { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', genre: 'gacha', pulls: { banners: [] } },
+    { id: 'pp', name: 'Petit Planet', short: 'PP', genre: 'life-sim' },
+  ];
+  const feats = ['characters', 'pulls', 'banners', 'savings'];
+  const groups = g.map((game) => ({ game, characters: [] }));
+  const hits = [];
+  for (const q of ['a', 'e', 'i', 'o', 'u', 's', 'r', 'p', 'c', 't', 'h', 'm']) hits.push(...search(q, g, groups, { year: 2026, max: 100 }));
+  const pageHits = hits.filter((h) => h.hint === 'Page');
+  assert.ok(pageHits.length >= 10);
+  const top = new Set(['insights', 'records', 'profile', 'settings', 'home', undefined]);
+  for (const h of pageHits) {
+    const r = parseRoute(h.href);
+    assert.equal(legacyRedirect(r, g), null, `${h.href} is an old route`);
+    if (r[0] === 'insights') assert.ok(INSIGHTS_VIEWS.some(([k]) => k === r[1]) || !r[1], h.href);
+    else if (r[0] === 'game') {
+      const game = g.find((x) => x.id === r[1]);
+      const item = menuFor(game, feats).flatMap((s) => s.items).find((i) => i.key === r[2]);
+      assert.ok(item && !item.external, h.href);
+    } else assert.ok(top.has(r[0]), h.href);
+  }
+  assert.ok(pageHits.some((h) => h.href === '#/game/genshin/collection'));
+  assert.ok(pageHits.some((h) => h.href === '#/game/pp/collection'));
+  assert.ok(!pageHits.some((h) => h.href === '#/game/pp/pulls'));
 });

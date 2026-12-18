@@ -45,7 +45,7 @@ export default function Timeline({ state, year: wanted }) {
         <h1>Timeline</h1>
         <span className="muted">{year}</span>
         <div className="seg">
-          {years.map((y) => <a key={y} className={y === year ? 'on' : ''} href={`#/timeline/${y}`}>{y}</a>)}
+          {years.map((y) => <a key={y} className={y === year ? 'on' : ''} href={`#/insights/timeline/${y}`}>{y}</a>)}
         </div>
       </header>
 

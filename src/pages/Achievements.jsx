@@ -16,7 +16,7 @@ export default function Achievements({ state }) {
   return (
     <div className="page achievements-page">
       <header className="page-head">
-        <h1>Achievements</h1>
+        <h1>Records</h1>
         <span className="muted">Across all games</span>
       </header>
 

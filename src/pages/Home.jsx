@@ -12,7 +12,7 @@ import { characterNames } from '../games/index.js';
 import { summary, fromForm, clockText } from '../stamina.js';
 import { statusLines } from '../home.js';
 import { sinceLast, next24, streakWarnings } from '../today.js';
-import { homeView } from '../nav.js';
+import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
 import LayoutArea from '../LayoutArea.jsx';
@@ -68,6 +68,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         </div>
         {editing && <span className="muted">Editing layout</span>}
         <div className="head-actions">
+          {!editing && HOME_LINKS.map(([name, href]) => <a key={name} className="btn" href={href}>{name}</a>)}
           {editing ? (
             <>
               <button className="btn" disabled={isDefault(tab, draft)} onClick={() => setDraft(defaultLayout(tab))}>Reset to default</button>
@@ -78,14 +79,6 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           )}
         </div>
       </header>
-
-      {/* Samme sider som før i toppen av Library, nå som en kompakt rad. */}
-      <nav className="home-more" aria-label="More">
-        <span className="muted">More</span>
-        {[['Collection', '#/collection'], ['Pulls', '#/pulls'], ['Achievements', '#/achievements'], ['Profile', '#/profile'], ['Compare', '#/compare'], ['Timeline', '#/timeline']].map(([name, href]) => (
-          <a key={name} className="btn" href={href}>{name}</a>
-        ))}
-      </nav>
 
       {tab === 'week' ? (
         <LayoutArea tab="week" layout={layout} editing={editing} onChange={setDraft} items={{
@@ -474,7 +467,7 @@ function WrappedCard({ games, sessions }) {
   if (!w.total) return null;
   const top = games.find((g) => g.id === w.byGame[0]?.game);
   return (
-    <a className="widget wrapped-card" href={`#/wrapped/${year}`} style={{ '--accent': top?.accent }}>
+    <a className="widget wrapped-card" href={`#/insights/wrapped/${year}`} style={{ '--accent': top?.accent }}>
       {top && <img src={top.art} alt="" className={top.focus ? 'art-full' : undefined} style={top.focus ? { objectPosition: top.focus, transformOrigin: top.focus } : undefined} />}
       <div className="w-head link">{year} Wrapped<span className="w-note">›</span></div>
       <div className="big">{hours(w.total)}</div>

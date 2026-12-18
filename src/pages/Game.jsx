@@ -12,6 +12,7 @@ import Luck from './Luck.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
+import Collection from './Collection.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
@@ -19,7 +20,7 @@ import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setWishlist, setTeams, setTargets, setPlan, setSavings, setJournal, setPulls, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setPlan, setSavings, setJournal, setPulls, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -93,6 +94,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setWishlis
         <Teams mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
       ) : current === 'versions' ? (
         <Versions game={game} sessions={state.sessions} />
+      ) : current === 'collection' ? (
+        <Collection state={state} setObtained={setObtained} gameId={game.id} />
       ) : current === 'codex' ? (
         <Codex gameId={game.id} mod={mod} owned={owned} region={route.view} />
       ) : current === 'journal' ? (

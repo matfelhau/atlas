@@ -77,11 +77,11 @@ test('nextUp for a game with nothing, bad state or no game', () => {
 const feats = ['characters', 'plan', 'prep', 'journal', 'versions'];
 const gacha = { id: 'genshin', genre: 'gacha' };
 
-test('pageKey remembers pages but not overview or external pages', () => {
+test('pageKey remembers pages but not overview', () => {
   const menu = menuFor(gacha, feats);
   const items = menu.flatMap((s) => s.items);
   assert.equal(pageKey(items.find((i) => i.key === 'overview')), null);
-  assert.equal(pageKey(items.find((i) => i.key === 'collection')), null);
+  assert.equal(pageKey(items.find((i) => i.key === 'collection')), 'collection', 'Collection is now a page in the workspace');
   assert.equal(pageKey(items.find((i) => i.key === 'journal')), 'journal');
   const plan = items.find((i) => i.key === 'plan');
   assert.equal(pageKey(plan, 'prep'), 'plan/prep');
@@ -105,7 +105,8 @@ test('jumpBack keeps one last page per game and drops removed pages', () => {
   assert.equal(jumpBack(menuFor(gacha, feats), null, 'genshin'), null);
   assert.equal(jumpBack(menuFor(gacha, feats), { genshin: '../x' }, 'genshin'), null);
   assert.equal(jumpBack(menuFor(gacha, feats), { genshin: 'overview' }, 'genshin'), null);
-  assert.equal(jumpBack(menuFor(gacha, feats), { genshin: 'collection' }, 'genshin'), null);
+  assert.deepEqual(jumpBack(menuFor(gacha, feats), { genshin: 'collection' }, 'genshin'), { label: 'Collection', href: '#/game/genshin/collection' });
+  assert.equal(jumpBack(menuFor(gacha, []), { genshin: 'collection' }, 'genshin'), null, 'no characters, no collection');
 });
 
 test('mode defaults to rich, validates, and is stored per game', () => {

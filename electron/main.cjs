@@ -426,7 +426,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['wrapped', '#/wrapped']];
+  const routes = [['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection']];
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);
@@ -439,7 +439,7 @@ async function screenshots() {
   await snap('settings-tall', '#/settings', 1280, 1300);
   await snap('home-tall', '#/', 1280, 1500);
   await snap('home-tall-900', '#/', 900, 1900);
-  await snap('wrapped-month', `#/wrapped/${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`, 1280, 1000);
+  await snap('wrapped-month', `#/insights/wrapped/${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`, 1280, 1000);
   if (process.argv.includes('--zoom')) {
     await snap('x', '#/', 1280, 800);
     win.webContents.setZoomFactor(2);

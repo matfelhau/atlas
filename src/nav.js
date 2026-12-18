@@ -33,7 +33,10 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
       if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${game.short || game.name} character`, href: `#/game/${game.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
-  const pages = [['Library', '#/'], ['Collection', '#/collection'], ['Pulls', '#/pulls'], ['Compare', '#/compare'], ['Profile', '#/profile'], ['Achievements', '#/achievements'], ['Timeline', '#/timeline'], ['Reset lanes', '#/home/week'], ['Settings', '#/settings'], ['Monthly report', '#/report'], [`${year} Wrapped`, `#/wrapped/${year}`]];
+  const pages = [['Home', '#/'], ['Insights', '#/insights'], ...INSIGHTS_VIEWS.map(([k, name]) => [`Insights: ${name}`, k === 'wrapped' ? `#/insights/wrapped/${year}` : `#/insights/${k}`]), ['Records', '#/records'], ['Profile', '#/profile'], ['Reset lanes', '#/home/week'], ['Settings', '#/settings']];
+  // Sider inne i spillene: samlingen (spill med karakterer) og pulls (gacha-spill).
+  for (const { game } of groups) pages.push([`${game.short || game.name} collection`, `#/game/${game.id}/collection`]);
+  for (const g of games) if (g.pulls) pages.push([`${g.short || g.name} pulls`, `#/game/${g.id}/pulls`]);
   for (const [name, href] of pages) {
     const r = rank([name]);
     if (r >= 0) hits.push({ r, kind: 2, label: name, hint: 'Page', href });
@@ -44,10 +47,11 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
 // Ctrl+K (Cmd+K på Mac) fokuserer søkefeltet.
 export const isSearchKey = (e) => !!e && !!(e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key || '').toLowerCase() === 'k';
 
-// Rail-lenke til et sted er aktiv: "settings" for innstillinger, spill-id for spillsider, ellers bibliotek (Home).
+// Rail-lenke til et sted er aktiv: "settings" for innstillinger, "profile" for profilknappen, spill-id for spillsider,
+// ellers Home (også Insights og Records, som nås fra Home).
 export const railActive = (route, gameIds = []) => {
   const [page, id] = route;
-  if (page === 'settings') return 'settings';
+  if (page === 'settings' || page === 'profile') return page;
   if (page === 'game' && gameIds.includes(id)) return id;
   return 'home';
 };
@@ -95,3 +99,27 @@ export const settingsPage = (route) => (route[0] === 'settings' ? settingsSectio
 
 // Startside-innstillingen -> hash å åpne ved oppstart, eller null (Home, eller et spill som er borte).
 export const startRoute = (startPage, gameIds = []) => (startPage && startPage !== 'home' && gameIds.includes(startPage) ? `#/game/${startPage}` : null);
+
+// Tverrspill-sider som nås fra Home (struktur D). Små lenker i Home-toppen.
+export const HOME_LINKS = [['Insights', '#/insights'], ['Records', '#/records']];
+
+// Insights: én side med understrekede faner. Rute "#/insights/<visning>[/<param>]". Ukjent visning -> første.
+export const INSIGHTS_VIEWS = [['report', 'Monthly report'], ['compare', 'Compare'], ['timeline', 'Timeline'], ['wrapped', 'Wrapped'], ['pulls', 'Pulls']];
+export function insightsView(route) {
+  if (route[0] !== 'insights') return null;
+  const known = INSIGHTS_VIEWS.some(([k]) => k === route[1]);
+  return { view: known ? route[1] : INSIGHTS_VIEWS[0][0], param: known && route[2] ? route[2] : '' };
+}
+export const insightsHref = (view, param) => `#/insights/${view}${param ? `/${encodeURIComponent(param)}` : ''}`;
+
+// Gamle toppnivå-ruter som har fått ny plass. Gir ny hash, eller null når ruten ikke er gammel.
+// games: spillene (state.games). hasCharacters(game): har spillet en samling (standard: features inneholder "characters").
+export function legacyRedirect(route, games = [], hasCharacters = (g) => (g.features || []).includes('characters')) {
+  const [page, param] = route;
+  const rest = param ? `/${encodeURIComponent(param)}` : '';
+  if (page === 'collection') { const g = games.find(hasCharacters); return g ? `#/game/${g.id}/collection` : '#/'; }
+  if (page === 'pulls') { const g = games.find((x) => x.pulls); return g ? `#/game/${g.id}/pulls/pity` : '#/'; }
+  if (page === 'achievements') return '#/records';
+  if (page === 'compare' || page === 'timeline' || page === 'wrapped' || page === 'report') return `#/insights/${page}${rest}`;
+  return null;
+}
