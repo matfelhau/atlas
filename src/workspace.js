@@ -22,6 +22,7 @@ const TEMPLATES = {
         { key: 'banners', label: 'Banners', needs: 'banners' },
         { key: 'savings', label: 'Savings', needs: 'savings' },
         { key: 'pity', label: 'Pity', needs: 'pulls' },
+        { key: 'luck', label: 'Luck', needs: 'pulls' },
       ] },
     ] },
     { key: 'progress', label: 'Progress', pages: [
