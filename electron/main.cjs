@@ -38,7 +38,7 @@ const Inbox = require('./inbox.cjs');
 const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
 const { applySpending } = require('./spending.cjs');
-const { applySeasons } = require('./seasons.cjs');
+const seasons = require('./seasons.cjs').seasonState();
 const { applyGoals } = require('./goals.cjs');
 const Story = require('./story.cjs');
 const storyQuests = require('../src/data/genshin-story.json').quests;
@@ -73,7 +73,6 @@ let tray = null;
 let panel = null; // lite tray-panel (#/tray)
 let store;
 let tracker;
-let demoSeasons = {};
 let demoSessions = null;
 let storyEdited = false;
 let updater = null;
@@ -122,7 +121,7 @@ function state() {
     // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
     sessions: SessionMerge.mergeSessions(sessions, SessionMerge.gapMs(s.mergeGap)),
     owned,
-    seasons: sessions === demoSessions ? demoSeasons : store.data.seasons,
+    ...seasons.read(store.data, useDemo),
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
@@ -625,15 +624,8 @@ ipcMain.handle('set-pins', (_e, value) => {
   store.save();
   return true;
 });
-ipcMain.handle('set-seasons', (_e, year, value) => {
-  const sample = settings.read(store.data).demo && !store.data.sessions.length;
-  const next = applySeasons(sample ? demoSeasons : store.data.seasons, year, value);
-  if (!next) return false;
-  if (sample) demoSeasons = next;
-  else {
-    store.data.seasons = next;
-    store.save();
-  }
+ipcMain.handle('set-seasons', (_e, year, value, fromSample) => {
+  if (!seasons.write(store, settings.read(store.data).demo, year, value, fromSample)) return false;
   push();
   return true;
 });

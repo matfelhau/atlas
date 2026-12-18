@@ -85,7 +85,7 @@ export default function Seasons({ state, year }) {
     const edits = cleanSeasons(saved, year);
     const next = action === 'rename' ? rename(edits, chapter.key, value)
       : action === 'split' ? split(edits, value) : merge(edits, chapter, list);
-    return window.atlas.setSeasons(year, next);
+    return window.atlas.setSeasons(year, next, state.seasonsDemo);
   };
-  return <SeasonsView key={year} chapters={list} games={state.games} year={year} onChange={change} />;
+  return <SeasonsView key={year + ':' + state.seasonsDemo} chapters={list} games={state.games} year={year} onChange={change} />;
 }

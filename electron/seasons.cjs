@@ -36,4 +36,27 @@ function applySeasons(all, year, value) {
   return next;
 }
 
-module.exports = { MAX_NAME, cleanSeasons, applySeasons };
+// Keep sample edits in memory and reject forms from a different session source.
+function seasonState() {
+  let samples = {};
+  const usingSamples = (data, demo) => !!demo && !data.sessions.length;
+  return {
+    read(data, demo) {
+      const seasonsDemo = usingSamples(data, demo);
+      return { seasonsDemo, seasons: seasonsDemo ? samples : data.seasons };
+    },
+    write(store, demo, year, value, fromSample) {
+      if (fromSample !== usingSamples(store.data, demo)) return false;
+      const next = applySeasons(fromSample ? samples : store.data.seasons, year, value);
+      if (!next) return false;
+      if (fromSample) samples = next;
+      else {
+        store.data.seasons = next;
+        store.save();
+      }
+      return true;
+    },
+  };
+}
+
+module.exports = { MAX_NAME, cleanSeasons, applySeasons, seasonState };
