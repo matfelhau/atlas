@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'charNotes', 'checkin', 'cooldowns', 'dex', 'gear', 'goals', 'livestream', 'played', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -40,6 +40,7 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
+    dex: { 'petit-planet': { cats: { plants: { have: 1, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
     pulls: { genshin: { pity: { character: 3 } } },
@@ -236,4 +237,30 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(b.reveals.map((r) => [r.name, r.verdict]), [['Demo character A', 'want'], ['Demo character B', 'maybe'], ['Demo weapon', 'skip'], ['Demo event', null]]);
   assert.equal(b.reveals.filter((r) => r.note).length, 1);
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
+});
+
+// Idea 70: demo collections
+test('demo.dex passes cleanDex and matches the mockup numbers', async () => {
+  const Dex = require('../electron/dex.cjs');
+  const pp = require('../electron/games/index.cjs').find((g) => g.id === 'petit-planet');
+  const d = demo.dex(NOW);
+  assert.deepEqual(Dex.cleanDex(d, pp.collections.categories.map((c) => c.id)), d);
+  const { kpis, changes } = await import('../src/dex.js');
+  const k = kpis(d, pp.collections.categories);
+  assert.deepEqual([k.have, k.total, k.pct, k.newSince.n], [301, 660, 46, 18]);
+  assert.equal(changes(d, pp.collections.categories).length, 3);
+});
+
+test('demo dex is added only with demo on and no stored counts, and never replaces them', () => {
+  assert.equal(demo.withDemoData({}, false, NOW).dex, undefined);
+  assert.ok(demo.withDemoData({}, true, NOW).dex['petit-planet'].cats.creatures);
+  const own = { dex: { 'petit-planet': { cats: { plants: { have: 1, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } } };
+  assert.equal(demo.withDemoData(own, true, NOW).dex, undefined);
+});
+
+test('a click on a demo row is refused by set-dex (showsDemo), real data is never touched', () => {
+  const Dex = require('../electron/dex.cjs');
+  const pp = require('../electron/games/index.cjs').find((g) => g.id === 'petit-planet');
+  assert.equal(Dex.showsDemo({}, pp, true), true);
+  assert.equal(Dex.showsDemo(demo.withDemoData({}, true, NOW).dex, pp, false), false, 'with demo off nothing is refused');
 });

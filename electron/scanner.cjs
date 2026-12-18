@@ -343,6 +343,23 @@ class Scanner {
     return { text, words, part, rect };
   }
 
+  // Én lesing av ett område (REGIONS[key]) uten stå-stille-sjekk, for en knapp som leser en gang (idé 70).
+  // Gir { text, words } eller null mens skanneren er opptatt. Kaller aldri onRead og lagrer ingenting.
+  async once(key, frame, mode = 'bright', psm = '6') {
+    if (this.busy) return null;
+    this.busy = true;
+    const words = [];
+    this.collect = words;
+    try {
+      const rect = img.rect(frame.width, frame.height, img.REGIONS[key]);
+      const text = await this.text(crop(frame, rect), rect.width, rect.height, mode, psm);
+      return { text, words };
+    } finally {
+      this.collect = null;
+      this.busy = false;
+    }
+  }
+
   // Uten karakterskjerm: er teapot eller realm-butikken åpen? Teksten må også gi tall (parseTeapot/parseShop), ellers skjer ingenting.
   async realm(frame, now) {
     for (const key of ['teapot', 'shop']) {

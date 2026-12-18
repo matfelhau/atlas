@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('atlas', {
   setUpdateDay: (gameId, version, itemId, done) => ipcRenderer.invoke('set-update-day', gameId, version, itemId, done),
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),
   setBag: (gameId, id, value) => ipcRenderer.invoke('set-bag', gameId, id, value),
+  setDex: (gameId, value) => ipcRenderer.invoke('set-dex', gameId, value),
+  readDex: (gameId) => ipcRenderer.invoke('read-dex', gameId),
   setCheckin: (gameId, done) => ipcRenderer.invoke('set-checkin', gameId, done),
   setCooldown: (gameId, id, action) => ipcRenderer.invoke('set-cooldown', gameId, id, action),
   setShelf: (gameId, value) => ipcRenderer.invoke('set-shelf', gameId, value),

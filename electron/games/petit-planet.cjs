@@ -11,6 +11,17 @@ module.exports = {
   art: 'petit-planet-hero.jpg',
   accent: '#F7A8C4',
   genre: 'life-sim',
-  features: ['journal', 'goals'],
+  features: ['journal', 'goals', 'collections'],
+  // Samlingsboken (Omnidex). Navnene på de seks kategoriene kommer fra guider, ikke fra et skjermbilde: GJETT som må
+  // bekreftes mot ekte 16:9-skjermbilder før reader settes til true (docs/specs/70.md). Uten reader skrives alle tall inn for hånd.
+  collections: {
+    source: 'Omnidex',
+    window: 'Petit Planet',
+    reader: false,
+    categories: [
+      { id: 'creatures', label: 'Creatures' }, { id: 'plants', label: 'Plants' }, { id: 'cooking', label: 'Cooking' },
+      { id: 'furniture', label: 'Furniture' }, { id: 'clothing', label: 'Clothing' }, { id: 'other', label: 'Other' },
+    ],
+  },
   patches: { open: '09:00 UTC+8', known: [['1.0', '2026-12-04']] },
 };

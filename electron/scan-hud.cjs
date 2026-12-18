@@ -3,7 +3,7 @@
 // Only text on screen is read: never game memory or network traffic.
 // Regexene for teapot og butikk må kontrolleres mot ekte skjermbilder før de regnes som ferdige (docs/specs/120.md).
 
-const { findName } = require('./scan-parse.cjs');
+const { findName, fixDigits } = require('./scan-parse.cjs');
 
 // --- Resin (Paimon menu / Replenish Resin pop-up: "Original Resin 143/200") ---
 const MAX = 200; // Original Resin cap; a different max in the text means a misread
@@ -97,3 +97,36 @@ function parseBag(text, words, cell, materials) {
 }
 
 module.exports = { parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
+
+// --- Collections (idea 70): the collection book's home screen, e.g. "Creatures 96/160" ---
+// Only the numbers are read. The label format and the count position are guesses until real screenshots exist (docs/specs/70.md).
+const COUNT = /(?<![0-9A-Za-z|])([0-9A-Za-z|]{1,5})\s*\/\s*([0-9A-Za-z|]{1,5})(?![0-9A-Za-z|])/;
+const DEX_MAX = 9999;
+
+// OCR often reads 6 as G, 5 as S and 8 as B in numbers; fixDigits covers l, I, O and n.
+const dexDigits = (token) => {
+  const t = fixDigits(token).replace(/G/g, '6').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+  return /^\d{1,4}$/.test(t) ? Number(t) : null;
+};
+
+// text: OCR text, words: [{ text, conf }], categories: [{ id, label }]. Gives [{ id, have, total, conf }] in category order.
+// The count is the first "n/m" on the label's line or the line after. A category with no readable count is left out.
+function parseDexHome(text, words, categories) {
+  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const out = [];
+  for (const cat of Array.isArray(categories) ? categories : []) {
+    const at = lines.findIndex((l) => findName([l], [{ name: cat.label }]));
+    if (at < 0) continue;
+    const m = COUNT.exec(lines[at]) || (lines[at + 1] !== undefined ? COUNT.exec(lines[at + 1]) : null);
+    if (!m) continue;
+    const have = dexDigits(m[1]);
+    const total = dexDigits(m[2]);
+    if (have === null || total === null || total < 1 || have > DEX_MAX || total > DEX_MAX) continue;
+    const parts = new Set([m[1], m[2], `${m[1]}/${m[2]}`, `${m[1]}/`, `/${m[2]}`, '/']);
+    const confs = (Array.isArray(words) ? words : []).filter((w) => parts.has(String(w?.text ?? '').trim()) && Number.isFinite(w.conf)).map((w) => Math.max(0, Math.min(100, Math.round(w.conf))));
+    out.push({ id: cat.id, have, total, conf: confs.length ? Math.min(...confs) : null });
+  }
+  return out;
+}
+
+module.exports.parseDexHome = parseDexHome;

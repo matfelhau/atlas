@@ -114,3 +114,41 @@ test('bag: a word with no conf gives conf null, and a bad box is skipped', () =>
   assert.deepEqual(parseBag('Guide to Freedom', [{ text: '7', box: { x: 130, y: 185, width: 20, height: 14 } }], CELL, MATS), { id: '104342', count: 7, conf: null });
   assert.equal(parseBag('Guide to Freedom', [{ text: '7' }, { text: '7', box: { x: 'a' } }], CELL, MATS), null);
 });
+
+// --- Collections (idea 70): parseDexHome ---
+const { parseDexHome } = require('../electron/scan-hud.cjs');
+const DEX_CATS = [{ id: 'creatures', label: 'Creatures' }, { id: 'plants', label: 'Plants' }, { id: 'cooking', label: 'Cooking' }, { id: 'other', label: 'Other' }];
+
+test('parseDexHome reads "96/160" on the label line', () => {
+  assert.deepEqual(parseDexHome('Creatures 96/160\nPlants 44/50', [], DEX_CATS), [
+    { id: 'creatures', have: 96, total: 160, conf: null },
+    { id: 'plants', have: 44, total: 50, conf: null },
+  ]);
+});
+
+test('parseDexHome reads "96 / 160" on the next line', () => {
+  const r = parseDexHome('Creatures\n96 / 160\nPlants\n44/50', [], DEX_CATS);
+  assert.deepEqual(r.map((x) => [x.id, x.have, x.total]), [['creatures', 96, 160], ['plants', 44, 50]]);
+});
+
+test('parseDexHome fixes misread digits like 9G/160 and l2/5O', () => {
+  const r = parseDexHome('Creatures 9G/160\nPlants l2/5O', [], DEX_CATS);
+  assert.deepEqual(r.map((x) => [x.id, x.have, x.total]), [['creatures', 96, 160], ['plants', 12, 50]]);
+});
+
+test('parseDexHome uses the lowest confidence of the count words', () => {
+  const words = [{ text: 'Creatures', conf: 30 }, { text: '96', conf: 88 }, { text: '/', conf: 95 }, { text: '160', conf: 64 }];
+  assert.equal(parseDexHome('Creatures 96/160', words, DEX_CATS)[0].conf, 64);
+  assert.equal(parseDexHome('Creatures 96/160', [{ text: '96/160', conf: 81 }], DEX_CATS)[0].conf, 81);
+});
+
+test('parseDexHome skips a label with no count and an unknown label', () => {
+  assert.deepEqual(parseDexHome('Creatures\nweird text\nPlants 44/50\nWeapons 3/9', [], DEX_CATS).map((x) => x.id), ['plants']);
+});
+
+test('parseDexHome skips impossible counts and returns [] for empty text', () => {
+  assert.deepEqual(parseDexHome('Creatures 5/0\nPlants 99999/5', [], DEX_CATS), []);
+  assert.deepEqual(parseDexHome('', [], DEX_CATS), []);
+  assert.deepEqual(parseDexHome(null, null, DEX_CATS), []);
+  assert.deepEqual(parseDexHome('Creatures 1/2', [], undefined), []);
+});

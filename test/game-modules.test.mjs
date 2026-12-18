@@ -28,6 +28,14 @@ test('features keeps only tabs the game has a module for', () => {
   assert.deepEqual(features({ id: 'genshin' }, modules), []);
 });
 
+test('collections needs a category list on the game config, not a module', () => {
+  const cfg = { collections: { categories: [{ id: 'a', label: 'A' }] } };
+  assert.deepEqual(features({ id: 'petit-planet', features: ['collections'], ...cfg }, modules), ['collections']);
+  assert.deepEqual(features({ id: 'petit-planet', features: ['collections'], collections: { categories: [] } }, modules), []);
+  assert.deepEqual(features({ id: 'petit-planet', features: ['collections'] }, modules), []);
+  assert.deepEqual(features(genshin, modules).includes('collections'), false);
+});
+
 test('characterGroups has one group per game with characters', () => {
   const groups = characterGroups([genshin, nte], modules);
   assert.equal(groups.length, 1);
