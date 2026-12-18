@@ -9,7 +9,7 @@ next iteration. Only Mathias decides product questions; those are marked **Needs
 | Check | Where | Blocks merge? |
 |---|---|---|
 | Unit tests (`npm test`) | every PR, `pr.yml` job *Build and test* | yes |
-| Click-through with demo data: every page type, crashes, blank pages, `NaN`/`undefined`, sideways scrolling, broken local images, console errors, links that fall back to Home, and the app's own error log | every PR, job *QA* | yes |
+| Click-through with demo data: every page type, crashes, blank pages, `NaN`/`undefined`, sideways scrolling, text squeezed into a narrow column, broken local images, console errors, links that fall back to Home, and the app's own error log | every PR, job *QA* | yes |
 | First run without data: fresh data folder, demo off, every page must show an empty state, not an error | every PR, job *QA* | yes |
 | Startup time and memory against `scripts/qa/budget.json` | every PR, job *QA* | yes |
 | Accessibility, light: colour contrast, names on buttons/links/images, Tab focus ring (axe-core) | every PR, job *QA* | no, report only |
@@ -57,19 +57,20 @@ Status: **open**, **fixed (#PR)**, **Needs Mathias** (product decision).
 | # | Where | Problem | Size | Status |
 |---|---|---|---|---|
 | Q1 | Settings › Notifications | Page crashed (black window) because rows without a data source had no default | small | fixed (#106) |
-| Q2 | Settings › Notifications | "Quiet hours" text wraps one letter per line next to its two selects and toggle; content starts 32px further right than other Settings pages | small | open |
-| Q3 | Game › Journal | "Where the time went" says "Nothing to show yet" while the list next to it has many sessions (untagged time is not shown); label "30 DAYS" vs filter "30D" | small | open |
-| Q4 | Insights › Timeline, past years | "No play time recorded in 2022" but the "One month ago" panel still shows a 2026 session | small | open |
-| Q5 | Character › Materials | Every material row has an empty grey square instead of an icon | small | open |
-| Q6 | Home › Next 24 hours | All rows show "Fri 18 Dec · 03:00", same as today's date, so they read as past; Overview says "Today 03:00" | small | open |
-| Q7 | Home streak | "keep your 2 days streak" should be "2-day streak" | small | open |
-| Q8 | Overview › All time | "Last 30d ▲36h" uses an up-arrow for a plain total; use words | small | open |
-| Q9 | Game › Pulls › Luck | Empty state ends with "Sample size: 0." | small | open |
-| Q10 | ZZZ Overview | "New version ~Wed 03:00" has a stray "~"; HSR says "Version 4.8 Wed 03:00" | small | open |
+| Q2 | Settings › Notifications | "Quiet hours" text wraps one letter per line next to its two selects and toggle; content starts 32px further right than other Settings pages | small | fixed (#115) |
+| Q3 | Game › Journal | "Where the time went" says "Nothing to show yet" while the list next to it has many sessions (untagged time is not shown); label "30 DAYS" vs filter "30D" | small | fixed (#115): explains that demo sessions are not counted |
+| Q4 | Insights › Timeline, past years | "No play time recorded in 2022" but the "One month ago" panel still shows a 2026 session | small | fixed (#115) |
+| Q5 | Character › Materials | Every material row has an empty grey square instead of an icon | small | not a bug: icons load from the internet; the test machine was offline |
+| Q6 | Home › Next 24 hours | All rows show "Fri 18 Dec · 03:00", same as today's date, so they read as past; Overview says "Today 03:00" | small | fixed (#115): now "Today 03:00", like Overview |
+| Q7 | Home streak | "keep your 2 days streak" should be "2-day streak" | small | fixed (#115) |
+| Q8 | Overview › All time | "Last 30d ▲36h" uses an up-arrow for a plain total; use words | small | fixed (#115) |
+| Q9 | Game › Pulls › Luck | Empty state ends with "Sample size: 0." | small | fixed (#115) |
+| Q10 | ZZZ Overview | "New version ~Wed 03:00" has a stray "~"; HSR says "Version 4.8 Wed 03:00" | small | by design: "~" marks an expected date, used everywhere |
 | Q11 | Game names | "Star Rail"/"ZZZ" next to "Honkai: Star Rail"/"Zenless Zone Zero"; "Sept" vs "Sep" | small | open |
 | Q12 | Character list | Card names fail colour contrast (axe: 22 cards) | small | open |
-| Q13 | Search box | No visible focus ring when tabbing to it | small | open |
+| Q13 | Search box | No visible focus ring when tabbing to it | small | fixed (#115): stronger focus border |
 | Q14 | Settings › Games | Every game is listed twice (tracking, then favourite) and Home has a third place for favourites | big | Needs Mathias |
 | Q15 | Pulls | Genshin has 5 views, HSR/ZZZ only Pity/Luck; Insights › Pulls repeats the same cards per game | big | Needs Mathias |
 | Q16 | Collection | 11 of 12 characters are under "Unknown date", each with "Set date" | big | Needs Mathias |
+| Q18 | Home › Event rewards | Event names wrapped one word per line and "Add event" broke over two lines in the narrow panel (found by the new squeezed-text check) | small | fixed (#115) |
 | Q17 | Settings › General/Privacy | Sign-in "Coming soon" and full privacy controls for a sign-in that does not exist yet | big | Needs Mathias |

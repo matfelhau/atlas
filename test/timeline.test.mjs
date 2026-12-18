@@ -118,3 +118,11 @@ test('monthAgo: empty day, late-night now and bad input', () => {
   assert.equal(r.total, 0);
   assert.equal(monthAgo({}, NaN), null);
 });
+
+test('showMonthAgo: only on the current year', async () => {
+  const { showMonthAgo } = await import('../src/timeline.js');
+  const now = new Date(2026, 11, 18, 12).getTime();
+  assert.equal(showMonthAgo(2026, now), true);
+  assert.equal(showMonthAgo(2022, now), false);
+  assert.equal(showMonthAgo(2027, now), false);
+});

@@ -42,6 +42,7 @@ test('pageIssues: crash, blank, bad text, overflow, images, errors, dead links',
   assert.match(pageIssues('#/a', { text: 'NaN undefined NaN', textLength: 40 })[0].detail, /NaN, undefined/);
   assert.deepEqual(kinds('#/a', { text: 'Nancy and undefinedness' }), []);
   assert.deepEqual(kinds('#/a', { overflowX: 40 }), ['overflow']);
+  assert.deepEqual(kinds('#/a', { squeezed: ['No Windows popups in this window.'] }), ['squeezed']);
   assert.deepEqual(kinds('#/a', { overflowX: 1 }), []);
   assert.deepEqual(kinds('#/a', { brokenImages: ['./icons/x.png', 'https://cdn/x.png'] }), ['image']);
   assert.deepEqual(kinds('#/a', { errors: ['TypeError: x', 'Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED'] }), ['error']);
