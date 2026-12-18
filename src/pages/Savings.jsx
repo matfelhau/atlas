@@ -2,7 +2,7 @@ import { uiDate } from '../labels.js';
 import { summary, netByVersion, averageNet, MAX_RESERVE } from '../savings.js';
 import { reserveOdds, guaranteeKnown } from '../odds.js';
 import { pullRates } from '../games/index.js';
-import { pct } from './Odds.jsx';
+import { featuredLine, featuredBranches } from '../odds.js';
 import { versionsFrom } from '../versions.js';
 import { itemPlural } from '../pulls.js';
 import { open, remainingReward } from '../events.js';
@@ -106,8 +106,8 @@ export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist
       {odds && (
         <>
           <div className="kv-row">
-            <span>{odds.known ? `${pct(odds.chance)} chance to get ${odds.name} with ${r.free} pulls.` : `Guarantee unknown. If guaranteed ${pct(odds.branches.guaranteed)}. If 50/50 ${pct(odds.branches.fifty)}.`}</span>
-            <span className="muted">Estimate</span>
+            <span>{odds.known ? `${featuredLine(odds.name, odds.chance, r.free)}.` : featuredBranches(odds.name, odds.branches, r.free)}</span>
+            <span className="muted">Estimate if featured</span>
           </div>
           <div className="kv-row"><span>{banner.name} pity</span><b>{s.pityKnown ? s.pity : 'Unknown'}</b></div>
           <div className="kv-row"><span>Guarantee</span><b>{known ? (s.guaranteed ? 'Guaranteed' : '50/50') : 'Unknown'}</b></div>

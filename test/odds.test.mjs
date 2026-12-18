@@ -203,3 +203,20 @@ test('reserveOdds: known guarantee equals chanceWithin, unknown gives both branc
   assert.equal(reserveOdds({ ...game, rates: {} }, known, target, 60), null);
   assert.equal(reserveOdds(game, known, target, 0).chance, 0);
 });
+
+import { featuredLine, featuredBranches } from '../src/odds.js';
+
+test('M24: 100% with 60 pity, known guarantee and 30 free pulls only shows with the "is featured" condition', () => {
+  const game = { id: 'genshin', pulls: { banners: [{ id: 'character', name: 'Character banner' }] }, rates: { character: C } };
+  const state = { pity: { character: 60 }, guaranteed: { character: true } };
+  // A limited character that is not on the current banner: the chance still computes to 100%.
+  const r = reserveOdds(game, state, { id: 'x', name: 'Skirk', track: 'character' }, 30);
+  assert.equal(r.known, true);
+  assert.equal(r.chance, 1);
+  const line = featuredLine(r.name, r.chance, 30);
+  assert.equal(line, 'If Skirk is featured: 100% with 30 pulls');
+  assert.doesNotMatch(line, /^\d+%/);
+  assert.doesNotMatch(line, /[–—-]/);
+  assert.match(featuredLine('Skirk', 0.4, 10, 'by 4.8'), /^If Skirk is featured: 40% with 10 pulls by 4\.8$/);
+  assert.match(featuredBranches('Skirk', { guaranteed: 1, fifty: 0.5 }, 30), /^Guarantee unknown\. If Skirk is featured and guaranteed: 100% with 30 pulls\. If Skirk is featured and 50\/50: 50% with 30 pulls\.$/);
+});

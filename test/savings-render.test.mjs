@@ -29,8 +29,8 @@ test('reserve set with a wallet: shared classes, two stats and the exact summary
   assert.match(html, /120 pulls now\. 90 reserved\. 30 before you touch the reserve\./);
   assert.match(html, /Pulls to keep in reserve/);
   assert.match(html, /type="number" min="0" max="2000" value="90"/);
-  assert.match(html, /\d+% chance to get Furina with 30 pulls\./);
-  assert.match(html, /Estimate/);
+  assert.match(html, /If Furina is featured: \d+% with 30 pulls\./);
+  assert.match(html, /Estimate if featured/);
   assert.match(html, /Character banner pity<\/span><b>20<\/b>/);
   assert.match(html, /Guarantee<\/span><b>50\/50<\/b>/);
   assert.doesNotMatch(html, /Pull or skip|verdict|Skip/i);
@@ -40,27 +40,27 @@ test('no reserve: .empty line and hint, the input, no .kpis', async () => {
   const html = await show(wallet(120), {});
   assert.match(html, /<div class="empty"><span>No reserve set\.<\/span><span class="muted">Enter the pulls you want to keep\. Atlas shows what is left to use\.<\/span><\/div>/);
   assert.equal(classes(html).has('kpis'), false);
-  assert.doesNotMatch(html, /chance to get/);
+  assert.doesNotMatch(html, /is featured/);
   assert.match(html, /<input/);
 });
 
 test('no wallet: Unknown with the hint, never 0, no chance row', async () => {
   const html = await show(null, { reserve: 90 });
   assert.match(html, /<div class="big"><span class="muted">Unknown<\/span><\/div><div class="label">Before your reserve<\/div><span class="muted">Enter your pulls on the Pulls page\.<\/span>/);
-  assert.doesNotMatch(html, /chance to get|pulls now|short of/);
+  assert.doesNotMatch(html, /is featured|pulls now|short of/);
 });
 
 test('short of the reserve: free is 0 and the plain short line shows', async () => {
   const html = await show(wallet(120), { reserve: 150 });
   assert.match(html, /<div class="big">0<\/div><div class="label">Before your reserve<\/div>/);
   assert.match(html, /You are 30 pulls short of your reserve\./);
-  assert.match(html, /0% chance to get Furina with 0 pulls\./);
+  assert.match(html, /If Furina is featured: 0% with 0 pulls\./);
   assert.equal(classes(html).has('chip'), false);
 });
 
 test('unknown guarantee: both cases, guarantee row Unknown, pity row Unknown without stored pity', async () => {
   const html = await show({ wallet: { currency: 120 * 160, items: 0 } }, { reserve: 90 });
-  assert.match(html, /Guarantee unknown\. If guaranteed [^.]+%\. If 50\/50 [^.]+%\./);
+  assert.match(html, /Guarantee unknown\. If Furina is featured and guaranteed: [^.]+% with 30 pulls\. If Furina is featured and 50\/50: [^.]+% with 30 pulls\./);
   assert.match(html, /Guarantee<\/span><b>Unknown<\/b>/);
   assert.match(html, /pity<\/span><b>Unknown<\/b>/);
   assert.equal((html.match(/class="kv-row"/g) || []).length, 3);
@@ -69,5 +69,5 @@ test('unknown guarantee: both cases, guarantee row Unknown, pity row Unknown wit
 test('no wishlist character: the hint line instead of the chance', async () => {
   const html = await show(wallet(120), { reserve: 90 }, []);
   assert.match(html, /Add a character to your wishlist to see the chance\./);
-  assert.doesNotMatch(html, /chance to get/);
+  assert.doesNotMatch(html, /is featured/);
 });

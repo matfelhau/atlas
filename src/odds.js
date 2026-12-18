@@ -117,3 +117,17 @@ export function reserveOdds(game, pullsState, target, free, rates = game?.rates)
   if (guaranteeKnown(pullsState, track, cfg)) return { name, track, known: true, chance: chanceWithin(free, pity, !!pullsState?.guaranteed?.[track], cfg) };
   return { name, track, known: false, chance: null, branches: { guaranteed: chanceWithin(free, pity, true, cfg), fifty: chanceWithin(free, pity, false, cfg) } };
 }
+
+// 99.6% skal ikke bli "100%" og 0.3% ikke "0%".
+export const pct = (p) => (p === null || p === undefined ? '–' : p >= 1 ? '100%' : p <= 0 ? '0%' : p < 0.005 ? '<1%' : Math.round(p * 100) >= 100 ? '>99%' : `${Math.round(p * 100)}%`);
+
+// Tekst for en sjanse på en navngitt karakter. Alltid med betingelsen "is featured": karakteren kan mangle på banneret
+// (da er 100 % feil). Aldri en bar prosent. by = valgfri ending som "by 4.8".
+export function featuredLine(name, chance, pulls, by = '') {
+  return `If ${name} is featured: ${pct(chance)} with ${pulls} pulls${by ? ` ${by}` : ''}`;
+}
+
+// Ukjent garanti: begge tilfellene, hver med betingelsen. branches = { guaranteed, fifty } fra reserveOdds / oddsSummary.
+export function featuredBranches(name, branches, pulls) {
+  return `Guarantee unknown. If ${name} is featured and guaranteed: ${pct(branches.guaranteed)} with ${pulls} pulls. If ${name} is featured and 50/50: ${pct(branches.fifty)} with ${pulls} pulls.`;
+}

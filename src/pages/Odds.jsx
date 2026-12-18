@@ -1,10 +1,9 @@
 import { uiDate } from '../labels.js';
 import { useState } from 'react';
-import { oddsSummary } from '../odds.js';
+import { oddsSummary, pct, featuredLine, featuredBranches } from '../odds.js';
 import { pullRates } from '../games/index.js';
 
 // 99.6% skal ikke bli "100%" og 0.3% ikke "0%".
-export const pct = (p) => (p === null || p === undefined ? '–' : p >= 1 ? '100%' : p <= 0 ? '0%' : p < 0.005 ? '<1%' : Math.round(p * 100) >= 100 ? '>99%' : `${Math.round(p * 100)}%`);
 const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 
 // Ett mål (docs/specs/107.md): Now og By {patch} som .kpis, linjen med 50 % / 90 % og ev. ukjent garanti i en .widget.
@@ -15,16 +14,17 @@ function Track({ s }) {
   const patchLabel = s.patch ? `By ${s.patch.version || fmt(s.patch.day)}` : 'By next patch';
   return (
     <>
-      <p className="muted">Chance to get {s.name} with the pulls you have.</p>
+      {!none && <p className="muted">{featuredLine(s.name, r.now, s.have)}.</p>}
+      {!none && s.patch && s.pullsByPatch !== null && <p className="muted">{featuredLine(s.name, r.byPatch, s.pullsByPatch, `by ${s.patch.version || fmt(s.patch.day)}`)}.</p>}
       <div className="statbar kpis">
         <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : pct(r.now)}</div><div className="label">Now</div>{none ? <span className="muted">Enter your pulls on the Pulls page.</span> : <span className="chip">{s.have} pulls</span>}</div>
         <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : s.patch ? pct(r.byPatch) : '–'}</div><div className="label">{patchLabel}</div>{(none && s.patch) ? null : <span className="chip">{s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'}</span>}</div>
       </div>
       <section className="widget">
-        <div className="w-head">Odds<span className="w-note">Estimate</span></div>
+        <div className="w-head">Odds<span className="w-note">Estimate if featured</span></div>
         <div className="kv-row"><b>50% at {r.need50 ?? '–'} pulls, 90% at {r.need90 ?? '–'} pulls</b></div>
         {s.branches && none && <div className="kv-row">Guarantee unknown.</div>}
-        {s.branches && !none && <div className="kv-row">Guarantee unknown. If guaranteed {pct(s.branches.guaranteed.now)}. If 50/50 {pct(s.branches.fifty.now)}.</div>}
+        {s.branches && !none && <div className="kv-row">{featuredBranches(s.name, { guaranteed: s.branches.guaranteed.now, fifty: s.branches.fifty.now }, s.have)}</div>}
         <div className="muted small">Pity {s.pity}{s.known ? (s.guaranteed ? ', guaranteed' : ', 50/50') : ''}. Includes soft pity and the 50/50. Rates are community estimates.</div>
       </section>
     </>

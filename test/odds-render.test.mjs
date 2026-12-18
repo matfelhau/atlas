@@ -13,7 +13,7 @@ const now = Date.parse('2026-12-18T12:00:00Z');
 const mod = { characters: [{ id: 'furina', name: 'Furina' }] };
 
 test('Genshin: Now and By patch are one .kpis row with .big and sentence-case labels, lines sit in a widget', async () => {
-  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 20 }, guaranteed: { character: false } } });
+  const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 20 }, guaranteed: { character: false }, wallet: { currency: 1600, items: 0 } } });
   const c = classes(html);
   for (const k of ['kpis', 'big', 'label', 'widget', 'w-head', 'w-note']) assert.ok(c.has(k), `uses .${k}`);
   assert.equal([...c].some((k) => k.startsWith('odds-') && k !== 'odds-page'), false, 'no one-off odds-* classes');
@@ -21,7 +21,7 @@ test('Genshin: Now and By patch are one .kpis row with .big and sentence-case la
   assert.match(html, /<div class="label">Now<\/div>/);
   assert.match(html, /<div class="label">By [^<]+<\/div>/);
   assert.equal(/NOW|BY /.test(html), false, 'labels are sentence case in code');
-  assert.match(html, /Chance to get Furina with the pulls you have\./);
+  assert.match(html, /If Furina is featured: \d+% with \d+ pulls\./);
   assert.match(html, /50% at \d+ pulls, 90% at \d+ pulls/);
   assert.equal(c.has('seg'), false, 'one track, no switch');
   assert.equal(html.includes('At your'), false, 'no third number');
@@ -29,7 +29,7 @@ test('Genshin: Now and By patch are one .kpis row with .big and sentence-case la
 
 test('unknown guarantee uses the spec sentence with no dash', async () => {
   const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 73 }, wallet: { currency: 1600, items: 0 } } });
-  assert.match(html, /Guarantee unknown\. If guaranteed (&lt;1|&gt;99|\d+)%\. If 50\/50 (&lt;1|&gt;99|\d+)%\./);
+  assert.match(html, /Guarantee unknown\. If Furina is featured and guaranteed: (&lt;1|&gt;99|\d+)% with 10 pulls\. If Furina is featured and 50\/50: (&lt;1|&gt;99|\d+)% with 10 pulls\./);
   assert.equal(/\d% –|– If/.test(html), false, 'no dash inside the sentence');
 });
 
