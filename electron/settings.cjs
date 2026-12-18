@@ -16,7 +16,8 @@ const DEFAULTS = {
   density: 'comfortable', // 'comfortable' | 'compact': klasse på app-roten
   startPage: 'home',      // 'home' eller et spill-id: siden Atlas åpner på
   currency: 'NOK',        // valuta for Spending-sidene (bare visning, ingenting regnes om)
-  dayRollover: 4,         // timen (0-23) da "i dag" starter; lagres nå, brukes av dagsvelgere etter hvert
+  dayRollover: 4,
+  whatsNewSeen: '',       // What's new: siste endringslogg brukeren har åpnet ("versjon:antall"), styrer prikken i footeren         // timen (0-23) da "i dag" starter; lagres nå, brukes av dagsvelgere etter hvert
   ...OVERVIEW.defaults,   // spilloversikt: Compact/Rich og siste side per spill
   ...LAYOUT.defaults,     // Home: rekkefølge, størrelse og skjulte widgets per fane
   ...PRIVACY.defaults,    // personvern: hvem som kan se status, spilletid, figurer og UID (nobody som standard; ingenting sendes)
@@ -36,6 +37,7 @@ const VALID = {
   keepRunning: (v) => typeof v === 'boolean',
   paused: (v) => typeof v === 'boolean',
   demo: (v) => typeof v === 'boolean',
+  whatsNewSeen: (v) => typeof v === 'string' && v.length <= 40,
   scanner: (v) => typeof v === 'boolean',
   ...OVERVIEW.valid,
   ...LAYOUT.valid,

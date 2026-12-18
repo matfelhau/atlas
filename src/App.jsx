@@ -10,6 +10,8 @@ import DesignReference from './pages/DesignReference.jsx';
 import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
+import Footer from './Footer.jsx';
+import WhatsNew from './pages/WhatsNew.jsx';
 import TrayPanel from './TrayPanel.jsx';
 import { parseRoute, isTrayRoute, railActive, settingsPage, startRoute, legacyRedirect } from './nav.js';
 import { characterGroups, gameModule, features } from './games/index.js';
@@ -324,6 +326,8 @@ export default function App() {
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (
           <Achievements state={state} view={route[1] || ''} setPlayed={setPlayed} />
+        ) : page === 'whats-new' ? (
+          <WhatsNew state={state} version={id || ''} onSeen={(key) => { if (key && state.settings.whatsNewSeen !== key) window.atlas.setSetting('whatsNewSeen', key); }} />
         ) : page === 'design' ? (
           <DesignReference />
         ) : page === 'profile' ? (
@@ -333,6 +337,7 @@ export default function App() {
         )}
         </ErrorBoundary>
       </main>
+      <Footer version={state.app?.version} update={state.update} seen={state.settings.whatsNewSeen} active={page === 'whats-new'} />
       <ShortcutsOverlay />
       <ContextMenu />
     </div>
