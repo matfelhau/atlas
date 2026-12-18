@@ -159,6 +159,7 @@ jobs:
     # Fork PRs get no secrets and a read-only token, so the review only runs for branches in this repo.
     if: >-
       github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      !(startsWith(github.event.pull_request.head.ref, 'codex/') && contains(github.event.pull_request.labels.*.name, 'codex-reserve')) &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -259,6 +260,7 @@ jobs:
     needs: [test, qa, windows-qa, review]
     if: >-
       needs.review.outputs.verdict == 'approve' &&
+      !contains(github.event.pull_request.labels.*.name, 'codex-reserve') &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -275,8 +277,8 @@ jobs:
           CREATED: ${{ github.event.pull_request.created_at }}
         run: |
           # Read labels live, so a "hold" added while the review was running still counts.
-          if gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx hold; then
-            echo "::notice::PR has the 'hold' label; not merging."; exit 0
+          if gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -Exq 'hold|codex-reserve'; then
+            echo "::notice::Manual hold or reserve review; not merging."; exit 0
           fi
           # Claude teams' PRs wait for Codex' review; crossreview.yml merges them (docs/COLLAB.md).
           # Same rule as needsCrossReview() in scripts/collab/crossreview.mjs.
