@@ -216,8 +216,10 @@ export const DEADLINES = [['3m', '3 months'], ['6m', '6 months'], ['year', 'End 
 // Fristforslag som dagnøkkel (YYYY-MM-DD), eller null for ingen frist.
 export function deadlineFor(choice, now = Date.now()) {
   const d = new Date(startOfDay(now));
-  if (choice === '3m') d.setMonth(d.getMonth() + 3);
-  else if (choice === '6m') d.setMonth(d.getMonth() + 6);
+  // Måneder frem, men aldri forbi månedens siste dag (30. nov + 3 md = 28. feb, ikke 2. mars).
+  const add = (n) => { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); };
+  if (choice === '3m') add(3);
+  else if (choice === '6m') add(6);
   else if (choice === 'year') { d.setMonth(11, 31); if (d.getTime() <= startOfDay(now) + 30 * DAY) d.setFullYear(d.getFullYear() + 1); }
   else return null;
   return dayKey(d.getTime());
