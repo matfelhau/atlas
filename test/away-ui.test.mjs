@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseClock, played, preview, awayText } from '../src/away.js';
+import { parseClock, played, preview, awayText, checkRanges } from '../src/away.js';
 
 const M = 60_000;
 const local = (d, h, m = 0) => new Date(2026, 11, d, h, m).getTime(); // Dec 2026, local time
@@ -49,8 +49,8 @@ test('preview: session, day and week values before and after', () => {
 test('preview: a session across midnight counts on the start day', () => {
   const night = { game: 'genshin', start: local(17, 23, 0), end: local(18, 1, 0) };
   const p = preview([night], night, [{ from: local(17, 23, 30), to: local(18, 0, 30) }]);
-  assert.equal(p.day.before, 120 * M);
-  assert.equal(p.day.after, 60 * M);
+  assert.equal(p.day.before, 60 * M, 'only the 23:00 to 24:00 part belongs to the start day');
+  assert.equal(p.day.after, 30 * M);
   assert.equal(p.day.from, local(17, 0));
 });
 test('preview: other corrected sessions use their played time, the saved correction counts as before', () => {
@@ -74,4 +74,32 @@ test('awayText: one and two stretches', () => {
   assert.equal(awayText([a, { from: local(17, 19, 30), to: local(17, 19, 40) }]), 'Away 18:20 to 19:05, 19:30 to 19:40');
   assert.equal(awayText([]), '');
   assert.equal(awayText(null), '');
+});
+
+test('preview: Sunday 23:30 to Monday 01:00 with Monday away leaves Sunday and its week at 30 minutes', () => {
+  const night = { game: 'genshin', start: local(20, 23, 30), end: local(21, 1, 0) }; // Sunday 20 Dec
+  const p = preview([night], night, [{ from: local(21, 0, 10), to: local(21, 0, 30) }]);
+  assert.deepEqual(p.session, { before: 90 * M, after: 70 * M });
+  assert.deepEqual([p.day.before, p.day.after], [30 * M, 30 * M]);
+  assert.deepEqual([p.week.before, p.week.after], [30 * M, 30 * M]);
+  const q = preview([night], night, [{ from: local(20, 23, 40), to: local(20, 23, 50) }]);
+  assert.deepEqual([q.day.after, q.week.after], [20 * M, 20 * M], 'an away stretch before midnight still counts');
+});
+test('preview: other sessions are clipped to the period too', () => {
+  const late = { game: 'genshin', start: local(19, 23, 0), end: local(20, 1, 0), away: [], played: 120 * M }; // Saturday night into Sunday
+  const sun = { game: 'genshin', start: local(20, 10, 0), end: local(20, 11, 0) };
+  const p = preview([late, sun], sun, []);
+  assert.equal(p.day.before, 120 * M, 'one hour of the night session plus the Sunday session');
+  assert.equal(p.week.before, 180 * M, 'the whole night session is in the same Monday week');
+});
+test('checkRanges: boundaries are idempotent when the session starts and ends with seconds', () => {
+  const s = { game: 'genshin', start: local(17, 17, 40) + 45_000, end: local(17, 20, 10) + 20_000 };
+  const first = checkRanges(s, [{ from: parseClock(s, '17:40'), to: parseClock(s, '17:50') }]).ranges;
+  const again = checkRanges(s, first).ranges;
+  assert.deepEqual(again, first, 'revalidating the saved stretch changes nothing');
+  assert.equal(first[0].from, s.start);
+  assert.equal(preview([s], s, first).session.after, preview([s], s, again).session.after);
+  const tail = checkRanges(s, [{ from: local(17, 20, 0), to: parseClock(s, '20:10') }]).ranges;
+  assert.equal(tail[0].to, s.end);
+  assert.deepEqual(checkRanges(s, tail).ranges, tail);
 });

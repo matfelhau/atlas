@@ -26,7 +26,10 @@ function checkRanges(session, ranges) {
     if (!r || !Number.isFinite(r.from) || !Number.isFinite(r.to)) return { error: ERR.outside };
     const from = Math.round(r.from / MINUTE) * MINUTE, to = Math.round(r.to / MINUTE) * MINUTE;
     if (to <= from) return { error: ERR.order };
-    const a = Math.max(from, session.start), b = Math.min(to, session.end);
+    // Grensene er hele minutter, unntatt at en grense innenfor et halvt minutt fra øktens start/slutt legges på selve
+    // start/slutt. Samme regel gir samme svar når et lagret strekk renses på nytt (idempotent), så forhåndsvisning = lagret tid.
+    const a = from <= session.start + MINUTE / 2 ? session.start : from;
+    const b = to >= session.end - MINUTE / 2 ? session.end : to;
     if (b - a < MINUTE) return { error: ERR.outside };
     list.push({ from: a, to: b });
   }
@@ -78,7 +81,8 @@ function applyAway(all, games, sessions, gameId, start, ranges) {
 }
 
 // Kutter strekkene ut av øktene. Gir en ny liste med biter; input røres ikke. Hver bit etter et strekk har cut: true
-// (mergeSessions slår den aldri sammen med biten før). `rec` husker den lagrede økten biten kommer fra (for journalen).
+// (mergeSessions slår den aldri sammen med biten før). Biten før et strekk som går ut økten har endCut: true
+// (mergeSessions slår den aldri sammen med økten som kommer etterpå). `rec` husker den lagrede økten biten kommer fra (for journalen).
 function cutSessions(sessions, all) {
   if (!Array.isArray(sessions)) return [];
   if (!all || typeof all !== 'object') return sessions.slice();
@@ -94,6 +98,7 @@ function cutSessions(sessions, all) {
       cut = true;
     }
     if (cursor < s.end) out.push({ ...s, start: cursor, end: s.end, rec, cut: true });
+    else if (out.length) out[out.length - 1].endCut = true; // strekket går ut økten: neste økt skal heller ikke fylle det igjen
   }
   return out;
 }

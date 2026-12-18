@@ -105,3 +105,23 @@ test('cleanAway: drops entries without a real session and re-cleans the rest', (
   assert.deepEqual(Away.cleanAway(all, null), {});
   assert.deepEqual(Away.cleanAway({ [key]: [{ from: at(0), to: at(150) }] }, [S]), {}, 'an entry that leaves no play is dropped');
 });
+
+test('an away stretch that ends with the session is not filled back in by the next session (Join 15 and 60, undo)', () => {
+  const next = { game: 'genshin', start: S.end + 5 * M, end: S.end + 35 * M }; // 20:15 to 20:45
+  const stretch = { [key]: [{ from: at(140), to: at(150) }] }; // 20:00 to 20:10
+  const total = (list) => list.reduce((n, p) => n + (p.end - p.start), 0);
+  for (const join of [15, 60]) {
+    const merged = mergeSessions(Away.cutSessions([S, next], stretch), join * M);
+    assert.equal(merged.length, 2, `Join ${join}: two sessions`);
+    assert.deepEqual(merged.map((p) => [p.start, p.end]), [[at(0), at(140)], [next.start, next.end]]);
+    assert.equal(total(merged), 170 * M, `Join ${join}: 140 + 30 minutes`);
+    assert.equal(mergeSessions(Away.cutSessions([S, next], {}), join * M).length, 1, `Join ${join}: undo joins again`);
+  }
+  assert.equal(mergeSessions(Away.cutSessions([S, next], stretch), 0).length, 2);
+});
+test('cleanRanges: whole-minute boundaries, edges within 30 seconds snap to the session and cleaning is idempotent', () => {
+  const s = { game: 'genshin', start: T0 + 45_000, end: T0 + 150 * M + 20_000 };
+  const r = Away.cleanRanges(s, [{ from: T0, to: at(10) }, { from: at(140), to: at(150) }]);
+  assert.deepEqual(r, [{ from: s.start, to: at(10) }, { from: at(140), to: s.end }]);
+  assert.deepEqual(Away.cleanRanges(s, r), r);
+});

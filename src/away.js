@@ -32,22 +32,36 @@ const mondayOf = (t) => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
 };
 
+// Spilt tid av [start, end] som ligger i perioden [from, to), strekk (og lagrede korreksjoner) i samme periode trukket fra.
+const overlap = (a, b, from, to) => Math.max(0, Math.min(b, to) - Math.max(a, from));
+function playedIn(s, from, to) {
+  const span = s.end - s.start;
+  const inside = overlap(s.start, s.end, from, to);
+  if (!(span > 0) || !inside) return 0;
+  if (Array.isArray(s.away)) return Math.max(0, inside - s.away.reduce((n, r) => n + overlap(r.from, r.to, from, to), 0));
+  const value = Number.isFinite(s.played) ? s.played : span;
+  return value * (inside / span); // rader med spilt tid uten strekk: fordelt jevnt over økten
+}
+
 // Før/etter for økten, dagen økten startet og uka (man til søn). `sessions` er spillets økter med lagrede korrigeringer
 // allerede trukket fra (rader med `played`, ellers end minus start); `session` selv regnes ut fra `saved` før og `ranges` etter.
+// Hver periode teller bare den delen av økten og strekkene som ligger i perioden (en økt over midnatt deles mellom dagene).
 export function preview(sessions, session, ranges, saved = []) {
-  const value = (s) => (Number.isFinite(s.played) ? s.played : s.end - s.start);
   const others = (Array.isArray(sessions) ? sessions : []).filter((s) => s && (!s.game || s.game === session.game) && s.start !== session.start && s.rec?.start !== session.start);
   const day = startOfDay(session.start);
   const monday = mondayOf(session.start);
   const nextMonday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7).getTime();
-  const sum = (from, to) => others.filter((s) => s.start >= from && s.start < to).reduce((n, s) => n + value(s), 0);
   const d = new Date(day), nextDay = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
-  const dayRest = sum(day, nextDay), weekRest = sum(+monday, nextMonday);
+  const period = (from, to) => {
+    const rest = others.reduce((n, s) => n + playedIn(s, from, to), 0);
+    const mine = (r) => Math.max(0, overlap(session.start, session.end, from, to) - (r || []).reduce((n, x) => n + overlap(Math.max(x.from, session.start), Math.min(x.to, session.end), from, to), 0));
+    return { from, before: rest + mine(saved), after: rest + mine(ranges) };
+  };
   const before = played(session, saved), after = played(session, ranges);
   return {
     session: { before, after },
-    day: { from: day, before: dayRest + before, after: dayRest + after },
-    week: { from: +monday, before: weekRest + before, after: weekRest + after },
+    day: period(day, nextDay),
+    week: period(+monday, nextMonday),
   };
 }
 

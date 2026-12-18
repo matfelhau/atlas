@@ -96,4 +96,6 @@ function parseBag(text, words, cell, materials) {
   return { id: String(mat.id), count: hits[0].count, conf: hits[0].conf };
 }
 
-module.exports = { parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
+const { parseAchievements, parseMapProgress } = require('./progress-text.cjs');
+
+module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
