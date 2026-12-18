@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'played', 'progress', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'passes', 'played', 'progress', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -51,6 +51,7 @@ test('demo data never replaces what the user has', () => {
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
+    passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
@@ -261,4 +262,13 @@ test('demo breaks stay separate', () => {
   assert.deepEqual(demo.withDemoData({}, true, NOW).breaks, b);
   const real = { rest: ['2026-12-01'], trips: [] };
   assert.deepEqual(demo.withDemoData({ breaks: real }, true, NOW).breaks, undefined);
+});
+
+test('sample passes only appear for an empty store in demo', () => {
+  const stored = { passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } } };
+  assert.equal(demo.withDemoData({}, false, NOW).passes, undefined);
+  assert.equal(demo.withDemoData(stored, true, NOW).passes, undefined);
+  const sample = demo.withDemoData({}, true, NOW).passes;
+  assert.equal(sample.genshin.welkin.days.length, 5);
+  assert.deepEqual(sample, demo.passes(NOW));
 });

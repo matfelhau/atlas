@@ -42,6 +42,12 @@ function Members({ cell, gameId, m, nameOf }) {
 export function GapsView({ gameId, m, roles, elements, gaps, nameOf, picked, onPick }) {
   if (!m.hasOwned) return <Empty gameId={gameId} />;
   const { built, gaps: count, filled, cells } = gapKpis(m);
+  if (!cells) return <div className="empty">
+    <div>Coverage unknown</div>
+    <div className="muted">No characters have both a known role and an element.</div>
+    {m.unknownRole.length > 0 && <div className="muted">Role unknown: {m.unknownRole.map(nameOf).join(', ')}.</div>}
+    {m.noElement > 0 && <div className="muted">{m.noElement} without an element not shown.</div>}
+  </div>;
   const labels = Object.fromEntries(roles.list);
   const title = (element, role) => role ? element + ' ' + labels[role].toLowerCase() : element + ', all roles';
   const active = picked ?? firstCell(m, gaps);
@@ -99,18 +105,35 @@ export function GapsView({ gameId, m, roles, elements, gaps, nameOf, picked, onP
   </>;
 }
 
+export async function loadGapDetails(mod) {
+  try {
+    return (await mod.loadDetails()) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function DetailsState({ details }) {
+  if (details === undefined) return <div className="empty muted">Loading</div>;
+  return <div className="empty">
+    <div>Coverage unknown</div>
+    <div className="muted">Could not load character details. Reopen Gaps to try again.</div>
+  </div>;
+}
+
 export default function RosterGaps({ gameId, mod, owned, builds, banners, last }) {
-  const [details, setDetails] = useState(null);
+  const [details, setDetails] = useState();
   const [picked, onPick] = useState(null);
   const hasOwned = owned.length > 0;
   useEffect(() => {
     if (!hasOwned) return;
     let live = true;
-    mod.loadDetails().then(d => { if (live) setDetails(d); });
+    setDetails(undefined);
+    loadGapDetails(mod).then(d => { if (live) setDetails(d); });
     return () => { live = false; };
   }, [mod, hasOwned]);
   if (!hasOwned) return <Empty gameId={gameId} />;
-  if (!details) return <div className="empty muted">Loading</div>;
+  if (!details) return <DetailsState details={details} />;
   const byId = buildsByChar(mod.characters, builds, c => details.characters?.[c.id]);
   const elements = mod.elements.map(([name, icon]) => [name, mod.elementIcon?.(name) ?? icon]);
   const m = matrix(mod.characters, owned, byId, mod.roles, elements);

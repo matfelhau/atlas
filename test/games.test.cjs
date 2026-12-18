@@ -179,3 +179,8 @@ test('cooldowns config is validated (spec 126)', () => {
   assert.throws(() => validate({ ...base(), cooldowns: [{ id: 'a', name: 'A', checklist: 'bounties' }] }), /not a weekly checklist item/, 'no checklist at all');
   assert.ok(games.find((x) => x.id === 'genshin').cooldowns.length === 3, 'Genshin declares its cooldowns');
 });
+
+test('monthly passes use game-specific config and require a checklist', () => {
+  assert.deepEqual(games.flatMap(g => g.passes || []).map(p => p.id), ['welkin','supply-pass','membership']);
+  assert.throws(() => validate({ ...base(), passes: [{ id: 'p', name: 'Pass' }] }), /pass/i);
+});
