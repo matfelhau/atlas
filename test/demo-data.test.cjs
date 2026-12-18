@@ -13,7 +13,7 @@ const games = [{ id: 'genshin', pulls: {} }];
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['gear', 'shelf', 'spending', 'teams', 'valuehist']);
+  assert.deepEqual(Object.keys(d).sort(), ['gear', 'shelf', 'spending', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -22,6 +22,7 @@ test('demo data never replaces what the user has', () => {
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
     gear: { genshin: { last: { relic: {} } } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
+    walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
@@ -74,4 +75,16 @@ test('withDemoData does not change its input', () => {
   const copy = JSON.stringify(data);
   demo.withDemoData(data, true, NOW);
   assert.equal(JSON.stringify(data), copy);
+});
+
+test('demo wallet log is added only with demo on and an empty real log', () => {
+  const W = require('../electron/walletlog.cjs');
+  const d = demo.withDemoData({}, true, NOW);
+  const list = d.walletLog.genshin;
+  assert.ok(list.length >= 8 && list.length <= 11);
+  assert.deepEqual(W.cleanLog(list, NOW), list, 'passes the shared cleaner');
+  assert.equal(demo.withDemoData({}, false, NOW).walletLog, undefined);
+  const real = { genshin: [{ at: NOW - 1000, currency: 10, items: 0, src: 'manual' }] };
+  assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined);
+  assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
 });
