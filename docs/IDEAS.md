@@ -16,15 +16,25 @@ Atlas is getting many features, so it needs a clear structure before the next wa
 
 Not picked yet. Build the chosen structure as its own wave before Wave E layout work.
 
+Input from Maya (2026-12-18, on Mathias's behalf, not a choice): use B's game workspaces for the details, but compare that with one global Today entry point. Prototype one journey before deciding: open Atlas → see what is urgent → open the right place → mark it done → the row disappears.
+
+## Proposed improvements to existing ideas (not approved for building)
+
+Input from Maya on Mathias's behalf, 2026-12-18. Recorded as proposals only; Mathias decides.
+
+- **M1, Today (44) + Reset lanes (35):** show at most three actions drawn from the checklist (4), event rewards (6) and the upgrade plan (16), each with game icon, one reason and a link to the right place. Hide finished items. If nothing is urgent, keep the page calm. Reuse the reset logic; no new countdowns.
+- **M2, Patch prep (5) + Savings (1) + Upgrade plan (16):** show the bottleneck, e.g. "Pulls: on track · Materials: farm Thursday". Keep resources you have apart from estimated income. Show "Unknown" when the data is missing, and never count the same reward twice.
+- **M3, Team builder (13) → Build targets (14) → Upgrade plan (16):** from a team, pick one character and add its next concrete upgrade to the existing queue. Explain the priority, avoid duplicates, never change the team automatically.
+
 ## Planlegging og trekk
 
 | # | Idea | Status | Size | Notes |
 |---|---|---|---|---|
-| 1 | Pull savings | Built (#67) | medium |  |
+| 1 | Pull savings | Built (#67) | medium | Proposed improvement M2 (not approved). |
 | 2 | Pity across games | Built (#60) | large |  |
 | 3 | Stamina and resin plan | Built (#59) | medium |  |
 | 4 | Daily and weekly checklist | Built (#62) | medium |  |
-| 5 | Patch prep | Picked | large | Needs 1 and 16. |
+| 5 | Patch prep | Picked | large | Needs 1 and 16. Proposed improvement M2 (not approved). |
 | 6 | Event rewards | Built (#61) | medium |  |
 
 ## Spilletid og vaner
@@ -42,10 +52,10 @@ Not picked yet. Build the chosen structure as its own wave before Wave E layout 
 
 | # | Idea | Status | Size | Notes |
 |---|---|---|---|---|
-| 13 | Team builder | Built (#57) | medium | Most important group (13–18). |
-| 14 | Build targets | Built (#55) | medium |  |
+| 13 | Team builder | Built (#57) | medium | Most important group (13–18). Proposed improvement M3 (not approved). |
+| 14 | Build targets | Built (#55) | medium | Proposed improvement M3 (not approved). |
 | 15 | Roster table | Built (#53) | small |  |
-| 16 | Upgrade plan | Built (#58) | large |  |
+| 16 | Upgrade plan | Built (#58) | large | Proposed improvements M2 and M3 (not approved). |
 | 17 | Compare builds | Built (#56) | medium |  |
 | 18 | Collection timeline | Built (#54) | medium |  |
 
@@ -79,7 +89,7 @@ Not picked yet. Build the chosen structure as its own wave before Wave E layout 
 | 32 | Attention shift | Not picked | small |  |
 | 33 | First 30 days | Not picked | medium |  |
 | 34 | Welcome back | Not picked | medium |  |
-| 35 | Reset lanes | Picked | medium |  |
+| 35 | Reset lanes | Picked | medium | Proposed improvement M1 (not approved). |
 | 36 | Played log | Not picked | small |  |
 
 ## Runde 2 · Dypere innsikt
@@ -98,7 +108,7 @@ Not picked yet. Build the chosen structure as its own wave before Wave E layout 
 | # | Idea | Status | Size | Notes |
 |---|---|---|---|---|
 | 43 | Edit Library layout | Picked | medium |  |
-| 44 | Today view | Picked | medium |  |
+| 44 | Today view | Picked | medium | Proposed improvement M1 (not approved). |
 | 45 | Game overview redesign | Picked | medium |  |
 | 46 | Pins and recents | Picked | small |  |
 | 47 | Notes and to-dos | Not picked | medium |  |
