@@ -240,3 +240,7 @@ test('a timer is ordered with the other items by time', () => {
   const kinds = next24(s, now).items.map((i) => i.kind);
   assert.ok(kinds.indexOf('stamina') < kinds.indexOf('cooldown'));
 });
+
+test('rest silences streak warnings', () => {
+  assert.deepEqual(streakWarnings(st({ sessions: playDays('g', [15,16,17]), breaks: { rest: ['2026-12-18'] } }), now), []);
+});

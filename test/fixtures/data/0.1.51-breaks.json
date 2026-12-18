@@ -740,11 +740,20 @@
     "demo": false,
     "startWithWindows": true
   },
-  "away": {
-    "genshin:1765000000000": [
+  "welcome": {
+    "genshin": 1765200000000
+  },
+  "breaks": {
+    "rest": [
+      "2026-12-18"
+    ],
+    "trips": [
       {
-        "from": 1765003600000,
-        "to": 1765006300000
+        "id": "1",
+        "name": "Trip",
+        "from": "2026-12-24",
+        "to": "2026-12-27",
+        "game": null
       }
     ]
   }
