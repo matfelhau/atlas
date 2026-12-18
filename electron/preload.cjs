@@ -32,6 +32,9 @@ contextBridge.exposeInMainWorld('atlas', {
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
+  backupNow: () => ipcRenderer.invoke('backup-now'),
+  restoreBackup: (name) => ipcRenderer.invoke('restore-backup', name),
+  openBackupsFolder: () => ipcRenderer.invoke('open-backups-folder'),
   onState: (fn) => {
     const handler = (_e, s) => fn(s);
     ipcRenderer.on('state', handler);

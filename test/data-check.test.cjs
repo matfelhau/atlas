@@ -1,0 +1,105 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { checkData, report, needsWork, SOON } = require('../electron/data-check.cjs');
+const games = require('../electron/games/index.cjs');
+
+const NOW = Date.UTC(2026, 11, 18, 12); // 18. des. 2026, 12:00 UTC
+const DAY = 86400000;
+const game = (extra) => ({ id: 'g', name: 'G', features: [], ...extra });
+const only = (findings, what) => findings.filter((f) => f.what === what);
+
+test('a known upcoming patch is OK', () => {
+  const [f] = checkData({ games: [game({ patches: { cycle: 42, known: [['1.0', '2026-12-01'], ['1.1', '2026-12-23']] } })], now: NOW });
+  assert.equal(f.level, 'ok');
+  assert.match(f.text, /1\.1 on 2026-12-23/);
+});
+
+test('a patch on today counts as upcoming', () => {
+  const [f] = checkData({ games: [game({ patches: { known: [['2.0', '2026-12-18']] } })], now: NOW });
+  assert.equal(f.level, 'ok');
+});
+
+test('a predicted patch far away is info, close is warn', () => {
+  const far = checkData({ games: [game({ patches: { cycle: 42, known: [['7.3', '2026-12-16']] } })], now: NOW });
+  assert.equal(far[0].level, 'info');
+  assert.match(far[0].text, /2027-01-27, in 40 days/);
+  const near = checkData({ games: [game({ patches: { cycle: 42, known: [['7.3', '2026-11-10']] } })], now: NOW });
+  assert.equal(near[0].level, 'warn');
+  assert.ok(SOON >= 14);
+});
+
+test('a predicted patch that already passed is stale', () => {
+  const [f] = checkData({ games: [game({ patches: { cycle: 42, known: [['1.0', '2026-10-01']] } })], now: NOW });
+  assert.equal(f.level, 'stale');
+});
+
+test('no cycle and nothing upcoming asks for the next date', () => {
+  const [f] = checkData({ games: [game({ patches: { known: [['1.0', '2026-12-04']] } })], now: NOW });
+  assert.equal(f.level, 'warn');
+  assert.match(f.text, /Add the next version/);
+});
+
+test('games without patches give no patch findings', () => {
+  assert.deepEqual(checkData({ games: [game({})], now: NOW }), []);
+  assert.deepEqual(checkData({ games: [], now: NOW }), []);
+  assert.deepEqual(checkData({ now: NOW }), []);
+});
+
+test('reset anchors: far-future and very old anchors are flagged, monthly ones are not', () => {
+  const g = game({ resets: [
+    { name: 'Far', every: 14, from: '2027-02-01', at: '04:00 UTC+1' },
+    { name: 'Old', every: 14, from: '2026-01-01', at: '04:00 UTC+1' },
+    { name: 'Fine', every: 14, from: '2026-12-25', at: '04:00 UTC+1' },
+    { name: 'Monthly', monthly: 16, at: '04:00 UTC+1' },
+  ] });
+  const r = only(checkData({ games: [g], now: NOW }), 'resets');
+  assert.deepEqual(r.map((f) => [f.level, f.text.split(':')[0]]), [['warn', 'Far'], ['info', 'Old']]);
+});
+
+const bannerGame = game({ id: 'genshin', features: ['banners', 'events'] });
+
+test('snapshots: fresh and running is fine', () => {
+  const banners = { genshin: [{ end: NOW + 20 * DAY }], updated: NOW - DAY };
+  const events = { genshin: [{ end: NOW + 10 * DAY }], updated: NOW - DAY };
+  assert.deepEqual(checkData({ games: [bannerGame], banners, events, now: NOW }), []);
+});
+
+test('snapshots: old, running out, ended, empty and missing', () => {
+  const banners = { genshin: [{ end: NOW + 3 * DAY }], updated: NOW - 30 * DAY };
+  const events = { genshin: [{ end: NOW - DAY }], updated: NOW };
+  const f = checkData({ games: [bannerGame], banners, events, now: NOW });
+  const b = only(f, 'banners');
+  assert.deepEqual(b.map((x) => x.level).sort(), ['warn', 'warn']);
+  assert.match(b.map((x) => x.text).join(' '), /30 days old/);
+  assert.equal(only(f, 'events')[0].level, 'stale');
+  assert.equal(only(checkData({ games: [bannerGame], banners: { genshin: [] , updated: NOW }, events, now: NOW }), 'banners')[0].level, 'stale');
+  assert.equal(only(checkData({ games: [bannerGame], banners: null, events, now: NOW }), 'banners')[0].level, 'stale');
+  assert.match(only(checkData({ games: [bannerGame], banners: { genshin: [{ end: NOW + 30 * DAY }] }, events, now: NOW }), 'banners')[0].text, /unknown age/);
+});
+
+test('snapshots are only checked for games with that feature', () => {
+  assert.deepEqual(checkData({ games: [game({})], banners: null, events: null, now: NOW }), []);
+});
+
+test('report sorts by urgency and says when nothing is needed', () => {
+  const f = [
+    { level: 'ok', game: 'a', what: 'patches', text: 'fine' },
+    { level: 'stale', game: 'b', what: 'patches', text: 'late' },
+    { level: 'info', game: null, what: 'banners', text: 'fyi' },
+  ];
+  const r = report(f, NOW);
+  assert.match(r, /^# Atlas data check, 2026-12-18/);
+  assert.match(r, /1 thing needs updating/);
+  assert.ok(r.indexOf('Out of date') < r.indexOf('Good to know') && r.indexOf('Good to know') < r.indexOf('## OK'));
+  assert.match(r, /- \*\*b\*\* \(patches\) late/);
+  assert.match(r, /- \(banners\) fyi/);
+  assert.match(report([], NOW), /Nothing needs updating/);
+  assert.equal(needsWork(f), true);
+  assert.equal(needsWork([f[0], f[2]]), false);
+});
+
+test('the real game files and snapshots can be checked', () => {
+  const findings = checkData({ games, banners: require('../electron/banners-snapshot.json'), events: require('../electron/events-snapshot.json'), now: NOW });
+  assert.ok(findings.length >= games.length - 1);
+  for (const f of findings) assert.ok(['ok', 'info', 'warn', 'stale'].includes(f.level));
+});

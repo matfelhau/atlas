@@ -59,8 +59,10 @@ function migrate(saved) {
 }
 
 // Én type sine kanaler, med standard for det som mangler (gamle eller delvis lagrede data).
+// Typer uten datakilde ennå (TYPE_INFO available: false) er alltid av.
 function pref(settings, type) {
   const base = defaultTypes()[type];
+  if (!base) return { bell: false, windows: false };
   const v = isObj(settings) && isObj(settings.notifyTypes) ? settings.notifyTypes[type] : null;
   return { bell: isObj(v) && bool(v.bell) ? v.bell : base.bell, windows: isObj(v) && bool(v.windows) ? v.windows : base.windows };
 }

@@ -31,6 +31,7 @@ const Inbox = require('./inbox.cjs');
 const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
 const Transfer = require('./transfer.cjs');
+const Backup = require('./backup.cjs');
 
 const SHOT = process.argv.includes('--shot');
 const HIDDEN = process.argv.includes('--hidden');
@@ -53,6 +54,8 @@ let eventFeed = null;
 let scanner = null;
 let history = null;
 let notifyTimer = null;
+let backupTimer = null;
+let backups = []; // Backup.list(), oppdateres når en backup lages eller gjenopprettes
 let pending = new Map(); // holdte varsler (nøkkel -> hendelse), i minnet; avledede hendelser kommer tilbake av seg selv
 const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
 
@@ -86,7 +89,8 @@ function state() {
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
-    app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged },
+    app: { version: app.getVersion(), data: store.file, packaged: app.isPackaged, recovered: store.recovered },
+    backups, // automatiske og manuelle backuper, nyeste først (electron/backup.cjs)
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
@@ -457,6 +461,44 @@ ipcMain.handle('import-apply', async (_e, opts) => {
   push();
   return result.counts;
 });
+// Backup: daglig og før oppdateringer (electron/backup.cjs). Skriver dataene til disk først.
+function runBackup(kind = null) {
+  const dir = app.getPath('userData');
+  const opts = { version: app.getVersion() };
+  store.flush();
+  history?.save?.();
+  const made = kind ? [Backup.create(dir, kind, opts)].filter(Boolean) : Backup.auto(dir, opts);
+  backups = Backup.list(dir);
+  if (made.length) push();
+  return made;
+}
+ipcMain.handle('backup-now', () => runBackup('manual').length > 0);
+ipcMain.handle('open-backups-folder', () => {
+  const dir = path.join(app.getPath('userData'), Backup.DIR);
+  fs.mkdirSync(dir, { recursive: true });
+  shell.openPath(dir);
+});
+ipcMain.handle('restore-backup', async (_e, name) => {
+  const b = backups.find((x) => x.name === name);
+  if (!b) return false;
+  const r = await dialog.showMessageBox(win, {
+    type: 'warning',
+    buttons: ['Cancel', 'Restore and restart'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Restore backup',
+    message: `Restore the backup from ${new Date(b.at).toLocaleString()}?`,
+    detail: 'Your current data is saved as a backup first, so you can go back. Atlas restarts afterwards.',
+  });
+  if (r.response !== 1) return false;
+  tracker?.stop();
+  store.flush(); // så åpne økter er med i backupen av det som er nå
+  store.cancel();
+  if (!Backup.restore(app.getPath('userData'), name, { version: app.getVersion() })) return false;
+  app.relaunch();
+  app.exit(0);
+  return true;
+});
 ipcMain.handle('clear-history', async () => {
   const r = await dialog.showMessageBox(win, {
     type: 'warning',
@@ -512,13 +554,16 @@ async function screenshots() {
 app.on('second-instance', () => createWindow());
 app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
 app.on('will-quit', () => globalShortcut.unregisterAll());
-app.on('before-quit', () => { clearInterval(notifyTimer); tracker?.stop(); banners?.stop(); eventFeed?.stop(); scanner?.stop(); });
+app.on('before-quit', () => { clearInterval(notifyTimer); clearInterval(backupTimer); tracker?.stop(); banners?.stop(); eventFeed?.stop(); scanner?.stop(); });
 
 app.whenReady().then(() => {
   if (!SHOT && app.isPackaged && preview.isPreview(app.getVersion())) {
     preview.seedFromStable(path.join(app.getPath('appData'), 'Atlas'), app.getPath('userData'));
   }
+  // Backup før dataene lastes, så en ny versjon aldri rører en fil uten at det finnes en kopi.
+  if (!SHOT) { try { Backup.auto(app.getPath('userData'), { version: app.getVersion() }); } catch (e) { console.error('backup', e); } }
   store = new Store(app.getPath('userData'));
+  if (!SHOT) backups = Backup.list(app.getPath('userData'));
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);
@@ -533,6 +578,8 @@ app.whenReady().then(() => {
   tracker = new Tracker(store, games, push, skip);
   tracker.start();
   notifyTimer = setInterval(notifyTick, 30_000);
+  // Atlas står ofte på i dagevis i tray: sjekk hver time om dagens backup mangler.
+  backupTimer = setInterval(() => { try { runBackup(); } catch (e) { console.error('backup', e); } }, 60 * 60 * 1000);
   updater = new Updater(push);
   updater.start();
   banners.start();
