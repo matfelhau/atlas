@@ -45,6 +45,45 @@ test('round trip survives the real store file on disk', () => {
   assert.deepEqual(f.data.sessions, data().sessions);
 });
 
+test('applying an import validates the combined data before the next restart', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-import-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const s = new Store(dir);
+  const valid = data().sessions[0];
+  s.data.active = { hsr: { start: NOW, seen: NOW } };
+  s.data.future = { keep: true };
+  delete s.data.inbox;
+  s.applyImport({ owned: 'bad', journal: [], sessions: [valid, null, { game: 'oops' }] });
+  assert.deepEqual(s.data.owned, {});
+  assert.deepEqual(s.data.journal, {});
+  assert.deepEqual(s.data.sessions, [valid]);
+  assert.deepEqual(s.data.inbox, Store.EMPTY.inbox);
+  assert.deepEqual(s.data.active.hsr, { start: NOW, seen: NOW });
+  assert.deepEqual(s.data.future, { keep: true });
+  s.flush();
+  assert.deepEqual(new Store(dir).data, s.data);
+});
+
+test('old exports keep omitted and rejected local sections in both import modes', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-import-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const old = require('./fixtures/data/0.1.0-first.json');
+  const file = parsed({ format: T.FORMAT, schema: 1, data: { ...old, wishlist: 'bad' } });
+  for (const mode of ['merge', 'replace']) {
+    const s = new Store(dir);
+    s.data.wishlist = { genshin: ['keep'] };
+    s.data.settings = { demo: true };
+    s.data.goals = { hsr: { keep: true } };
+    const result = T.merge(file, { data: s.data }, { mode });
+    s.applyImport(result.data);
+    assert.deepEqual(s.data.sessions, old.sessions);
+    assert.deepEqual(s.data.owned, old.owned);
+    assert.deepEqual(s.data.wishlist, { genshin: ['keep'] });
+    assert.deepEqual(s.data.goals, { hsr: { keep: true } });
+    assert.deepEqual(s.data.settings, { demo: true });
+  }
+});
+
 test('demo data is never exported: no demo setting, no demo builds, no invalid sessions', () => {
   const f = exported({ settings: { ...settings.DEFAULTS, demo: true, startWithWindows: true }, builds: { ...builds(), fake: { id: 'fake', demo: true, level: 1 } } });
   assert.ok(!('demo' in f.settings));

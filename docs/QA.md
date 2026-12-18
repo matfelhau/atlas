@@ -99,7 +99,7 @@ Status: **open**, **fixed (#PR)**, **Needs Mathias** (product decision).
 | Q16 | Collection | 11 of 12 characters are under "Unknown date", each with "Set date" | big | Needs Mathias |
 | Q17 | Settings › General/Privacy | Sign-in "Coming soon" and full privacy controls for a sign-in that does not exist yet | big | decided: keep, sign-in is a planned feature |
 | Q18 | Home › Event rewards | Event names wrapped one word per line and "Add event" broke over two lines in the narrow panel (found by the new squeezed-text check) | small | fixed (#115) |
-| Q19 | Import (Settings › Data) | `import-apply` puts the merged file into the store with `Object.assign` without running it through `electron/migrate.cjs`, so an export with odd shapes could leave a key with the wrong type (found by the daily security review) | small | open |
+| Q19 | Import (Settings › Data) | `import-apply` puts the merged file into the store with `Object.assign` without running it through `electron/migrate.cjs`, so an export with odd shapes could leave a key with the wrong type (found by the daily security review) | small | fixed (#204) |
 
 ### Round 2 (2026-12-18)
 
