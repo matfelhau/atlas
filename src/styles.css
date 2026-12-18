@@ -843,6 +843,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* Roster table (Characters-fanen, tabellvisning) */
 .roster-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+.roster-wrap .roster { display: table; }
 .roster { width: 100%; border-collapse: collapse; font-size: 14px; }
 .roster th { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .roster th button { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }

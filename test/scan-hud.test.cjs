@@ -76,3 +76,41 @@ test('OCR noise, empty and non-text input give null', () => {
 test('the first valid reading wins when text has a bad one first', () => {
   assert.equal(parseHud('Original Resin 250/200\nOriginal Resin 120/200').resin.value, 120);
 });
+
+// Bag counts (idea 99): the name from the detail panel, the number under the selected cell.
+const { parseBag } = require('../electron/scan-hud.cjs');
+const MATS = [{ id: '104342', name: 'Guide to Freedom' }, { id: '104341', name: 'Teachings of Freedom' }];
+const CELL = { x: 100, y: 100, width: 90, height: 110 }; // the lower third starts at y 173
+const word = (text, x, y, conf = 93) => ({ text, conf, box: { x, y, width: 30, height: 14 } });
+
+test('bag: name and the count in the lower third of the selected cell', () => {
+  const words = [word('Lv.2', 110, 110), word('12', 130, 185)];
+  assert.deepEqual(parseBag('Guide to Freedom\nCharacter Talent Material', words, CELL, MATS), { id: '104342', count: 12, conf: 93 });
+});
+
+test('bag: thousands separator and a leading x', () => {
+  assert.equal(parseBag('Guide to Freedom', [word('1,236', 120, 190)], CELL, MATS).count, 1236);
+  assert.equal(parseBag('Guide to Freedom', [word('x46', 120, 190)], CELL, MATS).count, 46);
+});
+
+test('bag: an unknown name gives null', () => {
+  assert.equal(parseBag('Mystery Dust', [word('12', 130, 185)], CELL, MATS), null);
+  assert.equal(parseBag('', [word('12', 130, 185)], CELL, MATS), null);
+});
+
+test('bag: no selected cell gives null', () => {
+  assert.equal(parseBag('Guide to Freedom', [word('12', 130, 185)], null, MATS), null);
+});
+
+test('bag: no number in the cell gives null, numbers in the upper part or in other cells are ignored', () => {
+  assert.equal(parseBag('Guide to Freedom', [word('Guide', 120, 190)], CELL, MATS), null);
+  assert.equal(parseBag('Guide to Freedom', [word('12', 130, 120)], CELL, MATS), null, 'upper part of the cell');
+  assert.equal(parseBag('Guide to Freedom', [word('12', 300, 185)], CELL, MATS), null, 'another cell');
+  assert.equal(parseBag('Guide to Freedom', [], CELL, MATS), null);
+  assert.equal(parseBag('Guide to Freedom', [word('123456', 120, 190)], CELL, MATS), null, 'over the count cap');
+});
+
+test('bag: a word with no conf gives conf null, and a bad box is skipped', () => {
+  assert.deepEqual(parseBag('Guide to Freedom', [{ text: '7', box: { x: 130, y: 185, width: 20, height: 14 } }], CELL, MATS), { id: '104342', count: 7, conf: null });
+  assert.equal(parseBag('Guide to Freedom', [{ text: '7' }, { text: '7', box: { x: 'a' } }], CELL, MATS), null);
+});

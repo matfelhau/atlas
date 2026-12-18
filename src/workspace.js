@@ -43,6 +43,7 @@ const TEMPLATES = {
         { key: 'sources', label: 'By source', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },
         { key: 'goals', label: 'Goals', needs: 'goals' },
+        { key: 'bag', label: 'Bag', needs: 'bag' },
         { key: 'waste', label: 'Wasted resin', needs: 'waste' },
       ] },
       { key: 'endgame', label: 'Endgame', needs: 'endgame' },

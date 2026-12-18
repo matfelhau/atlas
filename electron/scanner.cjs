@@ -4,7 +4,7 @@
 // aldri nettverkstrafikken. Bildene lagres ikke, de leses i minnet og kastes.
 const fs = require('fs');
 const path = require('path');
-const { parseScan, applyScan, summary, readHead, scanCoverage, splitUnsure } = require('./scan-parse.cjs');
+const { parseScan, applyScan, summary, readHead, scanCoverage, splitUnsure, findName } = require('./scan-parse.cjs');
 const img = require('./scan-image.cjs');
 const hud = require('./scan-hud.cjs');
 const ScanLog = require('./scanlog.cjs');
@@ -39,15 +39,17 @@ class Scanner {
   // onRelic: (result) => void, kalt når en enkelt artefakt ble lest (result.patch.relic).
   // onRealm: ({ coins?, rank?, shop? }, now) => void, kalt når teapot- eller butikkskjermen ble lest (Realm currency).
   // onResin: (value, now) => void, kalt når resin er lest to sjekker på rad (uten onResin leses ikke resin).
+  // onBag: ({ id, count, conf }, now) => 'saved' | 'unchanged' | 'held' | null, kalt når inventaret ble lest med ett materiale valgt (idé 99).
+  // Uten onBag leses ikke inventaret. Hver lesing logges med onRead (screen 'bag').
   // onRead: (entry) => void, kalt etter hver lesing av en karakterskjerm (også feil) og for hver verdi
   // som er rettet for hånd (se electron/scanlog.cjs). probe() kaller den aldri.
   // onValues(id, changes, src, now): kalt når verdier på en karakter endret seg (src scan, manual, review eller restore), for
   // verdihistorikken (idé 77, electron/valuehist.cjs). changes: [{ field, from, to, ignored? }].
   // review: () => lagret review (electron/review.cjs), for husket valg. onReview({ char, screen, at, held }) kalles når usikre
   // verdier holdes tilbake (idé 74). ocr.words (valgfritt) = ordene fra siste kall: [{ text, conf, box }].
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onRead, review, onReview, onValues }) {
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onBag, onRead, review, onReview, onValues }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onRead, review, onReview, onValues });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onBag, onRead, review, onReview, onValues });
     this.crops = new Map(); // sak-id -> PNG som data-URL, bare i minnet (maks 30), aldri på disk
     this.collect = null; // ord fra OCR-passene mens panelet leses
     this.size = null; // [bredde, høyde] på bildet der en karakterskjerm sist ble sett
@@ -173,6 +175,7 @@ class Scanner {
       }
       this.sig = null;
       if (this.onRealm) for (const frame of frames) await this.realm(frame, now);
+      if (this.onBag) for (const frame of frames) await this.bag(frame, now);
       if (this.onResin) await this.readHud(frames, now);
       return null;
     } catch {
@@ -314,32 +317,78 @@ class Scanner {
     return String(v);
   }
 
-  // Uten karakterskjerm: er teapot eller realm-butikken åpen? Hvert område leses først når det har stått stille i to
-  // sjekker, og bare én gang per bilde. Teksten må også gi tall (parseTeapot/parseShop), ellers skjer ingenting.
-  async realm(frame, now) {
+  // Stå-stille-sjekken for ett område (REGIONS[key]): et bilde leses først når det har stått uendret i to sjekker på rad,
+  // og bare én gang. Gir { text, words, part, rect } én gang per uendret bilde, ellers null. words: ordene fra OCR
+  // ([{ text, conf, box }], boksene er i området), part: utsnittet som BGRA, rect: området i bildet.
+  async area(key, frame, now, mode = 'bright', psm = '6') {
     const { width: W, height: H } = frame;
+    const rect = img.rect(W, H, img.REGIONS[key]);
+    const part = crop(frame, rect);
+    const sig = img.signature(part, rect.width, rect.height);
+    const prev = this.realmSig[key];
+    if (!prev || !img.same(sig, prev.sig)) {
+      this.realmSig[key] = { sig, read: false };
+      return null;
+    }
+    if (prev.read) return null;
+    const words = [];
+    this.collect = words;
+    let text;
+    try {
+      text = await this.text(part, rect.width, rect.height, mode, psm);
+    } finally {
+      this.collect = null;
+    }
+    prev.read = true;
+    return { text, words, part, rect };
+  }
+
+  // Uten karakterskjerm: er teapot eller realm-butikken åpen? Teksten må også gi tall (parseTeapot/parseShop), ellers skjer ingenting.
+  async realm(frame, now) {
     for (const key of ['teapot', 'shop']) {
-      const r = img.rect(W, H, img.REGIONS[key]);
-      const part = crop(frame, r);
-      const sig = img.signature(part, r.width, r.height);
-      const prev = this.realmSig[key];
-      if (!prev || !img.same(sig, prev.sig)) {
-        this.realmSig[key] = { sig, read: false };
-        continue;
-      }
-      if (prev.read) continue;
-      const text = await this.text(part, r.width, r.height, 'bright', '6');
+      const a = await this.area(key, frame, now, 'bright', '6');
+      if (!a) continue;
       const out = {};
       if (key === 'teapot') {
-        const t = hud.parseTeapot(text);
+        const t = hud.parseTeapot(a.text);
         if (t) Object.assign(out, { coins: t.coins, rank: t.rank });
       } else {
-        const items = hud.parseShop(text);
+        const items = hud.parseShop(a.text);
         if (items.length) out.shop = items;
       }
-      prev.read = true;
       if (Object.keys(out).length) this.onRealm(out, now);
     }
+  }
+
+  // Inventaret (idé 99): navnet i detaljpanelet må være et kjent materiale, så leses tallet under den valgte ruten i rutenettet.
+  // Ingenting lagres her; onBag får { id, count, conf } og gir tilbake hva som skjedde, som føres i skannerloggen.
+  async bag(frame, now) {
+    const t0 = Date.now();
+    const d = await this.area('bagDetail', frame, now, 'warm', '6');
+    if (!d || !this.data.materials?.length) return null;
+    const lines = d.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!findName(lines, this.data.materials)) return null;
+    const gr = img.rect(frame.width, frame.height, img.REGIONS.bagGrid);
+    const grid = crop(frame, gr);
+    const cell = img.selectedCell(grid, gr.width, gr.height);
+    if (!cell) return null;
+    const words = [];
+    this.collect = words;
+    try {
+      await this.text(grid, gr.width, gr.height, 'bright', '6');
+    } finally {
+      this.collect = null;
+    }
+    const reading = hud.parseBag(d.text, words, cell, this.data.materials);
+    if (!reading) return null;
+    const status = this.onBag(reading, now) || null;
+    if (status) {
+      this.onRead?.({
+        at: now, char: null, screen: 'bag', status: status === 'held' ? 'unsure' : status, changed: status === 'saved' ? 1 : 0,
+        fields: [`bag.${reading.id}`], ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
+      });
+    }
+    return reading;
   }
 
   // Ingen karakterskjerm: se etter resin-tallet. Samme verdi må leses to sjekker på rad før den lagres,
@@ -585,6 +634,7 @@ function namesFrom(characters, details) {
     characters: chars,
     weapons: Object.entries(details.weapons).map(([id, w]) => ({ id: +id, name: w.name, rarity: w.rarity, icon: w.icon || null })),
     sets: Object.entries(details.sets).map(([id, s]) => ({ id: +id, name: s.name })),
+    materials: Object.entries(details.materials || {}).filter(([id]) => id !== '202').map(([id, m]) => ({ id: String(id), name: m.name })),
     names: Object.fromEntries(Object.entries(details.characters).map(([id, d]) => [id, {
       talents: d.talents.map((t) => t.name),
       cons: d.cons.map((c) => c.name),

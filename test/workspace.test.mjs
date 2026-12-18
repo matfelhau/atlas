@@ -204,6 +204,13 @@ test('Scanner has Health, Activity and Review, and the Scanner item shows the op
   assert.equal(menuFor(gacha, ['scanner'], { scanner: undefined }).find((s) => s.key === 'account').items[0].count, undefined);
 });
 
+test('Bag (idea 99) is a Plan view after Goals, and only for a game with the bag feature', () => {
+  const views = (feats) => menuFor(gacha, feats).find((s) => s.key === 'progress').items[0].views.map((v) => v.key);
+  assert.deepEqual(views(['plan', 'goals', 'bag']), ['upgrades', 'sources', 'goals', 'bag']);
+  assert.deepEqual(views(['plan', 'goals']), ['upgrades', 'sources', 'goals']);
+  assert.equal(menuFor(gacha, ['plan', 'bag']).find((s) => s.key === 'progress').items[0].views.find((v) => v.key === 'bag').href, '#/game/genshin/plan/bag');
+});
+
 test('Play › Today shows with realm or cooldowns (a needs list means any of them) and hides with neither', () => {
   const play = (f) => menuFor(gacha, f)[0].items.map((i) => i.key);
   assert.deepEqual(play(['cooldowns']), ['overview', 'today']);

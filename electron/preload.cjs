@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setLivestream: (gameId, version, board) => ipcRenderer.invoke('set-livestream', gameId, version, board),
   setUpdateDay: (gameId, version, itemId, done) => ipcRenderer.invoke('set-update-day', gameId, version, itemId, done),
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),
+  setBag: (gameId, id, value) => ipcRenderer.invoke('set-bag', gameId, id, value),
   setCheckin: (gameId, done) => ipcRenderer.invoke('set-checkin', gameId, done),
   setCooldown: (gameId, id, action) => ipcRenderer.invoke('set-cooldown', gameId, id, action),
   setShelf: (gameId, value) => ipcRenderer.invoke('set-shelf', gameId, value),
