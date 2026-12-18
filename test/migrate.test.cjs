@@ -112,3 +112,13 @@ test('validSession: needs a game and numeric start and end', () => {
   assert.equal(validSession({ start: 1, end: 2 }), false);
   assert.equal(validSession(null), false);
 });
+
+test('eventLog: older files get an empty archive and the newest fixture keeps its rows', () => {
+  assert.deepEqual(load('0.1.5-update-day.json').store.data.eventLog, {});
+  assert.deepEqual(EMPTY.eventLog, {});
+  const d = load('0.1.6-eventlog.json').store.data;
+  assert.equal(d.eventLog.genshin.length, 3);
+  assert.equal(require('../electron/eventlog.cjs').cleanEventLog(d.eventLog).genshin.length, 3);
+  const bad = migrate({ eventLog: [] });
+  assert.deepEqual(bad.eventLog, {}, 'a wrong type falls back to an empty archive');
+});

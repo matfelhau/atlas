@@ -12,6 +12,7 @@ const TEMPLATES = {
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
+        { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
       { key: 'journal', label: 'Journal', needs: 'journal' },
     ] },
@@ -48,6 +49,7 @@ const TEMPLATES = {
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },
+        { key: 'recap', label: 'Recap', needs: 'versions' },
       ] },
       { key: 'journal', label: 'Journal', needs: 'journal' },
     ] },
