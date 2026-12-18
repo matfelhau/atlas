@@ -692,6 +692,18 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .plan-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .plan-add .search { height: 34px; width: auto; }
 .plan-add .search.num { width: 64px; }
+/* Compare builds */
+.cmp { display: flex; flex-direction: column; gap: 12px; }
+.cmp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cmp-top .search { width: 150px; }
+.seg { display: flex; gap: 6px; }
+.seg .btn { padding: 5px 12px; }
+.seg .btn[aria-pressed="true"] { background: #262a30; color: var(--select); border-color: var(--select); }
+.cmp-head, .cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; align-items: baseline; }
+.cmp-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-row { padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.cmp-row > * { overflow-wrap: anywhere; }
+.cmp-d { margin-left: 6px; white-space: nowrap; }
 /* Collection timeline */
 .coll-link { margin-left: auto; }
 .coll-month { display: flex; gap: 24px; padding: 18px 0; border-top: 1px solid var(--line); }

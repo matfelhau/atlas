@@ -5,6 +5,8 @@ import {
   talentLevels, mainStats, manualValues, manualForm, MANUAL_FIELDS, consIconSources, CONS_ARC, consArcPath, firstCons, formatAttr, emptyBuild, talentCost, ascensionCost, moraFirst, farmDays, boldParts, statList, buildFor, thousands,
 } from '../character.js';
 import { ago } from '../time.js';
+import { COMPARE_TAB, snapshotsFor, canCompare } from '../compare.js';
+import Compare from './Compare.jsx';
 import PRESETS from '../data/genshin-targets.json';
 import { TARGET_STATS, cleanTargets, mergeTargets, targetRows, metCount, targetText, editForm, setField, commitForm } from '../targets.js';
 
@@ -28,7 +30,7 @@ function Icon({ name, element, off }) {
 const KINDS = ['Normal attack', 'Elemental skill', 'Elemental burst'];
 const SHORT = ['Normal', 'Skill', 'Burst'];
 
-export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, scannerOn, targets, setTargets }) {
+export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, history, scannerOn, targets, setTargets }) {
   const [d, setD] = useState(null);
   useEffect(() => { let live = true; loadDetails().then((all) => live && setD(all)); return () => { live = false; }; }, []);
   const details = d?.characters?.[c.id] || null;
@@ -41,10 +43,14 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
   const [editing, setEditing] = useState(false);
   const [tgtEdit, setTgtEdit] = useState(false);
   useEffect(() => { setEditing(false); setTgtEdit(false); }, [c.id]);
+  // Compare: egne bilder (state.history) og andre karakterer med build. Fanen skjules når det ikke er noe å sammenligne med.
+  const snapshots = snapshotsFor(history, details ? [details.enka, ...(details.alt || [])] : []);
+  const others = d ? CHARACTERS.filter((x) => x.id !== c.id).map((x) => ({ id: x.id, name: x.name, build: buildFor(builds, d.characters?.[x.id]) })).filter((x) => x.build) : [];
+  const comparable = canCompare(snapshots, others.length);
 
   const tabs = (
     <div className="tabs char-tabs">
-      {CHAR_TABS.map(([k, t]) => <a key={k} href={k === 'build' ? base : `${base}/${k}`} className={k === current ? 'on' : ''}>{t}</a>)}
+      {[...CHAR_TABS, ...(comparable ? [COMPARE_TAB] : [])].map(([k, t]) => <a key={k} href={k === 'build' ? base : `${base}/${k}`} className={k === current ? 'on' : ''}>{t}</a>)}
       <Switcher game={game} c={c} tab={current} owned={owned} editing={editing} />
       <Source build={build} />
     </div>
@@ -57,6 +63,7 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
   const page = !d ? null : current === 'build' ? <Gear c={c} build={build} scannerOn={scannerOn} sets={d.sets} weapons={d.weapons} targets={targets} setTargets={setTargets} tgtEdit={tgtEdit} />
     : current === 'talents' ? <Talents c={c} details={details} levels={levels} build={build} />
     : current === 'constellations' ? <Constellations c={c} details={details} build={build} />
+    : current === 'compare' ? (comparable ? <Compare c={c} build={build} snapshots={snapshots} others={others} d={d} /> : <div className="widget empty muted">Nothing to compare with yet.</div>)
     : current === 'materials' ? <Materials details={details} build={build} materials={d.materials} />
     : <About details={details} build={build} mine={mine} toggle={() => setOwned(mine ? owned.filter((x) => x !== c.id) : [...owned, c.id])}
       wished={wish.includes(c.id)} toggleWish={setWish && (() => setWish(wish.includes(c.id) ? wish.filter((x) => x !== c.id) : [...wish, c.id]))} />;
