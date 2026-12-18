@@ -33,6 +33,12 @@ module.exports = function demo() {
   ];
 };
 
+module.exports.PATCH_CHANGES = [
+  { char: 'furina', kind: 'adjustment', text: 'Sample change. Demo data, not from the patch notes.' },
+  { char: 'nahida', kind: 'fix', text: 'Sample change. Demo data, not from the patch notes.' },
+  { char: 'bennett', kind: 'optimization', text: 'Sample change. Demo data, not from the patch notes.' },
+];
+
 module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling', 'nahida', 'furina', 'zhongli', 'sucrose', 'xingqiu', 'fischl', 'kaedehara-kazuha', 'yelan'];
 
 // Demo-builds for karaktersiden (samme form som electron/scanner.cjs mergeBuilds gir). Vises bare
@@ -131,6 +137,28 @@ module.exports.valueHistory = (now = Date.now()) => ({
   ],
 });
 
+// Lommebokavlesninger for Savings › Net income by version (idé 124): 3 til 4 per versjon i de tre siste versjonene,
+// datoene regnet fra patches.known i spillets config. Siste avlesning i hver versjon og første i neste krysser en grense,
+// og den midterste versjonen dekker under 80 % av dagene (viser "Partial"). Aldri etter `now`.
+const WALLET_PLAN = [
+  [[1, 3200, 2], [14, 4100, 3], [27, 6900, 3], [40, 9300, 4]],
+  [[2, 1500, 1], [9, 2400, 1], [17, 3400, 2]],
+  [[0, 800, 0], [1, 1150, 0], [2, 1500, 0]],
+];
+module.exports.walletLog = (now = Date.now()) => {
+  const known = require('./games/genshin.cjs').patches.known.map(([, d]) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).getTime(); }).filter((t) => t <= now);
+  const starts = known.slice(-3);
+  const out = [];
+  starts.forEach((start, i) => {
+    const plan = WALLET_PLAN[WALLET_PLAN.length - starts.length + i];
+    for (const [day, currency, items] of plan) {
+      const d = new Date(start); d.setDate(d.getDate() + day); d.setHours(9, 0, 0, 0);
+      if (+d <= now) out.push({ at: +d, currency, items, src: 'manual' });
+    }
+  });
+  return { genshin: out };
+};
+
 // Siste skannede artefakt for Gear › Artifacts, slik electron/gear.cjs lagrer den.
 module.exports.gearLast = (now = Date.now()) => ({
   relic: { slot: 'circlet', set: 15038, setName: 'Nymph\u2019s Dream', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_CRITICAL_HURT', value: 62.2 }, subs: [sub('CRITICAL', 7.8), sub('HP_PERCENT', 10.5), sub('ATTACK', 33), sub('ELEMENT_MASTERY', 23)] },
@@ -147,6 +175,20 @@ module.exports.spending = (now = Date.now()) => ({
     { id: 'demo-5', date: dayStr(now - 14 * DAY), type: 'pass', name: 'Blessing of the Welkin Moon', amount: 5900 },
   ],
 });
+
+// Game shelf i demo-modus: noen spill med annen status enn Main. zzz venter på neste oppdatering (until fra spillets config, hvis kjent).
+module.exports.shelf = (now = Date.now(), until = null) => ({
+  hsr: { status: 'side', at: now - 30 * DAY },
+  zzz: { status: 'waiting', at: now - 10 * DAY, ...(until ? { until } : {}) },
+  'petit-planet': { status: 'break', at: now - 20 * DAY },
+  nte: { status: 'dropped', at: now - 45 * DAY },
+});
+
+// Første kjente oppdateringsdato (YYYY-MM-DD) etter i dag i spillets config, eller null.
+module.exports.nextKnown = (gameId, now) => {
+  const game = require('./games/index.cjs').find((g) => g.id === gameId);
+  return (game?.patches?.known || []).map((k) => k[1]).sort().find((d) => d > dayStr(now)) || null;
+};
 
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
@@ -169,6 +211,8 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
+  if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
+  if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };
 

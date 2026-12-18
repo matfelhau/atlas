@@ -29,6 +29,7 @@ import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyToggle } from './weeklyBosses.js';
 import { applyGear } from './gear.js';
+import { applyShelf, railGames } from './shelf.js';
 import { applyCheck } from './checklist.js';
 import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyTick } from './updateDay.js';
@@ -37,7 +38,7 @@ import { applyCooldown } from './cooldowns.js';
 import { applyProfile } from './profile.js';
 import { applyTokens } from './a11y.js';
 import { ColourBlindContext } from './a11yContext.js';
-import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, railOrder, isFavouriteGame } from './pins.js';
+import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, isFavouriteGame } from './pins.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -253,6 +254,12 @@ export default function App() {
     setState({ ...state, gear });
     window.atlas.setGear(gameId, value);
   };
+  const setShelf = (gameId, value) => {
+    const shelf = applyShelf(state.shelf, state.games, gameId, value, Date.now());
+    if (!shelf) return;
+    setState({ ...state, shelf });
+    window.atlas.setShelf(gameId, value);
+  };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
     if (next) setState({ ...state, targets: next });
@@ -275,7 +282,7 @@ export default function App() {
         <a href="#/" className="logo" title="Atlas"><Logo /></a>
         <a href="#/" className={active === 'home' ? 'on' : ''} title="Home"><HomeIcon /></a>
         <div className="rail-sep" />
-        {railOrder(state.games, state.pins?.favourites).map((g) => (
+        {railGames(state.games, state.shelf, state.sessions, state.pins?.favourites, state.playing, game?.id ?? null, Date.now()).map((g) => (
           <a key={g.id} href={`#/game/${g.id}`} className={[active === g.id ? 'on' : '', running.has(g.id) ? 'running' : ''].join(' ').trim()} title={running.has(g.id) ? `${g.name} (running)` : g.name}
             onContextMenu={(e) => openMenu(e, gameMenu({ game: g, menu: menuFor(g, features(g)), favourite: isFavouriteGame(state.pins, g.id) }), (it) => { if (it.id === 'favourite') setPins(toggleFavouriteGame(state.pins, g.id)); })}>
             <img src={g.icon} alt="" />
@@ -306,7 +313,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setShelf={setShelf} />
         )}
         </ErrorBoundary>
       </main>

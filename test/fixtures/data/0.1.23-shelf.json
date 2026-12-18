@@ -539,18 +539,20 @@
    }
   ]
  },
- "cooldowns": {
-  "genshin": {
-   "expeditions": {
-    "readyAt": 1766072000000,
-    "at": 1766000000000,
-    "src": "manual"
-   },
-   "transformer": {
-    "readyAt": null,
-    "at": 1765982000000,
-    "src": "manual"
-   }
+ "shelf": {
+  "hsr": {
+   "status": "side",
+   "at": 1766000000000
+  },
+  "zzz": {
+   "status": "waiting",
+   "at": 1765000000000,
+   "until": "2026-12-02"
+  },
+  "petit-planet": {
+   "status": "break",
+   "at": 1764000000000,
+   "kept": 1763000000000
   }
  }
 }
