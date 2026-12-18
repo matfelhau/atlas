@@ -1,0 +1,76 @@
+{
+  "breaks": {
+    "rest": [],
+    "trips": []
+  },
+  "version": 1,
+  "sessions": [],
+  "active": {},
+  "owned": {},
+  "notes": {},
+  "wishlist": {},
+  "goals": {},
+  "teams": {},
+  "targets": {},
+  "obtained": {},
+  "plan": {},
+  "pulls": {},
+  "seasons": {},
+  "doubleDrops": {
+    "genshin": {
+      "books": {
+        "day": "2026-12-18",
+        "used": 0
+      }
+    }
+  },
+  "checklist": {},
+  "updateDay": {},
+  "events": {},
+  "stamina": {},
+  "savings": {},
+  "spending": {},
+  "notified": {},
+  "journal": {},
+  "versionNotes": {},
+  "profile": {},
+  "inbox": {
+    "items": [],
+    "read": []
+  },
+  "pins": {
+    "version": 1,
+    "pinned": [],
+    "recents": [],
+    "favourites": []
+  },
+  "visit": {
+    "last": 0,
+    "current": 0
+  },
+  "weeklyBosses": {},
+  "story": {},
+  "eventLog": {},
+  "gear": {},
+  "charNotes": {},
+  "bag": {},
+  "sessionPlan": {},
+  "progress": {},
+  "resinLog": {},
+  "realm": {},
+  "scanlog": {
+    "entries": []
+  },
+  "review": {
+    "items": [],
+    "choices": {}
+  },
+  "valuehist": {},
+  "cooldowns": {},
+  "checkin": {},
+  "walletLog": {},
+  "shelf": {},
+  "played": {},
+  "livestream": {},
+  "welcome": {}
+}

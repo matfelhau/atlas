@@ -245,3 +245,9 @@ test('missing breaks start empty and stored dates survive migration', () => {
   assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
   assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
 });
+
+test('older profiles start with unknown double drops, recorded zero survives migration', () => {
+  assert.deepEqual(migrate({}).doubleDrops, {});
+  const data = migrate(raw('0.1.62-double-drops.json'));
+  assert.equal(data.doubleDrops.genshin.books.used, 0);
+});

@@ -179,3 +179,10 @@ test('cooldowns config is validated (spec 126)', () => {
   assert.throws(() => validate({ ...base(), cooldowns: [{ id: 'a', name: 'A', checklist: 'bounties' }] }), /not a weekly checklist item/, 'no checklist at all');
   assert.ok(games.find((x) => x.id === 'genshin').cooldowns.length === 3, 'Genshin declares its cooldowns');
 });
+
+test('a double drop notice requires a valid reset and is not shipped as sample data', () => {
+  const doubleDrops = [{ id: 'xp', name: 'Bonus', source: 'leyline', start: '2026-12-17', end: '2026-12-19', at: '04:00 UTC+1', dailyCap: 3 }];
+  assert.throws(() => validate({ ...base(), doubleDrops }), /reset/);
+  assert.throws(() => validate({ ...games[0], doubleDrops: [...doubleDrops, ...doubleDrops] }), /doubleDrops/);
+  assert.deepEqual(games[0].doubleDrops, []);
+});
