@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { features, characterGroups, characterNames } from '../src/games/registry.js';
+import { slotKeys, currentSeason } from '../src/teams.js';
+import { resonanceTags, TEAMS } from '../src/games/genshin-teams.js';
 
 const furina = { id: 'furina', name: 'Furina' };
 const modules = { genshin: { characters: [furina], find: () => furina, label: (n) => n.toUpperCase() } };
@@ -32,4 +34,38 @@ test('characterGroups has one group per game with characters', () => {
 test('characterNames maps ids to names, empty for games without characters', () => {
   assert.deepEqual(characterNames('genshin', modules), { furina: 'Furina' });
   assert.deepEqual(characterNames('nte', modules), {});
+});
+
+test('teams tab needs both a characters module and a teams config', () => {
+  const g = { id: 'genshin', features: ['characters', 'teams'] };
+  const cfg = { groups: [{ title: 'T', slots: [{ key: 'a', title: 'A' }] }] };
+  assert.deepEqual(features(g, modules), ['characters']); // ingen teams-konfig: fanen skjules
+  assert.deepEqual(features(g, {}), []); // ingen modul i det hele tatt
+  assert.deepEqual(features(g, { genshin: { ...modules.genshin, teams: cfg } }), ['characters', 'teams']);
+  assert.deepEqual(features(g, { genshin: { teams: cfg } }), [], 'teams without characters is hidden too');
+});
+
+test('the genshin module carries the Genshin team modes, resonance and theater seasons', () => {
+  // Samme felt som MODULES.genshin i src/games/index.js (som ikke kan lastes i Node pga. JSON-importene).
+  const mod = { ...modules.genshin, teams: TEAMS, elements: [['Pyro'], ['Hydro'], ['Anemo'], ['Electro'], ['Dendro'], ['Cryo'], ['Geo']] };
+  assert.deepEqual(features({ id: 'genshin', features: ['teams'] }, { genshin: mod }), ['teams']);
+  assert.deepEqual(mod.teams.groups.map((g) => g.title), ['Spiral Abyss', 'Imaginarium Theater', 'Overworld']);
+  assert.deepEqual(slotKeys(mod.teams), ['abyssA', 'abyssB', 'theater', 'overworld']);
+  const [abyss, theater] = mod.teams.groups;
+  assert.equal(abyss.unique, true);
+  // Sesongene: i datorekkefølge, med kjente elementer.
+  const known = mod.elements.map(([e]) => e);
+  const starts = theater.seasons.map((s) => s.start);
+  assert.deepEqual(starts, [...starts].sort());
+  assert.equal(new Set(starts).size, starts.length);
+  for (const s of theater.seasons) assert.ok(s.elements.length && s.elements.every((e) => known.includes(e)), JSON.stringify(s));
+  // Ingen ekte sesongdata ennå: ingen sesong, så ingenting flagges.
+  assert.equal(currentSeason(theater.seasons, Date.parse('2026-12-17T12:00:00Z')), null);
+  // Resonans.
+  assert.deepEqual(mod.teams.tags(['Pyro', 'Pyro', 'Hydro', 'Cryo']), ['Pyro resonance']);
+  assert.deepEqual(mod.teams.tags(['Pyro', 'Pyro', 'Hydro', 'Hydro']), ['Pyro resonance', 'Hydro resonance']);
+  assert.deepEqual(mod.teams.tags(['Pyro', 'Hydro', 'Cryo', 'Geo']), ['Protective Canopy']);
+  assert.deepEqual(resonanceTags(['Pyro', 'Hydro', 'Cryo']), []);
+  assert.deepEqual(resonanceTags(undefined), []);
+  assert.deepEqual(resonanceTags([null, null, 'Geo', 'Geo']), ['Geo resonance']);
 });

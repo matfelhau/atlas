@@ -47,3 +47,10 @@ test('store has an empty wishlist, also for data files from before the wishlist'
   s.flush();
   assert.deepEqual(new Store(dir).data.wishlist, { genshin: ['nahida'] });
 });
+
+test('store has empty teams, also for data files from before the team builder', () => {
+  const dir = tmpDir();
+  assert.deepEqual(new Store(dir).data.teams, {});
+  fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify({ version: 1, sessions: [] }));
+  assert.deepEqual(new Store(dir).data.teams, {});
+});
