@@ -12,6 +12,7 @@ const Profile = require('../electron/profile.cjs');
 const Pins = require('../electron/pins.cjs');
 const Visit = require('../electron/visit.cjs');
 const Inbox = require('../electron/inbox.cjs');
+const Played = require('../electron/played.cjs');
 const WeeklyBosses = require('../electron/weeklybosses.cjs');
 
 const DIR = path.join(__dirname, 'fixtures', 'data');
@@ -58,6 +59,7 @@ for (const f of FIXTURES) {
       Profile.readProfile(d.profile);
       Pins.readPins(d.pins);
       Visit.readVisit(d.visit);
+      Played.cleanPlayed(d.played);
       Inbox.read(d.inbox);
       WeeklyBosses.read(d.weeklyBosses, [], Date.now());
     });

@@ -29,6 +29,8 @@ import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyToggle } from './weeklyBosses.js';
 import { applyGear } from './gear.js';
+import { applyPlayed } from './played.js';
+import { dayKey } from './time.js';
 import { applyCheck } from './checklist.js';
 import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyTick } from './updateDay.js';
@@ -244,6 +246,12 @@ export default function App() {
     setState({ ...state, gear });
     window.atlas.setGear(gameId, value);
   };
+  const setPlayed = (gameId, value) => {
+    const played = applyPlayed(state.played, state.games, gameId, value, dayKey(Date.now()));
+    if (!played) return;
+    setState({ ...state, played });
+    window.atlas.setPlayed(gameId, value);
+  };
   const setTargets = (gameId, charId, targets) => {
     const next = applyTargets(state.targets, gameId, charId, targets);
     if (next) setState({ ...state, targets: next });
@@ -291,7 +299,7 @@ export default function App() {
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (
-          <Achievements state={state} view={route[1] || ''} />
+          <Achievements state={state} view={route[1] || ''} setPlayed={setPlayed} />
         ) : page === 'design' ? (
           <DesignReference />
         ) : page === 'profile' ? (

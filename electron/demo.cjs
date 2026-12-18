@@ -148,6 +148,13 @@ module.exports.spending = (now = Date.now()) => ({
   ],
 });
 
+// Tre rader i Records › Played log (electron/played.cjs), bare i minnet.
+module.exports.played = (now = Date.now()) => ({
+  zzz: { status: 'finished', finishedOn: dayStr(now - 10 * DAY), rating: 4, at: now - 40 * DAY },
+  hsr: { status: 'playing', finishedOn: null, rating: null, at: now - 30 * DAY },
+  nte: { status: 'backlog', finishedOn: null, rating: null, at: now - 5 * DAY },
+});
+
 const empty = (o) => !o || (Array.isArray(o) ? !o.length : typeof o === 'object' && !Object.keys(o).length);
 const hasTeams = (t) => !!t && Object.values(t).some((ids) => Array.isArray(ids) && ids.some(Boolean));
 
@@ -160,6 +167,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   if (!data?.gear?.genshin?.last) out.gear = { ...(data?.gear || {}), genshin: { last: module.exports.gearLast(now) } };
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
+  if (empty(data?.played)) out.played = module.exports.played(now);
   return out;
 };
 

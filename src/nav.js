@@ -39,6 +39,7 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
   for (const { game } of groups) pages.push([`${game.short || game.name} collection`, `#/game/${game.id}/collection`]);
   for (const g of games) if ((g.features || []).includes('records')) pages.push([`${g.short || g.name} hall of fame`, `#/game/${g.id}/hall-of-fame`]);
   pages.push(['Hall of fame: all games', '#/records/hall-of-fame']);
+  pages.push(['Played log', '#/records/played']);
   for (const g of games) if (g.pulls) pages.push([`${g.short || g.name} pulls`, `#/game/${g.id}/pulls`]);
   for (const [name, href] of pages) {
     const r = rank([name]);
