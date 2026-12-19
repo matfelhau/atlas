@@ -2,14 +2,13 @@ import { restDays } from '../breaks.js';
 import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
-  PERIODS, buckets, summary, streak, rhythm, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
+  PERIODS, buckets, summary, streak, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
   duration, hours, playedLast, ago, clock, startOfDay, DAY, HOUR,
 } from '../time.js';
 import { mix } from '../mix.js';
+import WhenYouPlay from '../WhenYouPlay.jsx';
 
-const LABEL = { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', all: 'All time' };
-const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const LABEL = { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', '1y': 'Last 12 months', all: 'All time' };
 const dayTitle = (t) => {
   const d = Math.round((new Date().setHours(0, 0, 0, 0) - t) / DAY);
   return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -32,7 +31,7 @@ export default function Stats({ breaks, game, mod, list, owned }) {
     <div className="stats">
       <aside className="side">
         <AllTime breaks={breaks} list={list} from={period === 'all' ? 0 : sum.from} />
-        <Rhythm list={list} from={period === 'all' ? 0 : sum.from} />
+        <WhenYouPlay sessions={list} from={period === 'all' ? 0 : sum.from} />
         <HowYouPlay list={list} />
         {mod && <Roster gameId={game.id} mod={mod} owned={owned} />}
       </aside>
@@ -119,46 +118,6 @@ function Streak({ breaks, list }) {
       <span className="muted">Daily streak</span>
       <b>{st.current ? d(st.current) : '–'}<span className="muted"> · best {d(st.best)}</span></b>
     </div>
-  );
-}
-
-function Rhythm({ list, from }) {
-  const grid = useMemo(() => rhythm(list, from), [list, from]);
-  const [hover, setHover] = useState(null);
-  const max = Math.max(...grid.flat(), 1);
-  // Mest aktive ukedag og 3-timers vindu
-  const days = grid.map((r) => r.reduce((a, b) => a + b, 0));
-  const topDay = days.indexOf(Math.max(...days));
-  const hourSum = Array.from({ length: 24 }, (_, h) => grid.reduce((n, r) => n + r[h] + r[(h + 1) % 24] + r[(h + 2) % 24], 0));
-  const topHour = hourSum.indexOf(Math.max(...hourSum));
-  const pad = (h) => String(h % 24).padStart(2, '0');
-
-  return (
-    <section className="widget">
-      <div className="w-head">
-        When you play
-        <span className="w-note">
-          {hover ? `${WEEK[hover[0]]} ${pad(hover[1])}–${pad(hover[1] + 1)} · ${grid[hover[0]][hover[1]] ? `${duration(grid[hover[0]][hover[1]])} played` : 'No play'}` : `Mostly ${FULL[topDay]}s, ${pad(topHour)}–${pad(topHour + 3)}`}
-        </span>
-      </div>
-      <div className="heat" onMouseLeave={() => setHover(null)}>
-        {grid.map((row, d) => (
-          <div key={d} className="heat-row">
-            <span className={`heat-day${hover?.[0] === d ? ' hl' : ''}`}>{WEEK[d][0]}</span>
-            {row.map((v, h) => {
-              const at = hover?.[0] === d && hover?.[1] === h;
-              const cross = !at && (hover?.[0] === d || hover?.[1] === h);
-              return (
-                <i key={h} onMouseEnter={() => setHover([d, h])}
-                  style={{ opacity: v && !at ? 0.18 + 0.82 * Math.sqrt(v / max) : undefined }}
-                  className={[v && 'on', at && 'at', cross && 'cross'].filter(Boolean).join(' ')} />
-              );
-            })}
-          </div>
-        ))}
-        <div className="heat-row heat-axis"><span className="heat-day" />{[0, 6, 12, 18].map((h) => <span key={h}>{pad(h)}</span>)}</div>
-      </div>
-    </section>
   );
 }
 
@@ -281,7 +240,7 @@ function Chart({ bars, period }) {
   return (
     <section className="widget">
       <div className="w-head">
-        {period === '90d' ? 'Per week' : period === 'all' ? 'Per month' : 'Per day'}
+        {period === '90d' ? 'Per week' : period === 'all' || period === '1y' ? 'Per month' : 'Per day'}
         <span className="w-note">{h ? `${h.title} · ${h.ms ? duration(h.ms) : 'No play'}` : ''}</span>
       </div>
       <div className="chart2">
