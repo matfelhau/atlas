@@ -6,8 +6,9 @@
 export function wishlistDelta(before = [], after = [], picked = []) {
   const was = new Set(before);
   const now = new Set(after);
-  const add = after.filter((id) => !was.has(id));
-  for (const id of picked) if (now.has(id) && !add.includes(id)) add.push(id);
+  // Valgte først, i valgrekkefølge (også de som vises fra før), så andre nye ids. Rekkefølgen styrer første sparemål.
+  const first = [...new Set(picked)].filter((id) => now.has(id));
+  const add = [...first, ...after.filter((id) => !was.has(id) && !first.includes(id))];
   return { add, remove: before.filter((id) => !now.has(id)) };
 }
 

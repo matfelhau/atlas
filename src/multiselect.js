@@ -67,6 +67,19 @@ export function applyWish(wish = [], sel = [], owned = [], max = WISH_MAX) {
   return { ids, added, removed: [], skipped, full };
 }
 
+// Ønskeliste-knappen slik vinduet bruker den. `wish` er lista vinduet viser. Når den er demo-lista (shownDemo) er
+// brukerens egen liste tom, så valget legges til en tom liste: demo-figurene teller ikke mot maks, og valget lagres helt.
+// picked = valgte, ikke eide figurer som havnet på lista, i valgrekkefølge (også de som vises fra før); sendes med
+// til lagring så de blir stående. Eide figurer blir aldri med. Fjerning sender ingen picked.
+export function wishPlan(wish = [], sel = [], owned = [], shownDemo = false, max = WISH_MAX) {
+  const removal = applyWish(wish, sel, owned, max);
+  if (removal.removed.length) return { r: removal, picked: [] };
+  const r = shownDemo ? applyWish([], sel, owned, max) : removal;
+  const have = new Set(owned);
+  const on = new Set(r.ids);
+  return { r, picked: sel.filter((id) => !have.has(id) && on.has(id)) };
+}
+
 // Tekst til utklippstavlen: én linje per valgt karakter, i rekkefølgen sel har. rows er rosterRows.
 export function buildsText(sel, characters, rows) {
   const name = new Map((characters || []).map((c) => [c.id, c.name]));

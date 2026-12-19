@@ -8,7 +8,7 @@ import Story from './Story.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 import { SelectBar, ExportSheet } from './SelectBar.jsx';
-import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, copyBuildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
+import { startState, toggle, pickRange, bulkState, applyOwned, wishPlan, copyBuildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
 import { sheetLayout, sheetAvailFromRects } from '../sheetLayout.js';
 
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
@@ -21,7 +21,7 @@ export default function Characters({ view, story, storyDemo, ...props }) {
   return <Roster {...props} />;
 }
 
-function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
+function Roster({ gameId, gameName = '', wishDemo = false, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
   const { characters: CHARACTERS, elements: ELEMENTS = [], elementIcon = () => null, label: shortName = (n) => n } = mod;
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
@@ -100,8 +100,8 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
     }
   };
   const doWish = () => {
-    const r = applyWish(wish, orderedIds, owned);
-    setWish(r.ids, r.removed.length ? [] : orderedIds.filter((id) => r.ids.includes(id))); // valgte figurer skal stå på lista, også de som vises fra før
+    const { r, picked } = wishPlan(wish, orderedIds, owned, wishDemo);
+    setWish(r.ids, picked); // valgte figurer som ikke er eid skal stå på lista, også de som vises fra før (demo-lista)
     setResult(resultText(allWished ? 'unwish' : 'wish', r));
   };
   const doOwned = () => {
@@ -176,7 +176,7 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
       ) : view === 'table' && mod.loadDetails ? (
         <RosterTable gameId={gameId} mod={mod} list={list} builds={builds} />
       ) : (
-        <RosterEntries gameId={gameId} mod={mod} list={list} have={have} setOwned={setOwned} wish={wish} setWish={setWish} pins={pins} togglePin={togglePin} />
+        <RosterEntries gameId={gameId} mod={mod} list={list} have={have} setOwned={setOwned} wish={wish} setWish={setWish} pins={pins} togglePin={togglePin} pickSet={pickSet} onCard={onCard} />
       )}
     </div>
   );

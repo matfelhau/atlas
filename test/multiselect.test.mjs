@@ -364,3 +364,51 @@ test('sheetLayout height matches the real CSS: 40 cards at 1400 x 560 need 499.2
   assert.ok(l.height >= css(l.cell, l.rows) && l.height <= avail && l.fits);
   assert.equal(fitRect({ x: 20, y: 52, width: l.width, height: l.height }, { width: 1400, height: 560 }).clipped, false);
 });
+
+// Flervalg i demo-modus (Codex 3de994cc): vinduet viser demo-lista, men lagret liste er tom. Hele valget skal lagres.
+async function demoBulk(sel, owned = [], opts = {}) {
+  const Store = require('../electron/store.cjs');
+  const demo = require('../electron/demo.cjs');
+  const { wishlistEdit } = await import('../src/wishlistSync.js');
+  const { wishPlan } = await import('../src/multiselect.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-wish-bulk-'));
+  let store = new Store(dir);
+  if (opts.stored) { store.data.wishlist = { genshin: opts.stored }; store.flush(); store = new Store(dir); }
+  const view = demo.withDemoLists(store.data, true);
+  const state = { wishlist: view.wishlist, wishDemo: demo.wishDemo(store.data, true) };
+  const shownDemo = !!state.wishDemo.genshin;
+  const { r, picked } = wishPlan(state.wishlist.genshin, sel, owned, shownDemo);
+  const e = wishlistEdit(state, 'genshin', r.ids, picked);
+  assert.ok(demo.saveWishlist(store.data, ['genshin'], 'genshin', r.ids, true, e.shownDemo, e.delta));
+  store.flush();
+  return { stored: new Store(dir).data.wishlist.genshin, r, window: e.state.wishlist.genshin };
+}
+
+test('demo bulk wishlist: 50 selected new characters all persist, in selection order, also after restart', async () => {
+  const sel = Array.from({ length: 50 }, (_, i) => `c${i}`);
+  const out = await demoBulk(sel);
+  assert.deepEqual(out.stored, sel);
+  assert.deepEqual(out.window, sel);
+  assert.equal(out.r.full, false);
+});
+
+test('demo bulk wishlist: a selected demo character keeps the selection order and the first target', async () => {
+  const out = await demoBulk(['amber', 'mavuika', 'barbara', 'neuvillette']);
+  assert.deepEqual(out.stored, ['amber', 'mavuika', 'barbara', 'neuvillette']);
+});
+
+test('demo bulk wishlist: an owned demo character is never persisted', async () => {
+  const out = await demoBulk(['amber', 'neuvillette', 'barbara'], ['neuvillette']);
+  assert.deepEqual(out.stored, ['amber', 'barbara']);
+});
+
+test('bulk wishlist: own list keeps its order and the selection is appended; owned and listed are skipped', async () => {
+  const out = await demoBulk(['z', 'a', 'owned1', 'b'], ['owned1'], { stored: ['b', 'a0'] });
+  assert.deepEqual(out.stored, ['b', 'a0', 'z', 'a']);
+});
+
+test('wishlistDelta: picked ids come first in picked order, other new ids after', async () => {
+  const { wishlistDelta } = await import('../src/wishlistSync.js');
+  assert.deepEqual(wishlistDelta(['d1', 'd2'], ['d1', 'x', 'd2', 'y'], ['y', 'd2', 'x']).add, ['y', 'd2', 'x']);
+  assert.deepEqual(wishlistDelta(['a'], ['a', 'n'], []).add, ['n']);
+});
