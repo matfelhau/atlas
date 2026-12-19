@@ -30,6 +30,7 @@ import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
 import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
+import GameCollections from './GameCollections.jsx';
 import Scanner from './Scanner.jsx';
 import RosterGaps from './RosterGaps.jsx';
 import CharacterNotes from './CharacterNotes.jsx';
@@ -43,7 +44,7 @@ import { isPinned } from '../pins.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -130,6 +131,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Recap game={game} state={state} feats={feats} currency={mod?.events?.currency} />
       ) : current === 'versions' ? (
         <Versions game={game} sessions={state.sessions} view={view} mod={mod} ticks={state.updateDay?.[game.id]} setTick={(v, id, done) => setUpdateDay(game.id, v, id, done)} board={state.livestream?.[game.id]} setBoard={(v, b) => setLivestream(game.id, v, b)} />
+      ) : current === 'collections' ? (
+        <GameCollections game={game} dex={state.dex?.[game.id]} sample={!!state.dexDemo} setDex={setDex} readDex={(id) => window.atlas.readDex(id)} />
       ) : current === 'collection' ? (
         <Collection state={state} setObtained={setObtained} gameId={game.id} />
       ) : current === 'scanner' ? (

@@ -3,7 +3,8 @@
 // Only text on screen is read: never game memory or network traffic.
 // Regexene for teapot og butikk må kontrolleres mot ekte skjermbilder før de regnes som ferdige (docs/specs/120.md).
 
-const { findName } = require('./scan-parse.cjs');
+const { findName, fixDigits } = require('./scan-parse.cjs');
+const { UNSURE } = require('./scan-confidence.cjs');
 
 // --- Resin (Paimon menu / Replenish Resin pop-up: "Original Resin 143/200") ---
 const MAX = 200; // Original Resin cap; a different max in the text means a misread
@@ -99,3 +100,70 @@ function parseBag(text, words, cell, materials) {
 const { parseAchievements, parseMapProgress } = require('./progress-text.cjs');
 
 module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
+
+// --- Collections (idea 70): the collection book's home screen, e.g. "Creatures 96/160" ---
+// Only the numbers are read. The label format and the count position are guesses until real screenshots exist (docs/specs/70.md).
+// '|' is a token boundary, never a digit: it is not allowed inside the count.
+// Both numbers need clean boundaries: not glued to letters/digits, and not split off a digit by space or '|' ("4|4/50", "4 4/50",
+// "44/5|0" are fragments, so there is no read). A pipe or space after a letter or at the line start is fine ("Creatures |44/50|").
+const COUNT = /(?<![0-9A-Za-z]|[0-9][\s|]+)([0-9A-Za-z]{1,5})\s*\/\s*([0-9A-Za-z]{1,5})(?![0-9A-Za-z]|\s*\|\s*[0-9])/;
+const DEX_MAX = 9999;
+
+// OCR often reads 6 as G, 5 as S and 8 as B in numbers; fixDigits covers l, I, O and n.
+const dexDigits = (token) => {
+  const t = fixDigits(token).replace(/G/g, '6').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+  return /^\d{1,4}$/.test(t) ? Number(t) : null;
+};
+
+// text: OCR text, words: [{ text, conf }], categories: [{ id, label }]. Gives [{ id, have, total, conf }] in category order.
+// The count is the first "n/m" on the label's line or the line after. A category with no readable count is left out.
+function parseDexHome(text, words, categories) {
+  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const out = [];
+  for (const cat of Array.isArray(categories) ? categories : []) {
+    const at = lines.findIndex((l) => findName([l], [{ name: cat.label }]));
+    if (at < 0) continue;
+    // A count never crosses another category label: text between this label and its n/m must not name another category.
+    const others = (Array.isArray(categories) ? categories : []).filter((c) => c !== cat).map((c) => ({ name: c.label }));
+    // Labels may be joined ("CreaturesPlants") or split by ':', '/', '|' or ',' on one OCR line, so check both
+    // the letters run together (with this category's own label taken out) and each word on its own.
+    const flat = (t) => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const names = (t) => {
+      const rest = flat(t).split(flat(cat.label)).join(' ');
+      if (others.some((o) => flat(o.name) && rest.includes(flat(o.name)))) return true;
+      const own = String(cat.label).split(/[^A-Za-z0-9']+/).filter(Boolean).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^A-Za-z0-9]*');
+      const w = (own ? String(t).replace(new RegExp(own, 'ig'), ' ') : String(t)).split(/[^A-Za-z0-9']+/).filter(Boolean);
+      return others.some((o) => {
+        const n = String(o.name).split(/\s+/).filter(Boolean).length || 1;
+        for (let i = 0; i + n <= w.length; i++) if (findName([w.slice(i, i + n).join(' ')], [o])) return true;
+        return false;
+      });
+    };
+    let m = COUNT.exec(lines[at]);
+    if (m) {
+      if (names(lines[at].slice(0, m.index))) continue;
+    } else if (lines[at + 1] !== undefined) {
+      m = COUNT.exec(lines[at + 1]);
+      if (m && (names(lines[at + 1].slice(0, m.index)) || names(lines[at]))) continue;
+    }
+    if (!m) continue;
+    const have = dexDigits(m[1]);
+    const total = dexDigits(m[2]);
+    if (have === null || total === null || total < 1 || have > DEX_MAX || total > DEX_MAX) continue;
+    // Words of the count itself. OCR may glue a label to the count ("Creatures:44/50"), wrap it ("(44/50)", "|44/", "/50") or
+    // split it, so each word is cut into pieces at every character that is not a letter, digit or slash ('|', ':' ...), and a word
+    // contributes when one of its pieces sits inside the matched count. Pure punctuation pieces are skipped. A contributing word
+    // with no usable conf counts as just under UNSURE, and when words exist but none contributes the read is unsure too.
+    // With no words at all (text only) there is no OCR confidence and conf stays null.
+    const span = `${m[1]}/${m[2]}`.replace(/\s+/g, '');
+    const list = Array.isArray(words) ? words : [];
+    const hit = list.filter((w) => String(w?.text ?? '').split(/[^A-Za-z0-9/]+/).some((k) => /[A-Za-z0-9]/.test(k) && span.includes(k)));
+    // An unknown conf caps the read just under UNSURE; known confs only lower it further.
+    const confs = hit.map((w) => (Number.isFinite(w.conf) ? Math.max(0, Math.min(100, Math.round(w.conf))) : UNSURE - 1));
+    const conf = confs.length ? Math.min(...confs) : list.length ? UNSURE - 1 : null;
+    out.push({ id: cat.id, have, total, conf });
+  }
+  return out;
+}
+
+module.exports.parseDexHome = parseDexHome;

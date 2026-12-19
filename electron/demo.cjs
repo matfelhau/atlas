@@ -466,6 +466,26 @@ module.exports.checkin = (now = Date.now()) => {
   return out;
 };
 
+// Collections for Petit Planet (idea 70), slik electron/dex.cjs lagrer dem: fem lest fra skjermen, én skrevet inn,
+// og tre endringer på samme (lokale) dag i går. Tidene er faste klokkeslett i går, så alle endringene alltid ligger på én dag.
+module.exports.dex = (now = Date.now()) => {
+  const d = new Date(now);
+  d.setDate(d.getDate() - 1);
+  const at = (h, m) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
+  const scan = (have, total) => ({ have, total, at: at(19, 42), conf: 92, src: 'scan' });
+  return {
+    cats: {
+      creatures: scan(96, 160), plants: scan(44, 50), cooking: scan(32, 50), furniture: scan(96, 310), clothing: scan(27, 60),
+      other: { have: 6, total: 30, at: at(19, 50), conf: null, src: 'manual' },
+    },
+    log: [
+      { at: at(19, 40), cat: 'furniture', from: 84, to: 96 },
+      { at: at(19, 41), cat: 'cooking', from: 30, to: 32 },
+      { at: at(19, 42), cat: 'creatures', from: 92, to: 96 },
+    ],
+  };
+};
+
 // Busy day (spec 144): a Genshin Session plan template with typed minutes, so the demo list shows a total. In memory only, never saved.
 module.exports.sessionPlan = () => ({ genshin: { template: [
   { id: 'commissions', label: 'Daily commissions', minutes: 8, check: 'commissions' },
@@ -505,6 +525,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (empty(data?.dex?.['petit-planet']?.cats)) out.dex = { ...(data?.dex || {}), 'petit-planet': module.exports.dex(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};

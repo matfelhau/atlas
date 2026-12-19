@@ -75,6 +75,7 @@ const TEMPLATES = {
       { key: 'home-journal', label: 'Home journal', needs: 'homes' },
     ] },
     { key: 'collect', label: 'Collect', pages: [
+      { key: 'collections', label: 'Collections', needs: 'collections' },
       { key: 'characters', label: 'Characters', needs: 'characters' },
       { key: 'collection', label: 'Collection', needs: 'characters' },
       { key: 'codex', label: 'Codex', needs: 'codex' },
