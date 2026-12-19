@@ -237,7 +237,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 79 | Goals | Built (#114) |  |  |
 | 80 | Roadmap | Built (#334) |  |  |
-| 81 | Yearly resolutions | Picked |  |  |
+| 81 | Yearly resolutions | Built (#336) |  |  |
 | 82 | Seasons | Built (#251) |  |  |
 | 83 | Goal pace | Built (#114) |  |  |
 | 84 | Goal templates | Built (#114) |  |  |
