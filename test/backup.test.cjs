@@ -861,3 +861,10 @@ test('scanned is a game section; a backup with only scanned.hsr shows Star Rail 
   assert.equal(ok, true);
   assert.deepEqual(read(dir, 'atlas-data.json').scanned, scanned);
 });
+
+test('mode logs count as game data even without any recorded sessions', () => {
+  const { modeRuns } = require('./fixtures/data/0.1.88-mode-runs.json');
+  assert.equal(Backup.compare(pack({ modeRuns: [] }), cur({})).ok, false);
+  assert.equal(Backup.compare(pack({ modeRuns }), cur({})).groups.added.games.count, 1);
+  assert.equal(Backup.compare(pack({}), cur({ modeRuns })).groups.removed.games.count, 1);
+});

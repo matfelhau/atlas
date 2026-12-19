@@ -8,7 +8,15 @@ module.exports = {
   art: 'hkrpg-hero.jpg',
   accent: '#A6B0F2',
   genre: 'gacha',
-  features: ['characters', 'ranks', 'rolls', 'journal', 'versions', 'goals', 'odds'],
+  features: ['characters', 'ranks', 'rolls', 'journal', 'versions', 'goals', 'odds', 'mode-runs', 'endgame'],
+  // Spec 63, D4: keep the fallback label and empty lists until the in-game values are verified.
+  modeRuns: {
+    label: 'Universe', pathWord: 'Path', paths: [],
+    modes: [
+      { id: 'simulated', name: 'Simulated Universe', pointsLabel: 'Weekly points', pointsMax: null, levels: [], stages: [] },
+      { id: 'divergent', name: 'Divergent Universe', pointsLabel: 'Weekly points', pointsMax: null, levels: [], stages: [] },
+    ],
+  },
   ranks: { word: 'Eidolon', plural: 'Eidolons', short: 'E', max: 6 },
   // HoYoWiki Relics (slots) https://wiki.hoyolab.com/pc/hsr/aggregate/108
   // Relic Switch and synthesis screens https://www.hoyolab.com/article/39320923
@@ -34,6 +42,10 @@ module.exports = {
     ].map(([id, label, percent = true, crit = false, sub = true]) => ({ id, label, percent, crit, sub })),
     sets: [], steps: null,
   },
+
+  // Echo of War (spec 151). runs, cost, after and bosses stay unknown until the Drift data task fills them from the in-game
+  // Interastral Guide and the official HoYoLAB account. Nothing is typed from memory.
+  weeklyBosses: { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] },
   tags: ['Story', 'Dailies', 'Simulated Universe', 'Event', 'Farming', 'Warps'],
   // Pulls: valuta, pull-gjenstand og bannertyper (5★: hard 90/80, myk start ca. 74/66).
   pulls: { currency: 'Stellar Jade', item: 'Star Rail Special Pass', rate: 160, ranks: { 5: '5★', 4: '4★' }, banners: [

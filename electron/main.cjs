@@ -11,6 +11,7 @@ const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
 const Startup = require('./startup.cjs');
 const demo = require('./demo.cjs');
+const ModeRuns = require('./moderuns.cjs');
 const Ranks = require('./ranks.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
@@ -166,6 +167,8 @@ function state() {
     owned, sampleOwned,
     ranks: Ranks.read(dd.ranks ?? store.data.ranks, games),
     ranksDemo: sampleOwned,
+    modeRunsDemo: dd.modeRunsDemo ?? [],
+    modeRuns: ModeRuns.read(dd.modeRuns ?? store.data.modeRuns, games, Date.now()),
     ...seasons.read(store.data, useDemo),
     ...drops.read(store.data, dropContext(useDemo, plan)),
     gallery: store.data.gallery,
@@ -549,6 +552,15 @@ ipcMain.handle('set-inbox-read', (_e, value) => {
   if (!next) return;
   store.data.inbox = next;
   store.save();
+});
+ipcMain.handle('set-mode-runs', (_e, gameId, action) => {
+  if (!games.some(g => g.id === gameId && g.features.includes('mode-runs'))) return false;
+  const next = ModeRuns.applyAction(store.data.modeRuns, games, gameId, action, Date.now());
+  if (!next) return false;
+  store.data.modeRuns = next;
+  store.save();
+  push();
+  return true;
 });
 ipcMain.handle('set-rank', (_e, gameId, charId, rank) => {
   if (!knownCharacters[gameId]?.has?.(charId)) return false;
