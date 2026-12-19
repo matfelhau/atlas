@@ -367,7 +367,7 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
 });
 
-test('dailyRead: older files get an empty store, this PR's fixture keeps its reads and they pass cleanDaily (idea 101)', () => {
+test('dailyRead: older files get an empty store, the daily fixture keeps its reads and they pass cleanDaily (idea 101)', () => {
   const Daily = require('../electron/daily-read.cjs');
   assert.deepEqual(load('0.1.80-exploration.json').store.data.dailyRead, {});
   assert.deepEqual(EMPTY.dailyRead, {});

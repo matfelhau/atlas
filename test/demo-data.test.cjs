@@ -516,3 +516,33 @@ test('every Star Rail demo rank has an owned character from the game roster', ()
   for (const id of demo.HSR_OWNED) assert.ok(ids.has(id), id);
   for (const id of Object.keys(demo.ranks(NOW).hsr)) assert.ok(demo.HSR_OWNED.includes(id));
 });
+
+// Idea 101: demo daily reads
+test('demo.dailyRead passes cleanDaily: 3 of 4 commissions 20 minutes ago and pass level 41', () => {
+  const Daily = require('../electron/daily-read.cjs');
+  const d = demo.dailyRead(NOW);
+  assert.deepEqual(Daily.cleanDaily({ genshin: d }).genshin, d, 'nothing is dropped');
+  assert.deepEqual(d.commissions, { done: 3, total: 4, at: NOW - 20 * 60e3, conf: 93 });
+  assert.deepEqual([d.pass.level, d.pass.xp, d.pass.xpMax, d.pass.week, d.pass.weekMax], [41, 612, 1000, 1640, 10000]);
+  assert.deepEqual(d.held, {});
+});
+
+test('demo daily reads are added only with demo on and no stored reads, and never replace them', () => {
+  assert.equal(demo.withDemoData({}, false, NOW).dailyRead, undefined);
+  assert.ok(demo.withDemoData({}, true, NOW).dailyRead.genshin.commissions);
+  const own = { dailyRead: { genshin: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } } };
+  assert.equal(demo.withDemoData(own, true, NOW).dailyRead, undefined);
+  const passOnly = { dailyRead: { genshin: { commissions: null, pass: { level: 3, xp: null, xpMax: null, week: null, weekMax: null, at: 1, conf: null }, held: {} } } };
+  assert.equal(demo.withDemoData(passOnly, true, NOW).dailyRead, undefined);
+  const heldOnly = { dailyRead: { genshin: { commissions: null, pass: null, held: { commissions: { done: 4, total: 4, at: 1, conf: 45 } } } } };
+  assert.equal(demo.withDemoData(heldOnly, true, NOW).dailyRead, undefined, 'a stored uncertain read survives restart in demo mode');
+  const other = { dailyRead: { hsr: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } } };
+  const d = demo.withDemoData(other, true, NOW).dailyRead;
+  assert.deepEqual(Object.keys(d).sort(), ['genshin', 'hsr'], 'other games are kept');
+});
+
+test('demo daily reads stay in memory: the input data is not changed', () => {
+  const data = { dailyRead: {} };
+  demo.withDemoData(data, true, NOW);
+  assert.deepEqual(data, { dailyRead: {} });
+});
