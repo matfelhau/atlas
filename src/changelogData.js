@@ -16,7 +16,7 @@ export const CHANGELOG = [
       { title: 'Safer data', text: 'Atlas waits out locked files and keeps readable backups.' },
     ],
     items: [
-      { type: 'new', area: 'Planning', text: 'Pick a pull reserve in Savings and see the chance with the pulls left, shown only if the character is featured' },
+      { type: 'improved', area: 'Look and feel', text: 'Search fields and the notification bell work better with keyboard and screen readers' },
       { type: 'improved', area: 'Scanner', text: 'The screen scanner is set up per game, ready for Star Rail and Zenless Zone Zero (off for now)' },
       { type: 'fixed', area: 'Look and feel', text: 'Opening an older version on What\'s new keeps the dot for your own version' },
       { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Do now shows the next one' },
@@ -37,6 +37,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
       { type: 'new', area: 'Games', text: 'Add your own game from a template and track its play time' },
       { type: 'improved', area: 'Planning', text: 'See double drops that help your upgrade plan and count remaining runs in finish dates' },
+      { type: 'new', area: 'Planning', text: 'Pick a pull reserve in Savings and see the chance with the pulls left, shown only if the character is featured' },
       { type: 'improved', area: 'Stats and records', text: 'Find Insights views in a side menu grouped by Reports, Play and Ahead' },
       { type: 'new', area: 'Stats and records', text: 'See six months of updates, goal deadlines and quiet weeks in Roadmap' },
       { type: 'new', area: 'Stats and records', text: 'Track yearly resolutions month by month and carry habits into next year' },

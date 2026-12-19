@@ -119,7 +119,7 @@ function Search({ games, pins }) {
   return (
     <div className="search-box">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-      <input ref={input} value={q} placeholder="Search games and characters" spellCheck={false}
+      <input ref={input} value={q} placeholder="Search games and characters" aria-label="Search games and characters" spellCheck={false}
         onChange={(e) => { setQ(e.target.value); setSel(0); setOpen(true); }}
         // Lukk litt etter blur (så et klikk i lista rekker å treffe), men ikke hvis feltet får fokus igjen før det.
         onFocus={() => { clearTimeout(closing.current); setOpen(true); }}
