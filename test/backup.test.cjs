@@ -830,3 +830,10 @@ test('restoreFlow: a game polled between preview and confirm still restores', as
   const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, stop: () => {}, at: at(15) });
   assert.notEqual(r?.stale, true);
 });
+
+test('rank-only game additions and removals appear in restore previews', () => {
+  const ranks = { hsr: { 'march-7th': { rank: 0, at: 100, src: 'manual' } } };
+  assert.equal(Backup.compare(pack({ ranks: [] }), cur({})).ok, false);
+  assert.equal(Backup.compare(pack({ ranks }), cur({})).groups.added.games.count, 1);
+  assert.equal(Backup.compare(pack({}), cur({ ranks })).groups.removed.games.count, 1);
+});
