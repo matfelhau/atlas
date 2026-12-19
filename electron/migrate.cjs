@@ -8,6 +8,7 @@ const VERSION = 1;
 
 const EMPTY = {
   passes: {},
+  ranks: {},
   breaks: { rest: [], trips: [] },
   gallery: {},
   version: VERSION, sessions: [], active: {}, owned: {}, notes: {}, wishlist: {}, goals: {}, teams: {}, targets: {}, obtained: {}, plan: {}, pulls: {},
