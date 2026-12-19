@@ -1,6 +1,6 @@
 import { uiDate } from '../labels.js';
-import { summary, netByVersion, averageNet, MAX_RESERVE } from '../savings.js';
-import { reserveOdds, guaranteeKnown, featuredLine, featuredBranches } from '../odds.js';
+import { summary, netByVersion, averageNet, reserveWishlist, MAX_RESERVE } from '../savings.js';
+import { reserveOdds, guaranteeKnown, splitLabel, featuredLine, featuredBranches } from '../odds.js';
 import { pullRates } from '../games/index.js';
 import { versionsFrom } from '../versions.js';
 import { itemPlural } from '../pulls.js';
@@ -9,7 +9,7 @@ import { open, remainingReward } from '../events.js';
 const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const STATUS = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'], unknown: ['', 'Unknown'] };
 
-export default function Savings({ game, mod, value, settings = {}, setSettings, wishlist, events = [], walletLog, demoPulls = false, now = Date.now() }) {
+export default function Savings({ game, mod, value, settings = {}, setSettings, wishlist, wishlistDemo = false, events = [], walletLog, demoPulls = false, now = Date.now() }) {
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
   const s = summary(game, value, settings, wishlist, names, now, undefined, events, demoPulls);
   const rewards = mod?.events ? remainingReward(open(events)) : 0;
@@ -25,7 +25,7 @@ export default function Savings({ game, mod, value, settings = {}, setSettings, 
         <div className="stat"><div className="stat-value">{s.income ? `${s.income.pulls} est.` : '–'}</div><div className="label">{s.patch ? `Estimated income until ${fmt(s.patch.day)}` : 'Estimated income'}</div></div>
         <div className="stat"><div className="stat-value">{s.patch ? fmt(s.patch.day) : '–'}</div><div className="label">Next patch</div>{s.patch && <span className="chip">{s.patch.version ? `Patch ${s.patch.version}` : 'Expected'} · in {s.daysLeft} days</span>}</div>
       </div>
-      <Reserve game={game} mod={mod} value={value} settings={settings} setSettings={setSettings} wishlist={wishlist} s={s} />
+      <Reserve game={game} mod={mod} value={value} settings={settings} setSettings={setSettings} wishlist={reserveWishlist(wishlist, wishlistDemo, demoPulls, settings)} s={s} />
       {!s.patch && <p className="muted savings-note">No patch date known for this game, so only the pulls you have now are counted.</p>}
       <div className="savings-cols">
         <section className="widget">
@@ -105,11 +105,11 @@ export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist
       {odds && (
         <>
           <div className="kv-row">
-            <span>{odds.known ? `${featuredLine(odds.name, odds.chance, r.free)}.` : featuredBranches(odds.name, odds.branches, r.free)}</span>
+            <span>{odds.known ? `${featuredLine(odds.name, odds.chance, r.free)}.` : featuredBranches(odds.name, odds.branches, r.free, splitLabel(cfg))}</span>
             <span className="muted">Estimate if featured</span>
           </div>
           <div className="kv-row"><span>{banner.name} pity</span><b>{s.pityKnown ? s.pity : 'Unknown'}</b></div>
-          <div className="kv-row"><span>Guarantee</span><b>{known ? (s.guaranteed ? 'Guaranteed' : '50/50') : 'Unknown'}</b></div>
+          <div className="kv-row"><span>Guarantee</span><b>{known ? (s.guaranteed ? 'Guaranteed' : splitLabel(cfg)) : 'Unknown'}</b></div>
         </>
       )}
       <label className="muted savings-extra">Pulls to keep in reserve<input className="search" type="number" min="0" max={MAX_RESERVE} value={settings?.reserve ?? ''} onChange={change} /></label>

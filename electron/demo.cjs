@@ -207,6 +207,8 @@ module.exports.withDemoLists = function withDemoLists(data, demoOn) {
   if (demoOn && !wishlist.genshin?.length) wishlist.genshin = module.exports.WISHLIST;
   return { plan, wishlist };
 };
+// Games whose wishlist from withDemoLists is the sample list (the user has none), so the window can tell it from their own.
+module.exports.demoWishlistGames = (data, demoOn) => (demoOn && !data?.wishlist?.genshin?.length ? ['genshin'] : []);
 
 // Fjerner demo-elementer før lagring, så de aldri havner i brukerens data (også om demo slås av etterpå).
 // Planen: elementer med id "demo-*". Ønskelisten: demo-figurene, men bare når det var demo-lista som ble vist

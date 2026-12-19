@@ -25,6 +25,15 @@ export function savingsAfterPulls(savings, pulls, gameId) {
   return has ? dropDemoReserve(savings, gameId) : savings;
 }
 
+// The wishlist the Reserve odds may use. The demo wishlist (wishlistDemo: shown only because the user has none) is a sample
+// target, so it only counts while the whole estimate is demo too: demo pulls and the marked demo reserve. With a personal
+// wallet or a personal reserve there is no target, and the widget shows the no-target hint instead of demo odds.
+export function reserveWishlist(wishlist, wishlistDemo, demoPulls, settings) {
+  const list = Array.isArray(wishlist) ? wishlist : [];
+  if (!wishlistDemo) return list;
+  return demoPulls && settings?.demoReserve === true ? list : [];
+}
+
 const DAY_MS = 86400000;
 const WEEK = 7;
 

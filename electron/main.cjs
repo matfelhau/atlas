@@ -164,6 +164,7 @@ function state() {
     resolutions: dd.resolutions || store.data.resolutions || {},
     savings: dd.savings || store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra, reserve } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
+    wishlistDemo: demo.demoWishlistGames(store.data, useDemo), // spill der ønskelisten over er demo-lista (Savings bruker den aldri til egne anslag)
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     versionNotes: store.data.versionNotes || {}, // Version diary: { spill: { versjon: notat } } (electron/versionNotes.cjs)

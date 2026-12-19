@@ -13,7 +13,7 @@ const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 // Med ukjent garanti viser tallene 50/50 (det sikre anslaget), og linjen gir begge.
 function Track({ s }) {
   const r = s.branches ? s.branches.fifty : s;
-  const when = s.branches ? '50/50' : ''; // ukjent garanti: tallene over er 50/50-tilfellet og merkes slik (spec 135)
+  const when = s.branches ? s.split : ''; // ukjent garanti: tallene over er 50/50-tilfellet og merkes slik (spec 135)
   const none = s.have === null; // ingen lommebok: Unknown, aldri 0 pulls / 0 % (M2)
   const patchLabel = s.patch ? `By ${s.patch.version || fmt(s.patch.day)}` : 'By next patch';
   return (
@@ -21,21 +21,21 @@ function Track({ s }) {
       {!none && <p className="muted">{featuredLine(s.name, r.now, s.have, '', when)}.</p>}
       {!none && s.patch && s.pullsByPatch !== null && <p className="muted">{featuredLine(s.name, r.byPatch, s.pullsByPatch, `by ${s.patch.version || fmt(s.patch.day)}`, when)}.</p>}
       <div className="statbar kpis">
-        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : pct(r.now)}</div><div className="label">{s.branches ? 'Now if 50/50' : 'Now'}</div>{none ? <span className="muted">Enter your pulls on the Pulls page.</span> : <span className="chip">{s.have} pulls</span>}</div>
-        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : s.patch ? pct(r.byPatch) : '–'}</div><div className="label">{s.branches ? `${patchLabel} if 50/50` : patchLabel}</div>{(none && s.patch) ? null : <span className="chip">{s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'}</span>}</div>
+        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : pct(r.now)}</div><div className="label">{s.branches ? `Now if ${s.split}` : 'Now'}</div>{none ? <span className="muted">Enter your pulls on the Pulls page.</span> : <span className="chip">{s.have} pulls</span>}</div>
+        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : s.patch ? pct(r.byPatch) : '–'}</div><div className="label">{s.branches ? `${patchLabel} if ${s.split}` : patchLabel}</div>{(none && s.patch) ? null : <span className="chip">{s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'}</span>}</div>
       </div>
       <section className="widget">
         <div className="w-head">Odds<span className="w-note">Estimate if featured</span></div>
         <div className="kv-row"><b>50% at {r.need50 ?? '–'} pulls, 90% at {r.need90 ?? '–'} pulls</b></div>
         {s.branches && none && <div className="kv-row">Guarantee unknown.</div>}
-        {s.branches && !none && <div className="kv-row">{featuredBranches(s.name, { guaranteed: s.branches.guaranteed.now, fifty: s.branches.fifty.now }, s.have)}</div>}
-        <div className="muted small">Pity {s.pity}{s.known ? (s.guaranteed ? ', guaranteed' : ', 50/50') : ''}. Includes soft pity and the 50/50. Rates are community estimates.</div>
+        {s.branches && !none && <div className="kv-row">{featuredBranches(s.name, { guaranteed: s.branches.guaranteed.now, fifty: s.branches.fifty.now }, s.have, s.split)}</div>}
+        <div className="muted small">Pity {s.pity}{s.known ? (s.guaranteed ? ', guaranteed' : `, ${s.split}`) : ''}. Includes soft pity and the {s.split}. Rates are community estimates.</div>
       </section>
     </>
   );
 }
 
-export default function Odds({ game, mod, value, settings, wish = [], now = Date.now() }) {
+export default function Odds({ game, mod, value, settings, wish = [], track, now = Date.now() }) {
   const rates = pullRates(game.id);
   const banners = game.pulls?.banners || [];
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
@@ -45,7 +45,7 @@ export default function Odds({ game, mod, value, settings, wish = [], now = Date
   const targets = mod?.characters
     ? (first ? [{ id: first, name: names[first] || first, track: banners[0]?.id, label: 'Character' }] : [])
     : banners.slice(0, 2).map((b, i) => ({ id: b.id, name: i === 0 ? 'the featured character' : `the featured ${b.name.replace(/ banner$/i, '').toLowerCase()}`, track: b.id, label: b.name.replace(/ banner$/i, '').replace(/\b\w/g, (c) => c.toUpperCase()) }));
-  const [pick, setPick] = useState(0);
+  const [pick, setPick] = useState(Math.max(0, targets.findIndex((x) => x.track === track)));
   if (!rates) return null;
   if (!targets.length) {
     return (

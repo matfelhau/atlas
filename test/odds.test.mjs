@@ -220,3 +220,19 @@ test('M24: 100% with 60 pity, known guarantee and 30 free pulls only shows with 
   assert.match(featuredLine('Skirk', 0.4, 10, 'by 4.8'), /^If Skirk is featured: 40% with 10 pulls by 4\.8$/);
   assert.match(featuredBranches('Skirk', { guaranteed: 1, fifty: 0.5 }, 30), /^Guarantee unknown\. If Skirk is featured and guaranteed: 100% with 30 pulls\. If Skirk is featured and 50\/50: 50% with 30 pulls\.$/);
 });
+
+test('splitLabel reads the featured rate of the banner: 50/50 for characters, 75/25 for Light Cones and weapons', async () => {
+  const { splitLabel, featuredBranches } = await import('../src/odds.js');
+  assert.equal(splitLabel(H.character), '50/50');
+  assert.equal(splitLabel(H.weapon), '75/25');
+  assert.equal(splitLabel({ featured: 0.625 }), '63/37');
+  assert.equal(splitLabel(undefined), '50/50');
+  assert.match(featuredBranches('X', { guaranteed: 1, fifty: 0.5 }, 5, '75/25'), /featured and 75\/25: 50%/);
+  assert.match(featuredBranches('X', { guaranteed: 1, fifty: 0.5 }, 5), /featured and 50\/50: 50%/);
+});
+
+test('oddsSummary carries the split of its own track', () => {
+  const game = { pulls: { rate: 160, banners: [{ id: 'character', name: 'Character banner' }, { id: 'weapon', name: 'Light Cone banner' }] }, rates: H };
+  assert.equal(oddsSummary(game, {}, {}, { id: 'x', name: 'X', track: 'weapon' }).split, '75/25');
+  assert.equal(oddsSummary(game, {}, {}, { id: 'x', name: 'X', track: 'character' }).split, '50/50');
+});

@@ -104,3 +104,17 @@ test('a personal reserve of 10 and other games survive a pulls edit', async () =
   assert.equal(savingsAfterPulls(saved, { genshin: wallet(5) }, 'genshin'), saved);
   assert.equal(savingsAfterPulls(saved, {}, 'hsr'), saved, 'no personal pulls entry: unchanged');
 });
+
+// Codex: demo on, personal wallet 120 and reserve 90, no personal wishlist. The demo wishlist (Neuvillette) must not feed
+// the personal estimate: the widget shows the no-target hint, no chance row.
+test('personal wallet and reserve with only the demo wishlist: no-target state, no odds for the demo character', async () => {
+  const neu = { characters: [{ id: 'neuvillette', name: 'Neuvillette' }, { id: 'mavuika', name: 'Mavuika' }] };
+  const props = { game: genshin, mod: neu, value: wallet(120), settings: { reserve: 90 }, setSettings() {}, wishlist: ['neuvillette', 'mavuika'], walletLog: [], now };
+  const html = await render(page, { ...props, wishlistDemo: true, demoPulls: false }, 'default');
+  assert.match(html, /30 before you touch the reserve\./);
+  assert.match(html, /Add a character to your wishlist to see the chance\./);
+  assert.doesNotMatch(html.split('Saving for')[0], /Neuvillette|is featured/);
+  // Without the flag (the user's own wishlist) the same props do show the odds.
+  const own = await render(page, { ...props, wishlistDemo: false }, 'default');
+  assert.match(own.split('Saving for')[0], /If Neuvillette is featured/);
+});

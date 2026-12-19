@@ -386,3 +386,10 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
 });
+
+test('demoWishlistGames marks the sample wishlist so the window can tell it from the user\'s own', () => {
+  assert.deepEqual(demo.demoWishlistGames({}, true), ['genshin']);
+  assert.deepEqual(demo.demoWishlistGames({}, false), []);
+  assert.deepEqual(demo.demoWishlistGames({ wishlist: { genshin: ['furina'] } }, true), []);
+  assert.deepEqual(demo.withDemoLists({ wishlist: { genshin: ['furina'] } }, true).wishlist.genshin, ['furina']);
+});

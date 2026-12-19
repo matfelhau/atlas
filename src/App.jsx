@@ -136,7 +136,7 @@ export default function App() {
   const setOwned = window.atlas.setOwned;
 
   const setWishlist = (gameId, ids) => {
-    setState({ ...state, wishlist: { ...state.wishlist, [gameId]: ids } });
+    setState({ ...state, wishlist: { ...state.wishlist, [gameId]: ids }, wishlistDemo: (state.wishlistDemo || []).filter((g) => g !== gameId) });
     window.atlas.setWishlist(gameId, ids);
   };
 

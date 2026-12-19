@@ -299,3 +299,14 @@ test('summary: reserve fields, no reserveByPatch without patch date or wallet, t
   const noPatch = summary({ ...game, patches: undefined }, wallet, { reserve: 5 }, [], names, now);
   assert.equal(noPatch.reserveByPatch, null);
 });
+
+test('reserveWishlist: the demo wishlist only feeds the Reserve odds when the whole estimate is demo', async () => {
+  const { reserveWishlist } = await import('../src/savings.js');
+  const demo = ['neuvillette', 'mavuika'];
+  assert.deepEqual(reserveWishlist(demo, true, false, { reserve: 90 }), [], 'personal wallet, personal reserve');
+  assert.deepEqual(reserveWishlist(demo, true, true, { reserve: 90 }), [], 'demo pulls but personal reserve');
+  assert.deepEqual(reserveWishlist(demo, true, false, { reserve: 10, demoReserve: true }), [], 'personal wallet over the demo reserve');
+  assert.deepEqual(reserveWishlist(demo, true, true, { reserve: 10, demoReserve: true }), demo, 'all demo');
+  assert.deepEqual(reserveWishlist(['furina'], false, false, { reserve: 90 }), ['furina'], 'own wishlist always counts');
+  assert.deepEqual(reserveWishlist(undefined, true, false, {}), []);
+});

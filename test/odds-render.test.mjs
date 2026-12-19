@@ -93,3 +93,12 @@ test('unknown guarantee: the main estimate is labelled as the 50/50 case, a know
   assert.match(known, /<p class="muted">If Furina is featured: [^<]+ with 10 pulls\.<\/p>/);
   assert.doesNotMatch(known, /if 50\/50/);
 });
+
+test('HSR Light Cone banner with unknown guarantee is labelled with its own 75/25 split, never 50/50', async () => {
+  const html = await render(page, { game: hsr, mod: null, now, track: 'weapon', value: { pity: { weapon: 79 }, wallet: { currency: 160, items: 0 } } });
+  assert.match(html, /<div class="label">Now if 75\/25<\/div>/);
+  assert.match(html, /featured and 75\/25: [^<]+ with 1 pulls/);
+  assert.doesNotMatch(html, /50\/50/);
+  const ch = await render(page, { game: hsr, mod: null, now, value: { pity: { character: 79 }, wallet: { currency: 160, items: 0 } } });
+  assert.match(ch, /Now if 50\/50/);
+});

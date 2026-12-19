@@ -99,7 +99,7 @@ export function oddsSummary(game, pullsState, savings, target, now = Date.now(),
   const known = guaranteeKnown(pullsState, track, cfg);
   const flag = !!pullsState?.guaranteed?.[track];
   const mk = (g) => numbers({ now: have, byPatch: income ? have + income.pulls : null }, pity, g, cfg);
-  const out = { track, name: target?.name || banner.name, pity, have, patch, pullsByPatch: income ? have + income.pulls : null, known, guaranteed: known ? flag : null };
+  const out = { track, split: splitLabel(cfg), name: target?.name || banner.name, pity, have, patch, pullsByPatch: income ? have + income.pulls : null, known, guaranteed: known ? flag : null };
   if (known) return { ...out, ...mk(flag) };
   return { ...out, now: null, byPatch: null, need50: null, need90: null, branches: { guaranteed: mk(true), fifty: mk(false) } };
 }
@@ -128,7 +128,14 @@ export function featuredLine(name, chance, pulls, by = '', when = '') {
   return `If ${name} is featured${when ? ` and ${when}` : ''}: ${pct(chance)} with ${pulls} pulls${by ? ` ${by}` : ''}`;
 }
 
+// Navnet på 5★-fordelingen til et bannertype, fra dens egen featured-rate: 0.5 gir "50/50", 0.75 gir "75/25". Aldri hardkodet.
+export function splitLabel(cfg) {
+  const f = Number.isFinite(cfg?.featured) ? Math.min(1, Math.max(0, cfg.featured)) : 0.5;
+  const a = Math.round(f * 100);
+  return `${a}/${100 - a}`;
+}
+
 // Ukjent garanti: begge tilfellene, hver med betingelsen. branches = { guaranteed, fifty } fra reserveOdds / oddsSummary.
-export function featuredBranches(name, branches, pulls) {
-  return `Guarantee unknown. If ${name} is featured and guaranteed: ${pct(branches.guaranteed)} with ${pulls} pulls. If ${name} is featured and 50/50: ${pct(branches.fifty)} with ${pulls} pulls.`;
+export function featuredBranches(name, branches, pulls, split = '50/50') {
+  return `Guarantee unknown. If ${name} is featured and guaranteed: ${pct(branches.guaranteed)} with ${pulls} pulls. If ${name} is featured and ${split}: ${pct(branches.fifty)} with ${pulls} pulls.`;
 }
