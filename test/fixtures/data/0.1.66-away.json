@@ -851,5 +851,14 @@
         "to": 1765006300000
       }
     ]
+  },
+  "gallery": {
+    "genshin": {
+      "folders": [
+        "C:\\Example\\Shots"
+      ],
+      "tags": {},
+      "shots": {}
+    }
   }
 }
