@@ -18,11 +18,11 @@ const RANK = { partial: 0, none: 1, complete: 2 };
 // Rekkefølge: Partial (færrest manglende først), Not scanned, Complete; likt: sjeldenhet, så navn.
 export function rosterStatus(characters, owned, builds, { now = Date.now(), enkaOf = (c) => c.enka, withFriendship = false, bondTab = FRIENDSHIP_STEP.tab } = {}) {
   if (!builds || builds.demo === true) return [];
-  const have = new Set(owned || []);
+  const have = new Set((owned || []).map(String));
   const steps = withFriendship ? [...STEPS, { ...FRIENDSHIP_STEP, tab: bondTab }] : STEPS;
   const rows = [];
   for (const c of characters || []) {
-    if (!have.has(c.id)) continue;
+    if (!have.has(String(c.id))) continue;
     const b = builds.chars?.[enkaOf(c)];
     const cover = b?.cover || {};
     const done = steps.filter((s) => cover[s.key] === true).map((s) => s.key);

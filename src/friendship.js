@@ -9,13 +9,14 @@ const GROUP = { close: 0, rest: 1, done: 2, unknown: 3 };
 // builds: state.builds[game]. teams: { slot: [id|null] }. Sortert: nærmest maks først, ferdige, så ukjente;
 // likt nivå: karakterer i et lag, sjeldenhet, navn.
 export function friendshipRows(characters, owned, builds, teams, { enkaOf = (c) => c.enka ?? c.id, max = MAX_FRIENDSHIP, close = max - 2 } = {}) {
-  if (!builds || builds.demo === true) return [];
-  const have = new Set(owned || []);
-  const teamed = new Set(Object.values(teams || {}).flat().filter(Boolean));
+  if (builds?.demo === true) return [];
+  // Ids are compared as strings: the game module may store owned and team ids as strings.
+  const have = new Set((owned || []).map(String));
+  const teamed = new Set(Object.values(teams || {}).flat().filter(Boolean).map(String));
   const rows = [];
   for (const c of characters || []) {
-    if (!have.has(c.id)) continue;
-    const b = builds.chars?.[enkaOf(c)];
+    if (!have.has(String(c.id))) continue;
+    const b = builds?.chars?.[enkaOf(c)];
     const read = b?.cover?.friendship === true && Number.isInteger(b.friendship) && b.friendship >= 0 && b.friendship <= max;
     const level = read ? b.friendship : null;
     rows.push({
@@ -25,7 +26,7 @@ export function friendshipRows(characters, owned, builds, teams, { enkaOf = (c) 
       level,
       togo: level === null ? null : max - level,
       group: level === null ? 'unknown' : level >= max ? 'done' : level >= close ? 'close' : 'rest',
-      inTeam: teamed.has(c.id),
+      inTeam: teamed.has(String(c.id)),
     });
   }
   rows.sort((a, b) => GROUP[a.group] - GROUP[b.group] || (b.level ?? 0) - (a.level ?? 0)

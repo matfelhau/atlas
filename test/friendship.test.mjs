@@ -69,7 +69,8 @@ test('unowned characters are excluded; empty input gives []', () => {
   assert.deepEqual(friendshipRows(chars, ['a'], builds, {}, opts).map((r) => r.id), ['a']);
   assert.deepEqual(friendshipRows(chars, [], builds, {}, opts), []);
   assert.deepEqual(friendshipRows([], ['a'], builds, {}, opts), []);
-  assert.deepEqual(friendshipRows(chars, ['a'], undefined, undefined, opts), []);
+  // No builds at all (no scan yet): the owned character is listed as unknown, never hidden.
+  assert.deepEqual(friendshipRows(chars, ['a'], undefined, undefined, opts).map((r) => [r.id, r.group]), [['a', 'unknown']]);
 });
 
 test('demo builds give no rows', () => {
@@ -119,4 +120,19 @@ test('bondText: Genshin strings equal the old literals, Trust strings, singular 
   const { togo: _c, hint: _d, ...gg } = g;
   assert.deepEqual(u, gg);
   assert.equal(bondText(undefined).togo(2), g.togo(2));
+});
+
+test('owned agents without any builds are listed as Not scanned, not hidden', () => {
+  for (const builds of [undefined, null, {}]) {
+    const rows = friendshipRows(chars, ['a', 'b'], builds, {}, opts);
+    assert.deepEqual(rows.map((r) => [r.id, r.group, r.level]), [['a', 'unknown', null], ['b', 'unknown', null]]);
+  }
+  assert.deepEqual(friendshipRows(chars, ['a'], { demo: true, chars: {} }, {}, opts), []);
+});
+
+test('string and number ids match owned either way', () => {
+  const nums = [{ id: 1, name: 'One', rarity: 5 }, { id: 2, name: 'Two', rarity: 5 }];
+  const b = { chars: { 1: read(9) } };
+  assert.equal(friendshipRows(nums, ['1', 2], b, {}, { enkaOf: (c) => c.id }).length, 2);
+  assert.equal(friendshipRows(nums, ['1'], b, { s: ['1'] }, { enkaOf: (c) => c.id })[0].inTeam, true);
 });

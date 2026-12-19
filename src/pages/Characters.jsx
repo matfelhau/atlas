@@ -8,9 +8,8 @@ import Story from './Story.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 
+import { MODES, modeOf, startView } from '../rosterMode.js';
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
-const MODES = { 'scan-status': 'scan', friendship: 'friendship' };
-const modeOf = (mod, key) => (!mod.loadDetails || (key === 'friendship' && !mod.bond) ? null : MODES[key] || null);
 
 const SHOW = [['all', 'All'], ['owned', 'Owned'], ['missing', 'Missing']];
 
@@ -32,14 +31,14 @@ function Roster({ gameId, gameName, mod, owned, builds, query: initial = '', set
     mod.loadDetails().then((d) => live && setDetails(d));
     return () => { live = false; };
   }, [mode, mod]);
-  const [view, setView] = useState(loadView);
+  const [view, setView] = useState(() => startView(mod, initial, loadView()));
   const pick = (v) => { setView(v); saveView(v); setMode(null); };
   const enkaOf = (c) => details?.characters?.[c.id]?.enka ?? c.id;
-  const have = useMemo(() => new Set(owned), [owned]);
+  const have = useMemo(() => new Set((owned || []).map(String)), [owned]);
 
   const list = CHARACTERS.filter((c) =>
     (!element || c.element === element) &&
-    (show === 'all' || (show === 'owned') === have.has(c.id)) &&
+    (show === 'all' || (show === 'owned') === have.has(String(c.id))) &&
     c.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
@@ -95,7 +94,7 @@ export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish
   return (
     <div className={details ? 'cards' : 'widget'}>
       {list.map((c) => {
-        const mine = have.has(c.id);
+        const mine = have.has(String(c.id));
         const wished = wish.includes(c.id);
         const run = (it) => {
           if (it.id === 'wish') setWish(wished ? wish.filter((x) => x !== c.id) : [...wish, c.id]);

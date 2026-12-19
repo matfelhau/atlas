@@ -107,3 +107,9 @@ test('bondTab names the bond step; default is Profile', () => {
   const [r] = rosterStatus(chars, ['a'], { chars: { 1: b(full) } }, { ...opts, withFriendship: true, bondTab: 'Info' });
   assert.deepEqual(r.missing, ['friendship']);
 });
+
+test('string owned ids match numeric character ids', async () => {
+  const { rosterStatus } = await import('../src/scanRoster.js');
+  const rows = rosterStatus([{ id: 7, name: 'Seven', enka: 7 }], ['7'], { chars: {} }, { enkaOf: (c) => c.enka });
+  assert.equal(rows.length, 1);
+});
