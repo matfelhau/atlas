@@ -15,3 +15,12 @@ test('widget controls, hints and current trip', async () => {
     assert.ok((await view({ draft: { name:'Trip', from:'2026-'+from, to:(to.startsWith('01')?'2027-':'2026-')+to } })).includes(msg));
   }
 });
+
+test('the page uses main\'s playedToday, so a hidden game session disables Take today off', async () => {
+  const page = state => render('../../src/TimeOff.jsx', { state }, 'default');
+  const base = { games: [], sessions: [], playing: [], breaks: { rest: [], trips: [] }, settings: {} };
+  const off = await page({ ...base, playedToday: true });
+  assert.match(off, /already played/);
+  assert.match(off, /<button[^>]*disabled[^>]*>Take today off/);
+  assert.doesNotMatch(await page({ ...base, playedToday: false }), /already played/);
+});

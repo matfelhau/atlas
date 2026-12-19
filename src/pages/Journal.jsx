@@ -1,10 +1,11 @@
 import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
-import { PERIODS, groupByDay, startOfDay, hours, duration, clock, DAY } from '../time.js';
+import { PERIODS, groupByDay, startOfDay, periodFrom, hours, duration, clock, DAY } from '../time.js';
+import WhenYouPlay from '../WhenYouPlay.jsx';
 import { parseClock, fieldTime, checkRanges, preview, awayText, played } from '../away.js';
 import { journalSessions, timeByTag, emptyTagText, entryFor, entryStart, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
 
-const LABEL = { '7d': '7 days', '30d': '30 days', '90d': '90 days', all: 'All time' };
+const LABEL = { '7d': '7 days', '30d': '30 days', '90d': '90 days', '1y': '12 months', all: 'All time' };
 const day = (t) => {
   const d = Math.round((startOfDay(Date.now()) - t) / DAY);
   return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -16,8 +17,7 @@ export default function Journal({ game, sessions: grouped, journal, setJournal, 
   const [period, setPeriod] = useState('30d');
   const [open, setOpen] = useState(null); // start på økten som redigeres
   const tags = tagsFor(game);
-  const days = period === 'all' ? 0 : parseInt(period, 10);
-  const from = days ? startOfDay(Date.now()) - (days - 1) * DAY : 0;
+  const from = periodFrom(period);
   const list = useMemo(() => sessions.filter((s) => s.end > from), [sessions, from]);
   const groups = useMemo(() => groupByDay(list), [list]);
   const bars = useMemo(() => timeByTag(list, journal, { from }, away), [list, journal, from, away]);
@@ -35,6 +35,7 @@ export default function Journal({ game, sessions: grouped, journal, setJournal, 
   return (
     <div className="stats">
       <aside className="side">
+        <WhenYouPlay sessions={grouped} from={from} />
         <section className="widget">
           <div className="w-head">Where the time went<span className="muted small">{LABEL[period]}</span></div>
           {bars.length ? bars.map((b) => (
