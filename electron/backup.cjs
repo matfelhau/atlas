@@ -122,6 +122,15 @@ function prune(dir, protectedName = null) {
   return removed;
 }
 
+// list() skips unreadable files. Only replace a missing or demonstrably broken daily copy.
+function needsDaily(dir, at) {
+  try {
+    return !valid(readJson(path.join(dir, DIR, fileName('daily', at))));
+  } catch (err) {
+    return err.code === 'ENOENT' || err instanceof SyntaxError;
+  }
+}
+
 // Kalles ved oppstart (før dataene lastes) og jevnlig mens Atlas kjører.
 // - Ny Atlas-versjon siden forrige backup: ta en «update»-backup av dataene slik de var.
 // - Ingen daglig backup for i dag: ta en.
@@ -135,7 +144,7 @@ function auto(dir, { at = Date.now(), version = '' } = {}) {
     const n = create(dir, 'update', { at, version });
     if (n) made.push(n);
   }
-  if (!all.some((b) => b.kind === 'daily' && b.day === dayKey(at))) {
+  if (!all.some((b) => b.kind === 'daily' && b.day === dayKey(at)) && needsDaily(dir, at)) {
     const n = create(dir, 'daily', { at, version });
     if (n) made.push(n);
   }
