@@ -391,7 +391,7 @@ test('pref: every row in TYPE_INFO works, also types without a data source (Sett
 
 // Idea 73: scanner reads reach the bell.
 const SCAN_NOW = new Date(2026, 11, 18, 12, 0).getTime();
-const sl = (min, over = {}) => ({ at: SCAN_NOW - min * 60e3, char: 'mualani', screen: 'weapon', status: 'saved', changed: 1, fields: ['weapon.id'], ms: 5, size: null, error: '', ...over });
+const sl = (min, over = {}) => ({ at: SCAN_NOW - min * 60e3, game: 'genshin', char: 'mualani', screen: 'weapon', status: 'saved', changed: 1, fields: ['weapon.id'], ms: 5, size: null, error: '', ...over });
 
 test('scan is a notification type, bell on and Windows off by default, and available', () => {
   assert.ok(N.TYPES.includes('scan'));

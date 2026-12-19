@@ -1,0 +1,40 @@
+{
+  "scanlog": {
+    "entries": [
+      {
+        "at": 1797700000000,
+        "game": "hsr",
+        "char": "march-7th",
+        "screen": "piece",
+        "status": "saved",
+        "changed": 1,
+        "fields": ["piece"],
+        "ms": 0,
+        "size": [2560, 1440],
+        "error": ""
+      },
+      {
+        "at": 1797690000000,
+        "char": "mualani",
+        "screen": "attributes",
+        "status": "saved",
+        "changed": 2,
+        "fields": ["level", "stats"],
+        "ms": 640,
+        "size": [2560, 1440],
+        "error": ""
+      }
+    ]
+  },
+  "scanned": {
+    "hsr": {
+      "march-7th": {
+        "level": 80,
+        "levelMax": 80,
+        "stats": { "hp": 1203, "crit-rate": 5 },
+        "weapon": { "name": "Made-up Cone", "id": null, "level": 70, "rank": 1 },
+        "at": 1797700000000
+      }
+    }
+  }
+}
