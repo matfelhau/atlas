@@ -213,7 +213,9 @@ const SESSION_SECTIONS = ['journal', 'away'];
 // Avkrysninger ligger under checklist.checks.<spill>.
 const NESTED_SECTIONS = { checklist: 'checks' };
 // Ikke spilldata per spill: innstillinger, profil, varsler, økter (telles for seg), kalender og karakter-nøklede ting.
-const OTHER_SECTIONS = ['version', 'sessions', 'active', 'notes', 'seasons', 'notified', 'profile', 'inbox', 'pins', 'visit', 'scanlog', 'review', 'valuehist', 'settings', 'breaks'];
+const OTHER_SECTIONS = ['version', 'sessions', 'active', 'notes', 'seasons', 'notified', 'profile', 'inbox', 'pins', 'visit', 'scanlog', 'review', 'valuehist', 'settings', 'breaks',
+  // Nøklet på år ({ "2026": [regler] }), ikke på spill-id: skal aldri telle som spill.
+  'resolutions'];
 const OPTIONAL = ['history.json', 'scans.json'];
 
 // Leser en pakke ved navn uten å sjekke innholdet (valid). Gir pakken, eller { error: 'unreadable' }.
@@ -234,7 +236,7 @@ function inspect(b) {
   if (files && !isObj(data)) problems.push({ file: 'atlas-data.json', reason: 'unreadable' });
   if (isObj(data)) {
     for (const [key, v] of Object.entries(data)) {
-      if (key !== 'version' && key in EMPTY && kindOf(v) !== kindOf(EMPTY[key])) problems.push({ file: 'atlas-data.json', key, reason: 'type' });
+      if (key in EMPTY && kindOf(v) !== kindOf(EMPTY[key])) problems.push({ file: 'atlas-data.json', key, reason: 'type' });
     }
     if (Array.isArray(data.sessions)) {
       const bad = data.sessions.filter((x) => !validSession(x)).length;

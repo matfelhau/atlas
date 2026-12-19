@@ -721,3 +721,44 @@ test('compare: checklist days and session keys never show up as games', () => {
   const r = Backup.compare(pack({}), cur(data), nm);
   assert.deepEqual(r.groups.removed.games.rows.map((g) => g.id), ['genshin']);
 });
+
+// Codex on #302: resolutions is keyed by year, so a changed annual rule is a changed section and never a game.
+test('compare: two changed annual rules in fixture 0.1.75 are a replaced section, never games', () => {
+  const fixture = require('./fixtures/data/0.1.75-resolutions.json');
+  const mine = JSON.parse(JSON.stringify(fixture.resolutions));
+  const theirs = JSON.parse(JSON.stringify(fixture.resolutions));
+  mine['2026'][0].n = 25;
+  mine['2026'][1].goal = 'g-2';
+  const r = Backup.compare(pack({ resolutions: theirs }), cur({ resolutions: mine }), nm);
+  assert.equal(r.ok, true);
+  for (const g of ['removed', 'added']) assert.equal(r.groups[g].games.count, 0);
+  assert.equal(r.groups.replaced.games.count, 0);
+  assert.deepEqual(r.groups.replaced.sections.rows, [{ key: 'resolutions', from: 2, to: 2 }]);
+  const years = Backup.compare(pack({ resolutions: theirs }), cur({}), nm);
+  assert.equal(years.groups.added.games.count, 0);
+  assert.deepEqual(years.groups.added.sections.rows, [{ key: 'resolutions', from: 0, to: 2 }]);
+});
+
+// Codex on #302: a wrong top-level type (version: {}) must be refused before stop or any write, on both paths.
+test('inspect and restoreFlow: version {} in atlas-data.json is refused before stop or any write', async () => {
+  const bad = pack({ version: {} });
+  const insp = Backup.inspect(bad);
+  assert.equal(insp.ok, false);
+  assert.deepEqual(insp.problems, [{ file: 'atlas-data.json', key: 'version', reason: 'type' }]);
+  assert.equal(Backup.compare(bad, cur({}), nm).ok, false);
+  for (const confirmed of [false, true]) {
+    const dir = tmp();
+    write(dir, 'atlas-data.json', DATA);
+    const name = Backup.create(dir, 'manual', { at: at(14) });
+    const b = read(path.join(dir, Backup.DIR), name);
+    b.files['atlas-data.json'].version = {};
+    fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+    write(dir, 'atlas-data.json', { ...DATA, owned: {} });
+    let stopped = 0;
+    const ok = await Backup.restoreFlow(dir, name, { confirmed, confirm: async () => true, stop: () => { stopped++; }, at: at(15) });
+    assert.equal(ok, false);
+    assert.equal(stopped, 0);
+    assert.deepEqual(read(dir, 'atlas-data.json').owned, {});
+    assert.equal(files(dir).length, 1);
+  }
+});
