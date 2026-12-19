@@ -206,7 +206,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 61 | Relics and planar ornaments | Built (#371) |  | Mathias picked 61B (roll matrix, "+N" instead of dots). |
 | 62 | W-engines and Bangboo | Picked |  |  |
-| 63 | Universe progress | Picked |  |  |
+| 63 | Universe progress | Built (#375) |  |  |
 | 64 | Star Rail endgame history | Picked |  | Mathias picked 64A (quiet gold accent for zero-cycle clears). |
 | 65 | Eidolon tracker | Built (#365) |  |  |
 | 66 | ZZZ endgame and Hollow Zero | Picked |  | Maya M6. |
