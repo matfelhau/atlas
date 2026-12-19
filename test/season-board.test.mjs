@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { statusOf, dayOf, seasonList, defaultSeason, todoRows, kpis, seasonError, addSeason, editSeason, removeSeason, addTodo, toggleTodo, removeTodo, newId } from '../src/seasonBoard.js';
+import { statusOf, dayOf, seasonList, defaultSeason, todoRows, kpis, seasonError, addSeason, editSeason, removeSeason, addTodo, toggleTodo, toggleTodoAt, removeTodo, newId } from '../src/seasonBoard.js';
 
 const A = { id: 'a', name: 'Autumn', start: '2026-11-09', end: '2026-12-06' };
 const W = { id: 'w', name: 'Winter', start: '2026-12-10', end: '2027-01-06' };
@@ -154,4 +154,12 @@ test('adding the first real season over sample seasons keeps only the real one',
   assert.deepEqual(stripDemo(next), next);
   assert.equal(next.seasons.length, 1);
   assert.ok(!next.seasons.some((s) => s.id.startsWith('demo-')));
+});
+
+test('toggleTodoAt stamps the day of the click, not the day the page was opened (midnight)', () => {
+  const v = val([A], [td('1', 'a', 'x', true)]);
+  const before = new Date(2026, 11, 18, 23, 59).getTime();
+  const after = new Date(2026, 11, 19, 0, 1).getTime();
+  assert.equal(toggleTodoAt(v, '1', before).todos[0].doneDay, '2026-12-18');
+  assert.equal(toggleTodoAt(v, '1', after).todos[0].doneDay, '2026-12-19');
 });

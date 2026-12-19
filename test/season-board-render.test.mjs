@@ -110,3 +110,16 @@ test('with 30 to-dos in each of two seasons the Add button is disabled with the 
   const some = await view({ value: { seasons: [A, W], todos: many('a', 30) }, selected: 'w' });
   assert.doesNotMatch(some, /to-dos is the limit/);
 });
+
+test('both lower widgets (to-dos and Gone after) sit inside .tlw-lower', async () => {
+  const html = await view();
+  const start = html.indexOf('<div class="tlw-lower">');
+  assert.ok(start > -1);
+  const lower = html.slice(start);
+  assert.match(lower, /Catch a fish/);
+  assert.match(lower, /Autumn to-dos/);
+  assert.match(lower, /Gone after Autumn/);
+  assert.ok(lower.indexOf('Autumn to-dos') < lower.indexOf('Gone after Autumn'));
+  assert.equal((lower.match(/<section class="widget"/g) || []).length, 2);
+  assert.doesNotMatch(html.slice(0, start), /Autumn to-dos|Gone after/);
+});

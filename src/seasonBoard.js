@@ -1,7 +1,7 @@
 // Season board (spec 69): pure helpers for the page. Validation lives in electron/seasonboard.cjs (shared with main).
 // Days are 'YYYY-MM-DD' strings; "today" is dayKey(now) from the caller. Every function that changes a value returns a new one, or null when it is not valid.
 import board from '../electron/seasonboard.cjs';
-import { parseDay } from './time.js';
+import { parseDay, dayKey } from './time.js';
 
 export const { MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT, cleanBoard, applyBoard, stripDemo } = board;
 
@@ -105,6 +105,11 @@ export function toggleTodo(value, id, today) {
   const v = safe(value);
   if (!v.todos.some((t) => t.id === id)) return null;
   return cleanBoard({ ...v, todos: v.todos.map((t) => (t.id === id ? { ...t, doneDay: t.doneDay ? null : today } : t)) });
+}
+
+// Ticks with the day of the click itself (not the day the page was opened), so a page left open past midnight stamps the right day.
+export function toggleTodoAt(value, id, now) {
+  return toggleTodo(value, id, dayKey(now));
 }
 
 export function removeTodo(value, id) {

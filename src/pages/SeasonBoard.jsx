@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { dayKey, parseDay } from '../time.js';
 import { uiDate } from '../labels.js';
-import { seasonList, defaultSeason, todoRows, kpis, seasonError, addSeason, editSeason, removeSeason, addTodo, toggleTodo, removeTodo, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT } from '../seasonBoard.js';
+import { seasonList, defaultSeason, todoRows, kpis, seasonError, addSeason, editSeason, removeSeason, addTodo, toggleTodoAt, removeTodo, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT } from '../seasonBoard.js';
 
 const dm = (day) => uiDate(parseDay(day), { day: 'numeric', month: 'short' });
 const BLANK = { id: null, name: '', start: '', end: '' };
@@ -147,31 +147,28 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
       </section>
 
       {season && (
-        <section className="widget">
-          <div className="w-head">{season.name} to-dos<span className="w-note">{dm(season.start)} to {dm(season.end)}</span></div>
-          <div className="meter" role="img" aria-label={`${stat.done} of ${stat.total} to-dos done`}><i style={{ width: `${stat.total ? (stat.done / stat.total) * 100 : 0}%` }} /></div>
-          <div className="kv-row">
-            <input className="search" placeholder="New to-do" aria-label="New to-do" maxLength={MAX_TEXT} value={text} onChange={(e) => setText(e.target.value)} disabled={sample} onKeyDown={(e) => { if (e.key === 'Enter') addTodoNow(); }} />
-            <label className="muted"><input type="checkbox" disabled={sample} checked={missable} onChange={(e) => setMissable(e.target.checked)} /> Gone when the season ends</label>
-            <button className="btn small" disabled={sample || todoLimit} title={todoLimit ? `${MAX_TODOS} to-dos is the limit.` : undefined} onClick={addTodoNow}>Add</button>
-          </div>
-          {rows.length ? rows.map((r) => (
-            <div key={r.id} className="kv-row">
-              <label className={`check-item${r.doneDay ? ' done' : ''}`}>
-                <input type="checkbox" disabled={sample} checked={!!r.doneDay} onChange={() => save(toggleTodo(value, r.id, today))} />
-                <span>{r.text}</span>
-              </label>
-              <span>
-                {r.doneDay ? <span className="muted">Done {dm(r.doneDay)}</span> : r.state === 'missable' ? <span className="chip strong">Missable</span> : r.state === 'missed' ? <span className="chip">Missed</span> : null}{' '}
-                {!sample && <button className="btn ghost small" onClick={() => save(removeTodo(value, r.id))}>Remove</button>}
-              </span>
-            </div>
-          )) : <div className="empty"><div>No to-dos in {season.name}</div><div className="muted">Add what you want to finish before {dm(season.end)}.</div></div>}
-        </section>
-      )}
-
-      {season && (
         <div className="tlw-lower">
+          <section className="widget">
+            <div className="w-head">{season.name} to-dos<span className="w-note">{dm(season.start)} to {dm(season.end)}</span></div>
+            <div className="meter" role="img" aria-label={`${stat.done} of ${stat.total} to-dos done`}><i style={{ width: `${stat.total ? (stat.done / stat.total) * 100 : 0}%` }} /></div>
+            <div className="kv-row">
+              <input className="search" placeholder="New to-do" aria-label="New to-do" maxLength={MAX_TEXT} value={text} onChange={(e) => setText(e.target.value)} disabled={sample} onKeyDown={(e) => { if (e.key === 'Enter') addTodoNow(); }} />
+              <label className="muted"><input type="checkbox" disabled={sample} checked={missable} onChange={(e) => setMissable(e.target.checked)} /> Gone when the season ends</label>
+              <button className="btn small" disabled={sample || todoLimit} title={todoLimit ? `${MAX_TODOS} to-dos is the limit.` : undefined} onClick={addTodoNow}>Add</button>
+            </div>
+            {rows.length ? rows.map((r) => (
+              <div key={r.id} className="kv-row">
+                <label className={`check-item${r.doneDay ? ' done' : ''}`}>
+                  <input type="checkbox" disabled={sample} checked={!!r.doneDay} onChange={() => save(toggleTodoAt(value, r.id, Date.now()))} />
+                  <span>{r.text}</span>
+                </label>
+                <span>
+                  {r.doneDay ? <span className="muted">Done {dm(r.doneDay)}</span> : r.state === 'missable' ? <span className="chip strong">Missable</span> : r.state === 'missed' ? <span className="chip">Missed</span> : null}{' '}
+                  {!sample && <button className="btn ghost small" onClick={() => save(removeTodo(value, r.id))}>Remove</button>}
+                </span>
+              </div>
+            )) : <div className="empty"><div>No to-dos in {season.name}</div><div className="muted">Add what you want to finish before {dm(season.end)}.</div></div>}
+          </section>
           <section className="widget">
             <div className="w-head">Gone after {season.name}</div>
             {gone.length ? gone.map((r) => <div key={r.id} className="kv-row"><span>{r.text}</span><span className="muted">Not done</span></div>)
