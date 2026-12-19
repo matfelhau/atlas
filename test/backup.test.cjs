@@ -877,6 +877,30 @@ test('rank-only game additions and removals appear in restore previews', () => {
   assert.equal(Backup.compare(pack({}), cur({ ranks })).groups.removed.games.count, 1);
 });
 
+// scanner-games: a backup whose only game content is scanned.hsr must list Star Rail, and restore must return it unchanged.
+test('scanned is a game section; a backup with only scanned.hsr shows Star Rail in compare and the restore preview, and restores unchanged', async () => {
+  assert.ok(Backup.GAME_SECTIONS.includes('scanned'));
+  assert.ok(!Backup.OTHER_SECTIONS.includes('scanned'));
+  const scanned = { hsr: { seele: { level: 80, levelMax: 80, stats: { crit_rate: 12.5 }, weapon: { name: 'In the Night', id: 20000, level: 70, rank: 1 }, at: 1765000000000 } } };
+  const sr = { id: 'hsr', name: 'hsr' };
+  const added = Backup.compare(pack({ scanned }), cur({}), nm);
+  assert.deepEqual(added.groups.added.games.rows, [sr]);
+  assert.equal(added.groups.removed.games.count, 0);
+  const removed = Backup.compare(pack({}), cur({ scanned }), nm);
+  assert.deepEqual(removed.groups.removed.games.rows, [sr]);
+  assert.equal(removed.groups.added.games.count, 0);
+
+  const dir = tmp();
+  write(dir, 'atlas-data.json', { version: 1, sessions: [], scanned });
+  const name = Backup.create(dir, 'manual', { at: at(14) });
+  write(dir, 'atlas-data.json', { version: 1, sessions: [] });
+  const preview = Backup.compare(Backup.raw(dir, name), cur({}), nm);
+  assert.deepEqual(preview.groups.added.games.rows, [sr]);
+  const ok = await Backup.restoreFlow(dir, name, { confirmed: true, at: at(15) });
+  assert.equal(ok, true);
+  assert.deepEqual(read(dir, 'atlas-data.json').scanned, scanned);
+});
+
 // ---- Only copies that inspect() accepts are protected or counted (idé 163 review) ----
 const putBad = (dir, name, atMs) => { fs.mkdirSync(path.join(dir, Backup.DIR), { recursive: true }); fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify({ format: 1, at: atMs, version: '', files: { 'atlas-data.json': { ...DATA, version: {} } } })); };
 

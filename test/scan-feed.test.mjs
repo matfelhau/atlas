@@ -1,10 +1,11 @@
 import { test } from 'node:test';
+import { SCAN } from '../src/games/genshin-scan.js';
 import assert from 'node:assert/strict';
 import { feed, staleChars, staleText, rowText, changedText, screenName, STATUS } from '../src/scanFeed.js';
 
 const NOW = new Date(2026, 11, 18, 12, 0).getTime();
 const h = (days, hour, min = 0) => new Date(2026, 11, 18 - days, hour, min).getTime();
-const e = (at, status, over = {}) => ({ at, char: 'mualani', screen: 'attributes', status, changed: status === 'saved' ? 1 : 0, fields: [], ms: 5, size: null, error: '', ...over });
+const e = (at, status, over = {}) => ({ at, game: 'genshin', char: 'mualani', screen: 'attributes', status, changed: status === 'saved' ? 1 : 0, fields: [], ms: 5, size: null, error: '', ...over });
 const rows = (g) => g.flatMap((x) => x.rows);
 
 test('groups by local day and crosses midnight, newest first', () => {
@@ -65,8 +66,10 @@ test('status chips use the shared variants', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, [v.label, v.chip]])), {
     saved: ['Saved', 'chip up'], unchanged: ['No change', 'chip'], unsure: ['Check', 'chip down'], failed: ['Failed', 'chip down'], corrected: ['Corrected', 'chip strong'],
   });
-  assert.equal(screenName('weapon'), 'Weapon');
-  assert.equal(screenName(null), 'Character screen');
+  assert.equal(screenName('weapon', SCAN), 'Weapon');
+  assert.equal(screenName(null, SCAN), 'Unknown screen');
+  assert.equal(screenName('piece', SCAN), 'Unknown screen', 'a reader without a label');
+  assert.equal(screenName('weapon'), 'Unknown screen');
 });
 
 const DAY = 86_400_000;

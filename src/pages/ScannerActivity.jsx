@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { feed, staleChars, staleText, rowText, screenName, clock, FILTERS, STATUS, STALE_DAYS } from '../scanFeed.js';
 import { ScannerOff } from './ScannerHealth.jsx';
+import { forGame, emptyHint } from '../scannerHealth.js';
 
 const SHOWN = 8;
 
@@ -14,12 +15,12 @@ export default function ScannerActivity({ game, mod, state, owned }) {
   const name = (id) => mod.find(id)?.name || id;
   const stale = useMemo(() => (demo || !details ? null : staleChars(owned, builds?.chars, details, now, STALE_DAYS, name)), [demo, details, owned, builds]);
   return (
-    <Activity log={state.scanlog} now={now} name={name} stale={stale} gameId={game.id} scannerOn={!!state.settings?.scanner} setScanner={(v) => window.atlas.setSetting('scanner', v)} />
+    <Activity log={forGame(state.scanlog, game.id)} now={now} gameName={game.short} scan={mod.scan} name={name} stale={stale} gameId={game.id} scannerOn={!!state.settings?.scanner} setScanner={(v) => window.atlas.setSetting('scanner', v)} />
   );
 }
 
 // Selve siden, uten datalasting (render-test i test/scanner-activity-render.test.mjs). stale: null = ukjent eller demo, vises ikke.
-export function Activity({ log, now, name, stale, gameId, scannerOn, setScanner, initialFilter = 'all' }) {
+export function Activity({ log, now, name, stale, gameId, gameName = '', scan, scannerOn, setScanner, initialFilter = 'all' }) {
   const [filter, setFilter] = useState(initialFilter);
   const [all, setAll] = useState(false);
   const groups = feed(log, { filter, now });
@@ -34,7 +35,7 @@ export function Activity({ log, now, name, stale, gameId, scannerOn, setScanner,
         {empty ? (
           <div className="empty">
             <span>No reads yet.</span>
-            <span className="muted">Open a character screen in Genshin while it is running.</span>
+            <span className="muted">{emptyHint(gameName)}</span>
           </div>
         ) : (
           <>
@@ -47,7 +48,7 @@ export function Activity({ log, now, name, stale, gameId, scannerOn, setScanner,
                 <div className="jr-day-head"><b>{g.label}</b></div>
                 {g.rows.map((r) => (
                   <div key={`${r.at}-${r.char}-${r.screen}-${r.status}`} className="kv-row">
-                    <span><span className="muted">{clock(r.at)}</span> {r.char ? name(r.char) : 'Unknown character'} · {screenName(r.screen)}</span>
+                    <span><span className="muted">{clock(r.at)}</span> {r.char ? name(r.char) : 'Unknown character'} · {screenName(r.screen, scan)}</span>
                     <span className="act-end">{rowText(r) && <span className="muted">{rowText(r)}</span>}<span className={STATUS[r.status].chip}>{STATUS[r.status].label}</span></span>
                   </div>
                 ))}
