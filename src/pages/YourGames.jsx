@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import ImportInstalled from './ImportInstalled.jsx';
 import { formState, errorText, TEMPLATE_LIST, TEMPLATES, ACCENTS, MAX, BLANK } from '../customGames.js';
 
 // Settings › Games › Your games (spec 67): listen over spill du har lagt til selv, og skjemaet for å legge til eller endre ett.
 // initialForm brukes bare av testene: { mode: 'add' | 'edit', id?, input, touched?, server? }.
-export default function YourGames({ state, initialForm = null }) {
+export default function YourGames({ state, initialForm = null, initialImport = null }) {
   const [form, setForm] = useState(initialForm);
+  const [importing, setImporting] = useState(!!initialImport);
   const custom = state.customGames || [];
   const real = custom.filter((c) => !c.demo);
   const demoIds = custom.filter((c) => c.demo).map((c) => c.id);
@@ -37,11 +39,13 @@ export default function YourGames({ state, initialForm = null }) {
   const err = (k) => fs.errors[k] || (form.server?.field === k ? errorText(k, form.server.error) : '');
 
   return (
+    <>
     <section className="widget your-games">
       <div className="w-head">Your games
         <span className="cg-side">
           <span className="w-note">{real.length} of {MAX}</span>
-          <button className="btn small" disabled={full || !!form} onClick={() => open({ mode: 'add', input: { ...BLANK }, touched: {} })}>Add game</button>
+          <button className="btn small" disabled={importing} onClick={() => { setForm(null); setImporting(true); }}>Find installed games</button>
+          <button className="btn small" disabled={full || !!form || importing} onClick={() => open({ mode: 'add', input: { ...BLANK }, touched: {} })}>Add game</button>
         </span>
       </div>
       {full && <div className="set-text">{errorText('limit', 'full')}</div>}
@@ -111,5 +115,7 @@ export default function YourGames({ state, initialForm = null }) {
         </div>
       )}
     </section>
+    {importing && <ImportInstalled state={state} initial={initialImport} onClose={() => setImporting(false)} onManual={() => { setImporting(false); open({ mode: 'add', input: { ...BLANK }, touched: {} }); }} />}
+    </>
   );
 }
