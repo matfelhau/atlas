@@ -371,3 +371,14 @@ test('gear: stored pieces survive upgrade and remain readable alongside legacy g
   const piece = gear.hsr.worn.asta.head;
   assert.deepEqual(Gear.cleanWorn(piece, game.gear), piece);
 });
+
+test('weeklyCaps: older files get an empty store key and the new fixture keeps its reads (spec 141)', () => {
+  assert.deepEqual(load('0.1.30-checkin.json').store.data.weeklyCaps, {});
+  assert.deepEqual(EMPTY.weeklyCaps, {});
+  const d = load('0.1.97-weekly-caps.json').store.data;
+  const zzz = require('../electron/games/zzz.cjs');
+  const caps = require('../electron/weeklycaps.cjs').read(d.weeklyCaps, [zzz]);
+  assert.deepEqual(Object.keys(caps.zzz.reads).sort(), ['hollow-zero', 'ridu']);
+  assert.equal(caps.zzz.reads['hollow-zero'].max, null);
+  assert.deepEqual(migrate({ weeklyCaps: [] }).weeklyCaps, {}, 'a wrong type falls back to {}');
+});

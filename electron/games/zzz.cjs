@@ -26,6 +26,13 @@ module.exports = {
     daily: [{ id: 'engagement', label: 'Daily activity (Engagement)' }, { id: 'battery', label: 'Spend Battery' }],
     weekly: [{ id: 'hunt', label: 'Notorious Hunt' }],
   },
+  // Weekly limits (spec 141). Every max stays null until it is confirmed from the in-game weekly screens or the official version notes.
+  weeklyCaps: [
+    { id: 'bounty', name: 'Bounty Commission', max: null },
+    { id: 'hollow-zero', name: 'Hollow Zero', max: null },
+    { id: 'hunt', name: 'Notorious Hunt (discounted)', max: null, checklist: 'hunt' },
+    { id: 'ridu', name: 'Ridu Weekly', max: null },
+  ],
   resets: [
     { name: 'Deadly Assault', every: 14, from: '2026-12-18', at: '04:00 UTC+1' },
     { name: 'Shiyu Defense', every: 14, from: '2026-12-25', at: '04:00 UTC+1' },

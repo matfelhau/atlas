@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -56,6 +56,7 @@ test('demo data never replaces what the user has', () => {
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
     sessionPlan: { hsr: { plans: [] } },
     homeJournal: { 'petit-planet': [{ id: 'p-1' }] },
+    weeklyCaps: { zzz: { week: '2026-12-14', reads: { ridu: { value: 5, max: null, at: NOW, conf: null } } } },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
 });
@@ -458,4 +459,23 @@ test('every Star Rail demo rank has an owned character from the game roster', ()
   assert.equal(new Set(demo.HSR_OWNED).size, 12);
   for (const id of demo.HSR_OWNED) assert.ok(ids.has(id), id);
   for (const id of Object.keys(demo.ranks(NOW).hsr)) assert.ok(demo.HSR_OWNED.includes(id));
+});
+
+test('weekly caps demo (spec 141): ids from the game file, only on an empty ZZZ, never over real reads', () => {
+  const zzz = require('../electron/games/zzz.cjs');
+  const W = require('../electron/weeklycaps.cjs');
+  const { gameWeek } = require('../electron/checklist.cjs');
+  const caps = demo.weeklyCaps(NOW);
+  assert.deepEqual(Object.keys(caps), ['zzz']);
+  assert.equal(caps.zzz.week, gameWeek(NOW, zzz.checklist.reset, 1));
+  assert.deepEqual(Object.keys(caps.zzz.reads).sort(), zzz.weeklyCaps.map((c) => c.id).sort());
+  for (const r of Object.values(caps.zzz.reads)) assert.deepEqual([r.at, r.conf], [NOW, 92]);
+  assert.deepEqual(W.read(caps, [zzz]), caps, 'the cleaner keeps every demo read');
+  assert.ok(zzz.weeklyCaps.every((c) => c.max === null), 'demo limits are not copied into the game file');
+  assert.equal(demo.withDemoData({}, false, NOW).weeklyCaps, undefined);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).weeklyCaps, caps);
+  const real = { zzz: { week: caps.zzz.week, reads: { ridu: { value: 5, max: null, at: NOW, conf: null } } } };
+  assert.equal(demo.withDemoData({ weeklyCaps: real }, true, NOW).weeklyCaps, undefined);
+  const other = { genshin: { week: caps.zzz.week, reads: {} } };
+  assert.deepEqual(Object.keys(demo.withDemoData({ weeklyCaps: other }, true, NOW).weeklyCaps).sort(), ['genshin', 'zzz']);
 });
