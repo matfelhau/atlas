@@ -47,7 +47,7 @@ The same flow applies to every kind of work, and all of it happens on GitHub.
   - **Small PR** (at most 200 changed lines and 8 files, no data store, backup, migration or workflow files): merged as soon as CI and the Claude review are green, without waiting. It gets the label `codex-postreview`; Codex reviews it afterwards and opens an issue if it finds something (Mathias, 2026-12-19: build faster).
   - Bigger PR without an answer in 24 hours: gets `blocked` and a comment, and the Claude team asks Mathias whether to wait or merge.
   - PRs that change `.github/` are merged by hand after the checks pass, never automatically.
-  - A `blocked` PR, or one where Codex requested changes, is never merged without a Codex approval or Mathias.
+  - A `blocked` PR, or one where Codex requested changes on the current commit, is never merged without a Codex approval or Mathias. After the owner pushes a fix, a small PR merges on green CI and Codex checks the fix afterwards.
   - PRs opened before 2026-12-18 14:00 UTC keep the old auto-merge.
 - Codex' 👍 reaction only counts the first time. On later rounds Codex answers with a review or a `Codex review: …` line.
 
