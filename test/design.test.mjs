@@ -96,3 +96,10 @@ test('stats columns and stat bars can shrink, so panels never overlap', () => {
   assert.match(css, /\.statbar \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.when \.statbar \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
 });
+
+// "When you play": notatet står alltid på egen linje under overskriften, ikke halvveis til høyre (Test-teamet, 2026-12-19).
+test('When you play puts its note on its own line under the heading', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.when \.w-head \.w-note \{[^}]*flex-basis: 100%/);
+  assert.match(css, /\.area-empty \{/);
+});
