@@ -86,7 +86,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M25, Exploration progress (71):** **Taken** (honesty fix on a picked idea; passed to the build team for PR 324). From Maya's QA of PR 324: the NTE overview can say "100% Explored", "6 Found / Of 2 tracked" and "0 Left to find" although the district is not finished. Test: 2/2 chests, 4 stories with unknown total and no numbers for landmarks. Show "2 of 2 with a known total" and "4 found without a known total" separately. Mark the percentage and what is left as "known totals only" when numbers are missing. The overview then works even when the player only wants to log one thing, with no extra registration. Checked in the PR: the percentage and Left only count kinds with a known total, while Found adds everything (Maya, 2026-12-18).
 - **M26, Busy day (144) + Expiring soon (136) + M12:** **Taken** (consistency fix between two picked ideas; passed to the build team for PRs 280 and 284). From Maya's QA: Busy day filters on the play deadline and can hide something the normal Today view says is urgent. Test once both changes are on main: play ended at 11:00, it is now 12:00. A confirmed unclaimed reward with a claim deadline at 14:00 must be shown. The same goes for a shop that closes at 14:00 when the player has confirmed currency left. Keep the 24-hour window and the same action as Today. Unknown currency stays in the details. Checked in the PRs: src/busyDay.js (PR 280) lists an event only while `open` and `e.end` is within 24 hours, while PR 284 adds the claim and shop stages after `end` (`nextAction` in src/events.js), so those two cases would be dropped (Maya, 2026-12-19).
 - **M27, Routine runner (147):** **Taken** (honesty fix on a picked idea; passed to the build team for PR 301). From Maya's QA: a closed game is not a finished daily. Test: close Genshin without ticking anything off. Show a neutral "Closed · 1 task left", not a green "Done". HSR is still next, but nothing is ticked off and no game is started automatically. Checked in the PR: src/round.js writes "Done HH:MM" for status `done` whatever is left, and src/RoundCard.jsx gives it the green chip (Maya, 2026-12-19).
-- **M28, Tower of Adversity (Wuthering Waves) (161) + Endgame result reader (100):** **Waiting for Mathias** (161 is not picked). Claude's recommendation: yes, if 161 is picked. Keep the Hazard Zone deadline apart from Overdrive, which has one-time rewards. With Record Sync the player wants to know whether a floor has to be played or a reward only has to be claimed. Test: Kuro shows synced stars, but team and reward status have not been read. Show the stars; never guess the team or the Astrite. Sources given by Maya, not checked from here: https://wutheringwaves.kurogames.com/en/main/news/detail/3194 and https://wutheringwaves.kurogames.com/en/main/news/detail/1454 (Maya, 2026-12-19).
+- **M28, Tower of Adversity (Wuthering Waves) (161) + Endgame result reader (100):** **Taken** (Mathias picked 161 on 2026-12-19; follows Claude's recommendation). Keep the Hazard Zone deadline apart from Overdrive, which has one-time rewards. With Record Sync the player wants to know whether a floor has to be played or a reward only has to be claimed. Test: Kuro shows synced stars, but team and reward status have not been read. Show the stars; never guess the team or the Astrite. Sources given by Maya, not checked from here: https://wutheringwaves.kurogames.com/en/main/news/detail/3194 and https://wutheringwaves.kurogames.com/en/main/news/detail/1454 (Maya, 2026-12-19).
 - **M29, Multi-select on characters (88):** **Taken** (safety fix on a picked idea; passed to the build team for PR 323). From Maya's QA: keep the selection when the player searches or filters, but show how many selected cards are hidden: "2 selected · 1 hidden by filters". Otherwise a Genshin player can select Amber and Furina, search for Amber and press "Mark as not owned" while only Amber is shown, and both are removed from the collection. Test: select both, search for Amber and check that one hidden card is shown before the action. Clear the search: the text about hidden cards goes away and both are still selected. Same actions as before, no extra dialog. Checked in the PR: the selection in src/pages/Characters.jsx is kept across search, the actions run on every selected id, and the bar in src/pages/SelectBar.jsx only says "N selected" (Maya, 2026-12-19).
 - **M30, Expiring soon (136) + Busy day (144) + M12/M26:** **Taken** (ordering fix on picked ideas, a different case from M26; passed to the build team for PR 284). From Maya's QA: a player has confirmed event currency left. The shop closes in 2 hours, but the event can be played for another 72 hours. Do now and Busy day then show no shop deadline, because the play deadline is chosen first. The same happens when the play part is over but an unclaimed reward has 72 hours left. Show "Spend event currency" in the existing row when the shop deadline is the earliest of the actions that are actually possible. Spending must not tick off the reward, and an unknown or empty balance must still not be shown as "Spend". Test both timelines. Checked in the PR: `nextAction` in src/events.js returns play, then claim, then shop in a fixed order, not by the earliest deadline, so the shop row only appears once play and claim are over (Maya, 2026-12-19).
 
@@ -208,7 +208,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 62 | W-engines and Bangboo | Picked |  |  |
 | 63 | Universe progress | Picked |  |  |
 | 64 | Star Rail endgame history | Picked |  | Mathias picked 64A (quiet gold accent for zero-cycle clears). |
-| 65 | Eidolon tracker | Picked |  |  |
+| 65 | Eidolon tracker | Built (#365) |  |  |
 | 66 | ZZZ endgame and Hollow Zero | Picked |  | Maya M6. |
 
 ## Runde 3 · Nye spill og sjangre
@@ -278,7 +278,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 99 | Bag counts from screen | Built (#178) |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. Maya M13 (waiting for Mathias). |
-| 100 | Endgame result reader | Picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. Maya M28 (waiting for Mathias). |
+| 100 | Endgame result reader | Picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. Maya M28 (taken). |
 | 101 | Commissions and Battle Pass read | Picked |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
 | 102 | Achievements and map % | Built (#311) |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
 
@@ -398,11 +398,45 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 160 | When you play | Not picked |  | From Claude. Variants 160A–160B. Weekday × hour heatmap of when you play, from logged sessions in all games. Lives in D: Home › Week and the game's Sessions. Maya M22 (waiting for Mathias). |
-| 161 | Tower of Adversity (Wuthering Waves) | Not picked |  | From Claude. Tower of Adversity stars per floor, team used and stars/Astrite still open before reset. Lives in D: Wuthering Waves › Endgame. Maya M28 (waiting for Mathias). |
-| 162 | Drive disc goals (ZZZ) | Not picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. Maya M21 (waiting for Mathias). |
-| 163 | Atlas storage | Not picked |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. Maya M19 (waiting for Mathias). |
-| 164 | Tray quick view | Not picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (waiting for Mathias). |
+| 160 | When you play | Picked |  | From Claude. Variants 160A–160B. Weekday × hour heatmap of when you play, from logged sessions in all games. Lives in D: Home › Week and the game's Sessions. Maya M22 (waiting for Mathias). Picked 2026-12-19: variant A (weekday × hour), with a range that also covers the whole year, not just the last 8 weeks. |
+| 161 | Tower of Adversity (Wuthering Waves) | Picked |  | From Claude. Tower of Adversity stars per floor, team used and stars/Astrite still open before reset. Lives in D: Wuthering Waves › Endgame. Maya M28 (taken). Picked 2026-12-19. |
+| 162 | Drive disc goals (ZZZ) | Picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. Maya M21 (waiting for Mathias). Picked 2026-12-19. |
+| 163 | Atlas storage | Picked |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. Maya M19 (waiting for Mathias). Picked 2026-12-19. |
+| 164 | Tray quick view | Picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (waiting for Mathias). Picked 2026-12-19. |
+
+## Runde 15 · Ønske fra Mathias
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 165 | Bosses and suggested teams | Picked |  | From Claude. Requested by Mathias 2026-12-19: every boss with a suggested team from your owned characters, plus a toggle for strong future pulls that one click adds to the wishlist. Builds on Next cycle readiness (132) and Weekly bosses (117). Lives in D: The game's Endgame page. Picked 2026-12-19 (his own idea). |
+
+## Runde 16 · Seks idé-agenter, ett tema hver
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 172 | Region mastery (Genshin Impact) | Not picked |  | From Claude. Oculi, Statue of the Seven and Reputation per nation, with the primogems still unclaimed. Lives in D: Genshin Impact › Exploration. |
+| 173 | Weapon banner and guarantees (Genshin Impact) | Not picked |  | From Claude. Epitomized Path, Capturing Radiance and worst-case cost to a guaranteed target weapon. Lives in D: Genshin Impact › Pulls. |
+| 174 | Speed tuning (Star Rail) | Not picked |  | From Claude. Checks a team's scanned SPD against its breakpoints and shows the turn order, so you see exactly how much speed is missing. Lives in D: Honkai: Star Rail › Teams. |
+| 175 | Light cones (Star Rail) | Not picked |  | From Claude. Lists every owned light cone with superimposition and wearer, flags unused 5★ ones and suggests better fits from what you own. Lives in D: Honkai: Star Rail › Gear. |
+| 176 | Disc swap check (ZZZ) | Not picked |  | From Claude. Compares each newly scanned Drive Disc with what every agent wears and shows who gains most, or whether it is fodder. Lives in D: Zenless Zone Zero › Gear. |
+| 177 | Squads with role check (ZZZ) | Not picked |  | From Claude. A ZZZ squad builder that checks roles, attribute and faction bonuses and disc readiness for each three-agent team. Lives in D: Zenless Zone Zero › Teams. |
+| 178 | Echo loadouts (Wuthering Waves) | Not picked |  | From Claude. Echo loadouts: fill the 12-cost budget from your scanned echoes and see which swap raises crit value or completes a set bonus. Lives in D: Wuthering Waves › Gear. |
+| 179 | Forte board (Wuthering Waves) | Not picked |  | From Claude. Forte board: skill levels, Inherent skills and stat nodes per resonator, plus the materials still missing to finish. Lives in D: Wuthering Waves › Characters. |
+| 180 | Coin ledger (Petit Planet) | Not picked |  | From Claude. Track Petit Planet coins earned and spent per day, and see when you can afford each item you're saving for. Lives in D: Petit Planet › Plan. |
+| 181 | Quest trail (NTE) | Not picked |  | From Claude. See which NTE quests you left unfinished, with the last objective and a screenshot of where to go next. Lives in D: Neverness to Everness › Exploration. |
+| 182 | Week load | Not picked |  | From Claude. Estimates whether you can finish every weekly chore across all games before the reset, based on how long they really took you. Lives in D: Home › Week. |
+| 183 | Habits | Not picked |  | From Claude. A year-long heatmap and per-game stats showing how consistently you finish daily routines and which chores you skip most. Lives in D: Home › Habits. |
+
+## Klient · Runde 1 · App-rammen
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 166 | Side menu that always fits | Not picked |  | From Claude (client team). Variants 166A–166B. The game side menu never gets cut off on short windows: sections collapse (remembered per game) and the menu scrolls on its own. Lives in D: Every game › side menu. |
+| 167 | Numbers in the side menu | Not picked |  | From Claude (client team). Short values next to side-menu items (Today: 2 left, Pulls: 47 pity, Gear: 4 to farm), using the existing count style. Lives in D: Every game › side menu. |
+| 168 | Rail at a glance | Not picked |  | From Claude (client team). Rail game icons get a small dot when something is waiting today, and a hover card with name, last played and 2–3 things due. Lives in D: Rail (left strip). |
+| 169 | Footer status line | Not picked |  | From Claude (client team). Variants 169A–169B. Use the empty right side of the footer for health: last backup, data freshness, scanner, new errors (A: always shown; B: only when something needs you). Lives in D: Footer, every page. |
+| 170 | Page name in the top bar on scroll | Not picked |  | From Claude (client team). When the banner scrolls away, the top bar shows a small game icon and the page name next to back/forward. Lives in D: Top bar, game pages. |
+| 171 | One side menu everywhere | Not picked |  | From Claude (client team). Settings uses the same SideMenu (sections App, Tracking, Your data) and page width as games and Insights instead of its own menu. Lives in D: Settings. |
 
 ## Build plan for picked ideas
 
