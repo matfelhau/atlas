@@ -218,7 +218,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 68 | Import installed games | Picked |  | Mathias: "veldig bra", more games. |
 | 69 | Season board | Picked |  |  |
 | 70 | Collections | Picked |  | Mathias picked 70A: OCR the Omnidex home page, manual +/- fallback (ideer/detaljer/70-omnidex.md). |
-| 71 | Exploration progress | Picked |  | Mathias was lukewarm but wants it included. Maya M25 (taken). |
+| 71 | Exploration progress | Built (#324) |  | Mathias was lukewarm but wants it included. Maya M25 (taken). |
 | 72 | Home journal | Built (#182) |  |  |
 
 ## Runde 3 · Skanneren og dataene dine

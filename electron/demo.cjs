@@ -349,6 +349,18 @@ module.exports.progress = (now = Date.now()) => {
   return { ach, map, log: [{ day: dayStr(now - 14 * DAY), done: done - 9 }, { day: dayStr(now), done }] };
 };
 
+// Distrikter for Progress › Exploration (NTE, #71): tallene i mockupen, bare i minnet. Ligger under egen nøkkel (areas),
+// så Genshin-progress over ikke blir et "sample" av ekte data.
+module.exports.areas = (now = Date.now()) => {
+  const { slug } = require('./gameprogress.cjs');
+  const rows = [['Central Plaza', [24, 24], [9, 9], [6, 6]], ['Harbor Quarter', [31, 40], [8, 12], [3, 7]],
+    ['Old Town', [18, 36], [5, 14], [2, 9]], ['Greenway Park', [9, 28], [4, 8], [1, 5]]];
+  const kinds = ['chests', 'landmarks', 'stories'];
+  const areas = Object.fromEntries(rows.map(([name, ...c]) => [slug(name), { name, at: now,
+    counts: Object.fromEntries(c.map(([done, total], i) => [kinds[i], { done, total }])), src: 'manual' }]));
+  return { ach: {}, map: {}, log: [], areas, areaLog: [{ day: dayStr(now - 14 * DAY), done: 100 }, { day: dayStr(now), done: 120 }] };
+};
+
 module.exports.resolutions = (now = Date.now()) => {
   const year = new Date(now).getFullYear();
   const created = +new Date(year, 0, 1);
@@ -506,6 +518,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
+  if (empty(data?.progress?.nte?.areas)) out.areas = { nte: module.exports.areas(now) };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
   // Sample resolutions need both the sample sessions and their linked sample goal.
   if (empty(data?.resolutions) && empty(data?.sessions) && out.goals) out.resolutions = module.exports.resolutions(now);
