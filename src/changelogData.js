@@ -16,6 +16,7 @@ export const CHANGELOG = [
       { title: 'Safer data', text: 'Atlas waits out locked files and keeps readable backups.' },
     ],
     items: [
+      { type: 'fixed', area: 'Look and feel', text: 'Opening an older version on What\'s new keeps the dot for your own version' },
       { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Do now shows the next one' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas retries a save if another app briefly locks your profile' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas stops safely if your profile is locked at startup' },
@@ -52,6 +53,7 @@ export const CHANGELOG = [
     items: [
       { type: 'new', area: 'Games', text: 'Browse and tag Genshin screenshots by day and play session' },
       { type: 'new', area: 'Games', text: 'Track achievement counts and map exploration in Genshin Impact' },
+      { type: 'new', area: 'Characters', text: 'Pick several characters to add them to your wishlist, mark them as owned, copy their builds or save a picture' },
       { type: 'new', area: 'Characters', text: 'Rank your characters and add a personal note for each one' },
       { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
       { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
