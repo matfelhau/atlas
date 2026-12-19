@@ -118,3 +118,7 @@ export function startState(initial = '') {
   const selecting = text === 'select';
   return { query: mode || selecting ? '' : text, mode, selecting };
 }
+
+// Maya M29: selected cards the filters hide still count. Text for the bar: "2 selected" or "2 selected · 1 hidden by filters".
+export const hiddenCount = (sel = [], visibleIds = []) => { const v = new Set(visibleIds); return sel.filter((id) => !v.has(id)).length; };
+export const selectedText = (count, hidden = 0) => (hidden > 0 ? `${count} selected · ${hidden} hidden by filters` : `${count} selected`);

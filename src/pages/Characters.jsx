@@ -8,7 +8,7 @@ import Story from './Story.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 import { SelectBar, ExportSheet } from './SelectBar.jsx';
-import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText, ownedWrites, exportText } from '../multiselect.js';
+import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
 import { rosterRows } from '../roster.js';
 
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
@@ -156,7 +156,7 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
       </div>
 
       {cards && selecting && (
-        <SelectBar count={sel.length} allOwned={allOwned} allWished={allWished} canOwn={!!setOwned} canWish={!!setWish} canBuilds={!!mod.loadDetails} ready={!!details}
+        <SelectBar count={sel.length} hidden={hiddenCount(sel, ids)} allOwned={allOwned} allWished={allWished} canOwn={!!setOwned} canWish={!!setWish} canBuilds={!!mod.loadDetails} ready={!!details}
           result={result} onWish={doWish} onOwned={doOwned} onCopy={doCopy} onExport={() => { setResult(''); setSheet(true); }} onClear={clearSel} />
       )}
       {cards && selecting && sheet ? (

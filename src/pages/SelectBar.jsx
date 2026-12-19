@@ -1,12 +1,12 @@
 // Handlingsrad og bildeark for flervalg på karakterkort (idé 88). Begge er rene visninger uten data.
-import { EXPORT_MAX } from '../multiselect.js';
+import { EXPORT_MAX, selectedText } from '../multiselect.js';
 
-export function SelectBar({ count = 0, allOwned = false, allWished = false, canOwn = true, canWish = true, canBuilds = true, ready = true, result = '', onWish, onOwned, onCopy, onExport, onClear }) {
+export function SelectBar({ count = 0, hidden = 0, allOwned = false, allWished = false, canOwn = true, canWish = true, canBuilds = true, ready = true, result = '', onWish, onOwned, onCopy, onExport, onClear }) {
   const none = count === 0;
   const tooMany = count > EXPORT_MAX;
   return (
     <div className="select-bar">
-      <span className="muted">{count} selected</span>
+      <span className="muted">{selectedText(count, hidden)}</span>
       {canWish && <button className="btn small" disabled={none} onClick={onWish}>{allWished ? 'Remove from wishlist' : 'Add to wishlist'}</button>}
       {canOwn && <button className="btn small" disabled={none} onClick={onOwned}>{allOwned ? 'Mark as not owned' : 'Mark as owned'}</button>}
       {canBuilds && <button className="btn small" disabled={none || !ready} onClick={onCopy}>Copy builds</button>}

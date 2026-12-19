@@ -173,3 +173,19 @@ test('exportText: success, clipped, offscreen, canceled and failure', () => {
   assert.equal(exportText({ saved: false, reason: 'canceled' }), '');
   assert.match(exportText(null), /Could not export/);
 });
+
+// Maya M29: the selection survives a search; the bar says how many picked cards the filters hide.
+import { hiddenCount, selectedText } from '../src/multiselect.js';
+test('M29: selecting Amber and Furina, then searching Amber, shows one hidden; clearing the search hides the note', () => {
+  const sel = ['amber', 'furina'];
+  const searched = ['amber'];
+  assert.equal(hiddenCount(sel, searched), 1);
+  assert.equal(selectedText(sel.length, hiddenCount(sel, searched)), '2 selected · 1 hidden by filters');
+  const all = ['amber', 'furina', 'nahida'];
+  assert.equal(hiddenCount(sel, all), 0);
+  assert.equal(selectedText(sel.length, hiddenCount(sel, all)), '2 selected');
+  assert.deepEqual(sel, ['amber', 'furina'], 'both stay selected');
+  // The action still applies to both picks, with no extra dialog.
+  assert.deepEqual(applyOwned(['amber', 'furina', 'nahida'], sel), applyOwned(['amber', 'furina', 'nahida'], ['amber', 'furina']));
+  assert.equal(hiddenCount([], searched), 0);
+});

@@ -84,3 +84,11 @@ test('export sheet shows the feedback text it is given', async () => {
   const none2 = await render(page, { name: 'Genshin', picked: chars(2) }, 'ExportSheet');
   assert.doesNotMatch(none2, /role="status"/);
 });
+
+test('M29: the bar shows how many selected cards are hidden by filters', async () => {
+  const hidden = await render(page, { count: 2, hidden: 1 }, 'SelectBar');
+  assert.match(hidden, /2 selected · 1 hidden by filters/);
+  const shown = await render(page, { count: 2, hidden: 0 }, 'SelectBar');
+  assert.match(shown, /2 selected</);
+  assert.doesNotMatch(shown, /hidden by filters/);
+});
