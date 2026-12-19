@@ -1,0 +1,145 @@
+{
+ "piece": [
+  {
+   "source": "synthetic",
+   "head": "Acheron",
+   "passes": [
+    "Head\nHP 705\nCRIT Rate 5.8%\nATK 8.6%\nSPD 4\nCRIT DMG 11.6%\n",
+    "Head\nHP 705\nCRIT Rate 5.8%\n"
+   ],
+   "expect": {
+    "piece": {
+     "slot": "head",
+     "set": null,
+     "level": null,
+     "rarity": null,
+     "main": {
+      "prop": "hp",
+      "value": 705
+     },
+     "subs": [
+      {
+       "prop": "crit-rate",
+       "value": 5.8,
+       "rolls": null
+      },
+      {
+       "prop": "atk-percent",
+       "value": 8.6,
+       "rolls": null
+      },
+      {
+       "prop": "spd",
+       "value": 4,
+       "rolls": null
+      },
+      {
+       "prop": "crit-dmg",
+       "value": 11.6,
+       "rolls": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "source": "synthetic",
+   "head": "March 7th",
+   "passes": [
+    "Body\nCRIT Rate 32.4%\nHP 38\nCRIT Rate 3.2%\nDEF 5.1%\nSPD 2.3%\nEffect RES 4.3%\nBreak Effect 6.4%\nATK 16\n"
+   ],
+   "expect": {
+    "piece": {
+     "slot": "body",
+     "set": null,
+     "level": null,
+     "rarity": null,
+     "main": {
+      "prop": "crit-rate",
+      "value": 32.4
+     },
+     "subs": [
+      {
+       "prop": "hp",
+       "value": 38,
+       "rolls": null
+      },
+      {
+       "prop": "def-percent",
+       "value": 5.1,
+       "rolls": null
+      },
+      {
+       "prop": "effect-res",
+       "value": 4.3,
+       "rolls": null
+      },
+      {
+       "prop": "break",
+       "value": 6.4,
+       "rolls": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "source": "synthetic",
+   "head": "Acheron",
+   "passes": [
+    "Link Rope\nEnergy Regeneration Rate 19.4%\nEffect RES 4.3%\n"
+   ],
+   "expect": {
+    "piece": {
+     "slot": "rope",
+     "set": null,
+     "level": null,
+     "rarity": null,
+     "main": {
+      "prop": "energy",
+      "value": 19.4
+     },
+     "subs": [
+      {
+       "prop": "effect-res",
+       "value": 4.3,
+       "rolls": null
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "rank": [
+  {
+   "source": "synthetic",
+   "head": "Acheron",
+   "passes": [
+    "Eidolon 3\n"
+   ],
+   "expect": {
+    "rank": 3
+   }
+  },
+  {
+   "source": "synthetic",
+   "head": "March 7th",
+   "passes": [
+    "Eidolon 0\n"
+   ],
+   "expect": {
+    "rank": 0
+   }
+  },
+  {
+   "source": "synthetic",
+   "head": "Dan Heng",
+   "passes": [
+    "Eidolons: 6\n"
+   ],
+   "expect": {
+    "rank": 6
+   }
+  }
+ ]
+}
