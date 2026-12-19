@@ -1066,10 +1066,14 @@ ipcMain.handle('custom-game:remove', async (_e, id) => {
 });
 // Finn installerte spill (spec 68): skanner bare når brukeren trykker. Stier blir i main; vinduet får nøkler og korte mappetekster.
 let lastScan = null;
+let scanSeq = 0;
 ipcMain.handle('installed:scan', async () => {
   if (SHOT) { lastScan = null; return demo.INSTALLED; } // skjermbilder bruker aldri den ekte disken
-  lastScan = await Installed.scan({ fsp: fs.promises, env: process.env, platform: process.platform, now: Date.now, games });
-  return lastScan;
+  const scanId = ++scanSeq;
+  lastScan = null; // valg fra en tidligere skanning kan ikke treffe mens denne går
+  const result = await Installed.scan({ fsp: fs.promises, env: process.env, platform: process.platform, now: Date.now, games, scanId });
+  if (scanId === scanSeq) lastScan = result; // en eldre skanning som blir ferdig sist overskriver aldri en nyere
+  return result;
 });
 ipcMain.handle('installed:add', (_e, rows) => {
   if (SHOT) return { added: [], skipped: (Array.isArray(rows) ? rows : []).map((r) => ({ key: String(r?.key), error: 'demo' })) };

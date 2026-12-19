@@ -112,14 +112,16 @@ function safeSegment(s) {
 }
 
 // Mapper med Steam-spill: rotmappen først, så hver `path` i libraryfolders.vdf. Ingen dubletter (store/små like), maks 16.
-function steamLibraries(vdf, root) {
+function steamLibraryInfo(vdf, root) {
   const out = [];
   const seen = new Set();
+  let capped = false;
   const add = (p) => {
     const d = safeDir(p);
-    if (!d || out.length >= MAX_LIBRARIES) return;
+    if (!d) return;
     const k = d.replace(/\\+$/, '').toLowerCase();
     if (seen.has(k)) return;
+    if (out.length >= MAX_LIBRARIES) { capped = true; return; } // et 17. gyldig bibliotek: skanningen er ufullstendig
     seen.add(k);
     out.push(d.replace(/\\+$/, '') || d);
   };
@@ -132,8 +134,9 @@ function steamLibraries(vdf, root) {
       if (isObj(block) && typeof block.path === 'string') add(block.path);
     }
   }
-  return out;
+  return { dirs: out, capped };
 }
+const steamLibraries = (vdf, root) => steamLibraryInfo(vdf, root).dirs;
 
 // { appid, name, installdir } fra en appmanifest (tekst eller allerede lest), ellers null.
 function steamApp(acf) {
@@ -207,33 +210,67 @@ function shorten(s) {
 
 // ---- scan ----
 
-const EMPTY = () => ({ found: [], sources: [], partial: false });
+const EMPTY = (scanId = 1) => ({ scanId, found: [], sources: [], partial: false });
 
-async function scan({ fsp, env = {}, platform = process.platform, now = Date.now, games = [] } = {}) {
-  if (platform !== 'win32' || !fsp) return EMPTY();
+// scanId knytter hver rad til denne skanningen: en nøkkel fra en eldre skanning kan aldri treffe en rad i en nyere.
+async function scan({ fsp, env = {}, platform = process.platform, now = Date.now, games = [], scanId = 1 } = {}) {
+  if (platform !== 'win32' || !fsp) return EMPTY(scanId);
   const start = now();
   const state = { partial: false };
+  // Tidsbudsjettet sjekkes før hvert nytt oppslag mot disken: når det er brukt opp, gjøres ingen flere kall.
   const late = () => { if (now() - start > MAX_MS) { state.partial = true; return true; } return false; };
   const rows = [];
   const sources = [];
   const full = () => rows.length >= MAX_FOUND;
+  const keyOf = (p) => p.replace(/\\+$/, '').toLowerCase();
 
-  // Leser én fil: vanlig fil, ikke symlenke, høyst 1 MB. { text } | { skip: true }.
-  const readText = async (file) => {
+  // lstat med minne per skanning. null når budsjettet er brukt opp eller stien ikke finnes.
+  const memo = new Map();
+  const info = async (p) => {
+    const k = keyOf(p);
+    if (memo.has(k)) return memo.get(k);
+    if (late()) return null;
+    let st = null;
+    try { st = await fsp.lstat(p); } catch { st = null; }
+    const out = st ? { link: !!st.isSymbolicLink(), dir: !!st.isDirectory(), file: !!st.isFile(), size: Number(st.size) || 0 } : null;
+    memo.set(k, out);
+    return out;
+  };
+  // lstat på hver del av stien fra kjent rot og ned. En lenke (symlenke eller junction) eller en fil midt i stien gir null.
+  // Gir info om siste ledd når alle foreldre er vanlige mapper.
+  const chain = async (root, target) => {
+    const rel = W.relative(root, target);
+    if (rel.startsWith('..') || W.isAbsolute(rel)) return null;
+    const parts = rel ? rel.split('\\') : [];
+    let cur = root;
+    let node = await info(cur);
+    for (let i = 0; ; i++) {
+      if (!node || node.link) return null;
+      if (i === parts.length) return node;
+      if (!node.dir) return null;
+      cur = W.join(cur, parts[i]);
+      node = await info(cur);
+    }
+  };
+  const driveOf = (p) => W.parse(p).root;
+
+  // Leser én fil: vanlig fil, ingen lenke på veien, høyst 1 MB. { text } | { skip: true }.
+  const readText = async (root, file) => {
     try {
-      const st = await fsp.lstat(file);
-      if (st.isSymbolicLink() || !st.isFile()) return { skip: true };
+      const st = await chain(root, file);
+      if (!st || !st.file) return { skip: true };
       if (st.size > MAX_FILE) { state.partial = true; return { skip: true }; }
+      if (late()) return { skip: true };
       const text = await fsp.readFile(file, 'utf8');
       return typeof text === 'string' ? { text } : { skip: true };
     } catch { return { skip: true }; }
   };
-  // Mappe som ikke er symlenke eller junction.
-  const isRealDir = async (dir) => {
-    try { const st = await fsp.lstat(dir); return !st.isSymbolicLink() && st.isDirectory(); } catch { return false; }
-  };
-  // Navn i en mappe (høyst 200). null når den ikke kan leses.
-  const names = async (dir, limit) => {
+  // Mappe uten lenke på veien.
+  const isRealDir = async (root, dir) => { const st = await chain(root, dir); return !!st && st.dir; };
+  // Navn i en mappe (høyst `limit`). null når den ikke kan leses eller en lenke ligger på veien.
+  const names = async (root, dir, limit) => {
+    if (!(await isRealDir(root, dir))) return null;
+    if (late()) return null;
     let list;
     try { list = await fsp.readdir(dir); } catch { return null; }
     if (!Array.isArray(list)) return null;
@@ -242,14 +279,15 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
     return strings.slice(0, limit);
   };
   // .exe-navn i en spillmappe: bare vanlige filer, kun navnene.
-  const exesIn = async (dir) => {
-    const list = await names(dir, MAX_ENTRIES);
+  const exesIn = async (root, dir) => {
+    const list = await names(root, dir, MAX_ENTRIES);
     if (!list) return [];
     const files = [];
     for (const n of list) {
       if (!/\.exe$/i.test(n)) continue;
+      const st = await info(W.join(dir, n));
+      if (st && !st.link && st.file) files.push(n);
       if (late()) break;
-      try { const st = await fsp.lstat(W.join(dir, n)); if (!st.isSymbolicLink() && st.isFile()) files.push(n); } catch { /* hoppes over */ }
     }
     return exeCandidates(files);
   };
@@ -264,30 +302,34 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
       const rootDir = safeDir(base);
       if (!rootDir) continue;
       const root = W.join(rootDir, 'Steam');
-      const lib = await readText(W.join(root, 'steamapps', 'libraryfolders.vdf'));
+      const lib = await readText(rootDir, W.join(root, 'steamapps', 'libraryfolders.vdf'));
       if (lib.skip) continue;
       sources.push('steam');
-      for (const library of steamLibraries(parseVdf(lib.text), root)) {
+      const libs = steamLibraryInfo(parseVdf(lib.text), root);
+      if (libs.capped) state.partial = true;
+      for (const library of libs.dirs) {
         if (late()) break;
-          if (full()) { state.partial = true; break; }
+        if (full()) { state.partial = true; break; }
+        // Rotmappen er kjent fra miljøet; bibliotek fra en fil starter ved stasjonsroten.
+        const libRoot = keyOf(library) === keyOf(root) ? rootDir : driveOf(library);
         const apps = W.join(library, 'steamapps');
         const common = W.join(apps, 'common');
-        const list = await names(apps, Number.MAX_SAFE_INTEGER);
+        const list = await names(libRoot, apps, Number.MAX_SAFE_INTEGER);
         if (!list) continue;
         const manifests = list.filter((n) => /^appmanifest_\d{1,10}\.acf$/i.test(n)).sort();
         if (manifests.length > MAX_MANIFESTS) state.partial = true;
         for (const m of manifests.slice(0, MAX_MANIFESTS)) {
           if (late()) break;
           if (full()) { state.partial = true; break; }
-          const f = await readText(W.join(apps, m));
+          const f = await readText(libRoot, W.join(apps, m));
           if (f.skip) continue;
           const app = steamApp(f.text);
           if (!app) continue;
           const folder = W.join(common, app.installdir);
           const rel = W.relative(common, folder);
           if (!rel || rel.startsWith('..') || W.isAbsolute(rel)) continue;
-          if (!(await isRealDir(folder))) continue;
-          push('steam', app.name, library, await exesIn(folder));
+          if (!(await isRealDir(libRoot, folder))) continue;
+          push('steam', app.name, library, await exesIn(libRoot, folder));
         }
       }
       break; // første Steam-mappe som finnes
@@ -298,9 +340,9 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
   // Epic
   try {
     const pd = safeDir(env.ProgramData);
-    if (pd) {
+    if (pd && !late()) {
       const dir = W.join(pd, 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests');
-      const list = await names(dir, Number.MAX_SAFE_INTEGER);
+      const list = await names(pd, dir, Number.MAX_SAFE_INTEGER);
       if (list) {
         sources.push('epic');
         const items = list.filter((n) => /\.item$/i.test(n)).sort();
@@ -308,7 +350,7 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
         for (const n of items.slice(0, MAX_MANIFESTS)) {
           if (late()) break;
           if (full()) { state.partial = true; break; }
-          const f = await readText(W.join(dir, n));
+          const f = await readText(pd, W.join(dir, n));
           if (f.skip) continue;
           const app = epicApp(f.text);
           if (!app) continue;
@@ -321,9 +363,9 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
   // HoYoPlay
   try {
     const pf = safeDir(env.ProgramFiles);
-    if (pf) {
+    if (pf && !late()) {
       const dir = W.join(pf, 'HoYoPlay', 'games');
-      const list = await names(dir, MAX_ENTRIES);
+      const list = await names(pf, dir, MAX_ENTRIES);
       if (list) {
         sources.push('hoyoplay');
         for (const n of list.sort()) {
@@ -333,8 +375,8 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
           const name = seg && CG.cleanName(seg);
           if (!name) continue;
           const sub = W.join(dir, seg);
-          if (!(await isRealDir(sub))) continue;
-          push('hoyoplay', name, dir, await exesIn(sub));
+          if (!(await isRealDir(pf, sub))) continue;
+          push('hoyoplay', name, dir, await exesIn(pf, sub));
         }
       }
     }
@@ -342,8 +384,8 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
 
   const order = (r) => SOURCES.indexOf(r.source);
   rows.sort((a, b) => order(a) - order(b) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
-  const found = match(rows.map((r, i) => ({ key: `f${i + 1}`, ...r })), games).map(publicRow);
-  return { found, sources, partial: state.partial };
+  const found = match(rows.map((r, i) => ({ key: `${scanId}:f${i + 1}`, ...r })), games).map(publicRow);
+  return { scanId, found, sources, partial: state.partial };
 }
 
 // ---- legge til ----
@@ -355,13 +397,15 @@ function addPicked(data, builtIn, games, last, picks, now) {
   const byKey = new Map((last?.found || []).map((r) => [r.key, r]));
   const list = games.map((g) => g);
   const added = [];
+  const addedKeys = [];
   const skipped = [];
   let full = false;
-  const rowsIn = Array.isArray(picks) ? picks.slice(0, CG.MAX + 10) : [];
-  for (const p of rowsIn) {
+  const prefix = `${last?.scanId}:`;
+  for (const p of Array.isArray(picks) ? picks : []) {
     const key = isObj(p) && typeof p.key === 'string' ? p.key : '';
     const row = byKey.get(key);
-    if (!row) { skipped.push({ key, error: 'unknown' }); continue; }
+    // Et valg fra en eldre skanning (annen scanId) avvises, selv om nøkkelen skulle likne.
+    if (!row || !key.startsWith(prefix)) { skipped.push({ key, error: key && /^\d+:/.test(key) && last && !key.startsWith(prefix) ? 'stale' : 'unknown' }); continue; }
     if (full) { skipped.push({ key, error: 'limit' }); continue; }
     if (match([row], list)[0].knownId) { skipped.push({ key, error: 'known' }); continue; }
     const typed = typeof p.process === 'string' ? p.process : '';
@@ -377,9 +421,10 @@ function addPicked(data, builtIn, games, last, picks, now) {
       continue;
     }
     added.push(r.id);
+    addedKeys.push(key);
     list.push({ id: r.id, name: row.name, processes: [process], custom: true });
   }
-  return { added, skipped };
+  return { added, addedKeys, skipped };
 }
 
-module.exports = { SOURCES, MAX_FILE, MAX_LIBRARIES, MAX_MANIFESTS, MAX_ENTRIES, MAX_FOUND, MAX_MS, parseVdf, safeDir, safeSegment, steamLibraries, steamApp, epicApp, exeCandidates, match, publicRow, scan, addPicked };
+module.exports = { SOURCES, MAX_FILE, MAX_LIBRARIES, MAX_MANIFESTS, MAX_ENTRIES, MAX_FOUND, MAX_MS, parseVdf, safeDir, safeSegment, steamLibraries, steamLibraryInfo, steamApp, epicApp, exeCandidates, match, publicRow, scan, addPicked };

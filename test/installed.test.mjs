@@ -1,7 +1,7 @@
 // Finn installerte spill (spec 68): rene funksjoner i src/installed.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rows, filterBySource, counts, selection, resultText, addLabel } from '../src/installed.js';
+import { rows, filterBySource, counts, selection, resultText, addLabel, markAdded } from '../src/installed.js';
 
 const f = (key, source, processes, knownId = null) => ({ key, source, name: key, folder: 'D:\\L', processes, knownId });
 const found = [f('a', 'steam', ['A.exe']), f('b', 'epic', ['Z.exe', 'B.exe']), f('c', 'steam', []), f('d', 'hoyoplay', ['G.exe'], 'genshin')];
@@ -54,4 +54,13 @@ test('addLabel and resultText', () => {
   assert.equal(resultText({ added: [], skipped: [{ key: 'k', error: 'taken' }, { key: 'j', error: 'taken' }] }), 'Added 0 games. 2 could not be added.');
   assert.match(resultText({ added: [], skipped: [{ key: 'k', error: 'limit' }] }), /You have 50 games\. Remove one to add another\./);
   assert.equal(resultText(null), 'Added 0 games.');
+});
+test('resultText counts every outcome when the limit cut the list', () => {
+  const skipped = Array.from({ length: 11 }, (_, i) => ({ key: `1:f${i}`, error: 'limit' }));
+  assert.equal(resultText({ added: new Array(50).fill('x'), addedKeys: [], skipped }), 'Added 50 games. 11 could not be added. You have 50 games. Remove one to add another.');
+});
+test('markAdded marks only the keys main reports as added', () => {
+  const r = { added: ['u-a'], addedKeys: ['1:f1'], skipped: [{ key: '1:f2', error: 'limit' }, { key: '1:f3', error: 'process' }] };
+  assert.deepEqual([...markAdded(new Set(['0:f9']), r)].sort(), ['0:f9', '1:f1']);
+  assert.deepEqual([...markAdded(null, { added: [], skipped: [] })], []);
 });

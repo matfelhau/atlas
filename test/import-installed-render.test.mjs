@@ -96,3 +96,9 @@ test('Your games: Find installed games is a small button, the panel sits below t
   assert.match(open, /<button class="btn small" disabled="">Add game<\/button>/);
   assert.equal(count(open, /btn primary/g), 1);
 });
+test('only rows main reported as added turn into Already in Atlas', async () => {
+  const ready = demo.INSTALLED.found.filter((r) => !r.knownId);
+  const html = await render(page, { state, initial: { scan: demo.INSTALLED, added: [ready[0].key] } });
+  const known = demo.INSTALLED.found.filter((r) => r.knownId).length;
+  assert.equal(count(html, /Already in Atlas/g), known + 1);
+});

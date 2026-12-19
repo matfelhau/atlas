@@ -187,7 +187,7 @@ test('scan: Steam only', async () => {
     ['steam', 'Hearthgrove Valley', 'D:\\SteamLibrary', ['Hearthgrove.exe', 'HearthgroveVR.exe'], null],
     ['steam', 'Pocket Wanderers', STEAM, ['PocketWanderers.exe'], null],
   ]);
-  assert.deepEqual(r.found.map((x) => x.key), ['f1', 'f2']);
+  assert.deepEqual(r.found.map((x) => x.key), ['1:f1', '1:f2']);
 });
 test('scan: Epic only', async () => {
   const f = fake();
@@ -218,12 +218,12 @@ test('scan: all three, ordered Steam, Epic, HoYoPlay', async () => {
   assert.deepEqual(r.found.map((x) => x.source), ['steam', 'steam', 'epic', 'hoyoplay']);
 });
 test('scan: nothing found, other platforms and missing env variables give an empty result', async () => {
-  assert.deepEqual(await run(fake()), { found: [], sources: [], partial: false });
+  assert.deepEqual(await run(fake()), { scanId: 1, found: [], sources: [], partial: false });
   const f = steamWorld();
-  assert.deepEqual(await run(f, { platform: 'linux' }), { found: [], sources: [], partial: false });
+  assert.deepEqual(await run(f, { platform: 'linux' }), { scanId: 1, found: [], sources: [], partial: false });
   assert.equal(f.log.length, 0, 'nothing is read on another platform');
-  assert.deepEqual(await run(f, { env: {} }), { found: [], sources: [], partial: false });
-  assert.deepEqual(await I.scan({}), { found: [], sources: [], partial: false });
+  assert.deepEqual(await run(f, { env: {} }), { scanId: 1, found: [], sources: [], partial: false });
+  assert.deepEqual(await I.scan({}), { scanId: 1, found: [], sources: [], partial: false });
 });
 test('scan: an oversized file and a symlinked file are skipped; the oversized one marks the scan partial', async () => {
   const f = steamWorld();
@@ -294,7 +294,7 @@ test('scan: the hostile set reads nothing outside the allowed roots and does not
   const r = await run(f);
   assert.deepEqual(r.found, []);
   for (const [, p] of f.log) {
-    assert.match(p, /^C:\\Program Files( \(x86\))?\\Steam\\|^C:\\ProgramData\\Epic|^C:\\Program Files\\HoYoPlay/i, p);
+    assert.match(p, /^C:\\Program Files( \(x86\))?(\\Steam(\\|$)|$)|^C:\\ProgramData(\\Epic|$)|^C:\\Program Files\\HoYoPlay/i, p);
     assert.doesNotMatch(p, /evil|Windows|Secret/i);
   }
   assert.equal(f.log.some(([, p]) => /common\\\.\.|\.\./.test(p)), false);
@@ -306,24 +306,24 @@ test('scan results contain no full game path', async () => {
 });
 
 // ---- addPicked ----
-const last = { found: [
-  { key: 'f1', source: 'steam', name: 'Night Spire', folder: 'D:\\L', processes: ['NightSpire.exe'], knownId: null },
-  { key: 'f2', source: 'steam', name: 'Hearthgrove Valley', folder: 'D:\\L', processes: ['A.exe', 'B.exe'], knownId: null },
-  { key: 'f3', source: 'steam', name: 'Mystery', folder: 'D:\\L', processes: [], knownId: null },
-  { key: 'f4', source: 'hoyoplay', name: 'Genshin Impact', folder: 'D:\\L', processes: ['GenshinImpact.exe'], knownId: 'genshin' },
+const last = { scanId: 1, found: [
+  { key: '1:f1', source: 'steam', name: 'Night Spire', folder: 'D:\\L', processes: ['NightSpire.exe'], knownId: null },
+  { key: '1:f2', source: 'steam', name: 'Hearthgrove Valley', folder: 'D:\\L', processes: ['A.exe', 'B.exe'], knownId: null },
+  { key: '1:f3', source: 'steam', name: 'Mystery', folder: 'D:\\L', processes: [], knownId: null },
+  { key: '1:f4', source: 'hoyoplay', name: 'Genshin Impact', folder: 'D:\\L', processes: ['GenshinImpact.exe'], knownId: 'genshin' },
 ] };
 test('addPicked adds with source and rotating accents, skipping bad rows one by one', () => {
   const data = migrate({});
   const r = I.addPicked(data, builtIn, builtIn, last, [
-    { key: 'f1', template: 'playtime', process: 'NightSpire.exe' },
-    { key: 'f2', template: 'gacha', process: 'b.exe' },
-    { key: 'f3', template: 'playtime', process: '' },
-    { key: 'f4', template: 'playtime', process: 'GenshinImpact.exe' },
+    { key: '1:f1', template: 'playtime', process: 'NightSpire.exe' },
+    { key: '1:f2', template: 'gacha', process: 'b.exe' },
+    { key: '1:f3', template: 'playtime', process: '' },
+    { key: '1:f4', template: 'playtime', process: 'GenshinImpact.exe' },
     { key: 'nope', template: 'playtime', process: 'X.exe' },
-    { key: 'f3', template: 'playtime', process: 'C:\\Games\\Mystery.exe' },
+    { key: '1:f3', template: 'playtime', process: 'C:\\Games\\Mystery.exe' },
   ], 5);
   assert.deepEqual(r.added, ['u-night-spire', 'u-hearthgrove-valley', 'u-mystery']);
-  assert.deepEqual(r.skipped, [{ key: 'f3', error: 'process' }, { key: 'f4', error: 'known' }, { key: 'nope', error: 'unknown' }]);
+  assert.deepEqual(r.skipped, [{ key: '1:f3', error: 'process' }, { key: '1:f4', error: 'known' }, { key: 'nope', error: 'unknown' }]);
   const [a, b, c] = data.customGames;
   assert.deepEqual([a.source, a.template, a.process, b.process, b.template, c.process], ['steam', 'playtime', 'NightSpire.exe', 'B.exe', 'gacha', 'Mystery.exe']);
   assert.deepEqual([a.accent, b.accent, c.accent], [CG.ACCENTS[0].hex, CG.ACCENTS[1].hex, CG.ACCENTS[2].hex]);
@@ -331,26 +331,26 @@ test('addPicked adds with source and rotating accents, skipping bad rows one by 
 });
 test('addPicked never creates a second Genshin and ignores a name from the window', () => {
   const data = migrate({});
-  const r = I.addPicked(data, builtIn, builtIn, last, [{ key: 'f4', template: 'playtime', process: 'GenshinImpact.exe', name: 'Evil' }], 1);
+  const r = I.addPicked(data, builtIn, builtIn, last, [{ key: '1:f4', template: 'playtime', process: 'GenshinImpact.exe', name: 'Evil' }], 1);
   assert.deepEqual(r.added, []);
   assert.deepEqual(data.customGames || [], []);
-  const r2 = I.addPicked(data, builtIn, builtIn, last, [{ key: 'f1', template: 'playtime', process: 'NightSpire.exe', name: 'Evil' }], 1);
+  const r2 = I.addPicked(data, builtIn, builtIn, last, [{ key: '1:f1', template: 'playtime', process: 'NightSpire.exe', name: 'Evil' }], 1);
   assert.equal(data.customGames[0].name, 'Night Spire');
   assert.equal(r2.added.length, 1);
 });
 test('addPicked: unknown template, no scan and bad input', () => {
   const data = migrate({});
-  assert.deepEqual(I.addPicked(data, builtIn, builtIn, last, [{ key: 'f1', template: 'nope', process: 'NightSpire.exe' }], 1).skipped, [{ key: 'f1', error: 'unknown' }]);
-  assert.deepEqual(I.addPicked(data, builtIn, builtIn, null, [{ key: 'f1' }], 1), { added: [], skipped: [{ key: 'f1', error: 'unknown' }] });
-  assert.deepEqual(I.addPicked(data, builtIn, builtIn, last, 'x', 1), { added: [], skipped: [] });
+  assert.deepEqual(I.addPicked(data, builtIn, builtIn, last, [{ key: '1:f1', template: 'nope', process: 'NightSpire.exe' }], 1).skipped, [{ key: '1:f1', error: 'unknown' }]);
+  assert.deepEqual(I.addPicked(data, builtIn, builtIn, null, [{ key: '1:f1' }], 1), { added: [], addedKeys: [], skipped: [{ key: '1:f1', error: 'unknown' }] });
+  assert.deepEqual(I.addPicked(data, builtIn, builtIn, last, 'x', 1), { added: [], addedKeys: [], skipped: [] });
   assert.deepEqual(I.addPicked(data, builtIn, builtIn, last, [null, 5], 1).skipped.length, 2);
 });
 test('addPicked: the same key twice adds once; the 50-game limit reports the rest', () => {
   const data = migrate({});
-  const r = I.addPicked(data, builtIn, builtIn, last, [{ key: 'f1', template: 'playtime', process: 'NightSpire.exe' }, { key: 'f1', template: 'playtime', process: 'NightSpire.exe' }], 1);
+  const r = I.addPicked(data, builtIn, builtIn, last, [{ key: '1:f1', template: 'playtime', process: 'NightSpire.exe' }, { key: '1:f1', template: 'playtime', process: 'NightSpire.exe' }], 1);
   assert.equal(r.added.length, 1);
   assert.equal(r.skipped[0].error, 'known');
-  const many = { found: Array.from({ length: 53 }, (_, i) => ({ key: `k${i}`, source: 'steam', name: `Game ${i}`, folder: 'D:\\', processes: [`G${i}.exe`], knownId: null })) };
+  const many = { scanId: 1, found: Array.from({ length: 53 }, (_, i) => ({ key: `1:k${i}`, source: 'steam', name: `Game ${i}`, folder: 'D:\\', processes: [`G${i}.exe`], knownId: null })) };
   const d2 = migrate({});
   const r2 = I.addPicked(d2, builtIn, builtIn, many, many.found.map((x) => ({ key: x.key, template: 'playtime', process: x.processes[0] })), 1);
   assert.equal(r2.added.length, 50);
@@ -381,4 +381,97 @@ test('demo.INSTALLED has the six rows from the mockup, with no real machine path
   assert.equal(d.found.filter((r) => r.processes.length === 0).length, 1);
   assert.equal(d.found.filter((r) => r.processes.length === 2).length, 1);
   assert.deepEqual(d.sources, ['steam', 'epic', 'hoyoplay']);
+});
+
+
+// ---- review fixes (Codex, PR 394) ----
+test('scan: keys carry the scan id, so a new scan never reuses an old key', async () => {
+  const a = await run(steamWorld(), { scanId: 1 });
+  const b = await run(steamWorld(), { scanId: 2 });
+  assert.equal(b.scanId, 2);
+  assert.equal(a.found.some((x) => b.found.some((y) => y.key === x.key)), false);
+});
+test('addPicked rejects choices from an older scan, even if the row has the same position', () => {
+  const data = migrate({});
+  const old = { scanId: 1, found: [{ key: '1:f1', source: 'steam', name: 'Alpha', folder: 'D:\\L', processes: ['Alpha.exe'], knownId: null }] };
+  const now2 = { scanId: 2, found: [{ key: '2:f1', source: 'steam', name: 'Beta', folder: 'D:\\L', processes: ['Beta.exe'], knownId: null }] };
+  const r = I.addPicked(data, builtIn, builtIn, now2, [{ key: '1:f1', template: 'playtime', process: 'Alpha.exe' }], 1);
+  assert.deepEqual(r.added, []);
+  assert.deepEqual(r.skipped, [{ key: '1:f1', error: 'stale' }]);
+  assert.deepEqual(data.customGames || [], []);
+  const ok = I.addPicked(data, builtIn, builtIn, now2, [{ key: '2:f1', template: 'playtime', process: 'Beta.exe' }], 1);
+  assert.equal(ok.added.length, 1);
+  assert.equal(data.customGames[0].name, 'Beta');
+  assert.equal(old.found.length, 1);
+});
+test('scan: a linked parent folder of the Epic manifests is never read', async () => {
+  const f = fake();
+  const dir = 'C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests';
+  f.file(`${dir}\\a.item`, fx('epic-lantern.item')).link('C:\\ProgramData\\Epic\\EpicGamesLauncher');
+  const r = await run(f);
+  assert.deepEqual(r.found, []);
+  assert.equal(f.log.some(([op, p]) => op !== 'lstat' && /Manifests/i.test(p)), false, 'no readdir or readFile below the link');
+});
+test('scan: a linked parent of a Steam library or a HoYoPlay folder is skipped', async () => {
+  const f = steamWorld();
+  f.link('D:\\SteamLibrary');
+  const r = await run(f);
+  assert.deepEqual(r.found.map((x) => x.name), ['Pocket Wanderers']);
+  assert.equal(f.log.some(([op, p]) => op !== 'lstat' && /^D:\\SteamLibrary/i.test(p)), false);
+  const g = fake();
+  g.dir('C:\\Program Files\\HoYoPlay\\games\\Zenless').file('C:\\Program Files\\HoYoPlay\\games\\Zenless\\Z.exe', 'x').link('C:\\Program Files\\HoYoPlay');
+  const r2 = await run(g);
+  assert.deepEqual(r2.found, []);
+  assert.equal(g.log.some(([op]) => op === 'readdir'), false);
+});
+test('scan: a linked parent of the Steam root is skipped', async () => {
+  const f = steamWorld();
+  f.link(`${STEAM}\\steamapps`);
+  const r = await run(f);
+  assert.equal(f.log.some(([op]) => op === 'readFile' && /libraryfolders/i.test(op)), false);
+  assert.deepEqual(r.found.filter((x) => x.folder === STEAM), []);
+});
+test('addPicked reports every outcome with 61 choices: 50 added, the rest skipped at the limit', () => {
+  const data = migrate({});
+  const found = [];
+  const picks = [];
+  for (let i = 1; i <= 61; i++) {
+    found.push({ key: `1:f${i}`, source: 'steam', name: `Game ${i}`, folder: 'D:\\L', processes: [`G${i}.exe`], knownId: null });
+    picks.push({ key: `1:f${i}`, template: 'playtime', process: `G${i}.exe` });
+  }
+  const r = I.addPicked(data, builtIn, builtIn, { scanId: 1, found }, picks, 1);
+  assert.equal(r.added.length, 50);
+  assert.equal(r.addedKeys.length, 50);
+  assert.equal(r.skipped.length, 11);
+  assert.ok(r.skipped.every((s) => s.error === 'limit'));
+  assert.equal(r.added.length + r.skipped.length, picks.length, 'every choice has exactly one outcome');
+  assert.equal(data.customGames.length, 50);
+  const r2 = I.addPicked(migrate({}), builtIn, builtIn, { scanId: 1, found }, [picks[0], picks[0]], 1);
+  assert.deepEqual(r2.skipped, [{ key: '1:f1', error: 'known' }], 'a repeated key is reported, not silently marked added');
+});
+test('scan: 17 Steam libraries report partial and read only 16', async () => {
+  const f = fake();
+  let vdf = '"libraryfolders" {';
+  for (let i = 1; i <= 17; i++) { vdf += ` "${i}" { "path" "D:\\\\L${i}" }`; f.dir(`D:\\L${i}\\steamapps`); }
+  f.file(`${STEAM}\\steamapps\\libraryfolders.vdf`, vdf + ' }');
+  const r = await run(f);
+  assert.equal(r.partial, true);
+  assert.equal(I.steamLibraryInfo(vdf + ' }', STEAM).dirs.length, 16);
+  assert.equal(f.log.some(([, p]) => /L17\\/.test(p)), false);
+  const few = fake();
+  few.file(`${STEAM}\\steamapps\\libraryfolders.vdf`, '"libraryfolders" { "1" { "path" "D:\\\\L1" } }');
+  assert.equal((await run(few)).partial, false);
+});
+test('scan: no disk call starts after the 10 s budget, in any source', async () => {
+  const f = steamWorld();
+  f.file('C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests\\a.item', fx('epic-lantern.item'));
+  f.dir('C:\\Program Files\\HoYoPlay\\games\\Zenless').file('C:\\Program Files\\HoYoPlay\\games\\Zenless\\Z.exe', 'x');
+  let t = 0;
+  const starts = [];
+  const wrapped = {};
+  for (const op of ['lstat', 'readdir', 'readFile']) wrapped[op] = async (p) => { starts.push(t); t += 3000; return f.fsp[op](p); };
+  const r = await I.scan({ fsp: wrapped, env: ENV, platform: 'win32', now: () => t, games: builtIn });
+  assert.equal(r.partial, true);
+  assert.ok(starts.length > 0);
+  assert.ok(starts.every((s) => s <= 10_000), `a call started at ${Math.max(...starts)} ms`);
 });

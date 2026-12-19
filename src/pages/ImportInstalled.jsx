@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TEMPLATE_LIST, MAX } from '../customGames.js';
-import { rows as makeRows, filterBySource, counts, selection, addLabel, resultText, SOURCE_LABELS, FILTERS } from '../installed.js';
+import { rows as makeRows, filterBySource, counts, selection, addLabel, resultText, markAdded, SOURCE_LABELS, FILTERS } from '../installed.js';
 
 // Settings › Games › Your games › Find installed games (spec 68). Skanningen starter når panelet åpnes (brukeren trykket knappen),
 // aldri ved oppstart. initial brukes bare av testene: { scan, picks?, source?, result? }.
@@ -9,12 +9,17 @@ export default function ImportInstalled({ state, onClose, onManual, initial = nu
   const [picks, setPicks] = useState(initial?.picks || {});
   const [source, setSource] = useState(initial?.source || 'all');
   const [result, setResult] = useState(initial?.result || null);
-  const [added, setAdded] = useState(new Set());
+  const [added, setAdded] = useState(new Set(initial?.added || []));
   const [busy, setBusy] = useState(false);
 
+  const latest = useRef(0);
   const run = async () => {
-    setScan(null); setResult(null); setAdded(new Set());
-    try { setScan(await window.atlas.installed.scan()); } catch { setScan({ found: [], sources: [], partial: false }); }
+    const mine = ++latest.current;
+    // Hver skanning starter blankt: valg, avkryssing og "lagt til" gjelder bare radene fra den forrige skanningen.
+    setScan(null); setResult(null); setAdded(new Set()); setPicks({});
+    let next;
+    try { next = await window.atlas.installed.scan(); } catch { next = { found: [], sources: [], partial: false }; }
+    if (mine === latest.current) setScan(next);
   };
   useEffect(() => { if (!initial?.scan) run(); }, []);
 
@@ -28,11 +33,14 @@ export default function ImportInstalled({ state, onClose, onManual, initial = nu
 
   const add = async () => {
     setBusy(true);
-    const r = await window.atlas.installed.add(picked);
+    const mine = latest.current;
+    let r = null;
+    try { r = await window.atlas.installed.add(picked); } catch { r = null; }
     setBusy(false);
-    const bad = new Set((r?.skipped || []).map((s) => s.key));
-    setAdded(new Set([...added, ...picked.map((p) => p.key).filter((k) => !bad.has(k))]));
-    setResult(r);
+    if (mine !== latest.current) return; // en ny skanning har startet: dette svaret gjelder ikke lenger
+    // Bare rader main sier er lagt til, markeres som lagt til; alt annet er avvist eller hoppet over ved grensen.
+    setAdded(markAdded(added, r));
+    setResult(r || { added: [], skipped: picked.map((p) => ({ key: p.key, error: 'failed' })) });
   };
 
   return (

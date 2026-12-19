@@ -44,3 +44,6 @@ export function resultText(result) {
   if ((result?.skipped || []).some((s) => s.error === 'limit')) t += ` You have ${CG.MAX} games. Remove one to add another.`;
   return t;
 }
+
+// Nøklene som skal markeres "Already in Atlas" etter en tillegging: bare de main sier er lagt til. Avviste og hoppet-over-ved-grensen rader markeres aldri.
+export const markAdded = (previous, result) => new Set([...(previous || []), ...(Array.isArray(result?.addedKeys) ? result.addedKeys : [])]);
