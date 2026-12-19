@@ -68,7 +68,8 @@ module.exports = function demo() {
 };
 
 const usesSampleRoster = (data, builds) => !data?.owned?.genshin && empty(data?.ranks?.genshin) && !builds?.scan?.count;
-const sampleHsr = data => !data?.owned?.hsr && empty(data?.ranks?.hsr);
+// Replace can clear ownership without clearing a character's ranks or worn pieces.
+const sampleHsr = data => !data?.owned?.hsr && empty(data?.ranks?.hsr) && empty(data?.gear?.hsr?.worn);
 module.exports.HSR_OWNED = ['march-7th', 'dan-heng', 'asta', 'herta', 'serval', 'natasha', 'sampo', 'pela', 'clara', 'bronya', 'welt', 'himeko'];
 module.exports.ranks = (now = Date.now()) => ({
   hsr: Object.fromEntries([0, 3, 5, 6, 2, 3, 4, 5, 0, 1, 0].map((rank, i) =>
@@ -277,6 +278,28 @@ module.exports.walletLog = (now = Date.now()) => {
     }
   });
   return { genshin: out };
+};
+
+// Sample roll counts are typed values, not estimates of the game's roll steps.
+module.exports.gearWorn = (now = Date.now()) => {
+  const schema = require('./games/hsr.cjs').gear;
+  if (!schema) return {};
+  const crit = schema.props.find(p => p.sub && p.crit);
+  const other = schema.props.find(p => p.sub && !p.crit);
+  const main = schema.props.filter(p => p !== crit && p !== other);
+  if (!crit || !other || !main.length) return {};
+  const [first = 'Sample set A', second = 'Sample set B'] = schema.sets;
+  const counts = [3, 1, 2, 4, 2, 1];
+  const slots = schema.slots.map(({ id }, i) => [id, {
+    set: i < 4 ? first : second, level: schema.maxLevel, rarity: null,
+    main: { prop: main[i % main.length].id, value: null },
+    subs: [
+      { prop: crit.id, value: null, rolls: counts[i] },
+      { prop: other.id, value: null, rolls: 2 },
+    ],
+    at: now - 2 * H, src: 'manual',
+  }]);
+  return { [module.exports.HSR_OWNED[0]]: Object.fromEntries(slots) };
 };
 
 // Sample weapons are generated in memory only.
@@ -522,6 +545,10 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (!gear.last || !gear.weapons?.length) {
     out.gear = { ...data?.gear, genshin: { ...gear, last: gear.last || module.exports.gearLast(now),
       weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now) } };
+  }
+  if (sampleHsr(data)) {
+    const worn = module.exports.gearWorn(now);
+    if (!empty(worn)) out.gear = { ...(out.gear || data?.gear), hsr: { ...data?.gear?.hsr, worn } };
   }
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
   if (!data?.breaks?.rest?.length && !data?.breaks?.trips?.length && !data?.sessions?.length) out.breaks = module.exports.breaks(now);

@@ -204,7 +204,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 61 | Relics and planar ornaments | Picked |  | Mathias picked 61B (roll matrix, "+N" instead of dots). |
+| 61 | Relics and planar ornaments | Built (#371) |  | Mathias picked 61B (roll matrix, "+N" instead of dots). |
 | 62 | W-engines and Bangboo | Picked |  |  |
 | 63 | Universe progress | Picked |  |  |
 | 64 | Star Rail endgame history | Picked |  | Mathias picked 64A (quiet gold accent for zero-cycle clears). |
@@ -437,6 +437,23 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 169 | Footer status line | Not picked |  | From Claude (client team). Variants 169A–169B. Use the empty right side of the footer for health: last backup, data freshness, scanner, new errors (A: always shown; B: only when something needs you). Lives in D: Footer, every page. |
 | 170 | Page name in the top bar on scroll | Not picked |  | From Claude (client team). When the banner scrolls away, the top bar shows a small game icon and the page name next to back/forward. Lives in D: Top bar, game pages. |
 | 171 | One side menu everywhere | Not picked |  | From Claude (client team). Settings uses the same SideMenu (sections App, Tracking, Your data) and page width as games and Insights instead of its own menu. Lives in D: Settings. |
+
+## Runde 17 · Seks idé-agenter
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 184 | Team energy check (Genshin Impact) | Not picked |  | From Claude. Checks every team member's Energy Recharge against what the rotation needs and shows who falls short and by how much. Lives in D: Genshin Impact › Teams. |
+| 185 | Book days (Genshin Impact) | Not picked |  | From Claude. A weekly calendar of which talent domains are open each day and which of your characters need them. Lives in D: Genshin Impact › Plan. |
+| 186 | Dual banner planner (Star Rail) | Not picked |  | From Claude. Shows pity and guarantee on both Star Rail banners and what your warps cover if you split them between the character and the Light Cone. Lives in D: Honkai: Star Rail › Pulls. |
+| 187 | Relic bag space (Star Rail) | Not picked |  | From Claude. Tracks how full the Star Rail relic bag is, how many Cavern runs fit before it is full, and which relics are safe to salvage. Lives in D: Honkai: Star Rail › Gear. |
+| 188 | Pull channels and pair planner (ZZZ) | Not picked |  | From Claude. Per-channel pity for Agent, W-Engine, Bangboo and Stable, plus a planner for agent + signature engine budget. Lives in D: Zenless Zone Zero › Pulls. |
+| 189 | Mindscapes and cinema (ZZZ) | Not picked |  | From Claude. Mindscape level per agent with typical cost to the next one and cinema scenes unlocked. Lives in D: Zenless Zone Zero › Characters. |
+| 190 | Whimpering Wastes and Hologram (Wuthering Waves) | Not picked |  | From Claude. Variants 190A–190B. Stars, best time, team and open Astrite for Whimpering Wastes, Hologram Challenge and the Weekly Challenge, with history per cycle. Lives in D: Wuthering Waves › Endgame. |
+| 191 | Rotation sheets (Wuthering Waves) | Not picked |  | From Claude. Variants 191A–191B. Per-team rotation sheet with Concerto chain and an Energy Regen check against the stats scanned from the Attributes screen. Lives in D: Wuthering Waves › Teams. |
+| 192 | Recipe and crop planner (Petit Planet) | Not picked |  | From Claude. Pick recipes and see missing ingredients, what to plant and when the crops are ready. Lives in D: Petit Planet › Plan. |
+| 193 | Ascension planner (NTE) | Not picked |  | From Claude. Set level targets per character and get a farming list of what's missing. Lives in D: Neverness to Everness › Plan. |
+| 194 | Server clocks and day start | Not picked |  | From Claude. Variants 194A–194B. Shows each game's real reset times on your clock, lets you set when your day starts, and warns when daylight saving shifts them. Lives in D: Settings › Games › Server & resets. |
+| 195 | Data freshness | Not picked |  | From Claude. Variants 195A–195B. Shows which tracked numbers are fresh or stale and which in-game screen to open to refresh them. Lives in D: Home › Today (and Settings › Tracking for the threshold). |
 
 ## Build plan for picked ideas
 
