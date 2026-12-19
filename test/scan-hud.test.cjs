@@ -177,6 +177,50 @@ test('pass: a pair above its maximum is skipped', () => {
 test('pass: no words gives conf null', () => {
   assert.equal(parsePass(PASS_TEXT, [], 'Battle Pass').conf, null);
 });
+
+// --- Artifact inventory and domain entry (ideas 96 and 123) ---
+const { parseDomainEntry } = require('../electron/scan/genshin-hud.cjs');
+const { parseInventoryPiece } = require('../electron/scan/genshin.cjs');
+const Scanner = require('../electron/scanner.cjs');
+const invData = require('../electron/scan/genshin.cjs').namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
+const PIECE = 'Gilded Corsage\nFlower of Life\nHP\n4,780\n+20\n• CRIT Rate+10.5%\n• CRIT DMG+14.0%\n• ATK+5.8%\n• Energy Recharge+6.5%\nEmblem of Severed Fate:';
+
+test('parseInventoryPiece reads the piece and has no wearer without an Equipped line', () => {
+  const r = parseInventoryPiece(PIECE, invData);
+  assert.equal(r.relic.slot, 'flower');
+  assert.deepEqual(r.relic.main, { prop: 'FIGHT_PROP_HP', value: 4780 });
+  assert.equal(r.relic.level, 20);
+  assert.equal(r.char, null);
+});
+
+test('parseInventoryPiece matches "Equipped: {name}" against the characters', () => {
+  const r = parseInventoryPiece(`${PIECE}\nEquipped: Mualani`, invData);
+  assert.equal(r.char, 'mualani');
+  assert.equal(parseInventoryPiece(`${PIECE}\nequipped : mualani`, invData).char, 'mualani');
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped: Someone Unlisted`, invData).char, null);
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped:`, invData).char, null);
+  // An unmatched name is not the same as no Equipped line: only the second means confirmed unused.
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped: Someone Unlisted`, invData).unknownOwner, true);
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped:`, invData).unknownOwner, true);
+  assert.equal(parseInventoryPiece(PIECE, invData).unknownOwner, false);
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped: Mualani`, invData).unknownOwner, false);
+});
+
+test('parseInventoryPiece gives null for text that is not an artifact', () => {
+  for (const t of ['', null, undefined, 'Original Resin 143/200', 'Mualani\nLv. 90/90', 'Flower of Life']) assert.equal(parseInventoryPiece(t, invData), null);
+  assert.equal(parseInventoryPiece(PIECE, null).relic.set, null);
+});
+
+test('parseDomainEntry reads the name after the Domain label, on the same line or the next', () => {
+  assert.deepEqual(parseDomainEntry('Domain\nMidsummer Courtyard\nRecommended Level 90'), { name: 'Midsummer Courtyard' });
+  assert.deepEqual(parseDomainEntry('Artifact Domain\nRidge Watch'), { name: 'Ridge Watch' });
+  assert.deepEqual(parseDomainEntry('Domain: Domain of Guyun'), { name: 'Domain of Guyun' });
+  assert.deepEqual(parseDomainEntry('Domain - Hidden Palace\r\nStart'), { name: 'Hidden Palace' });
+});
+
+test('parseDomainEntry gives null without the label, without a name or with a junk name', () => {
+  for (const t of ['', null, 'Midsummer Courtyard', 'Domain of Guyun', 'Domain', 'Domain\n', 'Domain\n12', 'Domain\nDomain', 'Domain\n' + 'x'.repeat(61)]) assert.equal(parseDomainEntry(t), null, String(t));
+});
 // --- Collections (idea 70): parseDexHome ---
 const { parseDexHome } = require('../electron/scan/genshin-hud.cjs');
 const DEX_CATS = [{ id: 'creatures', label: 'Creatures' }, { id: 'plants', label: 'Plants' }, { id: 'cooking', label: 'Cooking' }, { id: 'other', label: 'Other' }];

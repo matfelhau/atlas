@@ -104,6 +104,14 @@ test('screen bag is accepted with no character, and its field is kept', () => {
   assert.equal(L.cleanEntry({ at: NOW - 5, game: 'genshin', screen: 'Inventory', status: 'saved' }), null);
 });
 
+test('screens inventory and rewards are accepted, with and without a wearer', () => {
+  for (const screen of ['inventory', 'rewards']) {
+    assert.ok(L.isScreen(screen));
+    assert.equal(L.cleanEntry({ at: NOW - 5, game: 'genshin', char: null, screen, status: 'saved', changed: 1, fields: ['relic'] }).screen, screen);
+  }
+  assert.equal(L.cleanEntry({ at: NOW - 5, game: 'genshin', char: 'yelan', screen: 'inventory', status: 'saved' }).char, 'yelan');
+});
+
 test('a screen id is any reader id: lowercase letters and dashes, 2 to 24 characters', () => {
   for (const ok of ['bag', 'sets', 'piece', 'rank', 'a-b', 'x'.repeat(24)]) assert.ok(L.isScreen(ok), ok);
   for (const bad of ['a', '', 'Bag', '1ab', '-ab', 'a_b', 'x'.repeat(25), null, 7]) assert.ok(!L.isScreen(bad), String(bad));

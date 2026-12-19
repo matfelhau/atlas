@@ -40,7 +40,7 @@ test('demo data never replaces what the user has', () => {
     breaks: { rest: ['2026-12-17'], trips: [] },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
-    gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
+    gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }], pieces: [{ id: 'p-mine' }], runs: [{ at: 1 }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
     dailyRead: { genshin: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } },
@@ -327,7 +327,7 @@ test('sample worn pieces fill six slots with two bonuses and known, uneven crit 
 
 test('sample worn pieces preserve unrelated gear and never mix with personal ownership, ranks or worn pieces', () => {
   const char = demo.HSR_OWNED[0];
-  const gear = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW) }, hsr: { weapons: [], worn: {} } };
+  const gear = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW), pieces: [{ ...demo.gearPieces(NOW)[0], id: 'p-user' }], runs: [] }, hsr: { weapons: [], worn: {} } };
   const data = { sessions: [], owned: {}, gear };
   const before = structuredClone(data);
   assert.equal(demo.withDemoData(data, false, NOW).gear, undefined);
@@ -579,6 +579,50 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldowns[id], real[id]);
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
+});
+
+test('sample artifacts and domain runs (idea 96): valid, in memory only, and only while the user has none', () => {
+  const Gear = require('../electron/gear.cjs');
+  const g = demo.withDemoData({}, true, NOW).gear.genshin;
+  assert.equal(g.pieces.length, 8);
+  assert.ok(g.pieces.every((p) => p.id.startsWith('demo-') && p.char === null));
+  assert.deepEqual(Gear.cleanGear({ genshin: g }).genshin.pieces, g.pieces);
+  assert.ok(g.runs.length >= 35 && g.runs.length <= 45);
+  assert.equal(g.runs.filter((r) => r.domain === null).length, 1);
+  assert.equal(new Set(g.runs.map((r) => r.domain).filter(Boolean)).size, 3);
+  assert.ok(g.runs.every((r) => r.at <= NOW));
+  assert.deepEqual(Gear.cleanGear({ genshin: g }).genshin.runs, g.runs);
+  // Real pieces or runs: no sample pieces and no sample runs are mixed in.
+  const real = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW), pieces: [{ id: 'p-1' }], runs: [] } };
+  assert.deepEqual(demo.withDemoData({ gear: real }, true, NOW).gear?.genshin ?? real.genshin, real.genshin); // the Star Rail worn sample may still be added
+  const onlyRuns = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW), pieces: [], runs: [{ at: 5, domain: null, five: 1, four: 0 }] } };
+  assert.deepEqual(demo.withDemoData({ gear: onlyRuns }, true, NOW).gear?.genshin ?? onlyRuns.genshin, onlyRuns.genshin);
+  // Demo off: nothing. Real last and weapons with no pieces or runs still get the samples.
+  assert.deepEqual(demo.withDemoData({}, false, NOW), {});
+  const noInv = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW) } };
+  assert.equal(demo.withDemoData({ gear: noInv }, true, NOW).gear.genshin.pieces.length, 8);
+});
+
+test('the sample inventory shows Keep, Maybe and Fodder and eight weeks of runs in three domains', async () => {
+  const { inventory, verdict, runsByWeek, runsByDomain } = await import('../src/gear.js');
+  const { mergeTargets } = await import('../src/targets.js');
+  const PRESETS = require('../src/data/genshin-targets.json');
+  const chars = require('../src/data/genshin-characters.json');
+  const details = require('../src/data/genshin-details.json');
+  const { buildsByChar } = await import('../src/roster.js');
+  const Genshin = require('../electron/scan/genshin.cjs');
+  const builds = buildsByChar(chars, { chars: Genshin.mergeBuilds(demo.BUILDS, demo.SCANS), demo: true }, (c) => details.characters[c.id]);
+  const targetsFor = (id) => mergeTargets(PRESETS, {}, id).targets;
+  const g = demo.withDemoData({}, true, NOW).gear.genshin;
+  const rows = inventory(g.pieces, builds);
+  assert.ok(rows.length >= 8);
+  const kinds = new Set(rows.map((r) => verdict(r, builds, demo.OWNED, targetsFor).kind));
+  for (const k of ['keep', 'maybe', 'fodder']) assert.ok(kinds.has(k), k);
+  const reset = require('../electron/games/genshin.cjs').checklist.reset;
+  const weeks = runsByWeek(g.runs, reset, NOW);
+  assert.equal(weeks.length, 8);
+  assert.ok(weeks.every((w) => w.runs > 0));
+  assert.equal(runsByDomain(g.runs).length, 4); // three domains and Unknown
 });
 
 test('demoWishlistGames marks the sample wishlist so the window can tell it from the user\'s own', () => {

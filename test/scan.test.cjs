@@ -442,3 +442,43 @@ test('the bag regions sit inside the frame', () => {
     assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= 2560 && r.y + r.height <= 1440 && r.width > 0 && r.height > 0, k);
   }
 });
+
+// --- rewardTiles (idea 123): count 5-star (gold) and 4-star (purple) reward tiles by colour ---
+function tileFrame(W, H, tiles) {
+  const bgra = Buffer.alloc(W * H * 4);
+  for (let i = 0; i < bgra.length; i += 4) { bgra[i] = 40; bgra[i + 1] = 30; bgra[i + 2] = 30; bgra[i + 3] = 255; }
+  const colour = { five: [90, 190, 235], four: [210, 130, 150], other: [70, 70, 70] }; // BGR
+  tiles.forEach(([kind, x0, x1]) => {
+    for (let y = 0; y < H; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * W + x) * 4;
+      [bgra[i], bgra[i + 1], bgra[i + 2]] = colour[kind];
+    }
+  });
+  return bgra;
+}
+
+test('rewardTiles counts gold and purple tiles', () => {
+  const W = 200;
+  const H = 40;
+  assert.deepEqual(img.rewardTiles(tileFrame(W, H, [['five', 10, 40], ['five', 50, 80], ['four', 90, 120], ['four', 130, 160]]), W, H), { five: 2, four: 2 });
+  assert.deepEqual(img.rewardTiles(tileFrame(W, H, [['four', 10, 40]]), W, H), { five: 0, four: 1 });
+  assert.deepEqual(img.rewardTiles(tileFrame(W, H, [['five', 10, 40], ['five', 40, 70]]), W, H), { five: 1, four: 0 }, 'tiles with no gap are one');
+});
+
+test('rewardTiles gives null for no tiles, grey tiles, slivers, bad sizes and short buffers', () => {
+  const W = 200;
+  const H = 40;
+  assert.equal(img.rewardTiles(tileFrame(W, H, []), W, H), null);
+  assert.equal(img.rewardTiles(tileFrame(W, H, [['other', 10, 80]]), W, H), null);
+  assert.equal(img.rewardTiles(tileFrame(W, H, [['five', 10, 12]]), W, H), null);
+  assert.equal(img.rewardTiles(tileFrame(W, H, [['five', 10, 40]]), 0, H), null);
+  assert.equal(img.rewardTiles(Buffer.alloc(8), W, H), null);
+  assert.equal(img.rewardTiles(null, W, H), null);
+});
+
+test('the new regions are fractions inside the frame', () => {
+  for (const k of ['invDetail', 'domainTitle', 'rewards']) {
+    const [x0, y0, x1, y1] = genshin.REGIONS[k];
+    assert.ok(0 <= x0 && x0 < x1 && x1 <= 1 && 0 <= y0 && y0 < y1 && y1 <= 1, k);
+  }
+});
