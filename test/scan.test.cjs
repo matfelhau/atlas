@@ -9,10 +9,13 @@ const path = require('path');
 const img = require('../electron/scan-image.cjs');
 const parse = require('../electron/scan-parse.cjs');
 const Scanner = require('../electron/scanner.cjs');
+const genshin = require('../electron/scan/genshin.cjs');
+const game = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
+const parseScan = (scan, d) => parse.parseScan(scan, d, genshin, game);
 const settings = require('../electron/settings.cjs');
 
 const fixtures = require('./fixtures/scan-mualani.json');
-const data = Scanner.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
+const data = genshin.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-scan-'));
 
 // Et ensfarget BGRA-bilde.
@@ -29,10 +32,10 @@ test('regions scale with the screen and stay in the 16:9 area on wide screens', 
   assert.deepEqual(img.frame(2560, 1440), { x: 0, y: 0, w: 2560, h: 1440 });
   assert.deepEqual(img.frame(3440, 1440), { x: 440, y: 0, w: 2560, h: 1440 });
   assert.deepEqual(img.frame(1920, 1200), { x: 0, y: 60, w: 1920, h: 1080 });
-  const r = img.rect(1920, 1080, img.REGIONS.panel);
+  const r = img.rect(1920, 1080, genshin.REGIONS.panel);
   assert.equal(r.x, Math.round(0.74 * 1920));
   assert.ok(r.x + r.width <= 1920 && r.y + r.height <= 1080);
-  assert.equal(img.rect(3440, 1440, img.REGIONS.head).x, 440 + Math.round(0.06 * 2560));
+  assert.equal(img.rect(3440, 1440, genshin.REGIONS.head).x, 440 + Math.round(0.06 * 2560));
 });
 
 test('binarize makes text black: bright keeps white only, warm also keeps gold', () => {
@@ -63,7 +66,7 @@ test('constellations count the icons before the first padlock', () => {
   const H = 720;
   const make = (unlocked) => {
     const buf = fill(W, H, [40, 50, 120]);
-    img.CONS_NODES.forEach((p, i) => {
+    genshin.CONS_NODES.forEach((p, i) => {
       const [x, y] = img.at(W, H, p);
       const r = Math.round(0.02 * H);
       paint(buf, W, x - r, y - r, x + r, y + r, i < unlocked ? [80, 200, 230] : [10, 12, 20]);
@@ -71,11 +74,11 @@ test('constellations count the icons before the first padlock', () => {
     });
     return buf;
   };
-  for (const n of [0, 1, 4, 6]) assert.equal(img.consUnlocked(make(n), W, H), n);
+  for (const n of [0, 1, 4, 6]) assert.equal(genshin.consUnlocked(make(n), W, H), n);
 });
 
 test('reads every screen from the real screenshots', () => {
-  const read = (k) => parse.parseScan(fixtures[k], data);
+  const read = (k) => parseScan(fixtures[k], data);
   assert.deepEqual(read('attributes'), { screen: 'attributes', char: 'mualani', enka: 10000102,
     patch: { level: 90, ascension: 6, friendship: 6, stats: { hp: 38041, atk: 1148, def: 772, em: 119 } } });
   assert.deepEqual(read('weapon').patch.weapon, { id: 14516, name: "Surf's Up", rarity: 5, level: 80, refinement: 1, baseAtk: 475,
@@ -87,47 +90,47 @@ test('reads every screen from the real screenshots', () => {
 });
 
 test('a new character with no talent or constellation names yet is still read and saved', () => {
-  const read = (k) => parse.parseScan({ ...fixtures[k], head: 'Cryo / Anastasya' }, data);
-  assert.equal(parse.readHead('> Cryo / Anastasya |', data.characters).id, 'anastasya');
+  const read = (k) => parseScan({ ...fixtures[k], head: 'Cryo / Anastasya' }, data);
+  assert.equal(genshin.readHead('> Cryo / Anastasya |', data.characters).id, 'anastasya');
   assert.deepEqual(read('attributes'), { screen: 'attributes', char: 'anastasya', enka: 10000149,
     patch: { level: 90, ascension: 6, friendship: 6, stats: { hp: 38041, atk: 1148, def: 772, em: 119 } } });
   assert.equal(read('weapon').patch.weapon.id, 14516);
   assert.deepEqual(read('sets').patch, { sets: [{ id: 15038, pieces: 4 }] });
   // Talentene leses fra de tre Lv.-linjene når navnene mangler.
   assert.deepEqual(read('talents').patch, { talents: [3, 7, 6] });
-  assert.equal(parse.parseTalents('Lv. 3\nLv. 7', []), null);
-  assert.equal(parse.detectScreen('Lv. 3\nLv. 7\nLv. 6', { talents: [], cons: [] }), null);
+  assert.equal(genshin.parseTalents('Lv. 3\nLv. 7', []), null);
+  assert.equal(genshin.detectScreen('Lv. 3\nLv. 7\nLv. 6', { talents: [], cons: [] }), null);
   // Med navn i dataene brukes ikke reserveløsningen.
-  assert.equal(parse.detectScreen('Select Combat Talent to Upgrade', data.names.mualani), null);
+  assert.equal(genshin.detectScreen('Select Combat Talent to Upgrade', data.names.mualani), null);
 });
 
 test('parseScan needs a character name at the top', () => {
-  assert.equal(parse.parseScan({ head: 'Paimon Menu', passes: ['Max HP 100'] }, data).error, 'Not a character screen');
-  assert.equal(parse.parseScan({ head: '', passes: [] }, data).error, 'Not a character screen');
+  assert.equal(parseScan({ head: 'Paimon Menu', passes: ['Max HP 100'] }, data).error, 'Not a character screen');
+  assert.equal(parseScan({ head: '', passes: [] }, data).error, 'Not a character screen');
   // Constellation-skjermen uten gyldig tall fra ikonene lagrer ingenting.
-  const c = parse.parseScan({ ...fixtures.constellation, cons: null }, data);
+  const c = parseScan({ ...fixtures.constellation, cons: null }, data);
   assert.equal(c.error, 'Could not read this screen');
-  assert.equal(parse.readHead('>» Hydro / Mualani |', data.characters).id, 'mualani');
-  assert.equal(parse.readHead('Electro / Raiden Shogun', data.characters).id, 'raiden-shogun');
-  assert.equal(parse.readHead('Pyro / Mavuika', data.characters).id, 'mavuika');
+  assert.equal(genshin.readHead('>» Hydro / Mualani |', data.characters).id, 'mualani');
+  assert.equal(genshin.readHead('Electro / Raiden Shogun', data.characters).id, 'raiden-shogun');
+  assert.equal(genshin.readHead('Pyro / Mavuika', data.characters).id, 'mavuika');
 });
 
 test('OCR slips in numbers and levels are corrected', () => {
   assert.equal(parse.fixDigits('n9'), '119');
   assert.equal(parse.fixDigits('l,O48'), '1,048');
   assert.equal(parse.fixDigits('Mastery'), 'Mastery');
-  assert.deepEqual(parse.levelOf('Level 907/90'), { level: 90, max: 90 });
-  assert.deepEqual(parse.levelOf('Lv. 80/80'), { level: 80, max: 80 });
-  assert.deepEqual(parse.levelOf('Level 95/100'), { level: 95, max: 100 });
-  assert.equal(parse.levelOf('Level 90'), null);
-  assert.equal(parse.levelOf('Lv. 90/80'), null);
+  assert.deepEqual(genshin.levelOf('Level 907/90'), { level: 90, max: 90 });
+  assert.deepEqual(genshin.levelOf('Lv. 80/80'), { level: 80, max: 80 });
+  assert.deepEqual(genshin.levelOf('Level 95/100'), { level: 95, max: 100 });
+  assert.equal(genshin.levelOf('Level 90'), null);
+  assert.equal(genshin.levelOf('Lv. 90/80'), null);
   // Totaler fra artefakt-oversikten ("+16,023") er ikke karakterens stats.
-  assert.deepEqual(parse.readStats('Max HP +16,023\nCRIT Rate 45.2%\nCRIT DMG 120.5%\nEnergy Recharge 131.6%'), { cr: 45.2, cd: 120.5, er: 131.6 });
+  assert.deepEqual(genshin.readStats('Max HP +16,023\nCRIT Rate 45.2%\nCRIT DMG 120.5%\nEnergy Recharge 131.6%'), { cr: 45.2, cd: 120.5, er: 131.6 });
 });
 
 test('the Details view of attributes is read without a level', () => {
   const text = 'Max HP 19,880\nATK 2,105\nDEF 1,014\nCRIT Rate 64.3%\nCRIT DMG 132.6%\nEnergy Recharge 268.4%';
-  const r = parse.parseScan({ head: 'Electro / Raiden Shogun', passes: [text] }, data);
+  const r = parseScan({ head: 'Electro / Raiden Shogun', passes: [text] }, data);
   assert.equal(r.screen, 'attributes');
   assert.deepEqual(r.patch.stats, { hp: 19880, atk: 2105, def: 1014, cr: 64.3, cd: 132.6, er: 268.4 });
   assert.equal(r.patch.level, undefined);
@@ -135,13 +138,13 @@ test('the Details view of attributes is read without a level', () => {
 
 test('talents fall back to the Lv. lines in order when names are missing', () => {
   const names = data.names.mualani.talents;
-  assert.deepEqual(parse.parseTalents('Lv. 3 7a\nL }\nLv.7 Low\nLv. 6 <=', names), [3, 7, 6]);
-  assert.equal(parse.parseTalents('nothing here', names), null);
+  assert.deepEqual(genshin.parseTalents('Lv. 3 7a\nL }\nLv.7 Low\nLv. 6 <=', names), [3, 7, 6]);
+  assert.equal(genshin.parseTalents('nothing here', names), null);
 });
 
 test('a single artifact piece is read with set, main stat and substats', () => {
   const text = 'Gilded Corsage\nFlower of Life\nHP\n4,780\n+20\n• CRIT Rate+10.5%\n• CRIT DMG+14.0%\n• ATK+5.8%\n• Energy Recharge+6.5%\nEmblem of Severed Fate:';
-  const r = parse.parseScan({ head: 'Electro / Raiden Shogun', passes: [text] }, data);
+  const r = parseScan({ head: 'Electro / Raiden Shogun', passes: [text] }, data);
   assert.equal(r.screen, 'artifact');
   const relic = r.patch.relic;
   assert.equal(relic.slot, 'flower');
@@ -153,12 +156,12 @@ test('a single artifact piece is read with set, main stat and substats', () => {
 });
 
 test('applyScan layers scans and replaces relics per slot', () => {
-  let r = parse.applyScan(null, { level: 80, ascension: 5, stats: { hp: 100 } }, 1);
-  r = parse.applyScan(r, { stats: { cr: 5 }, friendship: 6 }, 2);
-  r = parse.applyScan(r, { relic: { slot: 'sands', main: {} } }, 3);
-  r = parse.applyScan(r, { relic: { slot: 'flower', main: { v: 1 } } }, 4);
-  r = parse.applyScan(r, { relic: { slot: 'flower', main: { v: 2 } } }, 5);
-  r = parse.applyScan(r, { sets: [{ id: 15038, pieces: 4 }], cons: 0 }, 6);
+  let r = genshin.applyScan(null, { level: 80, ascension: 5, stats: { hp: 100 } }, 1);
+  r = genshin.applyScan(r, { stats: { cr: 5 }, friendship: 6 }, 2);
+  r = genshin.applyScan(r, { relic: { slot: 'sands', main: {} } }, 3);
+  r = genshin.applyScan(r, { relic: { slot: 'flower', main: { v: 1 } } }, 4);
+  r = genshin.applyScan(r, { relic: { slot: 'flower', main: { v: 2 } } }, 5);
+  r = genshin.applyScan(r, { sets: [{ id: 15038, pieces: 4 }], cons: 0 }, 6);
   assert.equal(r.level, 80);
   assert.deepEqual(r.stats, { hp: 100, cr: 5 });
   assert.equal(r.friendship, 6);
@@ -167,15 +170,15 @@ test('applyScan layers scans and replaces relics per slot', () => {
   assert.equal(r.cons, 0);
   assert.deepEqual(r.sets, [{ id: 15038, pieces: 4 }]);
   assert.equal(r.updated, 6);
-  assert.equal(parse.summary({ patch: { talents: [1, 1, 1] } }, 'Mualani'), 'Mualani: Talents saved');
-  assert.equal(parse.summary({ patch: { cons: 1 } }, 'Mualani'), 'Mualani: Constellations saved');
-  assert.equal(parse.summary({ error: 'Nope' }, 'x'), 'Nope');
+  assert.equal(genshin.summary({ patch: { talents: [1, 1, 1] } }, 'Mualani'), 'Mualani: Talents saved');
+  assert.equal(genshin.summary({ patch: { cons: 1 } }, 'Mualani'), 'Mualani: Constellations saved');
+  assert.equal(genshin.summary({ error: 'Nope' }, 'x'), 'Nope');
 });
 
 // En falsk skjerm og OCR: OCR svarer i rekkefølge (toppen, så lys og varm variant av panelet).
 function fake(dir, frames, replies, opts = {}) {
   const calls = [];
-  const s = new Scanner(dir, {
+  const s = new Scanner(dir, { layout: genshin, game,
     capture: async () => frames(),
     encode: (b) => b,
     ocr: async (png, psm) => { calls.push(psm); const r = replies.shift(); if (r instanceof Error) throw r; return r ?? ''; },
@@ -205,7 +208,7 @@ test('a screen is read once it has stood still, and only once', async () => {
   assert.equal(saved.chars.mualani.enka, 10000102);
   assert.deepEqual(s.view(), { count: 1, last: { at: 2, char: 'mualani', text: 'Mualani: Level and stats saved' } });
   // Lagret data lastes inn igjen ved neste start.
-  assert.equal(new Scanner(dir, { data }).chars.mualani.stats.em, 119);
+  assert.equal(new Scanner(dir, { layout: genshin, game, data }).chars.mualani.stats.em, 119);
 });
 
 test('a brand-new character (Anastasya) is saved to scans.json', async () => {
@@ -230,7 +233,7 @@ test('a new character or a changed panel starts a new wait', async () => {
 
 test('nothing is captured while scanning is off or Genshin is closed', async () => {
   let captured = 0;
-  const s = new Scanner(tmp(), { capture: async () => { captured += 1; return []; }, encode: (b) => b, ocr: async () => '', data, enabled: () => false });
+  const s = new Scanner(tmp(), { layout: genshin, game, capture: async () => { captured += 1; return []; }, encode: (b) => b, ocr: async () => '', data, enabled: () => false });
   assert.equal(await s.tick(), null);
   assert.equal(captured, 0);
 });
@@ -248,13 +251,13 @@ test('the scanner survives OCR errors, missing screens and other screens', async
   // Ødelagt lagringsfil gir tom start.
   const dir = tmp();
   fs.writeFileSync(path.join(dir, 'scans.json'), '{oops');
-  assert.deepEqual(new Scanner(dir, { data }).chars, {});
+  assert.deepEqual(new Scanner(dir, { layout: genshin, game, data }).chars, {});
 });
 
 test('same data twice is not saved again', async () => {
   const dir = tmp();
   const { s } = fake(dir, () => [frame()], []);
-  const result = parse.parseScan(fixtures.talents, data);
+  const result = parseScan(fixtures.talents, data);
   s.apply(result, 1);
   const before = fs.statSync(path.join(dir, 'scans.json')).mtimeMs;
   fs.utimesSync(path.join(dir, 'scans.json'), 0, 0);
@@ -273,7 +276,7 @@ test('mergeBuilds puts scans on top of base builds by game character id', () => 
     mualani: { enka: 10000102, talents: [3, 7, 6], sets: [{ id: 15038, pieces: 4 }], updated: 8 },
     broken: { level: 1 },
   };
-  const out = Scanner.mergeBuilds(base, scans);
+  const out = genshin.mergeBuilds(base, scans);
   assert.equal(out[10000052].cons, 3);
   assert.equal(out[10000052].friendship, 10);
   assert.deepEqual(out[10000052].relics.map((r) => r.set), [1, 2]);
@@ -284,7 +287,7 @@ test('mergeBuilds puts scans on top of base builds by game character id', () => 
   assert.equal(out[10000102].level, 1);
   assert.equal(out[10000102].weapon, null);
   assert.equal(Object.keys(out).length, 2);
-  assert.deepEqual(Scanner.mergeBuilds(null, null), {});
+  assert.deepEqual(genshin.mergeBuilds(null, null), {});
 });
 
 test('the name lists cover characters, weapons, sets, talents and constellations', () => {
@@ -315,7 +318,7 @@ test('the scanner setting is on by default and only takes true or false', () => 
 
 test('the demo scan merges into a full build', () => {
   const demo = require('../electron/demo.cjs');
-  const out = Scanner.mergeBuilds(demo.BUILDS, demo.SCANS);
+  const out = genshin.mergeBuilds(demo.BUILDS, demo.SCANS);
   assert.equal(out[10000052].level, 90); // Raiden fra demo-builds er urørt
   assert.equal(out[10000052].scanned, undefined);
   assert.deepEqual(out[10000102].talents, [3, 7, 6]);
@@ -326,52 +329,52 @@ test('the demo scan merges into a full build', () => {
 test('a partly read weapon never replaces a fully read one', () => {
   // Uten "Lv. 80/80" i noen av variantene: ingen patch med null.
   const noLevel = fixtures.weapon.passes.map((p) => p.replace(/Lv\. 80[^\n]*/g, ''));
-  assert.equal(parse.parseScan({ ...fixtures.weapon, passes: noLevel }, data).error, 'Could not read this screen');
+  assert.equal(parseScan({ ...fixtures.weapon, passes: noLevel }, data).error, 'Could not read this screen');
   const noAtk = fixtures.weapon.passes.map((p) => p.replace(/Base ATK 475/g, ''));
-  assert.equal(parse.parseScan({ ...fixtures.weapon, passes: noAtk }, data).error, 'Could not read this screen');
+  assert.equal(parseScan({ ...fixtures.weapon, passes: noAtk }, data).error, 'Could not read this screen');
   // applyScan: samme våpen fyller hullene fra det lagrede, et nytt halvt lest våpen lagres ikke.
-  const full = parse.parseScan(fixtures.weapon, data).patch.weapon;
-  const stored = parse.applyScan(null, { weapon: full }, 1);
-  const filled = parse.applyScan(stored, { weapon: { ...full, level: null, refinement: 2 } }, 2);
+  const full = parseScan(fixtures.weapon, data).patch.weapon;
+  const stored = genshin.applyScan(null, { weapon: full }, 1);
+  const filled = genshin.applyScan(stored, { weapon: { ...full, level: null, refinement: 2 } }, 2);
   assert.equal(filled.weapon.level, 80);
   assert.equal(filled.weapon.baseAtk, 475);
   assert.equal(filled.weapon.refinement, 2);
-  const other = parse.applyScan(stored, { weapon: { id: 1, name: 'Other', level: 90, baseAtk: null } }, 3);
+  const other = genshin.applyScan(stored, { weapon: { id: 1, name: 'Other', level: 90, baseAtk: null } }, 3);
   assert.deepEqual(other.weapon, full);
-  assert.equal(parse.applyScan(null, { weapon: { id: 1, level: null, baseAtk: 40 } }, 4).weapon, undefined);
-  assert.equal(parse.applyScan(null, { weapon: { id: 1, level: 1, baseAtk: 40 } }, 4).weapon.level, 1);
+  assert.equal(genshin.applyScan(null, { weapon: { id: 1, level: null, baseAtk: 40 } }, 4).weapon, undefined);
+  assert.equal(genshin.applyScan(null, { weapon: { id: 1, level: 1, baseAtk: 40 } }, 4).weapon.level, 1);
 });
 
 test('the Artifacts overview reads 2 or 4 pieces per set', () => {
   const sets = data.sets;
   // Ekte OCR: "+ 2-Piece Set" og en ødelagt 4-delslinje ("or 3 e Set: After the") under Obsidian Codex.
-  assert.deepEqual(parse.parseSets(fixtures.sets.passes[0], sets), [{ id: 15038, pieces: 4 }]);
-  assert.deepEqual(parse.parseSets('Set Bonus\nObsidian Codex\n2-Piece Set: While the\nequipping character', sets), [{ id: 15038, pieces: 2 }]);
-  assert.deepEqual(parse.parseSets('Set Bonus\nObsidian Codex\n~ 5 PieceRScidf\n4-Piece Set: After', sets), [{ id: 15038, pieces: 4 }]);
-  assert.deepEqual(parse.parseSets('Obsidian Codex\nequipping\n4 Piece', sets), [{ id: 15038, pieces: 4 }]);
+  assert.deepEqual(genshin.parseSets(fixtures.sets.passes[0], sets), [{ id: 15038, pieces: 4 }]);
+  assert.deepEqual(genshin.parseSets('Set Bonus\nObsidian Codex\n2-Piece Set: While the\nequipping character', sets), [{ id: 15038, pieces: 2 }]);
+  assert.deepEqual(genshin.parseSets('Set Bonus\nObsidian Codex\n~ 5 PieceRScidf\n4-Piece Set: After', sets), [{ id: 15038, pieces: 4 }]);
+  assert.deepEqual(genshin.parseSets('Obsidian Codex\nequipping\n4 Piece', sets), [{ id: 15038, pieces: 4 }]);
   // To ulike sett er alltid 2+2, også om teksten nevner 4-Piece.
-  const two = parse.parseSets('Set Bonus\nObsidian Codex\n2-Piece Set: x\nEmblem of Severed Fate\n2-Piece Set: y\n4-Piece Set: z', sets);
+  const two = genshin.parseSets('Set Bonus\nObsidian Codex\n2-Piece Set: x\nEmblem of Severed Fate\n2-Piece Set: y\n4-Piece Set: z', sets);
   assert.deepEqual([...two].sort((a, b) => a.id - b.id), [{ id: 15020, pieces: 2 }, { id: 15038, pieces: 2 }]);
-  assert.equal(parse.parseSets('Set Bonus\nnothing', sets), null);
+  assert.equal(genshin.parseSets('Set Bonus\nnothing', sets), null);
 });
 
 test('scanCoverage: empty record, full record, hand entry only', () => {
-  const none = parse.scanCoverage({});
+  const none = genshin.scanCoverage({});
   assert.deepEqual(none, { attributes: false, weapon: false, artifacts: false, talents: false, cons: false, friendship: false, hand: [] });
-  assert.equal(parse.scanCoverage(null).attributes, false);
+  assert.equal(genshin.scanCoverage(null).attributes, false);
   const relics = ['flower', 'plume', 'sands', 'goblet', 'circlet'].map((slot) => ({ slot }));
-  const full = parse.scanCoverage({ level: 90, weapon: { id: 1 }, relics, talents: [1, 2, 3], cons: 0, friendship: 0 });
+  const full = genshin.scanCoverage({ level: 90, weapon: { id: 1 }, relics, talents: [1, 2, 3], cons: 0, friendship: 0 });
   assert.deepEqual(full, { attributes: true, weapon: true, artifacts: true, talents: true, cons: true, friendship: true, hand: [] });
-  assert.equal(parse.scanCoverage({ sets: [{ id: 1, pieces: 4 }] }).artifacts, true);
-  assert.equal(parse.scanCoverage({ relics: relics.slice(0, 4) }).artifacts, false);
-  assert.equal(parse.scanCoverage({ talents: [1, 2] }).talents, false);
-  const hand = parse.scanCoverage({ manual: { level: 80, cons: 2, talents: [1, 1, 1] } });
+  assert.equal(genshin.scanCoverage({ sets: [{ id: 1, pieces: 4 }] }).artifacts, true);
+  assert.equal(genshin.scanCoverage({ relics: relics.slice(0, 4) }).artifacts, false);
+  assert.equal(genshin.scanCoverage({ talents: [1, 2] }).talents, false);
+  const hand = genshin.scanCoverage({ manual: { level: 80, cons: 2, talents: [1, 1, 1] } });
   assert.deepEqual(hand, { attributes: true, weapon: false, artifacts: false, talents: true, cons: true, friendship: false, hand: ['attributes', 'talents', 'cons'] });
-  assert.deepEqual(parse.scanCoverage({ level: 90, manual: { level: 80 } }).hand, [], 'a real scan is not by hand');
+  assert.deepEqual(genshin.scanCoverage({ level: 90, manual: { level: 80 } }).hand, [], 'a real scan is not by hand');
 });
 
 test('mergeBuilds adds cover from the raw record, not from defaults', () => {
-  const b = Scanner.mergeBuilds({}, { x: { enka: 10000, weapon: { id: 1 } } })[10000];
+  const b = genshin.mergeBuilds({}, { x: { enka: 10000, weapon: { id: 1 } } })[10000];
   assert.equal(b.level, 1);
   assert.equal(b.cons, 0);
   assert.equal(b.cover.attributes, false);
@@ -380,30 +383,30 @@ test('mergeBuilds adds cover from the raw record, not from defaults', () => {
 });
 
 test('friendship is read from Friendship and Companionship, 0 to 10 only', () => {
-  assert.equal(parse.readFriendship('Details\nFriendship 9 >'), 9);
-  assert.equal(parse.readFriendship('Companionship 9'), 9);
-  assert.equal(parse.readFriendship('Friendship 0'), 0);
-  assert.equal(parse.readFriendship('Friendship 10'), 10);
-  assert.equal(parse.readFriendship('Friendship 11'), null);
-  assert.equal(parse.readFriendship('Birthday 8/3'), null);
-  assert.equal(parse.parseAttributes('Level 90/90\nMax HP 38,041\nCompanionship 7').friendship, 7);
-  assert.equal('friendship' in parse.parseAttributes('Level 90/90\nMax HP 38,041\nFriendship 11'), false);
+  assert.equal(genshin.readFriendship('Details\nFriendship 9 >'), 9);
+  assert.equal(genshin.readFriendship('Companionship 9'), 9);
+  assert.equal(genshin.readFriendship('Friendship 0'), 0);
+  assert.equal(genshin.readFriendship('Friendship 10'), 10);
+  assert.equal(genshin.readFriendship('Friendship 11'), null);
+  assert.equal(genshin.readFriendship('Birthday 8/3'), null);
+  assert.equal(genshin.parseAttributes('Level 90/90\nMax HP 38,041\nCompanionship 7').friendship, 7);
+  assert.equal('friendship' in genshin.parseAttributes('Level 90/90\nMax HP 38,041\nFriendship 11'), false);
 });
 
 test('a profile screen with a readable level saves only the friendship; one without stays unread', () => {
-  const r = parse.parseScan({ head: '> Hydro / Mualani |', passes: ['Mualani\nBirthday 8/3\nCompanionship 8 >'] }, data);
+  const r = parseScan({ head: '> Hydro / Mualani |', passes: ['Mualani\nBirthday 8/3\nCompanionship 8 >'] }, data);
   assert.equal(r.screen, 'profile');
   assert.deepEqual(r.patch, { friendship: 8 });
-  assert.equal(parse.summary(r, 'Mualani'), 'Mualani: Friendship saved');
-  const none = parse.parseScan({ head: '> Hydro / Mualani |', passes: ['Mualani\nBirthday 8/3'] }, data);
+  assert.equal(genshin.summary(r, 'Mualani'), 'Mualani: Friendship saved');
+  const none = parseScan({ head: '> Hydro / Mualani |', passes: ['Mualani\nBirthday 8/3'] }, data);
   assert.equal(none.error, 'Nothing to read on this screen');
 });
 
 test('a lower friendship level replaces the stored one', () => {
-  const a = parse.applyScan({ friendship: 9 }, { friendship: 7 }, 1);
+  const a = genshin.applyScan({ friendship: 9 }, { friendship: 7 }, 1);
   assert.equal(a.friendship, 7);
-  assert.equal(parse.applyScan({ friendship: 9 }, { cons: 1 }, 1).friendship, 9);
-  assert.equal(parse.applyScan({}, { friendship: 0 }, 1).friendship, 0);
+  assert.equal(genshin.applyScan({ friendship: 9 }, { cons: 1 }, 1).friendship, 9);
+  assert.equal(genshin.applyScan({}, { friendship: 0 }, 1).friendship, 0);
 });
 
 // Idea 99: the selected cell in the inventory grid has a bright frame.
@@ -435,7 +438,7 @@ test('selectedCell gives null without a bright frame, with a broken frame, or wi
 
 test('the bag regions sit inside the frame', () => {
   for (const k of ['bagDetail', 'bagGrid']) {
-    const r = img.rect(2560, 1440, img.REGIONS[k]);
+    const r = img.rect(2560, 1440, genshin.REGIONS[k]);
     assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= 2560 && r.y + r.height <= 1440 && r.width > 0 && r.height > 0, k);
   }
 });

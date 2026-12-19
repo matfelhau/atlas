@@ -109,7 +109,7 @@ test('unknown genre falls back to gacha; bad input gives an empty menu', () => {
   assert.deepEqual(menuFor(null, ALL), []);
   assert.deepEqual(menuFor({}, ALL), []);
   assert.deepEqual(menuFor(gacha, undefined).map((s) => s.key), ['play', 'pulls']);
-  assert.deepEqual(GENRES, ['gacha', 'life-sim']);
+  assert.deepEqual(GENRES, ['gacha', 'life-sim', 'playtime']);
 });
 
 test('counts show only when positive numbers', () => {
@@ -174,6 +174,12 @@ test('pick falls back to the overview for unknown or hidden pages and to the fir
   // Collection is an internal page of the game.
   assert.equal(pick(full, { page: 'collection' }).item.key, 'collection');
   assert.deepEqual(pick([], { page: 'overview' }), { item: null, view: '', section: null });
+});
+
+test('Progress › Endgame shows for a game whose only feature is endgame (#151)', () => {
+  const m = menuFor({ id: 'hsr', genre: 'gacha' }, ['endgame']).find((s) => s.key === 'progress');
+  assert.deepEqual(m.items.map((i) => i.key), ['endgame']);
+  assert.equal(m.items[0].href, '#/game/hsr/endgame');
 });
 
 test('Progress has Endgame after Plan, only with the endgame feature (idea 117)', () => {
@@ -373,6 +379,26 @@ test('Versions has a Livestream view after Update day for every game with patche
     assert.equal(pick(m, { page: 'versions', view: 'livestream' }).view, 'livestream');
     assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
   }
+});
+
+// Spill brukeren la til selv (spec 67): bare sider som virker uten spilldata.
+test('custom games: the side menu has only pages that need no game data', async () => {
+  const { createRequire } = await import('node:module');
+  const CG = createRequire(import.meta.url)('../electron/customgames.cjs');
+  const labels = (template) => {
+    const g = CG.gameShape({ id: 'u-x', name: 'X', process: 'X.exe', accent: '#FF9A72', template });
+    return menuFor(g, g.features.filter((f) => ['journal', 'goals'].includes(f))).map((s) => [s.label, s.items.map((i) => i.label)]);
+  };
+  assert.deepEqual(labels('gacha'), [['Play', ['Overview', 'Sessions']], ['Progress', ['Plan']]]);
+  assert.deepEqual(labels('life-sim'), [['Play', ['Overview', 'Sessions']], ['Season', ['Plan']]]);
+  assert.deepEqual(labels('playtime'), [['Play', ['Overview', 'Sessions']]]);
+  assert.ok(GENRES.includes('playtime'));
+});
+
+test('playtime genre falls back nowhere: it has its own template and an unknown genre still gets gacha', () => {
+  const m = menuFor({ id: 'u-x', genre: 'playtime' }, ['journal', 'goals', 'characters', 'plan']);
+  assert.deepEqual(keys(m), [['play', ['overview', 'journal']]]);
+  assert.ok(menuFor({ id: 'u-y', genre: 'nope' }, ['plan']).some((s) => s.key === 'progress'));
 });
 
 test('Exploration follows Achievements in Progress and needs the exploration feature', () => {

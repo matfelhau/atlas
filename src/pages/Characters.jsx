@@ -8,8 +8,8 @@ import Story from './Story.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 
+import { MODES, modeOf, startView } from '../rosterMode.js';
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
-const MODES = { 'scan-status': 'scan', friendship: 'friendship' };
 
 const SHOW = [['all', 'All'], ['owned', 'Owned'], ['missing', 'Missing']];
 
@@ -18,12 +18,12 @@ export default function Characters({ view, story, storyDemo, ...props }) {
   return <Roster {...props} />;
 }
 
-function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
+function Roster({ gameId, gameName, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
   const { characters: CHARACTERS, elements: ELEMENTS = [] } = mod;
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
   const [query, setQuery] = useState(MODES[initial] ? '' : initial);
-  const [mode, setMode] = useState(mod.loadDetails ? MODES[initial] || null : null);
+  const [mode, setMode] = useState(modeOf(mod, initial));
   const [details, setDetails] = useState(null);
   useEffect(() => {
     if (!mode || !mod.loadDetails) return undefined;
@@ -31,14 +31,14 @@ function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wis
     mod.loadDetails().then((d) => live && setDetails(d));
     return () => { live = false; };
   }, [mode, mod]);
-  const [view, setView] = useState(loadView);
+  const [view, setView] = useState(() => startView(mod, initial, loadView()));
   const pick = (v) => { setView(v); saveView(v); setMode(null); };
-  const enkaOf = (c) => details?.characters?.[c.id]?.enka;
-  const have = useMemo(() => new Set(owned), [owned]);
+  const enkaOf = (c) => details?.characters?.[c.id]?.enka ?? c.id;
+  const have = useMemo(() => new Set((owned || []).map(String)), [owned]);
 
   const list = CHARACTERS.filter((c) =>
     (!element || c.element === element) &&
-    (show === 'all' || (show === 'owned') === have.has(c.id)) &&
+    (show === 'all' || (show === 'owned') === have.has(String(c.id))) &&
     c.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
@@ -50,7 +50,7 @@ function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wis
             {[['grid', 'Cards'], ['table', 'Table']].map(([k, t]) => (
               <button key={k} className={!mode && view === k ? 'on' : ''} onClick={() => pick(k)}>{t}</button>
             ))}
-            {[['scan', 'Scan status'], ['friendship', 'Friendship']].map(([k, t]) => (
+            {[['scan', 'Scan status'], ...(mod.bond ? [['friendship', mod.bond.name]] : [])].map(([k, t]) => (
               <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{t}</button>
             ))}
           </div>
@@ -75,9 +75,9 @@ function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wis
 
       {mode ? (
         !details ? <div className="empty muted">Loading</div> : mode === 'scan' ? (
-          <ScanStatus characters={CHARACTERS} owned={owned} builds={builds} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} />
+          <ScanStatus characters={CHARACTERS} owned={owned} builds={builds} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} gameName={gameName} />
         ) : (
-          <Friendship characters={CHARACTERS} owned={owned} builds={builds} teams={teams} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} />
+          <Friendship characters={CHARACTERS} owned={owned} builds={builds} teams={teams} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} bond={mod.bond} gameName={gameName} />
         )
       ) : view === 'table' && mod.loadDetails ? (
         <RosterTable gameId={gameId} mod={mod} list={list} builds={builds} />
@@ -94,7 +94,7 @@ export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish
   return (
     <div className={details ? 'cards' : 'widget'}>
       {list.map((c) => {
-        const mine = have.has(c.id);
+        const mine = have.has(String(c.id));
         const wished = wish.includes(c.id);
         const run = (it) => {
           if (it.id === 'wish') setWish(wished ? wish.filter((x) => x !== c.id) : [...wish, c.id]);
