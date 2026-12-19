@@ -63,6 +63,7 @@ const knownCharacters = Object.fromEntries(games.filter(g => g.features?.include
 }));
 const Gear = require('./gear.cjs');
 const Bag = require('./bag.cjs');
+const EndgameLog = require('./endgame-log.cjs');
 const Breaks = require('./breaks.cjs');
 const breakIds = games.map(g => g.id);
 const Played = require('./played.cjs');
@@ -197,6 +198,8 @@ function state() {
     story: { genshin: Story.cleanStory((storyDemo ? dd.story : store.data.story).genshin, storyQuests) },
     storyDemo,
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
+    endgameLog: EndgameLog.cleanLog(dd.endgameLog || store.data.endgameLog), // resultater lest fra endgame-skjermen, per spill (electron/endgame-log.cjs); demo-rader bare i minnet
+    endgameLogDemo: dd.endgameLog ? ['genshin'] : [], // spill der loggen over er demo-data
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
@@ -249,6 +252,8 @@ async function captureScreens() {
   return sources.map((s) => s.thumbnail).filter((t) => !t.isEmpty()).map((t) => ({ ...t.getSize(), bgra: t.toBitmap() }));
 }
 
+// Endgame result reader (idea 100): off until real result screenshots confirm the screen region and wording.
+const ENDGAME_READER = false;
 const materialIds = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-details.json'), 'utf8')).materials || {}));
 
 function startScanner() {
@@ -283,6 +288,21 @@ function startScanner() {
       const r = Bag.applyRead(store.data.bag, games.map((g) => g.id), 'genshin', { id, count, conf }, now);
       if (!r) return null;
       if (r.all !== store.data.bag) { store.data.bag = r.all; store.save(); push(); }
+      return r.status;
+    } : undefined,
+    // Endgame result reader (idea 100). Av til Mathias har gitt skjermbilder som viser at REGIONS.endgame og ordlyden i endgameRead stemmer
+    // (docs/specs/100.md, Open questions): sett ENDGAME_READER til true da. Uten onEndgame leses ikke skjermen.
+    endgameRead: ENDGAME_READER ? games.find((x) => x.id === 'genshin')?.endgameRead : undefined,
+    onEndgame: ENDGAME_READER ? (reading, now) => {
+      const g = games.find((x) => x.id === 'genshin');
+      const conf = g?.endgameRead?.[reading.mode];
+      if (!conf) return null;
+      // The teams saved in Atlas right now for this mode's slots. Never demo teams: store.data, not state().
+      const saved = Teams.sanitizeForGame(games, g.id, store.data.teams?.[g.id]) || {};
+      const teams = Object.fromEntries((conf.slots || []).filter((k) => saved[k]).map((k) => [k, saved[k]]));
+      const r = EndgameLog.record(store.data.endgameLog, games.map((x) => x.id), g.id, { ...reading, teams }, now);
+      if (!r) return null;
+      if (r.all !== store.data.endgameLog) { store.data.endgameLog = r.all; store.save(); push(); }
       return r.status;
     } : undefined,
     // Resin lest fra skjermen (to sjekker på rad): logges, og Home og Today får den ferskere verdien.
@@ -769,6 +789,16 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   const next = Bag.setCount(store.data.bag, games.map((g) => g.id), gameId, id, value, Date.now());
   if (!next) return false;
   store.data.bag = next;
+  store.save();
+  return true;
+});
+// Endgame results: bare { confirm: at } og { remove: at } (electron/endgame-log.cjs). Skanneren er den eneste som legger til resultater.
+ipcMain.handle('set-endgame-run', (_e, gameId, value) => {
+  // Demo rows are shown only for Genshin (electron/demo.cjs); never save a change made on them.
+  if (settings.read(store.data).demo && gameId === 'genshin' && !EndgameLog.hasRuns(store.data.endgameLog, gameId)) return false;
+  const next = EndgameLog.applyRun(store.data.endgameLog, games.map((g) => g.id), gameId, value);
+  if (!next) return false;
+  store.data.endgameLog = next;
   store.save();
   return true;
 });

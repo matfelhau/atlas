@@ -42,3 +42,97 @@ test('long name lists use words, never "+"', async () => {
   assert.equal(list(['a', 'b', 'c', 'd', 'e']), 'a, b, c and 2 more');
   assert.equal(list(['a', 'b']), 'a, b');
 });
+
+// --- Results widget (idea 100) ---
+const rpage = '../../src/pages/EndgameResults.jsx';
+const RGAME = { id: 'genshin', resets: [{ name: 'Spiral Abyss', monthly: 16, at: '04:00 UTC+1' }, { name: 'Imaginarium Theater', monthly: 1, at: '04:00 UTC+1' }] };
+const MODES = [
+  { name: 'Spiral Abyss', halves: [{ slot: 'abyssA', title: 'First half' }, { slot: 'abyssB', title: 'Second half' }] },
+  { name: 'Imaginarium Theater', halves: [{ slot: 'theater', title: 'Team' }] },
+];
+const READS = { 'Spiral Abyss': { starsMax: 36 }, 'Imaginarium Theater': { starsMax: null } };
+const NOWR = Date.UTC(2026, 11, 20, 12);
+const cyc = (y, m) => Date.UTC(y, m - 1, 16, 5);
+const run = (when, o = {}) => ({ at: when, mode: 'Spiral Abyss', stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 92, sure: true, teams: { abyssA: ['raiden-shogun', 'xiangling'], abyssB: [] }, ...o });
+const find = (id) => ({ raiden: { name: 'Raiden', icon: '/r.png' } }[id] || (id === 'raiden-shogun' ? { name: 'Raiden Shogun', icon: '/r.png' } : undefined));
+const view = (props = {}) => render(rpage, { game: RGAME, modes: MODES, reads: READS, runs: [], find, scannerOn: true, now: NOWR, ...props }, 'ResultsView');
+const demoRuns = [run(cyc(2026, 12), { stars: 33, conf: 62, sure: false }), run(cyc(2026, 11)), run(cyc(2026, 10))];
+
+test('results: one widget with the head, the note, the kpis and a roster table, and only shared classes', async () => {
+  const html = await view({ runs: demoRuns });
+  const c = classes(html);
+  for (const k of ['widget', 'w-head', 'w-note', 'kpis', 'big', 'label', 'chip', 'roster', 'btn', 'small', 'ghost', 'sf-chars']) assert.ok(c.has(k), `uses .${k}`);
+  assert.equal(html.includes('primary'), false, 'no .btn.primary');
+  assert.equal([...c].some((k) => k.startsWith('eg-')), false);
+  assert.match(html, /<div class="w-head">Results<span class="w-note">Read from the result screen\. Teams are the ones saved in Atlas at that time\.<\/span><\/div>/);
+  for (const t of ['This cycle', 'Full clears in a row', 'Deepest, last read']) assert.match(html, new RegExp(`<div class="label">${t}</div>`));
+  for (const t of ['Cycle', 'Stars', 'Deepest', 'First half', 'Second half', 'Read']) assert.match(html, new RegExp(`<th>${t}</th>`));
+});
+
+test('results: demo-like rows show a full clear as chip up, High, and one lower unsure result as Check with Confirm and Remove', async () => {
+  const html = await view({ runs: demoRuns });
+  assert.equal((html.match(/<span class="chip up">36\/36<\/span>/g) || []).length, 2);
+  assert.match(html, /<td>33\/36<\/td>/, 'a lower result is plain text');
+  assert.equal((html.match(/<span class="chip up">High<\/span>/g) || []).length, 2);
+  assert.match(html, /<span class="chip down">Check<\/span>/);
+  assert.equal((html.match(/>Confirm<\/button>/g) || []).length, 1);
+  assert.equal((html.match(/>Remove<\/button>/g) || []).length, 3);
+  assert.match(html, /<button class="btn small">Confirm<\/button>/);
+  assert.match(html, /<button class="btn ghost small">Remove<\/button>/);
+  assert.match(html, /Floor 12, chamber 3/);
+});
+
+test('results: this cycle stays Unknown until the unsure run is confirmed, then shows the stars', async () => {
+  const unsure = await view({ runs: demoRuns });
+  assert.match(unsure, /<div class="big">Unknown<\/div><div class="label">This cycle<\/div>/);
+  assert.match(unsure, /<div class="big">2<\/div><div class="label">Full clears in a row<\/div>/);
+  const sure = await view({ runs: [run(cyc(2026, 12), { stars: 33 }), ...demoRuns.slice(1)] });
+  assert.match(sure, /<div class="big">33\/36<\/div><div class="label">This cycle<\/div>/);
+  assert.equal(sure.includes('Confirm'), false, 'no Confirm button on sure rows');
+});
+
+test('results: a team slot with nothing saved shows Unknown, and saved characters show as portraits with the name as title', async () => {
+  const html = await view({ runs: [run(cyc(2026, 12))] });
+  assert.match(html, /<span class="sf-chars"><img src="\/r\.png" alt="Raiden Shogun" title="Raiden Shogun"\/><span class="ph" title="xiangling"><\/span><\/span>/);
+  assert.match(html, /<td><span class="muted">Unknown<\/span><\/td>/, 'the empty second half');
+});
+
+test('results: no stars shows Unknown in the Stars cell and Unknown for the streak when starsMax is null', async () => {
+  const theater = run(Date.UTC(2026, 11, 5), { mode: 'Imaginarium Theater', stars: null, starsMax: null, depth: { act: 8 }, teams: { theater: [] } });
+  const html = await view({ runs: [theater] });
+  assert.match(html, /chip on" aria-pressed="true">Spiral Abyss/, 'the first mode is picked first');
+  const picked = await render(rpage, { game: RGAME, modes: [MODES[1]], reads: READS, runs: [theater], find, scannerOn: true, now: NOWR }, 'ResultsView');
+  assert.match(picked, /<td><span class="muted">Unknown<\/span><\/td><td>Act 8<\/td>/);
+  assert.match(picked, /<div class="big">Unknown<\/div><div class="label">Full clears in a row<\/div>/);
+  assert.match(picked, /<th>Team<\/th>/);
+  assert.match(picked, /<div class="big">Act 8<\/div><div class="label">Deepest, last read<\/div>/);
+});
+
+test('results: the mode picker is chip buttons with aria-pressed, hidden with one mode', async () => {
+  const two = await view({ runs: demoRuns });
+  assert.match(two, /<button class="chip on" aria-pressed="true">Spiral Abyss<\/button><button class="chip" aria-pressed="false">Imaginarium Theater<\/button>/);
+  const one = await render(rpage, { game: RGAME, modes: [MODES[0]], reads: READS, runs: demoRuns, find, scannerOn: true, now: NOWR }, 'ResultsView');
+  assert.equal(one.includes('aria-pressed'), false);
+});
+
+test('results: no runs shows .empty with both hints and no button, and a game without modes shows nothing', async () => {
+  const on = await view();
+  assert.match(on, /<div class="empty"><span>No results read yet<\/span><span class="muted">Open the result summary in the game after a run with the scanner on\.<\/span><\/div>/);
+  const off = await view({ scannerOn: false });
+  assert.match(off, /Turn on the scanner in Settings to read results\./);
+  assert.equal(on.includes('<button class="btn') || on.includes('primary'), false);
+  assert.equal(await render(rpage, { game: RGAME, modes: [], reads: {}, runs: [], now: NOWR }, 'ResultsView'), '');
+});
+
+test('results: a run with no confidence is Not rated, a 75 is Medium, each with the read date', async () => {
+  const html = await view({ runs: [run(cyc(2026, 12), { conf: null }), run(cyc(2026, 11), { conf: 75 })] });
+  assert.match(html, /<span class="chip">Not rated<\/span> <span class="muted">\d{1,2} \w{3}<\/span>/);
+  assert.match(html, /<span class="chip">Medium<\/span>/);
+});
+
+test('Endgame page renders the Results widget between the weekly bosses and the readiness part', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/pages/Endgame.jsx', import.meta.url), 'utf8');
+  const order = [src.indexOf('<WeeklyBosses'), src.indexOf('<EndgameResults'), src.indexOf('<Readiness')];
+  assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2]);
+  assert.match(src, /game\.endgameRead && <EndgameResults/, 'only for a game with endgameRead');
+});

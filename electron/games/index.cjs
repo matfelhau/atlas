@@ -26,6 +26,7 @@
 //   exploration               { area, areas, reader: false, kinds: [{ id, label }] }: the counters typed per area on Progress › Exploration (spec 71). Valgfri.
 //   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
+//   endgameRead               { [navn i resets]: { label, depth: 'floor-chamber' | 'act', starsMax: null | 1-99, slots?: [lagplasser] } }: hva resultatskjermen til en endgame-modus viser (idé 100, se scan-hud.cjs parseEndgame). Valgfri.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
 //   doubleDrops  Optional official domain or ley line notices. See doubledrops.cjs.
 const DoubleDrops = require('../doubledrops.cjs');
@@ -66,6 +67,18 @@ function validate(g) {
     if (!(Number.isInteger(st.max) && st.max > 0 && st.max <= 10000)) bad('stamina.max must be a whole number');
     if (!(Number.isInteger(st.minutes) && st.minutes > 0 && st.minutes <= 600)) bad('stamina.minutes must be a whole number of minutes per point');
     if (st.checklist !== undefined && !(g.checklist?.daily || []).some((i) => i.id === st.checklist)) bad('stamina.checklist must be the id of a daily checklist item');
+  }
+  const er = g.endgameRead;
+  if (er !== undefined) {
+    const names = (g.resets || []).map((r) => r.name);
+    if (!er || typeof er !== 'object' || Array.isArray(er) || !Object.keys(er).length) bad('endgameRead must be an object keyed by a resets name');
+    for (const [name, c] of Object.entries(er)) {
+      if (!names.includes(name)) bad(`endgameRead.${name} is not a resets name`);
+      if (!c || typeof c.label !== 'string' || !c.label.trim()) bad(`endgameRead.${name}.label is missing`);
+      if (c.depth !== 'floor-chamber' && c.depth !== 'act') bad(`endgameRead.${name}.depth must be floor-chamber or act`);
+      if (c.starsMax !== null && !(Number.isInteger(c.starsMax) && c.starsMax >= 1 && c.starsMax <= 99)) bad(`endgameRead.${name}.starsMax must be null or 1 to 99`);
+      if (c.slots !== undefined && !(Array.isArray(c.slots) && c.slots.length <= 4 && c.slots.every((x) => typeof x === 'string' && /^[A-Za-z][A-Za-z0-9]{0,23}$/.test(x)))) bad(`endgameRead.${name}.slots must be up to 4 slot names`);
+    }
   }
   const rm = g.realm;
   if (rm !== undefined) {

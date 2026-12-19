@@ -32,6 +32,7 @@ import { applyGoals } from './goals.js';
 import { applyResolutions } from './resolutions.js';
 import { applyToggle } from './weeklyBosses.js';
 import { setCount as applyBagCount } from './bag.js';
+import { applyRun as applyEndgameRun } from './endgame.js';
 import { planGearChange, withSavedWeapons } from './gear.js';
 import { editCharNotes } from './charNotes.js';
 import { applyPlayed } from './played.js';
@@ -316,6 +317,12 @@ export default function App() {
     setState({ ...state, bag });
     window.atlas.setBag(gameId, id, value);
   };
+  const setEndgameRun = (gameId, value) => {
+    const endgameLog = applyEndgameRun(state.endgameLog, state.games.map((g) => g.id), gameId, value);
+    if (!endgameLog) return;
+    setState({ ...state, endgameLog });
+    window.atlas.setEndgameRun(gameId, value);
+  };
   const setPlayed = (gameId, value) => {
     const played = applyPlayed(state.played, state.games, gameId, value, dayKey(Date.now()));
     if (!played) return;
@@ -377,7 +384,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (

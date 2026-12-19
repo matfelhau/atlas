@@ -4,7 +4,7 @@
 const MAX_ENTRIES = 500;
 const MAX_AGE = 60 * 24 * 3600 * 1000;
 const MAX_FIELDS = 12;
-const SCREENS = ['attributes', 'weapon', 'artifact', 'sets', 'talents', 'constellation', 'bag', 'progress'];
+const SCREENS = ['attributes', 'weapon', 'artifact', 'sets', 'talents', 'constellation', 'bag', 'endgame', 'progress'];
 const STATUSES = ['saved', 'unchanged', 'unsure', 'failed', 'corrected'];
 const SLOTS = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
 

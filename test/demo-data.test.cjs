@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'endgameLog', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -42,6 +42,7 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
+    endgameLog: { genshin: { runs: [{ at: 1, mode: 'Spiral Abyss', stars: 3, starsMax: 36, depth: null, conf: null, sure: true, teams: {} }] } },
     progress: { genshin: { ach: { example: {} } }, nte: { areas: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
@@ -375,4 +376,33 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldowns[id], real[id]);
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
+});
+
+// Idea 100: demo endgame results
+test('demo endgameLog passes cleanLog and gives three Abyss cycles (two full clears read High, one unsure) and one Theater act', async () => {
+  const Log = require('../electron/endgame-log.cjs');
+  await import('./helpers/render.mjs'); // registers the loader hooks that let src modules import JSON
+  const { resultRows } = await import('../src/endgame.js');
+  const { ENDGAME } = await import('../src/games/genshin-endgame.js');
+  const genshin = require('../electron/games/genshin.cjs');
+  const d = demo.endgameLog(NOW);
+  assert.deepEqual(Log.cleanLog({ genshin: d }).genshin, d, 'nothing is dropped');
+  const rows = resultRows(d.runs, genshin, ENDGAME.modes[0].name);
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows.map((r) => [r.run.stars, r.run.conf, r.sure]), [[33, 62, false], [36, 92, true], [36, 92, true]]);
+  assert.deepEqual(resultRows(d.runs, genshin, ENDGAME.modes[1].name).map((r) => r.run.depth), [{ act: 8 }]);
+  assert.deepEqual(d.runs[0].teams.abyssA, demo.TEAMS.abyssA, 'demo teams');
+  for (const r of d.runs) for (const k of Object.keys(r.teams)) assert.notEqual(r.teams[k], demo.TEAMS[k], 'copies, not the demo object');
+});
+
+test('demo endgame results are added only with demo on and no stored runs, and are never stored', () => {
+  const Log = require('../electron/endgame-log.cjs');
+  assert.equal(demo.withDemoData({}, false, NOW).endgameLog, undefined);
+  const on = demo.withDemoData({}, true, NOW).endgameLog;
+  assert.ok(on.genshin.runs.length);
+  const own = Log.record({}, ['genshin'], 'genshin', { mode: 'Spiral Abyss', stars: 12, starsMax: 36, depth: null, conf: 90, teams: {} }, NOW).all;
+  assert.equal(demo.withDemoData({ endgameLog: own }, true, NOW).endgameLog, undefined, 'own runs are never replaced');
+  assert.equal(Log.hasRuns(own, 'genshin'), true);
+  const other = { hsr: { runs: own.genshin.runs } };
+  assert.ok(demo.withDemoData({ endgameLog: other }, true, NOW).endgameLog.hsr, 'the other game is kept next to the demo rows');
 });

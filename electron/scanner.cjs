@@ -41,15 +41,17 @@ class Scanner {
   // onResin: (value, now) => void, kalt når resin er lest to sjekker på rad (uten onResin leses ikke resin).
   // onBag: ({ id, count, conf }, now) => 'saved' | 'unchanged' | 'held' | null, kalt når inventaret ble lest med ett materiale valgt (idé 99).
   // Uten onBag leses ikke inventaret. Hver lesing logges med onRead (screen 'bag').
+  // onEndgame: ({ mode, stars, starsMax, depth, conf }, now) => 'saved' | 'unchanged' | 'unsure' | null, kalt når et resultatsammendrag (Abyss, Theater) ble lest
+  // (idé 100). endgameRead = spillets config { [modus]: { label, depth, starsMax } }. Uten begge leses ikke skjermen. Logges med onRead (screen 'endgame').
   // onRead: (entry) => void, kalt etter hver lesing av en karakterskjerm (også feil) og for hver verdi
   // som er rettet for hånd (se electron/scanlog.cjs). probe() kaller den aldri.
   // onValues(id, changes, src, now): kalt når verdier på en karakter endret seg (src scan, manual, review eller restore), for
   // verdihistorikken (idé 77, electron/valuehist.cjs). changes: [{ field, from, to, ignored? }].
   // review: () => lagret review (electron/review.cjs), for husket valg. onReview({ char, screen, at, held }) kalles når usikre
   // verdier holdes tilbake (idé 74). ocr.words (valgfritt) = ordene fra siste kall: [{ text, conf, box }].
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onBag, onRead, review, onReview, onValues }) {
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onBag, onEndgame, endgameRead, onRead, review, onReview, onValues }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onBag, onRead, review, onReview, onValues });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onBag, onEndgame, endgameRead, onRead, review, onReview, onValues });
     this.crops = new Map(); // sak-id -> PNG som data-URL, bare i minnet (maks 30), aldri på disk
     this.collect = null; // ord fra OCR-passene mens panelet leses
     this.size = null; // [bredde, høyde] på bildet der en karakterskjerm sist ble sett
@@ -176,6 +178,7 @@ class Scanner {
       this.sig = null;
       if (this.onRealm) for (const frame of frames) await this.realm(frame, now);
       if (this.onBag) for (const frame of frames) await this.bag(frame, now);
+      if (this.onEndgame && this.endgameRead) for (const frame of frames) await this.endgame(frame, now);
       if (this.onResin) await this.readHud(frames, now);
       return null;
     } catch {
@@ -386,6 +389,25 @@ class Scanner {
       this.onRead?.({
         at: now, char: null, screen: 'bag', status: status === 'held' ? 'unsure' : status, changed: status === 'saved' ? 1 : 0,
         fields: [`bag.${reading.id}`], ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
+      });
+    }
+    return reading;
+  }
+
+  // Resultatsammendraget etter en Abyss- eller Theater-runde (idé 100): stå-stille-sjekk, så parseEndgame på teksten.
+  // Ingenting lagres her; onEndgame får lesingen og gir tilbake hva som skjedde, som føres i skannerloggen. Bare bilder fra spillvinduet leses.
+  async endgame(frame, now) {
+    const t0 = Date.now();
+    const a = await this.area('endgame', frame, now, 'bright', '6');
+    if (!a) return null;
+    const reading = hud.parseEndgame(a.text, a.words, this.endgameRead);
+    if (!reading) return null;
+    const status = this.onEndgame(reading, now) || null;
+    if (status) {
+      this.onRead?.({
+        at: now, char: null, screen: 'endgame', status, changed: status === 'saved' ? 1 : 0,
+        fields: [reading.stars !== null && 'endgame.stars', reading.depth && 'endgame.depth'].filter(Boolean),
+        ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
       });
     }
     return reading;

@@ -103,3 +103,10 @@ test('screen bag is accepted with no character, and its field is kept', () => {
   assert.ok(L.SCREENS.includes('bag'));
   assert.equal(L.cleanEntry({ at: NOW - 5, screen: 'inventory', status: 'saved' }), null);
 });
+
+test('endgame is a known screen: an entry with it is kept, with no character and the two fields (idea 100)', () => {
+  const entry = L.cleanEntry({ at: NOW - 5, char: null, screen: 'endgame', status: 'saved', changed: 1, fields: ['endgame.stars', 'endgame.depth'], ms: 90, size: [1920, 1080], error: '' });
+  assert.deepEqual([entry.screen, entry.char, entry.status, entry.fields], ['endgame', null, 'saved', ['endgame.stars', 'endgame.depth']]);
+  assert.ok(L.SCREENS.includes('endgame'));
+  assert.equal(L.cleanEntry({ at: NOW, screen: 'endgames', status: 'saved' }), null);
+});

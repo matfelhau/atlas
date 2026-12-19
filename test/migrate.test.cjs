@@ -227,6 +227,16 @@ test('bag: older files get an empty store, the newest fixture keeps its counts a
   assert.deepEqual(migrate({ bag: [] }).bag, {}, 'a wrong type falls back to an empty store');
 });
 
+test('endgameLog: older files get an empty store, the newest fixture keeps its runs and they pass cleanLog (idea 100)', () => {
+  const Log = require('../electron/endgame-log.cjs');
+  assert.deepEqual(load('0.1.80-exploration.json').store.data.endgameLog, {});
+  assert.deepEqual(EMPTY.endgameLog, {});
+  const d = load('0.1.87-endgame-log.json').store.data;
+  assert.equal(d.endgameLog.genshin.runs.length, 2);
+  assert.deepEqual(Log.cleanLog(d.endgameLog), d.endgameLog);
+  assert.deepEqual(migrate({ endgameLog: [] }).endgameLog, {}, 'a wrong type falls back to an empty store');
+});
+
 test('checkin: older files get an empty store key and the newest fixture keeps its days (spec 129)', () => {
   assert.deepEqual(load('0.1.25-cooldowns.json').store.data.checkin, {});
   assert.deepEqual(EMPTY.checkin, {});

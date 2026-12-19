@@ -498,6 +498,23 @@ module.exports.charNotes = function charNotes(now = Date.now()) {
   return { genshin: { tiers, notes: { furina: { text: 'Plays every team I have. Stop at C2.', at: now } } } };
 };
 
+// Endgame results for Progress › Endgame › Results (idea 100), in the form electron/endgame-log.cjs stores: three Spiral Abyss cycles
+// (two full clears read with high confidence, then this cycle's 33 of 36 that is unsure) and one Theater act. Teams are the demo teams.
+// Only in memory (withDemoData), never stored: set-endgame-run refuses a change while these rows are shown.
+module.exports.endgameLog = (now = Date.now()) => {
+  const T = module.exports.TEAMS;
+  const run = (ago, mode, stars, starsMax, depth, conf, sure, slots) => ({
+    at: now - ago, mode, stars, starsMax, depth, conf, sure, teams: Object.fromEntries(slots.map((k) => [k, [...T[k]]])),
+  });
+  const abyss = ['abyssA', 'abyssB'];
+  return { runs: [
+    run(2 * H, 'Spiral Abyss', 33, 36, { floor: 12, chamber: 3 }, 62, false, abyss),
+    run(2 * H + 32 * DAY, 'Spiral Abyss', 36, 36, { floor: 12, chamber: 3 }, 92, true, abyss),
+    run(2 * H + 63 * DAY, 'Spiral Abyss', 36, 36, { floor: 12, chamber: 3 }, 92, true, abyss),
+    run(3 * H, 'Imaginarium Theater', null, null, { act: 8 }, 88, true, ['theater']),
+  ].sort((a, b) => b.at - a.at) };
+};
+
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now(), builds = null) {
   const out = {};
   if (!demoOn) return out;
@@ -505,6 +522,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (!require('./endgame-log.cjs').hasRuns(data?.endgameLog, 'genshin')) out.endgameLog = { ...(data?.endgameLog || {}), genshin: module.exports.endgameLog(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};
