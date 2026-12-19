@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'savings', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'savings', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -42,7 +42,7 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
-    progress: { genshin: { ach: { example: {} } } },
+    progress: { genshin: { ach: { example: {} } }, nte: { areas: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
     pulls: { genshin: { pity: { character: 3 } } },
@@ -64,7 +64,7 @@ test('demo data never replaces what the user has', () => {
 test('sample progress is clean and real entries replace the sample as a whole', () => {
   const { cleanProgress } = require('../electron/gameprogress.cjs');
   const sample = demo.progress(NOW);
-  assert.deepEqual(cleanProgress(sample), sample);
+  assert.deepEqual(cleanProgress(sample), { ...sample, areas: {}, areaLog: [] });
   assert.equal(Object.keys(sample.ach).length, 7);
   assert.deepEqual(Object.values(sample.map).map(r => r.pct), [100, 98, 84, 71]);
   assert.equal(sample.log.length, 2);
@@ -372,6 +372,20 @@ test('sample passes only appear for an empty store in demo', () => {
   const sample = demo.withDemoData({}, true, NOW).passes;
   assert.equal(sample.genshin.welkin.days.length, 5);
   assert.deepEqual(sample, demo.passes(NOW));
+});
+
+test('sample districts are clean, in a separate key and never replace typed districts', () => {
+  const { cleanProgress } = require('../electron/gameprogress.cjs');
+  const kinds = ['chests', 'landmarks', 'stories'];
+  const sample = demo.areas(NOW);
+  assert.deepEqual(cleanProgress(sample, kinds), sample);
+  assert.equal(Object.keys(sample.areas).length, 4);
+  assert.deepEqual(sample.areaLog.map(r => r.done), [100, 120]);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).areas.nte, sample);
+  assert.equal(demo.withDemoData({}, true, NOW).progress.nte, undefined);
+  const real = { progress: { nte: { areas: { a: { name: 'A' } } } } };
+  assert.equal(demo.withDemoData(real, true, NOW).areas, undefined);
+  assert.equal(demo.withDemoData({}, false, NOW).areas, undefined);
 });
 
 test('sample cooldowns fill empty games independently of stored timers', () => {
