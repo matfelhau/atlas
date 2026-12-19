@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { render, classes } from './helpers/render.mjs';
 import {
   CHANGELOG, AREAS, baseVersion, isPreviewVersion, pickVersion, counts, groupByArea, dateText, changesText,
-  versionSub, seenKey, MAX_ITEMS, hasUnseen, versionLabel, updateText, problems,
+  versionSub, seenKey, seenOnShow, MAX_ITEMS, hasUnseen, versionLabel, updateText, problems,
 } from '../src/changelog.js';
 import { search } from '../src/nav.js';
 
@@ -91,6 +91,16 @@ test('dates and labels', () => {
   assert.equal(versionLabel('0.1.3-preview.186'), 'Atlas 0.1.3 Preview');
   assert.equal(versionLabel('0.1.2'), 'Atlas 0.1.2');
   assert.equal(versionLabel(undefined), 'Atlas');
+});
+
+test('the dot is only cleared when the installed version is shown', () => {
+  // På 0.2.0 Preview: en eldre versjon via lenke rører ikke prikken; 0.2.0 i lista fjerner den.
+  assert.equal(seenOnShow(log[1], '0.2.0-preview.4', log), null);
+  assert.equal(seenOnShow(log[0], '0.2.0-preview.4', log), seenKey('0.2.0-preview.4', log));
+  assert.equal(seenOnShow(log[1], '0.1.0', log), seenKey('0.1.0', log));
+  assert.equal(seenOnShow(log[0], '0.1.0', log), null);
+  assert.equal(seenOnShow(null, '0.2.0', log), null);
+  assert.equal(seenOnShow(log[0], '', log), seenKey('', log));
 });
 
 test('the footer dot: unseen until the newest version and item count are seen', () => {

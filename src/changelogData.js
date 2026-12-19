@@ -17,6 +17,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'See your artifacts with Keep, Maybe or Fodder verdicts and log domain drops in Genshin Gear' },
+      { type: 'fixed', area: 'Look and feel', text: 'Opening an older version on What\'s new keeps the dot for your own version' },
       { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Do now shows the next one' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas retries a save if another app briefly locks your profile' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas stops safely if your profile is locked at startup' },
