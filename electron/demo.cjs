@@ -499,6 +499,61 @@ module.exports.checkin = (now = Date.now()) => {
   return out;
 };
 
+// Collections for Petit Planet (idea 70), slik electron/dex.cjs lagrer dem: fem lest fra skjermen, én skrevet inn,
+// og tre endringer på samme (lokale) dag i går. Tidene er faste klokkeslett i går, så alle endringene alltid ligger på én dag.
+module.exports.dex = (now = Date.now()) => {
+  const d = new Date(now);
+  d.setDate(d.getDate() - 1);
+  const at = (h, m) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
+  const scan = (have, total) => ({ have, total, at: at(19, 42), conf: 92, src: 'scan' });
+  return {
+    cats: {
+      creatures: scan(96, 160), plants: scan(44, 50), cooking: scan(32, 50), furniture: scan(96, 310), clothing: scan(27, 60),
+      other: { have: 6, total: 30, at: at(19, 50), conf: null, src: 'manual' },
+    },
+    log: [
+      { at: at(19, 40), cat: 'furniture', from: 84, to: 96 },
+      { at: at(19, 41), cat: 'cooking', from: 30, to: 32 },
+      { at: at(19, 42), cat: 'creatures', from: 92, to: 96 },
+    ],
+  };
+};
+
+// Event rewards (idé 136): tre manuelle Genshin-events i hver sin fase: A er i play, B er i claim, C er i check (butikk åpen, valuta ukjent).
+// Id-ene begynner med "demo-"; stripDemoEvents fjerner dem før lagring.
+// B's claim date is 3 days out (not 2) so only event A reaches Do now (48 h window); with the demo plan row and the Genshin pass that fills the top three (spec 149).
+module.exports.events = (now = Date.now()) => {
+  const H = 3600e3;
+  const t = Math.floor(now / H) * H;
+  const day = 24 * H;
+  return { genshin: {
+    manual: [
+      { id: 'demo-a', name: 'Demo event A', end: t + 2 * day, reward: 420 },
+      { id: 'demo-b', name: 'Demo event B', end: t - day, reward: 300 },
+      { id: 'demo-c', name: 'Demo event C', end: t - day, reward: 0 },
+    ],
+    claimed: [],
+    rewards: {},
+    deadlines: {
+      'demo-b': { name: 'Demo event B', end: t - day, claim: t + 3 * day },
+      'demo-c': { name: 'Demo event C', end: t - day, shop: t + 5 * day },
+    },
+  } };
+};
+
+// Fjerner demo-events (id "demo-*") fra en event-verdi før lagring, i alle delene.
+module.exports.stripDemoEvents = function stripDemoEvents(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const demoId = (id) => typeof id === 'string' && id.startsWith('demo-');
+  const keep = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([id]) => !demoId(id))) : o);
+  const out = { ...value };
+  if (Array.isArray(value.manual)) out.manual = value.manual.filter((e) => !demoId(e?.id));
+  if (Array.isArray(value.claimed)) out.claimed = value.claimed.filter((id) => !demoId(id));
+  if (value.rewards !== undefined) out.rewards = keep(value.rewards);
+  if (value.deadlines !== undefined) out.deadlines = keep(value.deadlines);
+  return out;
+};
+
 // Busy day (spec 144): a Genshin Session plan template with typed minutes, so the demo list shows a total. In memory only, never saved.
 module.exports.sessionPlan = () => ({ genshin: { template: [
   { id: 'commissions', label: 'Daily commissions', minutes: 8, check: 'commissions' },
@@ -564,6 +619,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (empty(data?.dex?.['petit-planet']?.cats)) out.dex = { ...(data?.dex || {}), 'petit-planet': module.exports.dex(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};
@@ -591,6 +647,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
     out.cooldowns[id] = rows;
     (out.cooldownsDemo ??= []).push(id);
   }
+  if (empty(data?.events?.genshin)) out.events = { ...(data?.events || {}), ...module.exports.events(now) };
   if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   // The sample log is only for a game with no real log and no saved wallet (spec 124). The user's own log is never replaced: Savings keeps it.
@@ -766,6 +823,22 @@ module.exports.restorePreview = (now = Date.now()) => {
       replaced: { ...none(), sections: { count: 1, rows: [{ key: 'wishlist', from: 7, to: 6 }] } },
       added: none(),
     },
+  };
+};
+// Atlas storage (idé 163), only for screenshots (SHOT): five kinds and three backups. Never real disk numbers.
+module.exports.storage = (now = Date.now()) => {
+  const MB = 1024 * 1024;
+  const sizes = { data: 96 * MB, backups: 560 * MB, cache: 210 * MB, shots: 1229 * MB, other: 4 * MB };
+  const files = { data: 3, backups: 3, cache: 40, shots: 300, other: 6 };
+  const kinds = ['data', 'backups', 'cache', 'shots', 'other'].map((key) => ({ key, bytes: sizes[key], files: files[key], cleanable: key === 'cache' }));
+  const day = 86_400_000;
+  return {
+    at: now, total: Object.values(sizes).reduce((n, v) => n + v, 0), exact: true, kinds, freeable: sizes.cache,
+    backups: [
+      { name: 'atlas-backup-2026-12-18.json', kind: 'daily', day: '2026-12-18', at: now - day, bytes: 96 * MB, readable: true, kept: true },
+      { name: 'atlas-backup-2026-12-16-101500000-manual.json', kind: 'manual', day: '2026-12-16', at: now - 3 * day, bytes: 95 * MB, readable: true, kept: false },
+      { name: 'atlas-backup-2026-12-10-091500000-restore.json', kind: 'restore', day: '2026-12-10', at: now - 9 * day, bytes: 90 * MB, readable: true, kept: true },
+    ],
   };
 };
 // Daily round for the screenshot of a running round (idé 147): Genshin done after 18 minutes, Star Rail running,
