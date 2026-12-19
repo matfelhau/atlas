@@ -56,6 +56,9 @@ export function Companions({ game, mod, details, companions = [], setGear }) {
         <span className="w-note">In {terms.group} first</span>
         <button className="btn ghost small" disabled={!choices.length} onClick={() => setForm({})}>Add {terms.one}</button>
       </div>
+      {!choices.length && <p className="muted">{Object.keys(details.companions || {}).length
+        ? `All available ${terms.many} have been added.`
+        : `No ${terms.many} available to add.`}</p>}
       {form && (editing || (!form.id && choices.length > 0)) &&
         <CompanionForm key={form.id || 'new'} row={editing} choices={choices} terms={terms} save={save} cancel={() => setForm(null)} />}
       {!rows.length ? <div className="empty">No {terms.many} known yet

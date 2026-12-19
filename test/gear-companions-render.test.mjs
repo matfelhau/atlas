@@ -20,6 +20,8 @@ test('companions show counts and put the active switch first, using game terms',
     assert.ok(names.has(name), name);
   assert.match(html, /big">2<.*label">Buddies known<.*big">1<.*label">In team</);
   assert.match(html, /My buddies.*w-note">In team first<\/span><button class="btn ghost small"[^>]*disabled[^>]*>Add Buddy/);
+  assert.match(html, /class="muted">All available Buddies have been added\./);
+  assert.doesNotMatch(await view([]), /have been added/);
   const [first, second] = html.match(/<tr>.*?<\/tr>/g).slice(1);
   assert.match(first, />Bee<.*>Silver<.*>30<.*class="toggle on"/);
   assert.match(second, />Ant<.*>Gold<.*>60<.*class="toggle"/);
