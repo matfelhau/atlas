@@ -61,6 +61,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
+      { type: 'new', area: 'Games', text: 'Season board: your own season dates and to-dos, with missable ones flagged' },
       { type: 'new', area: 'Games', text: 'Genshin: track story quests and hangout endings' },
       { type: 'new', area: 'Games', text: 'Collections page for Petit Planet. Type how many entries you have in each category and see what changed' },
       { type: 'new', area: 'Games', text: 'Bag shows which spare talent books you can craft into higher tiers after covering your plan' },
