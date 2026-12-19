@@ -58,3 +58,11 @@ test('nextPatch skips past versions and marks expected dates', () => {
 test('a patch on today still counts as next', () => {
   assert.equal(nextPatch(full, new Date(2026, 11, 30, 23, 0).getTime()).version, '7.4');
 });
+
+test('status line formats a large stamina value with the thousands separator', () => {
+  const rs = { name: 'Power', max: 300, minutes: 6, reserve: { name: 'R', max: null, minutes: null } };
+  const g = { ...full, stamina: rs };
+  const state = { games: [g], stamina: { g: { value: 9999, at: now } } };
+  const t = statusLines(state, now)[0].parts[0].text;
+  assert.equal(t, 'Power 9,999/300');
+});

@@ -323,6 +323,20 @@ test('gear terms are optional bounded labels for supported views', () => {
   assert.ok(games.find(g => g.id === 'genshin').features.includes('artifacts'));
 });
 
+test('stamina.reserve is validated: both null or both whole numbers (spec 140)', () => {
+  const g = (reserve) => ({ ...base(), stamina: { name: 'Power', max: 300, minutes: 6, reserve } });
+  assert.doesNotThrow(() => validate(g({ name: 'Reserve', max: null, minutes: null })));
+  assert.doesNotThrow(() => validate(g({ name: 'Reserve', max: 2400, minutes: 18 })));
+  assert.doesNotThrow(() => validate({ ...base(), stamina: { name: 'Power', max: 300, minutes: 6 } }));
+  for (const r of [{ name: 'R', max: null, minutes: 18 }, { name: 'R', max: 2400, minutes: null }, { name: 'R', max: 2400, minutes: 0 }, { name: 'R', max: 2400, minutes: 601 },
+    { name: 'R', max: 0, minutes: 5 }, { name: 'R', max: 100001, minutes: 5 }, { name: 'R', max: 1.5, minutes: 5 }, { max: 2400, minutes: 18 }, { name: '', max: 2400, minutes: 18 }, null]) {
+    assert.throws(() => validate(g(r)), /stamina\.reserve/, JSON.stringify(r));
+  }
+  assert.deepEqual(games.find((x) => x.id === 'hsr').stamina.reserve, { name: 'Reserved Trailblaze Power', max: null, minutes: null });
+  assert.equal(games.find((x) => x.id === 'genshin').stamina.reserve, undefined);
+  assert.equal(games.find((x) => x.id === 'zzz').stamina.reserve, undefined);
+});
+
 test('Wuthering Waves file: gacha, one non-launcher process, unique among shipped games', () => {
   const wuwa = games.withDefaults(validate(require('./fixtures/games/wuwa-unconfirmed.cjs')));
   assert.equal(wuwa.genre, 'gacha');

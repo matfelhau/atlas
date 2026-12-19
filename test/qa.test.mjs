@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
+import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
 
 test('routeKey: ids collapse, views stay apart', () => {
   assert.equal(routeKey('#/'), 'home');
@@ -98,4 +98,28 @@ test('every Characters view in the menu is a page of its own in the crawl', asyn
   const { CHARACTER_VIEWS } = await import('../src/workspace.js');
   const { ITEM_VIEWS } = await import('../scripts/qa/lib.mjs');
   for (const v of CHARACTER_VIEWS) assert.ok(ITEM_VIEWS.includes(v), `${v} must be in ITEM_VIEWS, or it hides the character pages from the crawl`);
+});
+
+// Paneler oppå hverandre (Sessions og Overview, 2026-12-19): "When you play" var bredere enn kolonnen sin.
+test('overlaps: side-by-side panels that cross, not nested or touching ones', () => {
+  const p = (name, x, y, w, h, inside) => ({ name, x, y, w, h, inside });
+  const left = p('When you play', 0, 0, 340, 300); const right = p('Journal', 316, 0, 600, 200);
+  assert.deepEqual(overlaps([left, right]).map(([a, b]) => [a.name, b.name]), [['When you play', 'Journal']]);
+  assert.deepEqual(overlaps([p('A', 0, 0, 300, 100), p('B', 316, 0, 300, 100)]), []);
+  assert.deepEqual(overlaps([p('A', 0, 0, 300, 100), p('B', 300, 0, 300, 100)]), [], 'touching edges');
+  assert.deepEqual(overlaps([p('A', 0, 0, 302, 100), p('B', 300, 0, 300, 100)]), [], '2px or less is rounding');
+  assert.deepEqual(overlaps([p('Outer', 0, 0, 600, 400), p('Inner', 10, 10, 200, 100, [0])]), [], 'nested panel');
+  assert.deepEqual(overlaps([p('A', 0, 0, 300, 100), p('B', 0, 116, 300, 100)]), [], 'stacked');
+});
+
+test('pageIssues: overlapping panels and clipped content', () => {
+  const base = { hash: '#/a', h1: '', text: 'ok text that is long enough', textLength: 40, overflowX: 0 };
+  const panels = [{ name: 'All time', x: 0, y: 0, w: 340, h: 300 }, { name: 'Last 30 days', x: 316, y: 0, w: 600, h: 200 }];
+  const out = pageIssues('#/a', { ...base, panels });
+  assert.deepEqual(out.map((i) => i.kind), ['overlap']);
+  assert.match(out[0].detail, /"All time" and panel "Last 30 days"/);
+  const cut = pageIssues('#/a', { ...base, clipped: [{ panel: 'When you play', by: 38.4 }, { text: 'Mostly Saturdays, 15:00 to 18:0' }] });
+  assert.deepEqual(cut.map((i) => i.kind), ['clipped', 'clipped']);
+  assert.match(cut[0].detail, /"When you play" by 38px/);
+  assert.match(cut[1].detail, /Text is cut off: "Mostly Saturdays/);
 });
