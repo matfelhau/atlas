@@ -25,6 +25,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
+      { type: 'new', area: 'Home', text: 'Pull savings on the Week tab: every game\'s saved pulls side by side' },
       { type: 'new', area: 'Home', text: 'Daily round on Today: open your games one by one and see what is left in each' },
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },
@@ -147,6 +148,7 @@ export const CHANGELOG = [
       { type: 'fixed', area: 'Notifications', text: 'The Notifications settings page no longer crashes' },
 
       // Settings and data
+      { type: 'new', area: 'Settings and data', text: 'Preview what a backup would remove, replace and add before you restore it' },
       { type: 'new', area: 'Settings and data', text: 'Settings in sections, with search' },
       { type: 'new', area: 'Settings and data', text: 'Daily backups you can restore' },
       { type: 'new', area: 'Settings and data', text: 'Export and import your data' },

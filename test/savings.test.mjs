@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween, walletValue, netByVersion, averageNet } from '../src/savings.js';
+import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween, walletValue, netByVersion, averageNet, crossGame } from '../src/savings.js';
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const MODEL = { income: [
@@ -266,4 +266,140 @@ test('averageNet uses ended full versions only and returns null with none', () =
   assert.equal(averageNet([]), null);
   assert.equal(averageNet(undefined), null);
   assert.equal(averageNet([row({ net: -600 }), row({ net: 100 })]), -250);
+});
+
+// ---- crossGame (Home › Pull savings) ----
+const CG_NOW = at(2026, 12, 18);
+const cgGame = (id, extra = {}) => ({ id, name: id, pulls: { rate: 160, currency: 'Primogems', item: 'Intertwined Fate' }, ...extra });
+const cgMods = { a: { characters: [{ id: 'furina', name: 'Furina' }], features: ['savings'] }, b: { features: [] } };
+const cgState = (extra = {}) => ({ games: [cgGame('a'), cgGame('b'), { id: 'c', name: 'c' }], sessions: [], pulls: { a: { wallet: { currency: 3840, items: 0 } } }, ...extra });
+
+test('crossGame: games with pulls only, in order', () => {
+  assert.deepEqual(crossGame(cgState(), cgMods, CG_NOW).map((r) => r.game.id), ['a', 'b']);
+});
+test('crossGame: have, currency and items, missing wallet is null', () => {
+  const [a, b] = crossGame(cgState(), cgMods, CG_NOW);
+  assert.equal(a.have, 24); assert.equal(a.currency, 3840); assert.equal(a.items, 0);
+  assert.equal(a.currencyName, 'Primogems'); assert.equal(a.itemName, 'Intertwined Fates');
+  assert.equal(b.have, null); assert.equal(b.currency, null); assert.equal(b.items, null);
+  const [only] = crossGame(cgState({ pulls: { a: { wallet: { items: 3 } } } }), cgMods, CG_NOW);
+  assert.equal(only.have, 3); assert.equal(only.currency, null);
+});
+test('crossGame: at is the newest log entry', () => {
+  const log = { a: [{ at: 5 }, { at: 90 }, { at: 40 }], b: [] };
+  const [a, b] = crossGame(cgState({ walletLog: log }), cgMods, CG_NOW);
+  assert.equal(a.at, 90); assert.equal(b.at, null);
+});
+test('crossGame: target from first wishlist id', () => {
+  const rows = (w) => crossGame(cgState({ wishlist: w }), cgMods, CG_NOW);
+  assert.equal(rows({ a: ['furina', 'x'] })[0].target, 'Furina');
+  assert.equal(rows({ a: [] })[0].target, null);
+  assert.equal(rows({ a: ['nobody'] })[0].target, null);
+  assert.equal(rows({ b: ['furina'] })[1].target, null);
+});
+test('crossGame: a demo wishlist is not a target next to a wallet the user saved, but is with the demo wallet', () => {
+  const own = crossGame(cgState({ wishlist: { a: ['furina'] }, wishlistDemo: ['a'], pullsDemo: [] }), cgMods, CG_NOW);
+  assert.equal(own[0].target, null);
+  const sample = crossGame(cgState({ wishlist: { a: ['furina'] }, wishlistDemo: ['a'], pullsDemo: ['a'] }), cgMods, CG_NOW);
+  assert.equal(sample[0].target, 'Furina');
+  assert.equal(crossGame(cgState({ wishlist: { a: ['furina'] }, wishlistDemo: [], pullsDemo: [] }), cgMods, CG_NOW)[0].target, 'Furina');
+});
+test('crossGame: href by savings feature', () => {
+  const [a, b] = crossGame(cgState(), cgMods, CG_NOW);
+  assert.equal(a.href, '#/game/a/pulls/savings'); assert.equal(b.href, '#/game/b/pulls/pity');
+});
+test('crossGame: hidden games are left out, reserve stays null until #281 (reserveStatus) is merged', () => {
+  const rows = crossGame(cgState({ shelf: { a: { status: 'dropped', at: 1 } } }), cgMods, CG_NOW);
+  assert.deepEqual(rows.map((r) => r.game.id), ['b']);
+  assert.equal(rows[0].reserve, null);
+});
+test('crossGame: bad input never throws', () => {
+  for (const s of [null, undefined, {}, { games: 'x' }]) assert.deepEqual(crossGame(s, {}, CG_NOW), []);
+  const rows = crossGame({ games: [cgGame('a'), null], pulls: 'x', walletLog: 5, wishlist: 5 }, undefined, CG_NOW);
+  assert.equal(rows.length, 1); assert.equal(rows[0].have, null);
+});
+
+// ---- Home › Pull savings: demo and own data stay apart (PR 279 review) ----
+import { createRequire } from 'node:module';
+const cjs = createRequire(import.meta.url);
+const demoMod = cjs('../electron/demo.cjs');
+const WalletLogMod = cjs('../electron/walletlog.cjs');
+const DEMO_NOW = Date.UTC(2026, 11, 18, 12);
+const genshin = { id: 'genshin', name: 'Genshin', pulls: { rate: 160, currency: 'Primogems', item: 'Intertwined Fate', pity: {}, banners: [] } };
+const demoMods = { genshin: { characters: [{ id: 'neuvillette', name: 'Neuvillette' }], features: ['savings'] } };
+// What main state() hands the renderer for the fields crossGame reads.
+const homeState = (data, demoOn, now) => {
+  const s = demoMod.savingsSources(data, demoOn, now);
+  return { games: [genshin], sessions: [], pulls: s.pulls, wishlist: s.wishlist, wishlistDemo: s.wishlistDemo, pullsDemo: s.pullsDemo, walletLogDemo: s.walletLogDemo,
+    walletLog: Object.fromEntries(Object.keys(s.walletLog).map((id) => [id, WalletLogMod.readLog(s.walletLog, id, now)])) };
+};
+const row = (st, now) => { const [r] = crossGame(st, demoMods, now); return { have: r.have, currency: r.currency, items: r.items, at: r.at, target: r.target }; };
+
+test('crossGame: saving a wallet from demo gives the same Home row at once as after a reload', () => {
+  const data = { wishlist: {}, pulls: {}, walletLog: {} };
+  const before = row(homeState(data, true, DEMO_NOW), DEMO_NOW);
+  assert.equal(before.target, 'Neuvillette'); // demo wallet + demo wishlist
+  const saveAt = DEMO_NOW + 1000;
+  const saved = demoMod.savePulls(data, [genshin], 'genshin', { wallet: { currency: 1600, items: 2 } }, true, saveAt);
+  assert.ok(saved);
+  const after = { ...data, pulls: saved.pulls, walletLog: saved.walletLog };
+  const immediate = row(homeState(after, true, saveAt), saveAt);
+  // A reload rebuilds the state from the stored data alone (JSON round trip, later clock).
+  const reloaded = row(homeState(JSON.parse(JSON.stringify(after)), true, saveAt), saveAt);
+  assert.deepEqual(immediate, reloaded);
+  assert.equal(immediate.have, 12);
+  assert.equal(immediate.at, saveAt); // the date of the user's own reading, not the demo log
+  assert.equal(immediate.target, null); // the demo wishlist target is gone with the demo wallet
+  const s = homeState(after, true, saveAt);
+  assert.deepEqual(s.pullsDemo, []);
+});
+
+test('crossGame: a real wishlist without a wallet gets no demo balance', () => {
+  const data = { wishlist: { genshin: ['neuvillette'] }, pulls: {}, walletLog: {} };
+  const s = homeState(data, true, DEMO_NOW);
+  assert.deepEqual(s.pullsDemo, ['genshin']); // the Pulls page still shows the sample wallet
+  assert.deepEqual(s.wishlistDemo, []);
+  const r = row(s, DEMO_NOW);
+  assert.equal(r.have, null);
+  assert.equal(r.currency, null);
+  assert.equal(r.items, null);
+  assert.equal(r.at, null);
+  assert.equal(r.target, 'Neuvillette');
+});
+
+// ---- Replace → restart: one composed state feeds both Savings (own history kept) and Home (no personal date next to demo pulls) ----
+import { render } from './helpers/render.mjs';
+const SAVED_AT = Date.UTC(2026, 11, 17, 14, 37); // not on the demo log's 09:00 grid
+const homeHtml = (state, now) => render('../../src/pages/Home.jsx', { state, now }, 'PullSavingsWidget');
+
+test('Replace with an empty balance, restart with demo on: Savings keeps own readings, Home shows no personal date with demo pulls', async () => {
+  const readings = [{ at: SAVED_AT - 86400000, currency: 1600, items: 0, src: 'manual' }, { at: SAVED_AT, currency: 3200, items: 0, src: 'manual' }];
+  const replaced = { pulls: {}, walletLog: { genshin: readings }, wishlist: {} }; // Replace emptied the balance, the log stayed
+  const reloaded = JSON.parse(JSON.stringify(replaced)); // restart: the store is read again
+  const s = homeState(reloaded, true, DEMO_NOW);
+  assert.deepEqual(s.pullsDemo, ['genshin']);
+  // (a) Savings data and render keep both personal readings and the 1600 balance
+  assert.deepEqual(s.walletLog.genshin, readings);
+  const g = cjs('../electron/games/index.cjs').find((x) => x.id === 'genshin');
+  const sav = await render('../../src/pages/Savings.jsx', { game: g, mod: null, value: undefined, settings: {}, setSettings() {}, wishlist: [], events: [], walletLog: s.walletLog.genshin, now: SAVED_AT + 1000 });
+  assert.match(sav.slice(sav.indexOf('Net income by version')), /1,600 Primogems/);
+  assert.equal(sav.includes('No wallet history yet'), false);
+  // (b) Home shows the demo wallet and no personal date
+  const r = row(s, DEMO_NOW);
+  assert.equal(r.have, 24); assert.equal(r.at, null);
+  const html = await homeHtml(s, DEMO_NOW);
+  assert.match(html, /<div class="big">24<\/div>/);
+  assert.equal(html.includes('Saved 17 Dec'), false);
+  assert.equal(html.includes('Saved '), false);
+  assert.deepEqual(reloaded.walletLog.genshin, readings, 'stored data untouched');
+});
+
+test('Demo wallet with no real log still gets the sample log date on Home; a saved wallet never takes dates from the sample log', () => {
+  const sample = homeState({ pulls: {}, walletLog: {}, wishlist: {} }, true, DEMO_NOW);
+  assert.deepEqual(sample.walletLogDemo, ['genshin']);
+  assert.ok(row(sample, DEMO_NOW).at > 0);
+  const data = { pulls: { genshin: { wallet: { currency: 1600, items: 2 } } }, walletLog: {}, wishlist: {} };
+  const s = homeState(data, true, DEMO_NOW);
+  assert.deepEqual(s.pullsDemo, []);
+  assert.equal(row(s, DEMO_NOW).at, null);
 });

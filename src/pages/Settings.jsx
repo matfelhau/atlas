@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import Logo from '../Logo.jsx';
 import { scanText } from '../character.js';
 import { shortGame } from '../labels.js';
@@ -12,7 +12,8 @@ import YourGames from './YourGames.jsx';
 import PrivacySettings from './PrivacySettings.jsx';
 import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
-import { backupLabel, backupSummary } from '../backups.js';
+import { backupLabel, backupSummary, chooseBackup, pinBackup } from '../backups.js';
+import RestorePreview from '../RestorePreview.jsx';
 import { errorLogText, report } from '../errorlog.js';
 import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
 
@@ -26,12 +27,14 @@ const UPDATE_TEXT = {
   error: () => 'Could not check for updates. Atlas will try again later.',
 };
 
-export default function Settings({ state, section = 'general', toggleFavourite }) {
+export default function Settings({ state, section = 'general', restore = false, toggleFavourite }) {
   const [query, setQuery] = useState('');
   const backups = state.backups || [];
   const [pick, setPick] = useState('');
   const [pathError, setPathError] = useState(null); // { id, text }: wrong game file picked (daily round)
-  const chosen = backups.some((b) => b.name === pick) ? pick : backups[0]?.name || '';
+  const { name: chosen, gone } = chooseBackup(backups, pick);
+  // Fest backupen når forhåndsvisningen åpnes: «Save current data first» lager en ny kopi øverst i listen.
+  useEffect(() => { if (restore && !pick && backups.length) setPick(pinBackup(backups, pick)); }, [restore, pick, backups]);
   const [errorList, setErrorList] = useState([]);
   useEffect(() => { window.atlas.errors?.().then((l) => setErrorList(Array.isArray(l) ? l : [])).catch(() => {}); }, [section]);
   const s = state.settings;
@@ -134,12 +137,13 @@ export default function Settings({ state, section = 'general', toggleFavourite }
         <button className="btn" onClick={() => window.atlas.backupNow()}>Back up now</button>
         <button className="btn" onClick={() => window.atlas.openBackupsFolder()}>Open</button>
       </span>) },
-    { id: 'restore', section: 'data', title: 'Restore a backup', text: 'Replaces your data with the backup you pick. Your current data is backed up first. Asks before restoring.', control: (
+    { id: 'restore', section: 'data', title: 'Restore a backup', text: 'Compare a backup with your data before restoring. Nothing is written until you confirm.', control: (
       <span className="set-buttons">
-        <select className="btn" aria-label="Backup to restore" value={chosen} disabled={!backups.length} onChange={(e) => setPick(e.target.value)}>
+        <select className="btn" aria-label="Backup to restore" value={gone ? '' : chosen} disabled={!backups.length} onChange={(e) => setPick(e.target.value)}>
+          {gone && <option value="">Choose a backup</option>}
           {backups.map((b) => <option key={b.name} value={b.name}>{backupLabel(b)}</option>)}
         </select>
-        <button className="btn" disabled={!chosen} onClick={() => window.atlas.restoreBackup(chosen)}>Restore</button>
+        <button className="btn" disabled={!chosen} onClick={() => { location.hash = '#/settings/data/restore'; }}>Preview restore</button>
       </span>) },
     { id: 'folder', section: 'data', title: 'Data folder', text: state.app.data, control: (
       <button className="btn" onClick={() => window.atlas.openDataFolder()}>Open</button>) },
@@ -191,7 +195,11 @@ export default function Settings({ state, section = 'general', toggleFavourite }
               <div className="w-head">{SECTION_LABELS[section]}</div>
               {shown.length === 0 && <div className="set-text">{searching ? `Nothing in ${SECTION_LABELS[section]} matches "${query.trim()}".` : 'Nothing here yet.'}</div>}
               {shown.map((r) => r.node ? <div key={r.id} className="set-row set-single">{r.node}</div> : (
-                <Row key={r.id} title={r.label || r.title} text={r.detail ?? r.text}>{r.control}</Row>
+                <Fragment key={r.id}>
+                  <Row title={r.label || r.title} text={r.detail ?? r.text}>{r.control}</Row>
+                  {r.id === 'restore' && restore && gone && <div className="empty"><span>The backup you were previewing is no longer available.</span><span className="muted">Atlas removes the oldest copies. Choose another backup. Nothing was changed.</span></div>}
+                  {r.id === 'restore' && restore && chosen && <RestorePreview name={chosen} games={state.games} onCancel={() => { location.hash = '#/settings/data'; }} />}
+                </Fragment>
               ))}
             </section>
           )}
