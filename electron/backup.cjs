@@ -88,9 +88,23 @@ function create(dir, kind, { at = Date.now(), version = '', preserve = [] } = {}
   return name;
 }
 
+// Idé 163: the backups folder itself (and the data folder it lives in) must be a real directory before
+// anything is listed, read, pruned or deleted. A symlink or junction would lead outside Atlas' folder.
+// Gives 'ok', 'missing' (nothing there yet) or 'unsafe' (a link, not a directory, or cannot be checked).
+function folderState(dir) {
+  for (const p of [path.resolve(dir), path.join(path.resolve(dir), DIR)]) {
+    try {
+      const st = fs.lstatSync(p);
+      if (st.isSymbolicLink() || !st.isDirectory()) return 'unsafe';
+    } catch (err) { return err.code === 'ENOENT' ? 'missing' : 'unsafe'; }
+  }
+  return 'ok';
+}
+
 // Alle backuper, nyeste først. Leser hver pakke for å vise når, versjon og antall økter.
 function list(dir) {
   let names = [];
+  if (folderState(dir) !== 'ok') return [];
   try { names = fs.readdirSync(path.join(dir, DIR)); } catch { return []; }
   const out = [];
   for (const n of names) {
@@ -123,6 +137,9 @@ function probe(dir, name) {
 }
 
 function snapshot(dir) {
+  const folder = folderState(dir);
+  if (folder === 'unsafe') return { entries: [], uncertain: true, unsafe: true };
+  if (folder === 'missing') return { entries: [], uncertain: false };
   let names;
   try { names = fs.readdirSync(path.join(dir, DIR)); } catch (err) {
     return { entries: [], uncertain: err.code !== 'ENOENT' };
@@ -142,7 +159,7 @@ function protectionOf(snap) {
   if (ok[0]) names.push(ok[0].name);
   const r = ok.find((b) => b.kind === 'restore');
   if (r && !names.includes(r.name)) names.push(r.name);
-  return { names, uncertain: snap.uncertain || snap.entries.some((e) => e.state === 'unknown') };
+  return { names, unsafe: !!snap.unsafe, uncertain: snap.uncertain || snap.entries.some((e) => e.state === 'unknown') };
 }
 
 const protectedState = (dir) => protectionOf(snapshot(dir));
@@ -228,7 +245,7 @@ function auto(dir, { at = Date.now(), version = '' } = {}) {
 
 // Leser en pakke ved navn. Bare navn som følger mønsteret godtas (ingen stier).
 function load(dir, name) {
-  if (!parseName(name)) return null;
+  if (!parseName(name) || folderState(dir) !== 'ok') return null;
   try {
     const b = readJson(path.join(dir, DIR, name));
     return valid(b) ? b : null;
@@ -292,7 +309,7 @@ const OPTIONAL = ['history.json', 'scans.json'];
 
 // Leser en pakke ved navn uten å sjekke innholdet (valid). Gir pakken, eller { error: 'unreadable' }.
 function raw(dir, name) {
-  if (!parseName(name)) return { error: 'unreadable' };
+  if (!parseName(name) || folderState(dir) !== 'ok') return { error: 'unreadable' };
   try { return readJson(path.join(dir, DIR, name)); } catch { return { error: 'unreadable' }; }
 }
 
@@ -471,4 +488,4 @@ function latest(dir, file = 'atlas-data.json') {
   return null;
 }
 
-module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, protectedNames, protectedState, probe, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };
+module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, protectedNames, protectedState, folderState, snapshot, protectionOf, probe, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };

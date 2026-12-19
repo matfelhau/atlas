@@ -49,7 +49,7 @@ export function backupRow(b) {
   const title = b.readable
     ? `${uiDate(b.at, { day: 'numeric', month: 'short', year: 'numeric' })}, ${time(b.at)} · ${BACKUP_KIND[b.kind] || b.kind}`
     : b.name;
-  return { title, size: bytesText(b.bytes), canPreview: !!b.readable, canDelete: !b.kept, chip: b.kept ? 'Kept' : b.readable ? '' : 'Unreadable' };
+  return { title, size: bytesText(b.bytes), canPreview: !!b.readable, canDelete: !b.kept && b.canDelete !== false, chip: b.kept ? 'Kept' : b.readable || b.state === 'unknown' ? '' : 'Unreadable' };
 }
 
 export const canClean = (report) => Number.isFinite(report.freeable) && report.freeable > 0;

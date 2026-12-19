@@ -55,3 +55,8 @@ test('cleanLabel, canClean, cleanedText, measuredText, summaryText', () => {
   assert.equal(measuredText(new Date(2026, 11, 18, 21, 14, 59).getTime()), 'Measured 21:14');
   assert.match(summaryText(), /clear cache/);
 });
+
+test('backupRow: canDelete false from main hides Delete even when not kept', () => {
+  const r = backupRow({ name: 'n', kind: 'daily', at: 1, bytes: 3, readable: true, kept: false, canDelete: false });
+  assert.equal(r.canDelete, false);
+});

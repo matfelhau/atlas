@@ -241,3 +241,67 @@ test('deleteBackup: refuses the only regular copy while a newer symlink exists',
   assert.deepEqual(Storage.deleteBackup(dir, link), { ok: false, reason: 'path' });
   assert.ok(fs.existsSync(target));
 });
+
+// ---- Review 3: the backups folder itself, and one snapshot for rows and protection ----
+const dirLink = (t, target, link) => {
+  try { fs.symlinkSync(target, link, 'dir'); return true; } catch (err) {
+    if (process.platform === 'win32' && (err.code === 'EPERM' || err.code === 'EACCES')) { t.skip('cannot create symlinks on Windows without privilege'); return false; }
+    throw err;
+  }
+};
+
+test('a symlinked backups folder is never listed, pruned, read or deleted from', async (t) => {
+  const dir = tmp(); const outside = tmp();
+  // 15 valid daily copies outside the intended folder
+  for (let d = 1; d <= 15; d++) backupAt(outside, d);
+  fs.renameSync(path.join(outside, 'backups'), path.join(outside, 'real'));
+  if (!dirLink(t, path.join(outside, 'real'), path.join(dir, 'backups'))) return;
+  const before = fs.readdirSync(path.join(outside, 'real')).sort();
+  const r = await Storage.usage(dir, { now: NOW });
+  assert.deepEqual(r.backups, []);
+  assert.equal(kind(r, 'backups').bytes, 0);
+  assert.equal(Backup.prune(dir), 0);
+  assert.deepEqual(Backup.list(dir), []);
+  assert.deepEqual(Backup.protectedState(dir).names, []);
+  assert.equal(Backup.protectedState(dir).uncertain, true);
+  assert.equal(Storage.deleteBackup(dir, before[0]).ok, false);
+  assert.deepEqual(fs.readdirSync(path.join(outside, 'real')).sort(), before);
+});
+
+test('a symlinked data folder refuses everything too', async (t) => {
+  const real = tmp(); const parent = tmp(); const dir = path.join(parent, 'data');
+  const a = backupAt(real, 5); backupAt(real, 12);
+  if (!dirLink(t, real, dir)) return;
+  assert.deepEqual((await Storage.usage(dir, { now: NOW })).backups, []);
+  assert.equal(Backup.prune(dir), 0);
+  assert.equal(Storage.deleteBackup(dir, a).ok, false);
+  assert.ok(fs.existsSync(path.join(real, 'backups', a)));
+});
+
+test('usage: rows and delete options come from one snapshot, also with alternating EIO', async () => {
+  const dir = tmp();
+  const only = backupAt(dir, 5);
+  // the read fails every other time: the snapshot must be taken once
+  const real = fs.readFileSync; let n = 0;
+  fs.readFileSync = function (p, ...a) { if (typeof p === 'string' && p.endsWith(only) && n++ % 2 === 0) { const e = new Error('EIO'); e.code = 'EIO'; throw e; } return real.call(this, p, ...a); };
+  let r;
+  try { r = await Storage.usage(dir, { now: NOW }); } finally { fs.readFileSync = real; }
+  const row = r.backups.find((b) => b.name === only);
+  // never "readable but not kept" for the only valid copy, and never a delete option when uncertain
+  assert.ok(!(row.readable && !row.kept), JSON.stringify(row));
+  assert.equal(row.canDelete, false);
+  // a clean read: readable and kept agree, still no delete option
+  const r2 = await Storage.usage(dir, { now: NOW });
+  assert.deepEqual([r2.backups[0].readable, r2.backups[0].kept, r2.backups[0].canDelete], [true, true, false]);
+});
+
+test('usage: one uncertain read removes every delete option', async () => {
+  const dir = tmp();
+  const oldOne = backupAt(dir, 5); const newest = backupAt(dir, 12);
+  const real = fs.readFileSync;
+  fs.readFileSync = function (p, ...a) { if (typeof p === 'string' && p.endsWith(newest)) { const e = new Error('EIO'); e.code = 'EIO'; throw e; } return real.call(this, p, ...a); };
+  let r;
+  try { r = await Storage.usage(dir, { now: NOW }); } finally { fs.readFileSync = real; }
+  assert.ok(r.backups.every((b) => b.canDelete === false));
+  assert.ok(r.backups.find((b) => b.name === oldOne));
+});

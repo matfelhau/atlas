@@ -74,23 +74,22 @@ async function shotsUsage(pictures, gameIds, io) {
   return out;
 }
 
-// One row per backup file with a valid name: size from lstat, readable from Backup.load.
+// One row per backup file with a valid name, all from ONE snapshot (Backup.snapshot): readable, kept and
+// canDelete always agree. Size from lstat. With any uncertain read no row gets a delete option.
 async function backupRows(dir, io) {
   const folder = path.join(dir, Backup.DIR);
-  let names = [];
-  try { names = await io.readdir(folder); } catch { return []; }
-  const kept = new Set(Backup.protectedNames(dir));
+  const snap = Backup.snapshot(dir); // refuses a symlinked or non-directory folder: no rows
+  const prot = Backup.protectionOf(snap);
+  const kept = new Set(prot.names);
   const rows = [];
-  for (const name of names) {
-    const p = Backup.parseName(name);
-    if (!p) continue;
+  for (const e of snap.entries) {
+    const p = Backup.parseName(e.name);
     let st;
-    try { st = await io.lstat(path.join(folder, name)); } catch { continue; }
+    try { st = await io.lstat(path.join(folder, e.name)); } catch { continue; }
     if (!st.isFile()) continue; // symlinks and folders are never listed or deleted
-    // Readable means restorable: the same inspect() test as protectedNames and prune.
-    const { state, pack } = Backup.probe(dir, name);
-    const readable = state === 'ok';
-    rows.push({ name, kind: p.kind, day: p.day, at: readable ? Number(pack.at) || 0 : 0, bytes: st.size, readable, kept: kept.has(name) });
+    const readable = e.state === 'ok';
+    const isKept = kept.has(e.name);
+    rows.push({ name: e.name, kind: p.kind, day: p.day, at: readable ? Number(e.pack.at) || 0 : 0, bytes: st.size, readable, kept: isKept, state: e.state, canDelete: !prot.uncertain && !isKept });
   }
   return rows.sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
 }
@@ -137,8 +136,8 @@ function deleteBackup(dir, name) {
   if (typeof name !== 'string' || !Backup.parseName(name)) return { ok: false, reason: 'name' };
   const folder = path.resolve(dir, Backup.DIR);
   let names;
+  if (Backup.folderState(dir) === 'unsafe') return { ok: false, reason: 'path' }; // a symlinked folder is refused
   try {
-    if (!fs.lstatSync(folder).isDirectory()) return { ok: false, reason: 'path' }; // lstat: a symlinked folder is refused
     names = fs.readdirSync(folder);
   } catch { return { ok: false, reason: 'missing' }; }
   if (!names.includes(name)) return { ok: false, reason: 'missing' };
