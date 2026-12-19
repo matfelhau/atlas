@@ -45,12 +45,13 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
   // A late reply only closes the form session it was sent from, never one opened since.
   const draftRef = useRef('');
   draftRef.current = draftKey(have, total);
-  const send = (value, session = null, sentDraft = null) => Promise.resolve(onSave(value)).then((saved) => {
+  const saveSeq = useRef(0);
+  const send = (value, session = null, sentDraft = null, saveId = null) => Promise.resolve(onSave(value)).then((saved) => {
     if (saved === false) { setRefused('Could not save that count.'); return; }
     setRefused('');
-    if (shouldCloseForm(openRef.current, session, draftRef.current, sentDraft)) closeForm();
+    if (shouldCloseForm(openRef.current, session, draftRef.current, sentDraft, saveSeq.current, saveId)) closeForm();
   });
-  const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, openRef.current, draftKey(have, total)); };
+  const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, openRef.current, draftKey(have, total), ++saveSeq.current); };
   // Main takes the step from the stored count, so two quick clicks add two.
   const step = (r, by) => send({ cat: r.id, by });
 

@@ -33,3 +33,14 @@ test('same session, draft unchanged: the reply closes the form', () => {
 test('changed draft in another session still never closes', () => {
   assert.equal(shouldCloseForm(2, 1, draftKey('96', ''), draftKey('96', '')), false);
 });
+test('overlapping saves: save 96 (id 1), save 97 (id 2), type 96 again, replies in reverse order — nothing closes', () => {
+  const latest = 2;
+  const draft = draftKey('96', '');
+  // reply to 97 arrives first: draft is 96 now, not the sent 97
+  assert.equal(shouldCloseForm(1, 1, draft, draftKey('97', ''), latest, 2), false);
+  // then the oldest reply (96): draft matches 96 but it is not the latest save
+  assert.equal(shouldCloseForm(1, 1, draft, draftKey('96', ''), latest, 1), false, 'older reply never closes');
+});
+test('the reply to the latest save with an unchanged draft still closes', () => {
+  assert.equal(shouldCloseForm(1, 1, draftKey('97', ''), draftKey('97', ''), 2, 2), true);
+});

@@ -7,6 +7,8 @@
 export function draftKey(have, total) {
   return JSON.stringify([String(have ?? ''), String(total ?? '')]);
 }
-export function shouldCloseForm(openSession, sentSession, currentDraft, sentDraft) {
-  return sentSession !== null && sentSession !== undefined && openSession === sentSession && currentDraft === sentDraft;
+// Each save also gets an increasing save id; only the reply to the LATEST save may close the form, so
+// an older reply (save 96, save 97, type 96 again, replies in reverse order) never closes it.
+export function shouldCloseForm(openSession, sentSession, currentDraft, sentDraft, latestSaveId, sentSaveId) {
+  return sentSession !== null && sentSession !== undefined && openSession === sentSession && currentDraft === sentDraft && latestSaveId === sentSaveId;
 }
