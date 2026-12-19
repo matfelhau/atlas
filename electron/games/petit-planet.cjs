@@ -12,7 +12,13 @@ module.exports = {
   art: 'petit-planet-hero.jpg',
   accent: '#F7A8C4',
   genre: 'life-sim',
-  features: ['journal', 'goals', 'homes', 'collections'],
+  features: ['journal', 'goals', 'homes', 'cooldowns', 'collections'],
+  cooldownsText: { title: 'Garden and crafting', sub: 'Timers that keep running while you are away. Fixed times from what you entered.' },
+  cooldowns: [
+    { id: 'crops', name: 'Crops', own: true },
+    { id: 'workshop', name: 'Workshop', own: true },
+    { id: 'visitors', name: 'Visitors', own: true },
+  ],
   // Samlingsboken (Omnidex). Navnene på de seks kategoriene kommer fra guider, ikke fra et skjermbilde: GJETT som må
   // bekreftes mot ekte 16:9-skjermbilder før reader settes til true (docs/specs/70.md). Uten reader skrives alle tall inn for hånd.
   collections: {

@@ -22,6 +22,18 @@ const entry = (readyAt, at = NOW - H) => ({ readyAt, at, src: 'manual' });
 const props = { game, cooldowns: {}, checks: {}, demo: false, scannerOn: true, now: NOW, setCooldown() {} };
 const sections = (html) => html.split('<section').slice(1);
 
+test('Home keeps separate React keys for matching garden timer rows', async () => {
+  const { Next24Widget } = await import('../src/pages/Home.jsx');
+  const games = [{ id: 'p', short: 'Planet', cooldowns: [{ id: 'c', name: 'Crops', own: true }] }];
+  const now = Date.now();
+  const list = [now - 1, now].map(at => ({ at, readyAt: now + H, label: 'Plot', src: 'manual' }));
+  const view = Next24Widget({ state: { games, cooldowns: { p: { c: { list } } } } });
+  const events = view.props.children.find(child => child?.props?.className === 'events');
+  const rows = events.props.children;
+  assert.equal(rows.length, 2);
+  assert.notEqual(rows[0].key, rows[1].key);
+});
+
 test('empty: heading, sub, three cards in the shared classes and Cooldowns above Realm currency', async () => {
   const html = await render(page, props, 'Today');
   const c = classes(html);
@@ -117,4 +129,20 @@ test('demo data still shows cooldowns and the realm note', async () => {
   const html = await render(page, { ...props, demo: true, cooldowns: { transformer: entry(NOW - 2 * H) } }, 'Today');
   assert.match(html, /chip up">Ready/);
   assert.match(html, /Demo data has no realm currency\./);
+});
+
+test('garden cards use shared rows, statuses and the optional local form', async () => {
+  const { default: planet } = await import('../electron/games/petit-planet.cjs');
+  const list = [H, 0, -200 * H].map((offset, i) => ({ ...entry(NOW + offset, NOW + offset - H - i), label: i ? '' : 'Plot 1' }));
+  const html = await render(page, { ...props, game: planet, cooldowns: { crops: { list } } }, 'Today');
+  assert.match(html, /Garden and crafting/);
+  assert.equal(sections(html).length, 3);
+  for (const word of ['widget', 'w-head', 'w-note', 'kv-row', 'btn small', 'Plot 1', 'Unknown', 'Nothing entered.', 'chip up">Ready', 'chip">Check in game', 'Remove', 'Collected']) assert.ok(html.includes(word), word);
+  assert.doesNotMatch(html, /btn primary/);
+  const card = { id: 'c', items: [], full: false };
+  const form = await render(page, { card, name: 'Crops', now: NOW, open: true }, 'OwnCard');
+  for (const word of ['What it is (optional)', 'Ready date', 'Ready time', '2026-12-18', 'Save', 'Cancel']) assert.ok(form.includes(word), word);
+  const full = await render(page, { card: { ...card, full: true }, name: 'Crops', now: NOW }, 'OwnCard');
+  assert.match(full, /12 of 12 timers/);
+  assert.doesNotMatch(full, /Add timer/);
 });

@@ -273,6 +273,12 @@ export default function App() {
   };
   // Cooldowns: demo-avlesninger vises til brukeren trykker en knapp; da lagres bare den ekte avlesningen og demo skjules for spillet.
   const setCooldown = (gameId, id, action) => {
+    // Removing a sample affects only the visible list, never the stored timers.
+    if (state.cooldownsDemo?.includes(gameId) && action?.remove !== undefined) {
+      const cooldowns = applyCooldown(state.cooldowns, state.games, gameId, id, action, Date.now());
+      if (cooldowns) setState({ ...state, cooldowns });
+      return;
+    }
     const base = state.cooldownsDemo?.includes(gameId) ? { ...state.cooldowns, [gameId]: {} } : state.cooldowns;
     const cooldowns = applyCooldown(base, state.games, gameId, id, action, Date.now());
     if (!cooldowns) return;

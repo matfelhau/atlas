@@ -156,7 +156,7 @@ test('homes (Home journal) needs no module and is on for Petit Planet only', asy
   const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
   assert.deepEqual(features({ id: 'x', features: ['homes'] }, {}), ['homes']);
   for (const g of games) assert.equal(features(g, modules).includes('homes') || features(g, {}).includes('homes'), g.id === 'petit-planet', g.id);
-  assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), [...['journal', 'goals', 'homes'].filter((f) => features({ id: 'petit-planet', features: [f] }, {}).length), 'collections']);
+  assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), ['journal', 'goals', 'homes', 'cooldowns', 'collections']);
 });
 
 test('patch-changes needs the patchChanges field on the module (idea 98)', () => {
