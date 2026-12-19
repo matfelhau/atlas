@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dailyRead', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -42,6 +42,7 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
+    dailyRead: { genshin: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } },
     progress: { genshin: { ach: { example: {} } }, nte: { areas: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
@@ -375,4 +376,32 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldowns[id], real[id]);
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
+});
+
+// Idea 101: demo daily reads
+test('demo.dailyRead passes cleanDaily: 3 of 4 commissions 20 minutes ago and pass level 41', () => {
+  const Daily = require('../electron/daily-read.cjs');
+  const d = demo.dailyRead(NOW);
+  assert.deepEqual(Daily.cleanDaily({ genshin: d }).genshin, d, 'nothing is dropped');
+  assert.deepEqual(d.commissions, { done: 3, total: 4, at: NOW - 20 * 60e3, conf: 93 });
+  assert.deepEqual([d.pass.level, d.pass.xp, d.pass.xpMax, d.pass.week, d.pass.weekMax], [41, 612, 1000, 1640, 10000]);
+  assert.deepEqual(d.held, {});
+});
+
+test('demo daily reads are added only with demo on and no stored reads, and never replace them', () => {
+  assert.equal(demo.withDemoData({}, false, NOW).dailyRead, undefined);
+  assert.ok(demo.withDemoData({}, true, NOW).dailyRead.genshin.commissions);
+  const own = { dailyRead: { genshin: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } } };
+  assert.equal(demo.withDemoData(own, true, NOW).dailyRead, undefined);
+  const passOnly = { dailyRead: { genshin: { commissions: null, pass: { level: 3, xp: null, xpMax: null, week: null, weekMax: null, at: 1, conf: null }, held: {} } } };
+  assert.equal(demo.withDemoData(passOnly, true, NOW).dailyRead, undefined);
+  const other = { dailyRead: { hsr: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } } };
+  const d = demo.withDemoData(other, true, NOW).dailyRead;
+  assert.deepEqual(Object.keys(d).sort(), ['genshin', 'hsr'], 'other games are kept');
+});
+
+test('demo daily reads stay in memory: the input data is not changed', () => {
+  const data = { dailyRead: {} };
+  demo.withDemoData(data, true, NOW);
+  assert.deepEqual(data, { dailyRead: {} });
 });

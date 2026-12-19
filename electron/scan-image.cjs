@@ -12,6 +12,9 @@ const REGIONS = {
   // Bag counts (idea 99). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av inventaret (docs/specs/99.md).
   bagDetail: [0.7, 0.08, 0.985, 0.3], // navnet på valgt materiale i panelet til høyre
   bagGrid: [0.05, 0.13, 0.66, 0.95], // rutenettet; tallet står under hver rute
+  // Daily commissions and Battle Pass (idea 101). Plasseringen er en gjetning til ekte skjermbilder finnes (docs/specs/101.md, Open questions 1).
+  commissions: [0.1, 0.05, 0.45, 0.3], // "Commission 3/4" på kommisjonssiden
+  pass: [0.05, 0.05, 0.6, 0.45], // "Battle Pass", nivå og fremgang
   hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
 };
 

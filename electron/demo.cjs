@@ -498,6 +498,14 @@ module.exports.charNotes = function charNotes(now = Date.now()) {
   return { genshin: { tiers, notes: { furina: { text: 'Plays every team I have. Stop at C2.', at: now } } } };
 };
 
+// Daily commissions and Battle Pass reads for Genshin (idea 101), as electron/daily-read.cjs stores them: 3 of 4 commissions read
+// 20 minutes ago and pass level 41 the same day. Only in memory; it never ticks the stored checklist.
+module.exports.dailyRead = (now = Date.now()) => ({
+  commissions: { done: 3, total: 4, at: now - 20 * 60e3, conf: 93 },
+  pass: { level: 41, xp: 612, xpMax: 1000, week: 1640, weekMax: 10000, at: now - 20 * 60e3, conf: 93 },
+  held: {},
+});
+
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now(), builds = null) {
   const out = {};
   if (!demoOn) return out;
@@ -505,6 +513,8 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  const read = data?.dailyRead?.genshin;
+  if (!read?.commissions && !read?.pass) out.dailyRead = { ...(data?.dailyRead || {}), genshin: module.exports.dailyRead(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};

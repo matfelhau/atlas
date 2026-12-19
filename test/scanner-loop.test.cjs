@@ -653,3 +653,67 @@ test('a manual test read (probe) leaves the last check time alone, also when it 
   await never.probe(1);
   assert.equal(never.cost, null, 'no automatic check yet: still unknown');
 });
+
+// Daily screens (idea 101): Scanner.daily reads each region once per unchanged picture, only with onDaily and a label.
+const dailyScanner = (replies, opts = {}) => {
+  const ocr = async () => { const r = replies.shift() ?? ''; ocr.words = r.words || []; return r.text ?? r; };
+  return new Scanner(tmp(), { capture: async () => [frame()], encode: (b) => b, ocr, data, onRealm: () => {}, dailyLabels: { commissions: 'Commission', pass: 'Battle Pass' }, ...opts });
+};
+const DAILY = { text: 'Commission 3/4', words: [{ text: '3/4', conf: 88, box: { x: 0, y: 0, width: 5, height: 5 } }] };
+
+test('daily: a commissions read reaches onDaily once per picture and is logged as the daily screen', async () => {
+  const got = [];
+  const log = [];
+  const s = dailyScanner([DAILY, 'x', 'x', 'x', 'x'], { onDaily: (k, r, now) => { got.push([k, r, now]); return 'saved'; }, onRead: (e) => log.push(e) });
+  assert.equal(await s.daily(frame(), 1).then((r) => r.length), 0, 'first check only waits');
+  const out = await s.daily(frame(), 2);
+  assert.deepEqual(got, [['commissions', { done: 3, total: 4, conf: 88 }, 2]]);
+  assert.equal(out.length, 1);
+  await s.daily(frame(), 3);
+  assert.equal(got.length, 1, 'the same picture is not read again');
+  assert.equal(log.length, 1);
+  assert.deepEqual([log[0].screen, log[0].status, log[0].changed, log[0].char, log[0].fields], ['daily', 'saved', 1, null, ['daily.commissions']]);
+});
+
+test('daily: unchanged and unsure statuses are logged, null status logs nothing', async () => {
+  for (const [status, changed] of [['unchanged', 0], ['unsure', 0]]) {
+    const log = [];
+    const s = dailyScanner([DAILY, DAILY], { onDaily: () => status, onRead: (e) => log.push(e) });
+    await s.daily(frame(), 1);
+    await s.daily(frame(), 2);
+    assert.deepEqual([log[0].status, log[0].changed], [status, changed]);
+  }
+  const log = [];
+  const s = dailyScanner([DAILY], { onDaily: () => null, onRead: (e) => log.push(e) });
+  await s.daily(frame(), 1);
+  await s.daily(frame(), 2);
+  assert.deepEqual(log, []);
+});
+
+test('daily: text without the label, or no label configured, gives nothing', async () => {
+  const got = [];
+  const s = dailyScanner(['Quest 3/4', 'Quest 3/4'], { onDaily: (...a) => got.push(a) });
+  await s.daily(frame(), 1);
+  await s.daily(frame(), 2);
+  assert.deepEqual(got, []);
+  const none = dailyScanner([DAILY, DAILY], { onDaily: (...a) => got.push(a), dailyLabels: undefined });
+  await none.daily(frame(), 1);
+  await none.daily(frame(), 2);
+  assert.deepEqual(got, []);
+});
+
+test('daily: tick calls daily without a character screen, and skips it while one is open', async () => {
+  const got = [];
+  const off = dailyScanner([], { onDaily: () => 'saved' });
+  await off.tick(1);
+  assert.ok(off.realmSig.commissions, 'the daily region was looked at');
+  const head = fixtures.attributes.head;
+  const on = dailyScanner([head, head, ...fixtures.attributes.passes], { onDaily: (...a) => { got.push(a); return 'saved'; } });
+  await on.tick(1);
+  await on.tick(2);
+  assert.deepEqual(got, []);
+  assert.equal(on.realmSig.commissions, undefined, 'a character screen skips the daily regions');
+  const noCb = dailyScanner([]);
+  await noCb.tick(1);
+  assert.equal(noCb.realmSig.commissions, undefined, 'without onDaily nothing is read');
+});

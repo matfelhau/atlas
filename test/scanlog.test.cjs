@@ -103,3 +103,13 @@ test('screen bag is accepted with no character, and its field is kept', () => {
   assert.ok(L.SCREENS.includes('bag'));
   assert.equal(L.cleanEntry({ at: NOW - 5, screen: 'inventory', status: 'saved' }), null);
 });
+
+test('daily screen entries are valid without a character', () => {
+  assert.ok(L.SCREENS.includes('daily'));
+  for (const status of ['saved', 'unchanged', 'unsure']) {
+    const row = e({ char: null, screen: 'daily', status, fields: ['daily.commissions'] });
+    assert.deepEqual(L.cleanEntry(row), row);
+  }
+  const row = e({ char: null, screen: 'daily', fields: ['daily.pass'] });
+  assert.deepEqual(L.record({ entries: [] }, row, NOW).entries, [row]);
+});

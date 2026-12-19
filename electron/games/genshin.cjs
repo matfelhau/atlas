@@ -40,6 +40,9 @@ module.exports = {
   // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
   passes: [{ id: 'welkin', name: 'Blessing of the Welkin Moon' }],
   checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
+  // Daily screens (idea 101): name = UI word, label = text that must be on screen, check = id of the daily checklist item a full read ticks.
+  // reader: false keeps the screen reader off until Mathias has supplied real screenshots and the regions are checked (docs/specs/101.md, open question 1).
+  daily: { reader: false, commissions: { name: 'Daily commissions', label: 'Commission', check: 'commissions' }, pass: { name: 'Battle Pass', label: 'Battle Pass' } },
   stamina: { name: 'Original Resin', max: 200, minutes: 8, checklist: 'resin' },
   // Serenitea Pot: coins per time per trust rank. Bare tall bekreftet i spillet (skjermbilde som fixture) fylles inn; resten er null,
   // og da vises bare det skanneren leste. Taket leses fra skjermen, aldri fra en tabell.
