@@ -508,10 +508,35 @@ module.exports.charNotes = function charNotes(now = Date.now()) {
   return { genshin: { tiers, notes: { furina: { text: 'Plays every team I have. Stop at C2.', at: now } } } };
 };
 
+// Display only. set-mode-runs applies each action to the stored entry, never this sample.
+module.exports.modeRuns = function modeRuns(now = Date.now()) {
+  const { checklist, modeRuns: config } = require('./games/hsr.cjs');
+  const week = require('./checklist.cjs').gameWeek(now, checklist.reset, 1);
+  const weekly = {};
+  config.modes.forEach((mode, i) => {
+    if (mode.pointsLabel !== null) weekly[mode.id] = { week, points: Math.min(mode.pointsMax ?? 999999, i ? 6200 : 9000) };
+  });
+  const log = Array.from({ length: 12 }, (_, i) => {
+    const mode = config.modes[i % config.modes.length];
+    const level = mode.levels.length ? mode.levels[i % mode.levels.length] : 1 + (i * 3 % 5);
+    return {
+      id: 'demo-run-' + i, at: now - i * 2 * DAY, mode: mode.id, level,
+      path: null, stage: null, score: 3100 - i * 130, cleared: i !== 2 && i !== 7,
+    };
+  });
+  return { hsr: { weekly, log } };
+};
+
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now(), builds = null) {
   const out = {};
   if (!demoOn) return out;
   if (sampleHsr(data)) out.ranks = { ...data?.ranks, ...module.exports.ranks(now) };
+  const runs = data?.modeRuns?.hsr;
+  if (empty(runs?.weekly) && empty(runs?.log)) {
+    const samples = module.exports.modeRuns(now);
+    out.modeRuns = { ...data?.modeRuns, ...samples };
+    out.modeRunsDemo = Object.keys(samples);
+  }
   // Replace can remove ownership without removing private rankings. Always pair samples.
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };

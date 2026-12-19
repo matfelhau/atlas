@@ -8,7 +8,15 @@ module.exports = {
   art: 'hkrpg-hero.jpg',
   accent: '#A6B0F2',
   genre: 'gacha',
-  features: ['characters', 'ranks', 'journal', 'versions', 'goals', 'odds'],
+  features: ['characters', 'ranks', 'journal', 'versions', 'goals', 'odds', 'mode-runs'],
+  // Spec 63, D4: keep the fallback label and empty lists until the in-game values are verified.
+  modeRuns: {
+    label: 'Universe', pathWord: 'Path', paths: [],
+    modes: [
+      { id: 'simulated', name: 'Simulated Universe', pointsLabel: 'Weekly points', pointsMax: null, levels: [], stages: [] },
+      { id: 'divergent', name: 'Divergent Universe', pointsLabel: 'Weekly points', pointsMax: null, levels: [], stages: [] },
+    ],
+  },
   ranks: { word: 'Eidolon', plural: 'Eidolons', short: 'E', max: 6 },
   tags: ['Story', 'Dailies', 'Simulated Universe', 'Event', 'Farming', 'Warps'],
   // Pulls: valuta, pull-gjenstand og bannertyper (5★: hard 90/80, myk start ca. 74/66).

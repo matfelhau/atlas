@@ -357,3 +357,13 @@ test('ranks default to empty and survive a profile round trip', () => {
   store.flush();
   assert.equal(new Store(dir).data.ranks.hsr['march-7th'].rank, 0);
 });
+
+test('mode runs start empty and preserve an explicit zero and a failed run across restart', () => {
+  assert.deepEqual(migrate({}).modeRuns, {});
+  assert.deepEqual(migrate({ modeRuns: [] }).modeRuns, {});
+  const { dir, store } = load('0.1.88-mode-runs.json');
+  store.flush();
+  const saved = new Store(dir).data.modeRuns.hsr;
+  assert.equal(saved.weekly.simulated.points, 0);
+  assert.equal(saved.log[0].cleared, false);
+});
