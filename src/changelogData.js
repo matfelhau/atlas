@@ -14,6 +14,8 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Log Star Rail Universe runs and track weekly points and best clears' },
+      { type: 'new', area: 'Games', text: 'Enter Star Rail relics and compare substat rolls across equipped pieces in Gear' },
       { type: 'new', area: 'Games', text: 'Track Eidolons in Star Rail and Constellations in Genshin for characters you own' },
       { type: 'new', area: 'Games', text: 'Exploration page for Neverness to Everness: type found and total counts per district' },
       { type: 'new', area: 'Games', text: 'Set your own timers for crops, the workshop and visitors in Petit Planet' },

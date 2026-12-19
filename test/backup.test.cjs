@@ -837,3 +837,10 @@ test('rank-only game additions and removals appear in restore previews', () => {
   assert.equal(Backup.compare(pack({ ranks }), cur({})).groups.added.games.count, 1);
   assert.equal(Backup.compare(pack({}), cur({ ranks })).groups.removed.games.count, 1);
 });
+
+test('mode logs count as game data even without any recorded sessions', () => {
+  const { modeRuns } = require('./fixtures/data/0.1.88-mode-runs.json');
+  assert.equal(Backup.compare(pack({ modeRuns: [] }), cur({})).ok, false);
+  assert.equal(Backup.compare(pack({ modeRuns }), cur({})).groups.added.games.count, 1);
+  assert.equal(Backup.compare(pack({}), cur({ modeRuns })).groups.removed.games.count, 1);
+});
