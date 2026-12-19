@@ -45,9 +45,12 @@ export function roundRows(state, now) {
     const showTasks = status === 'current' || status === 'running' || status === 'failed';
     const pathKnown = typeof paths[id] === 'string' && paths[id] !== '';
     let text = left.length ? `${left.length} ${left.length === 1 ? 'task' : 'tasks'} left` : 'No tasks left';
-    if (status === 'done') text = `Done ${clock(g.lastSeen)} · ${minutes(g.lastSeen - g.seenAt)}`;
+    // Closed with tasks left (Maya M27): a neutral "Closed" line, never a green "Done". The round still moves on.
+    const closed = status === 'done' && left.length > 0;
+    if (closed) text = `Closed · ${text}`;
+    else if (status === 'done') text = `Done ${clock(g.lastSeen)} · ${minutes(g.lastSeen - g.seenAt)}`;
     return {
-      game, status, text,
+      game, status, text, closed,
       tasks: showTasks ? left.slice(0, MAX_TASKS) : [],
       more: showTasks ? Math.max(0, left.length - MAX_TASKS) : 0,
       canStart: !!round && !round.endedAt && (status === 'current' || status === 'failed') && pathKnown,

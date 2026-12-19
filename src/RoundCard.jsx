@@ -55,7 +55,7 @@ export function RoundView({ rows, round, editing, edit, onStart, onLaunch, onSki
           <div className="kv-row">
             <span className="set-game"><img src={r.game.icon} alt="" />{shortGame(r.game)}</span>
             <span className="set-buttons">
-              {CHIP[r.status] && <span className={CHIP[r.status]}>{r.status === 'done' ? r.text : CHIP_TEXT[r.status]}</span>}
+              {CHIP[r.status] && <span className={r.closed ? 'chip' : CHIP[r.status]}>{r.status === 'done' ? r.text : CHIP_TEXT[r.status]}</span>}
               {r.status !== 'done' && r.status !== 'skipped' && <span className="muted">{r.text}</span>}
               {r.canStart && <button className="btn small" onClick={() => onLaunch(r.game.id)}>Start {shortGame(r.game)}</button>}
               {ACTIVE.includes(r.status) && active && <button className="btn small" onClick={onSkip}>Skip to next game</button>}

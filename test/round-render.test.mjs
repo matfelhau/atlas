@@ -85,3 +85,9 @@ test('edit order: a set-row per game with a toggle and two icon buttons, and Don
   assert.match(html, /<button class="btn small"[^>]*>Done<\/button>/);
   assert.ok(!html.includes('btn primary'));
 });
+
+test('Maya M27: a closed row gets a neutral chip, never the green done chip', async () => {
+  const html = await view({ rows: [row('a', 'A', { status: 'done', closed: true, text: 'Closed · 1 task left' })] });
+  assert.match(html, /<span class="chip">Closed · 1 task left<\/span>/);
+  assert.equal(html.includes('chip up'), false);
+});

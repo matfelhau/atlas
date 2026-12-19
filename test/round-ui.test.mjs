@@ -66,8 +66,23 @@ test('canStart needs a known path and an unfinished round; done rows show the cl
   rows = U.roundRows(base({ round, settings: { roundOrder: [], gamePaths: paths } }), NOW);
   assert.equal(rows[1].canStart, true);
   const doneRound = { ...round, games: [{ id: 'genshin', status: 'done', seenAt: NOW - 18 * 60e3, lastSeen: NOW, misses: 2 }, { id: 'hsr', status: 'pending', seenAt: null, lastSeen: null, misses: 0 }] };
-  rows = U.roundRows(base({ round: doneRound }), NOW);
+  const allChecked = { checks: { genshin: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`d${n}`, gameDay(NOW, reset)])) }, days: [] };
+  rows = U.roundRows(base({ round: doneRound, checklist: allChecked }), NOW);
   assert.equal(rows[0].text, 'Done 21:05 · 18m');
+  assert.equal(rows[0].closed, false);
+});
+
+test('Maya M27: a game closed with tasks left reads "Closed · N left", not Done, and the round still moves on', () => {
+  const round = { ...R.start(['genshin', 'hsr'], new Set(), NOW), games: [{ id: 'genshin', status: 'done', seenAt: NOW - 18 * 60e3, lastSeen: NOW, misses: 2 }, { id: 'hsr', status: 'current', seenAt: null, lastSeen: null, misses: 0 }] };
+  const six = { checks: { genshin: Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`d${n}`, gameDay(NOW, reset)])) }, days: [] };
+  let rows = U.roundRows(base({ round, checklist: six }), NOW);
+  assert.equal(rows[0].status, 'done');
+  assert.equal(rows[0].closed, true);
+  assert.equal(rows[0].text, 'Closed · 1 task left');
+  assert.equal(rows[1].status, 'current', 'the next game is still next');
+  rows = U.roundRows(base({ round }), NOW);
+  assert.equal(rows[0].text, 'Closed · 7 tasks left');
+  assert.deepEqual(rows[0].tasks, [], 'nothing is ticked or listed for a closed game');
 });
 
 test('a round from another day is ignored', () => {
