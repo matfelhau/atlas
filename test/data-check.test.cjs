@@ -240,3 +240,19 @@ test('genshin element names in the CommonJS data file match the UI list', async 
   const ui = [...src.slice(src.indexOf('export const ELEMENTS'), src.indexOf('const ICON')).matchAll(/\['(\w+)', '\w+'\]/g)].map((m) => m[1]);
   assert.deepEqual(names, ui);
 });
+
+// Idé 136: faste månedlige frister i spillfilen gir info-rader som ber om bekreftelse; tom eller manglende liste gir ingen.
+test('checkExpiring: shop and claim entries give info rows, empty or missing expiring gives none', () => {
+  const expiring = [
+    { id: 'shop', name: "Paimon's Bargains", kind: 'shop', monthly: 1, at: '04:00 UTC+1' },
+    { id: 'pass', name: 'Battle pass', kind: 'claim', monthly: 15, at: '04:00 UTC+1' },
+  ];
+  const rows = checkData({ games: [game({ expiring })], now: NOW }).filter((r) => r.what === 'expiring');
+  assert.deepEqual(rows, [
+    { level: 'info', game: 'g', what: 'expiring', text: "Paimon's Bargains: shop closes on day 1 at 04:00 UTC+1. Confirm this against the game." },
+    { level: 'info', game: 'g', what: 'expiring', text: 'Battle pass: claim ends on day 15 at 04:00 UTC+1. Confirm this against the game.' },
+  ]);
+  assert.deepEqual(checkData({ games: [game({ expiring: [] })], now: NOW }).filter((r) => r.what === 'expiring'), []);
+  assert.deepEqual(checkData({ games: [game()], now: NOW }).filter((r) => r.what === 'expiring'), []);
+  assert.deepEqual(checkData({ games: [game({ expiring: 'x' })], now: NOW }).filter((r) => r.what === 'expiring'), [], 'not a list');
+});

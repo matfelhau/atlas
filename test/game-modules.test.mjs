@@ -265,3 +265,18 @@ test('the real boss file passes cleanBosses unchanged, with https sources and kn
   const { gameModule } = await import('../src/games/index.js');
   assert.equal(gameModule('genshin').bosses, BOSSES);
 });
+
+test('every module bond has a name, level, tab, max 1-99 and close 1 to max - 1', async () => {
+  await import('./helpers/render.mjs');
+  const { gameModule } = await import('../src/games/index.js');
+  const ids = ['genshin', 'hsr', 'zzz'];
+  const withBond = ids.map(gameModule).filter((m) => m?.bond);
+  assert.ok(withBond.length >= 1);
+  for (const m of withBond) assert.equal(typeof m.loadDetails, 'function', 'bond needs loadDetails');
+  assert.equal(gameModule('genshin').bond.name, 'Friendship');
+  for (const { bond } of withBond) {
+    for (const k of ['name', 'level', 'tab']) assert.ok(typeof bond[k] === 'string' && bond[k].trim(), k);
+    assert.ok(Number.isInteger(bond.max) && bond.max >= 1 && bond.max <= 99);
+    assert.ok(Number.isInteger(bond.close) && bond.close >= 1 && bond.close <= bond.max - 1);
+  }
+});

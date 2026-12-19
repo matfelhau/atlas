@@ -2,7 +2,8 @@
 // og merker for event-slutt, patch, ukentlig/endgame-nullstilling på samme dagakse. Testes i test/lanes.test.mjs.
 // Gjenbruker eksisterende data (gameEvents, resetEvents, nextReset, banners, events); ingen nye kilder.
 // Alt regnes i lokale kalenderdager, så sommertid (23/25-timers døgn) ikke forskyver noe.
-import { build, open } from './events.js';
+import { build, open, listed } from './events.js';
+import expiring from '../electron/expiring.cjs';
 import { nextReset, items } from './checklist.js';
 import { withPhases } from './banners.js';
 import { gameEvents, resetEvents, startOfDay, clock, DAY } from './time.js';
@@ -44,7 +45,7 @@ function rows(bars) {
   });
 }
 
-const DEADLINE = new Set(['banner-end', 'event', 'patch', 'reset']);
+const DEADLINE = new Set(['banner-end', 'event', 'claim', 'shop', 'patch', 'reset']);
 
 // Ett spor: { game, bars, marks, daily, empty }.
 //  bars:  bannerfelt { from, to (indeks, inklusiv), label, row, cutStart, cutEnd }
@@ -54,11 +55,11 @@ export function lane(game, state, now, win = windowOf(now)) {
   const n = win.days.length;
   const bars = [];
   const marks = new Map();
-  const mark = (t, kind, label, at) => {
+  const mark = (t, kind, label, at, text) => {
     const i = dayIndex(win.from, t);
     if (i < 0 || i >= n) return;
     if (!marks.has(i)) marks.set(i, { index: i, day: win.days[i], items: [] });
-    marks.get(i).items.push({ kind, label, ...(at ? { at } : {}) });
+    marks.get(i).items.push({ kind, label, ...(at ? { at } : {}), ...(text ? { text } : {}) });
   };
 
   const banners = withPhases((Array.isArray(state?.banners?.[game.id]) ? state.banners[game.id] : []).filter((b) => b && typeof b === 'object'))
@@ -73,8 +74,14 @@ export function lane(game, state, now, win = windowOf(now)) {
   for (const b of banners) mark(b.end, 'banner-end', 'Banner ends', b.end);
 
   let list = [];
-  try { list = build(game.id, state?.eventFeed?.[game.id], state?.events?.[game.id]); } catch { list = []; }
+  try { list = build(game.id, state?.eventFeed?.[game.id], state?.events?.[game.id], now); } catch { list = []; }
   for (const e of open(list, now)) if (e.end >= win.from && e.end < win.to) mark(e.end, 'event', e.name, e.end);
+  // Claim- og shop-frister (idé 136): bare de brukeren har lagt inn, og bare de som ikke er over.
+  for (const e of listed(list, now)) {
+    if (e.claim > now) mark(e.claim, 'claim', e.name, e.claim, `Claim ${e.name}`);
+    if (e.shop > now) mark(e.shop, 'shop', e.name, e.shop, `Shop ${e.name}`);
+  }
+  for (const x of expiring.dates(game, now, win.to - 1)) mark(x.at, x.kind, x.name, x.at, `${x.kind === 'shop' ? 'Shop' : 'Claim'} ${x.name}`);
 
   try {
     for (const p of gameEvents(game, win.to)) if (p.kind === 'update' && p.day >= win.from && p.day < win.to) mark(p.day, 'patch', `${p.expected ? 'Expected ' : ''}${p.version ?? 'Update'}`, p.at || undefined);
