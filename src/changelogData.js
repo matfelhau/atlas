@@ -16,6 +16,7 @@ export const CHANGELOG = [
       { title: 'Safer data', text: 'Atlas waits out locked files and keeps readable backups.' },
     ],
     items: [
+      { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Do now shows the next one' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas retries a save if another app briefly locks your profile' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas stops safely if your profile is locked at startup' },
       { type: 'new', area: 'Settings and data', text: 'See how much disk space Atlas uses and clear its cache without touching backups' },
