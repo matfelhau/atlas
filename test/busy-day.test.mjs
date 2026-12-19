@@ -1,7 +1,7 @@
 // Busy day (spec 144): pure logic. Times are fixed clock times; minutes only from Session plan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isOn, minutesFor, busyDay, totalText } from '../src/busyDay.js';
+import { isOn, minutesFor, busyDay, totalText, actionLabel } from '../src/busyDay.js';
 
 const H = 3600e3;
 const reset = { hour: 4, utcOffset: 1 };
@@ -134,4 +134,88 @@ test('order is game order then rule order; unknown games are ignored; available 
   assert.equal(none.available, false);
   assert.deepEqual(none.rows, []);
   assert.equal(busyDay(undefined, undefined, NOW).available, false);
+});
+
+// Maya M26 (spec 144, after #136): Busy day uses the same next action as Do now, so claim and shop deadlines are not hidden
+// once play has ended. Play ended at 11:00, it is 12:00.
+test('M26: claim or shop deadline inside 24 h after play ended gives a row; unknown currency and 25 h do not', () => {
+  const noon = Date.UTC(2026, 11, 17, 11, 0);
+  const ended = noon - H;
+  const ev = (id, deadline) => ({ manual: [{ id, name: 'Test run', end: ended, reward: 420 }], deadlines: { [id]: { name: 'Test run', end: ended, ...deadline } } });
+  const s = (events) => st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: events } });
+  const evRows = (events) => busyDay(s(events), mods, noon).rows.filter((r) => r.kind === 'event');
+
+  const claim = evRows(ev('m1', { claim: noon + 2 * H }));
+  assert.equal(claim.length, 1);
+  assert.equal(claim[0].title, 'Claim Test run rewards');
+  assert.match(claim[0].reason, /^Claim by .* · 420 primogems$/);
+  assert.deepEqual(claim[0].act, { type: 'claim', gameId: 'genshin', eventId: 'm1' });
+  assert.equal(claim[0].minutes, null);
+
+  const shop = evRows({ ...ev('m2', { shop: noon + 2 * H, left: 'yes' }), claimed: ['m2'] });
+  assert.equal(shop.length, 1);
+  assert.equal(shop[0].title, 'Spend event currency');
+  assert.deepEqual(shop[0].act, { type: 'spent', gameId: 'genshin', eventId: 'm2', name: 'Test run', end: ended });
+
+  assert.deepEqual(evRows({ ...ev('m3', { shop: noon + 2 * H }), claimed: ['m3'] }), [], 'unknown currency stays a detail');
+  assert.deepEqual(evRows({ ...ev('m4', { shop: noon + 2 * H, left: 'no' }), claimed: ['m4'] }), [], 'no currency left');
+  assert.deepEqual(evRows(ev('m5', { claim: noon + 25 * H })), [], 'claim 25 h away');
+  assert.deepEqual(evRows({ ...ev('m6', { claim: noon + 2 * H }), claimed: ['m6'] }), [], 'already claimed');
+});
+
+// Maya M30: same next action as Do now when the shop closes before play or claim.
+test('M30: shop closing in 2 h wins over a play deadline in 72 h and a claim deadline in 72 h', async () => {
+  const { doNow } = await import('../src/doNow.js');
+  const noon = Date.UTC(2026, 11, 17, 11, 0);
+  const events = {
+    manual: [{ id: 'a', name: 'Playing', end: noon + 72 * H, reward: 300 }, { id: 'b', name: 'Ended', end: noon - H, reward: 300 }],
+    claimed: [],
+    deadlines: {
+      a: { name: 'Playing', end: noon + 72 * H, shop: noon + 2 * H, left: 'yes' },
+      b: { name: 'Ended', end: noon - H, claim: noon + 72 * H, shop: noon + 2 * H, left: 'yes' },
+    },
+  };
+  const state = st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: events } });
+  const rows = busyDay(state, mods, noon).rows.filter((r) => r.kind === 'event');
+  assert.deepEqual(rows.map((r) => r.key).sort(), ['event-shop-a', 'event-shop-b']);
+  for (const r of rows) {
+    assert.equal(r.title, 'Spend event currency');
+    assert.equal(r.act.type, 'spent');
+    assert.equal(actionLabel(r), 'Spent');
+  }
+  const now = doNow(state, mods, noon, 10).rows.filter((r) => r.kind === 'event').map((r) => r.key).sort();
+  assert.deepEqual(now, ['event-shop-a', 'event-shop-b']);
+  // unknown or No currency: no Spend row
+  for (const left of [undefined, 'no']) {
+    const e2 = { ...events, deadlines: { a: { ...events.deadlines.a, left }, b: { ...events.deadlines.b, left } } };
+    const rs = busyDay(st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: e2 } }), mods, noon).rows.filter((r) => r.kind === 'event');
+    assert.deepEqual(rs, [], `left ${left}: play and claim are 72 h away`);
+  }
+});
+
+test('M26: Busy day and Do now agree on the claim and shop rows after play ended', async () => {
+  const { doNow } = await import('../src/doNow.js');
+  const noon = Date.UTC(2026, 11, 17, 11, 0);
+  const ended = noon - H;
+  const events = {
+    manual: [{ id: 'a', name: 'Claim me', end: ended, reward: 300 }, { id: 'b', name: 'Shop me', end: ended, reward: 0 }],
+    claimed: ['b'],
+    deadlines: { a: { name: 'Claim me', end: ended, claim: noon + 3 * H }, b: { name: 'Shop me', end: ended, shop: noon + 3 * H, left: 'yes' } },
+  };
+  const state = st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: events } });
+  const busy = busyDay(state, mods, noon).rows.filter((r) => r.kind === 'event').map((r) => r.key).sort();
+  const now = doNow(state, mods, noon, 10).rows.filter((r) => r.kind === 'event').map((r) => r.key).sort();
+  assert.deepEqual(busy, ['event-a', 'event-shop-b']);
+  assert.deepEqual(busy, now);
+});
+
+test('M26: shop row button says Spent like Do now; claim says Claimed; others Done', () => {
+  const noon = Date.UTC(2026, 11, 17, 11, 0);
+  const ended = noon - H;
+  const events = { manual: [{ id: 'm2', name: 'Test run', end: ended, reward: 420 }], deadlines: { m2: { name: 'Test run', end: ended, shop: noon + 2 * H, left: 'yes' } }, claimed: ['m2'] };
+  const [shop] = busyDay(st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: events } }), mods, noon).rows.filter((r) => r.kind === 'event');
+  assert.equal(actionLabel(shop), 'Spent');
+  assert.equal(actionLabel({ kind: 'event', act: { type: 'claim' } }), 'Claimed');
+  assert.equal(actionLabel({ kind: 'daily', act: { type: 'check' } }), 'Done');
+  assert.equal(actionLabel(undefined), 'Done');
 });

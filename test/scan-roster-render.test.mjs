@@ -10,7 +10,7 @@ const rows = [
   { id: 'a', name: 'Amber', state: 'complete', done: ['attributes', 'weapon', 'artifacts', 'talents', 'cons'], hand: ['cons'], scanned: NOW - 20 * DAY, stale: true },
 ];
 const p = '../../src/pages/ScanStatus.jsx';
-const base = { rows, scannerOn: true, playing: true, now: NOW };
+const base = { rows, scannerOn: true, playing: true, now: NOW, gameName: 'Genshin' };
 
 test('scan status uses shared classes and the spec texts', async () => {
   const html = await render(p, base, 'ScanStatusView');

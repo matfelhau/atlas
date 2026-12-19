@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dex', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dex', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -56,6 +56,7 @@ test('demo data never replaces what the user has', () => {
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
     passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
+    events: { genshin: { manual: [], claimed: ['g-x'], rewards: {}, deadlines: {} } },
     sessionPlan: { hsr: { plans: [] } },
     homeJournal: { 'petit-planet': [{ id: 'p-1' }] },
   };
@@ -517,6 +518,15 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldowns[id], real[id]);
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
+});
+
+test('demo.storage has the five kinds and a kept backup', () => {
+  const r = demo.storage(Date.now());
+  assert.deepEqual(r.kinds.map((k) => k.key), ['data', 'backups', 'cache', 'shots', 'other']);
+  assert.equal(r.backups.length, 3);
+  assert.ok(r.backups.some((b) => b.kept));
+  assert.equal(r.freeable, r.kinds.find((k) => k.key === 'cache').bytes);
+  assert.equal(r.exact, true);
 });
 
 test('HSR pairs its sample ranks with sample ownership only, independently of Genshin', () => {

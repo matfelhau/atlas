@@ -519,6 +519,41 @@ module.exports.dex = (now = Date.now()) => {
   };
 };
 
+// Event rewards (idé 136): tre manuelle Genshin-events i hver sin fase: A er i play, B er i claim, C er i check (butikk åpen, valuta ukjent).
+// Id-ene begynner med "demo-"; stripDemoEvents fjerner dem før lagring.
+// B's claim date is 3 days out (not 2) so only event A reaches Do now (48 h window); with the demo plan row and the Genshin pass that fills the top three (spec 149).
+module.exports.events = (now = Date.now()) => {
+  const H = 3600e3;
+  const t = Math.floor(now / H) * H;
+  const day = 24 * H;
+  return { genshin: {
+    manual: [
+      { id: 'demo-a', name: 'Demo event A', end: t + 2 * day, reward: 420 },
+      { id: 'demo-b', name: 'Demo event B', end: t - day, reward: 300 },
+      { id: 'demo-c', name: 'Demo event C', end: t - day, reward: 0 },
+    ],
+    claimed: [],
+    rewards: {},
+    deadlines: {
+      'demo-b': { name: 'Demo event B', end: t - day, claim: t + 3 * day },
+      'demo-c': { name: 'Demo event C', end: t - day, shop: t + 5 * day },
+    },
+  } };
+};
+
+// Fjerner demo-events (id "demo-*") fra en event-verdi før lagring, i alle delene.
+module.exports.stripDemoEvents = function stripDemoEvents(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const demoId = (id) => typeof id === 'string' && id.startsWith('demo-');
+  const keep = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([id]) => !demoId(id))) : o);
+  const out = { ...value };
+  if (Array.isArray(value.manual)) out.manual = value.manual.filter((e) => !demoId(e?.id));
+  if (Array.isArray(value.claimed)) out.claimed = value.claimed.filter((id) => !demoId(id));
+  if (value.rewards !== undefined) out.rewards = keep(value.rewards);
+  if (value.deadlines !== undefined) out.deadlines = keep(value.deadlines);
+  return out;
+};
+
 // Busy day (spec 144): a Genshin Session plan template with typed minutes, so the demo list shows a total. In memory only, never saved.
 module.exports.sessionPlan = () => ({ genshin: { template: [
   { id: 'commissions', label: 'Daily commissions', minutes: 8, check: 'commissions' },
@@ -612,6 +647,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
     out.cooldowns[id] = rows;
     (out.cooldownsDemo ??= []).push(id);
   }
+  if (empty(data?.events?.genshin)) out.events = { ...(data?.events || {}), ...module.exports.events(now) };
   if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   // The sample log is only for a game with no real log and no saved wallet (spec 124). The user's own log is never replaced: Savings keeps it.
@@ -787,6 +823,22 @@ module.exports.restorePreview = (now = Date.now()) => {
       replaced: { ...none(), sections: { count: 1, rows: [{ key: 'wishlist', from: 7, to: 6 }] } },
       added: none(),
     },
+  };
+};
+// Atlas storage (idé 163), only for screenshots (SHOT): five kinds and three backups. Never real disk numbers.
+module.exports.storage = (now = Date.now()) => {
+  const MB = 1024 * 1024;
+  const sizes = { data: 96 * MB, backups: 560 * MB, cache: 210 * MB, shots: 1229 * MB, other: 4 * MB };
+  const files = { data: 3, backups: 3, cache: 40, shots: 300, other: 6 };
+  const kinds = ['data', 'backups', 'cache', 'shots', 'other'].map((key) => ({ key, bytes: sizes[key], files: files[key], cleanable: key === 'cache' }));
+  const day = 86_400_000;
+  return {
+    at: now, total: Object.values(sizes).reduce((n, v) => n + v, 0), exact: true, kinds, freeable: sizes.cache,
+    backups: [
+      { name: 'atlas-backup-2026-12-18.json', kind: 'daily', day: '2026-12-18', at: now - day, bytes: 96 * MB, readable: true, kept: true },
+      { name: 'atlas-backup-2026-12-16-101500000-manual.json', kind: 'manual', day: '2026-12-16', at: now - 3 * day, bytes: 95 * MB, readable: true, kept: false },
+      { name: 'atlas-backup-2026-12-10-091500000-restore.json', kind: 'restore', day: '2026-12-10', at: now - 9 * day, bytes: 90 * MB, readable: true, kept: true },
+    ],
   };
 };
 // Daily round for the screenshot of a running round (idé 147): Genshin done after 18 minutes, Star Rail running,

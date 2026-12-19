@@ -13,11 +13,14 @@ class Store {
     try {
       raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
     } catch (e) {
-      // Finnes filen, men kan ikke leses: legg den til side (aldri skriv over den) og bruk nyeste backup.
-      if (e.code !== 'ENOENT' && fs.existsSync(this.file)) {
-        try { fs.renameSync(this.file, path.join(dir, `atlas-data.corrupt-${Date.now()}.json`)); } catch { /* best effort */ }
+      // Only malformed JSON is evidence of corruption. Fail closed on I/O errors
+      // so a later autosave cannot replace a locked profile with stale data.
+      if (e instanceof SyntaxError) {
+        fs.renameSync(this.file, path.join(dir, `atlas-data.corrupt-${Date.now()}.json`));
         const b = Backup.latest(dir);
         if (b) { raw = b.data; this.recovered = b.name; }
+      } else if (e.code !== 'ENOENT') {
+        throw e;
       }
     }
     this.data = migrate(raw);
@@ -42,7 +45,18 @@ class Store {
     const tmp = this.file + '.tmp';
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     fs.writeFileSync(tmp, JSON.stringify(this.data));
-    fs.renameSync(tmp, this.file);
+    // A file scanner can briefly lock the destination. Backup, restore and quit
+    // need a synchronous result. Never queue a write that could outlive restore.
+    for (let delay = 2; ; delay *= 2) {
+      try {
+        fs.renameSync(tmp, this.file);
+        return;
+      } catch (err) {
+        if (delay > 8 || (err.code !== 'EPERM' && err.code !== 'EBUSY')) throw err;
+        // At most three waits (2 + 4 + 8 ms), only on contention.
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
+      }
+    }
   }
   // Glem et planlagt skriv (brukes før en gjenoppretting, så gamle data ikke skrives tilbake).
   cancel() {
