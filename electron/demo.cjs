@@ -219,13 +219,39 @@ module.exports.withDemoLists = function withDemoLists(data, demoOn) {
   return { plan, wishlist };
 };
 
+// Spill der ønskelista vinduet ser er demo-lista (state.wishDemo). Vinduet sender det tilbake når det lagrer.
+module.exports.wishDemo = (data, demoOn) => (demoOn && !data?.wishlist?.genshin?.length ? { genshin: true } : {});
+
 // Fjerner demo-elementer før lagring, så de aldri havner i brukerens data (også om demo slås av etterpå).
 // Planen: elementer med id "demo-*". Ønskelisten: demo-figurene, men bare når det var demo-lista som ble vist
 // (brukeren hadde ingen egen), så en figur brukeren selv har lagt til før blir stående.
 module.exports.stripDemoPlan = (items) => (Array.isArray(items) ? items.filter((i) => !(typeof i?.id === 'string' && i.id.startsWith('demo-'))) : items);
-module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameId, demoOn) {
-  if (!Array.isArray(ids) || !demoOn || gameId !== 'genshin' || stored?.length) return ids;
+// `shown`: vinduet sa selv om lista det redigerte var demo-lista (state.wishDemo). Den er sannheten når den er satt,
+// for med flere redigeringer før svaret fra main er lagret-lista ikke tom lenger selv om vinduet fortsatt viser demo-figurene.
+module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameId, demoOn, shown) {
+  if (!Array.isArray(ids) || !demoOn || gameId !== 'genshin') return ids;
+  if (typeof shown === 'boolean' ? !shown : stored?.length) return ids;
   return ids.filter((id) => !module.exports.WISHLIST.includes(id));
+};
+// Det som lagres når vinduet sender en ønskeliste: demo-figurer fjernes, så dedupe og maks 50.
+module.exports.storeWishlist = function storeWishlist(ids, stored, gameId, demoOn, shown) {
+  const clean = module.exports.stripDemoWishlist(ids, stored, gameId, demoOn, shown);
+  return [...new Set(clean.filter((x) => typeof x === 'string'))].slice(0, 50);
+};
+// Lagrer en ønskeliste fra vinduet i data (IPC set-wishlist). Returnerer false for ugyldig input.
+// `delta` ({ add, remove }, electron/wishlist.cjs) er det brukeren gjorde. Den brukes på den lagrede lista, så demo-figurer
+// brukeren valgte selv lagres, og ikke-valgte demo-figurer aldri gjør det. Uten delta: hele lista, med demo-figurer fjernet.
+module.exports.saveWishlist = function saveWishlist(data, gameIds, gameId, ids, demoOn, shown, delta) {
+  if (!gameIds.includes(gameId)) return false;
+  const W = require('./wishlist.cjs');
+  const d = W.cleanDelta(delta);
+  if (d) {
+    data.wishlist = { ...(data.wishlist || {}), [gameId]: W.applyWishDelta(data.wishlist?.[gameId], d) };
+    return true;
+  }
+  if (!Array.isArray(ids)) return false;
+  data.wishlist = { ...(data.wishlist || {}), [gameId]: module.exports.storeWishlist(ids, data.wishlist?.[gameId], gameId, demoOn, shown) };
+  return true;
 };
 
 // Demo-lag, verdihistorikk, siste skannede artefakt og kjøp (Test-teamets forslag), så Teams, Character › History, Gear og Spending
