@@ -482,6 +482,16 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 206 | Tracking rules | Not picked |  | From Claude. Choose what counts as playing time (idle timeout, minimum session, merge gap, launchers) with a 30-day before/after preview. Lives in D: Settings › Tracking rules. |
 | 207 | Pull runway | Not picked |  | From Claude. A forecast of pulls available on each wishlist banner date across all games, with conflict warnings. Lives in D: Home › Week. Maya M40 (waiting for Mathias). |
 
+## Klient · Runde 2 · Små vinduer og snarveier
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 208 | Side menu as a picker in small windows | Not picked |  | From Claude (client team). Variants 208A–208B. Below 1000 px wide the side menu turns into a picker button (section · page ▾) so content gets the full width. Lives in D: Every game and Insights, narrow windows. |
+| 209 | Insights and Records in the rail | Not picked |  | From Claude (client team). Give Insights and Records their own rail icons under Home so they are one click away from anywhere. Lives in D: Rail (left strip). |
+| 210 | Games on break one click away | Not picked |  | From Claude (client team). A small +N under the rail games lists games on break (from the shelf) with days since last played. Lives in D: Rail (left strip). |
+| 211 | Tracking chip menu | Not picked |  | From Claude (client team). Clicking the Tracking chip opens a small menu: games watched, last session, pause 1 hour / until tomorrow, settings link. Lives in D: Top bar, right side. |
+| 212 | Keyboard jumps between games and pages | Not picked |  | From Claude (client team). Ctrl+1–9 jumps to rail games, Ctrl+0 to Home, Alt+Up/Down moves through the side menu; numbers show on rail icons while Ctrl is held. Lives in D: Whole app (shortcuts). |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
