@@ -180,6 +180,8 @@ function state() {
   if (!dd.passes) samplePasses = null;
   const passes = Passes.read(samplePasses ?? dd.passes ?? store.data.passes, games, Date.now());
   const storyDemo = !storyEdited && !!dd.story;
+  const realGear = store.data.gear?.genshin;
+  const gearSample = !!dd.gear && !realGear?.pieces?.length && !realGear?.runs?.length;
   const away = Away.cleanAway(store.data.away, store.data.sessions);
   return {
     games: shown,
@@ -238,7 +240,8 @@ function state() {
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
-    gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
+    gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt, lest inventar og domenerunder per spill (electron/gear.cjs)
+    gearDemo: { pieces: gearSample, runs: gearSample }, // demo-rader i gear er bare i minnet
     breaks: Breaks.cleanBreaks(dd.breaks || store.data.breaks, breakIds()),
     playedToday: Breaks.playedToday(store.data.sessions, Object.keys(store.data.active).length, Date.now()), // også for skjulte spill; samme regel som set-breaks
     played: Played.cleanPlayed(dd.played || store.data.played, games), // Records › Played log (electron/played.cjs); demo-rader bare i minnet
@@ -298,6 +301,11 @@ async function captureWindow(title) {
 }
 
 const materialIds = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-details.json'), 'utf8')).materials || {}));
+
+// Artefakt-inventaret og domenebelønninger (idé 96 og 123) er bygd og testet mot tekst- og pikselfiksturer, men regionene og fargene
+// er ikke målt mot ekte skjermbilder ennå (docs/specs/96.md, åpent spørsmål 2). Slå på først når de er målt.
+const READ_INVENTORY = false;
+const READ_DOMAIN_REWARDS = false;
 
 // The games' files with their character lists, for the scanner stores (electron/scanned.cjs, gear.cjs, ranks.cjs).
 function scanGames() {
@@ -366,6 +374,15 @@ function startGenshin(layout, game, shared) {
         const next = Gear.recordScan(store.data.gear, games.map((g) => g.id), 'genshin', result, Date.now());
         if (next) { store.data.gear = next; store.save(); }
       },
+      // Artefakt-inventaret og domenebelønninger (idé 96 og 123): av til regionene er målt (se READ_* over).
+      inventory: READ_INVENTORY ? (result) => {
+        const next = Gear.recordScan(store.data.gear, games.map((g) => g.id), 'genshin', result, Date.now());
+        if (next) { store.data.gear = next; store.save(); }
+      } : undefined,
+      run: READ_DOMAIN_REWARDS ? (run, now) => {
+        const next = Gear.recordRun(store.data.gear, games.map((g) => g.id), 'genshin', run, now);
+        if (next) { store.data.gear = next; store.save(); }
+      } : undefined,
       realm: ({ coins, rank, shop }, now) => {
         const g = games.find((x) => x.id === 'genshin');
         if (!g?.realm) return;
@@ -883,7 +900,7 @@ ipcMain.handle('set-checkin', (_e, gameId, done) => {
   store.save();
   return true;
 });
-// Gear: validate manual weapons, artifact ownership and worn pieces against stored ownership.
+// Gear: validate manual weapons, artifact ownership, worn pieces, and removing a piece or the newest run against stored data.
 ipcMain.handle('set-gear', (_e, gameId, value) => {
   const change = Gear.rendererChange(store.data.gear, games, gameId, value, store.data.owned?.[gameId]);
   if (!change) return false;

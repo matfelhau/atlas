@@ -137,7 +137,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'gear' && view === 'rolls' ? (
         <GearRolls game={game} state={state} mod={mod} setGear={setGear} />
       ) : current === 'gear' ? (
-        <GearArtifacts game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} />
+        <GearArtifacts game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} pieces={state.gear?.[game.id]?.pieces || []} runs={state.gear?.[game.id]?.runs || []} removePiece={(id) => setGear(game.id, { removePiece: id })} removeRun={(at) => setGear(game.id, { removeRun: at })} />
       ) : current === 'teams' ? (
         <Teams gameId={game.id} builds={state.builds?.[game.id]} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
       ) : current === 'versions' && view === 'recap' ? (
