@@ -231,6 +231,8 @@ module.exports.withDemoLists = function withDemoLists(data, demoOn) {
   if (demoOn && !wishlist.genshin?.length) wishlist.genshin = module.exports.WISHLIST;
   return { plan, wishlist };
 };
+// Games whose wishlist from withDemoLists is the sample list (the user has none), so the window can tell it from their own.
+module.exports.demoWishlistGames = (data, demoOn) => (demoOn && !data?.wishlist?.genshin?.length ? ['genshin'] : []);
 
 // Spill der ønskelista vinduet ser er demo-lista (state.wishDemo). Vinduet sender det tilbake når det lagrer.
 module.exports.wishDemo = (data, demoOn) => (demoOn && !data?.wishlist?.genshin?.length ? { genshin: true } : {});
@@ -406,6 +408,8 @@ module.exports.played = (now = Date.now()) => ({
 // Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
 const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
 module.exports.stamina = (now = Date.now()) => ({ value: 142, at: demoStaminaAt(now) });
+// Demo-reserve for Savings: 10 av de 24 demo-pullene (3840 primogems).
+module.exports.savings = () => ({ reserve: 10 });
 module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
 module.exports.progress = (now = Date.now()) => {
   const { slug } = require('./gameprogress.cjs');
@@ -690,6 +694,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.played)) out.played = module.exports.played(now);
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
+  if (empty(data?.savings?.genshin) && empty(data?.pulls?.genshin)) out.savings = { ...(data?.savings || {}), genshin: { ...module.exports.savings(), demoReserve: true } };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.progress?.nte?.areas)) out.areas = { nte: module.exports.areas(now) };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
@@ -790,18 +795,13 @@ module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameI
 // Gir null når ingenting er igjen.
 module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, demoOn) {
   if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
-  const d = module.exports.pulls();
-  const out = { ...value };
-  if (out.wallet && out.wallet.currency === d.wallet.currency && out.wallet.items === d.wallet.items) delete out.wallet;
-  const drop = (key) => {
-    if (!out[key] || typeof out[key] !== 'object' || out[key].character !== d[key].character) return;
-    const { character, ...rest } = out[key];
-    if (Object.keys(rest).length) out[key] = rest; else delete out[key];
-  };
-  drop('pity');
-  drop('guaranteed');
-  return Object.keys(out).length ? out : null;
+  return require('./pulls.cjs').stripDemoEntry(value, module.exports.pulls());
 };
+
+// Fjerner demo-reserven før lagring. withDemoData merker den med demoReserve: true, og bare reserven som bærer merket fjernes.
+// Redigerer brukeren reserven selv, forsvinner merket i UI-et (Savings.jsx) og verdien beholdes, også om den er 10.
+// Merket lagres aldri. Andre felt (Welkin, extra) beholdes.
+module.exports.stripDemoSavings = (value) => require('./savings.cjs').stripDemoReserve(value);
 
 // Fjerner demo-kjøp (id "demo-*") før lagring.
 module.exports.stripDemoSpending = (value) => {
@@ -910,3 +910,16 @@ module.exports.round = (now = Date.now()) => ({
     { id: 'zzz', status: 'pending', seenAt: null, lastSeen: null, misses: 0 },
   ],
 });
+// Installed games for the screenshot of the import panel (spec 68). Made-up names and fixed folders; used in SHOT runs only, never stored.
+module.exports.INSTALLED = {
+  found: [
+    { key: 'f1', source: 'steam', name: 'Hearthgrove Valley', folder: 'D:\\SteamLibrary', processes: ['Hearthgrove.exe', 'HearthgroveVR.exe'], knownId: null },
+    { key: 'f2', source: 'steam', name: 'Night Spire', folder: 'D:\\SteamLibrary', processes: ['NightSpire.exe'], knownId: null },
+    { key: 'f3', source: 'steam', name: 'Pocket Wanderers', folder: 'D:\\SteamLibrary', processes: ['PocketWanderers.exe'], knownId: null },
+    { key: 'f4', source: 'steam', name: 'Steam Voyager Demo', folder: 'D:\\SteamLibrary', processes: [], knownId: null },
+    { key: 'f5', source: 'epic', name: 'Lantern Harbor', folder: 'C:\\Program Files\\Epic Games', processes: ['LanternHarbor.exe'], knownId: null },
+    { key: 'f6', source: 'hoyoplay', name: 'Genshin Impact', folder: 'C:\\Program Files\\HoYoPlay\\games', processes: ['GenshinImpact.exe'], knownId: 'genshin' },
+  ],
+  sources: ['steam', 'epic', 'hoyoplay'],
+  partial: false,
+};

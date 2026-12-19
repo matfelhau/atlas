@@ -9,6 +9,7 @@ const Round = require('./round.cjs');
 const SessionMerge = require('./sessionmerge.cjs');
 const builtIn = require('./games/index.cjs');
 const CustomGames = require('./customgames.cjs');
+const Installed = require('./installed.cjs');
 let games = builtIn; // innebygde spill, så brukerens egne (rebuildGames)
 const Capture = require('./capture.cjs');
 const settings = require('./settings.cjs');
@@ -201,7 +202,7 @@ function state() {
     pulls: savingsSrc.pulls, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: dd.goals || store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
     resolutions: dd.resolutions || store.data.resolutions || {},
-    savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
+    savings: dd.savings || store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra, reserve } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
     wishDemo: demo.wishDemo(store.data, useDemo), // spill der wishlist er demo-lista; vinduet sender det tilbake ved lagring (src/wishlistSync.js)
     wishlistDemo: savingsSrc.wishlistDemo, // spill der ønskelista over er demo-lista
@@ -681,7 +682,7 @@ ipcMain.handle('set-version-note', (_e, gameId, version, value) => {
 
 // Savings-innstillinger (Welkin, ekstra inntekt). Valideringen ligger i electron/savings.cjs (delt med src/savings.js).
 ipcMain.handle('set-savings', (_e, gameId, value) => {
-  const next = applySavings(store.data.savings, games, gameId, value);
+  const next = applySavings(store.data.savings, games, gameId, demo.stripDemoSavings(value));
   if (!next) return;
   store.data.savings = next;
   store.save();
@@ -1175,6 +1176,28 @@ ipcMain.handle('custom-game:remove', async (_e, id) => {
   if (!CustomGames.remove(store.data, builtIn, id, Date.now())) return false;
   saveCustomGames();
   return true;
+});
+// Finn installerte spill (spec 68): skanner bare når brukeren trykker. Stier blir i main; vinduet får nøkler og korte mappetekster.
+let lastScan = null;
+let scanSeq = 0;
+ipcMain.handle('installed:scan', async () => {
+  if (SHOT) { lastScan = null; return demo.INSTALLED; } // skjermbilder bruker aldri den ekte disken
+  const scanId = ++scanSeq;
+  lastScan = null; // valg fra en tidligere skanning kan ikke treffe mens denne går
+  const result = await Installed.scan({ fsp: fs.promises, env: process.env, platform: process.platform, now: Date.now, games, scanId });
+  if (scanId === scanSeq) lastScan = result; // en eldre skanning som blir ferdig sist overskriver aldri en nyere
+  return result;
+});
+ipcMain.handle('installed:add', (_e, rows) => {
+  if (SHOT) return { added: [], skipped: (Array.isArray(rows) ? rows : []).map((r) => ({ key: String(r?.key), error: 'demo' })) };
+  const r = Installed.addPicked(store.data, builtIn, games, lastScan, rows, Date.now());
+  if (r.added.length) {
+    let disabled = settings.read(store.data).disabledGames;
+    for (const id of r.added) disabled = GameIds.forgetDisabled(disabled, id);
+    store.data.settings = { ...store.data.settings, disabledGames: disabled };
+    saveCustomGames();
+  }
+  return r;
 });
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
