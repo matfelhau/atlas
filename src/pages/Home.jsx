@@ -96,7 +96,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           {editing ? (
             <>
               <button className="btn" disabled={isDefault(tab, draft)} onClick={() => setDraft(defaultLayout(tab))}>Reset to default</button>
-              <button className="btn primary" onClick={done}>Done</button>
+              <button className="btn primary" autoFocus onClick={done}>Done</button>
             </>
           ) : (
             <button className="btn" disabled={busy} title={busy ? 'Turn off Busy day to edit the layout' : undefined} onClick={() => setDraft(saved)}>Edit layout</button>
