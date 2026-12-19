@@ -125,6 +125,12 @@ test('pick falls back to the overview for unknown or hidden pages and to the fir
   assert.deepEqual(pick([], { page: 'overview' }), { item: null, view: '', section: null });
 });
 
+test('Progress › Endgame shows for a game whose only feature is endgame (#151)', () => {
+  const m = menuFor({ id: 'hsr', genre: 'gacha' }, ['endgame']).find((s) => s.key === 'progress');
+  assert.deepEqual(m.items.map((i) => i.key), ['endgame']);
+  assert.equal(m.items[0].href, '#/game/hsr/endgame');
+});
+
 test('Progress has Endgame after Plan, only with the endgame feature (idea 117)', () => {
   const g = { id: 'genshin', genre: 'gacha' };
   const keys = (f) => menuFor(g, f).find((s) => s.key === 'progress').items.map((i) => i.key);

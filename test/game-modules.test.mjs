@@ -111,6 +111,17 @@ test('prep tab needs characters, loadDetails and a plan config, like plan', () =
   assert.deepEqual(features(g, {}), []);
 });
 
+test('endgame also shows for a game with weeklyBosses and no module (#151)', async () => {
+  const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
+  const g = { id: 'hsr', features: ['endgame'], weeklyBosses: { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] } };
+  assert.deepEqual(features(g, {}), ['endgame']);
+  assert.deepEqual(features({ id: 'hsr', features: ['endgame'] }, {}), [], 'no weeklyBosses and no module');
+  assert.deepEqual(features({ ...g, features: [] }, {}), [], 'a game must list the feature');
+  assert.ok(features(games.find((x) => x.id === 'hsr'), {}).includes('endgame'));
+  assert.equal(features(games.find((x) => x.id === 'zzz'), {}).includes('endgame'), false);
+  assert.equal(features(games.find((x) => x.id === 'nte'), {}).includes('endgame'), false);
+});
+
 test('endgame needs characters and loadDetails, and every ENDGAME mode is a reset in the game file', async () => {
   await import('./helpers/render.mjs'); // registers the JSON loader used by the game modules
   const { ENDGAME } = await import('../src/games/genshin-endgame.js');

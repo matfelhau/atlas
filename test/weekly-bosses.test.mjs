@@ -167,3 +167,123 @@ test('doneThisWeek ignores ticks from another week and missing data', async () =
   assert.deepEqual(doneThisWeek({ week }, now), [], 'done missing');
   assert.deepEqual(doneThisWeek(null, now), []);
 });
+
+// ---- #151 Echo of War: the widget reads its rules from the game file ----
+import { rulesOf, bossesFor, resetText, noteText, DISCOUNTED_RUNS, FULL_PRICE } from '../src/weeklyBosses.js';
+import { BOSS_RUN } from '../src/upgrades.js';
+
+const gamesFile = require('../electron/games/index.cjs');
+const echo = { runs: 3, cost: 40, after: 0, unit: 'power' };
+
+test('rulesOf reads game.weeklyBosses and is null without it', () => {
+  assert.deepEqual(rulesOf({ weeklyBosses: { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] } }), { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power' });
+  assert.deepEqual(rulesOf({ weeklyBosses: { name: 'W', runs: 3, cost: 30, after: 60, unit: 'resin', bosses: null } }), { name: 'W', runs: 3, cost: 30, after: 60, unit: 'resin' });
+  assert.equal(rulesOf({}), null);
+  assert.equal(rulesOf(null), null);
+  assert.equal(rulesOf({ weeklyBosses: 'x' }), null);
+});
+
+test('Genshin config equals the built-in constants', () => {
+  const g = gamesFile.find((x) => x.id === 'genshin');
+  assert.deepEqual(rulesOf(g), { name: 'Weekly bosses', runs: DISCOUNTED_RUNS, cost: BOSS_RUN, after: FULL_PRICE, unit: 'resin' });
+  assert.equal(g.weeklyBosses.bosses, null);
+});
+
+test('bossesFor uses the config list, or falls back to the details file', () => {
+  const list = [{ id: 'a', name: 'A' }];
+  assert.deepEqual(bossesFor({ weeklyBosses: { bosses: list } }, details), list);
+  assert.deepEqual(bossesFor({ weeklyBosses: { bosses: [] } }, details), []);
+  assert.deepEqual(bossesFor({ weeklyBosses: { bosses: null } }, details), allBosses(details));
+  assert.deepEqual(bossesFor({}, details), allBosses(details));
+  assert.deepEqual(bossesFor({}, null), []);
+});
+
+test('discountLeft takes the runs of the game and gives null when unknown', () => {
+  assert.equal(discountLeft(2, 3), 1);
+  assert.equal(discountLeft(5, 3), 0);
+  assert.equal(discountLeft(1, null), null);
+  assert.equal(discountLeft(0, 4), 4);
+});
+
+test('bossList without a plan gives open rows, never skip, and sorts open before done', () => {
+  const bosses = [{ id: 'b', name: 'Beta' }, { id: 'a', name: 'Alpha' }, { id: 'c', name: 'Gamma' }];
+  const rows = bossList([], bosses, ['a'], echo, false);
+  assert.deepEqual(rows.map((r) => [r.bossId, r.state]), [['b', 'open'], ['c', 'open'], ['a', 'done']]);
+  assert.equal(rows.some((r) => r.state === 'skip'), false);
+  // Needs are ignored when unknown.
+  const withNeeds = bossList(bossNeeds([step('a', 6, 8)], details), allBosses(details), [], echo, false);
+  assert.ok(withNeeds.every((r) => r.state === 'open' && r.needs === null));
+});
+
+test('prices: cost while runs are left, then after, and null when unknown', () => {
+  const bosses = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
+  const rules = { runs: 2, cost: 40, after: 80 };
+  const price = (done) => Object.fromEntries(bossList([], bosses, done, rules, false).map((r) => [r.bossId, r.price]));
+  assert.deepEqual(price([]), { a: 40, b: 40, c: 40, d: 40 });
+  assert.deepEqual(price(['a']), { a: 40, b: 40, c: 40, d: 40 });
+  assert.deepEqual(price(['a', 'b']), { a: 40, b: 40, c: 80, d: 80 });
+  assert.deepEqual(price(['a', 'b', 'c']), { a: 40, b: 40, c: 80, d: 80 }, 'a tick past the limit pays after');
+  const unknown = bossList([], bosses, [], { runs: null, cost: null, after: null }, false);
+  assert.ok(unknown.every((r) => r.price === null && r.noRuns === false));
+  const noCost = bossList([], bosses, [], { runs: 3, cost: null, after: 60 }, false);
+  assert.ok(noCost.every((r) => r.price === null));
+  const tickedUnknownRuns = bossList([], bosses, ['a'], { runs: null, cost: 40, after: 0 }, false);
+  assert.equal(tickedUnknownRuns.find((r) => r.bossId === 'a').price, null);
+});
+
+test('noRuns when after is 0 and no runs are left', () => {
+  const bosses = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
+  const rows = bossList([], bosses, ['a', 'b', 'c'], echo, false);
+  const open = rows.find((r) => r.bossId === 'd');
+  assert.deepEqual([open.noRuns, open.price], [true, null]);
+  assert.equal(rows.find((r) => r.bossId === 'a').noRuns, false);
+  assert.equal(rows.find((r) => r.bossId === 'a').price, 40);
+  const some = bossList([], bosses, ['a'], echo, false);
+  assert.ok(some.every((r) => r.noRuns === false));
+  // after unknown (null): no "No runs left", just an unknown price.
+  const unk = bossList([], bosses, ['a', 'b', 'c'], { runs: 3, cost: 40, after: null }, false).find((r) => r.bossId === 'd');
+  assert.deepEqual([unk.noRuns, unk.price], [false, null]);
+});
+
+test('default arguments give the old Genshin rows', () => {
+  const rows = bossList(bossNeeds([step('a', 6, 8)], details), allBosses(details), ['regisvine']);
+  assert.equal(rows.find((r) => r.bossId === 'dvalin').price, 30);
+  assert.equal(rows.find((r) => r.bossId === 'regisvine').price, 30);
+  const four = bossList([], ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id })), ['a', 'b', 'c', 'd']);
+  assert.equal(four.find((r) => r.bossId === 'e').price, 60);
+  assert.equal(four.find((r) => r.bossId === 'd').price, 60);
+  assert.ok(four.every((r) => r.noRuns === false));
+});
+
+test('resetText builds "Monday HH:00" from the reset hour', () => {
+  assert.equal(resetText({ hour: 4, utcOffset: 1 }), 'Monday 04:00');
+  assert.equal(resetText({ hour: 0, utcOffset: 8 }), 'Monday 00:00');
+  assert.equal(resetText({ hour: 23 }), 'Monday 23:00');
+  assert.equal(resetText({ hour: 24 }), '');
+  assert.equal(resetText({ hour: 'x' }), '');
+  assert.equal(resetText(null), '');
+});
+
+test('noteText has three forms', () => {
+  const r = { hour: 4, utcOffset: 1 };
+  assert.equal(noteText(2, { runs: 3, after: 60 }, r), '2 of 3 discounted runs left this week · resets Monday 04:00');
+  assert.equal(noteText(1, { runs: 3, after: 0 }, r), '1 of 3 runs left this week · resets Monday 04:00');
+  assert.equal(noteText(1, { runs: 3, after: null }, r), '1 of 3 runs left this week · resets Monday 04:00');
+  assert.equal(noteText(null, { runs: null, after: null }, r), 'Runs per week unknown · resets Monday 04:00');
+  assert.equal(noteText(null, { runs: null }, null), 'Runs per week unknown');
+});
+
+test('applyToggle for hsr keeps genshin ticks', () => {
+  const both = [{ id: 'genshin', checklist: { reset } }, { id: 'hsr', checklist: { reset } }];
+  const a = applyToggle({}, both, 'genshin', 'dvalin', MON);
+  const b = applyToggle(a, both, 'hsr', 'echo-boss', MON + 1000);
+  assert.deepEqual(b.genshin.done, ['dvalin']);
+  assert.deepEqual(b.hsr.done, ['echo-boss']);
+  assert.deepEqual(applyToggle(b, both, 'hsr', 'echo-boss', MON + 2000).genshin.done, ['dvalin']);
+  const real = gamesFile.map((g) => ({ id: g.id, checklist: g.checklist }));
+  assert.ok(applyToggle({}, real, 'hsr', 'x', MON));
+});
+
+test('discountLeft used directly as a map callback still counts three runs', () => {
+  assert.deepEqual([0, 1, 4].map(discountLeft), [3, 2, 0]);
+});
