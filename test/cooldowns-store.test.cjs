@@ -125,3 +125,58 @@ test('the Genshin game file has the three cooldowns and the feature', () => {
   assert.deepEqual(genshin.cooldowns[1].hours, [166]);
   assert.ok(genshin.features.includes('cooldowns'));
 });
+
+const garden = { id: 'p', cooldowns: [{ id: 'c', name: 'Crops', own: true }, { id: 't', name: 'Timer', hours: [2] }] };
+const own = (at, readyAt, label = '') => ({ at, readyAt, label, src: 'manual' });
+
+test('own groups are exclusive and read only valid distinct timers, soonest first', () => {
+  const validate = c => C.validateConfig([c], [], msg => { throw Error(msg); });
+  const c = garden.cooldowns[0];
+  assert.throws(() => validate({ id: 'c', name: 'Crops' }));
+  validate(c);
+  for (const extra of [{ hours: [1] }, { checklist: 'x' }, { own: false }, { own: undefined }]) assert.throws(() => validate({ ...c, ...extra }));
+  const list = [own(NOW, NOW + H, '  ' + 'x'.repeat(50)), own(NOW, NOW), own(NOW - H, NOW), own(NOW - 1, null), own(NOW + H, NOW + H)];
+  const group = { list: [list[2], own(NOW, NOW + H, 'x'.repeat(40))] };
+  assert.deepEqual(C.cleanOwn({ list }, NOW), group);
+  assert.equal(C.cleanOwn({ list: [own(NOW, null)] }, NOW), null);
+  assert.deepEqual(C.read({ p: { c: { list }, t: group } }, [garden], NOW), { p: { c: group } });
+  const many = Array.from({ length: 15 }, (_, i) => own(NOW - i, NOW + i));
+  assert.deepEqual(C.cleanOwn({ list: [...many].reverse() }, NOW).list, many.slice(0, 12));
+});
+
+test('own timer actions isolate games, disambiguate simultaneous entries and enforce limits', () => {
+  const apply = (all, action, id = 'c') => C.applyCooldown(all, [garden], 'p', id, action, NOW);
+  const initial = { other: { x: {} }, p: { t: { at: NOW, readyAt: NOW + H, src: 'manual' } } };
+  const add = { add: { label: ' Plot ', readyAt: NOW + 720 * H } };
+  const first = apply(initial, add);
+  const both = apply(first, { add: { label: '', readyAt: NOW + H } });
+  assert.deepEqual(first.p.c.list, [own(NOW, NOW + 720 * H, 'Plot')]);
+  assert.equal(initial.p.c, undefined);
+  assert.deepEqual(both.p.c.list[0], own(NOW + 1, NOW + H));
+  assert.deepEqual(C.flat(garden, both.p).map(x => x.name), ['Crops', 'Plot', 'Timer']);
+  assert.deepEqual(apply(both, { remove: NOW + 1 }), first);
+  assert.deepEqual(apply(first, { remove: NOW }), initial);
+  for (const action of [null, { add: { readyAt: NOW - 1 } }, { remove: 2 }, { start: 1 }, { collected: true }, { add: { readyAt: NOW } }, { add: { readyAt: NOW + 720 * H + 1 } }]) assert.equal(apply(first, action), null);
+  for (const action of [add, { remove: NOW }]) assert.equal(apply(first, action, 't'), null);
+  let full = both;
+  for (let i = 2; i < 12; i++) full = apply(full, add);
+  assert.equal(apply(full, add), null);
+});
+
+test('simultaneous timers one millisecond from ready retain distinct IDs and the original deadline', () => {
+  const readyAt = NOW + 1;
+  const apply = (data, action) => C.applyCooldown(data, [garden], 'p', 'c', action, NOW);
+  let data = {};
+  for (let i = 0; i < C.OWN_MAX; i++) {
+    data = apply(data, { add: { label: 'Plot ' + i, readyAt } });
+    assert.ok(data, 'timer ' + (i + 1) + ' must fit');
+    assert.deepEqual(data.p.c.list[i], own(NOW + i, readyAt, 'Plot ' + i));
+  }
+  const reopened = C.read(JSON.parse(JSON.stringify(data)), [garden], readyAt);
+  assert.deepEqual(reopened, data);
+  assert.equal(apply(reopened, { add: { readyAt } }), null);
+  const remaining = apply(reopened, { remove: NOW + 2 });
+  assert.deepEqual(remaining.p.c.list, data.p.c.list.filter(i => i.label !== 'Plot 2'));
+  assert.equal(C.cleanEntry(own(NOW + 2, readyAt), NOW), null, 'single timers stay strict');
+  assert.equal(C.cleanOwn({ list: [own(NOW + 1000, readyAt)] }, NOW), null, 'reject unrelated clock errors');
+});

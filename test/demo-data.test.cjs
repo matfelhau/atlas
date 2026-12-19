@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -48,7 +48,7 @@ test('demo data never replaces what the user has', () => {
     pulls: { genshin: { pity: { character: 3 } } },
     goals: { 'petit-planet': [{ id: 'mine' }] },
     resolutions: { 2026: [{ id: 'mine', created: NOW, kind: 'goal', game: 'petit-planet', goal: 'mine' }] },
-    cooldowns: { genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
+    cooldowns: { 'petit-planet': demo.cooldowns(NOW)['petit-planet'], genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
@@ -213,7 +213,7 @@ test('demo sessions include Petit Planet', () => {
 
 test('demo cooldowns: one running timer and one ready two hours ago, valid for the shared cleaner', () => {
   const C = require('../electron/cooldowns.cjs');
-  const g = [{ id: 'genshin', cooldowns: require('../electron/games/genshin.cjs').cooldowns }];
+  const g = [require('../electron/games/genshin.cjs'), require('../electron/games/petit-planet.cjs')];
   const d = demo.withDemoData({}, true, NOW).cooldowns;
   assert.deepEqual(C.read(d, g, NOW), d, 'nothing is dropped by the validator');
   assert.equal(d.genshin.expeditions.readyAt, NOW + 5 * 3600e3);
@@ -352,4 +352,17 @@ test('sample districts are clean, in a separate key and never replace typed dist
   const real = { progress: { nte: { areas: { a: { name: 'A' } } } } };
   assert.equal(demo.withDemoData(real, true, NOW).areas, undefined);
   assert.equal(demo.withDemoData({}, false, NOW).areas, undefined);
+});
+
+test('sample cooldowns fill empty games independently of stored timers', () => {
+  const sample = demo.cooldowns(NOW);
+  const planet = sample['petit-planet'];
+  assert.equal(planet.crops.list.length, 2);
+  assert.equal(planet.workshop.list[0].readyAt, NOW - 3600e3);
+  for (const id of ['genshin', 'petit-planet']) {
+    const real = { [id]: { mine: {} } };
+    const d = demo.withDemoData({ cooldowns: real }, true, NOW);
+    assert.deepEqual(d.cooldowns[id], real[id]);
+    assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
+  }
 });

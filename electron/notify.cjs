@@ -312,12 +312,13 @@ function cooldownEvents(games, cooldowns, now) {
   const all = Cooldowns.read(cooldowns, games, now);
   const out = [];
   for (const g of games || []) {
-    for (const c of Array.isArray(g?.cooldowns) ? g.cooldowns : []) {
-      const e = all[g.id]?.[c.id];
+    for (const c of Cooldowns.flat(g, all[g?.id])) {
+      const e = c.entry;
+      const suffix = all[g.id][c.id].list ? ':' + e.at : '';
       if (!e || e.readyAt === null || !(e.readyAt <= now && now - e.readyAt < DAY)) continue;
       const d = new Date(e.at);
       const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      out.push({ key: `cooldown:${g.id}:${c.id}:${e.readyAt}`, type: 'cooldown', game: g.id, at: e.readyAt, expires: e.readyAt + DAY, href: `#/game/${g.id}/today`, title: `${c.name} is ready`, body: `From what you confirmed ${hhmm}. You may already have collected it.` });
+      out.push({ key: `cooldown:${g.id}:${c.id}:${e.readyAt}${suffix}`, type: 'cooldown', game: g.id, at: e.readyAt, expires: e.readyAt + DAY, href: `#/game/${g.id}/today`, title: `${c.name} is ready`, body: `From what you confirmed ${hhmm}. You may already have collected it.` });
     }
   }
   return out;
