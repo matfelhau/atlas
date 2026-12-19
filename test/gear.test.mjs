@@ -278,6 +278,19 @@ test('an owner we cannot confirm (no build loaded for the stored wearer) is neve
   assert.deepEqual([moved.ownerUncertain, moved.removable], [false, true]);
 });
 
+test('one other scanned piece on the stored wearer, in another slot, still leaves the owner unknown', () => {
+  const four = relic({ rarity: 4, main: { prop: P('HP'), value: 1 }, subs: [] });
+  const builds = { yelan: { relics: [relic({ slot: 'plume', level: 16 })] } };
+  const [r] = inventory([piece({ char: 'yelan', relic: { ...four, slot: 'flower' } })], builds);
+  assert.deepEqual([r.wearer, r.wearerKnown, r.ownerUncertain, r.removable], [null, false, true, false]);
+  const v = verdict(r, builds, ['yelan', 'furina'], targetsFor);
+  assert.equal(v.kind, 'unknown');
+  assert.equal(invStats([r], [v]).fodder, 0);
+  // Once the same slot has been scanned with another piece, the owner has moved on.
+  const [moved] = inventory([piece({ char: 'yelan', relic: { ...four, slot: 'flower' } })], { yelan: { relics: [relic({ slot: 'flower', level: 16 })] } });
+  assert.deepEqual([moved.ownerUncertain, moved.removable], [false, true]);
+});
+
 const schema = {
   source: 'manual', maxLevel: 15, steps: null,
   slots: ['A', 'B', 'C', 'D'].map(id => ({ id, label: 'Slot ' + id })),

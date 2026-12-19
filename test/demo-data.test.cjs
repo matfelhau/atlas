@@ -517,8 +517,8 @@ test('the sample inventory shows Keep, Maybe and Fodder and eight weeks of runs 
   const chars = require('../src/data/genshin-characters.json');
   const details = require('../src/data/genshin-details.json');
   const { buildsByChar } = await import('../src/roster.js');
-  const Scanner = require('../electron/scanner.cjs');
-  const builds = buildsByChar(chars, { chars: Scanner.mergeBuilds(demo.BUILDS, demo.SCANS), demo: true }, (c) => details.characters[c.id]);
+  const Genshin = require('../electron/scan/genshin.cjs');
+  const builds = buildsByChar(chars, { chars: Genshin.mergeBuilds(demo.BUILDS, demo.SCANS), demo: true }, (c) => details.characters[c.id]);
   const targetsFor = (id) => mergeTargets(PRESETS, {}, id).targets;
   const g = demo.withDemoData({}, true, NOW).gear.genshin;
   const rows = inventory(g.pieces, builds);

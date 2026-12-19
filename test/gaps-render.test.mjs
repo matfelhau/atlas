@@ -58,7 +58,7 @@ test('no known role cells leave coverage unknown and retain the character names'
 });
 
 test('HP-only scan has unknown level in the cell and suggestion, behind a real level 1', async () => {
-  const { default: Scanner } = await import('../electron/scanner.cjs');
+  const { default: Scanner } = await import('../electron/scan/genshin.cjs');
   const { buildsByChar } = await import('../src/roster.js');
   const ayaka = { id: 'kamisato-ayaka', name: 'Ayaka', element: 'Ice' };
   const other = { id: 'other', name: 'Zed', element: 'Ice' };
@@ -85,7 +85,7 @@ test('HP-only scan has unknown level in the cell and suggestion, behind a real l
 });
 
 test('manual and legacy level 1 and a known base level remain readable', async () => {
-  const { default: Scanner } = await import('../electron/scanner.cjs');
+  const { default: Scanner } = await import('../electron/scan/genshin.cjs');
   const manual = Scanner.mergeBuilds({}, { a: { enka: 1, manual: { level: 1 } } })[1];
   const base = Scanner.mergeBuilds({ 1: { level: 80 } }, { a: { enka: 1, stats: { hp: 500 } } })[1];
   for (const build of [manual, { level: 1 }, { level: 1, cover: {} }, base]) {

@@ -6,6 +6,8 @@ const os = require('os');
 const path = require('path');
 const V = require('../electron/valuehist.cjs');
 const Scanner = require('../electron/scanner.cjs');
+const genshin = require('../electron/scan/genshin.cjs');
+const game = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
 
 const ch = (field, from, to, over = {}) => ({ field, from, to, ...over });
 
@@ -96,12 +98,12 @@ test('conflicts compare talents as lists, and find several fields', () => {
 });
 
 // ---- the scanner side ----
-const data = Scanner.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
-const make = (opts = {}) => new Scanner(fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-vh-')), { capture: async () => [], encode: (b) => b, ocr: async () => '', data, ...opts });
+const data = genshin.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
+const make = (opts = {}) => new Scanner(fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-vh-')), { layout: genshin, game, capture: async () => [], encode: (b) => b, ocr: async () => '', data, ...opts });
 const seed = (s, patch = { level: 80, cons: 1 }) => s.apply({ char: 'mualani', enka: 10000102, patch }, 1);
 
 test('cleanManual accepts locked and keep for fields that are set, and rejects bad ones', () => {
-  const c = Scanner.cleanManual;
+  const c = genshin.cleanManual;
   assert.deepEqual(c({ level: 90, locked: ['level'] }), { level: 90, locked: ['level'] });
   assert.deepEqual(c({ level: 90, keep: { level: 80 } }), { level: 90, keep: { level: 80 } });
   assert.deepEqual(c({ level: 90, locked: ['cons'], keep: { cons: 2 } }), { level: 90 }, 'a lock for an unset field is dropped');
@@ -193,7 +195,7 @@ test('accepting a held read after a manual edit refreshes the roster and surface
   s.setManual('mualani', { level: 90 }, 50);
   assert.equal(s.resolveField('mualani', 'level', 85, '85', 60), true);
   const chars = Scanner.read(s.file);
-  assert.equal(Scanner.mergeBuilds({}, chars)[10000102].scanned, 60);
+  assert.equal(genshin.mergeBuilds({}, chars)[10000102].scanned, 60);
   assert.deepEqual(V.conflicts(chars.mualani), [{ field: 'level', mine: 90, scanned: 85 }]);
   assert.equal(V.readTime({ updated: 60, lastRead: 'bad' }), 60);
   assert.equal(V.readTime({ updated: Infinity, lastRead: 70 }), 70);

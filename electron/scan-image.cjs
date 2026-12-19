@@ -2,26 +2,6 @@
 // svart-på-hvitt før OCR. Bare rene funksjoner på BGRA-piksler (slik Electron gir dem fra
 // nativeImage.toBitmap()), så alt kan testes uten Electron (test/scan.test.cjs).
 
-// Områdene som brøkdeler av et 16:9-bilde, målt på Genshin-skjermbilder i 2560x1440.
-const REGIONS = {
-  head: [0.06, 0, 0.25, 0.08], // "Hydro / Mualani" øverst til venstre
-  panel: [0.74, 0.1, 0.985, 0.97], // panelet til høyre med stats, våpen, talents osv.
-  // Serenitea Pot (Realm currency). Plasseringen må kontrolleres mot ekte skjermbilder (docs/specs/120.md).
-  teapot: [0.55, 0.02, 0.985, 0.2], // "Realm Currency 2140/2400" og "Trust Rank 8"
-  shop: [0.1, 0.12, 0.9, 0.95], // realm-butikkens vareliste
-  // Bag counts (idea 99). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av inventaret (docs/specs/99.md).
-  bagDetail: [0.7, 0.08, 0.985, 0.3], // navnet på valgt materiale i panelet til høyre
-  bagGrid: [0.05, 0.13, 0.66, 0.95], // rutenettet; tallet står under hver rute
-  // Artifact inventory and domain rewards (ideas 96 and 123). Må kontrolleres mot ekte 16:9-skjermbilder (docs/specs/96.md).
-  invDetail: [0.7, 0.08, 0.985, 0.75], // detaljpanelet til det valgte artefaktet i inventaret
-  domainTitle: [0.3, 0.02, 0.7, 0.2], // domenenavnet på inngangsskjermen før runden
-  rewards: [0.2, 0.35, 0.8, 0.65], // raden med belønningsfliser etter runden
-  hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
-};
-
-// Midten av de seks constellation-ikonene (høyre side av Constellation-fanen).
-const CONS_NODES = [[0.7955, 0.2566], [0.824, 0.3584], [0.843, 0.4619], [0.843, 0.5646], [0.824, 0.6681], [0.7865, 0.7699]];
-
 // Spillet tegner grensesnittet i en 16:9-flate midt i bildet. Brøk -> piksel i det faktiske bildet.
 function frame(W, H) {
   const w = Math.min(W, Math.round((H * 16) / 9));
@@ -102,17 +82,6 @@ function darkShare(bgra, W, H, cx, cy, r) {
   return n ? dark / n : 0;
 }
 
-function consUnlocked(bgra, W, H) {
-  const f = frame(W, H);
-  const r = Math.max(2, Math.round(0.02 * f.h));
-  const locked = CONS_NODES.map((p) => {
-    const [x, y] = at(W, H, p);
-    return darkShare(bgra, W, H, x, y, r) > 0.2;
-  });
-  const n = locked.indexOf(true);
-  return n < 0 ? 6 : n;
-}
-
 // Ruten som er valgt i inventaret: den har en lys ramme. Gir { x, y, width, height } i bildets egne piksler, eller null.
 // Finner en lys vannrett kant, så en like lang kant et stykke under, og sjekker at begge sidene også er lyse.
 // Bare en pikselsjekk (som consUnlocked); grensene må måles mot ekte skjermbilder.
@@ -186,4 +155,4 @@ function rewardTiles(bgra, w, h) {
   return { five: tiles.filter((t) => t === 5).length, four: tiles.filter((t) => t === 4).length };
 }
 
-module.exports = { rewardTiles, REGIONS, CONS_NODES, frame, rect, at, binarize, signature, same, consUnlocked, selectedCell };
+module.exports = { rewardTiles, frame, rect, at, binarize, signature, same, darkShare, selectedCell };

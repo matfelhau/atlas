@@ -168,7 +168,8 @@ export function inventory(pieces = [], builds = {}, nameOf = (id) => id) {
     const w = worn.get(sig);
     const wearer = w ? w.char : null;
     // The stored wearer has no build loaded: we cannot tell whether the piece moved, so the owner is uncertain.
-    const uncertain = !wearer && !!p.char && !builds?.[p.char]?.relics?.length;
+    // Only a scanned piece in the same slot shows the owner has moved on; other slots say nothing about this one.
+    const uncertain = !wearer && !!p.char && !(builds?.[p.char]?.relics || []).some((r) => r?.slot === p.relic?.slot);
     rows.push({ id: p.id, relic: p.relic, wearer, wearerName: wearer ? nameOf(wearer) : null, wearerKnown: !!wearer || !p.char, ownerUncertain: uncertain, at: p.at, removable: !wearer && !uncertain });
   }
   for (const [sig, w] of worn) {
