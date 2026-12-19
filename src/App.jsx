@@ -23,10 +23,10 @@ import { readProfile, profileView } from './profile.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
-import { applyPulls } from './pulls.js';
+import { pullsAfterSave } from './pulls.js';
 import { applyJournal } from './journal.js';
 import { applyVersionNote } from './versionDiary.js';
-import { applySavings } from './savings.js';
+import { savingsAfterSave, savingsAfterPulls } from './savings.js';
 import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyResolutions } from './resolutions.js';
@@ -49,6 +49,7 @@ import { changePass } from './passes.js';
 import { applyCheckin } from './checkin.js';
 import { applyProfile } from './profile.js';
 import { applyTokens } from './a11y.js';
+import { wishlistAfterEdit } from './wishlistSync.js';
 import { ColourBlindContext } from './a11yContext.js';
 import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, isFavouriteGame } from './pins.js';
 
@@ -137,8 +138,9 @@ export default function App() {
   const setOwned = window.atlas.setOwned;
 
   const setWishlist = (gameId, ids) => {
-    setState({ ...state, wishlist: { ...state.wishlist, [gameId]: ids } });
-    window.atlas.setWishlist(gameId, ids);
+    const next = wishlistAfterEdit(state, gameId, ids);
+    setState(next.state);
+    window.atlas.setWishlist(gameId, next.delta);
   };
 
   const setPlan = (gameId, items) => {
@@ -152,9 +154,10 @@ export default function App() {
     window.atlas.setObtained(gameId, charId, values);
   };
   const setPulls = (gameId, value) => {
-    const pulls = applyPulls(state.pulls, state.games, gameId, value);
+    const isDemo = (state.pullsDemo || []).includes(gameId);
+    const pulls = pullsAfterSave(state.pulls, state.games, gameId, value, isDemo);
     if (!pulls) return;
-    setState({ ...state, pulls });
+    setState({ ...state, pulls, pullsDemo: (state.pullsDemo || []).filter((id) => id !== gameId), savings: savingsAfterPulls(state.savings, pulls, gameId) });
     window.atlas.setPulls(gameId, value);
   };
   // Korrigert spilletid: main lagrer og sender ny state (øktene er kuttet der), så ingen lokal oppdatering her.
@@ -172,7 +175,8 @@ export default function App() {
     window.atlas.setVersionNote(gameId, version, value);
   };
   const setSavings = (gameId, value) => {
-    const savings = applySavings(state.savings, state.games, gameId, value);
+    // Same strip as main: a save from the demo reserve drops it, as a reload would.
+    const savings = savingsAfterSave(state.savings, state.games, gameId, value);
     if (!savings) return;
     setState({ ...state, savings });
     window.atlas.setSavings(gameId, value);

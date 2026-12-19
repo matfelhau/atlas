@@ -4,7 +4,43 @@ import shared from '../electron/savings.cjs';
 import { patches } from './time.js';
 import { totalPulls, itemPlural } from './pulls.js';
 import { effective, visible } from './shelf.js';
-export const { MAX_EXTRA, cleanSavings, applySavings } = shared;
+export const { MAX_EXTRA, MAX_RESERVE, cleanSavings, applySavings, stripDemoReserve } = shared;
+// Live savings after a save: the same demo strip as main (set-savings), so the screen matches a reload.
+export const savingsAfterSave = (savings, games, gameId, value) => applySavings(savings, games, gameId, stripDemoReserve(value));
+
+// Live state after the user's first personal pulls entry: the marked demo reserve (demoReserve: true) is not theirs, so it
+// leaves the live savings at once (main never stores it). An unmarked reserve, other games and other settings stay.
+export function dropDemoReserve(savings, gameId) {
+  const cur = savings?.[gameId];
+  if (!cur || cur.demoReserve !== true) return savings;
+  const { reserve, demoReserve, ...rest } = cur;
+  const next = { ...savings };
+  if (Object.keys(rest).length) next[gameId] = rest;
+  else delete next[gameId];
+  return next;
+}
+// Live savings after a pulls edit: when the game now has a personal pulls entry, the demo reserve is dropped.
+export function savingsAfterPulls(savings, pulls, gameId) {
+  const mine = pulls?.[gameId];
+  const has = !!mine && typeof mine === 'object' && Object.keys(mine).length > 0;
+  return has ? dropDemoReserve(savings, gameId) : savings;
+}
+
+// The wishlist the Reserve odds may use. The demo wishlist (wishlistDemo: shown only because the user has none) is a sample
+// target, so it only counts while the whole estimate is demo too: demo pulls and the marked demo reserve. With a personal
+// wallet or a personal reserve there is no target, and the widget shows the no-target hint instead of demo odds.
+export function reserveWishlist(wishlist, wishlistDemo, demoPulls, settings) {
+  const list = Array.isArray(wishlist) ? wishlist : [];
+  if (!wishlistDemo) return list;
+  return demoPulls && settings?.demoReserve === true ? list : [];
+}
+
+// The one rule for a sample wallet next to the user's own wishlist, shared by Home (crossGame) and Savings so they cannot disagree:
+// the sample pulls, pity and guarantee are not the user's, so the balance is unknown (undefined), never sample math.
+export function walletForView(value, demoPulls, wishlist, wishlistDemo) {
+  const ownList = Array.isArray(wishlist) && wishlist.length > 0 && !wishlistDemo;
+  return demoPulls && ownList ? undefined : value;
+}
 
 const DAY_MS = 86400000;
 const WEEK = 7;
@@ -110,11 +146,20 @@ export function weekly(model, settings, base, from, to, rate = 160, eventIds = n
   return out.map((d) => ({ day: addDays(from, d), pulls: base + incomeUntil(model, settings, from, addDays(from, d), rate, eventIds).pulls }));
 }
 
+// Reserven spilleren velger (pulls å beholde). have = pulls (null uten lommebok). Satt = heltall 1 eller mer.
+// Uten reserve er free = have og short = 0. Uten lommebok er free og short null, aldri 0.
+export function reserveStatus(have, reserve) {
+  const set = Number.isInteger(reserve) && reserve >= 1;
+  if (!set) return { set: false, reserve: 0, free: have, short: 0 };
+  if (have === null) return { set: true, reserve, free: null, short: null };
+  return { set: true, reserve, free: Math.max(0, have - reserve), short: Math.max(0, reserve - have) };
+}
+
 // Alt Savings-fanen viser, samlet. game = spilloppføring (pulls, savings, patches), value = state.pulls[game.id],
 // wishlist = id-er, names = id -> navn. Uten patchdato er prognosen null og bare "nå" regnes.
 // events = event-listen fra build() i src/events.js; id-ene hindrer at en belønning telles to ganger.
 // Uten pulls (have === null) er byPatch null, målene 'unknown', short null og series tom; income er fortsatt et estimat.
-export function summary(game, value, settings, wishlist, names, now, rate = game.pulls.rate || 160, events = []) {
+export function summary(game, value, settings, wishlist, names, now, rate = game.pulls.rate || 160, events = [], demoPulls = false) {
   const banner = game.pulls.banners[0];
   const have = totalPulls(value?.wallet, rate);
   const patch = nextPatch(game, now);
@@ -122,8 +167,16 @@ export function summary(game, value, settings, wishlist, names, now, rate = game
   const income = patch ? incomeUntil(game.savings, settings, now, patch.day, rate, eventIds) : null;
   const byPatch = income && have !== null ? have + income.pulls : null;
   const targets = (wishlist || []).map((id) => ({ id, name: names?.[id] || id }));
+  // The reserve is the player's own, so it is only measured against their own balance. While the pulls shown are the demo
+  // wallet (demoPulls) and the reserve is not the demo reserve, the personal balance is missing: Unknown, never demo math.
+  const ownBalance = !demoPulls || settings?.demoReserve === true;
+  const reserveHave = ownBalance ? have : null;
+  const reserveBy = ownBalance ? byPatch : null;
   return {
-    have, patch, income, byPatch,
+    have, patch, income, byPatch, reserveHave,
+    reserve: reserveStatus(reserveHave, settings?.reserve),
+    reserveByPatch: reserveBy === null ? null : reserveStatus(reserveBy, settings?.reserve),
+    pityKnown: Number.isFinite(value?.pity?.[banner.id]),
     pity: Math.max(0, value?.pity?.[banner.id] || 0),
     guaranteed: !!banner.guarantee && !!value?.guaranteed?.[banner.id],
     daysLeft: patch ? daysBetween(now, patch.day) : null,
@@ -178,7 +231,8 @@ export function averageNet(rows) {
 
 // Én rad per synlig spill med pulls, til Home-widgeten "Pull savings". Ingen sum på tvers av spill og ingen estimat.
 // mods = { [gameId]: gameModule(id) }. have/currency/items er null uten lagret lommebok (aldri 0).
-// reserve er null til reserve-innstillingen (#135) finnes.
+// reserve er null uten satt reserve (#135). Reserven er spillerens egen: mot demo-lommeboken regnes bare den merkede demo-reserven
+// (demoReserve), ellers er free null (Unknown), aldri demo-regning.
 export function crossGame(state, mods = {}, now = Date.now()) {
   const games = Array.isArray(state?.games) ? state.games : [];
   const pulls = state?.pulls && typeof state.pulls === 'object' ? state.pulls : {};
@@ -186,9 +240,9 @@ export function crossGame(state, mods = {}, now = Date.now()) {
   return games.filter((g) => g && g.pulls && typeof g.pulls === 'object' && visible(effective(state.shelf?.[g.id], g, state.sessions, now))).map((game) => {
     // Demo and own data stay apart: a demo wallet never goes with the user's own wishlist (balance unknown, not made up).
     const walletDemo = (state.pullsDemo || []).includes(game.id);
-    const ownList = Array.isArray(state.wishlist?.[game.id]) && state.wishlist[game.id].length > 0 && !(state.wishlistDemo || []).includes(game.id);
-    const hide = walletDemo && ownList;
-    const wallet = hide ? undefined : pulls[game.id]?.wallet;
+    const view = (v) => walletForView(v, walletDemo, state.wishlist?.[game.id], (state.wishlistDemo || []).includes(game.id));
+    const hide = view(true) === undefined;
+    const wallet = view(pulls[game.id])?.wallet;
     const have = totalPulls(wallet, game.pulls.rate);
     // Home shows one wallet with one date: the sample wallet only takes dates from the sample log, a saved wallet only from the user's own.
     // (Savings keeps the user's own log either way.)
@@ -199,10 +253,13 @@ export function crossGame(state, mods = {}, now = Date.now()) {
     const demoList = (state.wishlistDemo || []).includes(game.id) && !walletDemo;
     const first = Array.isArray(state.wishlist?.[game.id]) && !demoList ? state.wishlist[game.id][0] : null;
     const target = first ? ((mods?.[game.id]?.characters || []).find((c) => c.id === first)?.name ?? null) : null;
+    const settings = state.savings?.[game.id];
+    const mine = !walletDemo || settings?.demoReserve === true;
+    const status = reserveStatus(mine ? have : null, settings?.reserve);
     const feats = mods?.[game.id]?.features || game.features || [];
     return {
       game, have, currency: have === null ? null : num(wallet?.currency), items: have === null ? null : num(wallet?.items),
-      currencyName: game.pulls.currency || '', itemName: itemPlural(game.pulls.item), at, target, reserve: null,
+      currencyName: game.pulls.currency || '', itemName: itemPlural(game.pulls.item), at, target, reserve: status.set ? status : null,
       href: `#/game/${game.id}/pulls/${feats.includes('savings') ? 'savings' : 'pity'}`,
     };
   });

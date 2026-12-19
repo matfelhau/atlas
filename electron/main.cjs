@@ -171,7 +171,7 @@ function state() {
     pulls: savingsSrc.pulls, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: dd.goals || store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
     resolutions: dd.resolutions || store.data.resolutions || {},
-    savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
+    savings: dd.savings || store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra, reserve } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
     wishlistDemo: savingsSrc.wishlistDemo, // spill der ønskelista over er demo-lista
     pullsDemo: savingsSrc.pullsDemo, // spill der lommeboken over er demo-lommeboken
@@ -511,10 +511,10 @@ ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
   push();
 });
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
-ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
-  if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
-  ids = demo.stripDemoWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo);
-  store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
+ipcMain.handle('set-wishlist', (_e, gameId, delta) => {
+  const list = demo.saveWishlist(store.data, games, gameId, delta); // delta på den lagrede lista, aldri demo-lista
+  if (!list) return;
+  store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: list };
   store.save();
   push(); // wishlistDemo skal følge med, så Home viser samme mål som etter en omlasting
 });
@@ -577,7 +577,7 @@ ipcMain.handle('set-version-note', (_e, gameId, version, value) => {
 
 // Savings-innstillinger (Welkin, ekstra inntekt). Valideringen ligger i electron/savings.cjs (delt med src/savings.js).
 ipcMain.handle('set-savings', (_e, gameId, value) => {
-  const next = applySavings(store.data.savings, games, gameId, value);
+  const next = applySavings(store.data.savings, games, gameId, demo.stripDemoSavings(value));
   if (!next) return;
   store.data.savings = next;
   store.save();

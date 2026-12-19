@@ -341,7 +341,7 @@ export function PullSavingsWidget({ state, now }) {
               )}
               {r.at !== null && <div className="muted small">Saved {fmt(r.at, { day: 'numeric', month: 'short' })}</div>}
               {r.target && <div className="muted small">Saving for {r.target}</div>}
-              {r.reserve && <div className="muted small">{n(r.reserve.free)} before your reserve</div>}
+              {r.reserve && (r.reserve.free !== null ? <div className="muted small">{n(r.reserve.free)} before your reserve</div> : r.have !== null && <div className="muted small">Unknown before your reserve</div>)}
             </a>
           ))}
         </div>
