@@ -67,7 +67,7 @@ const PERCENT_OF = { FIGHT_PROP_HP: 'FIGHT_PROP_HP_PERCENT', FIGHT_PROP_ATTACK: 
 const PROPS = PROP_LABELS.map(([label, id]) => ({ id, label, percent: PERCENT_OF[id] }));
 const readProp = (line) => Parse.readProp(line, PROPS);
 const STATS_SKIP = /Base\s*ATK|\+\s*\d/i; // våpen og artefakt-totaler er ikke karakterens stats
-const readStats = (text) => Parse.readStats(text, STAT_LABELS, STATS_SKIP);
+const readStats = (text, onNumber) => Parse.readStats(text, STAT_LABELS, STATS_SKIP, { groupedKey: 'hp', onNumber });
 
 const SLOTS = [['Flower of Life', 'flower'], ['Plume of Death', 'plume'], ['Sands of Eon', 'sands'], ['Goblet of Eonothem', 'goblet'], ['Circlet of Logos', 'circlet']];
 
@@ -123,7 +123,9 @@ function readFriendship(text) {
 
 function parseAttributes(text) {
   const lv = levelOf(text);
-  const stats = readStats(text);
+  let hpSource;
+  const stats = readStats(text, (raw, value) => { hpSource = { raw, value }; });
+  if (hpSource) Conf.statSources.set(stats, { hp: hpSource });
   const f = readFriendship(text);
   if (!lv && !Object.keys(stats).length) return null;
   return {
@@ -262,6 +264,8 @@ function parse(screen, passes, ctx) {
     const parts = passes.map(parseAttributes).filter(Boolean);
     if (parts.length) {
       patch = parts.reduce((a, b) => ({ ...b, ...a, stats: { ...b.stats, ...a.stats } }));
+      const hpPass = parts.find((p) => p.stats.hp != null);
+      if (hpPass) Conf.statSources.set(patch.stats, Conf.statSources.get(hpPass.stats));
       if (patch.level == null && !Object.keys(patch.stats).length) patch = null;
     }
   } else if (screen === 'profile') {
