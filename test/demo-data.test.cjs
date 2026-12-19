@@ -28,12 +28,13 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
     owned: { genshin: ['x'], hsr: [] },
+    modeRuns: { hsr: { log: [{ id: 'mine' }] } },
     charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
     breaks: { rest: ['2026-12-17'], trips: [] },
@@ -113,6 +114,61 @@ test('set-teams leaves teams alone when demo is off, the user has teams or it is
   assert.equal(demo.stripDemoTeams(t, {}, 'hsr', true), t);
   assert.equal(demo.stripDemoTeams(null, {}, 'genshin', true), null);
   assert.deepEqual(demo.stripDemoTeams({ custom: ['a'] }, {}, 'genshin', true), { custom: ['a'] });
+});
+
+test('Universe samples use the current server week, two modes and four weeks of valid runs', () => {
+  const hsr = require('../electron/games/hsr.cjs');
+  const { gameWeek } = require('../electron/checklist.cjs');
+  const { cleanRun, read } = require('../electron/moderuns.cjs');
+  const monday = Date.UTC(2026, 11, 21, 3);
+  for (const now of [monday - 1, monday, NOW]) {
+    const sample = demo.modeRuns(now);
+    const { weekly, log } = sample.hsr;
+    assert.deepEqual(read(sample, [hsr], now), sample);
+    assert.equal(log.length, 12);
+    assert.equal(new Set(log.map(r => r.id)).size, 12);
+    assert.equal(log.filter(r => !r.cleared).length, 2);
+    assert.ok(log.slice(0, 10).some(r => !r.cleared));
+    assert.ok(log.every(r => r.at <= now && r.at > now - 28 * 86400000));
+    for (const mode of hsr.modeRuns.modes) {
+      assert.equal(weekly[mode.id].week, gameWeek(now, hsr.checklist.reset, 1));
+      assert.ok(weekly[mode.id].points > 0);
+      assert.ok(log.slice(0, 10).some(r => r.mode === mode.id));
+    }
+    for (const run of log) {
+      assert.deepEqual(cleanRun(run, hsr.modeRuns), run);
+      assert.ok(hsr.modeRuns.modes.some(m => m.id === run.mode));
+      assert.equal(typeof run.level, 'number');
+      assert.equal(run.stage, null);
+      assert.equal(run.path, null);
+    }
+  }
+});
+
+test('Universe demo is display-only and never joins the first saved points or run', () => {
+  const hsr = require('../electron/games/hsr.cjs');
+  const { applyAction } = require('../electron/moderuns.cjs');
+  const mode = hsr.modeRuns.modes[0].id;
+  const stored = { other: { log: [{ id: 'mine' }] }, hsr: { weekly: {}, log: [] } };
+  const before = structuredClone(stored);
+  assert.equal(demo.withDemoData({ modeRuns: stored }, false, NOW).modeRuns, undefined);
+  const demoState = demo.withDemoData({ modeRuns: stored }, true, NOW);
+  assert.deepEqual(demoState.modeRunsDemo, ['hsr']);
+  const shown = demoState.modeRuns;
+  assert.deepEqual(shown, { other: stored.other, ...demo.modeRuns(NOW) });
+  assert.deepEqual(stored, before);
+  assert.equal(applyAction(stored, [hsr], 'hsr', { remove: shown.hsr.log[0].id }, NOW), null);
+  const points = applyAction(stored, [hsr], 'hsr', { points: { mode, value: 0 } }, NOW);
+  const added = applyAction(stored, [hsr], 'hsr', { add: { mode, level: 1, cleared: true } }, NOW);
+  assert.deepEqual(points.hsr.log, []);
+  assert.equal(points.hsr.weekly[mode].points, 0);
+  assert.deepEqual(added.hsr.weekly, {});
+  assert.equal(added.hsr.log.length, 1);
+  for (const modeRuns of [points, added]) {
+    assert.equal(demo.withDemoData({ modeRuns }, true, NOW).modeRuns, undefined);
+    assert.equal(demo.withDemoData({ modeRuns }, true, NOW).modeRunsDemo, undefined);
+    assert.equal(JSON.stringify(modeRuns).includes('demo-'), false);
+  }
 });
 
 test('withDemoData does not change its input', () => {
