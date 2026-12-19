@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanBosses, bossRows, bossTeam, bannerFits, dateText, dayKey, NO_WEAKNESS, NO_HALF_ELEMENT, TOO_FEW } from '../src/bosses.js';
+import { cleanBosses, bossRows, bossTeam, bannerFits, bossModel, dateText, NO_WEAKNESS, NO_HALF_ELEMENT, TOO_FEW } from '../src/bosses.js';
 
 const EL = ['Pyro', 'Hydro', 'Electro'];
 const src = 'https://wiki.hoyolab.com/x';
@@ -127,19 +127,24 @@ test('bossTeam rejects a raw unknown element when given the known list', () => {
   assert.deepEqual(bossTeam(r, ctx, ['Pyro']), { team: null, reason: NO_WEAKNESS });
 });
 
-test('dayKey is stable within a day and changes on the next day (memo key for BossTeams)', () => {
-  const a = new Date(2026, 11, 19, 0, 5).getTime();
-  const b = new Date(2026, 11, 19, 23, 55).getTime();
-  const c = new Date(2026, 11, 20, 0, 5).getTime();
-  assert.equal(dayKey(a), dayKey(b));
-  assert.notEqual(dayKey(b), dayKey(c));
-  assert.equal(dayKey(a), dayKey(a + 1));
-});
-
-test('BossTeams memo does not depend on a per-render Date.now() value', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const src = await readFile(new URL('../src/pages/BossTeams.jsx', import.meta.url), 'utf8');
-  const deps = src.match(/\}, \[([^\]]*)\]\);/)[1];
-  assert.ok(!/\bnow\b/.test(deps), deps);
-  assert.ok(/\bday\b/.test(deps));
+test('bossModel: same props, injected clock, banner status goes next, now, past', async () => {
+  const { render } = await import('./helpers/render.mjs');
+  const start = new Date(2026, 11, 19, 12).getTime();
+  const end = new Date(2026, 11, 19, 13).getTime();
+  const props = {
+    game: { id: 'g', weeklyBosses: { bosses: [] } }, details: {}, teams: undefined, ctx, known: ['Pyro', 'Hydro'], banners: [bn(['x'], start, end)],
+    mod: { endgame: { modes: [], cycles: [] }, bosses: { list: [{ kind: 'world', id: 'w1', name: 'Boss', elements: ['Hydro'] }] } },
+  };
+  const kindAt = (now) => bossModel({ ...props, now }).fits['world:w1'][0]?.kind ?? 'past';
+  assert.deepEqual([start - 1, start, end].map(kindAt), ['next', 'now', 'past']);
+  const view = (now) => {
+    const m = bossModel({ ...props, now });
+    return render('../../src/pages/BossTeams.jsx', {
+      rows: m.rows, filter: 'world', setFilter() {}, kinds: [{ id: 'world', label: 'World bosses' }], show: true, setShow() {},
+      fits: m.fits, chars, shares: {}, onWish() {}, wish: [],
+    }, 'BossTeamsView');
+  };
+  assert.match(await view(start - 1), /Next banner/);
+  assert.match(await view(start), /On banner now/);
+  assert.doesNotMatch(await view(end), /Next banner|On banner now/);
 });

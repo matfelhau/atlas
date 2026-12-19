@@ -1,6 +1,7 @@
 // Bosses and suggested teams (#165): pure helpers, no React and no game words. Tested in test/bosses.test.mjs.
 // The suggestion itself is suggestTeam from src/endgame.js; nothing is ranked twice.
-import { suggestTeam, unownedFits, weekday } from './endgame.js';
+import { suggestTeam, unownedFits, weekday, evaluate } from './endgame.js';
+import { bossesFor } from './weeklyBosses.js';
 import { wishStatus, bannerId } from './banners.js';
 import { uiDate as dm } from './labels.js';
 
@@ -87,8 +88,11 @@ export function bannerFits(row, ctx, banners, now, limit = 3) {
 // "Wed 16 Dec", a fixed date and never a countdown.
 export const dateText = (at) => `${weekday(at)} ${dm(at, { day: 'numeric' })} ${dm(at, { month: 'short' })}`;
 
-// Local calendar day as a stable memo key ("2026-12-19"). Banner and cycle dates are fixed days, so a day is fine enough.
-export const dayKey = (now) => {
-  const d = new Date(now);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-};
+// Everything that depends on the clock (cycle pick, banner status), computed from `now` on every render.
+// Only ctx and known are memoized by the page; they do not depend on time.
+export function bossModel({ game, mod, details, teams, ctx, known, banners, now }) {
+  const modes = evaluate({ game, endgame: mod.endgame, teams, ctx, now });
+  const rows = bossRows(bossesFor(game, details), mod.bosses.list, modes, known).map((r) => ({ ...r, ...bossTeam(r, ctx, known) }));
+  const fits = Object.fromEntries(rows.map((r) => [r.key, bannerFits(r, ctx, banners, now)]));
+  return { rows, fits };
+}

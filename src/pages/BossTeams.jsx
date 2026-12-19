@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react';
 import { Toggle } from '../settingsParts.jsx';
 import { Avatars } from './Readiness.jsx';
 import { buildsByChar } from '../roster.js';
-import { buildContext, evaluate, addWish, share } from '../endgame.js';
-import { bossesFor } from '../weeklyBosses.js';
-import { bossRows, bossTeam, bannerFits, dateText, dayKey, NO_MATCH } from '../bosses.js';
+import { buildContext, addWish, share } from '../endgame.js';
+import { bossModel, dateText, NO_MATCH } from '../bosses.js';
 
 const EMPTY = {
   weekly: 'Boss list unknown',
@@ -19,22 +18,18 @@ const join = (list) => list.join(', ');
 export default function BossTeams({ game, mod, details, state, wish, setWish }) {
   const [filter, setFilter] = useState(mod.bosses.kinds[0].id);
   const [show, setShow] = useState(false);
-  // The memo keys on the calendar day, not on Date.now(), which changes every render and made the memo useless.
-  const day = dayKey(Date.now());
   const banners = state.banners?.[game.id];
-  const model = useMemo(() => {
-    const now = Date.now();
+  // Only the time-independent work is memoized. Banner status and cycles use the clock at render time.
+  const base = useMemo(() => {
     const ctx = buildContext({
       characters: mod.characters, owned: state.owned?.[game.id], builds: state.builds?.[game.id], details,
       targets: state.targets?.[game.id], presets: mod.targetPresets, buildsByChar,
     });
     const known = (mod.elements || []).map(([name]) => name);
-    const modes = evaluate({ game, endgame: mod.endgame, teams: state.teams?.[game.id], ctx, now });
-    const rows = bossRows(bossesFor(game, details), mod.bosses.list, modes, known).map((r) => ({ ...r, ...bossTeam(r, ctx, known) }));
-    const fits = Object.fromEntries(rows.map((r) => [r.key, bannerFits(r, ctx, banners, now)]));
     const shares = Object.fromEntries(Object.entries(ctx.rows).map(([id, list]) => [id, share(list)]));
-    return { rows, fits, shares };
-  }, [game, mod, details, state.owned, state.builds, state.targets, state.teams, banners, day]);
+    return { ctx, known, shares };
+  }, [game, mod, details, state.owned, state.builds, state.targets]);
+  const model = { ...bossModel({ game, mod, details, teams: state.teams?.[game.id], ctx: base.ctx, known: base.known, banners, now: Date.now() }), shares: base.shares };
 
   return (
     <BossTeamsView
