@@ -142,8 +142,7 @@ test('hasRuns tells whether a game has any run', () => {
 test('main keeps the endgame reader behind the ENDGAME_READER flag, off by default, and set-endgame-run takes only confirm and remove', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../electron/main.cjs'), 'utf8');
   assert.match(src, /const ENDGAME_READER = false;/);
-  assert.match(src, /onEndgame: ENDGAME_READER \?/);
-  assert.match(src, /endgameRead: ENDGAME_READER \?/);
+  assert.match(src, /endgame: ENDGAME_READER \?/, 'the handler is only wired when the flag is on, so the scanner never reads the screen');
   assert.match(src, /ipcMain\.handle\('set-endgame-run'/);
   assert.match(src, /EndgameLog\.applyRun\(/);
   const pre = require('fs').readFileSync(require('path').join(__dirname, '../electron/preload.cjs'), 'utf8');
