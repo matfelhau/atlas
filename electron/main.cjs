@@ -151,6 +151,8 @@ function state() {
   if (!dd.passes) samplePasses = null;
   const passes = Passes.read(samplePasses ?? dd.passes ?? store.data.passes, games, Date.now());
   const storyDemo = !storyEdited && !!dd.story;
+  const realGear = store.data.gear?.genshin;
+  const gearSample = !!dd.gear && !realGear?.pieces?.length && !realGear?.runs?.length;
   const away = Away.cleanAway(store.data.away, store.data.sessions);
   return {
     games,
@@ -200,7 +202,8 @@ function state() {
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
-    gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
+    gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt, lest inventar og domenerunder per spill (electron/gear.cjs)
+    gearDemo: { pieces: gearSample, runs: gearSample }, // demo-rader i gear er bare i minnet
     breaks: Breaks.cleanBreaks(dd.breaks || store.data.breaks, breakIds),
     played: Played.cleanPlayed(dd.played || store.data.played, games), // Records › Played log (electron/played.cjs); demo-rader bare i minnet
     patchChangesDemo: useDemo ? demo.PATCH_CHANGES : [], // Patch changes: prøverader, bare i minnet i demo-modus (docs/specs/98.md)
@@ -251,6 +254,11 @@ async function captureScreens() {
 
 const materialIds = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-details.json'), 'utf8')).materials || {}));
 
+// Artefakt-inventaret og domenebelønninger (idé 96 og 123) er bygd og testet mot tekst- og pikselfiksturer, men regionene og fargene
+// er ikke målt mot ekte skjermbilder ennå (docs/specs/96.md, åpent spørsmål 2). Slå på først når de er målt.
+const READ_INVENTORY = false;
+const READ_DOMAIN_REWARDS = false;
+
 function startScanner() {
   const characters = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-characters.json'), 'utf8'));
   const details = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-details.json'), 'utf8'));
@@ -266,6 +274,11 @@ function startScanner() {
       const next = Gear.recordScan(store.data.gear, games.map((g) => g.id), 'genshin', result, Date.now());
       if (next) { store.data.gear = next; store.save(); }
     },
+    inventory: READ_INVENTORY,
+    onRun: READ_DOMAIN_REWARDS ? (run, now) => {
+      const next = Gear.recordRun(store.data.gear, games.map((g) => g.id), 'genshin', run, now);
+      if (next) { store.data.gear = next; store.save(); }
+    } : undefined,
     onRealm: ({ coins, rank, shop }, now) => {
       const g = games.find((x) => x.id === 'genshin');
       if (!g?.realm) return;
@@ -753,7 +766,7 @@ ipcMain.handle('set-checkin', (_e, gameId, done) => {
   store.save();
   return true;
 });
-// Gear: only manual weapons and artifact owner changes come from the renderer.
+// Gear: only manual weapons, artifact owner changes and removing a piece or the newest run come from the renderer.
 ipcMain.handle('set-gear', (_e, gameId, value) => {
   const change = Gear.rendererChange(store.data.gear, games, gameId, value, store.data.owned?.[gameId]);
   if (!change) return false;

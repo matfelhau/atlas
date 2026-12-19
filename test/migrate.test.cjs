@@ -352,3 +352,22 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.deepEqual(rows.genshin, previous.cooldowns.genshin);
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
 });
+
+test('artifact inventory and domain runs survive migration; older gear loads with empty lists', () => {
+  const Gear = require('../electron/gear.cjs');
+  const file = '0.1.86-artifacts.json';
+  assert.equal(newest, file);
+  const previous = raw('0.1.80-exploration.json');
+  const { dir, store } = load(file);
+  store.flush();
+  const gear = new Store(dir).data.gear.genshin;
+  assert.equal(gear.pieces.length, 2);
+  assert.equal(gear.runs.length, 3);
+  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, last: gear.last });
+  assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.pieces.length, 2);
+  assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.runs[2].domain, null);
+  assert.deepEqual({ ...raw(file), gear: previous.gear }, { ...previous, gear: previous.gear });
+  // 0.1.9-gear.json has neither list: they read as empty.
+  const old = Gear.cleanGear(migrate(raw('0.1.9-gear.json')).gear);
+  for (const e of Object.values(old)) assert.deepEqual([e.pieces, e.runs], [[], []]);
+});

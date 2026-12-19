@@ -12,6 +12,10 @@ const REGIONS = {
   // Bag counts (idea 99). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av inventaret (docs/specs/99.md).
   bagDetail: [0.7, 0.08, 0.985, 0.3], // navnet på valgt materiale i panelet til høyre
   bagGrid: [0.05, 0.13, 0.66, 0.95], // rutenettet; tallet står under hver rute
+  // Artifact inventory and domain rewards (ideas 96 and 123). Må kontrolleres mot ekte 16:9-skjermbilder (docs/specs/96.md).
+  invDetail: [0.7, 0.08, 0.985, 0.75], // detaljpanelet til det valgte artefaktet i inventaret
+  domainTitle: [0.3, 0.02, 0.7, 0.2], // domenenavnet på inngangsskjermen før runden
+  rewards: [0.2, 0.35, 0.8, 0.65], // raden med belønningsfliser etter runden
   hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
 };
 
@@ -146,4 +150,40 @@ function selectedCell(bgra, w, h) {
   return null;
 }
 
-module.exports = { REGIONS, CONS_NODES, frame, rect, at, binarize, signature, same, consUnlocked, selectedCell };
+// Belønningsflisene etter et domene har ingen tekst, så de telles på farge: gull = 5 stjerner, lilla = 4 stjerner.
+// Midtbåndet (midterste tredel av høyden) skannes kolonne for kolonne; en sammenhengende rekke kolonner der minst
+// halvparten av pikslene har samme flatefarge er én flis. Gir { five, four }, eller null uten fliser. Fargegrensene må måles mot ekte skjermbilder.
+const gold = (r, g, b) => r >= 200 && g >= 140 && g <= 220 && b <= 130 && r - b >= 90 && r >= g;
+const purple = (r, g, b) => b >= 150 && r >= 100 && r <= 200 && g <= 150 && b - g >= 40 && r - g >= 15;
+function rewardTiles(bgra, w, h) {
+  if (!bgra || !(w > 0) || !(h > 0) || bgra.length < w * h * 4) return null;
+  const y0 = Math.floor(h / 3);
+  const y1 = Math.max(y0 + 1, Math.floor((h * 2) / 3));
+  const rows = y1 - y0;
+  const minWidth = Math.max(3, Math.round(w * 0.04));
+  const tiles = [];
+  let run = null;
+  const close = () => {
+    if (run && run.len >= minWidth) tiles.push(run.five > run.four ? 5 : 4);
+    run = null;
+  };
+  for (let x = 0; x < w; x++) {
+    let g5 = 0;
+    let p4 = 0;
+    for (let y = y0; y < y1; y++) {
+      const i = (y * w + x) * 4;
+      if (gold(bgra[i + 2], bgra[i + 1], bgra[i])) g5++;
+      else if (purple(bgra[i + 2], bgra[i + 1], bgra[i])) p4++;
+    }
+    const hit = Math.max(g5, p4) * 2 >= rows;
+    if (!hit) { close(); continue; }
+    if (!run) run = { len: 0, five: 0, four: 0 };
+    run.len++;
+    if (g5 >= p4) run.five++; else run.four++;
+  }
+  close();
+  if (!tiles.length) return null;
+  return { five: tiles.filter((t) => t === 5).length, four: tiles.filter((t) => t === 4).length };
+}
+
+module.exports = { rewardTiles, REGIONS, CONS_NODES, frame, rect, at, binarize, signature, same, consUnlocked, selectedCell };

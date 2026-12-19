@@ -101,5 +101,13 @@ test('screen bag is accepted with no character, and its field is kept', () => {
   const entry = L.cleanEntry({ at: NOW - 5, char: null, screen: 'bag', status: 'unsure', changed: 0, fields: ['bag.104302'], ms: 40, size: [1920, 1080], error: '' });
   assert.deepEqual([entry.screen, entry.char, entry.status, entry.fields], ['bag', null, 'unsure', ['bag.104302']]);
   assert.ok(L.SCREENS.includes('bag'));
-  assert.equal(L.cleanEntry({ at: NOW - 5, screen: 'inventory', status: 'saved' }), null);
+  assert.equal(L.cleanEntry({ at: NOW - 5, screen: 'nowhere', status: 'saved' }), null);
+});
+
+test('screens inventory and rewards are accepted, with and without a wearer', () => {
+  for (const screen of ['inventory', 'rewards']) {
+    assert.ok(L.SCREENS.includes(screen));
+    assert.equal(L.cleanEntry({ at: NOW - 5, char: null, screen, status: 'saved', changed: 1, fields: ['relic'] }).screen, screen);
+  }
+  assert.equal(L.cleanEntry({ at: NOW - 5, char: 'yelan', screen: 'inventory', status: 'saved' }).char, 'yelan');
 });

@@ -16,6 +16,7 @@ const INTERVAL = 2500; // så ofte skjermen sjekkes mens en karakterskjerm er å
 const MAX_DELAY = 10_000; // uten karakterskjerm dobles ventetiden opp til dette (2,5 → 5 → 10 s)
 const RESIN_REPEAT = 10 * 60 * 1000; // samme resin-verdi sendes på nytt først etter så lang tid (full resin blir stående)
 const HUD_REST = 60 * 1000; // etter at resin er lagret, leses HUD-en ikke på nytt før det har gått så lang tid (resin øker hvert 8. minutt)
+const DOMAIN_TTL = 30 * 60 * 1000; // domenenavnet fra inngangsskjermen huskes så lenge i minnet (idé 123)
 const IDLE = 2 * 60 * 1000; // OCR-motoren lukkes etter to minutter uten bruk
 
 // Klipp ut et område av et BGRA-bilde.
@@ -40,6 +41,8 @@ class Scanner {
   // onRealm: ({ coins?, rank?, shop? }, now) => void, kalt når teapot- eller butikkskjermen ble lest (Realm currency).
   // onResin: (value, now) => void, kalt når resin er lest to sjekker på rad (uten onResin leses ikke resin).
   // onBag: ({ id, count, conf }, now) => 'saved' | 'unchanged' | 'held' | null, kalt når inventaret ble lest med ett materiale valgt (idé 99).
+  // onRun: ({ at, domain, five, four }, now) => void, kalt når belønningsskjermen etter et domene ble lest (idé 123). Uten onRun leses den ikke.
+  // inventory: true leser detaljpanelet til ett artefakt i spillets inventar og sender det til onRelic (idé 96). Av som standard.
   // Uten onBag leses ikke inventaret. Hver lesing logges med onRead (screen 'bag').
   // onRead: (entry) => void, kalt etter hver lesing av en karakterskjerm (også feil) og for hver verdi
   // som er rettet for hånd (se electron/scanlog.cjs). probe() kaller den aldri.
@@ -47,14 +50,15 @@ class Scanner {
   // verdihistorikken (idé 77, electron/valuehist.cjs). changes: [{ field, from, to, ignored? }].
   // review: () => lagret review (electron/review.cjs), for husket valg. onReview({ char, screen, at, held }) kalles når usikre
   // verdier holdes tilbake (idé 74). ocr.words (valgfritt) = ordene fra siste kall: [{ text, conf, box }].
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onBag, onRead, review, onReview, onValues }) {
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onBag, onRun, inventory = false, onRead, review, onReview, onValues }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onBag, onRead, review, onReview, onValues });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onBag, onRun, inventory, onRead, review, onReview, onValues });
     this.crops = new Map(); // sak-id -> PNG som data-URL, bare i minnet (maks 30), aldri på disk
     this.collect = null; // ord fra OCR-passene mens panelet leses
     this.size = null; // [bredde, høyde] på bildet der en karakterskjerm sist ble sett
     this.sizeAt = null; // når
     this.realmSig = {}; // sist sette utseende per område (teapot, shop), og om det er lest
+    this.domain = null; // { name, at }: siste domenenavn lest på inngangsskjermen, bare i minnet
     this.hud = { pending: null, sent: null }; // resin-verdi sett én gang, og sist sendte verdi
     this.cost = null; // { capture, total, at }: ms brukt på siste sjekk (Scanner › Health)
     this.busy = false;
@@ -176,6 +180,8 @@ class Scanner {
       this.sig = null;
       if (this.onRealm) for (const frame of frames) await this.realm(frame, now);
       if (this.onBag) for (const frame of frames) await this.bag(frame, now);
+      if (this.inventory && this.onRelic) for (const frame of frames) await this.inventoryRead(frame, now);
+      if (this.onRun) for (const frame of frames) await this.rewards(frame, now);
       if (this.onResin) await this.readHud(frames, now);
       return null;
     } catch {
@@ -389,6 +395,49 @@ class Scanner {
       });
     }
     return reading;
+  }
+
+  // Artefakt-inventaret (idé 96): detaljpanelet til det valgte artefaktet. Går gjennom onRelic som en lesing på karakterskjermen,
+  // så Gear.recordScan oppdaterer både "Just scanned" og listen. Gir result, eller null når panelet ikke er et artefakt.
+  async inventoryRead(frame, now) {
+    const t0 = Date.now();
+    const a = await this.area('invDetail', frame, now, 'warm', '6');
+    if (!a) return null;
+    const read = hud.parseInventoryPiece(a.text, this.data);
+    if (!read) return null;
+    const result = { char: read.char, patch: { relic: read.relic }, screen: 'inventory' };
+    this.onRelic(result);
+    this.onRead?.({
+      at: now, char: read.char, screen: 'inventory', status: 'saved', changed: 1, fields: ['relic'],
+      ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
+    });
+    return result;
+  }
+
+  // Belønningsskjermen etter et domene (idé 123). Domenenavnet leses som tekst fra inngangsskjermen og huskes i 30 minutter;
+  // selve runden telles på flisefarger (rewardTiles), siden flisene ikke har tekst. Uten fliser skjer ingenting.
+  async rewards(frame, now) {
+    const t0 = Date.now();
+    const d = await this.area('domainTitle', frame, now, 'warm', '6');
+    const entry = d && hud.parseDomainEntry(d.text);
+    if (entry) this.domain = { name: entry.name, at: now };
+    const rect = img.rect(frame.width, frame.height, img.REGIONS.rewards);
+    const part = crop(frame, rect);
+    const sig = img.signature(part, rect.width, rect.height);
+    const prev = this.realmSig.rewards;
+    if (!prev || !img.same(sig, prev.sig)) { this.realmSig.rewards = { sig, read: false }; return null; }
+    if (prev.read) return null;
+    prev.read = true;
+    const tiles = img.rewardTiles(part, rect.width, rect.height);
+    if (!tiles) return null;
+    const fresh = this.domain && now - this.domain.at >= 0 && now - this.domain.at <= DOMAIN_TTL;
+    const run = { at: now, domain: fresh ? this.domain.name : null, ...tiles };
+    this.onRun(run, now);
+    this.onRead?.({
+      at: now, char: null, screen: 'rewards', status: 'saved', changed: 1, fields: ['domain.run'],
+      ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
+    });
+    return run;
   }
 
   // Ingen karakterskjerm: se etter resin-tallet. Samme verdi må leses to sjekker på rad før den lagres,
@@ -692,5 +741,6 @@ module.exports.tesseract = tesseract;
 module.exports.wordsOf = wordsOf;
 module.exports.crop = crop;
 module.exports.INTERVAL = INTERVAL;
+module.exports.DOMAIN_TTL = DOMAIN_TTL;
 module.exports.HUD_REST = HUD_REST;
 module.exports.MAX_DELAY = MAX_DELAY;
