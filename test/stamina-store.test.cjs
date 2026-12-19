@@ -40,7 +40,7 @@ test('applyStamina: tom verdi fjerner, resten består, mangler all fungerer', ()
 
 test('spillkonfig: Genshin, HSR og ZZZ har stamina, og validate avviser feil', () => {
   const by = Object.fromEntries(games.map((g) => [g.id, g]));
-  assert.deepEqual(by.genshin.stamina, { name: 'Original Resin', max: 200, minutes: 8 });
+  assert.deepEqual(by.genshin.stamina, { name: 'Original Resin', max: 200, minutes: 8, checklist: 'resin' });
   assert.deepEqual(by.hsr.stamina, { name: 'Trailblaze Power', max: 300, minutes: 6 });
   assert.deepEqual(by.zzz.stamina, { name: 'Battery Charge', max: 240, minutes: 6 });
   assert.equal(by.nte.stamina, undefined);
