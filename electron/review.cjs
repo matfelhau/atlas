@@ -4,7 +4,7 @@
 //   { items: [{ id, char, field, screen, at, raw, value, conf, options }], choices: { 'char|field|raw': verdi | null } }
 // null i choices = hoppet over (ikke spør igjen om samme tekst). Én åpen sak per karakter og felt.
 const C = require('./scan-confidence.cjs');
-const { SCREENS } = require('./scanlog.cjs');
+const { isScreen } = require('./scanlog.cjs');
 
 const MAX_ITEMS = 50;
 const MAX_CHOICES = 200;
@@ -21,7 +21,7 @@ function cleanItem(x) {
   if (!C.validValue(x.field, x.value)) return null;
   if (!Number.isInteger(x.conf) || x.conf < 0 || x.conf > 100) return null;
   const screen = x.screen == null ? null : x.screen;
-  if (screen !== null && !SCREENS.includes(screen)) return null;
+  if (screen !== null && !isScreen(screen)) return null;
   const options = (Array.isArray(x.options) ? x.options : []).filter((o) => C.validValue(x.field, o)).slice(0, C.MAX_OPTIONS);
   return { id: idOf(x.char, x.field), char: x.char, field: x.field, screen, at: x.at, raw: x.raw, value: x.value, conf: x.conf, options };
 }
