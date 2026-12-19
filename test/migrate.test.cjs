@@ -288,6 +288,19 @@ test('customGames: older files get an empty list and the newest fixture keeps it
   assert.deepEqual(migrate({ customGamesRemoved: 'x' }).customGamesRemoved, []);
 });
 
+test('dex: older files get an empty store key and the newest fixture keeps its counts (spec 70)', () => {
+  const Dex = require('../electron/dex.cjs');
+  assert.deepEqual(load('0.1.40-char-notes.json').store.data.dex, {});
+  assert.deepEqual(EMPTY.dex, {});
+  const d = load('0.1.84-dex.json').store.data;
+  const pp = require('../electron/games/index.cjs').find((g) => g.id === 'petit-planet');
+  const clean = Dex.cleanAll(d.dex, [pp]);
+  assert.deepEqual(clean, d.dex);
+  assert.equal(clean['petit-planet'].cats.creatures.have, 96);
+  assert.equal(clean['petit-planet'].cats.other.total, null);
+  assert.deepEqual(migrate({ dex: [] }).dex, {}, 'a wrong type falls back to {}');
+});
+
 test('away: the 0.1.60 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
   const d = load('0.1.66-away.json').store.data;
   const [key, ranges] = Object.entries(d.away)[0];

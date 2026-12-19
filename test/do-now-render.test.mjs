@@ -42,3 +42,42 @@ test('rows keep the row classes and the first row is the top one', async () => {
   assert.ok(rows.length >= 1 && rows.length <= 3);
   assert.equal(html.indexOf('do-now-row') < html.indexOf('btn small'), true);
 });
+
+test('M26: a shop deadline renders Spend event currency with a Spent button, same as Busy day', async () => {
+  const now = Date.now();
+  const ended = now - 3600e3;
+  const events = { genshin: { manual: [{ id: 'm2', name: 'Test run', end: ended, reward: 420 }], deadlines: { m2: { name: 'Test run', end: ended, shop: now + 2 * 3600e3, left: 'yes' } }, claimed: ['m2'] } };
+  const html = await run({ games: [genshin], events });
+  assert.match(html, />Spent<\/button>/);
+  assert.equal(html.includes('>Claimed<'), false);
+});
+
+test('M30: Spent button for a shop closing in 2 h while play (a) or claim (b) is 72 h away', async () => {
+  const now = Date.now();
+  const h = 3600e3;
+  const mk = (id, end, d) => ({ genshin: { manual: [{ id, name: 'Test run', end, reward: 420 }], deadlines: { [id]: { name: 'Test run', end, shop: now + 2 * h, left: 'yes', ...d } }, claimed: [] } });
+  const a = await run({ games: [genshin], events: mk('a1', now + 72 * h, {}) });
+  assert.match(a, /Spend event currency/);
+  assert.match(a, />Spent<\/button>/);
+  assert.equal(a.includes('>Claimed<'), false);
+  const b = await run({ games: [genshin], events: mk('b1', now - h, { claim: now + 72 * h }) });
+  assert.match(b, /Spend event currency/);
+  assert.match(b, />Spent<\/button>/);
+  assert.equal(b.includes('>Claimed<'), false);
+});
+
+test('M30: Spent does not claim; the act is spent, and the claim row is back after it', async () => {
+  const { candidates } = await import('../src/doNow.js');
+  const { setLeft } = await import('../src/events.js');
+  const now = Date.now();
+  const h = 3600e3;
+  const ev = { id: 'b1', name: 'Test run', end: now - h, reward: 420 };
+  const user = { manual: [ev], claimed: [], rewards: {}, deadlines: { b1: { name: 'Test run', end: ev.end, claim: now + 20 * h, shop: now + 2 * h, left: 'yes' } } };
+  const rowsOf = (u) => candidates({ games: [genshin], plan: {}, eventFeed: {}, checklist: ticked, events: { genshin: u } }, { genshin: { events: { currency: 'primogems' } } }, now).filter((c) => c.kind === 'event');
+  const [spend] = rowsOf(user);
+  assert.equal(spend.act.type, 'spent');
+  const after = setLeft(user, { id: spend.act.eventId, name: spend.act.name, end: spend.act.end }, 'no', now);
+  assert.deepEqual(after.claimed, []);
+  const [claim] = rowsOf(after);
+  assert.equal(claim.title, 'Claim Test run rewards');
+});
