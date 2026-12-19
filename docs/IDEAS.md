@@ -99,6 +99,9 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M38, Official sources for patches, banners and events:** **Taken** (guidance for the weekly data check, routine 2; no change to any feature). Use the deadline in the announcement itself. Sources given by Maya, not reachable from here: Genshin https://www.hoyolab.com/accountCenter/postList?id=1015537, Star Rail https://www.hoyolab.com/accountcenter/postList?id=172534910, ZZZ https://zenless.hoyoverse.com/en-us/news. Showing the server next to a deadline is part of M33 (Maya, 2026-12-19).
 - **M39, Reserved Trailblaze Power (Star Rail) (140):** **Taken** (data and test input on a picked idea; passed to the build team for PR 348 and to the weekly data check). From Maya's QA: the official 1.3 notes (https://www.hoyolab.com/article/21261614) say a reserve of 2,400 and +1 per 18 minutes at or above the normal cap, and the 3.0 summary (https://www.hoyolab.com/article/36260996) gives 300 as the normal cap (both given by Maya, not reachable from here). That gives the data check a concrete lookup: read the Reserve text in today's client before "Fill time unknown" is replaced. Model test: 297 normal + 2,398 reserve at 12:00 gives a full normal pool at 12:18 and a full reserve at 12:54 with nothing spent, as an estimate. If an existing screenshot shows more than 300, also test that Atlas does not reject the whole entry, including the reserve. No reason to spend Fuel or Jade to test. Checked in the PR: `reserve.max` and `reserve.minutes` are null in electron/games/hsr.cjs until the data check fills them, the reserve only grows once the normal pool is full (src/stamina.js), and `cleanStamina` returns null for the whole entry when the normal value is above the cap (Maya, 2026-12-19).
 - **M40, Pull runway (207) + Savings in all games (148) + Pull or skip? (135) + M35:** **Waiting for Mathias** (207 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. Show a conflict when two targets in the same game draw on the same balance, not just because the banners start on the same day. After the player reserves 80 of 100 Star Rail pulls for a character, the next Star Rail target starts at 20, while the ZZZ balance is unchanged. Keep the balance now apart from expected income, and show a target without a confirmed banner as "Date unknown", not as a point on the curve. Use the existing Savings as the source; Week can link there (Maya, 2026-12-19).
+- **M41, Side menu as a picker in small windows (208) + Side menu that always fits (166) + M31 + Accessibility (89):** **Waiting for Mathias** (208 and 166 are not picked). Claude's recommendation: yes, build it this way if the idea is picked. Make this two widths of the same menu, not two navigation systems. A player with Atlas in a narrow window next to Star Rail wants to keep the page they are on when they resize. Test from Gear in a short window: cross 1000 px both ways; keep the active page and the open sections. In the narrow view Enter opens the list, Esc closes it and returns focus to the button (Maya, 2026-12-19).
+- **M42, Tracking chip menu (211) + Tracking rules (206) + Correct play time (154):** **Waiting for Mathias** (211 and 206 are not picked). Claude's recommendation: yes, build it this way if the idea is picked. When the player leaves ZZZ open over dinner, pause should stop tracking from that moment, not delete what has already been played. Show "Paused until 19:30" and "Resume now" in the same place. Say whether the pause covers all games, and keep it apart from the scanner. Test: 20 minutes played, one hour paused, 5 minutes played gives 25 minutes recorded, also if Atlas is restarted during the pause. No change to the history without 154 (Maya, 2026-12-19).
+- **M43, Star Rail endgame history (64) + Reset lanes (35):** **Taken** (data and honesty fix on picked and built ideas; nothing changes until the date is confirmed. Passed to the weekly data check and the build team). From Maya: when Pure Fiction ends, old scores must still be visible in Endgame, while Today and Reset lanes must not send the player into the game for a new round that does not exist. Idea 64 names Pure Fiction as a fixed mode, and the game module repeats its reset every 42 days with no end date. Have the data check read the exact last deadline in the official patch notes, and keep it apart from the start date of Isee's Odyssey. Developer Radio (https://www.hoyolab.com/article/47788144, given by Maya, not reachable from here) is context, not grounds for guessing a date. Test once the last deadline is confirmed: a saved Pure Fiction score is still shown in 64 after the deadline, but no new Pure Fiction deadline, task or notification is generated in 35 or Today. Do not merge the score history of the two modes. Checked on main: electron/games/hsr.cjs has `{ name: 'Pure Fiction', every: 42, from: '2027-01-11' }` with no end. The reset format now has an optional `until` date for a last cycle (PR #397); it stays unset for Pure Fiction until the data check has confirmed the date (Maya, 2026-12-19).
 
 ## Planlegging og trekk
 
@@ -163,7 +166,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 32 | Attention shift | Built (#179) |  |  |
 | 33 | First 30 days | Built (#180) |  |  |
 | 34 | Welcome back | Built (#181) |  |  |
-| 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. Maya M33 (waiting for Mathias). |
+| 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. Maya M33 (waiting for Mathias). Maya M43 (taken). |
 | 36 | Played log | Built (#177) |  |  |
 
 ## Runde 2 · Dypere innsikt
@@ -217,7 +220,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 61 | Relics and planar ornaments | Built (#371) |  | Mathias picked 61B (roll matrix, "+N" instead of dots). |
 | 62 | W-engines and Bangboo | Picked |  |  |
 | 63 | Universe progress | Built (#375) |  |  |
-| 64 | Star Rail endgame history | Picked |  | Mathias picked 64A (quiet gold accent for zero-cycle clears). |
+| 64 | Star Rail endgame history | Picked |  | Mathias picked 64A (quiet gold accent for zero-cycle clears). Maya M43 (taken). |
 | 65 | Eidolon tracker | Built (#365) |  |  |
 | 66 | ZZZ endgame and Hollow Zero | Picked |  | Maya M6. |
 
@@ -379,7 +382,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 144 | Busy day | Built (#280) |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (taken). Maya M30 (taken). |
 | 145 | Data Bank (Wuthering Waves) | Picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. Picked 2026-12-18. With Echo tuning (#139) when Wuthering Waves is added. |
-| 146 | Agent trust (ZZZ) | Picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
+| 146 | Agent trust (ZZZ) | Built (#383) |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
 | 147 | Routine runner | Built (#301) |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). Picked 2026-12-18 (variant A unless he says otherwise). Maya M27 (taken). |
 | 148 | Savings in all games | Built (#279) |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. Picked 2026-12-18: build as a cross-game row on Home, part of Pull savings (#1). Maya M40 (waiting for Mathias). |
 
@@ -441,7 +444,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 166 | Side menu that always fits | Not picked |  | From Claude (client team). Variants 166A–166B. The game side menu never gets cut off on short windows: sections collapse (remembered per game) and the menu scrolls on its own. Lives in D: Every game › side menu. Maya M31 (waiting for Mathias). |
+| 166 | Side menu that always fits | Not picked |  | From Claude (client team). Variants 166A–166B. The game side menu never gets cut off on short windows: sections collapse (remembered per game) and the menu scrolls on its own. Lives in D: Every game › side menu. Maya M31 (waiting for Mathias). Maya M41 (waiting for Mathias). |
 | 167 | Numbers in the side menu | Not picked |  | From Claude (client team). Short values next to side-menu items (Today: 2 left, Pulls: 47 pity, Gear: 4 to farm), using the existing count style. Lives in D: Every game › side menu. Maya M36 (waiting for Mathias). |
 | 168 | Rail at a glance | Not picked |  | From Claude (client team). Rail game icons get a small dot when something is waiting today, and a hover card with name, last played and 2–3 things due. Lives in D: Rail (left strip). Maya M36 (waiting for Mathias). |
 | 169 | Footer status line | Not picked |  | From Claude (client team). Variants 169A–169B. Use the empty right side of the footer for health: last backup, data freshness, scanner, new errors (A: always shown; B: only when something needs you). Lives in D: Footer, every page. Maya M32 (waiting for Mathias). |
@@ -479,17 +482,17 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 203 | Echo cleanup (Wuthering Waves) | Not picked |  | From Claude. Rank scanned echoes by fit to each resonator and flag the safe ones to feed. Lives in D: Wuthering Waves › Gear. |
 | 204 | Achievements (Petit Planet) | Not picked |  | From Claude. Achievement tracker with closest-to-done list, categories and claimable gems. Lives in D: Petit Planet › Collection. |
 | 205 | Consoles and modules (NTE) | Not picked |  | From Claude. NTE gear page with console sets, active bonuses and swap suggestions. Lives in D: Neverness to Everness › Gear. |
-| 206 | Tracking rules | Not picked |  | From Claude. Choose what counts as playing time (idle timeout, minimum session, merge gap, launchers) with a 30-day before/after preview. Lives in D: Settings › Tracking rules. |
+| 206 | Tracking rules | Not picked |  | From Claude. Choose what counts as playing time (idle timeout, minimum session, merge gap, launchers) with a 30-day before/after preview. Lives in D: Settings › Tracking rules. Maya M42 (waiting for Mathias). |
 | 207 | Pull runway | Not picked |  | From Claude. A forecast of pulls available on each wishlist banner date across all games, with conflict warnings. Lives in D: Home › Week. Maya M40 (waiting for Mathias). |
 
 ## Klient · Runde 2 · Små vinduer og snarveier
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 208 | Side menu as a picker in small windows | Not picked |  | From Claude (client team). Variants 208A–208B. Below 1000 px wide the side menu turns into a picker button (section · page ▾) so content gets the full width. Lives in D: Every game and Insights, narrow windows. |
+| 208 | Side menu as a picker in small windows | Not picked |  | From Claude (client team). Variants 208A–208B. Below 1000 px wide the side menu turns into a picker button (section · page ▾) so content gets the full width. Lives in D: Every game and Insights, narrow windows. Maya M41 (waiting for Mathias). |
 | 209 | Insights and Records in the rail | Not picked |  | From Claude (client team). Give Insights and Records their own rail icons under Home so they are one click away from anywhere. Lives in D: Rail (left strip). |
 | 210 | Games on break one click away | Not picked |  | From Claude (client team). A small +N under the rail games lists games on break (from the shelf) with days since last played. Lives in D: Rail (left strip). |
-| 211 | Tracking chip menu | Not picked |  | From Claude (client team). Clicking the Tracking chip opens a small menu: games watched, last session, pause 1 hour / until tomorrow, settings link. Lives in D: Top bar, right side. |
+| 211 | Tracking chip menu | Not picked |  | From Claude (client team). Clicking the Tracking chip opens a small menu: games watched, last session, pause 1 hour / until tomorrow, settings link. Lives in D: Top bar, right side. Maya M42 (waiting for Mathias). |
 | 212 | Keyboard jumps between games and pages | Not picked |  | From Claude (client team). Ctrl+1–9 jumps to rail games, Ctrl+0 to Home, Alt+Up/Down moves through the side menu; numbers show on rail icons while Ctrl is held. Lives in D: Whole app (shortcuts). |
 
 ## Build plan for picked ideas

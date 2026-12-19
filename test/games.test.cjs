@@ -173,6 +173,7 @@ test('generated images escape the name', () => {
 test('validate accepts a minimal game and the optional fields', () => {
   assert.doesNotThrow(() => validate(base()));
   assert.doesNotThrow(() => validate({ ...base(), patches: { open: '09:00 UTC+8', known: [['1.0', '2026-12-04']] } }));
+  assert.doesNotThrow(() => validate({ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: '2026-12-18', at: '04:00 UTC+1' }, { name: 'B', every: 14, from: '2026-12-18', until: '2027-03-01', at: '04:00 UTC+1' }] }));
   assert.doesNotThrow(() => validate({ ...base(), resets: [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }, { name: 'B', every: 14, from: '2026-12-18', at: '04:00 UTC-5' }] }));
 });
 
@@ -200,6 +201,10 @@ test('validate rejects broken game files with a clear message', () => {
     [{ ...base(), resets: [{ name: 'A', monthly: 31, at: '04:00 UTC+1' }] }, /monthly/],
     [{ ...base(), resets: [{ name: 'A', monthly: 1, every: 7, from: '2026-01-01', at: '04:00 UTC+1' }] }, /either/],
     [{ ...base(), resets: [{ name: 'A', monthly: 1 }] }, /at/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: '2026-12-17', at: '04:00 UTC+1' }] }, /until.*before/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: '2027-02-30', at: '04:00 UTC+1' }] }, /until.*real date/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: 'soon', at: '04:00 UTC+1' }] }, /until.*real date/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: 20270101, at: '04:00 UTC+1' }] }, /until.*real date/],
     [null, /not an object/],
   ];
   for (const [g, why] of bad) assert.throws(() => validate(g), why, JSON.stringify(g));
