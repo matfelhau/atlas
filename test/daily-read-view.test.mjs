@@ -98,10 +98,10 @@ test('readText: "today" is the game day, not the calendar day, either side of th
   assert.equal(readText(at(3, 59, 21), at(4, 0, 21), RESET), 'Read 21 Dec 03:59');
 });
 
-test('demo read 20 minutes old: text and view agree either side of the reset', async () => {
+test('demo read is never older than the game day: text and view agree either side of the reset', async () => {
   const { createRequire } = await import('node:module');
   const demo = createRequire(import.meta.url)('../electron/demo.cjs');
-  for (const [now, state, text] of [[at(4, 1, 21), 'old', 'Read 21 Dec 03:41'], [at(4, 21, 21), 'fresh', 'Read today 04:01'], [at(3, 59, 21), 'fresh', 'Read today 03:39']]) {
+  for (const [now, state, text] of [[at(4, 1, 21), 'fresh', 'Read today 04:00'], [at(4, 21, 21), 'fresh', 'Read today 04:01'], [at(3, 59, 21), 'fresh', 'Read today 03:39']]) {
     const e = demo.dailyRead(now);
     assert.equal(commissionsView(e, RESET, now).state, state);
     assert.equal(readText(e.commissions.at, now, RESET), text);

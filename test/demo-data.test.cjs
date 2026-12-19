@@ -556,3 +556,26 @@ test('demo daily reads stay in memory: the input data is not changed', () => {
   demo.withDemoData(data, true, NOW);
   assert.deepEqual(data, { dailyRead: {} });
 });
+
+// Idea 101: the demo read is always within the current game day (reset 04:00 UTC+1 in Oslo).
+test('demo.dailyRead stays within the current game day around the Monday reset', async () => {
+  const { gameDay, gameWeek } = require('../electron/checklist.cjs');
+  const game = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
+  const reset = game.checklist.reset;
+  const osloAt = (h, m) => Date.UTC(2026, 11, 21, h - 1, m);
+  const { commissionsView, passView, homePart, readText } = await import('../src/dailyRead.js');
+  const cases = [[4, 1, osloAt(4, 0), '2026-12-21'], [4, 30, osloAt(4, 10), '2026-12-21'], [3, 59, osloAt(3, 39), '2026-12-20']];
+  for (const [h, m, expectAt, day] of cases) {
+    const now = osloAt(h, m);
+    const r = demo.dailyRead(now);
+    assert.equal(r.commissions.at, expectAt, `${h}:${m} read time`);
+    assert.equal(r.pass.at, expectAt);
+    assert.equal(gameDay(now, reset), day);
+    assert.equal(gameDay(r.commissions.at, reset), day);
+    assert.equal(commissionsView(r, reset, now).state, 'fresh');
+    assert.match(readText(r.commissions.at, now, reset), /^Read today/);
+    assert.deepEqual(homePart(game, r, now), { text: `${game.daily.commissions.name} 3/4` });
+    assert.equal(passView(r, reset, now).weekFresh, true, 'weekly progress is not Unknown');
+    assert.equal(gameWeek(r.pass.at, reset), gameWeek(now, reset));
+  }
+});
