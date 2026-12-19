@@ -2,6 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHARACTERS, findCharacter, loadDetails } from '../src/games/zzz.js';
 
+test('packaged demo includes the catalog loaded by the main process', async () => {
+  const { default: pkg } = await import('../package.json', { with: { type: 'json' } });
+  assert.ok(pkg.build.files.includes('src/data/zzz-details.json'));
+});
+
 test('ZZZ agents keep their HoYoWiki ids, including separate agents and Bangboo with the same name', async () => {
   const { characters, companions } = await loadDetails();
   assert.ok(CHARACTERS.length >= 65);
