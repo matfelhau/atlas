@@ -110,8 +110,7 @@
   "savings": {
     "genshin": {
       "welkin": true,
-      "extra": 0,
-      "reserve": 90
+      "extra": 0
     }
   },
   "spending": {
@@ -844,5 +843,14 @@
         "shots": []
       }
     ]
+  },
+  "gallery": {
+    "genshin": {
+      "folders": [
+        "C:\\Example\\Shots"
+      ],
+      "tags": {},
+      "shots": {}
+    }
   }
 }
