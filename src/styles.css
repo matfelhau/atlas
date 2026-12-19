@@ -181,6 +181,11 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .card:not(.owned) .card-name { color: var(--muted); font-weight: 500; }
 .card:not(.owned):hover .card-art img { opacity: .6; }
 .card:not(.owned):hover .card-name { color: var(--text); }
+.card.picked { box-shadow: 0 0 0 2px var(--select); }
+.kv-row.picked { background: var(--hover); box-shadow: inset 2px 0 0 var(--select); }
+.select-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.select-bar .muted { margin-right: 4px; }
+.export-sheet .cards { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; justify-content: start; }
 .cards .empty { grid-column: 1 / -1; }
 
 /* ---------- bannere ---------- */
@@ -915,7 +920,12 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 /* Navn over sluttdato, så navnet ikke klemmes i et smalt panel; felt og knapper står ved siden av begge. */
 .event-rewards .evr > .event-name { grid-column: 1; grid-row: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-rewards .evr > .evr-end { grid-column: 1; grid-row: 2; }
-.event-rewards .evr > :not(.event-name):not(.evr-end) { grid-row: 1 / span 2; }
+.event-rewards .evr > :not(.event-name):not(.evr-end):not(.text-btn) { grid-row: 1 / span 3; }
+.event-rewards .evr > .text-btn { grid-column: 1; grid-row: 3; }
+.event-rewards .evr-end { display: flex; align-items: center; gap: 8px; }
+.event-rewards .evr-dl-panel { padding: 4px 10px 8px; border-left: 3px solid var(--line); }
+.event-rewards .evr-dl-value { display: flex; align-items: center; gap: 6px; }
+.event-rewards .evr-dl-value .search { height: 28px; width: auto; }
 .event-rewards .w-foot .btn { white-space: nowrap; }
 .event-rewards .evr.done { opacity: .55; }
 .event-rewards .evr .btn { padding: 4px 12px; font-size: 12px; }
