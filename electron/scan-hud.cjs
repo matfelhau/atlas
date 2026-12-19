@@ -3,6 +3,8 @@
 // Only text on screen is read: never game memory or network traffic.
 // Regexene for teapot og butikk må kontrolleres mot ekte skjermbilder før de regnes som ferdige (docs/specs/120.md).
 
+const { findName } = require('./scan-parse.cjs');
+
 // --- Resin (Paimon menu / Replenish Resin pop-up: "Original Resin 143/200") ---
 const MAX = 200; // Original Resin cap; a different max in the text means a misread
 const LABEL = /[o0]riginal\s*r[e3]sin[^0-9]{0,12}(\d{1,3})\s*\/\s*(\d{1,3})/gi;
@@ -68,4 +70,32 @@ function parseShop(text) {
   return out.filter((i) => i.qty !== null || i.soldOut).slice(0, MAX_ITEMS);
 }
 
-module.exports = { parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
+// Inventaret med ett materiale valgt (idé 99). text: navnet fra detaljpanelet, words: ordene fra rutenettet
+// ([{ text, conf, box: { x, y, width, height } }]), cell: den valgte ruten (scan-image selectedCell), materials: [{ id, name }].
+// Tallet er ordet hvis midte ligger i nederste tredel av ruten. Gir { id, count, conf } eller null (aldri en gjetning).
+function parseBag(text, words, cell, materials) {
+  if (!cell || !Array.isArray(words) || !Array.isArray(materials)) return null;
+  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const mat = findName(lines, materials);
+  if (!mat) return null;
+  const hits = [];
+  for (const w of words) {
+    const b = w?.box;
+    if (!b || !Number.isFinite(b.x + b.y + b.width + b.height)) continue;
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    if (cx < cell.x || cx > cell.x + cell.width || cy < cell.y + (cell.height * 2) / 3 || cy > cell.y + cell.height) continue;
+    const m = /^[x×]?(\d{1,5}|\d{1,2}(?:,\d{3}))$/.exec(String(w.text ?? '').trim());
+    if (!m) continue;
+    const count = Number(m[1].replace(/,/g, ''));
+    if (count > 99999) continue;
+    hits.push({ count, conf: Number.isFinite(w.conf) ? Math.max(0, Math.min(100, Math.round(w.conf))) : null, x: cx });
+  }
+  if (!hits.length) return null;
+  hits.sort((a, b) => a.x - b.x);
+  return { id: String(mat.id), count: hits[0].count, conf: hits[0].conf };
+}
+
+const { parseAchievements, parseMapProgress } = require('./progress-text.cjs');
+
+module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };

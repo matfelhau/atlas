@@ -250,3 +250,67 @@ test('file names include the date', () => {
   assert.equal(T.fileName(NOW, 'csv'), 'atlas-2026-12-17.csv');
   assert.equal(T.fileName(NOW, 'atlas', 'characters'), 'atlas-characters-2026-12-17.atlas');
 });
+
+test('breaks are included in full exports only', () => {
+  const data = { breaks: { rest: ['2026-12-18'], trips: [] } };
+  const file = parsed(exported({ data }));
+  assert.deepEqual(file.data.breaks, data.breaks);
+  const current = { data: { breaks: { rest: ['2026-12-17'], trips: [] } } };
+  assert.deepEqual(T.merge(file, current, {}).data.breaks.rest, ['2026-12-17', '2026-12-18']);
+  assert.equal(exported({ data, scope: 'characters' }).data.breaks, undefined);
+});
+
+test('distinct trips sharing an id survive import and repeated import is stable', () => {
+  const { applyBreaks } = require('../electron/breaks.cjs');
+  const plan = (name, day) => applyBreaks({}, [], { trip: { name, from: day, to: day, game: null } }, '2026-12-18');
+  const current = { data: { breaks: plan('Home', '2026-12-20') } };
+  const file = parsed(exported({ data: { breaks: plan('Visit', '2026-12-27') } }));
+  assert.equal(T.preview(file, current).sections.find(x => x.key === 'breaks').add, 1);
+  const merged = T.merge(file, current, {});
+  const trips = merged.data.breaks.trips;
+  assert.deepEqual(trips.map(t => t.name), ['Home', 'Visit']);
+  assert.notEqual(trips[0].id, trips[1].id);
+  assert.deepEqual(T.merge(file, merged, {}).data.breaks.trips, trips);
+});
+
+const journalProject = (extra = {}) => ({ id: 'p1', name: 'Tea house', started: '2026-12-01', steps: [{ id: 's1', text: 'Walls' }], need: [], shots: [], ...extra });
+
+test('home journal: full export carries it, character export leaves it out', () => {
+  const d = { ...data(), homeJournal: { genshin: [journalProject()] } };
+  const all = T.buildExport({ data: d, builds: {}, settings: settings.DEFAULTS, version: '0.1.3', now: NOW });
+  assert.equal(all.data.homeJournal.genshin[0].name, 'Tea house');
+  const chars = T.buildExport({ data: d, builds: {}, settings: settings.DEFAULTS, version: '0.1.3', now: NOW, scope: 'characters' });
+  assert.equal(chars.data.homeJournal, undefined);
+});
+
+test('home journal: import cleans malformed projects, demo rows and bad screenshot paths', () => {
+  const f = exported();
+  f.data.homeJournal = {
+    genshin: [
+      journalProject({ steps: 'not a list', shots: [{ path: 'relative.png', day: '2026-12-01' }, { path: '/x/a.exe', day: '2026-12-01' }] }),
+      journalProject({ id: 'demo-1', name: 'Demo' }),
+      { id: 'bad' },
+      'junk',
+    ],
+    hsr: 'not a list',
+    __proto__: [journalProject()],
+  };
+  const file = parsed(f);
+  assert.deepEqual(Object.keys(file.data.homeJournal), ['genshin']);
+  const [p] = file.data.homeJournal.genshin;
+  assert.equal(file.data.homeJournal.genshin.length, 1);
+  assert.deepEqual(p.steps, []);
+  assert.deepEqual(p.shots, []);
+});
+
+test('home journal: merge keeps my projects and adds games I do not have', () => {
+  const f = exported();
+  f.data.homeJournal = { genshin: [journalProject({ name: 'From file' })], zzz: [journalProject({ name: 'New game' })] };
+  const file = parsed(f);
+  const mine = { data: { ...data(), homeJournal: { genshin: [journalProject({ name: 'Mine' })] } }, builds: {}, settings: {} };
+  const r = T.merge(file, mine, { mode: 'merge' });
+  assert.equal(r.data.homeJournal.genshin[0].name, 'Mine');
+  assert.equal(r.data.homeJournal.zzz[0].name, 'New game');
+  const rep = T.merge(file, mine, { mode: 'replace' });
+  assert.equal(rep.data.homeJournal.genshin[0].name, 'From file');
+});

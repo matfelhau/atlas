@@ -29,7 +29,8 @@ patch dates, banners and resets (`npm run data:check`), screenshot tests, a cras
 budget for recurring agents, backups, data migration tests, weekly dependency updates, a Sunday
 summary and code health (`npm run health`). Read **[docs/ROUTINES.md](docs/ROUTINES.md)** before changing any of
 them, and keep that file up to date when you do. PR titles become the release notes, so write
-them as short, user-facing sentences in English.
+them as short, user-facing sentences in English. User-facing PRs also add one line to the
+What's new changelog in `src/changelogData.js` (see docs/ROUTINES.md §1).
 
 ## Testing and QA
 

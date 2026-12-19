@@ -80,9 +80,12 @@ function CarryOver({ model, rules }) {
 export function ResolutionsView({ model }) {
   const { year, years = [year], rows, review, past } = model;
   const rules = rows.filter(row => row.res.kind === 'rule');
-  return <>
+  return <div className="resolutions">
     <div className="toolbar">
-      {years.length > 1 ? <div className="seg">{years.map(y =>
+      {years.length > 6 ? <select className="btn" aria-label="Year" value={year}
+        onChange={e => { location.hash = '#/insights/resolutions/' + e.target.value; }}>
+        {years.map(y => <option key={y} value={y}>{y}</option>)}
+      </select> : years.length > 1 ? <div className="seg">{years.map(y =>
         <button key={y} className={y === year ? 'on' : ''} aria-pressed={y === year}
           onClick={() => { location.hash = '#/insights/resolutions/' + y; }}>{y}</button>)}</div>
         : <span className="muted">{year}</span>}
@@ -94,7 +97,7 @@ export function ResolutionsView({ model }) {
         {!past && <span className="muted">Add a rule below. Atlas checks it against your sessions each month.</span>}
       </div>}
       {rows.map(({ res, title, months, counted, kept, verdict, goal, pct, label }) =>
-        <div className="kv-row" key={res.id}>
+        <div className="kv-row resolution-row" key={res.id}>
           <div>{title || goal?.title || 'Unknown goal'}
             {months && <div className="muted">{counted ? `${kept} of ${counted} months kept` : 'No full month yet'}</div>}
             {goal && <div className="muted">{label}</div>}
@@ -112,5 +115,5 @@ export function ResolutionsView({ model }) {
       ? <div className="muted">8 of 8 resolutions. Remove one to add another.</div>
       : <AddResolution model={model} />)}
     {review.show && !!rules.length && <CarryOver model={model} rules={rules} />}
-  </>;
+  </div>;
 }

@@ -35,7 +35,7 @@ export function search(query, games, groups = [], { year = new Date().getFullYea
       if (r >= 0) hits.push({ r, kind: 1, label: label(c.name), hint: `${shortGame(game)} character`, href: `#/game/${game.id}/characters/${encodeURIComponent(c.id)}`, icon: c.icon || c.remote, round: true });
     }
   }
-  const pages = [['Home', '#/'], ['Insights', '#/insights'], ...INSIGHTS_VIEWS.map(([k, name]) => [`Insights: ${name}`, k === 'wrapped' ? `#/insights/wrapped/${year}` : `#/insights/${k}`]), ['Records', '#/records'], ['Keyboard shortcuts', SHORTCUTS_HREF], ['Profile', '#/profile'], ['Reset lanes', '#/home/week'], ['Game shelf', '#/home/week'], ['Settings', '#/settings']];
+  const pages = [['Home', '#/'], ['Insights', '#/insights'], ...INSIGHTS_VIEWS.map(([k, name]) => [`Insights: ${name}`, k === 'wrapped' ? `#/insights/wrapped/${year}` : `#/insights/${k}`]), ['Records', '#/records'], ['Keyboard shortcuts', SHORTCUTS_HREF], ['Profile', '#/profile'], ["What's new", '#/whats-new'], ['Reset lanes', '#/home/week'], ['Game shelf', '#/home/week'], ['Settings', '#/settings']];
   // Sider inne i spillene: samlingen (spill med karakterer) og pulls (gacha-spill).
   for (const { game } of groups) pages.push([`${shortGame(game)} collection`, `#/game/${game.id}/collection`]);
   for (const g of games) if ((g.features || []).includes('records')) pages.push([`${shortGame(g)} hall of fame`, `#/game/${g.id}/hall-of-fame`]);
@@ -111,14 +111,38 @@ export const startRoute = (startPage, gameIds = []) => (startPage && startPage !
 // Tverrspill-sider som nås fra Home (struktur D). Små lenker i Home-toppen.
 export const HOME_LINKS = [['Insights', '#/insights'], ['Records', '#/records']];
 
-// Insights: én side med understrekede faner. Rute "#/insights/<visning>[/<param>]". Ukjent visning -> første.
-export const INSIGHTS_VIEWS = [['report', 'Monthly report'], ['compare', 'Compare'], ['timeline', 'Timeline'], ['wrapped', 'Wrapped'], ['pulls', 'Pulls']];
+// Insights. Rute "#/insights/<visning>[/<param>]". Ukjent visning -> første.
+export const INSIGHTS_VIEWS = [['report', 'Monthly report'], ['compare', 'Compare'], ['first30', 'First 30 days'], ['timeline', 'Timeline'], ['roadmap', 'Roadmap'], ['shift', 'Attention shift'], ['wrapped', 'Wrapped'], ['resolutions', 'Resolutions'], ['pulls', 'Pulls']];
 export function insightsView(route) {
   if (route[0] !== 'insights') return null;
   const known = INSIGHTS_VIEWS.some(([k]) => k === route[1]);
   return { view: known ? route[1] : INSIGHTS_VIEWS[0][0], param: known && route[2] ? route[2] : '' };
 }
 export const insightsHref = (view, param) => `#/insights/${view}${param ? `/${encodeURIComponent(param)}` : ''}`;
+
+export const INSIGHTS_TABS_MAX = 6;
+export const INSIGHTS_MENU = [
+  { key: 'reports', label: 'Reports', views: ['report', 'wrapped', 'resolutions'] },
+  { key: 'play', label: 'Play', views: ['compare', 'timeline', 'shift', 'first30'] },
+  { key: 'ahead', label: 'Ahead', views: ['roadmap', 'pulls'] },
+];
+
+export function insightsLayout(views = INSIGHTS_VIEWS) {
+  return views.length > INSIGHTS_TABS_MAX ? 'menu' : 'tabs';
+}
+
+export function insightsMenu(views = INSIGHTS_VIEWS) {
+  const labels = new Map(views);
+  const grouped = new Set(INSIGHTS_MENU.flatMap((s) => s.views));
+  const extra = [...labels.keys()].filter((key) => !grouped.has(key));
+  return INSIGHTS_MENU.map(({ key, label, views }) => {
+    const keys = key === 'ahead' ? [...views, ...extra] : views;
+    const items = keys.filter((k) => labels.has(k)).map((k) => ({
+      key: k, label: labels.get(k), href: insightsHref(k), views: [],
+    }));
+    return { key, label, items };
+  }).filter((s) => s.items.length);
+}
 
 // Gamle toppnivå-ruter som har fått ny plass. Gir ny hash, eller null når ruten ikke er gammel.
 // games: spillene (state.games). hasCharacters(game): har spillet en samling (standard: features inneholder "characters").

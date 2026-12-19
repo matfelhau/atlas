@@ -1,4 +1,4 @@
-import shared from '../electron/resolutions.cjs';
+import shared from '../electron/goals.cjs';
 import { activeDays, startOfDay, HOUR } from './time.js';
 import { measure, progress, pace, paceLabel, series } from './goals.js';
 
@@ -104,8 +104,11 @@ export const linkGoal = (list, game, goal, now = Date.now()) =>
 export function resolutionModel(state, year, save, now = Date.now()) {
   const current = new Date(now).getFullYear();
   const { games = [], sessions = [], goals = {}, resolutions = {} } = state;
-  const list = resolutions[year] || [], nextList = resolutions[year + 1] || [];
-  const ctxFor = game => ({ sessions: sessions.filter(s => s.game === game), owned: state.owned?.[game] || [] });
+  const validYears = Object.keys(resolutions).filter(y => /^[1-9]\d{3}$/.test(y) && cleanResolutions(resolutions[y])?.length);
+  const list = validYears.includes(String(year)) ? resolutions[year] : [];
+  const nextList = validYears.includes(String(year + 1)) ? resolutions[year + 1] : [];
+  const ctxFor = game => ({ sessions: sessions.filter(s => s.game === game), owned: state.owned?.[game] || [],
+    breaks: state.breaks, gameId: game });
   const rows = list.map(res => {
     if (res.kind === 'rule') return { res, title: titleOf(res, games), ...yearRow(res, sessions, year, now) };
     const row = goalRow(res, goals, ctxFor, year, now);
@@ -123,13 +126,14 @@ export function resolutionModel(state, year, save, now = Date.now()) {
   }
   return {
     year, games, rows, links, nextList, past: year < current, review: stats,
-    years: [...new Set([current, year, ...Object.keys(resolutions).map(Number)])].sort((a, b) => a - b),
+    years: [...new Set([current, year, ...validYears.map(Number)])].sort((a, b) => a - b),
     remove: id => save(year, list.filter(r => r.id !== id)),
     add: fields => append(newRule(list, fields, created)),
     link: item => append(linkGoal(list, item.game, item.goal, created)),
     carry(res) {
       if (!stats.show || !carryOver(list, nextList).includes(res)) return;
       const copy = newRule(nextList, res, date(year + 1, 0));
+      if (copy && res.id.startsWith('demo-')) copy.id = 'demo-' + copy.id;
       if (copy) save(year + 1, [...nextList, copy]);
     },
   };

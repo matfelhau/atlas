@@ -1,10 +1,23 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { cleanResolution, applyResolutions } = require('../electron/resolutions.cjs');
+const { cleanResolution, applyResolutions } = require('../electron/goals.cjs');
+const demo = require('../electron/demo.cjs');
 
 const rule = { kind: 'rule', id: 'abc', rule: 'no-late', n: 0, game: null, created: 1 };
 const goal = { kind: 'goal', id: 'def', game: 'a', goal: 'first', created: 2 };
 const games = [{ id: 'a' }];
+
+test('sample rules and links are only shown on empty demo data and never saved', () => {
+  const now = +new Date(2026, 11, 12);
+  const data = demo.withDemoData({}, true, now);
+  const rows = data.resolutions[2026];
+  assert.deepEqual(rows.map(r => r.rule || r.goal), ['no-late', 'max-hours-month', 'min-days-week', 'demo-days']);
+  assert.ok(rows.every(r => cleanResolution(r) && r.created === +new Date(2026, 0, 1)));
+  assert.ok(data.goals['petit-planet'].some(g => g.id === rows[3].goal));
+  assert.deepEqual(demo.stripDemoResolutions([...rows, { ...rows[3], id: 'new-link' }, rule]), [rule]);
+  assert.equal(demo.withDemoData({}, false, now).resolutions, undefined);
+  assert.equal(demo.withDemoData({ resolutions: { 2024: [rule] } }, true, now).resolutions, undefined);
+});
 
 test('clean both resolution shapes and enforce exact integer boundaries', () => {
   for (const r of [rule, goal]) assert.deepEqual(cleanResolution({ ...r, extra: 1 }), r);

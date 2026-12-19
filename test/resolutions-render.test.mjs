@@ -1,6 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render, classes } from './helpers/render.mjs';
+import { insightsMenu, search } from '../src/nav.js';
+
+test('Reports opens the selected resolution year and retains the nine Insights views', async () => {
+  const menu = insightsMenu();
+  assert.deepEqual(menu[0].items.map(i => i.key), ['report', 'wrapped', 'resolutions']);
+  assert.equal(menu.flatMap(s => s.items).length, 9);
+  assert.deepEqual(search('resolutions', [], []).map(r => r.href), ['#/insights/resolutions']);
+  const draw = (...params) => render('../../src/pages/Insights.jsx', { state: {}, route: ['insights', 'resolutions', ...params] });
+  const html = await draw('2022');
+  assert.match(html, /href="#\/insights\/resolutions" class="on"/);
+  assert.match(html, /No resolutions for 2022/);
+  assert.doesNotMatch(html, /Add a resolution/);
+  assert.ok((await draw()).includes('No resolutions for ' + new Date().getFullYear()));
+});
+
+test('many years use a selector instead of an overlong segmented control', async () => {
+  const html = await page({ years: [2020, 2021, 2022, 2023, 2024, 2025, 2026], rows: [], review: { show: false } });
+  assert.match(html, /<select[^>]*aria-label="Year"/);
+});
 
 const page = model => render('../../src/pages/Resolutions.jsx', { model: { year: 2026, games: [], ...model } }, 'ResolutionsView');
 const rule = { id: 'r', kind: 'rule', rule: 'no-late', n: 1, game: null };

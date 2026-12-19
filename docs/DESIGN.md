@@ -130,7 +130,9 @@ The scales live in `src/design.js` (`FONT_SIZES`, `RADII`, `SPACING`). Change th
 | `.kv-row` | Shared row: text on the left, value, chip or small button on the right. Global, never restyled per page (only padding may be tightened). |
 | `.set-row` | Row with a title and a muted description on the left and a control on the right (Settings, and widgets that need a description line). |
 | `.row-btn` | A whole list row you can select (project lists, pick lists). The selected row has `aria-pressed="true"`. Use this instead of a new per-feature row button. |
+| `.tile-btn` | A picture you can click, shared by image grids. Caption below the image, 8 px corners and a visible keyboard focus ring. |
 | `.faded` | Something that exists but is not active (a game on a break, a skipped reveal): 55% opacity, images in greyscale. |
+| `SideMenu` (`.ws-menu`) | Grouped navigation for game pages and Insights above six views. The current link uses `on`. |
 | `.tabs` | Page tabs: muted links, the active one white with a 2 px accent underline. |
 | `.search` / `select.btn` | Text input and dropdown. A dropdown is a `select` with the `.btn` class so it matches the buttons. |
 | `.card` (`.r5` / `.r4`, `.owned`) | Character card. A square portrait on the rarity gradient with the art's bottom-right corner rounded 18 px, an element icon in the top-left and a short name below. **Not owned means greyscale at 0.32 opacity with a dim name**. A click opens the character page. |
@@ -192,14 +194,15 @@ The Design team reviews every UI PR and every spec in `docs/specs/` with this li
 7. New pages get a place in the game side menu (`src/workspace.js`) or on Home.
 8. English UI text, sentence case, short, no exclamation marks or emojis.
 9. dpm.lol is the reference for how stats and data are presented.
-10. Chip colour is meaning, not decoration: `chip up` for done or good, `chip down` only when something is wrong or missing and the user should act, `chip strong` for emphasis, plain `chip` for everything neutral. When Atlas does not judge a value (more or less play, fodder, a patch change), the chip is plain.
-11. Buttons say what they do in words ("Open plan"), with no arrows or symbols in the label.
+10. Chip colour is meaning, not decoration: `chip up` for done or good, `chip down` only when something is wrong or missing and the user should act (Check, Scan again, Unreadable; a logged outcome such as Failed or Missed is plain), `chip strong` for emphasis, plain `chip` for everything neutral. When Atlas does not judge a value (more or less play, fodder, a patch change), the chip is plain.
+11. Buttons and chips say it in words ("Open plan", "Double"), with no arrows or symbols as the label (no "›", "×2", "+", "▲").
 12. A filter row (`.seg`) holds at most six choices. Past that, group the choices or use a `select.btn`.
 13. The same six-choice limit holds for `.tabs`. A page with more views uses the side menu with sections, like a game page, not a longer tab row.
 14. Buttons in a widget header sit at the right end of the `.w-head` itself. `.w-note` is for text (a hint or a hover readout), never for buttons.
 15. Picked has one look: the periwinkle outline (`--select`). A picked chip is `.chip.on`, a picked card is `box-shadow: 0 0 0 2px var(--select)`, a pressed button is `aria-pressed="true"`.
-16. A state that is neither good nor bad is shown with a pattern or an outline, not a new colour: a paused or rest cell is hatched (`repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px)`), a not counted cell is outline only (`inset 0 0 0 1px var(--line)`). Gold is never used for data.
+16. A state that is neither good nor bad is shown with a pattern or an outline, not a new colour: a paused or rest cell is hatched (`repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px)`), a not counted cell is outline only (`inset 0 0 0 1px var(--line)`). Gold is the brand, the primary action and a **personal best or record** (rank 1 in Hall of fame, a 0-cycle clear: `.b.best`). It is never an ordinary data series or a status.
 17. Nothing pops over the page: previews and confirmations are panels in the page flow. Inline `left`, `width` or `height` for data positions is fine; inline colours and sizes are not.
+18. A destructive action (delete, restore over current data) is `.btn.danger`, never `.btn.primary`. Gold never confirms a loss.
 
 ## 5. Data and behaviour rules
 

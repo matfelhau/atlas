@@ -148,3 +148,58 @@ test('a row moves up when the one above it is done', () => {
   const after = doNow(week, MODS, SUN_NIGHT).rows.map((r) => r.kind);
   assert.deepEqual(after, ['daily']);
 });
+
+test('rest hides all candidates', () => {
+  assert.deepEqual(candidates(base({ breaks: { rest: ['2026-12-20'] } }), MODS, SUN_NIGHT), []);
+});
+
+test('an open monthly pass follows daily tasks and disappears once collected', () => {
+  const g = game('g', { passes: [{ id: 'p', name: 'Pass' }] });
+  const entry = { last: '2026-12-21', days: ['2026-12-19'] };
+  const state = base({ games: [g], passes: { g: { p: entry } } });
+  const result = doNow(state, MODS, SUN_NIGHT, 10);
+  assert.equal(result.hidden, false);
+  const row = result.rows.at(-1);
+  assert.equal(row.kind, 'pass');
+  assert.equal(row.score, 40);
+  assert.equal(row.title, "Collect today's monthly pass");
+  assert.equal(row.reason, 'G · Pass. New day 04:00.');
+  assert.deepEqual(row.act, { type: 'pass', gameId: 'g', passId: 'p' });
+  assert.equal(result.rows.at(-2).kind, 'daily');
+  assert.deepEqual(candidates({ ...state, breaks: { rest: ['2026-12-20'] } }, MODS, SUN_NIGHT), []);
+  entry.days.push('2026-12-20');
+  assert.ok(!candidates(state, MODS, SUN_NIGHT).some(r => r.kind === 'pass'));
+});
+
+test('a matching event takes the single upgrade row and exhausted quota restores normal order', () => {
+  const notice = { id: 'xp', name: 'Bonus', source: 'leyline', start: '2026-12-20', end: '2026-12-22', at: '04:00 UTC+1', dailyCap: 3 };
+  const xp = { id: 'xp', char: 'a', kind: 'level', from: 60, to: 90, days: null };
+  const s = base({ games: [game('g', { doubleDrops: [notice] })], plan: { g: [step('p1'), xp] } });
+  const upgrades = () => candidates(s, MODS, SUN_NIGHT, details).filter(r => r.kind === 'upgrade');
+  const rows = upgrades();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].badge, 'Double');
+  assert.equal(rows[0].title, 'Level Alice');
+  assert.equal(rows[0].score, 70);
+  assert.match(rows[0].reason, /Up to 3 a day/);
+  assert.ok(doNow(s, MODS, SUN_NIGHT, 3, details).rows.length <= 3);
+  s.doubleDrops = { g: { xp: { day: '2026-12-20', used: 3 } } };
+  assert.equal(upgrades()[0].badge, undefined);
+  assert.equal(upgrades()[0].title, 'Farm talent books for Alice');
+  s.plan.g = [xp];
+  assert.deepEqual(upgrades(), []);
+  s.games = [game('g')];
+  assert.deepEqual(upgrades(), []);
+});
+
+test('domain bonus names the matching book series and otherwise leaves the normal upgrade alone', () => {
+  const notice = { id: 'books', name: 'Bonus', source: 'domain', sourceIds: ['books-freedom'], start: '2026-12-20', end: '2026-12-22', at: '04:00 UTC+1', dailyCap: 3 };
+  const info = { g: { characters: { a: { costs: { talent: { lvl2: [[104301, 66]] } } } }, materials: { 104301: { name: 'Teachings of Freedom', days: ['Monday'] } } } };
+  const s = base({ games: [game('g', { doubleDrops: [notice] })], plan: { g: [step('p1')] } });
+  const upgrade = () => candidates(s, MODS, SUN_NIGHT, info).find(r => r.kind === 'upgrade');
+  assert.equal(upgrade().title, 'Farm Freedom books for Alice');
+  assert.equal(upgrade().badge, 'Double');
+  assert.equal(upgrade().eventName, 'Bonus');
+  notice.sourceIds = ['books-light'];
+  assert.equal(upgrade().badge, undefined);
+});

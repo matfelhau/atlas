@@ -77,6 +77,15 @@ test('new rules and carry over respect limit, duplicates and goal links', () => 
   assert.deepEqual(carryOver([max], Array(8).fill(late), 2026), []);
 });
 
+test('carrying sample rules keeps them identifiable and malformed years do not break the model', async () => {
+  const { resolutionModel } = await import('../src/resolutions.js');
+  const sample = { ...max, id: 'demo-max' };
+  const model = resolutionModel({ resolutions: { 2026: [sample], 2027: {}, bad: [] } }, 2026,
+    (year, list) => assert.match(list[0].id, /^demo-/), at(11));
+  assert.deepEqual(model.years, [2026]);
+  model.carry(sample);
+});
+
 test('titles with and without game', () => {
   for (const [r, all, one] of [
     [max, 'Keep play time under 20h a month', 'Keep Atlas under 20h a month'],

@@ -1,6 +1,8 @@
 // Designreferansen (#/design): alle felles byggeklosser på én side, slik docs/DESIGN.md beskriver dem.
 // Skjermbildetestene tar bilde av den, så en endring i en felles stil synes her først.
 import { useState } from 'react';
+import SideMenu from '../SideMenu.jsx';
+import { insightsMenu } from '../nav.js';
 import { Toggle, Row } from '../settingsParts.jsx';
 import { FONT_SIZES, RADII } from '../design.js';
 
@@ -32,6 +34,7 @@ export default function DesignReference() {
           <button className="icon-btn" aria-label="Back">‹</button>
           <button className="icon-btn" aria-label="Close">×</button>
           <span><button className="text-btn">Text button</button></span>
+          <button className="tile-btn" style={{ width: 160 }}><img src="./genshin/banner.webp" alt="" /><span>Picture</span></button>
         </div>
         <div className="dr-gold"><span>On gold</span><button className="btn dark">Restart</button><button className="icon-btn on-gold" aria-label="Hide">×</button></div>
         <button className="btn block more">Show more</button>
@@ -85,6 +88,10 @@ export default function DesignReference() {
       </section>
 
       <div className="dr-grid">
+        <section className="widget">
+          <div className="w-head">Side menu<span className="w-note">Games and Insights</span></div>
+          <SideMenu menu={insightsMenu()} current="report" label="Example Insights sections" />
+        </section>
         <section className="widget">
           <div className="w-head">Type scale</div>
           {FONT_SIZES.slice().reverse().map((n) => <div key={n} className="dr-type" style={{ fontSize: n }}>{n}px Atlas</div>)}

@@ -9,6 +9,18 @@ test('all games load in the listed order with the new games included', () => {
   assert.deepEqual(games.map((g) => g.id), ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte']);
 });
 
+test('livestream config is validated when a game file loads (idea 104)', () => {
+  const g = (livestream, patches = { known: [['1.0', '2026-01-01']] }) => ({ ...base(), patches, livestream });
+  assert.doesNotThrow(() => validate(g({ known: [{ version: '1.1', date: '2026-02-01', at: '20:00 UTC+8', confirmed: true }] })));
+  assert.doesNotThrow(() => validate(g({ known: [] })));
+  assert.throws(() => validate(g({ known: [{ version: '1.1', date: '2026-02-31' }] })), /real day/);
+  assert.throws(() => validate(g({ known: [{ version: '1.1', date: '2026-02-01', confirmed: true }] })), /needs at/);
+  assert.throws(() => validate(g({ known: [{ version: '1.1', date: '2026-02-01', at: 'late' }] })), /at must/);
+  assert.throws(() => validate(g({ known: [{ version: 'x', date: '2026-02-01' }] })), /not a version/);
+  assert.throws(() => validate(g('soon')), /array/);
+  assert.throws(() => validate({ ...base(), livestream: { known: [] } }), /needs patches/);
+});
+
 test('Petit Planet and NTE are tracked by their game process, not the launcher', () => {
   const by = Object.fromEntries(games.map((g) => [g.id, g]));
   assert.deepEqual(by['petit-planet'].processes, ['PetitPlanet.exe']);
@@ -166,4 +178,16 @@ test('cooldowns config is validated (spec 126)', () => {
   assert.throws(() => validate({ ...g, cooldowns: [{ id: 'a', name: 'A', hours: [1] }, { id: 'a', name: 'B', hours: [2] }] }), /twice/);
   assert.throws(() => validate({ ...base(), cooldowns: [{ id: 'a', name: 'A', checklist: 'bounties' }] }), /not a weekly checklist item/, 'no checklist at all');
   assert.ok(games.find((x) => x.id === 'genshin').cooldowns.length === 3, 'Genshin declares its cooldowns');
+});
+
+test('monthly passes use game-specific config and require a checklist', () => {
+  assert.deepEqual(games.flatMap(g => g.passes || []).map(p => p.id), ['welkin','supply-pass','membership']);
+  assert.throws(() => validate({ ...base(), passes: [{ id: 'p', name: 'Pass' }] }), /pass/i);
+});
+
+test('a double drop notice requires a valid reset and is not shipped as sample data', () => {
+  const doubleDrops = [{ id: 'xp', name: 'Bonus', source: 'leyline', start: '2026-12-17', end: '2026-12-19', at: '04:00 UTC+1', dailyCap: 3 }];
+  assert.throws(() => validate({ ...base(), doubleDrops }), /reset/);
+  assert.throws(() => validate({ ...games[0], doubleDrops: [...doubleDrops, ...doubleDrops] }), /doubleDrops/);
+  assert.deepEqual(games[0].doubleDrops, []);
 });
