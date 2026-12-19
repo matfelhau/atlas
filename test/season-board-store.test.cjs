@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { removeNeedsConfirm, applyBoardOp, cleanBoard, applyBoard, stripDemo, MAX_SEASONS, MAX_TODOS } = require('../electron/seasonboard.cjs');
+const { removeNeedsConfirm, storedTodoIds, applyBoardOp, cleanBoard, applyBoard, stripDemo, MAX_SEASONS, MAX_TODOS } = require('../electron/seasonboard.cjs');
 
 const s = (id, start, end, name = id) => ({ id, name, start, end });
 const t = (id, season, text = 'x', missable = false, doneDay = null) => ({ id, season, text, missable, doneDay });
@@ -92,4 +92,17 @@ test('a delete plus an add leaves the count unchanged but the ids differ, so Rem
   assert.deepEqual(applyBoardOp(stored, ['pp'], 'pp', { ...op, seen: ['B', 'C'] }).pp.todos, []);
   // A to-do the page saw that is already gone is harmless.
   assert.equal(removeNeedsConfirm(stored, 'pp', { ...op, seen: ['A', 'B', 'C'] }), 0);
+});
+
+test('a confirmation is bound to the exact to-do ids: A+B -> B+C needs a new one, A+B -> A+B stays confirmed (Codex on #307, 1cd5f85d)', () => {
+  const one = [s('a', '2026-11-01', '2026-11-10')];
+  const op = { op: 'removeSeason', id: 'a', seen: ['A', 'B'] };
+  const same = { pp: { seasons: one, todos: [t('A', 'a'), t('B', 'a')] } };
+  assert.equal(removeNeedsConfirm(same, 'pp', op), 0, 'same set stays confirmed');
+  assert.deepEqual(applyBoardOp(same, ['pp'], 'pp', op).pp, { seasons: [], todos: [] });
+  const changed = { pp: { seasons: one, todos: [t('B', 'a'), t('C', 'a')] } };
+  assert.equal(removeNeedsConfirm(changed, 'pp', op), 2, 'B+C overlaps A+B and has the same size, but C was never shown');
+  assert.equal(applyBoardOp(changed, ['pp'], 'pp', op), null);
+  assert.deepEqual(changed.pp.todos.map((x) => x.id), ['B', 'C'], 'nothing was removed');
+  assert.deepEqual(storedTodoIds(changed, 'pp', 'a'), ['B', 'C'], 'the refusal hands back the stored ids');
 });
