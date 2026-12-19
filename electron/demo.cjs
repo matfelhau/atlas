@@ -438,9 +438,14 @@ module.exports.played = (now = Date.now()) => ({
 });
 
 // Overview-kort (#91, #92): demo-resin og -pulls for Genshin, og to demo-mål for Petit Planet. Bare i minnet, strippes før lagring.
-// Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
+// Genshin: uendret fra main. Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
 const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
-module.exports.stamina = (now = Date.now()) => ({ value: 142, at: demoStaminaAt(now) });
+// Star Rail (spec 140) har reserve og settes til lesetidspunktet, så demo viser nøyaktig 214 / 300 hvilket tidspunkt som helst.
+const staminaFor = (gameId, now = Date.now()) => (gameId === 'hsr'
+  ? { value: 214, at: now, reserve: 1960 }
+  : { value: 142, at: demoStaminaAt(now) });
+module.exports.staminaFor = staminaFor;
+module.exports.stamina = (now = Date.now()) => staminaFor('genshin', now);
 // Demo-reserve for Savings: 10 av de 24 demo-pullene (3840 primogems).
 module.exports.savings = () => ({ reserve: 10 });
 module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
@@ -745,7 +750,9 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
   if (!data?.breaks?.rest?.length && !data?.breaks?.trips?.length && !data?.sessions?.length) out.breaks = module.exports.breaks(now);
   if (empty(data?.played)) out.played = module.exports.played(now);
-  if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
+  const sta = {};
+  for (const id of ['genshin', 'hsr']) if (empty(data?.stamina?.[id])) sta[id] = staminaFor(id, now);
+  if (Object.keys(sta).length) { out.stamina = { ...(data?.stamina || {}), ...sta }; out.staminaDemo = Object.keys(sta); }
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.savings?.genshin) && empty(data?.pulls?.genshin)) out.savings = { ...(data?.savings || {}), genshin: { ...module.exports.savings(), demoReserve: true } };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
@@ -838,10 +845,13 @@ module.exports.stripDemoSessionPlan = function stripDemoSessionPlan(value, store
 };
 
 // Fjerner demo-resin før lagring: bare når demo er på, brukeren ikke har egen verdi, og verdien er den som ble vist (denne eller forrige time).
-module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameId, demoOn, now = Date.now()) {
-  if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object') return value;
-  const shown = [now, now - H].map((t) => module.exports.stamina(t));
-  return shown.some((d) => d.value === value.value && d.at === value.at) ? null : value;
+// explicit: lagringen kommer fra skjemaet i vinduet, så den er alltid brukerens egen og strippes aldri etter verdi (Codex på #348).
+module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameId, demoOn, now = Date.now(), explicit = false) {
+  if (explicit === true || !demoOn || (gameId !== 'genshin' && gameId !== 'hsr') || !empty(stored) || !value || typeof value !== 'object') return value;
+  if (gameId === 'genshin') return [now, now - H].map((t) => staminaFor('genshin', t)).some((d) => d.value === value.value && d.at === value.at) ? null : value;
+  const d = staminaFor(gameId, now);
+  const recent = typeof value.at === 'number' && value.at <= now && now - value.at <= 2 * H;
+  return recent && d.value === value.value && d.reserve === value.reserve ? null : value;
 };
 
 // Fjerner demo-pulls før lagring: bare feltene som fortsatt har demo-verdien, og bare når brukeren ikke har egne pulls for spillet.

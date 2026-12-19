@@ -37,7 +37,7 @@ contextBridge.exposeInMainWorld('atlas', {
   changeSeasonBoard: (gameId, op) => ipcRenderer.invoke('change-season-board', gameId, op),
   setLivestream: (gameId, version, board) => ipcRenderer.invoke('set-livestream', gameId, version, board),
   setUpdateDay: (gameId, version, itemId, done) => ipcRenderer.invoke('set-update-day', gameId, version, itemId, done),
-  setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),
+  setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value, true), // alltid fra skjemaet = brukerens egne tall
   setEndgameRun: (gameId, value) => ipcRenderer.invoke('set-endgame-run', gameId, value),
   setBag: (gameId, id, value) => ipcRenderer.invoke('set-bag', gameId, id, value),
   setDex: (gameId, value) => ipcRenderer.invoke('set-dex', gameId, value),
