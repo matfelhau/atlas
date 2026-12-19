@@ -761,11 +761,13 @@ ipcMain.handle('set-dex', (_e, gameId, value) => {
   const game = games.find((g) => g.id === gameId);
   if (!game?.collections?.categories?.length) return false;
   // Sample rows are never in store.data.dex, so a typed count on a sample page saves only that category. The page keeps +1/-1 off for samples.
-  const next = Dex.setCount(store.data.dex, game, value, Date.now());
+  // { cat, by } steps the stored count; { cat, have, total } types one. Main answers with the whole saved table, so the page shows
+  // what is on disk and never builds a count from its own, possibly stale, copy.
+  const next = (value && value.by !== undefined ? Dex.stepCount : Dex.setCount)(store.data.dex, game, value, Date.now());
   if (!next) return false;
   store.data.dex = next;
   store.save();
-  return true;
+  return { dex: Dex.cleanAll(store.data.dex, games) };
 });
 // Collections: én lesing per knappetrykk av spillvinduet. Svarer { ok, status, saved, error }; ingenting lagres uten at lesingen er sikker.
 ipcMain.handle('read-dex', async (_e, gameId) => {

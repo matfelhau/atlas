@@ -41,7 +41,8 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
     setRefused(''); done?.();
   });
   const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, () => setEditing(null)); };
-  const step = (r, by) => send({ cat: r.id, have: r.have + by, total: r.total });
+  // Main takes the step from the stored count, so two quick clicks add two.
+  const step = (r, by) => send({ cat: r.id, by });
 
   return (
     <div className="plan">

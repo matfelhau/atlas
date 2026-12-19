@@ -181,3 +181,33 @@ test('parseDexHome still reads a label that contains another label as a word', (
   assert.deepEqual(parseDexHome('Rare fish 4/20', [], cats).map((x) => [x.id, x.have]), [['rare', 4]]);
   assert.deepEqual(parseDexHome('Rare fish 4/20\nFish 9/30', [], cats).map((x) => [x.id, x.have]), [['fish', 9], ['rare', 4]]);
 });
+
+// Codex on #308: "44/50" at 15% confidence passed because punctuation tokens have conf null and wrapped words did not match.
+const { UNSURE } = require('../electron/scan-confidence.cjs');
+for (const [name, words] of [
+  ['plain tokens with a null-conf slash', [{ text: '44', conf: 15 }, { text: '/', conf: null }, { text: '50', conf: 15 }]],
+  ['one token wrapped in brackets', [{ text: '(44/50)', conf: 15 }]],
+  ['a trailing comma', [{ text: '44/50,', conf: 15 }]],
+  ['split at the slash', [{ text: '44/', conf: 15 }, { text: '50', conf: null }]],
+  ['a slash glued to the total', [{ text: '44', conf: 15 }, { text: '/50', conf: null }]],
+  ['a NaN slash', [{ text: '44', conf: 15 }, { text: '/', conf: NaN }, { text: '50', conf: 15 }]],
+]) {
+  test(`parseDexHome keeps low confidence (${name})`, () => {
+    const r = parseDexHome('Plants 44/50', words, DEX_CATS);
+    assert.equal(r.length, 1);
+    assert.equal(r[0].conf, 15);
+    const Dex = require('../electron/dex.cjs');
+    const game = { id: 'pp', collections: { categories: DEX_CATS } };
+    assert.ok(r[0].conf < UNSURE);
+    assert.equal(Dex.applyRead({}, game, r, 1).status, 'unsure', 'a 15% read saves nothing');
+  });
+}
+
+test('parseDexHome ignores punctuation-only tokens when the digits are sure', () => {
+  const r = parseDexHome('Plants 44/50', [{ text: '44', conf: 90 }, { text: '/', conf: null }, { text: '50', conf: 85 }, { text: '|', conf: 5 }], DEX_CATS);
+  assert.equal(r[0].conf, 85);
+});
+
+test('the Collections reader stays switched off', () => {
+  assert.equal(require('../electron/games/petit-planet.cjs').collections.reader, false);
+});

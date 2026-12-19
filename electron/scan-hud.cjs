@@ -146,8 +146,11 @@ function parseDexHome(text, words, categories) {
     const have = dexDigits(m[1]);
     const total = dexDigits(m[2]);
     if (have === null || total === null || total < 1 || have > DEX_MAX || total > DEX_MAX) continue;
-    const parts = new Set([m[1], m[2], `${m[1]}/${m[2]}`, `${m[1]}/`, `/${m[2]}`, '/']);
-    const confs = (Array.isArray(words) ? words : []).filter((w) => parts.has(String(w?.text ?? '').trim()) && Number.isFinite(w.conf)).map((w) => Math.max(0, Math.min(100, Math.round(w.conf))));
+    // Words of the count itself: OCR may wrap or split it ("(44/50)", "44/", "/50"), so a word counts when its letters, digits
+    // and slashes sit inside the matched count. Pure punctuation tokens carry no confidence and are skipped, never read as "sure".
+    const span = `${m[1]}/${m[2]}`.replace(/\s+/g, '');
+    const keep = (t) => String(t ?? '').replace(/[^A-Za-z0-9/]/g, '');
+    const confs = (Array.isArray(words) ? words : []).filter((w) => { const k = keep(w?.text); return /[A-Za-z0-9]/.test(k) && span.includes(k) && Number.isFinite(w.conf); }).map((w) => Math.max(0, Math.min(100, Math.round(w.conf))));
     out.push({ id: cat.id, have, total, conf: confs.length ? Math.min(...confs) : null });
   }
   return out;

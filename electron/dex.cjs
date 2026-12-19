@@ -109,6 +109,15 @@ function setCount(all, game, value, now = Date.now()) {
   return { ...(plain(all) ? all : {}), [game.id]: { cats, log } };
 }
 
+// Add one / Remove one: { cat, by } with by 1 or -1. The step is taken from the stored count here in main, never from what the page
+// shows, so clicks that overlap each add up. A category with no stored count, or a step past 0, the total or MAX_COUNT, gives null.
+function stepCount(all, game, value, now = Date.now()) {
+  if (!plain(value) || (value.by !== 1 && value.by !== -1) || !idsOf(game).includes(value.cat)) return null;
+  const stored = mine(all, game).cats[value.cat];
+  if (!stored) return null;
+  return setCount(all, game, { cat: value.cat, have: stored.have + value.by, total: stored.total }, now);
+}
+
 // True while the page shows demo rows instead of the user's own: demo is on and nothing is stored for the game.
 // Sample rows never reach store.data.dex: the page keeps +1/-1 off for them, and set-dex saves only a count the user types.
 function showsDemo(all, game, demoOn) {
@@ -116,4 +125,4 @@ function showsDemo(all, game, demoOn) {
   return !Object.keys(mine(all, game).cats).length;
 }
 
-module.exports = { MAX_COUNT, MAX_LOG, cleanDex, cleanAll, applyRead, setCount, showsDemo };
+module.exports = { MAX_COUNT, MAX_LOG, cleanDex, cleanAll, applyRead, setCount, stepCount, showsDemo };
