@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { resources, pullsCard, showcase, fromPlan } from '../account.js';
 import { charHref } from '../character.js';
+import { reserveValue } from '../stamina.js';
 
 const TARGET = { covered: ['up', 'Covered'], maybe: ['', 'Possible'], unknown: ['', 'Unknown'] };
 
@@ -47,8 +48,14 @@ function Resources({ res }) {
       {s && (
         <div className="acct-stamina">
           <div className="kv-row"><span>{s.label}</span><b>{s.current === null ? 'Unknown' : `${s.current} / ${s.max}`}</b></div>
-          <div className={`meter${s.over ? ' over' : ''}`}><i style={{ width: `${s.pct}%` }} /></div>
+          <div className={`meter${s.lost ? ' over' : ''}`}><i style={{ width: `${s.pct}%` }} /></div>
           {s.text && <div className="muted small">{s.text}</div>}
+          {s.reserve && (
+            <>
+              <div className="kv-row"><span>{s.reserve.name}</span><b>{reserveValue(s.reserve, 'Unknown')}</b></div>
+              {s.reserve.text && <div className="muted small">{s.reserve.text}</div>}
+            </>
+          )}
         </div>
       )}
       {res.chips.map((c) => (

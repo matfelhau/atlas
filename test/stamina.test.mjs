@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Oslo'; // fast tidssone med sommertid, så dagsgrensene testes likt overalt
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { current, fullAt, overflowSince, format, summary, atFromClock, fromForm, clockText } from '../src/stamina.js';
+import { current, fullAt, overflowSince, format, summary, atFromClock, fromForm, clockText, reserveReady, reserveStart, reserveNow, reserveFullAt, reserveSummary, reserveValue, num } from '../src/stamina.js';
 
 const MIN = 60_000;
 const resin = { max: 200, minutes: 8 };
@@ -111,4 +111,144 @@ test('fromForm: gyldig, over taket, tomt og tull', () => {
   assert.equal(fromForm('50', 'xx', now, resin), null);
   assert.equal(fromForm('50', '10:00', now, null), null);
   assert.deepEqual(fromForm('0', '10:00', now, resin).value, 0);
+});
+
+// ---- Reserve (spec 140): fixture numbers only ----
+const rcfg = { max: 200, minutes: 8, reserve: { name: 'Reserve', max: 2400, minutes: 18 } };
+const ncfg = { max: 200, minutes: 8, reserve: { name: 'Reserve', max: null, minutes: null } };
+const at0 = d(2026, 12, 18, 12, 0);
+const RMIN = 18 * MIN;
+
+test('reserveReady: only with both rates positive', () => {
+  assert.equal(reserveReady(rcfg), true);
+  assert.equal(reserveReady(ncfg), false);
+  assert.equal(reserveReady(resin), false);
+  assert.equal(reserveReady(null), false);
+  assert.equal(reserveReady({ ...rcfg, reserve: { name: 'R', max: 10, minutes: 0 } }), false);
+});
+
+test('reserveStart: below the cap it is the full time, typed full it is the read time', () => {
+  assert.equal(reserveStart({ value: 190, at: at0, reserve: 5 }, rcfg), at0 + 10 * 8 * MIN);
+  assert.equal(reserveStart({ value: 200, at: at0, reserve: 5 }, rcfg), at0);
+  assert.equal(reserveStart({ value: 190, at: at0 }, rcfg), at0 + 80 * MIN, 'does not need the reserve value');
+  assert.equal(reserveStart({ value: 190, at: at0, reserve: 5 }, resin), null);
+  assert.equal(reserveStart(null, rcfg), null);
+});
+
+test('reserveNow: unchanged before the start, +1 per interval, capped at max', () => {
+  const e = { value: 190, at: at0, reserve: 100 };
+  const start = at0 + 80 * MIN;
+  assert.equal(reserveNow(e, at0, rcfg), 100);
+  assert.equal(reserveNow(e, start - 1, rcfg), 100);
+  assert.equal(reserveNow(e, start, rcfg), 100);
+  assert.equal(reserveNow(e, start + RMIN - 1, rcfg), 100);
+  assert.equal(reserveNow(e, start + RMIN, rcfg), 101);
+  assert.equal(reserveNow(e, start + 10 * RMIN, rcfg), 110);
+  assert.equal(reserveNow(e, start + 99999 * RMIN, rcfg), 2400);
+  assert.equal(reserveNow({ ...e, reserve: 2400 }, start + RMIN, rcfg), 2400);
+});
+
+test('reserveNow: null without reserve, unchanged with unknown rates', () => {
+  assert.equal(reserveNow({ value: 100, at: at0 }, at0, rcfg), null);
+  assert.equal(reserveNow({ value: 100, at: at0, reserve: 7 }, at0, resin), null);
+  assert.equal(reserveNow({ value: 100, at: at0, reserve: 1960 }, at0 + 9e9, ncfg), 1960);
+});
+
+test('reserveFullAt: fixed time, already full, unknown rates and missing reserve', () => {
+  const e = { value: 200, at: at0, reserve: 2000 };
+  assert.equal(reserveFullAt(e, rcfg), at0 + 400 * RMIN);
+  assert.equal(reserveFullAt(e, rcfg), reserveFullAt(e, rcfg), 'does not depend on now');
+  assert.equal(reserveFullAt({ ...e, reserve: 2400 }, rcfg), at0);
+  assert.equal(reserveFullAt({ value: 190, at: at0, reserve: 2400 }, rcfg), at0 + 80 * MIN, 'start is later than the read time');
+  assert.equal(reserveFullAt(e, ncfg), null);
+  assert.equal(reserveFullAt({ value: 200, at: at0 }, rcfg), null);
+  assert.equal(reserveFullAt(e, resin), null);
+});
+
+test('summary: no reserve config gives reserve null and lost equal to over, with the old text', () => {
+  const a = summary({ value: 199, at: at0 }, at0 + 3 * 3600e3, resin);
+  assert.equal(a.reserve, null);
+  assert.equal(a.over, true);
+  assert.equal(a.lost, true);
+  assert.match(a.text, /^Overflowing since /);
+  const b = summary({ value: 10, at: at0 }, at0, resin);
+  assert.equal(b.lost, false);
+  assert.equal(b.over, false);
+});
+
+test('summary: reserve not set, unknown rates and growing', () => {
+  const none = summary({ value: 100, at: at0 }, at0, rcfg);
+  assert.deepEqual(none.reserve, { name: 'Reserve', set: false, current: null, max: 2400, pct: null, full: false, text: '' });
+  const unk = summary({ value: 100, at: at0, reserve: 1960 }, at0, ncfg);
+  assert.deepEqual(unk.reserve, { name: 'Reserve', set: true, current: 1960, max: null, pct: null, full: false, text: 'Fill time unknown' });
+  const grow = summary({ value: 100, at: at0, reserve: 1200 }, at0, rcfg);
+  assert.equal(grow.reserve.current, 1200);
+  assert.equal(grow.reserve.max, 2400);
+  assert.equal(grow.reserve.pct, 50);
+  assert.equal(grow.reserve.full, false);
+  assert.equal(grow.reserve.text, `Reserve full ${format(at0 + 100 * 8 * MIN + 1200 * RMIN, at0)} if you spend nothing`);
+  assert.equal(grow.lost, false);
+});
+
+test('summary: stamina full and reserve not full reads "Full since" and nothing is lost', () => {
+  const now = at0 + 3 * 3600e3;
+  const s = summary({ value: 199, at: at0, reserve: 100 }, now, rcfg);
+  assert.equal(s.over, true);
+  assert.equal(s.lost, false);
+  assert.match(s.text, /^Full since /);
+  assert.equal(s.reserve.full, false);
+});
+
+test('summary: reserve full gives lost true, a full line and Overflowing since', () => {
+  const now = at0 + 3 * 3600e3;
+  const s = summary({ value: 200, at: at0, reserve: 2399 }, now, rcfg);
+  assert.equal(s.reserve.full, true);
+  assert.equal(s.reserve.pct, 100);
+  assert.equal(s.reserve.text, `Reserve full since ${format(at0 + RMIN, now)}`);
+  assert.equal(s.lost, true);
+  assert.equal(s.over, true);
+  assert.match(s.text, /^Overflowing since /);
+});
+
+test('summary: unknown rates or no typed reserve keep the stamina line as today', () => {
+  const now = at0 + 3 * 3600e3;
+  for (const e of [{ value: 199, at: at0 }, { value: 199, at: at0, reserve: 5 }]) {
+    const s = summary(e, now, e.reserve === undefined ? rcfg : ncfg);
+    assert.match(s.text, /^Overflowing since /);
+    assert.equal(s.lost, true);
+  }
+});
+
+test('summary: the reserve fill time across midnight reads Tomorrow', () => {
+  const now = d(2026, 12, 18, 22, 0);
+  const s = summary({ value: 200, at: now, reserve: 2400 - 10 }, now, rcfg);
+  assert.equal(s.reserve.text, 'Reserve full Tomorrow 01:00 if you spend nothing');
+  assert.doesNotMatch(s.reserve.text, /[+—–]|in \d|\d+ ?h/);
+});
+
+test('reserveSummary: null without config, empty without entry', () => {
+  assert.equal(reserveSummary(null, at0, resin), null);
+  assert.deepEqual(reserveSummary(null, at0, ncfg), { name: 'Reserve', set: false, current: null, max: null, pct: null, full: false, text: '' });
+});
+
+test('reserveValue and num: separators and fallbacks', () => {
+  assert.equal(num(1960), '1,960');
+  assert.equal(num(214), '214');
+  assert.equal(num(0), '0');
+  assert.equal(reserveValue({ set: false }, 'Not set'), 'Not set');
+  assert.equal(reserveValue({ set: true, current: 1960, max: null }, 'x'), '1,960');
+  assert.equal(reserveValue({ set: true, current: 1960, max: 2400 }, 'x'), '1,960 / 2,400');
+});
+
+test('fromForm: empty, valid and invalid reserve text', () => {
+  const now = d(2026, 12, 18, 12, 0);
+  assert.deepEqual(fromForm('100', '10:00', now, rcfg, ''), { value: 100, at: d(2026, 12, 18, 10, 0) });
+  assert.deepEqual(fromForm('100', '10:00', now, rcfg), { value: 100, at: d(2026, 12, 18, 10, 0) });
+  assert.deepEqual(fromForm('100', '10:00', now, rcfg, ' 1960 '), { value: 100, at: d(2026, 12, 18, 10, 0), reserve: 1960 });
+  assert.deepEqual(fromForm('100', '10:00', now, rcfg, '0').reserve, 0);
+  for (const bad of ['-1', 'abc', '1.5', '2401', '12e3']) assert.equal(fromForm('100', '10:00', now, rcfg, bad), null, bad);
+  assert.equal(fromForm('100', '10:00', now, ncfg, '100000').reserve, 100000);
+  assert.equal(fromForm('100', '10:00', now, ncfg, '100001'), null);
+  assert.deepEqual(fromForm('100', '10:00', now, resin, '999'), { value: 100, at: d(2026, 12, 18, 10, 0) }, 'a game without reserve ignores the field');
+  assert.equal('reserve' in fromForm('100', '10:00', now, resin, '999'), false);
 });

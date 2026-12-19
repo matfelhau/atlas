@@ -358,7 +358,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 139 | Echo tuning (Wuthering Waves) | Picked |  | From Claude. Echo tuning log for Wuthering Waves with substat hit rates vs expected. Needs WuWa as a game first. Source: wuwa-optimizer, Mobalytics echo guide. Lives in D: Wuthering Waves › Account › Gear › Echo tuning. Picked 2026-12-18. Needs Wuthering Waves as a game first. |
-| 140 | Reserved Trailblaze Power (Star Rail) | Picked |  | From Claude. Shows HSR Trailblaze Power and the reserve pool with when it fills. Lives in D: Honkai: Star Rail › Play › Today. Picked 2026-12-18: build as part of the Stamina plan (#3) for Star Rail. |
+| 140 | Reserved Trailblaze Power (Star Rail) | Built (#348) |  | From Claude. Shows HSR Trailblaze Power and the reserve pool with when it fills. Lives in D: Honkai: Star Rail › Play › Today. Picked 2026-12-18: build as part of the Stamina plan (#3) for Star Rail. |
 | 141 | Weekly caps (ZZZ) | Picked |  | From Claude. ZZZ weekly limits read from screen. Lives in D: Zenless Zone Zero › Play › Today. Picked 2026-12-18: build as the ZZZ rows in Reset lanes (#35). |
 | 142 | Gifts and friends (Petit Planet) | Picked |  | From Claude. Learns villager gift preferences in Petit Planet from on-screen reactions. Lives in D: Petit Planet › Play › Friends. Picked 2026-12-18. No spec yet: waits until the game's gift system is known. |
 | 143 | Garage (NTE) | Picked |  | From Claude. NTE car collection and upgrades read from the garage screen. Lives in D: Neverness to Everness › Account › Collection › Garage. Picked 2026-12-18. Spec when the game's garage system is known. |

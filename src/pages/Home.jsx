@@ -20,7 +20,7 @@ import { busyDay, isOn } from '../busyDay.js';
 import { wishEvents } from '../banners.js';
 import { characterNames, gameModule } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
-import { summary, fromForm, clockText, format as whenText } from '../stamina.js';
+import { summary, fromForm, clockText, reserveSummary, reserveValue, num, format as whenText } from '../stamina.js';
 import { statusLines } from '../home.js';
 import { crossGame } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
@@ -633,20 +633,36 @@ export function CheckinWidget({ games, data, setCheckin, now }) {
 
 /* ---------- stamina (resin m.m.) ---------- */
 
+// Inputene i skjemaet: verdi, reserve (bare spill med stamina.reserve) og klokkeslett.
+export function StaminaFields({ g, form, setForm }) {
+  const rs = g.stamina.reserve;
+  return (
+    <>
+      <input type="number" min="0" max={g.stamina.max} placeholder={`0–${g.stamina.max}`} value={form.value} autoFocus aria-label={`${g.stamina.name} now`}
+        onChange={(e) => setForm({ ...form, value: e.target.value })} />
+      {rs && (
+        <input type="number" min="0" max={rs.max ?? 100000} placeholder={rs.max ? `0–${rs.max}` : 'Reserve'} value={form.reserve} aria-label={`${rs.name} now`}
+          onChange={(e) => setForm({ ...form, reserve: e.target.value })} />
+      )}
+      <input type="time" value={form.clock} aria-label="Time you read it" onChange={(e) => setForm({ ...form, clock: e.target.value })} />
+    </>
+  );
+}
+
 // Verdien regnes ut når siden tegnes, uten timer. "Full at" er et fast klokkeslett, ikke en nedtelling.
-function Stamina({ games, data, setStamina }) {
+export function Stamina({ games, data, setStamina }) {
   const list = games.filter((g) => g.stamina);
   const [edit, setEdit] = useState(null);
-  const [form, setForm] = useState({ value: '', clock: '' });
+  const [form, setForm] = useState({ value: '', clock: '', reserve: '' });
   if (!list.length) return null;
   const now = Date.now();
   const open = (g) => {
     const e = data[g.id];
-    setForm({ value: e ? String(e.value) : '', clock: clockText(now) });
+    setForm({ value: e ? String(e.value) : '', clock: clockText(now), reserve: e && Number.isFinite(e.reserve) ? String(e.reserve) : '' });
     setEdit(g.id);
   };
   const save = (g) => {
-    const v = fromForm(form.value, form.clock, now, g.stamina);
+    const v = fromForm(form.value, form.clock, now, g.stamina, form.reserve);
     if (!v) return;
     setStamina(g.id, v);
     setEdit(null);
@@ -657,9 +673,10 @@ function Stamina({ games, data, setStamina }) {
       <div className="stamina">
         {list.map((g) => {
           const s = summary(data[g.id], now, g.stamina);
-          const ok = !!fromForm(form.value, form.clock, now, g.stamina);
+          const ok = !!fromForm(form.value, form.clock, now, g.stamina, form.reserve);
+          const res = s ? s.reserve : reserveSummary(null, now, g.stamina);
           return (
-            <div key={g.id} className={`stamina-row${s?.over ? ' over' : ''}`} style={{ '--accent': g.accent }}>
+            <div key={g.id} className={`stamina-row${s?.lost ? ' over' : ''}`} style={{ '--accent': g.accent }}>
               <span className="thumb"><img src={g.icon} alt={g.name} /></span>
               <div className="stamina-main">
                 <div className="stamina-top">
@@ -668,12 +685,19 @@ function Stamina({ games, data, setStamina }) {
                   {edit !== g.id && <button className="btn" onClick={() => open(g)}>{s ? 'Edit' : 'Set'}</button>}
                 </div>
                 {s && <div className="meter"><i style={{ width: `${s.pct}%` }} /></div>}
-                {s && edit !== g.id && <div className="stamina-sub"><span className="muted">{s.seen}</span><span className={s.over ? 'down' : ''}>{s.text}</span></div>}
+                {s && edit !== g.id && <div className="stamina-sub"><span className="muted">{s.seen}</span><span className={s.lost ? 'down' : ''}>{s.text}</span></div>}
+                {res && edit !== g.id && (
+                  <>
+                    <div className="kv-row"><span>{res.name}</span>{res.set && res.max !== null
+                      ? <b>{num(res.current)}<span className="muted"> / {num(res.max)}</span></b>
+                      : <b>{reserveValue(res, 'Not set')}</b>}</div>
+                    {res.pct !== null && <div className="meter"><i style={{ width: `${res.pct}%` }} /></div>}
+                    {res.text && <div className="stamina-sub"><span className={res.full ? 'down' : ''}>{res.text}</span></div>}
+                  </>
+                )}
                 {edit === g.id && (
                   <form className="stamina-form" onSubmit={(e) => { e.preventDefault(); save(g); }}>
-                    <input type="number" min="0" max={g.stamina.max} placeholder={`0–${g.stamina.max}`} value={form.value} autoFocus aria-label={`${g.stamina.name} now`}
-                      onChange={(e) => setForm({ ...form, value: e.target.value })} />
-                    <input type="time" value={form.clock} aria-label="Time you read it" onChange={(e) => setForm({ ...form, clock: e.target.value })} />
+                    <StaminaFields g={g} form={form} setForm={setForm} />
                     <button className="btn" type="submit" disabled={!ok}>Save</button>
                     {data[g.id] && <button className="btn" type="button" onClick={() => { setStamina(g.id, null); setEdit(null); }}>Clear</button>}
                     <button className="btn" type="button" onClick={() => setEdit(null)}>Cancel</button>

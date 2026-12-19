@@ -140,3 +140,48 @@ test('a single card in a row uses .ov-cards.one', async () => {
   const one = await render(page, { game: { ...genshin, pulls: undefined }, mod: null, feats: [], owned: [], state: full, now }, 'AccountView');
   assert.match(one, /^<div class="ov-cards one"><section class="widget"><div class="w-head">Resources/);
 });
+
+// ---- Reserve row (spec 140) ----
+const hsr = games.find((g) => g.id === 'hsr');
+const known = { ...hsr, stamina: { ...hsr.stamina, reserve: { name: 'Reserved Trailblaze Power', max: 2400, minutes: 18 } } };
+const hview = (state, game = hsr) => render(page, { game, mod, feats: [], owned: [], state, details: {}, now }, 'AccountView');
+const at = now - 3600e3;
+
+test('Resources: Star Rail shows the reserve row, with Unknown when nothing is stored', async () => {
+  const html = await hview({});
+  assert.match(html, /<div class="kv-row"><span>Reserved Trailblaze Power<\/span><b>Unknown<\/b><\/div>/);
+  assert.doesNotMatch(html, /Fill time unknown/);
+});
+
+test('Resources: a typed reserve with unknown rates is a plain number and says Fill time unknown', async () => {
+  const html = await hview({ stamina: { hsr: { value: 214, at, reserve: 1960 } } });
+  assert.match(html, /<span>Reserved Trailblaze Power<\/span><b>1,960<\/b>/);
+  assert.match(html, /<div class="muted small">Fill time unknown<\/div>/);
+  assert.doesNotMatch(html, /1,960 \//);
+  assert.doesNotMatch(html, /class="[^"]*\bprimary\b/);
+});
+
+test('Resources: a known cap shows current / max and a fixed fill line', async () => {
+  const html = await hview({ stamina: { hsr: { value: 214, at, reserve: 1960 } } }, known);
+  assert.match(html, /<b>1,9\d\d \/ 2,400<\/b>/);
+  assert.match(html, /<div class="muted small">Reserve full [^<]* if you spend nothing<\/div>/);
+  assert.doesNotMatch(html, /class="meter over"/);
+});
+
+test('Resources: a full reserve with full stamina turns the stamina meter over', async () => {
+  const html = await hview({ stamina: { hsr: { value: 300, at, reserve: 2400 } } }, known);
+  assert.match(html, /class="meter over"/);
+  assert.match(html, /Reserve full since /);
+});
+
+test('Resources: stamina full with room in the reserve is not red', async () => {
+  const html = await hview({ stamina: { hsr: { value: 300, at, reserve: 100 } } }, known);
+  assert.doesNotMatch(html, /class="meter over"/);
+  assert.match(html, /Full since /);
+  assert.doesNotMatch(html, /Overflowing/);
+});
+
+test('Resources: Genshin has no reserve row', async () => {
+  const html = await view(full);
+  assert.doesNotMatch(html, /Reserve/);
+});
