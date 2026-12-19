@@ -8,7 +8,8 @@ const BLANK = { id: null, name: '', start: '', end: '' };
 
 // Season board (docs/specs/69.md): seasons and to-dos typed in by the user. No season calendar, no countdown.
 export default function SeasonBoard({ game, value, setValue }) {
-  const [today] = useState(() => dayKey(Date.now()));
+  // Today is read on every render (no timer): a re-render after midnight shows the new day.
+  const today = dayKey(Date.now());
   const [selected, onSelect] = useState(null);
   return <SeasonBoardView key={game?.id} value={value} today={today} selected={selected} onSelect={onSelect} onChange={setValue} />;
 }

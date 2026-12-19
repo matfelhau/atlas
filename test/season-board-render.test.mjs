@@ -123,3 +123,28 @@ test('both lower widgets (to-dos and Gone after) sit inside .tlw-lower', async (
   assert.equal((lower.match(/<section class="widget"/g) || []).length, 2);
   assert.doesNotMatch(html.slice(0, start), /Autumn to-dos|Gone after/);
 });
+
+test('today is derived on each render: past midnight on the last day the page leaves the ended season', async () => {
+  const real = Date.now;
+  try {
+    Date.now = () => new Date(2026, 11, 6, 23, 59).getTime();
+    const before = await render(page, { game: { id: 'petit-planet' }, value, setValue() {} });
+    assert.match(before, /Day 28 of 28/);
+    assert.match(before, /<div class="big">1<\/div><div class="label">Missable left<\/div>/);
+    Date.now = () => new Date(2026, 11, 7, 0, 1).getTime();
+    const after = await render(page, { game: { id: 'petit-planet' }, value, setValue() {} });
+    assert.doesNotMatch(after, /Day 28 of 28/);
+    assert.match(after, /<span class="muted">Not set<\/span><\/div><div class="label">Season now<\/div>/);
+    assert.match(after, /<div class="big">0<\/div><div class="label">Missable left<\/div>/);
+  } finally { Date.now = real; }
+});
+
+// Server rendering always mounts fresh, so it cannot show a re-render. Guard the source too:
+// today must not be kept in state or a ref, or a re-render after midnight keeps the old day.
+test('SeasonBoard does not freeze today in state or a ref', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../src/pages/SeasonBoard.jsx', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('export default function SeasonBoard'), src.indexOf('export function SeasonBoardView'));
+  assert.match(body, /const today = dayKey\(Date\.now\(\)\)/);
+  assert.doesNotMatch(body, /use(State|Ref|Memo)\([^)]*dayKey/);
+});
