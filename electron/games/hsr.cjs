@@ -13,6 +13,7 @@ module.exports = {
   // HoYoWiki Relics (slots) https://wiki.hoyolab.com/pc/hsr/aggregate/108
   // Relic Switch and synthesis screens https://www.hoyolab.com/article/39320923
   // https://gamedaily.com/games/honkai-star-rail-version-3-5-special-program-highlights
+  // Enhancement screen https://cdn.gameleap.com/images/articles/art_tq0KeaJsaB/art-img_N-dHKuvd6/1x.webp
   // Level 15 on five-star relics https://wiki.hoyolab.com/pc/hsr/entry/880
   gear: {
     piece: 'Relic', pieces: 'Relics', source: 'manual', maxLevel: 15,

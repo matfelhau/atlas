@@ -78,7 +78,7 @@ function upsertWeapon(list, read, now) {
 
 function recordWeapon(all, gameIds, gameId, read, now) {
   if (!gameIds?.includes(gameId)) return null;
-  const base = cleanGear(all);
+  const base = gearForWrite(all);
   const entry = base[gameId] || { last: null, weapons: [], worn: {} };
   const weapons = upsertWeapon(entry.weapons, read, now);
   return weapons && { ...base, [gameId]: { ...entry, weapons } };
@@ -148,6 +148,14 @@ function cleanSlots(value) {
   return worn;
 }
 
+// A save must not discard sibling collections owned by other gear features.
+// Only cleanGear's validated projection is returned to the renderer.
+function gearForWrite(all) {
+  const clean = cleanGear(all);
+  for (const id of Object.keys(clean)) clean[id] = { ...all[id], ...clean[id] };
+  return clean;
+}
+
 function cleanGear(value) {
   const out = {};
   if (!plain(value)) return out;
@@ -167,7 +175,7 @@ const signature = (r) => (r ? JSON.stringify([r.set ?? null, r.slot, r.main?.pro
 function applyGear(all, gameIds, gameId, value, owned = [], schema) {
   if (!Array.isArray(gameIds) || !gameIds.includes(gameId) || !plain(value)) return null;
   if (Object.keys(value).length !== 1) return null;
-  const base = cleanGear(all);
+  const base = gearForWrite(all);
   const entry = base[gameId] || { last: null, weapons: [], worn: {} };
   if ('worn' in value) {
     if (schema?.source !== 'manual' || !plain(value.worn)) return null;

@@ -115,3 +115,18 @@ test('recordScan keeps the owner mark for the same piece and clears it for a new
   assert.equal(G.recordScan(marked, IDS, 'genshin', { char: 'yelan', patch: {} }, 9), null);
   assert.equal(G.recordScan({}, IDS, 'genshin', { patch: { relic: relic() } }, 9).genshin.last.char, null);
 });
+
+test('gear writes keep other collections on disk without exposing unvalidated fields', () => {
+  const sibling = { pieces: [{ id: 'kept' }], runs: [{ at: 1 }] };
+  const data = { genshin: structuredClone(sibling), test: structuredClone(sibling) };
+  const saved = apply(data, change(piece));
+  for (const key of ['genshin', 'test']) {
+    assert.deepEqual(saved[key].pieces, sibling.pieces);
+    assert.deepEqual(saved[key].runs, sibling.runs);
+    assert.equal(G.cleanGear(saved)[key].pieces, undefined);
+  }
+  const updated = G.applyGear(saved, ['genshin'], 'genshin', { last: last() });
+  assert.deepEqual(updated.test.worn, saved.test.worn);
+  assert.deepEqual(updated.genshin.runs, sibling.runs);
+  assert.deepEqual(data.test, sibling);
+});
