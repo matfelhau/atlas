@@ -74,6 +74,10 @@ test('rhythm puts Lord Howe half-hour DST shifts in the right hour', () => {
   assert.deepEqual(run('Australia/Lord_Howe', code(2026, 10, 4, 1, 4)), [0, 60, 30, 60, 0]);
   // 2026-04-05 02:00 -> 01:30 (clock back 30 min): 01:00-04:00 on the wall is 3.5 real hours
   assert.deepEqual(run('Australia/Lord_Howe', code(2026, 4, 5, 1, 4)), [0, 90, 60, 60, 0]);
+  // Chatham: 2026-09-27 02:45 -> 03:45 (+45 min inside the bucket). 02:40 + 20 real minutes = 5 min in hour 2, 15 in hour 3
+  assert.deepEqual(run('Pacific/Chatham', `import { rhythm } from './src/time.js';
+    const t = new Date(2026, 8, 27, 2, 40).getTime();
+    console.log(JSON.stringify(rhythm([{ start: t, end: t + 20 * 60000 }])[6].slice(0, 5).map((ms) => ms / 60000)));`), [0, 0, 5, 15, 0]);
   assert.deepEqual(run('Europe/Oslo', code(2026, 10, 25, 1, 4)).reduce((a, b) => a + b, 0), 240);
 });
 

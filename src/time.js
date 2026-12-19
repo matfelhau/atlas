@@ -124,6 +124,17 @@ export function summary(list, period, bars) {
   return { total, perDay: total / days, previous, sessions: inside.length, from };
 }
 
+// Første tidspunkt i (a, b] der UTC-forskjellen er en annen enn ved a (binærsøk, ms-presist).
+function offsetChange(a, b) {
+  const off = new Date(a).getTimezoneOffset();
+  let lo = a, hi = b;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (new Date(mid).getTimezoneOffset() === off) lo = mid; else hi = mid;
+  }
+  return hi;
+}
+
 // Ukedag (man–søn) × time på døgnet, i millisekunder.
 export function rhythm(list, from = 0) {
   const grid = Array.from({ length: 7 }, () => new Array(24).fill(0));
@@ -133,7 +144,9 @@ export function rhythm(list, from = 0) {
       const d = new Date(t);
       // Neste hele klokketime etter lokal veggklokke (minutt/sekund), så 30-minutters sommertid (Lord Howe) havner i riktig time.
       const toNext = HOUR - (d.getMinutes() * 60_000 + d.getSeconds() * 1000 + d.getMilliseconds());
-      const end = Math.min(s.end, t + toNext);
+      let end = Math.min(s.end, t + toNext);
+      // Hvis klokka stilles inne i bøtta (f.eks. Chatham, +45 min), deles ved selve hoppet.
+      if (new Date(end).getTimezoneOffset() !== d.getTimezoneOffset()) end = offsetChange(t, end);
       grid[(d.getDay() + 6) % 7][d.getHours()] += end - t;
       t = end;
     }
