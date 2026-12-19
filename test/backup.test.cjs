@@ -104,6 +104,69 @@ test('auto: one daily backup per day', () => {
   assert.deepEqual(Backup.auto(dir, { at: at(19, 0, 5), version: '0.1.2' }), ['atlas-backup-2026-12-19.json']);
 });
 
+for (const code of ['EACCES', 'EIO']) {
+  test(`auto: update pruning preserves today's copy after clock rollback and ${code}`, t => {
+    const dir = tmp();
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    write(dir, 'atlas-data.json', DATA);
+    for (let d = 2; d <= 15; d++) Backup.create(dir, 'daily', { at: at(d), version: '1' });
+    const file = d => path.join(dir, Backup.DIR, Backup.fileName('daily', at(d)));
+    const readFile = fs.readFileSync;
+    let blocked = file(2);
+    t.mock.method(fs, 'readFileSync', (name, ...args) => {
+      if (name === blocked) {
+        blocked = null;
+        throw Object.assign(new Error('Transient failure'), { code });
+      }
+      return readFile(name, ...args);
+    });
+    Backup.create(dir, 'daily', { at: at(1), version: '1' });
+    const original = readFile(file(1));
+    write(dir, 'atlas-data.json', { ...DATA, sessions: [] });
+    blocked = file(1);
+    assert.deepEqual(Backup.auto(dir, { at: at(1), version: '2' }), [Backup.fileName('update', at(1))]);
+    assert.deepEqual(readFile(file(1)), original);
+    assert.equal(Backup.list(dir).filter(b => b.kind === 'daily').length, 14);
+  });
+
+  test(`auto: keep today's original backup across ${code} and retry normally`, (t) => {
+    const dir = tmp();
+    write(dir, 'atlas-data.json', DATA);
+    const [name] = Backup.auto(dir, { at: at(18, 1) });
+    const target = path.join(dir, Backup.DIR, name);
+    const original = fs.readFileSync(target);
+    const current = { ...DATA, sessions: [] };
+    write(dir, 'atlas-data.json', current);
+    const readFile = fs.readFileSync;
+    let failures = 0;
+    const mock = t.mock.method(fs, 'readFileSync', (file, ...args) => {
+      if (file === target && (code === 'EIO' || !failures)) {
+        failures++;
+        throw Object.assign(new Error('Simulated read failure'), { code });
+      }
+      return readFile(file, ...args);
+    });
+    const made = Backup.auto(dir, { at: at(18, 2) });
+    mock.mock.restore();
+    assert.ok(failures > 0);
+    assert.deepEqual(fs.readFileSync(target), original);
+    assert.deepEqual(made, []);
+    assert.deepEqual(Backup.auto(dir, { at: at(18, 3) }), []);
+    assert.deepEqual(Backup.load(dir, name).files['atlas-data.json'], DATA);
+    const [next] = Backup.auto(dir, { at: at(19) });
+    assert.deepEqual(Backup.load(dir, next).files['atlas-data.json'], current);
+  });
+}
+
+test('auto: replace a daily backup with broken JSON', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const [name] = Backup.auto(dir, { at: at(18, 1) });
+  write(path.join(dir, Backup.DIR), name, '{');
+  assert.deepEqual(Backup.auto(dir, { at: at(18, 2) }), [name]);
+  assert.deepEqual(Backup.load(dir, name).files['atlas-data.json'], DATA);
+});
+
 test('auto: a new Atlas version gets one "before update" backup, not one per start', () => {
   const dir = tmp();
   write(dir, 'atlas-data.json', DATA);

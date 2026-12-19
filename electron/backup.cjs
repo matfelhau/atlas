@@ -78,7 +78,7 @@ function create(dir, kind, { at = Date.now(), version = '' } = {}) {
   }
   writeAtomic(path.join(dir, DIR, name), JSON.stringify(b));
   if (!load(dir, name)) throw new Error('Could not read the new backup');
-  prune(dir, name);
+  prune(dir, name, kind === 'update' ? fileName('daily', at) : null);
   return name;
 }
 
@@ -101,7 +101,7 @@ function list(dir) {
 }
 
 // Den nye kopien teller innenfor kvoten også når klokka er stilt tilbake.
-function prune(dir, protectedName = null) {
+function prune(dir, protectedName = null, dailyName = null) {
   let names = [];
   try { names = fs.readdirSync(path.join(dir, DIR)); } catch { return 0; }
   let removed = 0;
@@ -110,9 +110,11 @@ function prune(dir, protectedName = null) {
     const mine = names.filter((n) => parseName(n)?.kind === kind).sort().reverse();
     if (mine.length <= KEEP[kind]) continue;
     // Unreadable copies must not evict a usable backup. Leave them for recovery.
-    let remaining = KEEP[kind] - (mine.includes(protectedName) ? 1 : 0);
+    // An update may prune before auto() has checked today's daily copy.
+    const keep = kind === 'daily' && dailyName ? dailyName : protectedName;
+    let remaining = KEEP[kind] - (mine.includes(keep) && load(dir, keep) ? 1 : 0);
     for (const n of mine) {
-      if (n === protectedName || !load(dir, n)) continue;
+      if (n === keep || !load(dir, n)) continue;
       if (remaining > 0) {
         remaining--;
         continue;
@@ -122,6 +124,15 @@ function prune(dir, protectedName = null) {
     }
   }
   return removed;
+}
+
+// list() skips unreadable files. Only replace a missing or demonstrably broken daily copy.
+function needsDaily(dir, at) {
+  try {
+    return !valid(readJson(path.join(dir, DIR, fileName('daily', at))));
+  } catch (err) {
+    return err.code === 'ENOENT' || err instanceof SyntaxError;
+  }
 }
 
 // Kalles ved oppstart (før dataene lastes) og jevnlig mens Atlas kjører.
@@ -137,7 +148,7 @@ function auto(dir, { at = Date.now(), version = '' } = {}) {
     const n = create(dir, 'update', { at, version });
     if (n) made.push(n);
   }
-  if (!all.some((b) => b.kind === 'daily' && b.day === dayKey(at))) {
+  if (!all.some((b) => b.kind === 'daily' && b.day === dayKey(at)) && needsDaily(dir, at)) {
     const n = create(dir, 'daily', { at, version });
     if (n) made.push(n);
   }
