@@ -127,9 +127,9 @@ function Cooldowns({ game, entries, checks, setCooldown, now }) {
 }
 
 // Daily commissions and Battle Pass read from the screen (docs/specs/101.md). Data-free: entry is the stored read for this game.
-function ReadNote({ conf, at, now }) {
+function ReadNote({ conf, at, now, reset }) {
   const level = confLevel(conf);
-  return <span className="w-note"><span className={level === 'high' ? 'chip up' : 'chip'}>{CONF_LABEL[level]}</span> {readText(at, now)}</span>;
+  return <span className="w-note"><span className={level === 'high' ? 'chip up' : 'chip'}>{CONF_LABEL[level]}</span> {readText(at, now, reset)}</span>;
 }
 
 function Held({ text, kind, game, resolve }) {
@@ -160,7 +160,7 @@ export function CommissionsCard({ game, entry, scannerOn, now, resolve }) {
   const known = v.state !== 'none';
   return (
     <section className="widget">
-      <div className="w-head">{d.name}{known && <ReadNote conf={v.conf} at={v.at} now={now} />}</div>
+      <div className="w-head">{d.name}{known && <ReadNote conf={v.conf} at={v.at} now={now} reset={game.checklist?.reset} />}</div>
       <div className={v.state === 'fresh' ? 'big' : 'big muted'}>{v.state === 'fresh' ? `${v.done}/${v.total}` : 'Unknown'}</div>
       <div className="label">Done today</div>
       {v.state === 'fresh' && (v.left === 0 ? <span className="chip up">All done today</span> : <div>{v.left} left today</div>)}
@@ -185,7 +185,7 @@ export function PassCard({ game, entry, scannerOn, now, resolve }) {
   const week = known && v.weekFresh && v.week !== null && v.weekMax !== null;
   return (
     <section className="widget">
-      <div className="w-head">{d.name}{known && <ReadNote conf={v.conf} at={v.at} now={now} />}</div>
+      <div className="w-head">{d.name}{known && <ReadNote conf={v.conf} at={v.at} now={now} reset={game.checklist?.reset} />}</div>
       <div className={known ? 'big' : 'big muted'}>{known ? `Level ${v.level}` : 'Unknown'}</div>
       <div className="label">Level</div>
       {known && (

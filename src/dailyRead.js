@@ -30,10 +30,12 @@ export function passView(entry, reset, now) {
 export const confLevel = (conf) => (!Number.isFinite(conf) ? 'unrated' : conf >= 85 ? 'high' : conf >= scanConf.UNSURE ? 'medium' : 'low');
 export const CONF_LABEL = { high: 'High', medium: 'Medium', low: 'Low', unrated: 'Not rated' };
 
-// "Read today 09:58" eller "Read 17 Dec 09:58" (lokal tid).
-export function readText(at, now) {
+// "Read today 09:58" eller "Read 17 Dec 09:58" (lokal tid). "today" betyr spilldagen (nullstillingen reset), ikke kalenderdagen:
+// en lesing fra før nullstillingen kalles aldri "today". Uten gyldig reset brukes kalenderdagen.
+export function readText(at, now, reset) {
   if (!Number.isFinite(at)) return '';
-  const day = dayKey(at) === dayKey(now) ? 'today' : uiDate(at, { day: 'numeric', month: 'short' });
+  const sameDay = reset ? fresh({ at }, 'commissions', reset, now).commissions : dayKey(at) === dayKey(now);
+  const day = sameDay ? 'today' : uiDate(at, { day: 'numeric', month: 'short' });
   return `Read ${day} ${clock(at)}`;
 }
 

@@ -120,3 +120,16 @@ test('the data-free cards render on their own and nothing for a game without dai
   assert.match(await render(page, { game, entry: entry(), now: NOW }, 'PassCard'), /Level 41/);
   assert.equal(await render(page, { game: { id: 'x' }, now: NOW }, 'CommissionsCard'), '');
 });
+
+test('reset boundary: never "Read today" together with "Not read today" (Monday 04:01 Oslo)', async () => {
+  const read = at(3, 41, 21);
+  const e = entry({ commissions: { done: 3, total: 4, at: read, conf: 93 }, pass: pass({ at: read }) });
+  const before = await render(page, props(e, { now: at(3, 59, 21) }), 'Today');
+  assert.match(before, /Read today 03:41/);
+  assert.equal(before.includes('Not read today'), false);
+  const after = await render(page, props(e, { now: at(4, 1, 21) }), 'Today');
+  assert.match(after, /Not read today/);
+  assert.match(after, /Read 21 Dec 03:41/);
+  assert.equal(after.includes('Read today'), false);
+  assert.match(after, /This week: Unknown/);
+});

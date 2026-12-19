@@ -86,3 +86,25 @@ test('readText: today and another day', () => {
   assert.equal(readText(at(9, 58, 17), NOW), 'Read 17 Dec 09:58');
   assert.equal(readText(null, NOW), '');
 });
+
+// Reset boundary (Oslo, winter: 04:00 server time = 04:00 local). Monday 21 Dec 2026, injected clock.
+test('readText: "today" is the game day, not the calendar day, either side of the Monday reset', () => {
+  const read = at(3, 41, 21); // 03:41 Monday, before the 04:00 reset: still Sunday's game day
+  assert.equal(readText(read, at(3, 59, 21), RESET), 'Read today 03:41', 'one minute before the reset');
+  assert.equal(readText(read, at(4, 1, 21), RESET), 'Read 21 Dec 03:41', 'after the reset the same read is not today');
+  const after = at(4, 1, 21);
+  assert.equal(readText(after, at(4, 21, 21), RESET), 'Read today 04:01');
+  assert.equal(readText(at(23, 50, 20), at(3, 59, 21), RESET), 'Read today 23:50', 'before midnight, same game day');
+  assert.equal(readText(at(3, 59, 21), at(4, 0, 21), RESET), 'Read 21 Dec 03:59');
+});
+
+test('demo read 20 minutes old: text and view agree either side of the reset', async () => {
+  const { createRequire } = await import('node:module');
+  const demo = createRequire(import.meta.url)('../electron/demo.cjs');
+  for (const [now, state, text] of [[at(4, 1, 21), 'old', 'Read 21 Dec 03:41'], [at(4, 21, 21), 'fresh', 'Read today 04:01'], [at(3, 59, 21), 'fresh', 'Read today 03:39']]) {
+    const e = demo.dailyRead(now);
+    assert.equal(commissionsView(e, RESET, now).state, state);
+    assert.equal(readText(e.commissions.at, now, RESET), text);
+    assert.equal(readText(e.commissions.at, now, RESET).includes('today'), state === 'fresh', 'text says today exactly when the view is fresh');
+  }
+});
