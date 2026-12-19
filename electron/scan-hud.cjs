@@ -105,8 +105,8 @@ module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX,
 // Only the numbers are read. The label format and the count position are guesses until real screenshots exist (docs/specs/70.md).
 // '|' is a token boundary, never a digit: it is not allowed inside the count.
 // Both numbers need clean boundaries: not glued to letters/digits, and not split off a digit by space or '|' ("4|4/50", "4 4/50",
-// "44/5|0", "4/5 0", "4/5||0" are fragments, so there is no read). A pipe or space after a letter or at the line start is fine ("Creatures |44/50|").
-const COUNT = /(?<![0-9A-Za-z]|[0-9][\s|]+)([0-9A-Za-z]{1,5})\s*\/\s*([0-9A-Za-z]{1,5})(?![0-9A-Za-z]|[\s|]+[0-9])/;
+// "44/5|0", "4/5 0", "4/5||0", "4/5.0", "4/5,0" are fragments: any punctuation or space run between the count and another digit, so there is no read). A pipe or space after a letter or at the line start is fine ("Creatures |44/50|").
+const COUNT = /(?<![0-9A-Za-z]|[0-9][^0-9A-Za-z]+)([0-9A-Za-z]{1,5})\s*\/\s*([0-9A-Za-z]{1,5})(?![0-9A-Za-z]|[^0-9A-Za-z]+[0-9])/;
 const DEX_MAX = 9999;
 
 // OCR often reads 6 as G, 5 as S and 8 as B in numbers; fixDigits covers l, I, O and n.

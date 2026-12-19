@@ -273,3 +273,23 @@ for (const cat of SIX) {
     }
   });
 }
+
+// Codex on #308 (d3b452a4): "4/5.0" and "4/5,0" parsed as 4/5. Any punctuation run followed by a digit is a fragment.
+for (const cat of SIX) {
+  test(`parseDexHome ${cat.id}: fraction followed by punctuation and a digit is rejected`, () => {
+    const game = { id: 'pp', collections: { categories: SIX } };
+    for (const bad of ['4/5.0', '4/5,0', '4/5. 0', '4/5;0', '4/5:0', '4/5-0', '4/5.|0', '4/5.5', '0.4/5', '0,4/5', '4.4/5']) {
+      for (const text of [`${cat.label} ${bad}`, `${cat.label}\n${bad}`]) {
+        const r = parseDexHome(text, [], SIX);
+        assert.deepEqual(r, [], JSON.stringify(text));
+        const stored = DexStore.applyRead({}, game, [{ id: cat.id, have: 3, total: 160, conf: 90 }], 1).all;
+        const res = DexStore.applyRead(stored, game, r, 2);
+        assert.equal(res.all.pp.cats[cat.id].have, 3, JSON.stringify(text));
+        assert.equal(res.all.pp.cats[cat.id].total, 160, JSON.stringify(text));
+      }
+    }
+    for (const ok of [`${cat.label} 4/5.`, `${cat.label} 4/5,`, `${cat.label} (4/5)`, `${cat.label} 4/5 .`]) {
+      assert.deepEqual(parseDexHome(ok, [], SIX).map((x) => [x.have, x.total]), [[4, 5]], ok);
+    }
+  });
+}
