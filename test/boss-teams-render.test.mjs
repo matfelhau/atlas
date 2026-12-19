@@ -42,6 +42,16 @@ test('a team row has team-slots and meters, the advice lines, and no chip', asyn
   assert.match(eg, /Spiral Abyss · First half/);
 });
 
+test('a fallback team shows the no-match note as muted text', async () => {
+  const note = 'No owned match for the recommended element';
+  const r = row({ team: ['a', 'b', 'c', 'd'], reason: undefined, elements: ['Electro'], note });
+  const html = await render(page, { ...base, rows: [r] }, 'BossTeamsView');
+  assert.match(html, /<p class="muted">No owned match for the recommended element<\/p>/);
+  assert.equal(html.includes('No suggestion'), false);
+  const plain = await render(page, { ...base, rows: [{ ...r, note: undefined }] }, 'BossTeamsView');
+  assert.equal(plain.includes('No owned match'), false);
+});
+
 test('each empty state has its line, the hint and no button', async () => {
   for (const [filter, line] of [['weekly', 'Boss list unknown'], ['world', 'No world bosses in the data yet'], ['endgame', 'No endgame bosses known yet']]) {
     const html = await render(page, { ...base, rows: [], filter }, 'BossTeamsView');

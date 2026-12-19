@@ -79,6 +79,7 @@ export function BossTeamsView({ rows, filter, setFilter, kinds, show, setShow, f
               {!r.team && <span><span className="chip">No suggestion</span> <span className="muted">{r.reason}</span></span>}
             </div>
             {r.team && <Avatars ids={r.team} {...avatars} meter />}
+            {r.note && <p className="muted">{r.note}</p>}
             {r.elements.length > 0 && <p className="muted">Source names {join(r.elements)}</p>}
             {r.avoid.length > 0 && <p className="muted">Immune to {join(r.avoid)}</p>}
             {show && (fits[r.key] || []).length > 0 && (

@@ -10,6 +10,7 @@ const str = (v) => (typeof v === 'string' ? v.trim() : '');
 export const NO_WEAKNESS = 'Atlas has no weakness data for this boss yet';
 export const NO_HALF_ELEMENT = 'The source names no element for this half';
 export const TOO_FEW = 'Fewer than four owned characters to choose from';
+export const NO_MATCH = 'No owned match for the recommended element';
 
 // Valid entries of the boss file: missing id or name, unknown kind and duplicate ids are dropped.
 // Unknown element names are removed, and an element in both lists stays only in `elements`.
@@ -53,16 +54,19 @@ export function bossRows(weekly, list, modes) {
   return [...rows, ...world, ...endgame];
 }
 
-// { team: [id] } or { team: null, reason }. First matching reason wins.
+// The fallback team is still shown, but with `note` when nobody in it has an element the source names.
+const withNote = (team, elements, ctx) => (elements.length && !team.some((id) => elements.includes(ctx.chars?.[id]?.element)) ? { team, note: NO_MATCH } : { team });
+
+// { team: [id], note? } or { team: null, reason }. First matching reason wins.
 export function bossTeam(row, ctx) {
   const elements = row?.elements || [], avoid = row?.avoid || [];
   if (row?.kind === 'endgame') {
     if (!elements.length) return { team: null, reason: NO_HALF_ELEMENT };
-    return row.team ? { team: row.team } : { team: null, reason: TOO_FEW };
+    return row.team ? withNote(row.team, elements, ctx) : { team: null, reason: TOO_FEW };
   }
   if (!elements.length && !avoid.length) return { team: null, reason: NO_WEAKNESS };
   const team = suggestTeam({ elements, avoid }, ctx);
-  return team ? { team } : { team: null, reason: TOO_FEW };
+  return team ? withNote(team, elements, ctx) : { team: null, reason: TOO_FEW };
 }
 
 // Unowned characters of a named element on a banner that is up now or known to come: [{ id, kind, at }].
