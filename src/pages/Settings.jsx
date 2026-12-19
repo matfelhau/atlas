@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Logo from '../Logo.jsx';
 import { scanText } from '../character.js';
+import { shortGame } from '../labels.js';
 import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
 import settingsLib from '../../electron/settings.cjs';
 import { loginSupported } from '../../electron/startup.cjs';
@@ -29,6 +30,7 @@ export default function Settings({ state, section = 'general', restore = false, 
   const [query, setQuery] = useState('');
   const backups = state.backups || [];
   const [pick, setPick] = useState('');
+  const [pathError, setPathError] = useState(null); // { id, text }: wrong game file picked (daily round)
   const { name: chosen, gone } = chooseBackup(backups, pick);
   // Fest backupen når forhåndsvisningen åpnes: «Save current data first» lager en ny kopi øverst i listen.
   useEffect(() => { if (restore && !pick && backups.length) setPick(pinBackup(backups, pick)); }, [restore, pick, backups]);
@@ -109,6 +111,12 @@ export default function Settings({ state, section = 'general', restore = false, 
         onChange={(v) => set('disabledGames', v ? s.disabledGames.filter((x) => x !== g.id) : [...s.disabledGames, g.id])} />) })),
     ...(toggleFavourite ? state.games.map((g) => ({ id: `fav-${g.id}`, section: 'games', title: `Favourite: ${g.name}`, text: 'Favourite games come first in the left rail.', label: <span className="set-game"><img src={g.icon} alt="" />{g.name} <span className="muted">favourite</span></span>, control: (
       <Toggle label={`Favourite ${g.name}`} on={(state.pins?.favourites || []).includes(g.id)} onChange={() => toggleFavourite(g.id)} />) })) : []),
+    ...state.games.filter((g) => g.checklist).map((g) => ({ id: `path-${g.id}`, section: 'games', title: `Game file: ${g.name}`, label: <span className="set-game"><img src={g.icon} alt="" />{g.name} <span className="muted">game file</span></span>,
+      text: (pathError?.id === g.id && pathError.text) || s.gamePaths[g.id] || `Unknown. Needed to start ${shortGame(g)} from the daily round.`, control: (
+      <span className="set-buttons">
+        <button className="btn small" onClick={async () => setPathError({ id: g.id, text: (await window.atlas.pickGamePath(g.id))?.error || '' })}>Set game file</button>
+        {s.gamePaths[g.id] && <button className="btn ghost small" onClick={() => set('gamePaths', Object.fromEntries(Object.entries(s.gamePaths).filter(([k]) => k !== g.id)))}>Clear</button>}
+      </span>) })),
     { id: 'scan', section: 'games', title: 'Read character screens', text: `Genshin builds. ${scanText(s.scanner, state.builds?.genshin?.scan)}`, detail: scanText(s.scanner, state.builds?.genshin?.scan), control: (
       <span className="set-buttons">
         <a className="text-btn" href="#/game/genshin/characters/scan-status">See what is scanned</a>

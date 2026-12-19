@@ -13,6 +13,7 @@ export const WIDGETS = {
   today: [
     { id: 'streak-warning', label: 'Streak warning', size: 'L' },
     { id: 'welcome', label: 'Welcome back', size: 'L' },
+    { id: 'round', label: 'Daily round', size: 'M' },
     { id: 'since', label: 'Since last time', size: 'M' },
     { id: 'next24', label: 'Next 24 hours', size: 'S' },
     { id: 'pins', label: 'Pinned characters', size: 'L' },
