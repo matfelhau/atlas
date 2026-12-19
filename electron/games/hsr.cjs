@@ -8,8 +8,31 @@ module.exports = {
   art: 'hkrpg-hero.jpg',
   accent: '#A6B0F2',
   genre: 'gacha',
-  features: ['characters', 'ranks', 'journal', 'versions', 'goals', 'odds'],
+  features: ['characters', 'ranks', 'rolls', 'journal', 'versions', 'goals', 'odds'],
   ranks: { word: 'Eidolon', plural: 'Eidolons', short: 'E', max: 6 },
+  // HoYoWiki Relics (slots) https://wiki.hoyolab.com/pc/hsr/aggregate/108
+  // Relic Switch and synthesis screens https://www.hoyolab.com/article/39320923
+  // https://gamedaily.com/games/honkai-star-rail-version-3-5-special-program-highlights
+  // Level 15 on five-star relics https://wiki.hoyolab.com/pc/hsr/entry/880
+  gear: {
+    piece: 'Relic', pieces: 'Relics', source: 'manual', maxLevel: 15,
+    slots: [
+      { id: 'head', label: 'Head' }, { id: 'hands', label: 'Hands' },
+      { id: 'body', label: 'Body' }, { id: 'feet', label: 'Feet' },
+      { id: 'sphere', label: 'Planar Sphere' }, { id: 'rope', label: 'Link Rope' },
+    ],
+    props: [
+      ['hp', 'HP', false], ['atk', 'ATK', false], ['def', 'DEF', false],
+      ['hp-percent', 'HP Percentage'], ['atk-percent', 'ATK Percentage'], ['def-percent', 'DEF Percentage'],
+      ['spd', 'SPD', false], ['crit-rate', 'CRIT Rate', true, true], ['crit-dmg', 'CRIT DMG', true, true],
+      ['effect-hit', 'Effect Hit Rate'], ['effect-res', 'Effect RES'], ['break', 'Break Effect'],
+      ['healing', 'Outgoing Healing Boost', true, false, false],
+      ['energy', 'Energy Regeneration Rate', true, false, false],
+      ...['Physical', 'Fire', 'Ice', 'Lightning', 'Wind', 'Quantum', 'Imaginary']
+        .map(type => [type.toLowerCase() + '-dmg', type + ' DMG Boost', true, false, false]),
+    ].map(([id, label, percent = true, crit = false, sub = true]) => ({ id, label, percent, crit, sub })),
+    sets: [], steps: null,
+  },
   tags: ['Story', 'Dailies', 'Simulated Universe', 'Event', 'Farming', 'Warps'],
   // Pulls: valuta, pull-gjenstand og bannertyper (5★: hard 90/80, myk start ca. 74/66).
   pulls: { currency: 'Stellar Jade', item: 'Star Rail Special Pass', rate: 160, ranks: { 5: '5★', 4: '4★' }, banners: [
