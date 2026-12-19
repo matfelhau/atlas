@@ -13,7 +13,7 @@ import { SETTINGS_SECTIONS } from '../nav.js';
 import { backupLabel, backupSummary, chooseBackup, pinBackup } from '../backups.js';
 import RestorePreview from '../RestorePreview.jsx';
 import { errorLogText, report } from '../errorlog.js';
-import { SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
+import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
 
 const UPDATE_TEXT = {
   off: () => 'Automatic updates turn on once an update source is set up.',
@@ -115,6 +115,9 @@ export default function Settings({ state, section = 'general', restore = false, 
         <a className="text-btn" href="#/game/genshin/scanner/health">Scanner health</a>
         <Toggle label="Read character screens" on={s.scanner} onChange={(v) => set('scanner', v)} />
       </span>) },
+
+    { ...GALLERY_ROW, text: 'Not available yet. ' + GALLERY_ROW.text, control: (
+      <Toggle label={GALLERY_ROW.title} on={s.autoShots} disabled={!s.autoShots} onChange={v => set('autoShots', v)} />) },
 
     { id: 'demo', section: 'data', title: 'Show demo data', text: 'Sample sessions so you can see the statistics before you have played. Never saved, never mixed with your own data.', control: (
       <Toggle label="Show demo data" on={s.demo} onChange={(v) => set('demo', v)} />) },

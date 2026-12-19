@@ -125,3 +125,40 @@ test('a merged session finds the journal entry of a later part', () => {
   assert.equal(entryStart({}, merged), 1000);
   assert.equal(entryStart({ [sessionKey('genshin', 1000)]: first, [sessionKey('genshin', 5000)]: later }, merged), 1000);
 });
+
+// Korrigert spilletid (idé 154)
+import { journalSessions } from '../src/journal.js';
+import { cutSessions } from '../electron/away.cjs';
+import { mergeSessions } from '../electron/sessionmerge.cjs';
+{
+  const M2 = 60_000;
+  const rec = { game: 'genshin', start: T0, end: T0 + 150 * M2 };
+  const away = { [`genshin:${T0}`]: [{ from: T0 + 40 * M2, to: T0 + 85 * M2 }] };
+  const rows = (gap, extra = []) => journalSessions(mergeSessions(cutSessions([rec, ...extra], away), gap * M2), away);
+
+  test('journalSessions: cut pieces give one row per recorded session', () => {
+    const r = rows(15);
+    assert.equal(r.length, 1);
+    assert.deepEqual([r[0].start, r[0].end, r[0].played], [rec.start, rec.end, 105 * M2]);
+    assert.deepEqual(r[0].away, away[`genshin:${T0}`]);
+    assert.equal(rows(0).length, 1);
+  });
+  test('journalSessions: a piece joined with a following session still gives both rows', () => {
+    const next = { game: 'genshin', start: rec.end + 5 * M2, end: rec.end + 35 * M2 };
+    const r = rows(15, [next]);
+    assert.deepEqual(r.map((s) => [s.start, s.end]), [[rec.start, rec.end], [next.start, next.end]]);
+    assert.equal(r[1].played, undefined);
+  });
+  test('entryFor still finds the entry of a corrected session', () => {
+    const [row] = rows(15);
+    const j = { [sessionKey('genshin', T0)]: { tags: ['Story'], note: 'n' } };
+    assert.deepEqual(entryFor(j, row), j[sessionKey('genshin', T0)]);
+  });
+  test('timeByTag counts only the played part of a corrected session', () => {
+    const j = { [sessionKey('genshin', T0)]: { tags: ['Story'], note: '' } };
+    const grouped = mergeSessions(cutSessions([rec], away), 15 * M2);
+    assert.deepEqual(timeByTag(grouped, j, {}, away), [{ tag: 'Story', ms: 105 * M2 }]);
+    assert.deepEqual(timeByTag(grouped, j, { from: T0 + 60 * M2 }, away), [{ tag: 'Story', ms: 65 * M2 }]);
+    assert.deepEqual(timeByTag([rec], j, {}), [{ tag: 'Story', ms: 150 * M2 }]);
+  });
+}
