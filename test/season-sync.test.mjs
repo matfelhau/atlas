@@ -17,6 +17,8 @@ function rig(initial) {
   const disk = { board: initial };
   const held = [];
   const call = (gameId, op) => {
+    const confirm = SB.removeNeedsConfirm(disk.board, gameId, op); // same order as main.cjs
+    if (confirm) return Promise.resolve({ confirm });
     const next = SB.applyBoardOp(disk.board, ids, gameId, op);
     const reply = next ? (disk.board = next, { seasonBoard: JSON.parse(JSON.stringify(next[gameId])) }) : false;
     return new Promise((resolve) => held.push(() => resolve(reply)));
@@ -70,7 +72,7 @@ test('add, edit and remove season apply to the stored value', async () => {
     t.save('pp', { op: 'addSeason', id: 'x', name: 'Spring', start: '2027-02-01', end: '2027-02-28' }),
     t.save('pp', { op: 'editSeason', id: 'w', patch: { name: 'Frost' } }),
     t.save('pp', { op: 'addTodo', id: '9', season: 'x', text: 'Plant', missable: true }),
-    t.save('pp', { op: 'removeSeason', id: 'a' }),
+    t.save('pp', { op: 'removeSeason', id: 'a', seen: 2 }),
   ];
   t.held.forEach((r) => r());
   assert.deepEqual(await Promise.all(p), [true, true, true, true]);
@@ -109,4 +111,21 @@ test('the Remove confirmation stays on the season it was opened for', () => {
   const after = defaultSeason(v, '2027-01-07');
   assert.equal(before, 'w'); assert.equal(after, 's');
   assert.equal(keepConfirm(before, after), null, 'confirming can no longer delete Spring');
+});
+
+test('a remove that saw fewer to-dos than are stored deletes nothing and asks again (Codex on #307)', async () => {
+  const t = rig({ pp: { seasons: [A], todos: [] } });
+  // The page showed an empty season and pressed Remove (seen: 0) after a to-do was added whose reply had not arrived yet.
+  const add = t.save('pp', { op: 'addTodo', id: '1', season: 'a', text: 'Fish', missable: false });
+  const rm = t.save('pp', { op: 'removeSeason', id: 'a', seen: 0 });
+  t.held.forEach((r) => r());
+  assert.equal(await add, true);
+  assert.deepEqual(await rm, { confirm: 1 });
+  assert.equal(t.reload().pp.todos.length, 1);
+  assert.equal(t.reload().pp.seasons.length, 1);
+  // Confirmed with the count it was told about: now it goes.
+  const again = t.save('pp', { op: 'removeSeason', id: 'a', seen: 1 });
+  t.held.forEach((r) => r());
+  assert.equal(await again, true);
+  assert.equal(t.reload().pp.seasons.length, 0);
 });

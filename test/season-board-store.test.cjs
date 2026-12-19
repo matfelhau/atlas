@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { cleanBoard, applyBoard, stripDemo, MAX_SEASONS, MAX_TODOS } = require('../electron/seasonboard.cjs');
+const { removeNeedsConfirm, applyBoardOp, cleanBoard, applyBoard, stripDemo, MAX_SEASONS, MAX_TODOS } = require('../electron/seasonboard.cjs');
 
 const s = (id, start, end, name = id) => ({ id, name, start, end });
 const t = (id, season, text = 'x', missable = false, doneDay = null) => ({ id, season, text, missable, doneDay });
@@ -62,4 +62,22 @@ test('stripDemo drops demo rows and the to-dos of demo seasons', () => {
   assert.deepEqual(out.seasons.map((x) => x.id), ['m']);
   assert.deepEqual(out.todos.map((x) => x.id), ['y']);
   assert.equal(stripDemo(5), 5);
+});
+
+test('removeSeason is decided on the stored to-do count, not what the page saw (Codex on #307)', () => {
+  const one = [s('a', '2026-11-01', '2026-11-10')];
+  const all = { pp: { seasons: one, todos: [t('1', 'a'), t('2', 'a')] } };
+  const rm = (seen) => ({ op: 'removeSeason', id: 'a', ...(seen === undefined ? {} : { seen }) });
+  assert.equal(removeNeedsConfirm(all, 'pp', rm(0)), 2);
+  assert.equal(removeNeedsConfirm(all, 'pp', rm(1)), 2);
+  assert.equal(removeNeedsConfirm(all, 'pp', rm()), 2);
+  assert.equal(removeNeedsConfirm(all, 'pp', rm('2')), 2);
+  assert.equal(removeNeedsConfirm(all, 'pp', rm(2)), 0);
+  assert.equal(applyBoardOp(all, ['pp'], 'pp', rm(0)), null, 'applyBoardOp refuses it too');
+  assert.equal(applyBoardOp(all, ['pp'], 'pp', rm(1)), null);
+  assert.deepEqual(applyBoardOp(all, ['pp'], 'pp', rm(2)).pp, { seasons: [], todos: [] });
+  const empty = { pp: { seasons: one, todos: [] } };
+  assert.equal(removeNeedsConfirm(empty, 'pp', rm(0)), 0);
+  assert.deepEqual(applyBoardOp(empty, ['pp'], 'pp', rm(0)).pp.seasons, []);
+  assert.equal(removeNeedsConfirm(all, 'pp', { op: 'removeSeason', id: 'zzz', seen: 0 }), 0);
 });

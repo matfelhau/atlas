@@ -59,8 +59,22 @@ function stripDemo(value) {
 // The page never sends a whole board for a change: it sends one operation and main applies it to the stored value, so two quick
 // changes (or a delete followed by a tick) never work from a stale copy. Returns the new cleaned board for the game, or null when
 // the operation is unknown, names something that is not stored, or would make the board invalid.
-//   { op: 'addSeason', id, name, start, end } | { op: 'editSeason', id, patch: { name?, start?, end? } } | { op: 'removeSeason', id }
+//   { op: 'addSeason', id, name, start, end } | { op: 'editSeason', id, patch: { name?, start?, end? } } | { op: 'removeSeason', id, seen }
+//   seen = how many to-dos the user saw in that season when pressing Remove (or confirming). Main compares it to the stored count, so a to-do
+//   added a moment before never goes without confirmation.
 //   { op: 'addTodo', id, season, text, missable } | { op: 'toggleTodo', id, day } | { op: 'removeTodo', id }
+const todoCount = (v, id) => v.todos.filter((t) => t.season === id).length;
+const unseenTodos = (v, op) => Math.max(0, todoCount(v, op.id) - (Number.isInteger(op.seen) && op.seen > 0 ? op.seen : 0));
+
+// For a removeSeason op: the stored number of to-dos in the season when that is more than op.seen, else 0. Main answers { confirm: n }
+// instead of deleting, and the page asks again with the number it now sees.
+function removeNeedsConfirm(all, gameId, op) {
+  if (!isObj(op) || op.op !== 'removeSeason' || !isObj(all)) return 0;
+  const v = cleanBoard(all[gameId]);
+  if (!v || !v.seasons.some((s) => s.id === op.id)) return 0;
+  return unseenTodos(v, op) > 0 ? todoCount(v, op.id) : 0;
+}
+
 function applyOp(stored, op) {
   if (!isObj(op)) return null;
   const v = stored === undefined ? { seasons: [], todos: [] } : cleanBoard(stored);
@@ -78,6 +92,7 @@ function applyOp(stored, op) {
     }
     case 'removeSeason':
       if (!has(v.seasons, op.id)) return null;
+      if (unseenTodos(v, op) > 0) return null; // more to-dos stored than the user saw: needs a fresh confirmation (removeNeedsConfirm)
       return cleanBoard({ seasons: v.seasons.filter((s) => s.id !== op.id), todos: v.todos.filter((t) => t.season !== op.id) });
     case 'addTodo':
       if (!validId(op.id)) return null;
@@ -99,4 +114,4 @@ function applyBoardOp(all, gameIds, gameId, op) {
   return next ? { ...(isObj(all) ? all : {}), [gameId]: next } : null;
 }
 
-module.exports = { applyOp, applyBoardOp, stripDemo, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT, cleanBoard, applyBoard };
+module.exports = { removeNeedsConfirm, applyOp, applyBoardOp, stripDemo, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT, cleanBoard, applyBoard };

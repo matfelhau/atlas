@@ -734,6 +734,9 @@ ipcMain.handle('set-season-board', (_e, gameId, value) => {
 // Season board: én endring om gangen ({ op: 'toggleTodo', id, day } osv., se electron/seasonboard.cjs). Main bruker den på den lagrede
 // verdien, så to raske endringer aldri bygger på en gammel kopi. Svarer med hele den lagrede verdien for spillet, ellers false.
 ipcMain.handle('change-season-board', (_e, gameId, op) => {
+  // Remove decided on the stored state: more to-dos stored than the page showed means nothing is deleted, the page must confirm again.
+  const confirm = SeasonBoard.removeNeedsConfirm(store.data.seasonBoard, gameId, op);
+  if (confirm) return { confirm };
   const next = SeasonBoard.applyBoardOp(store.data.seasonBoard, games.map((g) => g.id), gameId, op);
   if (!next) return false;
   store.data.seasonBoard = next;

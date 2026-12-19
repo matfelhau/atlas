@@ -35,10 +35,12 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
   const sample = list.some((s) => String(s.id).startsWith('demo-'));
   const base = sample ? null : value;
   const [refused, setRefused] = useState('');
+  const [seen, setSeen] = useState(null); // the to-do count main reported when it asked again; null = use what the page shows
   // The page only reports success once the main process has accepted the value.
   // onChange gets one operation, never a whole board: main applies it to what is stored (src/seasonSync.js).
   const commit = (op, ok) => {
     Promise.resolve(onChange(op)).then((saved) => {
+      if (saved && typeof saved === 'object' && Number.isInteger(saved.confirm)) { setRefused(''); setSeen(saved.confirm); setConfirm(op.id); return; } // main holds more to-dos than shown
       if (saved === false) { setRefused('Could not save that change.'); return; }
       setRefused(''); ok?.();
     });
@@ -63,7 +65,7 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
     commit({ op: 'addTodo', id: newId(), season: season.id, text, missable }, () => { setText(''); setMissable(false); });
   };
   // Always the season the button was shown for (the confirmation's own id), never whatever is selected when it is pressed.
-  const removeNow = (seasonId) => { commit({ op: 'removeSeason', id: seasonId }, () => { setConfirm(null); onSelect(null); }); };
+  const removeNow = (seasonId, count) => { commit({ op: 'removeSeason', id: seasonId, seen: count }, () => { setConfirm(null); setSeen(null); onSelect(null); }); };
 
   const todoLimit = (value?.todos || []).length >= MAX_TODOS; // the limit is per game, not per selected season
   const atLimit = !sample && list.length >= MAX_SEASONS;
@@ -137,15 +139,15 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
             <span>{dm(season.start)} to {dm(season.end)}</span>
             <span>
               <button className="btn ghost small" onClick={() => { setForm({ id: season.id, name: season.name, start: season.start, end: season.end }); setError(''); }}>Edit</button>{' '}
-              <button className="btn ghost small" onClick={() => (season.total ? setConfirm(season.id) : removeNow(season.id))}>Remove</button>
+              <button className="btn ghost small" onClick={() => (season.total ? (setSeen(null), setConfirm(season.id)) : removeNow(season.id, 0))}>Remove</button>
             </span>
           </div>
         )}
         {season && confirm && (
           <div className="kv-row">
-            <span>Remove {season.name} and its {season.total} to-dos?</span>
+            <span>Remove {season.name} and its {seen ?? season.total} to-dos?</span>
             <span>
-              <button className="btn small danger" onClick={() => removeNow(confirm)}>Remove</button>{' '}
+              <button className="btn small danger" onClick={() => removeNow(confirm, seen ?? season.total)}>Remove</button>{' '}
               <button className="btn ghost small" onClick={() => setConfirm(null)}>Cancel</button>
             </span>
           </div>
