@@ -130,6 +130,8 @@ test('odd shapes: wrong types fall back to defaults, unknown keys are kept', () 
   assert.equal(d.sessions.length, 1);
   const s = settings.read(d);
   assert.equal(s.density, 'comfortable');
+  assert.deepEqual(s.roundOrder, []); // Daily round (idé 147): settings keys, so old files load unchanged
+  assert.deepEqual(s.gamePaths, {});
 });
 
 test('migrate: non-objects give empty data, and EMPTY is never shared', () => {
