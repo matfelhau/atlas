@@ -318,3 +318,9 @@ test('Gaps follows Roster only when enabled and never resolves as a character', 
   assert.ok(!views(['characters']).includes('gaps'));
   assert.deepEqual(resolve(['characters','gaps'], gacha), { page:'characters', view:'gaps', item:'', sub:'', redirect:null });
 });
+
+test('life-sim Today follows Overview only with cooldowns', () => {
+  const pages = features => menuFor({ id: 'p', genre: 'life-sim' }, features)[0].items;
+  assert.equal(pages([]).some(i => i.key === 'today'), false);
+  assert.equal(pages(['cooldowns'])[1].href, '#/game/p/today');
+});

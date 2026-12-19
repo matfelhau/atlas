@@ -1,5 +1,7 @@
 import { coinsNow, shopRows, fmtCoins } from '../realm.js';
-import { cards, readyText, confirmedText } from '../cooldowns.js';
+import { useState } from 'react';
+import { dayKey } from '../time.js';
+import { cards, readyText, confirmedText, parseReady, LABEL_MAX, MAX_LENGTH, OWN_MAX } from '../cooldowns.js';
 
 // Play › Today: Cooldowns (docs/specs/126.md) over Realm currency (docs/specs/120.md). Hver del vises bare for spill som har den.
 // Realm har ingen inntasting (alt kommer fra teapot-skjermene skanneren leser); Cooldowns bekreftes med ett klikk.
@@ -21,14 +23,72 @@ export function Today({ game, entry, cooldowns, checks, setCooldown, demo, scann
   );
 }
 
+export function OwnCard({ card, name, act, now, open = false }) {
+  const [editing, setEditing] = useState(open);
+  const [error, setError] = useState(false);
+  const note = card.full ? OWN_MAX + ' of ' + OWN_MAX + ' timers' : confirmedText(card);
+  const close = () => { setEditing(false); setError(false); };
+  const save = event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const readyAt = parseReady(data.get('date'), data.get('time'));
+    const current = Date.now();
+    if (readyAt === null || readyAt <= current || readyAt > current + MAX_LENGTH) {
+      setError(true);
+      return;
+    }
+    act(card.id, { add: { label: data.get('label'), readyAt } });
+    close();
+  };
+  return (
+    <section className="widget">
+      <div className="w-head">
+        {name}
+        {note && <span className="w-note">{note}</span>}
+        {!card.full && !editing && <button className="btn small" onClick={() => setEditing(true)}>Add timer</button>}
+      </div>
+      {editing && !card.full && (
+        <>
+          <form className="kv-row" onSubmit={save} noValidate>
+            <input className="search" type="text" name="label" maxLength={LABEL_MAX} placeholder="What it is (optional)" aria-label="What it is" />
+            <input className="search" type="date" name="date" defaultValue={dayKey(now)} aria-label="Ready date" />
+            <input className="search" type="time" name="time" aria-label="Ready time" />
+            <button className="btn small" type="submit">Save</button>
+            <button className="btn ghost small" type="button" onClick={close}>Cancel</button>
+          </form>
+          {error && <p className="muted" role="alert">Pick a time later than now, at most 30 days ahead.</p>}
+        </>
+      )}
+      {!card.items.length && (
+        <>
+          <div className="muted">Unknown</div>
+          <p className="muted">Nothing entered. Add a timer when you start something in game.</p>
+        </>
+      )}
+      {card.items.map(item => (
+        <div key={item.at} className="kv-row">
+          <span><b>{item.label || name}</b> {readyText({ kind: 'timer', ...item }, now)}</span>
+          <span>
+            {item.state === 'ready' && <span className="chip up">Ready</span>}
+            {item.state === 'stale' && <span className="chip">Check in game</span>}
+            <button className="btn small" onClick={() => act(card.id, { remove: item.at })}>{item.state === 'running' ? 'Remove' : 'Collected'}</button>
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 // Cooldowns: ett kort per ting, faste klokkeslett og aldri nedtelling.
 function Cooldowns({ game, entries, checks, setCooldown, now }) {
   const act = (id, action) => setCooldown && setCooldown(game.id, id, action);
   return (
     <>
-      <h3>Cooldowns</h3>
-      <p className="muted">When things you started are ready again. Fixed times from what you last confirmed.</p>
-      {cards(game, entries, checks, now).map((c) => (
+      <h3>{game.cooldownsText?.title || 'Cooldowns'}</h3>
+      <p className="muted">{game.cooldownsText?.sub || 'When things you started are ready again. Fixed times from what you last confirmed.'}</p>
+      {cards(game, entries, checks, now).map((c) => c.kind === 'own' ? (
+        <OwnCard key={c.id} card={c} name={c.name} act={act} now={now} />
+      ) : (
         <section key={c.id} className="widget">
           <div className="w-head">{c.name}{confirmedText(c) && <span className="w-note">{confirmedText(c)}</span>}</div>
           {c.kind === 'checklist' ? (

@@ -55,6 +55,7 @@ const TEMPLATES = {
   'life-sim': [
     { key: 'play', label: 'Play', pages: [
       { key: 'overview', label: 'Overview', views: [{ key: 'now', label: 'Now' }, { key: 'week', label: 'This week' }] },
+      { key: 'today', label: 'Today', needs: 'cooldowns' },
       { key: 'versions', label: 'Versions', views: [
         { key: 'timeline', label: 'Timeline', needs: 'versions' },
         { key: 'update', label: 'Update day', needs: 'versions' },

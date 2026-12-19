@@ -12,7 +12,13 @@ module.exports = {
   art: 'petit-planet-hero.jpg',
   accent: '#F7A8C4',
   genre: 'life-sim',
-  features: ['journal', 'goals', 'homes', 'season-board'],
+  features: ['journal', 'goals', 'homes', 'cooldowns', 'season-board'],
+  cooldownsText: { title: 'Garden and crafting', sub: 'Timers that keep running while you are away. Fixed times from what you entered.' },
+  cooldowns: [
+    { id: 'crops', name: 'Crops', own: true },
+    { id: 'workshop', name: 'Workshop', own: true },
+    { id: 'visitors', name: 'Visitors', own: true },
+  ],
   tags: [...GENERIC_TAGS, 'Decorating'], // Home journal teller tid merket Decorating
   patches: { open: '09:00 UTC+8', known: [['1.0', '2026-12-04']] },
 };
