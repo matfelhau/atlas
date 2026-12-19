@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Ukentlig datasjekk for alle spill (se docs/ROUTINES.md).
 //
-//   npm run data:check                 rapport: patchdatoer, endgame-nullstillinger, banner- og event-kopier
+//   npm run data:check                 rapport: patchdatoer, endgame-nullstillinger, bannere, events og HoYoWiki (HSR)
 //   npm run data:check -- --refresh    hent bannere og events fra paimon.moe og skriv nye *-snapshot.json først
 //   npm run data:check -- --strict     avslutt med kode 1 hvis noe må oppdateres (til CI eller skript)
 //
@@ -48,6 +48,46 @@ async function refresh(now = Date.now()) {
   console.log(`Refreshed ${list.length} banners and ${events.length} events.\n`);
 }
 
+// HoYoWiki → Star Rail → Characters (104). Read only, never overwrite stored ids.
+async function checkHsr(characters, request = fetch) {
+  const url = 'https://sg-wiki-api.hoyolab.com/hoyowiki/hsr/wapi/get_entry_page_list';
+  const local = new Map(characters.map(c => [c.name, c]));
+  const seen = new Set();
+  const issues = [];
+  const signal = AbortSignal.timeout(20000);
+  for (let page = 1; ; page++) {
+    const response = await request(url, {
+      method: 'POST', signal,
+      headers: {
+        'Content-Type': 'application/json', 'x-rpc-language': 'en-us', 'x-rpc-wiki_app': 'hsr',
+        Origin: 'https://wiki.hoyolab.com', Referer: 'https://wiki.hoyolab.com/',
+      },
+      body: JSON.stringify({ menu_id: '104', page_num: page, page_size: 30, filters: [], use_es: true }),
+    });
+    if (!response.ok) throw new Error('HoYoWiki HTTP ' + response.status);
+    const { retcode, data } = await response.json();
+    const total = Number(data?.total);
+    if (retcode !== 0 || !Number.isSafeInteger(total) || !Array.isArray(data?.list) ||
+        !data.list.length || seen.size + data.list.length > total) {
+      throw new Error('Invalid or incomplete HoYoWiki page ' + page);
+    }
+    for (const { name, filter_values: fields } of data.list) {
+      const rarity = fields?.character_rarity?.values?.[0];
+      const element = fields?.character_combat_type?.values?.[0];
+      const path = fields?.character_paths?.values?.[0];
+      if (!name?.trim() || seen.has(name) || !rarity || !element) throw new Error('Invalid HoYoWiki character on page ' + page);
+      seen.add(name);
+      const current = local.get(name);
+      if (!current) issues.push('New character: ' + name);
+      else if (rarity !== current.rarity + '-Star' || element !== current.element ||
+               (path || 'To Be Announced') !== current.path) issues.push('Check character details: ' + name);
+    }
+    if (seen.size === total) break;
+  }
+  for (const name of local.keys()) if (!seen.has(name)) issues.push('Missing from HoYoWiki: ' + name);
+  return issues;
+}
+
 async function main() {
   const { checkQuests } = require('../electron/story.cjs');
   checkQuests(require('../src/data/genshin-story.json').quests, require('../src/data/genshin-characters.json'));
@@ -55,10 +95,15 @@ async function main() {
   if (args.includes('--refresh')) await refresh();
   const findings = checkData({ games, banners: read(BANNERS), events: read(EVENTS), endgame: read(ENDGAME), patchChanges: Object.fromEntries(games.filter((g) => g.features?.includes('patch-changes')).map((g) => [g.id, read(patchChangesFile(g.id))])) });
   process.stdout.write(report(findings) + '\n');
-  if (args.includes('--strict') && needsWork(findings)) process.exitCode = 1;
+  const { characters } = require('../src/data/hsr-characters.json');
+  const issues = await checkHsr(characters).catch(e => ['HoYoWiki check failed: ' + e.message]);
+  console.log('Star Rail characters: ' + (issues.length ? issues.join('\n') : characters.length + ' match HoYoWiki.'));
+  if (args.includes('--strict') && (needsWork(findings) || issues.length)) process.exitCode = 1;
 }
 
-main().catch((e) => {
+module.exports = { checkHsr };
+
+if (require.main === module) main().catch((e) => {
   console.error(e.message);
   process.exit(1);
 });

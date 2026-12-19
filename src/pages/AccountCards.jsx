@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { resources, pullsCard, showcase, fromPlan } from '../account.js';
+import { resources, pullsCard, showcase, fromPlan, targetChip } from '../account.js';
 import { charHref } from '../character.js';
 
-const TARGET = { covered: ['up', 'Covered'], maybe: ['', 'Possible'], unknown: ['', 'Unknown'] };
 
 // Kontokortene på Overview (#91): Resources, Pulls, Showcase og From your plan. Detaljene (build-id-er og plankostnad)
 // lastes her, på samme måte som Plan og Characters gjør det; selve tegningen ligger i AccountView.
@@ -60,7 +59,7 @@ function Resources({ res }) {
 
 function Pulls({ pulls, rank = 'top-rank' }) {
   const t = pulls.target;
-  const [tone, label] = t ? (t.status === 'short' ? ['down', `Short by ${t.short}`] : TARGET[t.status] || TARGET.unknown) : [];
+  const [tone, label] = targetChip(t);
   return (
     <section className="widget">
       <div className="w-head">Pulls</div>
