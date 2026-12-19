@@ -455,6 +455,23 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 194 | Server clocks and day start | Not picked |  | From Claude. Variants 194A–194B. Shows each game's real reset times on your clock, lets you set when your day starts, and warns when daylight saving shifts them. Lives in D: Settings › Games › Server & resets. |
 | 195 | Data freshness | Not picked |  | From Claude. Variants 195A–195B. Shows which tracked numbers are fresh or stale and which in-game screen to open to refresh them. Lives in D: Home › Today (and Settings › Tracking for the threshold). |
 
+## Runde 18 · Seks idé-agenter
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 196 | Endgame history (Genshin Impact) | Not picked |  | From Claude. Endgame shows a year of Abyss, Theater and Stygian results per cycle, with the team used and clear time. Lives in D: Genshin Impact › Endgame. |
+| 197 | Crown of Insight (Genshin Impact) | Not picked |  | From Claude. Plan tracks Crowns of Insight in the bag against planned talents, with a queue showing who should get one first. Lives in D: Genshin Impact › Plan. |
+| 198 | Trace board (Star Rail) | Not picked |  | From Claude. Variants 198A–198B. A per-character page for Star Rail skills and Traces that lists missing nodes and the materials each one needs. Lives in D: Star Rail › Characters. |
+| 199 | Relic set coverage (Star Rail) | Not picked |  | From Claude. A set-by-slot grid of relics you own against what your characters need, with the Cavern run that fills the most gaps. Lives in D: Star Rail › Gear. |
+| 200 | Agent upgrade plan (ZZZ) | Not picked |  | From Claude. A prioritized per-agent upgrade queue for ZZZ with material have/need and the battery cost of closing each gap. Lives in D: Zenless Zone Zero › Plan. |
+| 201 | Hollow Zero run log (ZZZ) | Not picked |  | From Claude. A per-run Hollow Zero log with route, boss, squad, clear time and rank, plus squad and Resonia stats. Lives in D: Zenless Zone Zero › Endgame. |
+| 202 | Waveplate budget (Wuthering Waves) | Not picked |  | From Claude. Plan how to spend Waveplates before the cap, tied to your goals in Plan. Lives in D: Wuthering Waves › Plan. |
+| 203 | Echo cleanup (Wuthering Waves) | Not picked |  | From Claude. Rank scanned echoes by fit to each resonator and flag the safe ones to feed. Lives in D: Wuthering Waves › Gear. |
+| 204 | Achievements (Petit Planet) | Not picked |  | From Claude. Achievement tracker with closest-to-done list, categories and claimable gems. Lives in D: Petit Planet › Collection. |
+| 205 | Consoles and modules (NTE) | Not picked |  | From Claude. NTE gear page with console sets, active bonuses and swap suggestions. Lives in D: Neverness to Everness › Gear. |
+| 206 | Tracking rules | Not picked |  | From Claude. Choose what counts as playing time (idle timeout, minimum session, merge gap, launchers) with a 30-day before/after preview. Lives in D: Settings › Tracking rules. |
+| 207 | Pull runway | Not picked |  | From Claude. A forecast of pulls available on each wishlist banner date across all games, with conflict warnings. Lives in D: Home › Week. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
