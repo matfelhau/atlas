@@ -18,7 +18,7 @@
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
 //   collections               { source, window, reader, categories: [{ id, label }] }: samlingsboken i spillet (Collections-siden). reader er false til lesingen er målt mot ekte skjermbilder. Valgfri. Se electron/dex.cjs.
 //   cooldowns                 [{ id, name, own: true }], [{ id, name, hours: [lengder] }] eller [{ id, name, checklist: id til et ukentlig sjekklisteelement }]: ting med egen ventetid (Today-siden). Valgfri. Se electron/cooldowns.cjs.
-//   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). Valgfri.
+//   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). reserve = { name, max, minutes } for en andre pool over taket (Star Rail); max og minutter er begge null til datasjekken har fylt dem. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
@@ -164,6 +164,13 @@ function validate(g) {
     if (!(Number.isInteger(st.max) && st.max > 0 && st.max <= 10000)) bad('stamina.max must be a whole number');
     if (!(Number.isInteger(st.minutes) && st.minutes > 0 && st.minutes <= 600)) bad('stamina.minutes must be a whole number of minutes per point');
     if (st.checklist !== undefined && !(g.checklist?.daily || []).some((i) => i.id === st.checklist)) bad('stamina.checklist must be the id of a daily checklist item');
+    const rs = st.reserve;
+    if (rs !== undefined) {
+      if (!rs || typeof rs !== 'object' || typeof rs.name !== 'string' || !rs.name) bad('stamina.reserve.name is missing');
+      const unknown = rs.max === null && rs.minutes === null;
+      const known = Number.isInteger(rs.max) && rs.max >= 1 && rs.max <= 100000 && Number.isInteger(rs.minutes) && rs.minutes >= 1 && rs.minutes <= 600;
+      if (!unknown && !known) bad('stamina.reserve.max and minutes must both be null, or a whole cap (1 to 100000) and whole minutes per point (1 to 600)');
+    }
   }
   const rm = g.realm;
   if (rm !== undefined) {
