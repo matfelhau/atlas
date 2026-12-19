@@ -9,6 +9,7 @@
 //   accent                    spillets farge (#RRGGBB).
 //   genre                     'gacha' (standard) eller 'life-sim': velger malen for sidemenyen i spillet (se src/workspace.js).
 //   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch), 'versions' (trenger patches), 'goals' (mål med fremdrift fra spilletid og samling), 'codex' (krever codex-fil i src/games/), 'records' (Hall of fame; krever `records` i spillmodulen), 'journal' (krever en modul i src/games/ bortsett fra versions og journal), 'homes' (Home journal, ingen modul).
+//   ranks                     { word, plural, short, max } for kopier av karakterer. Kreves av 'ranks'. Maks 20 tegn per navn, max fra 1 til 12.
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
@@ -40,7 +41,7 @@ const { validateConfig: validateLivestream } = require('../livestream.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim', 'playtime'];
-const FEATURES = ['characters', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery'];
+const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -52,6 +53,14 @@ function validate(g) {
   if (!Array.isArray(g.processes) || !g.processes.length || !g.processes.every((p) => /^[^\\/]+\.exe$/i.test(p))) bad('processes must be .exe file names');
   if (!/^#[0-9a-f]{6}$/i.test(g.accent || '')) bad('accent must be #RRGGBB');
   if (!Array.isArray(g.features) || g.features.some((f) => !FEATURES.includes(f))) bad(`features must be among ${FEATURES.join(', ')}`);
+  if (g.ranks !== undefined || g.features.includes('ranks')) {
+    const r = g.ranks;
+    if (!r || typeof r !== 'object' || Array.isArray(r)) bad('ranks needs a configuration');
+    for (const key of ['word', 'plural', 'short']) {
+      if (typeof r[key] !== 'string' || !r[key].trim() || r[key].length > 20) bad(`ranks.${key} needs a name of at most 20 characters`);
+    }
+    if (!Number.isInteger(r.max) || r.max < 1 || r.max > 12) bad('ranks.max must be an integer from 1 to 12');
+  }
   if (g.genre !== undefined && !GENRES.includes(g.genre)) bad(`genre must be one of ${GENRES.join(', ')}`);
   const ex = g.exploration;
   if (ex !== undefined) {

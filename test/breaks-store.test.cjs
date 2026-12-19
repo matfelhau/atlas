@@ -16,7 +16,7 @@ test('clean, bound and scope breaks', () => {
   assert.equal(restSet(apply({ trip: { ...trip, game: null } }), 'h').size, 2);
   const rest = Array.from({ length: 410 }, (_,i) => new Date(i * 86400000).toISOString().slice(0,10));
   const full = cleanBreaks({ rest, trips: rest.map(id => ({ ...trip, id })) }, ['g']);
-  assert.deepEqual([full.rest.length,full.trips.length], [400,60]);
+  assert.deepEqual([full.rest.length,full.trips.length], [400,410]); // rest is capped, stored periods are never cut (the limit only refuses new ones)
 });
 
 test('allowance, undo and trip boundaries', () => {
@@ -77,4 +77,26 @@ test('hidden periods of a removed game do not count against the limit the UI sho
   // visible and hidden periods are both kept when saving at the limit
   const both = applyBreaks({ rest: [], trips: [...hiddenTrips, ...visible.trips.slice(0, MAX_TRIPS - 1)] }, ['g'], { trip: { ...trip, game: null } }, today);
   assert.equal(both.trips.length, MAX_TRIPS * 2);
+});
+
+test('the 60-period limit only refuses new additions and never cuts stored periods (Codex 72788459)', () => {
+  const { MAX_TRIPS } = require('../electron/breaks.cjs');
+  const mk = (i, game) => ({ ...trip, id: 'p' + i, name: 'P' + i, game });
+  // 60 periods on a custom game, then the game is removed
+  const stored = { rest: [], trips: Array.from({ length: MAX_TRIPS }, (_, i) => mk(i, 'u-x')) };
+  // add a global period while the game is gone
+  const withGlobal = applyBreaks(stored, ['g'], { trip: { ...trip, game: null } }, today);
+  assert.equal(withGlobal.trips.length, MAX_TRIPS + 1);
+  // the game is restored: 61 periods are visible, a save must not drop the global one
+  const ids = ['g', 'u-x'];
+  assert.equal(cleanBreaks(withGlobal, ids).trips.length, MAX_TRIPS + 1);
+  // new additions are refused over the limit
+  assert.equal(applyBreaks(withGlobal, ids, { trip: { ...trip, game: null } }, today), null);
+  // delete one game period and save: 60 remain, including the global one
+  const after = applyBreaks(withGlobal, ids, { removeTrip: 'p0' }, today);
+  assert.equal(after.trips.length, MAX_TRIPS);
+  assert.equal(after.trips.filter(t => t.game === null).length, 1);
+  // and a further save keeps all of them
+  assert.equal(applyBreaks(after, ids, { removeTrip: 'p1' }, today).trips.length, MAX_TRIPS - 1);
+  assert.equal(cleanBreaks(after, ids).trips.length, MAX_TRIPS);
 });

@@ -16,16 +16,14 @@ function cleanBreaks(value, gameIds, keepInactive = false) {
   const rest = [...new Set(list(value?.rest).filter(valid))].sort().slice(-MAX_REST);
   const ids = new Set(gameIds);
   const trips = [];
-  let active = 0, hidden = 0; // taket gjelder hver gruppe for seg: skjulte perioder for fjernede spill teller ikke mot det brukeren ser
+  // MAX_TRIPS begrenser bare nye tillegg (applyBreaks); lagrede perioder kuttes aldri her.
   for (const t of list(value?.trips)) {
     if (typeof t?.id !== 'string' || !t.id.trim() || trips.some(x => x.id === t.id)) continue;
     const isHidden = t.game !== null && !ids.has(t.game);
     if (isHidden && !(keepInactive && typeof t.game === 'string')) continue;
-    if ((isHidden ? hidden : active) >= MAX_TRIPS) continue;
     const name = typeof t.name === 'string' ? t.name.trim() : '';
     if (!name || name.length > 40 || !range(t.from, t.to)) continue;
     trips.push({ id: t.id, name, from: t.from, to: t.to, game: t.game });
-    if (isHidden) hidden++; else active++;
   }
   return { rest, trips };
 }
