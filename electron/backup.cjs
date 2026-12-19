@@ -62,6 +62,8 @@ function writeAtomic(file, text) {
 function create(dir, kind, { at = Date.now(), version = '' } = {}) {
   const b = bundle(dir, { at, version });
   if (!valid(b)) return null;
+  // Ikke erstatt dagens fil eller bruk en plass i kvoten med en kopi som ikke kan gjenopprettes.
+  if (kind === 'daily' && !inspect(b).ok) return null;
   let name = fileName(kind, at);
   if (kind !== 'daily') {
     const folder = path.join(dir, DIR);
@@ -126,13 +128,16 @@ function prune(dir, protectedName = null, dailyName = null) {
   return removed;
 }
 
-// list() skips unreadable files. Only replace a missing or demonstrably broken daily copy.
+// list() kan vise pakker som ikke kan gjenopprettes. Les dagens fil direkte
+// for å skille manglende eller ødelagt innhold fra midlertidige lesefeil.
 function needsDaily(dir, at) {
+  let pack;
   try {
-    return !valid(readJson(path.join(dir, DIR, fileName('daily', at))));
+    pack = readJson(path.join(dir, DIR, fileName('daily', at)));
   } catch (err) {
     return err.code === 'ENOENT' || err instanceof SyntaxError;
   }
+  return !inspect(pack).ok;
 }
 
 // Kalles ved oppstart (før dataene lastes) og jevnlig mens Atlas kjører.
@@ -148,7 +153,7 @@ function auto(dir, { at = Date.now(), version = '' } = {}) {
     const n = create(dir, 'update', { at, version });
     if (n) made.push(n);
   }
-  if (!all.some((b) => b.kind === 'daily' && b.day === dayKey(at)) && needsDaily(dir, at)) {
+  if (needsDaily(dir, at)) {
     const n = create(dir, 'daily', { at, version });
     if (n) made.push(n);
   }
