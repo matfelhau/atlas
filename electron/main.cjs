@@ -173,7 +173,7 @@ function state() {
     homeJournal: dd.homeJournal || store.data.homeJournal || {}, // Home journal: prosjekter per spill (electron/homejournal.cjs), demo-prosjekter bare i minnet
     progress: { genshin: GameProgress.cleanProgress(dd.progress ? progressPreview || dd.progress.genshin : store.data.progress.genshin) },
     progressDemo: !!dd.progress,
-    sessionPlan: store.data.sessionPlan || {}, // Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
+    sessionPlan: dd.sessionPlan || store.data.sessionPlan || {}, // demo-mal bare i minnet (Busy day); Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     updateDay: UpdateDay.read(store.data.updateDay), // Update day: avkrysninger per spill og versjon (electron/updateday.cjs)
     livestream: dd.livestream || Livestream.read(store.data.livestream), // Livestream day: koder og reveals per spill og versjon (electron/livestream.cjs); demo-rader bare i minnet
@@ -644,7 +644,7 @@ ipcMain.handle('set-progress', (_e, gameId, value) => {
 
 // Session plan (Sessions › Plan): hele planen for ett spill. Rensingen ligger i electron/sessionplan.cjs (delt med src/sessionPlan.js).
 ipcMain.handle('set-session-plan', (_e, gameId, value) => {
-  const next = SessionPlan.applySessionPlan(store.data.sessionPlan, games, gameId, value);
+  const next = SessionPlan.applySessionPlan(store.data.sessionPlan, games, gameId, demo.stripDemoSessionPlan(value, store.data.sessionPlan, gameId, settings.read(store.data).demo));
   if (!next) return;
   store.data.sessionPlan = next;
   store.save();

@@ -365,7 +365,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 144 | Busy day | Picked |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (waiting for Mathias). Maya M26 (taken). |
+| 144 | Busy day | Built (#280) |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (waiting for Mathias). |
 | 145 | Data Bank (Wuthering Waves) | Picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. Picked 2026-12-18. With Echo tuning (#139) when Wuthering Waves is added. |
 | 146 | Agent trust (ZZZ) | Picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
 | 147 | Routine runner | Picked |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). Picked 2026-12-18 (variant A unless he says otherwise). Maya M27 (taken). |

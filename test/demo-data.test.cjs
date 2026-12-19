@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -53,6 +53,7 @@ test('demo data never replaces what the user has', () => {
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
     passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
+    sessionPlan: { hsr: { plans: [] } },
     homeJournal: { 'petit-planet': [{ id: 'p-1' }] },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
@@ -253,6 +254,39 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(b.reveals.map((r) => [r.name, r.verdict]), [['Demo character A', 'want'], ['Demo character B', 'maybe'], ['Demo weapon', 'skip'], ['Demo event', null]]);
   assert.equal(b.reveals.filter((r) => r.note).length, 1);
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
+});
+
+test('demo Session plan template shows only without a stored plan and is stripped before saving (spec 144)', () => {
+  const dd = demo.withDemoData({}, true, NOW);
+  assert.deepEqual(dd.sessionPlan.genshin.template.map((i) => [i.check, i.minutes]), [['commissions', 8], ['resin', 4]]);
+  assert.equal(demo.withDemoData({}, false, NOW).sessionPlan, undefined);
+  assert.equal(demo.withDemoData({ sessionPlan: { hsr: { plans: [] } } }, true, NOW).sessionPlan, undefined);
+  const shown = dd.sessionPlan.genshin;
+  assert.equal(demo.stripDemoSessionPlan(shown, {}, 'genshin', true), null, 'only the demo template: nothing to save');
+  const plan = { day: '2026-12-18', startedAt: 1, items: [{ id: 'resin', label: 'Spend resin' }], done: {} };
+  assert.deepEqual(demo.stripDemoSessionPlan({ ...shown, plans: [plan] }, {}, 'genshin', true), { plans: [plan] }, 'plans the user made stay');
+  const mine = { template: [{ id: 'map', label: 'Clear the map', minutes: 20 }], plans: [] };
+  assert.deepEqual(demo.stripDemoSessionPlan(mine, {}, 'genshin', true), mine, 'own template stays');
+  assert.deepEqual(demo.stripDemoSessionPlan(shown, { genshin: mine }, 'genshin', true), shown, 'user has a stored plan: nothing is demo');
+  assert.deepEqual(demo.stripDemoSessionPlan(shown, {}, 'genshin', false), shown, 'demo off');
+});
+
+test('another game\'s stored plan does not make the Genshin sample template the user\'s own (spec 144)', () => {
+  const SessionPlan = require('../electron/sessionplan.cjs');
+  const gs = [{ id: 'genshin', features: ['sessions'] }, { id: 'hsr', features: ['sessions'] }];
+  const shown = demo.withDemoData({}, true, NOW).sessionPlan.genshin;
+  const hsrPlan = { day: '2026-12-18', startedAt: 1, items: [{ id: 'x', label: 'X' }], done: {} };
+  // HSR plan started first, then the suggested Genshin plan is started while the sample template is still rendered.
+  let stored = SessionPlan.applySessionPlan({}, gs, 'hsr', demo.stripDemoSessionPlan({ plans: [hsrPlan] }, {}, 'hsr', true));
+  assert.ok(stored?.hsr, 'HSR plan saved');
+  const genshinPlan = { day: '2026-12-18', startedAt: 2, items: [{ id: 'resin', label: 'Spend resin' }], done: {} };
+  const out = demo.stripDemoSessionPlan({ ...shown, plans: [genshinPlan] }, stored, 'genshin', true);
+  assert.deepEqual(out, { plans: [genshinPlan] }, 'sample template is not saved');
+  const saved = SessionPlan.applySessionPlan(stored, gs, 'genshin', out);
+  assert.equal(JSON.stringify(saved).includes('"minutes":8'), false);
+  assert.deepEqual(demo.stripDemoSessionPlan(shown, { hsr: { plans: [hsrPlan] } }, 'genshin', true), null);
+  // A genuine stored Genshin template identical to the sample is kept.
+  assert.deepEqual(demo.stripDemoSessionPlan(shown, { genshin: { template: shown.template } }, 'genshin', true), shown);
 });
 
 test('demo breaks stay separate', () => {
