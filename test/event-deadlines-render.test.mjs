@@ -73,3 +73,15 @@ test('an event with no claim or shop date looks as before: Play by, no chip, Unk
   assert.match(html, /Play by /);
   assert.equal(html.includes('class="chip"'), false);
 });
+
+test('seven open events: six shown, a Show 1 more button (not plain text) with the rest; live event is not hidden behind check-shop events', async () => {
+  const ended = Math.floor(now / H) * H - 6 * H;
+  const manual = [ev('live', 'Live fest', now + 400 * H, 100)];
+  const deadlines = {};
+  for (let i = 0; i < 6; i++) { manual.push(ev(`c${i}`, `Ended ${i}`, ended)); deadlines[`c${i}`] = { name: `Ended ${i}`, end: ended, shop: now + (10 + i) * H }; }
+  const html = await card({ manual, claimed: [], rewards: {}, deadlines });
+  assert.match(html, /<button class="text-btn" aria-expanded="false">Show 1 more<\/button>/);
+  assert.equal(html.includes('more open'), false);
+  assert.ok(html.includes('Live fest'), 'the live event is in the first six');
+  assert.equal(html.includes('Ended 5'), false, 'the last check-shop event is the hidden one');
+});

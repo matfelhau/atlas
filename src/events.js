@@ -112,10 +112,19 @@ export const lastDeadline = (e) => Math.max(e.end, Number.isFinite(e.claim) ? e.
 // Events som vises: de som har en frist igjen.
 export const listed = (list, now = Date.now()) => (Array.isArray(list) ? list : []).filter((e) => e && Number.isFinite(e.end) && lastDeadline(e) > now);
 
-// Sortert på fristen for fasen (uten fase: siste frist), så slutt, så navn.
+// Sortert: events du kan gjøre noe med (play, claim, shop) først, så "check" (butikk uten kjent valuta), så events uten fase.
+// Innen hver gruppe på fristen for fasen (uten fase: siste frist), så slutt, så navn. Slik skjuler ikke avsluttede events med bare en butikkfrist et live event.
+const RANK = { play: 0, claim: 0, shop: 0, check: 1, none: 2 };
 export function sortByNext(list, now = Date.now()) {
-  const by = (e) => nextAction(e, now).by ?? lastDeadline(e);
-  return [...list].sort((a, b) => by(a) - by(b) || a.end - b.end || String(a.name).localeCompare(String(b.name)));
+  const next = (e) => nextAction(e, now);
+  const by = (e) => next(e).by ?? lastDeadline(e);
+  return [...list].sort((a, b) => RANK[next(a).stage] - RANK[next(b).stage] || by(a) - by(b) || a.end - b.end || String(a.name).localeCompare(String(b.name)));
+}
+
+// Hvor mange rader kortet viser: de første `limit`, eller alle når brukeren har åpnet resten.
+export function visibleEvents(list, expanded, limit = 6) {
+  const all = Array.isArray(list) ? list : [];
+  return { shown: expanded ? all : all.slice(0, limit), hidden: expanded ? 0 : Math.max(0, all.length - limit) };
 }
 
 // Tekst for fasen i kortet: "Play by Sat 03:59", "Claim by ...", "Shop closes ...". Uten fase: "Ended ..." (eller "Play by" mens eventet fortsatt går).

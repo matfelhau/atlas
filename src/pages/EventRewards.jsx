@@ -1,9 +1,8 @@
 import { shortGame } from '../labels.js';
 import { Fragment, useMemo, useState } from 'react';
-import { build, listed, sortByNext, claimable, remainingReward, atStake, nextAction, stageText, deadlineLabel, toggleClaimed, setReward, setDeadline, setLeft, addManual, removeManual, localEnd, localParts, inputEnd } from '../events.js';
+import { build, listed, sortByNext, visibleEvents, claimable, remainingReward, atStake, nextAction, stageText, deadlineLabel, toggleClaimed, setReward, setDeadline, setLeft, addManual, removeManual, localEnd, localParts, inputEnd } from '../events.js';
 import { features, gameModule } from '../games/index.js';
 
-const SHOWN = 6;
 const num = (n) => n.toLocaleString('en-GB');
 
 const dateOf = (ms) => localParts(ms).date;
@@ -61,6 +60,7 @@ export default function EventRewards({ games, state, setEvents }) {
   const [form, setForm] = useState({ game: '', name: '', date: '', time: '04:00', reward: '' });
   const [bad, setBad] = useState(false);
   const [panel, setPanel] = useState(null);
+  const [more, setMore] = useState(false);
   const mine = games.filter((g) => features(g).includes('events'));
   const now = Date.now();
   const all = useMemo(() => mine.flatMap((g) => build(g.id, state.eventFeed?.[g.id], state.events?.[g.id])),
@@ -69,7 +69,7 @@ export default function EventRewards({ games, state, setEvents }) {
   const list = sortByNext(listed(all, now), now);
   const byId = Object.fromEntries(mine.map((g) => [g.id, g]));
   const cur = (id) => gameModule(id).events.currency;
-  const shown = list.slice(0, SHOWN);
+  const { shown, hidden } = visibleEvents(list, more);
   const gameId = form.game || mine[0].id;
   const left = remainingReward(claimable(list, now));
   const risk = atStake(claimable(list, now), now);
@@ -110,7 +110,7 @@ export default function EventRewards({ games, state, setEvents }) {
           </Fragment>
         ))}
       </div>
-      {list.length > SHOWN && <div className="muted small">{list.length - SHOWN} more open</div>}
+      {(hidden > 0 || more) && <button className="text-btn" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Show fewer' : `Show ${hidden} more`}</button>}
       <div className="w-foot">
         <span className="muted small">Event list from community data. Enter the reward yourself: it is not in the source.</span>
         <button className="btn" onClick={() => setEdit(!edit)}>{edit ? 'Done' : 'Add event'}</button>

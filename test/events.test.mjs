@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, build, open, sortByEnd, remainingReward, atStake, endLabel, toggleClaimed, setReward, addManual, removeManual, localEnd, nextAction, lastDeadline, listed, sortByNext, setDeadline, setLeft, deadlineLabel, stageText, claimable } from '../src/events.js';
+import { parse, build, open, sortByEnd, remainingReward, atStake, endLabel, toggleClaimed, setReward, addManual, removeManual, localEnd, nextAction, lastDeadline, listed, sortByNext, visibleEvents, setDeadline, setLeft, deadlineLabel, stageText, claimable } from '../src/events.js';
 import { features } from '../src/games/registry.js';
 import { EVENTS } from '../src/games/genshin-events.js';
 
@@ -179,7 +179,7 @@ test('lastDeadline, listed and sortByNext', () => {
   assert.deepEqual(listed(list, NOW).map((e) => e.id), ['b', 'd'], 'an event leaves the list at its last deadline');
   assert.deepEqual(listed(null, NOW), []);
   const s = [E({ id: 'z', name: 'Z', end: NOW + 3 * D }), E({ id: 'y', name: 'Y', end: NOW - H, claim: NOW + D }), E({ id: 'x', name: 'X', end: NOW + D }), E({ id: 'w', name: 'W', end: NOW - H, shop: NOW + 2 * D })];
-  assert.deepEqual(sortByNext(s, NOW).map((e) => e.id), ['y', 'x', 'w', 'z']);
+  assert.deepEqual(sortByNext(s, NOW).map((e) => e.id), ['y', 'x', 'z', 'w']); // w is only a check-shop event: after the live z
   const tie = [E({ id: 'b', name: 'B' }), E({ id: 'a', name: 'A' })];
   assert.deepEqual(sortByNext(tie, NOW).map((e) => e.id), ['a', 'b']);
 });
@@ -333,4 +333,21 @@ test('inputEnd keeps both 02:30 occurrences on 2027-10-31 when unchanged, parses
   assert.equal(out[5], null, 'nonexistent time rejected with nothing stored');
   assert.equal(out[6], null, 'cleared date removes the deadline');
   assert.equal(out[7], Date.UTC(2027, 9, 31, 0, 30), 'fresh ambiguous input parses to the first occurrence');
+});
+
+// Codex 4cc0158d: live events come before ended events whose only open thing is a shop with unknown currency.
+test('sortByNext puts actionable events before check-shop and none events', () => {
+  const ended = NOW - 6 * 3_600_000;
+  const shop = (id, left) => ({ id, name: id, end: ended, shop: NOW + 2 * 3_600_000, left, claimed: false });
+  const live = { id: 'live', name: 'live', end: NOW + 30 * 24 * 3_600_000, claimed: false };
+  const list = [shop('c1', null), shop('c2', null), shop('n1', 'no'), shop('y1', 'yes'), live];
+  assert.deepEqual(sortByNext(list, NOW).map((e) => e.id), ['y1', 'live', 'c1', 'c2', 'n1']);
+});
+
+test('visibleEvents cuts to the limit and opens the rest on request', () => {
+  const l = Array.from({ length: 9 }, (_, i) => i);
+  assert.deepEqual(visibleEvents(l, false), { shown: l.slice(0, 6), hidden: 3 });
+  assert.deepEqual(visibleEvents(l, true), { shown: l, hidden: 0 });
+  assert.deepEqual(visibleEvents(l.slice(0, 6), false), { shown: l.slice(0, 6), hidden: 0 });
+  assert.deepEqual(visibleEvents(null, false), { shown: [], hidden: 0 });
 });

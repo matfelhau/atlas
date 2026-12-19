@@ -152,9 +152,9 @@ test('cleanEvents: entries 30 days past their last deadline are dropped, 29 days
 
 test('applyEvents keeps a game that has only deadlines, and removes it when they go', () => {
   const v = { deadlines: { g1: { name: 'n', end: NOW + DAYMS, left: 'yes' } } };
-  const next = applyEvents({}, ['genshin'], 'genshin', v);
+  const next = applyEvents({}, ['genshin'], 'genshin', v, NOW);
   assert.deepEqual(next.genshin.deadlines.g1.left, 'yes');
-  assert.deepEqual(applyEvents(next, ['genshin'], 'genshin', {}), {});
+  assert.deepEqual(applyEvents(next, ['genshin'], 'genshin', {}, NOW), {});
 });
 
 test('the 0.1.45 fixture keeps its deadlines through the cleaner', () => {
@@ -181,4 +181,10 @@ test('demo events: three manual events in the stages play, claim and check; stri
   assert.equal(shown.manual.length, 3);
   assert.equal(demo.withDemoData({ events: { genshin: { claimed: ['a'] } } }, true, NOW).events, undefined, 'never when the user has stored events');
   assert.equal(demo.withDemoData({}, false, NOW).events, undefined);
+});
+
+test('applyEvents uses the injected clock, not the real one', () => {
+  const v = { deadlines: { g1: { name: 'n', end: NOW + DAYMS, left: 'yes' } } };
+  assert.ok(applyEvents({}, ['genshin'], 'genshin', v, NOW).genshin, 'kept at NOW');
+  assert.deepEqual(applyEvents({}, ['genshin'], 'genshin', v, NOW + 60 * DAYMS), {}, 'dropped 60 days later');
 });

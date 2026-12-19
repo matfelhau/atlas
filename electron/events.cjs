@@ -63,10 +63,10 @@ function cleanEvents(value, now = Date.now()) {
 
 // Nytt lagret objekt for alle spill, eller null ved ukjent spill / ikke-objekt (da lagres ingenting).
 // Helt tomme data fjerner spillets oppføring; andre spill røres ikke.
-function applyEvents(all, gameIds, gameId, value) {
+function applyEvents(all, gameIds, gameId, value, now = Date.now()) {
   if (!gameIds.includes(gameId) || !value || typeof value !== 'object' || Array.isArray(value)) return null;
   const next = { ...(all && typeof all === 'object' && !Array.isArray(all) ? all : {}) };
-  const clean = cleanEvents(value);
+  const clean = cleanEvents(value, now);
   if (!clean.manual.length && !clean.claimed.length && !Object.keys(clean.rewards).length && !Object.keys(clean.deadlines).length) delete next[gameId];
   else next[gameId] = clean;
   return next;
