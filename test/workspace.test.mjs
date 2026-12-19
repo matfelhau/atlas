@@ -303,6 +303,14 @@ test('Collections is the first Collect page for life-sim and only with the colle
   assert.equal(menuFor({ id: 'gi', genre: 'gacha' }, ['collections', 'characters']).some((s) => s.items.some((i) => i.key === 'collections')), false);
 });
 
+test('Exploration follows Achievements in Progress and needs the exploration feature', () => {
+  const pages = feats => menuFor({ id: 'nte', genre: 'gacha' }, feats).find(s => s.key === 'progress').items;
+  const items = pages(['achievements', 'exploration']);
+  assert.deepEqual(items.map(i => i.key), ['achievements', 'exploration']);
+  assert.equal(items[1].href, '#/game/nte/exploration');
+  assert.deepEqual(pages(['achievements']).map(i => i.key), ['achievements']);
+});
+
 test('Gallery follows Sessions only when enabled in either game template', () => {
   for (const genre of GENRES) {
     const game = { id: 'example', genre };

@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Exploration page for Neverness to Everness: type found and total counts per district' },
       { type: 'new', area: 'Games', text: 'Set your own timers for crops, the workshop and visitors in Petit Planet' },
       { type: 'fixed', area: 'Settings and data', text: 'Daily backups are kept when Atlas temporarily cannot read them' },
       { type: 'new', area: 'Games', text: 'Browse and tag Genshin screenshots by day and play session' },
@@ -24,6 +25,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
+      { type: 'new', area: 'Home', text: 'Daily round on Today: open your games one by one and see what is left in each' },
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },
       { type: 'new', area: 'Home', text: 'Version diary on the Week tab' },
