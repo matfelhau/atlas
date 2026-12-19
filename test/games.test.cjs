@@ -5,6 +5,82 @@ const { validate, withDefaults, initials, load } = games;
 
 const base = () => ({ id: 'x-game', name: 'X Game', processes: ['X.exe'], accent: '#112233', features: [] });
 
+test('mode-runs requires a config and validates it even without the feature', () => {
+  const mode = { id: 'one', name: 'One', pointsLabel: 'Points', pointsMax: null, levels: [], stages: [] };
+  const config = { label: 'Runs', pathWord: 'Route', modes: [mode], paths: [] };
+  const game = { ...base(), features: ['mode-runs'] };
+  assert.throws(() => validate(game), /modeRuns/);
+  assert.doesNotThrow(() => validate({ ...game, modeRuns: config }));
+  const modes = Array.from({ length: 6 }, (_, i) => ({
+    ...mode, id: 'm' + i, pointsLabel: i ? 'Score' : null, pointsMax: i ? 999999 : 1,
+    levels: ['a'.repeat(60)], stages: [{ id: 'stage', name: 'Stage' }],
+  }));
+  assert.doesNotThrow(() => validate({ ...base(), modeRuns: { ...config, modes, paths: ['b'.repeat(60)] } }));
+  for (const patch of [
+    { label: ' ' }, { pathWord: '' }, { modes: null }, { modes: [] }, { modes: [mode, mode] },
+    { modes: [...modes, mode] }, { paths: null }, { paths: ['x'.repeat(61)] }, { paths: [''] },
+  ]) assert.throws(() => validate({ ...base(), modeRuns: { ...config, ...patch } }), /modeRuns/);
+  for (const patch of [
+    { id: '' }, { name: ' ' }, { pointsLabel: 3 }, { pointsLabel: '' }, { levels: {} },
+    { levels: [1] }, { levels: ['x'.repeat(61)] }, { stages: null }, { stages: ['stage'] },
+    { stages: [{ id: 'stage', name: ' ' }] }, { stages: [{ id: '', name: 'Stage' }] },
+    ...[0, -1, 1.5, 1000000, '5', undefined].map(pointsMax => ({ pointsMax })),
+  ]) assert.throws(() => validate({ ...game, modeRuns: { ...config, modes: [{ ...mode, ...patch }] } }), /modeRuns/);
+});
+
+test('Star Rail enables Universe with the D4 defaults until game data is verified', () => {
+  const hsr = games.find(g => g.id === 'hsr');
+  assert.ok(hsr.features.includes('mode-runs'));
+  const defaults = { pointsLabel: 'Weekly points', pointsMax: null, levels: [], stages: [] };
+  assert.deepEqual(hsr.modeRuns, {
+    label: 'Universe', pathWord: 'Path', paths: [],
+    modes: [
+      { id: 'simulated', name: 'Simulated Universe', ...defaults },
+      { id: 'divergent', name: 'Divergent Universe', ...defaults },
+    ],
+  });
+});
+
+test('rolls requires a gear schema and validates optional schemas without the feature', () => {
+  const slot = { id: 'a', label: 'Alpha' };
+  const prop = { id: 'z', label: 'Zed', percent: true, crit: false, sub: true };
+  const gear = { piece: 'Piece', pieces: 'Pieces', source: 'manual', maxLevel: 10, slots: [slot], props: [prop], sets: [], steps: null };
+  const game = { ...base(), features: ['rolls'] };
+  assert.throws(() => validate(game), /gear/);
+  assert.doesNotThrow(() => validate({ ...game, gear }));
+  const many = (row, length) => Array.from({ length }, (_, i) => ({ ...row, id: 'x' + i }));
+  assert.doesNotThrow(() => validate({ ...game, gear: { ...gear, slots: many(slot, 12), props: many(prop, 40) } }));
+  assert.doesNotThrow(() => validate({ ...base(), gear: { ...gear, sets: ['Pair'], steps: { 4: { z: [1, 2] } } } }));
+  for (const invalid of [
+    { piece: ' ' }, { pieces: 1 }, { source: 'other' }, { maxLevel: -1 }, { maxLevel: 2.5 },
+    { slots: [] }, { slots: [slot, slot] }, { slots: many(slot, 13) }, { slots: [{ ...slot, label: '' }] },
+    { props: null }, { props: [prop, prop] }, { props: many(prop, 41) }, { props: [{ ...prop, id: 2 }] },
+    ...['sub', 'crit', 'percent'].map(key => ({ props: [{ ...prop, [key]: 1 }] })),
+    { sets: null }, { sets: [''] }, { sets: [42] }, { steps: [] }, { steps: { x: { z: [1] } } },
+    { steps: { 4: { other: [1] } } }, { steps: { 4: { z: [] } } }, { steps: { 4: { z: [2, 1] } } },
+    { steps: { 4: { z: [NaN] } } }, { steps: { 4: { z: [0] } } },
+  ]) assert.throws(() => validate({ ...base(), gear: { ...gear, ...invalid } }), /gear/, JSON.stringify(invalid));
+});
+
+test('Genshin rolls match the existing artifact slots and character stats without inferred steps', async () => {
+  const { features, gear } = games.find(g => g.id === 'genshin');
+  assert.ok(features.includes('rolls'));
+  const { slotName } = await import('../src/gear.js');
+  const { propName, isPercent, isCrit } = await import('../src/character.js');
+  assert.deepEqual([gear.piece, gear.pieces, gear.source, gear.maxLevel, gear.sets, gear.steps],
+    ['Artifact', 'Artifacts', 'builds', 20, [], null]);
+  assert.deepEqual(gear.slots, ['flower', 'plume', 'sands', 'goblet', 'circlet'].map(id => ({ id, label: slotName(id) })));
+  assert.equal(gear.props.length, 19);
+  assert.equal(gear.props.filter(p => p.sub).length, 10);
+  for (const p of gear.props) {
+    assert.notEqual(propName(p.id), 'Unknown');
+    assert.equal(p.label, propName(p.id));
+    assert.equal(p.percent, isPercent(p.id));
+    assert.equal(p.crit, isCrit(p.id));
+    assert.equal(p.sub, !/_(HEAL_ADD|.*_ADD_HURT)$/.test(p.id));
+  }
+});
+
 test('duplicate rank labels and limits are validated independently of pull rarity labels', () => {
   const ranks = { word: 'Star', plural: 'Stars', short: 'S', max: 6 };
   const game = { ...base(), features: ['characters', 'ranks'] };

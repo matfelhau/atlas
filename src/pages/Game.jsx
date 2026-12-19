@@ -23,8 +23,10 @@ import Goals from './Goals.jsx';
 import GameAchievements from './GameAchievements.jsx';
 import Exploration from './Exploration.jsx';
 import Endgame from './Endgame.jsx';
+import ModeRuns from './ModeRuns.jsx';
 import GearWeapons from './GearWeapons.jsx';
 import GearArtifacts from './GearArtifacts.jsx';
+import GearRolls from './GearRolls.jsx';
 import GameToday from './GameToday.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
@@ -119,12 +121,16 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
         <Exploration game={game} progress={state.progress?.[game.id]} demo={(state.areasDemo || []).includes(game.id)} />
       ) : current === 'endgame' ? (
         <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} results={state.endgameLog?.[game.id]} scannerOn={!!state.settings?.scanner} setRun={setEndgameRun} />
+      ) : current === 'mode-runs' ? (
+        <ModeRuns game={game} state={state} setModeRuns={window.atlas.setModeRuns} />
       ) : current === 'pulls' && view === 'savings' ? (
         <Savings game={game} walletLog={state.walletLog?.[game.id]} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'plan' ? (
         <Prep game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wishlist={wish} plan={state.plan?.[game.id]} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'gear' && view === 'weapons' ? (
         <GearWeapons game={game} mod={mod} builds={state.builds?.[game.id]} weapons={state.gear?.[game.id]?.weapons || []} setGear={setGear} />
+      ) : current === 'gear' && view === 'rolls' ? (
+        <GearRolls game={game} state={state} mod={mod} setGear={setGear} />
       ) : current === 'gear' ? (
         <GearArtifacts game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} />
       ) : current === 'teams' ? (
