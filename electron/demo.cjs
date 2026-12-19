@@ -535,12 +535,38 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   }
   if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
-  if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
+  // The sample log is only for a game with no real log and no saved wallet (spec 124). The user's own log is never replaced: Savings keeps it.
+  if (empty(data?.walletLog?.genshin) && empty(data?.pulls?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };
   if (empty(data?.sessionPlan)) out.sessionPlan = module.exports.sessionPlan();
   if (empty(data?.homeJournal?.['petit-planet'])) out.homeJournal = { ...(data?.homeJournal || {}), 'petit-planet': module.exports.homeJournal(now) };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
+};
+
+// Kildene Home › Pull savings leser, bygd av lagret data + demo-lag. Delt av main state() og testene, så en lagring
+// og en omlasting gir samme svar. pullsDemo/wishlistDemo sier hvilke spill som viser demo-verdier i stedet for egne.
+module.exports.savingsSources = function savingsSources(data, demoOn, now = Date.now(), builds = null) {
+  const { wishlist } = module.exports.withDemoLists(data, demoOn);
+  const dd = module.exports.withDemoData(data, demoOn, now, builds);
+  return {
+    pulls: dd.pulls || data?.pulls || {},
+    walletLog: dd.walletLog || data?.walletLog || {},
+    wishlist,
+    wishlistDemo: Object.keys(wishlist).filter((id) => wishlist[id] !== data?.wishlist?.[id]),
+    pullsDemo: dd.pulls ? ['genshin'] : [],
+    // Games whose log above is the sample log. A demo wallet next to the user's own log has no entry here (Home takes no date from it).
+    walletLogDemo: Object.keys(dd.walletLog || {}).filter((id) => dd.walletLog[id] !== data?.walletLog?.[id]),
+  };
+};
+
+// Lagring av lommeboka (set-pulls) uten Electron: gir { pulls, walletLog } å legge i lagret data, eller null om verdien avvises.
+module.exports.savePulls = function savePulls(data, games, gameId, value, demoOn, now = Date.now()) {
+  const { applyPulls } = require('./pulls.cjs');
+  const WalletLog = require('./walletlog.cjs');
+  const next = applyPulls(data?.pulls, games, gameId, module.exports.stripDemoPulls(value, data?.pulls?.[gameId], gameId, demoOn) || {});
+  if (!next) return null;
+  return { pulls: next, walletLog: WalletLog.appendReading(data?.walletLog, gameId, next[gameId]?.wallet, 'manual', now) };
 };
 
 // Tre demo-prosjekter for Home journal (id "demo-*", ingen skjermbilder), i samme form som electron/homejournal.cjs lagrer.
@@ -630,6 +656,22 @@ module.exports.stripDemoLivestream = (board) => {
   return out;
 };
 
+// Forhåndsvisning av gjenoppretting (idé 155), bare for skjermbilder (SHOT). Ett eksempelrad i backuplisten og
+// et ferdig sammenlignet resultat: to økter og én build fjernes, ønskelisten byttes ut, ingenting legges til.
+module.exports.restoreBackups = (now = Date.now()) => [{ name: 'atlas-backup-2026-12-15.json', day: '2026-12-15', kind: 'daily', at: now - 3 * 86_400_000, version: '0.1.3', sessions: 118 }];
+module.exports.restorePreview = (now = Date.now()) => {
+  const empty = () => ({ count: 0, rows: [] });
+  const none = () => ({ games: empty(), sessions: empty(), builds: empty(), sections: empty() });
+  const start = now - 2 * 86_400_000;
+  return {
+    ok: true, problems: [], at: now - 3 * 86_400_000, version: '0.1.3', compared: now, untouched: [], currentUnknown: [],
+    groups: {
+      removed: { ...none(), sessions: { count: 2, rows: [{ game: 'genshin', start, end: start + 6_000_000 }, { game: 'hsr', start: start - 90_000_000, end: start - 90_000_000 + 3_600_000 }] }, builds: { count: 1, rows: [{ id: 'furina', name: 'Furina' }] } },
+      replaced: { ...none(), sections: { count: 1, rows: [{ key: 'wishlist', from: 7, to: 6 }] } },
+      added: none(),
+    },
+  };
+};
 // Daily round for the screenshot of a running round (idé 147): Genshin done after 18 minutes, Star Rail running,
 // Zenless next. Seeded in SHOT mode only and never stored.
 module.exports.round = (now = Date.now()) => ({
