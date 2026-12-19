@@ -56,3 +56,54 @@ test('auto: never replace a damaged copy with an unrestorable archive', t => {
   assert.deepEqual(Backup.auto(dir, opts), []);
   assert.equal(fs.existsSync(target), false);
 });
+
+for (const [kind, limit] of Object.entries(Backup.KEEP)) {
+  test(`prune: an unrestorable ${kind} copy never uses a slot, even when protected`, t => {
+    const { dir, target } = setup(t, { 'atlas-data.json': { sessions: {} } });
+    const broken = Backup.fileName(kind, opts.at);
+    const folder = path.dirname(target);
+    if (kind !== 'daily') fs.renameSync(target, path.join(folder, broken));
+    const older = [];
+    for (let day = 1; day <= limit; day++) {
+      const at = new Date(2026, 11, day).getTime();
+      const file = Backup.fileName(kind, at);
+      fs.writeFileSync(path.join(folder, file), JSON.stringify(Backup.bundle(dir, { at })));
+      older.push(file);
+    }
+    assert.equal(Backup.inspect(Backup.load(dir, broken)).ok, false);
+    assert.equal(Backup.prune(dir, broken), 0);
+    assert.equal(Backup.prune(dir), 0);
+    Backup.create(dir, kind, { at: new Date(2026, 11, 19).getTime() });
+    assert.equal(Backup.load(dir, older[0]), null);
+    assert.ok(Backup.load(dir, older[1]));
+    assert.ok(Backup.load(dir, broken));
+  });
+}
+
+for (const code of ['EIO', 'EACCES']) {
+  for (const file of Backup.FILES) {
+    test(`auto: ${code} on ${file} preserves today's damaged copy until a complete retry`, t => {
+      const { dir, target } = setup(t, {
+        'atlas-data.json': { sessions: {} },
+        'history.json': { chars: { old: [] } },
+      });
+      const before = fs.readFileSync(target);
+      const source = path.join(dir, file);
+      const expected = file === 'atlas-data.json' ? current : { chars: { synthetic: {} } };
+      fs.writeFileSync(source, JSON.stringify(expected));
+      const read = fs.readFileSync;
+      const mock = t.mock.method(fs, 'readFileSync', (name, ...args) => {
+        if (name === source) throw Object.assign(new Error('Transient read failure'), { code });
+        return read(name, ...args);
+      });
+      assert.deepEqual(Backup.auto(dir, opts), []);
+      assert.deepEqual(fs.readFileSync(target), before);
+      fs.unlinkSync(target);
+      assert.deepEqual(Backup.auto(dir, opts), []);
+      assert.equal(fs.existsSync(target), false);
+      mock.mock.restore();
+      assert.deepEqual(Backup.auto(dir, opts), [name]);
+      assert.deepEqual(Backup.load(dir, name).files[file], expected);
+    });
+  }
+}

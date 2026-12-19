@@ -37,10 +37,13 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 // Samler brukerfilene i dir. Filer som mangler eller ikke kan leses, hoppes over (en ødelagt
 // fil skal aldri skrive over en god backup).
-function bundle(dir, { at = Date.now(), version = '' } = {}) {
+function bundle(dir, { at = Date.now(), version = '', daily = false } = {}) {
   const files = {};
   for (const f of FILES) {
-    try { files[f] = readJson(path.join(dir, f)); } catch { /* mangler eller ødelagt */ }
+    try { files[f] = readJson(path.join(dir, f)); } catch (err) {
+      // Ved lesefeil må dagskopien vente til neste forsøk. Manglende filer og ugyldig JSON hoppes over.
+      if (daily && err.code !== 'ENOENT' && !(err instanceof SyntaxError)) return null;
+    }
   }
   return { format: FORMAT, at, version: String(version), files };
 }
@@ -60,7 +63,7 @@ function writeAtomic(file, text) {
 
 // Lager en backup av gitt type. Gir filnavnet, eller null hvis det ikke finnes data å ta vare på.
 function create(dir, kind, { at = Date.now(), version = '' } = {}) {
-  const b = bundle(dir, { at, version });
+  const b = bundle(dir, { at, version, daily: kind === 'daily' });
   if (!valid(b)) return null;
   // Ikke erstatt dagens fil eller bruk en plass i kvoten med en kopi som ikke kan gjenopprettes.
   if (kind === 'daily' && !inspect(b).ok) return null;
@@ -111,12 +114,13 @@ function prune(dir, protectedName = null, dailyName = null) {
     // Navnene sorterer kronologisk (dato, så klokkeslett).
     const mine = names.filter((n) => parseName(n)?.kind === kind).sort().reverse();
     if (mine.length <= KEEP[kind]) continue;
-    // Unreadable copies must not evict a usable backup. Leave them for recovery.
+    // Only restorable copies count against the quota. Leave damaged ones for recovery.
+    const restorable = (name) => inspect(load(dir, name)).ok;
     // An update may prune before auto() has checked today's daily copy.
     const keep = kind === 'daily' && dailyName ? dailyName : protectedName;
-    let remaining = KEEP[kind] - (mine.includes(keep) && load(dir, keep) ? 1 : 0);
+    let remaining = KEEP[kind] - (mine.includes(keep) && restorable(keep) ? 1 : 0);
     for (const n of mine) {
-      if (n === keep || !load(dir, n)) continue;
+      if (n === keep || !restorable(n)) continue;
       if (remaining > 0) {
         remaining--;
         continue;
