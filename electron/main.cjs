@@ -47,7 +47,7 @@ const { applySavings } = require('./savings.cjs');
 const { applySpending } = require('./spending.cjs');
 const seasons = require('./seasons.cjs').seasonState();
 const drops = require('./doubledrops.cjs').createState();
-const { applyGoals } = require('./goals.cjs');
+const { applyGoals, applyResolutions } = require('./goals.cjs');
 const Story = require('./story.cjs');
 const storyQuests = require('../src/data/genshin-story.json').quests;
 const storyGames = games.filter(g => g.features.includes('story')).map(g => g.id);
@@ -138,7 +138,7 @@ function state() {
   if (s.demo && !demoSessions) demoSessions = demo();
   const useDemo = s.demo;
   const builds = Builds.builds(s, scanner, store.data.owned);
-  const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
+  const { owned, sessions, sampleOwned = [] } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const savingsSrc = demo.savingsSources(store.data, useDemo, Date.now(), builds); // delt med testene (demo.savingsSources)
   const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
@@ -152,7 +152,7 @@ function state() {
     // Korrigert spilletid (away.cjs) kuttes ut først, så dag, uke, rekorder og Wrapped følger med.
     sessions: SessionMerge.mergeSessions(Away.cutSessions(sessions, away), SessionMerge.gapMs(s.mergeGap)),
     away, // korrigert spilletid: { 'spill:start': [{ from, to }] }, bare ekte økter
-    owned,
+    owned, sampleOwned,
     ...seasons.read(store.data, useDemo),
     ...drops.read(store.data, dropContext(useDemo, plan)),
     gallery: store.data.gallery,
@@ -161,6 +161,7 @@ function state() {
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: savingsSrc.pulls, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: dd.goals || store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
+    resolutions: dd.resolutions || store.data.resolutions || {},
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
     wishlistDemo: savingsSrc.wishlistDemo, // spill der ønskelista over er demo-lista
@@ -565,6 +566,13 @@ ipcMain.handle('set-spending', (_e, gameId, value) => {
   if (!next) return;
   store.data.spending = next;
   store.save();
+});
+ipcMain.handle('set-resolutions', (_e, year, list) => {
+  const next = applyResolutions(store.data.resolutions, games, year, demo.stripDemoResolutions(list));
+  if (!next) return false;
+  store.data.resolutions = next;
+  store.save();
+  return true;
 });
 // Mål (Plan › Goals): hele listen for ett spill. Rensingen ligger i electron/goals.cjs (delt med src/goals.js).
 ipcMain.handle('set-goals', (_e, gameId, list) => {
@@ -1048,6 +1056,7 @@ async function screenshots() {
   const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal']];
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['roadmap', '#/insights/roadmap']);
+  routes.push(['resolutions', '#/insights/resolutions']);
   routes.push(['game-week', '#/game/genshin/overview/week']);
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
