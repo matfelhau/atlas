@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('atlas', {
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),
   dailyReadResolve: (gameId, kind, use) => ipcRenderer.invoke('daily-read-resolve', gameId, kind, use),
   setBag: (gameId, id, value) => ipcRenderer.invoke('set-bag', gameId, id, value),
+  setDex: (gameId, value) => ipcRenderer.invoke('set-dex', gameId, value),
+  readDex: (gameId) => ipcRenderer.invoke('read-dex', gameId),
   setPass: (gameId, passId, change) => ipcRenderer.invoke('set-pass', gameId, passId, change),
   setCheckin: (gameId, done) => ipcRenderer.invoke('set-checkin', gameId, done),
   setCooldown: (gameId, id, action) => ipcRenderer.invoke('set-cooldown', gameId, id, action),

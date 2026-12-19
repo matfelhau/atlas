@@ -28,6 +28,8 @@ const REGIONS = {
   // Daily commissions and Battle Pass (idea 101). Plasseringen er en gjetning til ekte skjermbilder finnes (docs/specs/101.md, Open questions 1).
   commissions: [0.1, 0.05, 0.45, 0.3], // "Commission 3/4" på kommisjonssiden
   pass: [0.05, 0.05, 0.6, 0.45], // "Battle Pass", nivå og fremgang
+  // Collections (idea 70): the collection book's home screen with all categories. Not measured yet; check against real 16:9 screenshots (docs/specs/70.md).
+  dexHome: [0.05, 0.1, 0.95, 0.95],
   hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
 };
 

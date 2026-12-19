@@ -21,6 +21,7 @@ const EMPTY = {
   customGames: [],
   customGamesRemoved: [],
   dailyRead: {},
+  dex: {},
   doubleDrops: {},
   eventLog: {},
   events: {},
