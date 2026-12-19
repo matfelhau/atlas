@@ -579,4 +579,11 @@ module.exports.customSessions = (now = Date.now()) => {
   });
 };
 // Listen vinduet ser: dine egne spill, ellers (med Demo data på) demospillet merket demo.
-module.exports.customGamesView = (stored, demoOn) => (stored.length || !demoOn ? stored : module.exports.CUSTOM_GAMES.map((g) => ({ ...g, demo: true })));
+// data (valgfri): lagrede data. Har brukeren egne økter (eller et fjernet spill) under demo-id-en, vises ikke demoen,
+// så 12 demoøkter aldri blandes med en lagret rest.
+module.exports.customGamesView = (stored, demoOn, data) => {
+  if (stored.length || !demoOn) return stored;
+  const ids = new Set(module.exports.CUSTOM_GAMES.map((g) => g.id));
+  const used = (Array.isArray(data?.sessions) && data.sessions.some((x) => ids.has(x?.game))) || (Array.isArray(data?.customGamesRemoved) && data.customGamesRemoved.some((e) => ids.has(e?.id)));
+  return used ? stored : module.exports.CUSTOM_GAMES.map((g) => ({ ...g, demo: true }));
+};

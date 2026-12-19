@@ -146,7 +146,7 @@ function state() {
   const useDemo = s.demo;
   const builds = Builds.builds(s, scanner, store.data.owned);
   const stored = CustomGames.cleanCustomGames(store.data.customGames, builtIn);
-  const customGames = demo.customGamesView(stored, useDemo);
+  const customGames = demo.customGamesView(stored, useDemo, store.data);
   const showDemoGame = customGames.some((g) => g.demo);
   const shown = showDemoGame ? [...games, ...customGames.map(CustomGames.toGame)] : games; // demospillet bare i minnet
   const act = demo.activity(store.data, useDemo, demoSessions, builds);

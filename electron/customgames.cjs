@@ -190,7 +190,11 @@ function add(data, builtIn, games, input, now) {
   const cur = cleanCustomGames(data.customGames, builtIn);
   const gone = cleanRemoved(data.customGamesRemoved);
   const taken = new Set([...builtIn.map((g) => g.id), ...cur.map((e) => e.id)]);
-  const back = gone.find((e) => e.name.toLowerCase() === r.entry.name.toLowerCase() && !taken.has(e.id));
+  // Bare den sist fjernede med dette navnet (listen er i rekkefølge) kan gjenbrukes. Er den opptatt, lages ny id:
+  // aldri fall tilbake til en eldre, da kunne historikken havne hos feil spill (Alpha fjernet, Beta omdøpt til Alpha og fjernet).
+  const same = gone.filter((e) => e.name.toLowerCase() === r.entry.name.toLowerCase());
+  const last = same[same.length - 1];
+  const back = last && !taken.has(last.id) ? last : null;
   const next = applyAdd(cur, builtIn, clean, now, { reserved: [...reservedIds(data)], id: back?.id || null });
   if (!next) return { ok: false, field: 'name', error: 'empty' };
   const id = next[next.length - 1].id;

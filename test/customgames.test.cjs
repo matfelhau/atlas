@@ -291,3 +291,30 @@ test('cleanRemoved drops broken rows and keeps the newest 50', () => {
   assert.equal(CG.cleanRemoved(many).length, 50);
   assert.equal(CG.cleanRemoved(many)[49].id, 'u-g59');
 });
+
+test('demo game is not mixed with leftover sessions of a removed Hearthgrove Valley', () => {
+  const left = { sessions: [{ game: 'u-hearthgrove-valley', start: 1, end: 2 }] };
+  assert.deepEqual(demo.customGamesView([], true, left), []);
+  assert.deepEqual(demo.customGamesView([], true, { customGamesRemoved: [{ id: 'u-hearthgrove-valley', name: 'Hearthgrove Valley', removed: 1 }] }), []);
+  assert.equal(demo.customGamesView([], true, { sessions: [{ game: 'genshin', start: 1, end: 2 }] }).length, 1, 'other sessions do not hide it');
+  assert.equal(demo.customGamesView([], true, {}).length, 1);
+});
+
+test('re-adding a name reuses the most recently removed id, never an older one', () => {
+  const data = {};
+  const a = CG.add(data, builtIn, builtIn, { name: 'Alpha', process: 'alpha.exe', template: 'life-sim', accent: '#B2D976' }, 1);
+  CG.remove(data, builtIn, a.id, 2);
+  const b = CG.add(data, builtIn, builtIn, { name: 'Beta', process: 'beta.exe', template: 'life-sim', accent: '#B2D976' }, 3);
+  CG.edit(data, builtIn, builtIn, b.id, { name: 'Alpha', process: 'beta.exe', accent: '#B2D976' });
+  CG.remove(data, builtIn, b.id, 4);
+  const again = CG.add(data, builtIn, builtIn, { name: 'Alpha', process: 'alpha.exe', template: 'life-sim', accent: '#B2D976' }, 5);
+  assert.equal(again.ok, true);
+  assert.equal(again.id, b.id);
+  assert.notEqual(again.id, a.id);
+  // the newest is taken: do not fall back to the older one
+  const g2 = [...builtIn, ...CG.cleanCustomGames(data.customGames, builtIn).map(CG.toGame)];
+  CG.remove(data, builtIn, again.id, 6);
+  data.customGames = [{ id: b.id, name: 'Other', process: 'o.exe', template: 'life-sim', accent: '#B2D976', added: 1, source: 'manual' }];
+  const third = CG.add(data, builtIn, g2.filter((g) => g.id !== again.id), { name: 'Alpha', process: 'alpha2.exe', template: 'life-sim', accent: '#B2D976' }, 7);
+  assert.notEqual(third.id, a.id);
+});
