@@ -25,6 +25,8 @@ const REGIONS = {
   // Bag counts (idea 99). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av inventaret (docs/specs/99.md).
   bagDetail: [0.7, 0.08, 0.985, 0.3], // navnet på valgt materiale i panelet til høyre
   bagGrid: [0.05, 0.13, 0.66, 0.95], // rutenettet; tallet står under hver rute
+  // Collections (idea 70): the collection book's home screen with all categories. Not measured yet; check against real 16:9 screenshots (docs/specs/70.md).
+  dexHome: [0.05, 0.1, 0.95, 0.95],
   hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
 };
 

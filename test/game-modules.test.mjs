@@ -63,6 +63,14 @@ test('features keeps only tabs the game has a module for', () => {
   assert.deepEqual(features({ id: 'genshin' }, modules), []);
 });
 
+test('collections needs a category list on the game config, not a module', () => {
+  const cfg = { collections: { categories: [{ id: 'a', label: 'A' }] } };
+  assert.deepEqual(features({ id: 'petit-planet', features: ['collections'], ...cfg }, modules), ['collections']);
+  assert.deepEqual(features({ id: 'petit-planet', features: ['collections'], collections: { categories: [] } }, modules), []);
+  assert.deepEqual(features({ id: 'petit-planet', features: ['collections'] }, modules), []);
+  assert.deepEqual(features(genshin, modules).includes('collections'), false);
+});
+
 test('characterGroups has one group per game with characters', () => {
   const groups = characterGroups([genshin, nte], modules);
   assert.equal(groups.length, 1);
@@ -194,7 +202,7 @@ test('homes (Home journal) needs no module and is on for Petit Planet only', asy
   const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
   assert.deepEqual(features({ id: 'x', features: ['homes'] }, {}), ['homes']);
   for (const g of games) assert.equal(features(g, modules).includes('homes') || features(g, {}).includes('homes'), g.id === 'petit-planet', g.id);
-  assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), ['journal', 'goals', 'homes', 'cooldowns']);
+  assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), ['journal', 'goals', 'homes', 'cooldowns', 'collections']);
 });
 
 test('patch-changes needs the patchChanges field on the module (idea 98)', () => {
