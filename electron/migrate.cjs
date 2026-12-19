@@ -40,6 +40,7 @@ const EMPTY = {
   profile: {},
   progress: {},
   pulls: {},
+  ranks: {},
   realm: {},
   resinLog: {},
   resolutions: {},

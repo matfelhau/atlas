@@ -20,7 +20,7 @@ const TEMPLATES = {
       { key: 'gallery', label: 'Gallery', needs: 'gallery' },
     ] },
     { key: 'account', label: 'Account', pages: [
-      { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'gaps', label: 'Gaps', needs: 'gaps' }, { key: 'notes', label: 'Notes', needs: 'characters' }, { key: 'most-used', label: 'Most used', needs: 'teams' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }, { key: 'story', label: 'Story', needs: 'story' }] },
+      { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'ranks', label: 'Duplicates', labelFrom: 'ranks', needs: 'ranks' }, { key: 'gaps', label: 'Gaps', needs: 'gaps' }, { key: 'notes', label: 'Notes', needs: 'characters' }, { key: 'most-used', label: 'Most used', needs: 'teams' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }, { key: 'story', label: 'Story', needs: 'story' }] },
       { key: 'teams', label: 'Teams', needs: 'teams' },
       { key: 'gear', label: 'Gear', needs: 'gear', views: [{ key: 'weapons', label: 'Weapons', needs: 'gear' }, { key: 'artifacts', label: 'Artifacts', needs: 'gear' }] },
       { key: 'collection', label: 'Collection', needs: 'characters' },
@@ -101,7 +101,11 @@ export function menuFor(game, features, counts = {}) {
       if (!has(game, features, p.needs)) continue;
       let views = [];
       if (p.views) {
-        views = p.views.filter((v) => has(game, features, v.needs)).map((v) => ({ key: v.key, label: v.label, href: `${base(game)}/${p.key}/${v.key}` }));
+        views = p.views.filter((v) => has(game, features, v.needs)).map((v) => ({
+          key: v.key,
+          label: v.labelFrom === 'ranks' ? game.ranks?.plural ?? v.label : v.label,
+          href: `${base(game)}/${p.key}/${v.key}`,
+        }));
         if (!views.length) continue;
       }
       const item = { key: p.key, label: p.label, href: p.href || (p.key === 'overview' ? base(game) : `${base(game)}/${p.key}`), views: views.length > 1 ? views : [] };
@@ -119,7 +123,7 @@ export function menuFor(game, features, counts = {}) {
 export const LEGACY = { banners: ['pulls', 'banners'], savings: ['pulls', 'savings'], prep: ['plan', 'prep'] };
 
 // Visninger av Characters: er delen etter characters/ en av disse, er det en visning og ikke en karakter.
-export const CHARACTER_VIEWS = ['roster', 'gaps', 'notes', 'most-used', 'patch-changes', 'story'];
+export const CHARACTER_VIEWS = ['roster', 'ranks', 'gaps', 'notes', 'most-used', 'patch-changes', 'story'];
 
 // rest = delene etter spill-id: [side, visning|karakter, underfane]. Gir { page, view, item, sub, redirect }.
 // redirect er den nye hashen når ruten er gammel (ellers null). Ukjent side gir page 'overview'.

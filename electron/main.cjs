@@ -11,6 +11,7 @@ const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
 const Startup = require('./startup.cjs');
 const demo = require('./demo.cjs');
+const Ranks = require('./ranks.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
 const Banners = require('./banners.cjs');
@@ -58,7 +59,7 @@ const WeeklyBosses = require('./weeklybosses.cjs');
 const CharNotes = require('./charnotes.cjs');
 const knownCharacters = Object.fromEntries(games.filter(g => g.features?.includes('characters')).map(g => {
   const raw = require(`../src/data/${g.id}-characters.json`);
-  const chars = g.id === 'genshin' ? require('./genshin-roster.cjs')(raw) : raw;
+  const chars = g.id === 'genshin' ? require('./genshin-roster.cjs')(raw) : raw.characters ?? raw;
   return [g.id, new Set(chars.map(c => c.id))];
 }));
 const Gear = require('./gear.cjs');
@@ -161,6 +162,8 @@ function state() {
     sessions: SessionMerge.mergeSessions(Away.cutSessions(sessions, away), SessionMerge.gapMs(s.mergeGap)),
     away, // korrigert spilletid: { 'spill:start': [{ from, to }] }, bare ekte økter
     owned, sampleOwned,
+    ranks: Ranks.read(dd.ranks ?? store.data.ranks, games),
+    ranksDemo: sampleOwned,
     ...seasons.read(store.data, useDemo),
     ...drops.read(store.data, dropContext(useDemo, plan)),
     gallery: store.data.gallery,
@@ -500,6 +503,15 @@ ipcMain.handle('set-inbox-read', (_e, value) => {
   if (!next) return;
   store.data.inbox = next;
   store.save();
+});
+ipcMain.handle('set-rank', (_e, gameId, charId, rank) => {
+  if (!knownCharacters[gameId]?.has?.(charId)) return false;
+  const next = Ranks.applyRank(store.data.ranks, games, gameId, charId, rank, store.data.owned?.[gameId], Date.now());
+  if (!next) return false;
+  store.data.ranks = next;
+  store.save();
+  push();
+  return true;
 });
 ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
   if (!games.some((g) => g.id === gameId)) return;
