@@ -232,7 +232,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 67 | Add game from template | Built (#309) |  | Mathias is keen: users must be able to add games. |
-| 68 | Import installed games | Picked |  | Mathias: "veldig bra", more games. Maya M45 (waiting for Mathias). |
+| 68 | Import installed games | Built (#394) |  | Mathias: "veldig bra", more games. Maya M45 (waiting for Mathias). |
 | 69 | Season board | Built (#307) |  |  |
 | 70 | Collections | Built (#308) |  | Mathias picked 70A: OCR the Omnidex home page, manual +/- fallback (ideer/detaljer/70-omnidex.md). |
 | 71 | Exploration progress | Built (#324) |  | Mathias was lukewarm but wants it included. Maya M25 (taken). |
