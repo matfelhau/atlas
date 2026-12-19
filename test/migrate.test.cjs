@@ -269,7 +269,7 @@ test('old installs have no passes and the new fixture preserves pass days', () =
 
 test('exploration districts survive migration, with an unknown total kept as null', () => {
   const { cleanProgress } = require('../electron/gameprogress.cjs');
-  const { progress } = migrate(raw('0.1.70-exploration.json'));
+  const { progress } = migrate(raw('0.1.80-exploration.json'));
   const nte = cleanProgress(progress.nte, ['chests', 'landmarks', 'stories']);
   assert.equal(nte.areas['harbor-quarter'].counts.chests.done, 31);
   assert.equal(nte.areas['harbor-quarter'].counts.stories.total, null);
