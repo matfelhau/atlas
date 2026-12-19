@@ -39,3 +39,14 @@ export function wishlistEdit(state, gameId, ids, picked = []) {
     state: { ...state, ...(wishReal ? { wishReal } : {}), wishEdited: { ...state.wishEdited, [gameId]: true }, wishlist: { ...state.wishlist, [gameId]: ids }, wishlistDemo: (state.wishlistDemo || []).filter((g) => g !== gameId) },
   };
 }
+
+// Det Savings (reserve og odds), Home og Characters bruker rett etter en redigering: samme liste som main lagrer og som en
+// omlasting viser, altså den LAGREDE lista (uten demo-figurer; wishlistReal mens demo-lista vises) pluss deltaet, via applyDelta.
+// Ellers kunne en demo-figur som vinduet fortsatt viste, men som ikke ble valgt, telle med i oddsen til neste omlasting.
+// Rekkefølgen er den samme som i wishlistEdit/wishlistDelta (valgte først), som også styrer første sparemål.
+export function wishlistAfterEdit(state, gameId, ids, picked = []) {
+  const edit = wishlistEdit(state, gameId, ids, picked);
+  const base = wishlistReal(state, gameId) ?? state.wishlist?.[gameId] ?? [];
+  const list = applyDelta(base, edit.delta);
+  return { ...edit, state: { ...edit.state, wishlist: { ...edit.state.wishlist, [gameId]: list } } };
+}
