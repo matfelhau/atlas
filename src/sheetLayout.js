@@ -20,3 +20,11 @@ export function sheetLayout(avail, count, o = SHEET) {
 export function sheetAvailHeight(windowHeight, offsetTop = 0, bottomPad = 16) {
   return Math.max(0, Math.floor(windowHeight - Math.max(0, offsetTop) - bottomPad));
 }
+
+// Høyden fra toppen av selve arket (etter scrollIntoView) til nederkanten av det synlige området i rullefeltet
+// (min av rullefeltets bunn og vinduets høyde). .main starter på 0 selv om topplinjen ligger inni det, så toppen av
+// .main sier ingenting om hvor arket ligger: mål arket selv. Tall i viewport-piksler (getBoundingClientRect).
+export function sheetAvailFromRects(sheetTop, scrollBottom, windowHeight, bottomPad = 0) {
+  const bottom = Math.min(Number.isFinite(scrollBottom) ? scrollBottom : Infinity, windowHeight);
+  return Math.max(0, Math.floor(bottom - sheetTop - bottomPad));
+}

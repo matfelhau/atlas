@@ -190,7 +190,7 @@ test('M29: selecting Amber and Furina, then searching Amber, shows one hidden; c
   assert.equal(hiddenCount([], searched), 0);
 });
 
-import { sheetLayout, sheetAvailHeight } from '../src/sheetLayout.js';
+import { sheetLayout, sheetAvailHeight, sheetAvailFromRects } from '../src/sheetLayout.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -281,4 +281,74 @@ test('sheet that cannot fit even at the smallest card size reports clipped', () 
   assert.ok(l.height > avail);
   assert.equal(fitRect({ x: 20, y: 52, width: l.width, height: l.height }, { width: 1400, height: 300 }).clipped, true);
   assert.equal(sheetAvailHeight(10, 52, 16), 0);
+});
+
+test('wishlist intent: Amber picked together with demo Neuvillette persists both, also after reload', async () => {
+  const Store = require('../electron/store.cjs');
+  const demo = require('../electron/demo.cjs');
+  const { wishlistEdit } = await import('../src/wishlistSync.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-wish-intent-'));
+  const store = new Store(dir);
+  const view = demo.withDemoLists(store.data, true);
+  const state = { wishlist: view.wishlist, wishDemo: demo.wishDemo(store.data, true) };
+  // Flervalg: Amber og Neuvillette (vises allerede fra demo-lista) -> "Add to wishlist".
+  const picked = ['amber', 'neuvillette'];
+  const r = applyWish(state.wishlist.genshin, picked, []);
+  const e = wishlistEdit(state, 'genshin', r.ids, picked.filter((id) => r.ids.includes(id)));
+  assert.ok(demo.saveWishlist(store.data, ['genshin'], 'genshin', r.ids, true, e.shownDemo, e.delta));
+  store.flush();
+  const stored = new Store(dir).data.wishlist.genshin;
+  assert.deepEqual([...stored].sort(), ['amber', 'neuvillette'], 'mavuika (not picked) is not stored');
+});
+
+test('wishlist intent: rapid add/remove with delayed IPC never stores unselected demo ids', async () => {
+  const Store = require('../electron/store.cjs');
+  const demo = require('../electron/demo.cjs');
+  const { wishlistEdit } = await import('../src/wishlistSync.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-wish-rapid-'));
+  const store = new Store(dir);
+  const view = demo.withDemoLists(store.data, true);
+  let state = { wishlist: view.wishlist, wishDemo: demo.wishDemo(store.data, true) };
+  const calls = [];
+  const edit = (ids, picked) => { const e = wishlistEdit(state, 'genshin', ids, picked); state = e.state; calls.push(e); };
+  edit([...state.wishlist.genshin, 'amber']);
+  edit([...state.wishlist.genshin, 'kaeya']);
+  edit(state.wishlist.genshin.filter((id) => id !== 'amber'));
+  for (const c of calls) {
+    demo.saveWishlist(store.data, ['genshin'], 'genshin', state.wishlist.genshin, true, c.shownDemo, c.delta);
+    store.flush();
+    for (const id of demo.WISHLIST) assert.ok(!new Store(dir).data.wishlist.genshin.includes(id), `leaked ${id}`);
+  }
+  assert.deepEqual(new Store(dir).data.wishlist.genshin, ['kaeya']);
+});
+
+test('wishlist intent: removing from the demo view leaves the real list alone; delta applies on the real list', () => {
+  const W = require('../electron/wishlist.cjs');
+  const demo = require('../electron/demo.cjs');
+  const data = { wishlist: { genshin: ['amber'] } };
+  demo.saveWishlist(data, ['genshin'], 'genshin', [], true, true, { add: [], remove: ['neuvillette'] });
+  assert.deepEqual(data.wishlist.genshin, ['amber']);
+  assert.deepEqual(W.applyWishDelta(['a', 'b'], { add: ['b', 'c', 'x'], remove: ['a', 'x'] }), ['b', 'c']);
+  assert.deepEqual(W.applyWishDelta(Array.from({ length: 50 }, (_, i) => 'c' + i), { add: ['z'], remove: [] }).length, 50);
+  assert.equal(W.cleanDelta('nope'), null);
+  assert.equal(demo.saveWishlist({}, ['genshin'], 'hsr', [], true, false, { add: ['a'], remove: [] }), false);
+});
+
+test('sheet avail height is measured from the sheet\'s own top, not .main (top 0, header inside)', () => {
+  // 1400 x 560: .main starts at 0, the sheet sits ~68px below it.
+  const avail = sheetAvailFromRects(68, 560, 560);
+  assert.equal(avail, 492);
+  const l = sheetLayout({ width: 1100, height: avail }, 40);
+  assert.ok(l.fits && l.height <= 492);
+  assert.equal(fitRect({ x: 20, y: 68, width: l.width, height: l.height }, { width: 1400, height: 560 }).clipped, false);
+  // Measuring from .main's top (0) overestimates: 560 vs the real 492.
+  assert.equal(sheetAvailFromRects(0, 560, 560), 560);
+  const wrong = sheetLayout({ width: 1100, height: 560 }, 40);
+  assert.equal(fitRect({ x: 20, y: 68, width: wrong.width, height: 560 }, { width: 1400, height: 560 }).clipped, true);
+  // Scroll parent shorter than the window, and too-small windows clip.
+  assert.equal(sheetAvailFromRects(68, 500, 560), 432);
+  const tiny = sheetLayout({ width: 1100, height: sheetAvailFromRects(68, 300, 300) }, 40);
+  assert.equal(tiny.fits, false);
+  assert.equal(fitRect({ x: 20, y: 68, width: tiny.width, height: tiny.height }, { width: 1400, height: 300 }).clipped, true);
+  assert.equal(sheetAvailFromRects(500, 300, 300), 0);
 });

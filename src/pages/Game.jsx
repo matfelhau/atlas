@@ -65,7 +65,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
   }, [lastKey, game.id, lastPage]);
   const setMine = (id, selected) => setOwned(game.id, id, selected);
   const wish = state.wishlist?.[game.id] || [];
-  const setWish = (ids) => setWishlist(game.id, ids);
+  const setWish = (ids, picked) => setWishlist(game.id, ids, picked);
 
   // #/game/<spill>/characters/<id>/<fane>: egen side for én karakter.
   const char = current === 'characters' && route.item ? mod.find(route.item) : null;

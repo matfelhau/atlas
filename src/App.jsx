@@ -136,10 +136,10 @@ export default function App() {
 
   const setOwned = window.atlas.setOwned;
 
-  const setWishlist = (gameId, ids) => {
-    const edit = wishlistEdit(state, gameId, ids);
+  const setWishlist = (gameId, ids, picked) => {
+    const edit = wishlistEdit(state, gameId, ids, picked);
     setState(edit.state);
-    window.atlas.setWishlist(gameId, ids, edit.shownDemo);
+    window.atlas.setWishlist(gameId, ids, edit.shownDemo, edit.delta);
   };
 
   const setPlan = (gameId, items) => {

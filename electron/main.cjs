@@ -496,8 +496,8 @@ ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
   push();
 });
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
-ipcMain.handle('set-wishlist', (_e, gameId, ids, shownDemo) => {
-  if (!demo.saveWishlist(store.data, games.map((g) => g.id), gameId, ids, settings.read(store.data).demo, typeof shownDemo === 'boolean' ? shownDemo : undefined)) return;
+ipcMain.handle('set-wishlist', (_e, gameId, ids, shownDemo, delta) => {
+  if (!demo.saveWishlist(store.data, games.map((g) => g.id), gameId, ids, settings.read(store.data).demo, typeof shownDemo === 'boolean' ? shownDemo : undefined, delta)) return;
   store.save();
   push(); // vinduet får lista slik en omstart ville vist den (uten demo-figurer som ikke er valgt)
 });

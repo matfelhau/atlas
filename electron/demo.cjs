@@ -228,8 +228,17 @@ module.exports.storeWishlist = function storeWishlist(ids, stored, gameId, demoO
   return [...new Set(clean.filter((x) => typeof x === 'string'))].slice(0, 50);
 };
 // Lagrer en ønskeliste fra vinduet i data (IPC set-wishlist). Returnerer false for ugyldig input.
-module.exports.saveWishlist = function saveWishlist(data, gameIds, gameId, ids, demoOn, shown) {
-  if (!gameIds.includes(gameId) || !Array.isArray(ids)) return false;
+// `delta` ({ add, remove }, electron/wishlist.cjs) er det brukeren gjorde. Den brukes på den lagrede lista, så demo-figurer
+// brukeren valgte selv lagres, og ikke-valgte demo-figurer aldri gjør det. Uten delta: hele lista, med demo-figurer fjernet.
+module.exports.saveWishlist = function saveWishlist(data, gameIds, gameId, ids, demoOn, shown, delta) {
+  if (!gameIds.includes(gameId)) return false;
+  const W = require('./wishlist.cjs');
+  const d = W.cleanDelta(delta);
+  if (d) {
+    data.wishlist = { ...(data.wishlist || {}), [gameId]: W.applyWishDelta(data.wishlist?.[gameId], d) };
+    return true;
+  }
+  if (!Array.isArray(ids)) return false;
   data.wishlist = { ...(data.wishlist || {}), [gameId]: module.exports.storeWishlist(ids, data.wishlist?.[gameId], gameId, demoOn, shown) };
   return true;
 };

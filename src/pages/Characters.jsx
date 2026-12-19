@@ -9,7 +9,7 @@ import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 import { SelectBar, ExportSheet } from './SelectBar.jsx';
 import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
-import { sheetLayout, sheetAvailHeight } from '../sheetLayout.js';
+import { sheetLayout, sheetAvailFromRects } from '../sheetLayout.js';
 import { rosterRows } from '../roster.js';
 
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
@@ -63,10 +63,12 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
     const fit = () => {
       const el = sheetRef.current;
       if (!el) return;
-      // Innholdsområdet starter under tittellinjen: regn høyden fra toppen av det, ikke fra toppen av vinduet.
-      const main = el.closest('.main');
-      const top = main ? main.getBoundingClientRect().top : 0;
-      setCell(sheetLayout({ width: el.clientWidth, height: sheetAvailHeight(window.innerHeight, top) }, sheetCount).cell);
+      // Arket legges øverst i det synlige området (som ved lagring), og høyden regnes fra toppen av arket selv:
+      // .main starter på 0 også når topplinjen ligger inni det.
+      el.scrollIntoView({ block: 'start', inline: 'nearest' });
+      const scroller = el.closest('.main');
+      const height = sheetAvailFromRects(el.getBoundingClientRect().top, scroller ? scroller.getBoundingClientRect().bottom : Infinity, window.innerHeight);
+      setCell(sheetLayout({ width: el.clientWidth, height }, sheetCount).cell);
     };
     fit();
     window.addEventListener('resize', fit);
@@ -115,7 +117,7 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
   };
   const doWish = () => {
     const r = applyWish(wish, orderedIds, owned);
-    setWish(r.ids);
+    setWish(r.ids, r.removed.length ? [] : orderedIds.filter((id) => r.ids.includes(id))); // valgte figurer skal stå på lista, også de som vises fra før
     setResult(resultText(allWished ? 'unwish' : 'wish', r));
   };
   const doOwned = () => {
