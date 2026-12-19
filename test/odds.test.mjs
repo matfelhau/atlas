@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rateCurve, chanceWithin, chanceSeries, pullsFor, guaranteeKnown, oddsSummary } from '../src/odds.js';
+import { rateCurve, chanceWithin, chanceSeries, pullsFor, guaranteeKnown, oddsSummary, reserveOdds } from '../src/odds.js';
 import { PULLS as G } from '../src/games/genshin-pulls.js';
 import { PULLS as H } from '../src/games/hsr-pulls.js';
 
@@ -182,4 +182,57 @@ test('no wallet and unknown guarantee: both branches have null now', () => {
   assert.equal(s.have, null);
   assert.equal(s.branches.guaranteed.now, null);
   assert.equal(s.branches.fifty.byPatch, null);
+});
+
+test('reserveOdds: known guarantee equals chanceWithin, unknown gives both branches, missing input gives null', () => {
+  const game = { pulls: { banners: [{ id: 'character', name: 'Character banner' }] }, rates: G };
+  const target = { id: 'furina', name: 'Furina', track: 'character' };
+  const known = { pity: { character: 40 }, guaranteed: { character: true } };
+  const r = reserveOdds(game, known, target, 60);
+  assert.equal(r.known, true);
+  assert.equal(r.name, 'Furina');
+  near(r.chance, chanceWithin(60, 40, true, C), 1e-12);
+  const unk = reserveOdds(game, {}, target, 60);
+  assert.equal(unk.known, false);
+  assert.equal(unk.chance, null);
+  near(unk.branches.guaranteed, chanceWithin(60, 0, true, C), 1e-12);
+  near(unk.branches.fifty, chanceWithin(60, 0, false, C), 1e-12);
+  assert.ok(unk.branches.guaranteed > unk.branches.fifty);
+  assert.equal(reserveOdds(game, known, target, null), null);
+  assert.equal(reserveOdds(game, known, null, 60), null);
+  assert.equal(reserveOdds({ ...game, rates: {} }, known, target, 60), null);
+  assert.equal(reserveOdds(game, known, target, 0).chance, 0);
+});
+
+import { featuredLine, featuredBranches } from '../src/odds.js';
+
+test('M24: 100% with 60 pity, known guarantee and 30 free pulls only shows with the "is featured" condition', () => {
+  const game = { id: 'genshin', pulls: { banners: [{ id: 'character', name: 'Character banner' }] }, rates: { character: C } };
+  const state = { pity: { character: 60 }, guaranteed: { character: true } };
+  // A limited character that is not on the current banner: the chance still computes to 100%.
+  const r = reserveOdds(game, state, { id: 'x', name: 'Skirk', track: 'character' }, 30);
+  assert.equal(r.known, true);
+  assert.equal(r.chance, 1);
+  const line = featuredLine(r.name, r.chance, 30);
+  assert.equal(line, 'If Skirk is featured: 100% with 30 pulls');
+  assert.doesNotMatch(line, /^\d+%/);
+  assert.doesNotMatch(line, /[–—-]/);
+  assert.match(featuredLine('Skirk', 0.4, 10, 'by 4.8'), /^If Skirk is featured: 40% with 10 pulls by 4\.8$/);
+  assert.match(featuredBranches('Skirk', { guaranteed: 1, fifty: 0.5 }, 30), /^Guarantee unknown\. If Skirk is featured and guaranteed: 100% with 30 pulls\. If Skirk is featured and 50\/50: 50% with 30 pulls\.$/);
+});
+
+test('splitLabel reads the featured rate of the banner: 50/50 for characters, 75/25 for Light Cones and weapons', async () => {
+  const { splitLabel, featuredBranches } = await import('../src/odds.js');
+  assert.equal(splitLabel(H.character), '50/50');
+  assert.equal(splitLabel(H.weapon), '75/25');
+  assert.equal(splitLabel({ featured: 0.625 }), '63/37');
+  assert.equal(splitLabel(undefined), '50/50');
+  assert.match(featuredBranches('X', { guaranteed: 1, fifty: 0.5 }, 5, '75/25'), /featured and 75\/25: 50%/);
+  assert.match(featuredBranches('X', { guaranteed: 1, fifty: 0.5 }, 5), /featured and 50\/50: 50%/);
+});
+
+test('oddsSummary carries the split of its own track', () => {
+  const game = { pulls: { rate: 160, banners: [{ id: 'character', name: 'Character banner' }, { id: 'weapon', name: 'Light Cone banner' }] }, rates: H };
+  assert.equal(oddsSummary(game, {}, {}, { id: 'x', name: 'X', track: 'weapon' }).split, '75/25');
+  assert.equal(oddsSummary(game, {}, {}, { id: 'x', name: 'X', track: 'character' }).split, '50/50');
 });
