@@ -1,7 +1,7 @@
 // Ren logikk for spillets arbeidsflate: sidemenyen og rutene (testes i test/workspace.test.mjs).
 // Menyen kommer fra en mal per sjanger (game.genre). Bare sider hvis feature spillet har, vises.
 
-export const GENRES = ['gacha', 'life-sim'];
+export const GENRES = ['gacha', 'life-sim', 'playtime'];
 
 // Krav: et feature-navn fra features(game), eller 'pulls' (spillet har et pulls-oppsett). Uten krav: alltid med.
 // href: ekstern side (ikke en del av spillets egne ruter). views: undersider som vises som understrekede faner.
@@ -84,6 +84,14 @@ const TEMPLATES = {
       { key: 'characters', label: 'Characters', needs: 'characters' },
       { key: 'collection', label: 'Collection', needs: 'characters' },
       { key: 'codex', label: 'Codex', needs: 'codex' },
+    ] },
+  ],
+  // Spill du har lagt til selv uten spilldata (src/customGames.js): bare sider som virker for alle spill.
+  playtime: [
+    { key: 'play', label: 'Play', pages: [
+      { key: 'overview', label: 'Overview', views: [{ key: 'now', label: 'Now' }, { key: 'week', label: 'This week' }] },
+      { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
+      { key: 'gallery', label: 'Gallery', needs: 'gallery' },
     ] },
   ],
 };

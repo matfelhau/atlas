@@ -8,6 +8,7 @@ import { loginSupported } from '../../electron/startup.cjs';
 import NotificationSettings from './NotificationSettings.jsx';
 import A11yPreview from './A11yPreview.jsx';
 import { TEXT_SIZES, TEXT_LABELS, CB_MODES, CB_LABELS } from '../a11y.js';
+import YourGames from './YourGames.jsx';
 import PrivacySettings from './PrivacySettings.jsx';
 import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
@@ -159,7 +160,8 @@ export default function Settings({ state, section = 'general', restore = false, 
   const hits = useMemo(() => filterRows(rows, query), [rows.map((r) => r.id + r.text).join('|'), query]);
   const searching = query.trim() !== '';
   const counts = countBySection(searching ? hits : []);
-  const shown = hits.filter((r) => r.section === section);
+  const shown = hits.filter((r) => r.section === section && r.id !== 'add-game');
+  const yourGames = section === 'games' && (!searching || hits.some((r) => r.id === 'add-game'));
 
   // Søk hopper til første seksjon med treff (blir hvis den nåværende har treff).
   useEffect(() => {
@@ -183,11 +185,12 @@ export default function Settings({ state, section = 'general', restore = false, 
           ))}
         </nav>
         <div className="set-body">
+          {yourGames && <YourGames state={state} />}
           {section === 'notifications' && (!searching || shown.length > 0) ? (
             <NotificationSettings state={state} embedded />
           ) : section === 'privacy' && (!searching || shown.length > 0) ? (
             <PrivacySettings state={state} />
-          ) : (
+          ) : (shown.length > 0 || !yourGames) && (
             <section className="widget">
               <div className="w-head">{SECTION_LABELS[section]}</div>
               {shown.length === 0 && <div className="set-text">{searching ? `Nothing in ${SECTION_LABELS[section]} matches "${query.trim()}".` : 'Nothing here yet.'}</div>}
