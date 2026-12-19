@@ -615,3 +615,36 @@ test('compare: passes (Welkin) count as game data in both directions', () => {
   assert.deepEqual(added.groups.added.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
   assert.equal(added.groups.removed.games.count, 0);
 });
+
+test('every store section is classed for restore preview: game-keyed, session-keyed, nested or other', () => {
+  const { EMPTY } = require('../electron/migrate.cjs');
+  const known = new Set([...Backup.GAME_SECTIONS, ...Backup.SESSION_SECTIONS, ...Object.keys(Backup.NESTED_SECTIONS), ...Backup.OTHER_SECTIONS]);
+  const missing = Object.keys(EMPTY).filter((k) => !known.has(k));
+  assert.deepEqual(missing, [], 'add new store keys to a list in electron/backup.cjs');
+  const all = [...Backup.GAME_SECTIONS, ...Backup.SESSION_SECTIONS, ...Object.keys(Backup.NESTED_SECTIONS), ...Backup.OTHER_SECTIONS];
+  assert.equal(new Set(all).size, all.length, 'no section is in two lists');
+});
+
+// Codex on #302: a game whose only data is one section (gallery, for example) must show as changed both ways.
+const onlyGenshin = {
+  ...Object.fromEntries(Backup.GAME_SECTIONS.map((k) => [k, { [k]: { genshin: { x: 1 } } }])),
+  journal: { journal: { 'genshin:1765000000000': { text: 'note' } } },
+  away: { away: { 'genshin:1765000000000': [{ from: 1, to: 2 }] } },
+  checklist: { checklist: { checks: { genshin: { d1: '2026-12-18' } }, days: [] } },
+};
+for (const [section, data] of Object.entries(onlyGenshin)) {
+  test(`compare: ${section} as the only game data counts as Genshin in both directions`, () => {
+    const removed = Backup.compare(pack({}), cur(data), nm);
+    assert.deepEqual(removed.groups.removed.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+    assert.equal(removed.groups.added.games.count, 0);
+    const added = Backup.compare(pack(data), cur({}), nm);
+    assert.deepEqual(added.groups.added.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+    assert.equal(added.groups.removed.games.count, 0);
+  });
+}
+
+test('compare: checklist days and session keys never show up as games', () => {
+  const data = { checklist: { checks: {}, days: ['2026-12-18'] }, journal: { 'genshin:1765000000000': { text: 'a' } } };
+  const r = Backup.compare(pack({}), cur(data), nm);
+  assert.deepEqual(r.groups.removed.games.rows.map((g) => g.id), ['genshin']);
+});

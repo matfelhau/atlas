@@ -193,7 +193,16 @@ const sessionKey = (s) => `${s.game}|${s.start}`;
 // Seksjoner som endrer seg ved hver oppstart og aldri er noe å varsle om.
 const TRANSIENT = ['version', 'sessions', 'active', 'visit'];
 // Toppnivånøkler i atlas-data.json som er delt opp per spill-id.
-const GAME_SECTIONS = ['owned', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'checklist', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'journal', 'passes'];
+// Seksjoner i atlas-data.json som er nøklet på spill-id ({ genshin: ... }). test/backup.test.cjs krever at hver
+// nøkkel i EMPTY (electron/migrate.cjs) står i én av listene under, så en ny seksjon må plasseres her.
+const GAME_SECTIONS = ['owned', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'passes',
+  'updateDay', 'events', 'versionNotes', 'weeklyBosses', 'story', 'eventLog', 'sessionPlan', 'progress', 'resinLog', 'realm', 'livestream', 'welcome', 'homeJournal', 'gallery'];
+// Nøklet på "<spill>:<øktstart>" (Journal-notater og korrigert spilletid).
+const SESSION_SECTIONS = ['journal', 'away'];
+// Avkrysninger ligger under checklist.checks.<spill>.
+const NESTED_SECTIONS = { checklist: 'checks' };
+// Ikke spilldata per spill: innstillinger, profil, varsler, økter (telles for seg), kalender og karakter-nøklede ting.
+const OTHER_SECTIONS = ['version', 'sessions', 'active', 'notes', 'seasons', 'notified', 'profile', 'inbox', 'pins', 'visit', 'scanlog', 'review', 'valuehist', 'settings', 'breaks'];
 const OPTIONAL = ['history.json', 'scans.json'];
 
 // Leser en pakke ved navn uten å sjekke innholdet (valid). Gir pakken, eller { error: 'unreadable' }.
@@ -238,7 +247,10 @@ const unknown = (g, kinds) => { for (const k of kinds) g[k] = { count: null, row
 const gamesIn = (data) => {
   const out = new Set();
   for (const s of Array.isArray(data.sessions) ? data.sessions : []) if (validSession(s)) out.add(s.game);
-  for (const k of GAME_SECTIONS) if (isObj(data[k])) for (const [id, v] of Object.entries(data[k])) if (!isEmpty(v)) out.add(id);
+  const add = (obj, idOf = (k) => k) => { if (isObj(obj)) for (const [k, v] of Object.entries(obj)) if (!isEmpty(v) && idOf(k)) out.add(idOf(k)); };
+  for (const k of GAME_SECTIONS) add(data[k]);
+  for (const k of SESSION_SECTIONS) add(data[k], (key) => key.split(':')[0]);
+  for (const [k, inner] of Object.entries(NESTED_SECTIONS)) if (isObj(data[k])) add(data[k][inner]);
   return out;
 };
 
@@ -346,4 +358,4 @@ function latest(dir, file = 'atlas-data.json') {
   return null;
 }
 
-module.exports = { FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };
+module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };
