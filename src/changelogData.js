@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'fixed', area: 'Settings and data', text: 'Atlas retries a save if another app briefly locks your profile' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas stops safely if your profile is locked at startup' },
       { type: 'new', area: 'Settings and data', text: 'See how much disk space Atlas uses and clear its cache without touching backups' },
       { type: 'improved', area: 'Games', text: 'The bond level page now takes its words and top level from each game, so other games can show it too' },
