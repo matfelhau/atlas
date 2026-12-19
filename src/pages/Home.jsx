@@ -195,7 +195,7 @@ function SinceWidget({ state }) {
       {!r.first && !r.items.length && <div className="muted small">Nothing new since you last opened Atlas.</div>}
       <div className="events">
         {r.items.map((i) => (
-          <div key={next24Key(i)} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
+          <div key={i.game + i.kind + i.at + i.title} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
             <span className="event-name">{i.title}</span>
             <span className="muted">{fmt(i.at, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
           </div>
@@ -206,7 +206,7 @@ function SinceWidget({ state }) {
   );
 }
 
-function Next24Widget({ state }) {
+export function Next24Widget({ state }) {
   const r = next24(state, Date.now());
   const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
   return (
@@ -215,7 +215,7 @@ function Next24Widget({ state }) {
       {!r.items.length && <div className="muted small">Nothing scheduled in the next 24 hours.</div>}
       <div className="events">
         {r.items.map((i) => (
-          <div key={i.game + i.kind + i.at + i.title} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
+          <div key={next24Key(i)} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
             <span className="event-name">{i.title}</span>
             <span className="muted">{whenText(i.at, Date.now())}</span>
           </div>

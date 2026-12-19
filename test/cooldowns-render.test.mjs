@@ -22,6 +22,18 @@ const entry = (readyAt, at = NOW - H) => ({ readyAt, at, src: 'manual' });
 const props = { game, cooldowns: {}, checks: {}, demo: false, scannerOn: true, now: NOW, setCooldown() {} };
 const sections = (html) => html.split('<section').slice(1);
 
+test('Home keeps separate React keys for matching garden timer rows', async () => {
+  const { Next24Widget } = await import('../src/pages/Home.jsx');
+  const games = [{ id: 'p', short: 'Planet', cooldowns: [{ id: 'c', name: 'Crops', own: true }] }];
+  const now = Date.now();
+  const list = [now - 1, now].map(at => ({ at, readyAt: now + H, label: 'Plot', src: 'manual' }));
+  const view = Next24Widget({ state: { games, cooldowns: { p: { c: { list } } } } });
+  const events = view.props.children.find(child => child?.props?.className === 'events');
+  const rows = events.props.children;
+  assert.equal(rows.length, 2);
+  assert.notEqual(rows[0].key, rows[1].key);
+});
+
 test('empty: heading, sub, three cards in the shared classes and Cooldowns above Realm currency', async () => {
   const html = await render(page, props, 'Today');
   const c = classes(html);
