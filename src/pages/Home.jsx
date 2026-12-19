@@ -20,7 +20,7 @@ import { busyDay, isOn } from '../busyDay.js';
 import { wishEvents } from '../banners.js';
 import { characterNames, gameModule } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
-import { summary, fromForm, clockText, reserveSummary, reserveValue, num, format as whenText } from '../stamina.js';
+import { summary, fromForm, reserveSummary, reserveValue, num, formDefaults, format as whenText } from '../stamina.js';
 import { statusLines } from '../home.js';
 import { crossGame } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
@@ -159,7 +159,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
             favourites: <FavouritesWidget state={state} toggleFavourite={toggleFavourite} />,
             status: <StatusLines state={state} />,
             checklist: <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />,
-            stamina: <Stamina games={games} data={state.stamina || {}} setStamina={setStamina} />,
+            stamina: <Stamina games={games} data={state.stamina || {}} demo={state.staminaDemo || []} setStamina={setStamina} />,
             checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
             coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
@@ -650,15 +650,14 @@ export function StaminaFields({ g, form, setForm }) {
 }
 
 // Verdien regnes ut når siden tegnes, uten timer. "Full at" er et fast klokkeslett, ikke en nedtelling.
-export function Stamina({ games, data, setStamina }) {
+export function Stamina({ games, data, demo = [], setStamina }) {
   const list = games.filter((g) => g.stamina);
   const [edit, setEdit] = useState(null);
   const [form, setForm] = useState({ value: '', clock: '', reserve: '' });
   if (!list.length) return null;
   const now = Date.now();
   const open = (g) => {
-    const e = data[g.id];
-    setForm({ value: e ? String(e.value) : '', clock: clockText(now), reserve: e && Number.isFinite(e.reserve) ? String(e.reserve) : '' });
+    setForm(formDefaults(data[g.id], demo.includes(g.id), now));
     setEdit(g.id);
   };
   const save = (g) => {

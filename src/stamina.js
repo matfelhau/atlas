@@ -158,4 +158,15 @@ export function fromForm(valueText, clockText, now, cfg, reserveText = '') {
   return cleanStamina(raw, cfg.max, now, hasReserve(cfg) ? cfg.reserve : null);
 }
 
+// Startverdiene i skjemaet. Er raden demo-data (aldri skrevet av brukeren), står feltene tomme: eksempeltall skal aldri
+// lagres som egne data uten at brukeren har skrevet dem selv. Egne verdier forhåndsutfylles som før.
+export function formDefaults(entry, isDemo, now) {
+  const own = !isDemo && !!entry;
+  return {
+    value: own ? String(entry.value) : '',
+    clock: hm(now),
+    reserve: own && Number.isFinite(entry.reserve) ? String(entry.reserve) : '',
+  };
+}
+
 export const clockText = hm;

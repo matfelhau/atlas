@@ -253,7 +253,7 @@ export default function App() {
   const setStamina = (gameId, value) => {
     const stamina = applyStamina(state.stamina, state.games, gameId, value);
     if (!stamina) return;
-    setState({ ...state, stamina });
+    setState({ ...state, stamina, staminaDemo: (state.staminaDemo || []).filter((x) => x !== gameId) });
     window.atlas.setStamina(gameId, value);
   };
   const setPass = async (gameId, passId, change) => {
