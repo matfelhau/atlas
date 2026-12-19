@@ -321,6 +321,7 @@ class Scanner {
     const none = (error) => ({ ok: false, screen: null, char: null, name: '', fields: [], error });
     if (this.busy) return none('The scanner is busy. Try again in a moment.');
     const L = this.layout;
+    if (!active(L).length) return none(`Nothing to read. The ${this.game.short} readers are off.`);
     this.busy = true;
     try {
       const frames = (await this.capture()) || [];
@@ -333,7 +334,8 @@ class Scanner {
         const panel = crop(frame, pr);
         const passes = [];
         for (const [mode, psm] of L.ocr.panel) passes.push(await this.text(panel, pr.width, pr.height, mode, psm));
-        const result = parseScan({ head, passes, ...(L.pixels ? L.pixels(frame) : {}) }, this.data, L, this.game);
+        const result = parseScan({ head, passes, ...(L.pixels ? L.pixels(frame) : {}) }, this.data, L, this.game, active(L));
+        if (result.inactive) continue;
         const name = this.data.characters.find((c) => c.id === result.char)?.name || '';
         if (result.error || !result.patch) return { ...none(result.error || 'Could not read this screen'), screen: result.screen || null, char: result.char || null, name };
         const would = ScanLog.changedFields({}, applyScan(undefined, result.patch, now, L.slots));

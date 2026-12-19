@@ -48,7 +48,7 @@ function applyRank(all, games, gameId, charId, rank, owned, now = Date.now()) {
 
 // Skanneren har lest en rang (patch.rank). Lagrer { rank, at, src: 'scan' } når det ikke finnes noen oppføring, oppføringen er
 // skannet, eller rangen er lik eller over en rang som er skrevet inn for hånd. Lavere enn en håndskrevet rang gir 'unsure' og
-// lagrer ingenting; det samme gjør en usikker lesing (conf under UNSURE) som er ulik den lagrede. En lik skannet rang gir 'unchanged'.
+// lagrer ingenting; det samme gjør en usikker lesing (conf under UNSURE) som er ulik den lagrede (også første lesing). En lik skannet rang gir 'unchanged'.
 // games: spillfilene med `characters` (se electron/scanned.cjs). Gir { all, status } eller null (ukjent spill, karakter eller rang over max).
 function recordScan(all, games, gameId, charId, rank, conf, now = Date.now()) {
   const game = Array.isArray(games) ? games.find(g => g?.id === gameId) : null;
@@ -59,7 +59,7 @@ function recordScan(all, games, gameId, charId, rank, conf, now = Date.now()) {
   const prev = ranks[charId];
   if (prev && prev.src === 'scan' && prev.rank === rank) return { all, status: 'unchanged' };
   if (prev && prev.src === 'manual' && rank < prev.rank) return { all, status: 'unsure' };
-  if (prev && Number.isFinite(conf) && conf < UNSURE && prev.rank !== rank) return { all, status: 'unsure' };
+  if (Number.isFinite(conf) && conf < UNSURE && (!prev || prev.rank !== rank)) return { all, status: 'unsure' };
   next[gameId] = { ...ranks, [charId]: { rank, at: now, src: 'scan' } };
   return { all: next, status: 'saved' };
 }

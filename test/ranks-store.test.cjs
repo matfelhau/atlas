@@ -89,3 +89,11 @@ test('recordScan keeps the other characters and games, and refuses a rank above 
   assert.equal(recordScan(all, null, 'one', 'ann', 1, 90, 5), null);
   assert.equal(recordScan(all, SGAMES, 'one', 'ann', 6, 90, 5).status, 'saved', 'max is allowed');
 });
+
+test('recordScan: a first reading under UNSURE is not saved, at or above it is', () => {
+  const low = recordScan({}, SGAMES, 'one', 'ann', 2, 10, 500);
+  assert.deepEqual([low.status, low.all], ['unsure', {}]);
+  assert.equal(recordScan({}, SGAMES, 'one', 'ann', 2, 69, 500).status, 'unsure');
+  assert.equal(recordScan({}, SGAMES, 'one', 'ann', 2, 70, 500).status, 'saved');
+  assert.equal(recordScan({}, SGAMES, 'one', 'ann', 2, null, 500).status, 'saved');
+});

@@ -198,7 +198,10 @@ function parsePiece(text, schema, words = {}) {
 // list: [{ id, name }] eller null. words: { level: regex for ordet foran "nivå/maks", rank: regex med ett siffer som gruppe 1 } fra layouten.
 function parseEquip(text, list, words = {}) {
   const lines = linesOf(text);
-  const read = lines.slice(0, 3).map((l) => l.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9)!?.]+$/g, '').trim()).find((l) => (l.match(/[A-Za-z]/g) || []).length >= 3);
+  // A level line ("Level 30/60") or a rank line is never the name, even when it comes before it.
+  const levelWord = words?.level instanceof RegExp ? words.level : /Lv\.?|Level/i;
+  const notName = (l) => levelWord.test(l) || /\d+\s*\/\s*\d+/.test(l) || /^\S+\s*\d{1,2}$/.test(l) || (words?.rank instanceof RegExp && words.rank.test(l));
+  const read = lines.slice(0, 3).filter((l) => !notName(l)).map((l) => l.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9)!?.]+$/g, '').trim()).find((l) => (l.match(/[A-Za-z]/g) || []).length >= 3);
   if (!read) return null;
   const hit = Array.isArray(list) && list.length ? findName(lines.slice(0, 3), list) : null;
   const name = (hit ? hit.name : read).slice(0, 60);

@@ -113,3 +113,10 @@ test('setting a reader as confirmed in a layout without a screenshot fixture mak
   assert.throws(() => Scan.validate({ ...hsr, confirmed: ['piece'] }, FIXTURES), /need measured/);
   assert.throws(() => Scan.validate({ ...hsr, unmeasured: ['piece'] }, FIXTURES), /only the first layout/);
 });
+
+test('main validates every layout against the screenshot fixtures, and the fixtures ship in the package', () => {
+  const main = fs.readFileSync(path.join(__dirname, '../electron/main.cjs'), 'utf8');
+  assert.match(main, /Scan\.validate\(Scan\.layoutFor\(id\), path\.join\(__dirname, '\.\.\/test\/fixtures'\)\)/);
+  assert.ok(require('../package.json').build.files.includes('test/fixtures/scan-*.json'));
+  for (const l of layouts()) assert.doesNotThrow(() => Scan.validate(l, path.join(__dirname, '../test/fixtures')));
+});

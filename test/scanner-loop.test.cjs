@@ -781,3 +781,14 @@ test('every log entry of a scanner carries its game, also for the first layout',
   await s.tick(2);
   assert.deepEqual(logs.map((l) => l.game), ['genshin']);
 });
+
+test('probe never captures a layout whose readers are all off, and skips a screen whose reader is off', async () => {
+  const off = emitScanner(['Hero', 'one'], {}, fakeLayout({ confirmed: [], unmeasured: [] }));
+  const r = await off.s.probe();
+  assert.deepEqual([r.ok, r.fields, off.calls.capture, off.calls.ocr], [false, [], 0, 0]);
+  assert.match(r.error, /Fake readers are off/);
+  const part = emitScanner(['Hero', 'two'], {}, fakeLayout({ confirmed: ['one'] }));
+  const p = await part.s.probe();
+  assert.equal(p.ok, false, 'the detected screen is not an active reader');
+  assert.deepEqual(p.fields, []);
+});

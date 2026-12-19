@@ -142,3 +142,12 @@ test('lowest gives the lowest confidence among the words holding the digits, or 
   assert.equal(Conf.lowest(words, []), null);
   assert.equal(Conf.lowest(words), null);
 });
+
+test('parseEquip never takes a level or rank line as the name, so a complete weapon is not overwritten by one', () => {
+  const words = { level: /Level/, rank: /Rank (\d)/ };
+  const list = [{ id: 7, name: 'Made-up Cone' }];
+  assert.equal(parseEquip('Level 30/60\nRank 2', list, words), null);
+  assert.equal(parseEquip('Level 30/60\nRank 2', null, {}), null, 'also with no layout words');
+  assert.deepEqual(parseEquip('Level 30/60\nMade-up Cone\nRank 2', list, words), { name: 'Made-up Cone', id: 7, level: 30, rank: 2 });
+  assert.deepEqual(parseEquip('30/60\nUnknown Blade', null, {}), { name: 'Unknown Blade', id: null, level: null, rank: null });
+});

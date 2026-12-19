@@ -181,7 +181,7 @@ test('recordWorn: an unsure read that differs from the stored piece stores nothi
   const stored = rec({}).all;
   const r = rec(stored, read({ main: { prop: 'hp', value: 800 } }), 69, 300);
   assert.deepEqual([r.status, r.all === stored], ['unsure', true]);
-  assert.equal(rec({}, read(), 10).status, 'saved', 'with nothing stored there is nothing to protect');
+  assert.equal(rec({}, read(), 10).status, 'unsure', 'a first reading is a difference from nothing, so it is held too');
   assert.equal(rec(stored, read({ level: 13 }), 69, 300).status, 'unsure', 'a changed level is a difference too');
 });
 
@@ -208,4 +208,12 @@ test('recordWorn keeps other characters, slots and the other collections', () =>
   assert.deepEqual(Object.keys(c.all.rpg.worn).sort(), ['ann', 'bob']);
   assert.deepEqual(Object.keys(c.all.rpg.worn.ann).sort(), ['body', 'head']);
   assert.equal(c.all.rpg.weapons.length, 1);
+});
+
+test('recordWorn: a first reading under UNSURE is not saved, at or above it is', () => {
+  const low = rec({}, read(), 10);
+  assert.deepEqual([low.status, low.all], ['unsure', {}]);
+  assert.equal(rec({}, read(), 69).status, 'unsure');
+  assert.equal(rec({}, read(), 70).status, 'saved');
+  assert.equal(rec({}, read(), null).status, 'saved', 'no confidence known');
 });

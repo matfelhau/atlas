@@ -226,7 +226,7 @@ function recordScan(all, gameIds, gameId, result, now) {
 // games: spillfilene med `characters` (se electron/scanned.cjs). Gir { all, status } (saved, unchanged eller unsure) eller null for
 // ukjent spill, ukjent karakter, ukjent plass eller en del som ikke består cleanWorn. Samme hovedstat og substats som den lagrede:
 // rolls og src beholdes, level og at oppdateres. En annen del erstatter den lagrede med src 'scan'. Usikker lesing (conf under UNSURE)
-// som er ulik den lagrede lagres ikke.
+// som er ulik den lagrede, eller første lesing uten lagret del, lagres ikke.
 function recordWorn(all, games, gameId, { char, slot, piece }, conf, now) {
   const game = Array.isArray(games) ? games.find(g => g?.id === gameId) : null;
   const schema = game?.gear;
@@ -240,7 +240,7 @@ function recordWorn(all, games, gameId, { char, slot, piece }, conf, now) {
   const key = (p) => JSON.stringify([p.main, p.subs.map(s => [s.prop, s.value])]);
   const sameParts = !!stored && key(stored) === key(read);
   if (sameParts && stored.level === read.level && stored.set === read.set && stored.rarity === read.rarity) return { all, status: 'unchanged' };
-  if (stored && Number.isFinite(conf) && conf < UNSURE) return { all, status: 'unsure' };
+  if (Number.isFinite(conf) && conf < UNSURE) return { all, status: 'unsure' };
   const next = sameParts ? { ...stored, level: read.level, at: now } : read;
   const worn = { ...entry.worn, [char]: { ...entry.worn[char], [slot]: next } };
   return { all: { ...base, [gameId]: { ...entry, worn } }, status: 'saved' };

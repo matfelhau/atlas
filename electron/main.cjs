@@ -276,7 +276,7 @@ function startScanners() {
   for (const id of Scan.LIST) {
     const game = games.find((g) => g.id === id);
     if (!game) continue;
-    const layout = Scan.validate(Scan.layoutFor(id));
+    const layout = Scan.validate(Scan.layoutFor(id), path.join(__dirname, '../test/fixtures')); // a confirmed reader needs its screenshot fixture, also in the packaged app
     scanners[id] = layout.sink === 'record' ? startGenshin(layout, game, shared) : startEmit(layout, game, shared);
     if (layout.sink === 'record') scanner = scanners[id];
   }
