@@ -135,13 +135,17 @@ function parseEndgame(text, words, config) {
     const depth = endgameDepth(t, c.depth);
     if (!stars && !depth) continue;
     const tokens = [stars?.token, depth?.token].filter(Boolean);
+    // Words are matched on their digits and separators only, so "(33" and "36)" still count. A token no word matches takes the
+    // lowest confidence of all digit words instead of none, so a misaligned read can never look more reliable than it is.
+    const digitWords = (Array.isArray(words) ? words : [])
+      .map((w) => ({ wt: squash(w?.text).replace(/[^\d/\-\u2013]/g, ''), conf: w?.conf }))
+      .filter((w) => /\d/.test(w.wt) && Number.isFinite(w.conf))
+      .map((w) => ({ wt: w.wt, conf: Math.max(0, Math.min(100, Math.round(w.conf))) }));
     let conf = null;
-    for (const w of Array.isArray(words) ? words : []) {
-      const wt = squash(w?.text);
-      if (!wt || !/\d/.test(wt) || !tokens.some((k) => k.includes(wt) || wt.includes(k))) continue;
-      if (!Number.isFinite(w.conf)) continue;
-      const v = Math.max(0, Math.min(100, Math.round(w.conf)));
-      conf = conf === null ? v : Math.min(conf, v);
+    const lower = (v) => { conf = conf === null ? v : Math.min(conf, v); };
+    for (const k of tokens) {
+      const hits = digitWords.filter((w) => k.includes(w.wt) || w.wt.includes(k));
+      for (const w of hits.length ? hits : digitWords) lower(w.conf);
     }
     return { mode, stars: stars ? stars.value : null, starsMax: stars ? c.starsMax : null, depth: depth ? depth.value : null, conf };
   }

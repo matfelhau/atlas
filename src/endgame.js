@@ -208,7 +208,8 @@ const starsOf = (r) => (r.stars === null ? -1 : r.stars);
 const bestFirst = (a, b) => starsOf(b) - starsOf(a) || depthRank(b.depth) - depthRank(a.depth) || b.at - a.at;
 
 // One row per cycle for a mode, newest cycle first: the best sure run of the cycle, or when the cycle only has unsure runs the
-// newest one. Runs outside any known cycle are left out. [{ cycle: { start, end }, run, sure }]
+// newest one. latest is the newest sure run of the cycle (null when there is none), which can differ from run. Runs outside any
+// known cycle are left out. [{ cycle: { start, end }, run, sure, latest }]
 export function resultRows(runs, game, modeName) {
   const byCycle = new Map();
   for (const run of Array.isArray(runs) ? runs : []) {
@@ -221,12 +222,14 @@ export function resultRows(runs, game, modeName) {
   return [...byCycle.values()].sort((a, b) => b.cycle.start - a.cycle.start).map(({ cycle, runs: list }) => {
     const sure = list.filter((r) => r.sure).sort(bestFirst);
     const run = sure[0] || [...list].sort((a, b) => b.at - a.at)[0];
-    return { cycle, run, sure: sure.length > 0 };
+    const latest = [...sure].sort((a, b) => b.at - a.at)[0] || null;
+    return { cycle, run, sure: sure.length > 0, latest };
   });
 }
 
 // Stats for the picked mode. stars: this cycle's best sure run, streak: cycles in a row at starsMax (counted back from the newest
-// cycle with a sure run, ended by a cycle that is not full, has no sure run or has no run at all), depth: of the newest sure row.
+// cycle with a sure run, ended by a cycle that is not full, has no sure run or has no run at all), depth: of the newest sure run (the
+// latest reliable read, not the best one).
 // null means Unknown.
 export function resultStats(rows, starsMax, game, modeName, now) {
   const list = Array.isArray(rows) ? rows : [];
@@ -244,7 +247,7 @@ export function resultStats(rows, starsMax, game, modeName, now) {
     }
   }
   const newest = list.find((r) => r.sure);
-  return { stars, streak, depth: newest ? newest.run.depth : null };
+  return { stars, streak, depth: newest ? (newest.latest || newest.run).depth : null };
 }
 
 export function depthText(depth) {

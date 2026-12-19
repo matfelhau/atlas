@@ -353,3 +353,19 @@ test('the renderer sees the same log rules as main', () => {
   assert.equal(confirmed.genshin.runs[0].sure, true);
   assert.equal(applyRun(first.all, games, 'genshin', { remove: 1 }), null);
 });
+
+test('resultStats: "Deepest, last read" is the depth of the newest sure run, not the best run of the cycle', () => {
+  const now = at(2026, 12, 20);
+  const D = (floor, chamber) => ({ floor, chamber });
+  const rows = resultRows([
+    R(CYC(2026, 12), { stars: 36, depth: D(12, 3) }),
+    R(CYC(2026, 12) + 1e6, { stars: 33, depth: D(11, 2) }),
+    R(CYC(2026, 12) + 2e6, { stars: 36, depth: D(12, 3), sure: false, conf: 40 }),
+  ], game, A);
+  assert.equal(rows[0].run.depth.floor, 12, 'the row still shows the best run');
+  assert.deepEqual(resultStats(rows, 36, game, A, now).depth, D(11, 2));
+  assert.equal(rows[0].latest.at, CYC(2026, 12) + 1e6);
+  const onlyUnsure = resultRows([R(CYC(2026, 12), { sure: false, conf: 40 })], game, A);
+  assert.equal(onlyUnsure[0].latest, null);
+  assert.equal(resultStats(onlyUnsure, 36, game, A, now).depth, null);
+});

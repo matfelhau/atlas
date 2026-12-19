@@ -224,7 +224,7 @@ test('bag: older files get an empty store, the newest fixture keeps its counts a
   assert.deepEqual(migrate({ bag: [] }).bag, {}, 'a wrong type falls back to an empty store');
 });
 
-test('endgameLog: older files get an empty store, the newest fixture keeps its runs and they pass cleanLog (idea 100)', () => {
+test('endgameLog: older files get an empty store, the fixture keeps its runs and they pass cleanLog (idea 100)', () => {
   const Log = require('../electron/endgame-log.cjs');
   assert.deepEqual(load('0.1.80-exploration.json').store.data.endgameLog, {});
   assert.deepEqual(EMPTY.endgameLog, {});

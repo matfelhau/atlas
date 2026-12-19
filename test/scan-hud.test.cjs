@@ -170,3 +170,21 @@ test('endgame: the confidence is clamped to 0 to 100 and rounded', () => {
   assert.equal(parseEndgame('Deepest Descent 12-3', [w('12-3', 87.6)], CFG).conf, 88);
   assert.equal(parseEndgame('Deepest Descent 12-3', [w('12-3', 130)], CFG).conf, 100);
 });
+
+test('endgame: words that carry brackets or stray marks still count, so a low-confidence star count is never read as sure', () => {
+  const text = 'Deepest Descent 11-2\nStars (33 / 36)';
+  const words = [w('11-2', 95), w('(33', 15), w('/', 90), w('36)', 15)];
+  assert.equal(parseEndgame(text, words, CFG).conf, 15, 'the 15 on the star digits wins over the 95 on the depth');
+  const Log = require('../electron/endgame-log.cjs');
+  const read = parseEndgame(text, words, CFG);
+  const saved = Log.record({}, ['genshin'], 'genshin', { ...read, teams: {} }, 1766000000000);
+  assert.equal(saved.status, 'unsure');
+  assert.equal(saved.all.genshin.runs[0].sure, false);
+});
+
+test('endgame: a token that no word matches takes the lowest digit-word confidence, and no words still gives null', () => {
+  const text = 'Deepest Descent 12-3';
+  assert.equal(parseEndgame(text, [w('1', 30), w('2', 90), w('3', 90)], CFG).conf, 30);
+  assert.equal(parseEndgame(text, [w('Deepest', 10), w('Descent', 10)], CFG).conf, null, 'no digit words at all');
+  assert.equal(parseEndgame(text, [], CFG).conf, null);
+});
