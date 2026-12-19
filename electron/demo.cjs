@@ -787,6 +787,22 @@ module.exports.restorePreview = (now = Date.now()) => {
     },
   };
 };
+// Atlas storage (idé 163), only for screenshots (SHOT): five kinds and three backups. Never real disk numbers.
+module.exports.storage = (now = Date.now()) => {
+  const MB = 1024 * 1024;
+  const sizes = { data: 96 * MB, backups: 560 * MB, cache: 210 * MB, shots: 1229 * MB, other: 4 * MB };
+  const files = { data: 3, backups: 3, cache: 40, shots: 300, other: 6 };
+  const kinds = ['data', 'backups', 'cache', 'shots', 'other'].map((key) => ({ key, bytes: sizes[key], files: files[key], cleanable: key === 'cache' }));
+  const day = 86_400_000;
+  return {
+    at: now, total: Object.values(sizes).reduce((n, v) => n + v, 0), exact: true, kinds, freeable: sizes.cache,
+    backups: [
+      { name: 'atlas-backup-2026-12-18.json', kind: 'daily', day: '2026-12-18', at: now - day, bytes: 96 * MB, readable: true, kept: true },
+      { name: 'atlas-backup-2026-12-16-101500000-manual.json', kind: 'manual', day: '2026-12-16', at: now - 3 * day, bytes: 95 * MB, readable: true, kept: false },
+      { name: 'atlas-backup-2026-12-10-091500000-restore.json', kind: 'restore', day: '2026-12-10', at: now - 9 * day, bytes: 90 * MB, readable: true, kept: true },
+    ],
+  };
+};
 // Daily round for the screenshot of a running round (idé 147): Genshin done after 18 minutes, Star Rail running,
 // Zenless next. Seeded in SHOT mode only and never stored.
 module.exports.round = (now = Date.now()) => ({
