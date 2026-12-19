@@ -244,7 +244,7 @@ test('dex: older files get an empty store key and the newest fixture keeps its c
   const Dex = require('../electron/dex.cjs');
   assert.deepEqual(load('0.1.40-char-notes.json').store.data.dex, {});
   assert.deepEqual(EMPTY.dex, {});
-  const d = load('0.1.69-dex.json').store.data;
+  const d = load('0.1.78-dex.json').store.data;
   const pp = require('../electron/games/index.cjs').find((g) => g.id === 'petit-planet');
   const clean = Dex.cleanAll(d.dex, [pp]);
   assert.deepEqual(clean, d.dex);
