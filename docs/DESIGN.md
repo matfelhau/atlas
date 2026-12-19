@@ -237,6 +237,8 @@ module.exports = { id: 'wuwa', name: 'Wuthering Waves', short: 'WuWa', processes
 3. Each value in `features` adds a tab, but only if `src/games/index.js` has a module for that game (characters, find, label, elements…). Shared UI reaches game data only through `gameModule(id)`, `features(game)`, `characterGroups(games)` and `characterNames(id)`.
 4. Add a test in `test/games.test.cjs` for anything new about the game.
 
+**Games the user adds.** Users can add games Atlas does not ship with (Settings › Games › Your games). They are data, not code: the store key `customGames` holds `{ id, name, process, template, accent, added, source }`, validated by `electron/customgames.cjs` in main and in the window, and `rebuildGames()` in `electron/main.cjs` turns each entry into a game with `toGame`. The id is `u-` plus a slug of the name, so it never collides with a built-in id. A template (`gacha`, `life-sim`, `playtime`) only picks the genre and `features: ['journal', 'goals']` (or `['journal']`), so the side menu shows only pages that work without game data. The process name is only compared as a lowercase string with the `tasklist` output; it is never run or used in a path. Import from other launchers (#68) adds entries through the same `checkEntry` and `applyAdd` with `source` set.
+
 ---
 
 ## 7. File map

@@ -97,6 +97,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M36, Conditions for rounds 15–18 (167, 168, 170–172, 174–184, 187, 189–193):** **Waiting for Mathias** (these ideas are not picked). Claude's recommendation: yes, build it this way if the idea is picked. Each condition applies only if its idea is picked. 174, 184, 191: show scanned SPD and ER apart from the assumed rotation, buffs and Action Advance; the player wants to know whether Sunday acts after the DPS, not an "exact" answer that changes in combat (Fribbels can already filter on minimum speed: https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en/stat-score.md, given by Maya, not checked from here). 176, 175, 178, 187: compare the same slot, say who loses the gear (162), and show bag space from the last scan; a partial scan is never grounds for "safe to delete". 167, 168: use the same Today signal, with no false zeros and never hover as the only access. 170, 171: polish after 166. 172: keep confirmed unclaimed apart from unknown (71, M25). 177: reuse 137. 179, 193: use the material queue of 111 and 16. 189: duplicate level belongs with 65. 190: cycle versus one-time reward as in 161 and M28. 180: a net change is not income or spending. 181: show last seen, not an assumed active goal (45). 182: a play session is not a measured chore. 183: missing data does not mean "skipped". 192: reserve ingredients across the recipe queue so the same amount is not promised twice. Gear conflicts (134) is already M18 (Maya, 2026-12-19).
 - **M37, Bosses and suggested teams (165):** **Taken** (honesty fix on a picked idea; passed to the build team for PR 366). From Maya's QA: test a recommended element with not a single owned match. A fallback suggestion may be shown, but mark it "No owned match for the recommended element" instead of pretending the team meets the recommendation. HoYoLAB's Lineup Simulator does shared setups with gear well (https://www.hoyolab.com/article/13134244, given by Maya, not checked from here); Atlas should win on explaining what the player can do with what they own. Checked in the PR: `suggestTeam` in src/endgame.js only ranks matching elements first, so four owned characters of other elements are returned as the suggestion with no such note (Maya, 2026-12-19).
 - **M38, Official sources for patches, banners and events:** **Taken** (guidance for the weekly data check, routine 2; no change to any feature). Use the deadline in the announcement itself. Sources given by Maya, not reachable from here: Genshin https://www.hoyolab.com/accountCenter/postList?id=1015537, Star Rail https://www.hoyolab.com/accountcenter/postList?id=172534910, ZZZ https://zenless.hoyoverse.com/en-us/news. Showing the server next to a deadline is part of M33 (Maya, 2026-12-19).
+- **M39, Reserved Trailblaze Power (Star Rail) (140):** **Taken** (data and test input on a picked idea; passed to the build team for PR 348 and to the weekly data check). From Maya's QA: the official 1.3 notes (https://www.hoyolab.com/article/21261614) say a reserve of 2,400 and +1 per 18 minutes at or above the normal cap, and the 3.0 summary (https://www.hoyolab.com/article/36260996) gives 300 as the normal cap (both given by Maya, not reachable from here). That gives the data check a concrete lookup: read the Reserve text in today's client before "Fill time unknown" is replaced. Model test: 297 normal + 2,398 reserve at 12:00 gives a full normal pool at 12:18 and a full reserve at 12:54 with nothing spent, as an estimate. If an existing screenshot shows more than 300, also test that Atlas does not reject the whole entry, including the reserve. No reason to spend Fuel or Jade to test. Checked in the PR: `reserve.max` and `reserve.minutes` are null in electron/games/hsr.cjs until the data check fills them, the reserve only grows once the normal pool is full (src/stamina.js), and `cleanStamina` returns null for the whole entry when the normal value is above the cap (Maya, 2026-12-19).
+- **M40, Pull runway (207) + Savings in all games (148) + Pull or skip? (135) + M35:** **Waiting for Mathias** (207 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. Show a conflict when two targets in the same game draw on the same balance, not just because the banners start on the same day. After the player reserves 80 of 100 Star Rail pulls for a character, the next Star Rail target starts at 20, while the ZZZ balance is unchanged. Keep the balance now apart from expected income, and show a target without a confirmed banner as "Date unknown", not as a point on the curve. Use the existing Savings as the source; Week can link there (Maya, 2026-12-19).
 
 ## Planlegging og trekk
 
@@ -223,7 +225,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 67 | Add game from template | Picked |  | Mathias is keen: users must be able to add games. |
+| 67 | Add game from template | Built (#309) |  | Mathias is keen: users must be able to add games. |
 | 68 | Import installed games | Picked |  | Mathias: "veldig bra", more games. |
 | 69 | Season board | Picked |  |  |
 | 70 | Collections | Picked |  | Mathias picked 70A: OCR the Omnidex home page, manual +/- fallback (ideer/detaljer/70-omnidex.md). |
@@ -356,7 +358,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 134 | Gear conflicts | Not picked |  | From Claude. Variants 134A–134B. Saved gear per team and warnings when two teams need the same piece. Source: ZZZ loadout requests (ComicBook). Lives in D: Genshin › Account › Teams. Mathias 2026-12-18: did not understand it; card expanded with an example, still undecided. Maya M18 (waiting for Mathias). |
-| 135 | Pull or skip? | Picked |  | From Claude. Built as a reserve the player sets under Savings, with pity, guarantee and odds shown beside it (spec 135, Maya M11). The original idea was one pull/skip verdict per upcoming banner; that verdict is not built. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (taken). Picked 2026-12-18: build inside Savings (#1) as a reserve the player chooses (Maya M11), with odds from Pull odds (#107). No Pull/Skip verdict. Maya M23 (taken). Maya M24 (taken). |
+| 135 | Pull or skip? | Picked |  | From Claude. Built as a reserve the player sets under Savings, with pity, guarantee and odds shown beside it (spec 135, Maya M11). The original idea was one pull/skip verdict per upcoming banner; that verdict is not built. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (taken). Picked 2026-12-18: build inside Savings (#1) as a reserve the player chooses (Maya M11), with odds from Pull odds (#107). No Pull/Skip verdict. Maya M23 (taken). Maya M24 (taken). Maya M40 (waiting for Mathias). |
 | 136 | Expiring soon | Picked |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (taken). Maya M15 (taken). Picked 2026-12-18, with Maya M12 (play, claim and shop deadlines kept apart). Maya M26 (taken). Maya M30 (taken). |
 | 137 | Roster gaps | Built (#316) |  | Maya improvement taken (M23): clarify usual roles versus team combinations. From Claude. Variants 137A–137B. Element x role matrix of built characters with gaps and banners that fill them. Source: role-based lists on Prydwen. Lives in D: Genshin › Account › Characters › Gaps. Picked 2026-12-18, variant 137A. Maya M23 (taken). |
 | 138 | Surplus materials | Built (#313) |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. Maya M13 (taken). Picked 2026-12-18: build as a Surplus section on the Bag page (#99), with Maya M13. |
@@ -366,7 +368,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 139 | Echo tuning (Wuthering Waves) | Picked |  | From Claude. Echo tuning log for Wuthering Waves with substat hit rates vs expected. Needs WuWa as a game first. Source: wuwa-optimizer, Mobalytics echo guide. Lives in D: Wuthering Waves › Account › Gear › Echo tuning. Picked 2026-12-18. Needs Wuthering Waves as a game first. |
-| 140 | Reserved Trailblaze Power (Star Rail) | Picked |  | From Claude. Shows HSR Trailblaze Power and the reserve pool with when it fills. Lives in D: Honkai: Star Rail › Play › Today. Picked 2026-12-18: build as part of the Stamina plan (#3) for Star Rail. |
+| 140 | Reserved Trailblaze Power (Star Rail) | Picked |  | From Claude. Shows HSR Trailblaze Power and the reserve pool with when it fills. Lives in D: Honkai: Star Rail › Play › Today. Picked 2026-12-18: build as part of the Stamina plan (#3) for Star Rail. Maya M39 (taken). |
 | 141 | Weekly caps (ZZZ) | Picked |  | From Claude. ZZZ weekly limits read from screen. Lives in D: Zenless Zone Zero › Play › Today. Picked 2026-12-18: build as the ZZZ rows in Reset lanes (#35). |
 | 142 | Gifts and friends (Petit Planet) | Picked |  | From Claude. Learns villager gift preferences in Petit Planet from on-screen reactions. Lives in D: Petit Planet › Play › Friends. Picked 2026-12-18. No spec yet: waits until the game's gift system is known. |
 | 143 | Garage (NTE) | Picked |  | From Claude. NTE car collection and upgrades read from the garage screen. Lives in D: Neverness to Everness › Account › Collection › Garage. Picked 2026-12-18. Spec when the game's garage system is known. |
@@ -379,7 +381,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 145 | Data Bank (Wuthering Waves) | Picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. Picked 2026-12-18. With Echo tuning (#139) when Wuthering Waves is added. |
 | 146 | Agent trust (ZZZ) | Picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
 | 147 | Routine runner | Built (#301) |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). Picked 2026-12-18 (variant A unless he says otherwise). Maya M27 (taken). |
-| 148 | Savings in all games | Built (#279) |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. Picked 2026-12-18: build as a cross-game row on Home, part of Pull savings (#1). |
+| 148 | Savings in all games | Built (#279) |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. Picked 2026-12-18: build as a cross-game row on Home, part of Pull savings (#1). Maya M40 (waiting for Mathias). |
 
 ## Runde 12 · Små ting som lønner seg
 
@@ -406,7 +408,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 160 | When you play | Picked |  | From Claude. Variants 160A–160B. Weekday × hour heatmap of when you play, from logged sessions in all games. Lives in D: Home › Week and the game's Sessions. Maya M22 (taken). Picked 2026-12-19: variant A (weekday × hour), with a range that also covers the whole year, not just the last 8 weeks. |
+| 160 | When you play | Built (#367) |  | From Claude. Variants 160A–160B. Weekday × hour heatmap of when you play, from logged sessions in all games. Lives in D: Home › Week and the game's Sessions. Maya M22 (taken). Picked 2026-12-19: variant A (weekday × hour), with a range that also covers the whole year, not just the last 8 weeks. |
 | 161 | Tower of Adversity (Wuthering Waves) | Picked |  | From Claude. Tower of Adversity stars per floor, team used and stars/Astrite still open before reset. Lives in D: Wuthering Waves › Endgame. Maya M28 (taken). Picked 2026-12-19. |
 | 162 | Drive disc goals (ZZZ) | Picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. Maya M21 (taken). Picked 2026-12-19. |
 | 163 | Atlas storage | Picked |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. Maya M19 (taken). Picked 2026-12-19. |
@@ -462,6 +464,33 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 193 | Ascension planner (NTE) | Not picked |  | From Claude. Set level targets per character and get a farming list of what's missing. Lives in D: Neverness to Everness › Plan. Maya M36 (waiting for Mathias). |
 | 194 | Server clocks and day start | Not picked |  | From Claude. Variants 194A–194B. Shows each game's real reset times on your clock, lets you set when your day starts, and warns when daylight saving shifts them. Lives in D: Settings › Games › Server & resets. Maya M33 (waiting for Mathias). |
 | 195 | Data freshness | Not picked |  | From Claude. Variants 195A–195B. Shows which tracked numbers are fresh or stale and which in-game screen to open to refresh them. Lives in D: Home › Today (and Settings › Tracking for the threshold). Maya M32 (waiting for Mathias). |
+
+## Runde 18 · Seks idé-agenter
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 196 | Endgame history (Genshin Impact) | Not picked |  | From Claude. Endgame shows a year of Abyss, Theater and Stygian results per cycle, with the team used and clear time. Lives in D: Genshin Impact › Endgame. |
+| 197 | Crown of Insight (Genshin Impact) | Not picked |  | From Claude. Plan tracks Crowns of Insight in the bag against planned talents, with a queue showing who should get one first. Lives in D: Genshin Impact › Plan. |
+| 198 | Trace board (Star Rail) | Not picked |  | From Claude. Variants 198A–198B. A per-character page for Star Rail skills and Traces that lists missing nodes and the materials each one needs. Lives in D: Star Rail › Characters. |
+| 199 | Relic set coverage (Star Rail) | Not picked |  | From Claude. A set-by-slot grid of relics you own against what your characters need, with the Cavern run that fills the most gaps. Lives in D: Star Rail › Gear. |
+| 200 | Agent upgrade plan (ZZZ) | Not picked |  | From Claude. A prioritized per-agent upgrade queue for ZZZ with material have/need and the battery cost of closing each gap. Lives in D: Zenless Zone Zero › Plan. |
+| 201 | Hollow Zero run log (ZZZ) | Not picked |  | From Claude. A per-run Hollow Zero log with route, boss, squad, clear time and rank, plus squad and Resonia stats. Lives in D: Zenless Zone Zero › Endgame. |
+| 202 | Waveplate budget (Wuthering Waves) | Not picked |  | From Claude. Plan how to spend Waveplates before the cap, tied to your goals in Plan. Lives in D: Wuthering Waves › Plan. |
+| 203 | Echo cleanup (Wuthering Waves) | Not picked |  | From Claude. Rank scanned echoes by fit to each resonator and flag the safe ones to feed. Lives in D: Wuthering Waves › Gear. |
+| 204 | Achievements (Petit Planet) | Not picked |  | From Claude. Achievement tracker with closest-to-done list, categories and claimable gems. Lives in D: Petit Planet › Collection. |
+| 205 | Consoles and modules (NTE) | Not picked |  | From Claude. NTE gear page with console sets, active bonuses and swap suggestions. Lives in D: Neverness to Everness › Gear. |
+| 206 | Tracking rules | Not picked |  | From Claude. Choose what counts as playing time (idle timeout, minimum session, merge gap, launchers) with a 30-day before/after preview. Lives in D: Settings › Tracking rules. |
+| 207 | Pull runway | Not picked |  | From Claude. A forecast of pulls available on each wishlist banner date across all games, with conflict warnings. Lives in D: Home › Week. Maya M40 (waiting for Mathias). |
+
+## Klient · Runde 2 · Små vinduer og snarveier
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 208 | Side menu as a picker in small windows | Not picked |  | From Claude (client team). Variants 208A–208B. Below 1000 px wide the side menu turns into a picker button (section · page ▾) so content gets the full width. Lives in D: Every game and Insights, narrow windows. |
+| 209 | Insights and Records in the rail | Not picked |  | From Claude (client team). Give Insights and Records their own rail icons under Home so they are one click away from anywhere. Lives in D: Rail (left strip). |
+| 210 | Games on break one click away | Not picked |  | From Claude (client team). A small +N under the rail games lists games on break (from the shelf) with days since last played. Lives in D: Rail (left strip). |
+| 211 | Tracking chip menu | Not picked |  | From Claude (client team). Clicking the Tracking chip opens a small menu: games watched, last session, pause 1 hour / until tomorrow, settings link. Lives in D: Top bar, right side. |
+| 212 | Keyboard jumps between games and pages | Not picked |  | From Claude (client team). Ctrl+1–9 jumps to rail games, Ctrl+0 to Home, Alt+Up/Down moves through the side menu; numbers show on rail icons while Ctrl is held. Lives in D: Whole app (shortcuts). |
 
 ## Build plan for picked ideas
 

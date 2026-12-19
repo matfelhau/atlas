@@ -3,7 +3,8 @@ const path = require('node:path');
 const { cleanGallery, setGallery, isImage, listFolder, fileKey, kindOf, MAX_FOLDERS, MAX_FILES } = require('./gallery.cjs');
 
 function registerGallery({ ipcMain, games, fs, dialog, nativeImage, shell, pictures, data, save, demo }) {
-  const allowed = games.filter(g => g.features.includes('gallery')).map(g => g.id);
+  // games: listen eller en funksjon som gir gjeldende liste (egne spill kan legges til etter oppstart).
+  const allowed = { includes: id => (typeof games === 'function' ? games() : games).some(g => g.id === id && g.features.includes('gallery')) };
   const current = id => cleanGallery(data().gallery?.[id]);
   const auto = id => path.join(pictures, 'Atlas', id);
   const listed = new Map();
