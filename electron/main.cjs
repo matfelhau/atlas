@@ -63,7 +63,8 @@ const knownCharacters = Object.fromEntries(builtIn.filter(g => g.features?.inclu
 const Gear = require('./gear.cjs');
 const Bag = require('./bag.cjs');
 const Breaks = require('./breaks.cjs');
-const breakIds = games.map(g => g.id);
+const GameIds = require('./gameids.cjs');
+const breakIds = () => GameIds.ids(games); // fra den gjeldende spillisten, også egne spill lagt til etter oppstart
 const Played = require('./played.cjs');
 const Shelf = require('./shelf.cjs');
 const Welcome = require('./welcome.cjs');
@@ -204,7 +205,7 @@ function state() {
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
-    breaks: Breaks.cleanBreaks(dd.breaks || store.data.breaks, breakIds),
+    breaks: Breaks.cleanBreaks(dd.breaks || store.data.breaks, breakIds()),
     played: Played.cleanPlayed(dd.played || store.data.played, games), // Records › Played log (electron/played.cjs); demo-rader bare i minnet
     patchChangesDemo: useDemo ? demo.PATCH_CHANGES : [], // Patch changes: prøverader, bare i minnet i demo-modus (docs/specs/98.md)
     shelf: Shelf.cleanShelf(dd.shelf || store.data.shelf, games), // Game shelf: status per spill (electron/shelf.cjs), demo-status bare i minnet
@@ -428,7 +429,7 @@ function notifyTick() {
   const wishes = games.flatMap((g) => Notify.wishEvents(g.id, store.data.wishlist?.[g.id], banners?.data?.[g.id], now));
   const endings = games.flatMap((g) => Notify.eventEndEvents(g.id, Notify.eventList(g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [], store.data.events?.[g.id]), now));
   const events = [...pending.values(), ...Notify.sessionEvents(store.data.sessions, games, STARTED), ...Notify.resetEvents(games, store.data.checklist?.checks, now), ...wishes, ...Notify.versionEvents(games, now), ...Notify.livestreamEvents(games, now), ...endings, ...Notify.staminaEvents(games, store.data.stamina, now), ...Notify.cooldownEvents(games, store.data.cooldowns, now), ...Notify.checkinEvents(games, store.data.checkin, now), ...Notify.scanEvents(store.data.scanlog, scanNames(), now), ...Notify.checkEvents(store.data.review, scanNames(), now), ...Notify.conflictEvents(manualRecords(), scanNames(), now)];
-  const { hold, toasts, bell, done } = Notify.schedule(events, { settings: s, breaks: Breaks.cleanBreaks(store.data.breaks, breakIds), playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
+  const { hold, toasts, bell, done } = Notify.schedule(events, { settings: s, breaks: Breaks.cleanBreaks(store.data.breaks, breakIds()), playing: [...(tracker?.running || [])], notified: store.data.notified }, now);
   pending = new Map(hold.map((e) => [e.key, e]));
   const before = store.data.inbox;
   store.data.inbox = Inbox.record(Inbox.record(before, bell.held, 'held', now), bell.sent, 'sent', now);
@@ -476,6 +477,8 @@ function change(key, value) {
   if (key === Startup.LOGIN_KEY) {
     if (!settings.valid(key, value) || !applyLogin(value, settings.read(store.data).startMinimised)) return;
   } else {
+    // Demospillet finnes bare i minnet: innstillinger for det lagres aldri, ellers arves de av et ekte spill med samme id.
+    if (key === 'disabledGames' && Array.isArray(value)) value = GameIds.cleanDisabledGames(value, demo.CUSTOM_GAMES.map((g) => g.id), CustomGames.cleanCustomGames(store.data.customGames, builtIn));
     if (!settings.write(store.data, key, value)) return;
     // Start minimised endrer argumentene til en allerede slått på oppstart.
     if (key === 'startMinimised') applyLogin(app.getLoginItemSettings().openAtLogin, value);
@@ -774,7 +777,7 @@ ipcMain.handle('set-breaks', (_e, action) => {
   const start = new Date(now).setHours(0, 0, 0, 0);
   const played = Object.keys(store.data.active).length > 0 ||
     store.data.sessions.some(s => s.start <= now && s.end > start && s.end > s.start);
-  const next = Breaks.applyBreaks(store.data.breaks, breakIds, action, Breaks.localDay(now), played);
+  const next = Breaks.applyBreaks(store.data.breaks, breakIds(), action, Breaks.localDay(now), played);
   if (!next) return false;
   store.data.breaks = next;
   store.save();
@@ -929,7 +932,10 @@ function saveCustomGames() {
 // Bare lagrede spill kan endres eller fjernes: demospillet ligger ikke i store.data, så det avvises som ukjent.
 ipcMain.handle('custom-game:add', (_e, input) => {
   const r = CustomGames.add(store.data, builtIn, games, input, Date.now());
-  if (r.ok) saveCustomGames();
+  if (r.ok) {
+    store.data.settings = { ...store.data.settings, disabledGames: GameIds.forgetDisabled(settings.read(store.data).disabledGames, r.id) }; // et nytt spill starter alltid som sporet
+    saveCustomGames();
+  }
   return r;
 });
 ipcMain.handle('custom-game:edit', (_e, id, input) => {
@@ -1158,7 +1164,7 @@ app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
   rebuildGames();
   registerGallery({
-    ipcMain, games, fs: fs.promises, dialog, nativeImage, shell, pictures: app.getPath('pictures'),
+    ipcMain, games: () => games, fs: fs.promises, dialog, nativeImage, shell, pictures: app.getPath('pictures'),
     data: () => store.data,
     save: () => { store.save(); push(); },
     demo: id => settings.read(store.data).demo && id === 'genshin' ? demo.gallery(Date.now(), demoSessions) : [],
