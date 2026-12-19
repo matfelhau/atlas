@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { dayKey, parseDay } from '../time.js';
 import { uiDate } from '../labels.js';
+import { shownTodoIds } from '../seasonSync.js';
 import { seasonList, defaultSeason, todoRows, kpis, seasonError, addSeason, editSeason, addTodo, keepConfirm, newId, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT } from '../seasonBoard.js';
 
 const dm = (day) => uiDate(parseDay(day), { day: 'numeric', month: 'short' });
@@ -27,7 +28,7 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
   const season = list.find((s) => s.id === id) || null;
   const confirm = keepConfirm(confirmFor, id);
   if (confirmFor && !confirm) setConfirm(null);
-  const shownIds = (value?.todos || []).filter((t) => t.season === id).map((t) => t.id); // what the user sees in this season
+  const shownIds = shownTodoIds(value, id); // what the user sees in this season: the confirmation lists these and Remove sends exactly these
   const stat = kpis(value, id, today);
   const rows = todoRows(value, id, today);
   const gone = rows.filter((r) => r.state === 'missable' || r.state === 'missed');
@@ -36,12 +37,11 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
   const sample = list.some((s) => String(s.id).startsWith('demo-'));
   const base = sample ? null : value;
   const [refused, setRefused] = useState('');
-  const [seen, setSeen] = useState(null); // the to-do ids main reported when it asked again; null = use what the page shows
   // The page only reports success once the main process has accepted the value.
   // onChange gets one operation, never a whole board: main applies it to what is stored (src/seasonSync.js).
   const commit = (op, ok) => {
     Promise.resolve(onChange(op)).then((saved) => {
-      if (saved && typeof saved === 'object' && Number.isInteger(saved.confirm)) { setRefused(''); setSeen(Array.isArray(saved.seen) ? saved.seen : []); setConfirm(op.id); return; } // main holds more to-dos than shown
+      if (saved && typeof saved === 'object' && Number.isInteger(saved.confirm)) { setRefused(''); setConfirm(op.id); return; } // main held more to-dos than shown; the page was refreshed to the stored ones before this runs
       if (saved === false) { setRefused('Could not save that change.'); return; }
       setRefused(''); ok?.();
     });
@@ -66,7 +66,7 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
     commit({ op: 'addTodo', id: newId(), season: season.id, text, missable }, () => { setText(''); setMissable(false); });
   };
   // Always the season the button was shown for (the confirmation's own id), never whatever is selected when it is pressed.
-  const removeNow = (seasonId, ids) => { commit({ op: 'removeSeason', id: seasonId, seen: ids }, () => { setConfirm(null); setSeen(null); onSelect(null); }); };
+  const removeNow = (seasonId, ids) => { commit({ op: 'removeSeason', id: seasonId, seen: ids }, () => { setConfirm(null); onSelect(null); }); };
 
   const todoLimit = (value?.todos || []).length >= MAX_TODOS; // the limit is per game, not per selected season
   const atLimit = !sample && list.length >= MAX_SEASONS;
@@ -140,15 +140,15 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
             <span>{dm(season.start)} to {dm(season.end)}</span>
             <span>
               <button className="btn ghost small" onClick={() => { setForm({ id: season.id, name: season.name, start: season.start, end: season.end }); setError(''); }}>Edit</button>{' '}
-              <button className="btn ghost small" onClick={() => (season.total ? (setSeen(null), setConfirm(season.id)) : removeNow(season.id, []))}>Remove</button>
+              <button className="btn ghost small" onClick={() => (season.total ? setConfirm(season.id) : removeNow(season.id, []))}>Remove</button>
             </span>
           </div>
         )}
         {season && confirm && (
           <div className="kv-row">
-            <span>Remove {season.name} and its {(seen ?? shownIds).length} to-dos?</span>
+            <span>Remove {season.name} and its {shownIds.length} to-dos{shownIds.length ? `: ${rows.map((r) => r.text).join(', ')}` : ''}?</span>
             <span>
-              <button className="btn small danger" onClick={() => removeNow(confirm, seen ?? shownIds)}>Remove</button>{' '}
+              <button className="btn small danger" onClick={() => removeNow(confirm, shownIds)}>Remove</button>{' '}
               <button className="btn ghost small" onClick={() => setConfirm(null)}>Cancel</button>
             </span>
           </div>

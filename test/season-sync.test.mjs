@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { createSeasonSync } from '../src/seasonSync.js';
+import { createSeasonSync, shownTodoIds } from '../src/seasonSync.js';
 import { keepConfirm, defaultSeason } from '../src/seasonBoard.js';
 
 const SB = createRequire(import.meta.url)('../electron/seasonboard.cjs');
@@ -18,12 +18,12 @@ function rig(initial) {
   const held = [];
   const call = (gameId, op) => {
     const confirm = SB.removeNeedsConfirm(disk.board, gameId, op); // same order as main.cjs
-    if (confirm) return Promise.resolve({ confirm, seen: SB.storedTodoIds(disk.board, gameId, op.id) });
+    if (confirm) return new Promise((resolve) => held.push(() => resolve({ confirm, seen: SB.storedTodoIds(disk.board, gameId, op.id), seasonBoard: JSON.parse(JSON.stringify(disk.board[gameId])) })));
     const next = SB.applyBoardOp(disk.board, ids, gameId, op);
     const reply = next ? (disk.board = next, { seasonBoard: JSON.parse(JSON.stringify(next[gameId])) }) : false;
     return new Promise((resolve) => held.push(() => resolve(reply)));
   };
-  let shown = initial;
+  let shown = JSON.parse(JSON.stringify(initial)); // the page's own copy, apart from the disk
   const save = createSeasonSync(call, (gameId, board) => { shown = { ...shown, [gameId]: board }; });
   const reload = () => SB.applyBoard({}, ids, 'pp', JSON.parse(JSON.stringify(disk.board.pp))); // what a restart reads back
   return { disk, held, save, shown: () => shown, reload };
@@ -118,9 +118,9 @@ test('a remove that saw fewer to-dos than are stored deletes nothing and asks ag
   // The page showed an empty season and pressed Remove (seen: 0) after a to-do was added whose reply had not arrived yet.
   const add = t.save('pp', { op: 'addTodo', id: '1', season: 'a', text: 'Fish', missable: false });
   const rm = t.save('pp', { op: 'removeSeason', id: 'a', seen: [] });
-  t.held.forEach((r) => r());
+  t.held.splice(0).forEach((r) => r());
   assert.equal(await add, true);
-  assert.deepEqual(await rm, { confirm: 1, seen: ['1'] });
+  assert.deepEqual(await rm, { confirm: 1 });
   assert.equal(t.reload().pp.todos.length, 1);
   assert.equal(t.reload().pp.seasons.length, 1);
   // Confirmed with the count it was told about: now it goes.
@@ -138,9 +138,46 @@ test('a delete plus an add with an unchanged count still asks again, with the st
   const rm = t.save('pp', { op: 'removeSeason', id: 'a', seen: ['1', '2'] });
   t.held.forEach((r) => r());
   assert.equal(await del, true); assert.equal(await add, true);
-  assert.deepEqual(await rm, { confirm: 2, seen: ['2', '9'] });
+  assert.deepEqual(await rm, { confirm: 2 });
   assert.deepEqual(t.reload().pp.todos.map((x) => x.id).sort(), ['2', '3', '9']);
   const again = t.save('pp', { op: 'removeSeason', id: 'a', seen: ['2', '9'] });
   t.held.forEach((r) => r());
   assert.equal(await again, true);
+});
+
+// What the Remove button does on the page, as plain steps: the ids it sends are the to-dos on screen, and a refusal refreshes the screen first.
+async function pressRemove(t, seasonId, confirmed) {
+  const seen = shownTodoIds(t.shown().pp, seasonId);
+  const reply = t.save('pp', { op: 'removeSeason', id: seasonId, seen });
+  await tick(); t.held.splice(0).forEach((r) => r());
+  const res = await reply;
+  return { res, onScreen: shownTodoIds(t.shown().pp, seasonId), confirmed };
+}
+
+test('a refused Remove refreshes the shown to-dos, and the confirmation deletes exactly those (Codex on #307)', async () => {
+  // The page shows A+B; storage holds B+C (A deleted and C added elsewhere, replies still in flight).
+  const t = rig({ pp: { seasons: [A], todos: [td('B', 'a', 'Seeds'), td('C', 'a', 'Rod')] } });
+  t.shown().pp.todos = [td('A', 'a', 'Fish'), td('B', 'a', 'Seeds')];
+  assert.deepEqual(shownTodoIds(t.shown().pp, 'a'), ['A', 'B']);
+  const first = await pressRemove(t, 'a');
+  assert.equal(first.res.confirm, 2, 'refused');
+  assert.deepEqual(first.onScreen, ['B', 'C'], 'the confirmation lists the stored to-dos, not the old view');
+  assert.equal(t.reload().pp.todos.length, 2, 'nothing deleted yet');
+  // Confirm: sends what is on screen (B, C) and deletes B and C only.
+  const second = await pressRemove(t, 'a');
+  assert.equal(second.res, true);
+  assert.equal(t.reload().pp.seasons.length, 0);
+});
+
+test('a to-do stored after the refusal is not deleted by the confirmation', async () => {
+  const t = rig({ pp: { seasons: [A], todos: [td('B', 'a', 'Seeds')] } });
+  t.shown().pp.todos = [td('A', 'a', 'Fish')];
+  const first = await pressRemove(t, 'a');
+  assert.deepEqual(first.onScreen, ['B']);
+  // D is added in storage after the confirmation was shown; the confirm still sends [B].
+  t.disk.board = { pp: { ...t.disk.board.pp, todos: [...t.disk.board.pp.todos, td('D', 'a', 'New')] } };
+  const second = await pressRemove(t, 'a');
+  assert.equal(second.res.confirm, 2);
+  assert.deepEqual(second.onScreen, ['B', 'D']);
+  assert.equal(t.reload().pp.todos.length, 2);
 });
