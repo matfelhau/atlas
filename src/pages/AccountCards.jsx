@@ -97,7 +97,7 @@ function Showcase({ game, mod, rows, loaded }) {
                   {icon && <img className="card-el" src={icon} alt={r.element} />}
                 </div>
                 <div className="card-name">{mod.label ? mod.label(r.name) : r.name}</div>
-                <div className="card-name muted small">{r.level === null ? 'Lv. Unknown' : `Lv. ${r.level}`} · C{r.cons}</div>
+                <div className="card-name muted small">{r.level === null ? 'Lv. Unknown' : `Lv. ${r.level}`} · {r.cons == null ? '—' : `C${r.cons}`}</div>
               </a>
             );
           })}

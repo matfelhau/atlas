@@ -91,3 +91,14 @@ test('character notes work with Star Rail names and no portraits', async () => {
   assert.match(html, /Asta/);
   assert.doesNotMatch(html, /<img/);
 });
+
+test('row buttons do not bubble to the row click (no selection toggle)', async () => {
+  const { RosterEntries } = await import('../src/pages/Characters.jsx');
+  const c = { id: 'a', name: 'A', element: 'Pyro', rarity: 5 };
+  const tree = RosterEntries({ gameId: 'hsr', mod: {}, list: [c], have: new Set(), setOwned() {}, wish: [], setWish() {}, pins: {}, togglePin() {}, onCard: () => assert.fail('row click') });
+  const walk = (n) => !n?.props ? [] : [n, ...[].concat(n.props.children ?? []).flat(Infinity).flatMap(walk)];
+  const btns = walk(tree).filter((n) => n.type === 'button');
+  assert.ok(btns.length >= 1);
+  for (const b of btns) { let stopped = false; b.props.onClick({ stopPropagation: () => { stopped = true; } }); assert.ok(stopped); }
+});
+

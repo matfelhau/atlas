@@ -104,3 +104,16 @@ test('rosterRows includes sets text', () => {
   const rows = rosterRows([{ id: 'a', name: 'A' }], { x: { relics: [{ set: 1 }, { set: 1 }], scanned: 1 } }, { enkaOf: () => 'x', sets: { 1: { name: 'S' } }, now: 2 });
   assert.equal(rows[0].sets, 'S 2');
 });
+
+test('unread level and constellation become null, read values are kept', () => {
+  const row = (b) => rosterRows([{ id: 'a', name: 'A' }], { x: { relics: [], ...b } }, { enkaOf: () => 'x' })[0];
+  assert.equal(row({ level: 1, cons: 0, cover: { attributes: false } }).level, null);
+  assert.equal(row({ level: null, cover: { attributes: false } }).level, null);
+  assert.equal(row({ level: 1, cover: { attributes: true } }).level, 1);
+  assert.equal(row({ level: 1 }).level, 1);
+  assert.equal(row({ level: 90, cover: { attributes: false } }).level, 90);
+  assert.equal(row({ cons: 0, cover: { cons: false } }).cons, null);
+  assert.equal(row({ cons: 0, cover: { cons: true } }).cons, 0);
+  assert.equal(row({ cons: 3, cover: { cons: false } }).cons, 3);
+  assert.equal(row({ cons: 0 }).cons, 0);
+});
