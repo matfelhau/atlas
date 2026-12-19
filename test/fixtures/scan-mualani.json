@@ -1,5 +1,6 @@
 {
  "weapon": {
+  "source": "screenshot",
   "head": "> Hydro / Mualani |\n",
   "passes": [
    "Surf's Up\nCatalyst\n\nBase ATK 475\nCRIT DMG 80.4%\n1 0.6 6 8 ¢\n\nLv. 80 +4+4+4++\nRefinement Rank 1\nAqua Remembrance\n\n+ Max HP increased by\n\n~ . Once every 15s, for\nthe 14s after using an >\nElemental Skill: Gain 4\nScorching Summer stacks.\nEach stack increases\nNormal Attack DMG by\niz». For the duration of\nthe effect, once every\n1.5s, lose 1 stack after a\nNormal Attack hits an\nopponent; once every 1.5s,\ngain 1 stack after\ntriggering a Vaporize\nreaction on an opponent.\nMax 4 Scorching Summer\n Envnce\n",
@@ -8,6 +9,7 @@
   "cons": 6
  },
  "constellation": {
+  "source": "screenshot",
   "head": ">» Hydro / Mualani |\n",
   "passes": [
    "®\na\na\n)S\na\na\na\n",
@@ -16,6 +18,7 @@
   "cons": 1
  },
  "talents": {
+  "source": "screenshot",
   "head": "> Hydro / Mualani |\n",
   "passes": [
    "Lv. 3 7a\nL ]\nLv.7 Low\nNy 3\nLv. 6 =m gr\nXl st #%- >\n. i 0)\nCB\n",
@@ -24,6 +27,7 @@
   "cons": 6
  },
  "attributes": {
+  "source": "screenshot",
   "head": "> Hydro / Mualani |\n",
   "passes": [
    "Mualani\n++++4++ +\nLevel 90\nMax HP 38,041\nATK 1,148\nDEF 772\nElemental Mastery n9\nMax Stamina 199\nDetails\nFriendship 6 >\n2)\n",
@@ -32,6 +36,7 @@
   "cons": 6
  },
  "sets": {
+  "source": "screenshot",
   "head": "> Hydro / Mualani |\n",
   "passes": [
    "Max HP +16,023\nATK +492\nDEF +202\nElemental Mastery +119\nArtifact Details\nSet Bonus\nObsidian Codex\n+ 2-Piece Set: While the\nequipping character is in\nNightsoul's Blessing and is\non the field, their DMG dealt\niyincreased by 15%. >\nor 3 e Set: After the\nTL ping character\nNyy mes 1Nightsoul point\n7 on the field, CRIT Rate\n\" eases by 40% for 6s.\nhis effect can trigger once\nevery second.\nPs 2\n3\n",
@@ -40,6 +45,7 @@
   "cons": 6
  },
  "profile": {
+  "source": "screenshot",
   "head": "> Hydro / Mualani |\n",
   "passes": [
    "Mualani\nVoice: Cassandra Lee Morris\nBirthday 8/3\nAffiliation Meztli\nVision Hydro\nConstellation Phoca Neomonachus\nA well-known guide in Natlan who\nowns a watersports shop, and expert\nin all forms of wave-chasing.\n\n! !\n",
