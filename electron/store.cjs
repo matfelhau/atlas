@@ -42,7 +42,18 @@ class Store {
     const tmp = this.file + '.tmp';
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     fs.writeFileSync(tmp, JSON.stringify(this.data));
-    fs.renameSync(tmp, this.file);
+    // A file scanner can briefly lock the destination. Backup, restore and quit
+    // need a synchronous result. Never queue a write that could outlive restore.
+    for (let delay = 2; ; delay *= 2) {
+      try {
+        fs.renameSync(tmp, this.file);
+        return;
+      } catch (err) {
+        if (delay > 8 || (err.code !== 'EPERM' && err.code !== 'EBUSY')) throw err;
+        // At most three waits (2 + 4 + 8 ms), only on contention.
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
+      }
+    }
   }
   // Glem et planlagt skriv (brukes før en gjenoppretting, så gamle data ikke skrives tilbake).
   cancel() {
