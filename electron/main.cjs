@@ -23,6 +23,7 @@ const { applyPlan } = require('./plan.cjs');
 const { applyObtained } = require('./obtained.cjs');
 const { applyPulls } = require('./pulls.cjs');
 const { applyJournal } = require('./journal.cjs');
+const Away = require('./away.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
@@ -140,10 +141,13 @@ function state() {
   if (!dd.passes) samplePasses = null;
   const passes = Passes.read(samplePasses ?? dd.passes ?? store.data.passes, games, Date.now());
   const storyDemo = !storyEdited && !!dd.story;
+  const away = Away.cleanAway(store.data.away, store.data.sessions);
   return {
     games,
     // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
-    sessions: SessionMerge.mergeSessions(sessions, SessionMerge.gapMs(s.mergeGap)),
+    // Korrigert spilletid (away.cjs) kuttes ut først, så dag, uke, rekorder og Wrapped følger med.
+    sessions: SessionMerge.mergeSessions(Away.cutSessions(sessions, away), SessionMerge.gapMs(s.mergeGap)),
+    away, // korrigert spilletid: { 'spill:start': [{ from, to }] }, bare ekte økter
     owned,
     ...seasons.read(store.data, useDemo),
     gallery: store.data.gallery,
@@ -513,6 +517,17 @@ ipcMain.handle('set-journal', (_e, gameId, start, value) => {
   if (!next) return;
   store.data.journal = next;
   store.save();
+});
+
+// Korrigert spilletid: strekk der spillet sto på mens brukeren var borte, for én ekte økt. Validering i electron/away.cjs
+// (delt med src/away.js); demo-økter og ugyldige strekk avvises. Lagrede økter endres ikke.
+ipcMain.handle('set-away', (_e, gameId, start, ranges) => {
+  const next = Away.applyAway(store.data.away, games, store.data.sessions, gameId, start, ranges);
+  if (!next) return false;
+  store.data.away = next;
+  store.save();
+  push();
+  return true;
 });
 
 // Version diary: notat for én versjon. Validering i electron/versionNotes.cjs (delt med src/versionDiary.js).
@@ -1009,6 +1024,7 @@ ipcMain.handle('clear-history', async () => {
   });
   if (r.response !== 1) return false;
   store.data.sessions = [];
+  store.data.away = {};
   store.flush();
   push();
   return true;
