@@ -35,6 +35,13 @@ export function reserveWishlist(wishlist, wishlistDemo, demoPulls, settings) {
   return demoPulls && settings?.demoReserve === true ? list : [];
 }
 
+// The one rule for a sample wallet next to the user's own wishlist, shared by Home (crossGame) and Savings so they cannot disagree:
+// the sample pulls, pity and guarantee are not the user's, so the balance is unknown (undefined), never sample math.
+export function walletForView(value, demoPulls, wishlist, wishlistDemo) {
+  const ownList = Array.isArray(wishlist) && wishlist.length > 0 && !wishlistDemo;
+  return demoPulls && ownList ? undefined : value;
+}
+
 const DAY_MS = 86400000;
 const WEEK = 7;
 
@@ -233,9 +240,9 @@ export function crossGame(state, mods = {}, now = Date.now()) {
   return games.filter((g) => g && g.pulls && typeof g.pulls === 'object' && visible(effective(state.shelf?.[g.id], g, state.sessions, now))).map((game) => {
     // Demo and own data stay apart: a demo wallet never goes with the user's own wishlist (balance unknown, not made up).
     const walletDemo = (state.pullsDemo || []).includes(game.id);
-    const ownList = Array.isArray(state.wishlist?.[game.id]) && state.wishlist[game.id].length > 0 && !(state.wishlistDemo || []).includes(game.id);
-    const hide = walletDemo && ownList;
-    const wallet = hide ? undefined : pulls[game.id]?.wallet;
+    const view = (v) => walletForView(v, walletDemo, state.wishlist?.[game.id], (state.wishlistDemo || []).includes(game.id));
+    const hide = view(true) === undefined;
+    const wallet = view(pulls[game.id])?.wallet;
     const have = totalPulls(wallet, game.pulls.rate);
     // Home shows one wallet with one date: the sample wallet only takes dates from the sample log, a saved wallet only from the user's own.
     // (Savings keeps the user's own log either way.)

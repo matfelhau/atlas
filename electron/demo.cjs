@@ -229,6 +229,15 @@ module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameI
   return ids.filter((id) => !module.exports.WISHLIST.includes(id));
 };
 
+// Lagring av ønskelista (set-wishlist) uten Electron. Vinduet sender hva brukeren gjorde ({ add, remove }), ikke lista det viser
+// (som kan være demo-lista), og det brukes på den LAGREDE lista. Dermed lagres demo-figurer aldri, heller ikke ved flere
+// raske redigeringer før vinduet har fått ny state. Gir den nye lista, eller null om verdien avvises.
+module.exports.saveWishlist = function saveWishlist(data, games, gameId, delta) {
+  const W = require('./wishlist.cjs');
+  if (!games.some((g) => g.id === gameId) || !W.cleanDelta(delta)) return null;
+  return W.applyWishDelta(data?.wishlist?.[gameId], delta);
+};
+
 // Demo-lag, verdihistorikk, siste skannede artefakt og kjøp (Test-teamets forslag), så Teams, Character › History, Gear og Spending
 // viser fylte sider i demo-modus. Alt legges bare på i minnet av withDemoData og lagres aldri (stripDemo* under).
 module.exports.TEAMS = {

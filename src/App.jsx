@@ -49,6 +49,7 @@ import { changePass } from './passes.js';
 import { applyCheckin } from './checkin.js';
 import { applyProfile } from './profile.js';
 import { applyTokens } from './a11y.js';
+import { wishlistDelta } from './wishlistSync.js';
 import { ColourBlindContext } from './a11yContext.js';
 import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, isFavouriteGame } from './pins.js';
 
@@ -137,7 +138,7 @@ export default function App() {
 
   const setWishlist = (gameId, ids) => {
     setState({ ...state, wishlist: { ...state.wishlist, [gameId]: ids }, wishlistDemo: (state.wishlistDemo || []).filter((g) => g !== gameId) });
-    window.atlas.setWishlist(gameId, ids);
+    window.atlas.setWishlist(gameId, wishlistDelta(state.wishlist?.[gameId] || [], ids));
   };
 
   const setPlan = (gameId, items) => {

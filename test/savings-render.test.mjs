@@ -118,3 +118,29 @@ test('personal wallet and reserve with only the demo wishlist: no-target state, 
   const own = await render(page, { ...props, wishlistDemo: false }, 'default');
   assert.match(own.split('Saving for')[0], /If Neuvillette is featured/);
 });
+
+// Codex (PR 281): a personal wishlist next to the demo wallet. Home shows Unknown (crossGame), so Savings must too: no pulls
+// count, no odds and no guarantee taken from the sample wallet. Both pages go through the same walletForView.
+test('personal wishlist with the demo wallet: Savings and Home both say Unknown, no odds from the sample pulls', async () => {
+  const { crossGame, walletForView } = await import('../src/savings.js');
+  const demo = require('../electron/demo.cjs');
+  const data = { wishlist: { genshin: ['furina'] }, pulls: {}, walletLog: {} };
+  const src = demo.savingsSources(data, true, now);
+  assert.deepEqual(src.pullsDemo, ['genshin']);
+  assert.deepEqual(src.wishlistDemo, []);
+  const sample = src.pulls.genshin;
+  assert.ok(sample?.wallet, 'the sample wallet exists');
+  const st = { games: [genshin], sessions: [], pulls: src.pulls, wishlist: src.wishlist, wishlistDemo: src.wishlistDemo, pullsDemo: src.pullsDemo, walletLogDemo: src.walletLogDemo, walletLog: {} };
+  const [home] = crossGame(st, { genshin: { ...mod, features: ['savings'] } }, now);
+  assert.equal(home.have, null);
+  assert.equal(walletForView(sample, true, ['furina'], false), undefined);
+  const props = { game: genshin, mod, value: sample, settings: { reserve: 10 }, setSettings() {}, wishlist: ['furina'], wishlistDemo: false, demoPulls: true, walletLog: [], now };
+  const html = await render(page, props, 'default');
+  assert.match(html, /<div class="stat-value"><span class="muted">Unknown<\/span><\/div><div class="label">Pulls now<\/div>/);
+  assert.doesNotMatch(html, /% chance/);
+  assert.doesNotMatch(html, /Guaranteed/);
+  assert.match(html, /Enter your pulls on the Pulls page\./);
+  // The sample wallet with the sample wishlist is still the sample page.
+  const both = await render(page, { ...props, wishlistDemo: true }, 'default');
+  assert.doesNotMatch(both, /<span class="muted">Unknown<\/span><\/div><div class="label">Pulls now/);
+});

@@ -511,10 +511,10 @@ ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
   push();
 });
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
-ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
-  if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
-  ids = demo.stripDemoWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo);
-  store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
+ipcMain.handle('set-wishlist', (_e, gameId, delta) => {
+  const list = demo.saveWishlist(store.data, games, gameId, delta); // delta på den lagrede lista, aldri demo-lista
+  if (!list) return;
+  store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: list };
   store.save();
   push(); // wishlistDemo skal følge med, så Home viser samme mål som etter en omlasting
 });

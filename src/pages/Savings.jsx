@@ -1,5 +1,5 @@
 import { uiDate } from '../labels.js';
-import { summary, netByVersion, averageNet, reserveWishlist, MAX_RESERVE } from '../savings.js';
+import { summary, walletForView, netByVersion, averageNet, reserveWishlist, MAX_RESERVE } from '../savings.js';
 import { reserveOdds, guaranteeKnown, splitLabel, featuredLine, featuredBranches } from '../odds.js';
 import { pullRates } from '../games/index.js';
 import { versionsFrom } from '../versions.js';
@@ -9,8 +9,10 @@ import { open, remainingReward } from '../events.js';
 const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const STATUS = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'], unknown: ['', 'Unknown'] };
 
-export default function Savings({ game, mod, value, settings = {}, setSettings, wishlist, wishlistDemo = false, events = [], walletLog, demoPulls = false, now = Date.now() }) {
+export default function Savings({ game, mod, value: saved, settings = {}, setSettings, wishlist, wishlistDemo = false, events = [], walletLog, demoPulls = false, now = Date.now() }) {
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
+  // Same rule as Home: the sample wallet next to the user's own wishlist is Unknown, not sample pulls and guarantee.
+  const value = walletForView(saved, demoPulls, wishlist, wishlistDemo);
   const s = summary(game, value, settings, wishlist, names, now, undefined, events, demoPulls);
   const rewards = mod?.events ? remainingReward(open(events)) : 0;
   const cfg = game.pulls;
