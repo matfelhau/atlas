@@ -71,6 +71,14 @@ test('next versions include today, skip dropped games and exclude the final boun
   assert.deepEqual(nextVersions([game('d', [['1', '2027-06-01']])], {}, [], win, now), []);
 });
 
+test('the seven-day quiet threshold counts calendar days across the March clock change', () => {
+  const from = parseDay('2026-03-25');
+  const range = { from, to: parseDay('2026-04-02') };
+  const quiet = day => quietStretches([game('spring', [['1', '2026-03-24'], ['2', day]])], {}, [], range, from);
+  assert.deepEqual(quiet('2026-04-01'), [{ from, to: parseDay('2026-03-31'), days: 7 }]);
+  assert.deepEqual(quiet('2026-03-31'), []);
+});
+
 test('quiet stretches count whole free days including today and split on any phase or update', () => {
   const updates = game('x', [['1', '2026-12-10'], ['2', '2026-12-28']], { phase2: 8 });
   const range = { from: dec(1), to: dec(32) };
