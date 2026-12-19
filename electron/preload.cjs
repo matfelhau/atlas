@@ -56,6 +56,7 @@ contextBridge.exposeInMainWorld('atlas', {
     edit: (id, input) => ipcRenderer.invoke('custom-game:edit', id, input),
     remove: (id) => ipcRenderer.invoke('custom-game:remove', id),
   },
+  installed: { scan: () => ipcRenderer.invoke('installed:scan'), add: (rows) => ipcRenderer.invoke('installed:add', rows) },
   setProfile: (value) => ipcRenderer.invoke('set-profile', value),
   setStory: (gameId, value) => ipcRenderer.invoke('set-story', gameId, value),
   weeklyBosses: { toggle: (gameId, bossId) => ipcRenderer.invoke('weeklyBosses:toggle', gameId, bossId) },

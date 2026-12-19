@@ -945,3 +945,16 @@ module.exports.round = (now = Date.now()) => ({
     { id: 'zzz', status: 'pending', seenAt: null, lastSeen: null, misses: 0 },
   ],
 });
+// Installed games for the screenshot of the import panel (spec 68). Made-up names and fixed folders; used in SHOT runs only, never stored.
+module.exports.INSTALLED = {
+  found: [
+    { key: 'f1', source: 'steam', name: 'Hearthgrove Valley', folder: 'D:\\SteamLibrary', processes: ['Hearthgrove.exe', 'HearthgroveVR.exe'], knownId: null },
+    { key: 'f2', source: 'steam', name: 'Night Spire', folder: 'D:\\SteamLibrary', processes: ['NightSpire.exe'], knownId: null },
+    { key: 'f3', source: 'steam', name: 'Pocket Wanderers', folder: 'D:\\SteamLibrary', processes: ['PocketWanderers.exe'], knownId: null },
+    { key: 'f4', source: 'steam', name: 'Steam Voyager Demo', folder: 'D:\\SteamLibrary', processes: [], knownId: null },
+    { key: 'f5', source: 'epic', name: 'Lantern Harbor', folder: 'C:\\Program Files\\Epic Games', processes: ['LanternHarbor.exe'], knownId: null },
+    { key: 'f6', source: 'hoyoplay', name: 'Genshin Impact', folder: 'C:\\Program Files\\HoYoPlay\\games', processes: ['GenshinImpact.exe'], knownId: 'genshin' },
+  ],
+  sources: ['steam', 'epic', 'hoyoplay'],
+  partial: false,
+};
