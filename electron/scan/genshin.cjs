@@ -27,6 +27,8 @@ const REGIONS = {
   bagGrid: [0.05, 0.13, 0.66, 0.95], // rutenettet; tallet står under hver rute
   // Endgame result (idea 100). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av resultatskjermen (docs/specs/100.md).
   endgame: [0.2, 0.1, 0.8, 0.9], // resultatsammendraget midt på skjermen: modusnavn, "12-3" eller "Act 8" og "36/36"
+  // Collections (idea 70): the collection book's home screen with all categories. Not measured yet; check against real 16:9 screenshots (docs/specs/70.md).
+  dexHome: [0.05, 0.1, 0.95, 0.95],
   hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
 };
 

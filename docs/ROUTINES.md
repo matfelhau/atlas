@@ -33,7 +33,8 @@ Every scheduled run writes one line about what it did to the shared log
 - The notes are the PR titles merged since the commit the previous preview was built from. That
   commit is stored as a hidden `<!-- atlas-commit: … -->` marker in each preview release's body.
   Without a marker (older previews) the newest 10 commits are listed.
-- Merge, release, `docs:`/`ci:`/`chore:` commits and idea-register rounds are left out. At most 12
+- Merge, release, `docs:`/`ci:`/`chore:`/`test:` commits, idea-register rounds, Maya rounds, specs,
+  QA crawler and agent-team (Codex, Gemini, Plan team) work are left out (`NOISE` in `electron/release-notes.cjs`). At most 12
   items; the rest becomes "…and N more changes".
 - The notes go on the GitHub release (body) and into `preview.yml` (`ATLAS_NOTES_FILE` →
   `releaseInfo.releaseNotesFile` in `build/preview.config.cjs`). The app reads them through
@@ -44,8 +45,11 @@ Every scheduled run writes one line about what it did to the shared log
 - **What's new page (idea 86):** the app also has a hand-written changelog in `src/changelogData.js`,
   shown at `#/whats-new` and opened from the footer. Every user-facing PR adds one short line
   (type `new`/`improved`/`fixed`, an area, plain English, no PR or idea numbers) to the version at
-  the top (`status: 'preview'`). When a version is released, set it to `released` with its date and
-  add the next version on top. `test/changelog.test.mjs` checks the format and that the app version is listed.
+  the top (`status: 'preview'`). **Keep the log split into versions:** once the top version has
+  30 lines, start the next one on top and bump the patch in `package.json` (the Preview builds are
+  then named after it). A version may hold at most 40 lines (`MAX_ITEMS`, checked by the test).
+  Fold small follow-ups into an existing line instead of adding a new one. When a stable version
+  is released, set every `preview` version to `released` with its date. `test/changelog.test.mjs` checks the format and that the app version is listed.
 
 ## 2. Weekly data check (patch dates, banners, resets)
 

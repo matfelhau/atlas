@@ -20,6 +20,7 @@ const EMPTY = {
   cooldowns: {},
   customGames: [],
   customGamesRemoved: [],
+  dex: {},
   doubleDrops: {},
   endgameLog: {},
   eventLog: {},

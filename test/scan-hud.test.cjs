@@ -188,3 +188,181 @@ test('endgame: a token that no word matches takes the lowest digit-word confiden
   assert.equal(parseEndgame(text, [w('Deepest', 10), w('Descent', 10)], CFG).conf, null, 'no digit words at all');
   assert.equal(parseEndgame(text, [], CFG).conf, null);
 });
+// --- Collections (idea 70): parseDexHome ---
+const { parseDexHome } = require('../electron/scan/genshin-hud.cjs');
+const DEX_CATS = [{ id: 'creatures', label: 'Creatures' }, { id: 'plants', label: 'Plants' }, { id: 'cooking', label: 'Cooking' }, { id: 'other', label: 'Other' }];
+
+test('parseDexHome reads "96/160" on the label line', () => {
+  assert.deepEqual(parseDexHome('Creatures 96/160\nPlants 44/50', [], DEX_CATS), [
+    { id: 'creatures', have: 96, total: 160, conf: null },
+    { id: 'plants', have: 44, total: 50, conf: null },
+  ]);
+});
+
+test('parseDexHome reads "96 / 160" on the next line', () => {
+  const r = parseDexHome('Creatures\n96 / 160\nPlants\n44/50', [], DEX_CATS);
+  assert.deepEqual(r.map((x) => [x.id, x.have, x.total]), [['creatures', 96, 160], ['plants', 44, 50]]);
+});
+
+test('parseDexHome fixes misread digits like 9G/160 and l2/5O', () => {
+  const r = parseDexHome('Creatures 9G/160\nPlants l2/5O', [], DEX_CATS);
+  assert.deepEqual(r.map((x) => [x.id, x.have, x.total]), [['creatures', 96, 160], ['plants', 12, 50]]);
+});
+
+test('parseDexHome uses the lowest confidence of the count words', () => {
+  const words = [{ text: 'Creatures', conf: 30 }, { text: '96', conf: 88 }, { text: '/', conf: 95 }, { text: '160', conf: 64 }];
+  assert.equal(parseDexHome('Creatures 96/160', words, DEX_CATS)[0].conf, 64);
+  assert.equal(parseDexHome('Creatures 96/160', [{ text: '96/160', conf: 81 }], DEX_CATS)[0].conf, 81);
+});
+
+test('parseDexHome never lets a count cross another category label', () => {
+  const r = parseDexHome('Creatures\nPlants 44/50', [], DEX_CATS);
+  assert.deepEqual(r.map((x) => [x.id, x.have, x.total]), [['plants', 44, 50]]);
+  assert.equal(parseDexHome('Creatures Plants 44/50', [], DEX_CATS).some((x) => x.id === 'creatures'), false);
+  assert.deepEqual(parseDexHome('Creatures 3/160\nPlants 44/50', [], DEX_CATS).map((x) => [x.id, x.have]), [['creatures', 3], ['plants', 44]]);
+  assert.deepEqual(parseDexHome('Creatures\n3/160\nPlants 44/50', [], DEX_CATS).map((x) => [x.id, x.have]), [['creatures', 3], ['plants', 44]]);
+});
+
+test('parseDexHome skips a label with no count and an unknown label', () => {
+  assert.deepEqual(parseDexHome('Creatures\nweird text\nPlants 44/50\nWeapons 3/9', [], DEX_CATS).map((x) => x.id), ['plants']);
+});
+
+test('parseDexHome skips impossible counts and returns [] for empty text', () => {
+  assert.deepEqual(parseDexHome('Creatures 5/0\nPlants 99999/5', [], DEX_CATS), []);
+  assert.deepEqual(parseDexHome('', [], DEX_CATS), []);
+  assert.deepEqual(parseDexHome(null, null, DEX_CATS), []);
+  assert.deepEqual(parseDexHome('Creatures 1/2', [], undefined), []);
+});
+
+// Codex on #308: one OCR line that holds two labels must not give either category the other's count.
+for (const sep of [':', '/', ' | ', '|', ',', '', ' ']) {
+  test(`parseDexHome rejects a count after two labels joined by ${JSON.stringify(sep)}`, () => {
+    const words = [{ text: '44/50', conf: 98 }];
+    const r = parseDexHome(`Creatures${sep}Plants 44/50`, words, DEX_CATS);
+    assert.deepEqual(r, [], 'neither Creatures nor Plants takes 44/50');
+    const two = parseDexHome(`Creatures 3/160\nCreatures${sep}Plants 44/50`, words, DEX_CATS);
+    assert.deepEqual(two.map((x) => [x.id, x.have, x.total]), [['creatures', 3, 160]], 'Creatures keeps 3/160');
+  });
+}
+
+test('parseDexHome rejects a next-line count when the label line also names another category', () => {
+  assert.deepEqual(parseDexHome('Creatures:Plants\n44/50', [], DEX_CATS), []);
+});
+
+test('parseDexHome still reads a label that contains another label as a word', () => {
+  const cats = [{ id: 'fish', label: 'Fish' }, { id: 'rare', label: 'Rare fish' }];
+  assert.deepEqual(parseDexHome('Rare fish 4/20', [], cats).map((x) => [x.id, x.have]), [['rare', 4]]);
+  assert.deepEqual(parseDexHome('Rare fish 4/20\nFish 9/30', [], cats).map((x) => [x.id, x.have]), [['fish', 9], ['rare', 4]]);
+});
+
+// Codex on #308: "44/50" at 15% confidence passed because punctuation tokens have conf null and wrapped words did not match.
+const { UNSURE } = require('../electron/scan-confidence.cjs');
+for (const [name, words] of [
+  ['plain tokens with a null-conf slash', [{ text: '44', conf: 15 }, { text: '/', conf: null }, { text: '50', conf: 15 }]],
+  ['one token wrapped in brackets', [{ text: '(44/50)', conf: 15 }]],
+  ['a trailing comma', [{ text: '44/50,', conf: 15 }]],
+  ['split at the slash', [{ text: '44/', conf: 15 }, { text: '50', conf: null }]],
+  ['a slash glued to the total', [{ text: '44', conf: 15 }, { text: '/50', conf: null }]],
+  ['a NaN slash', [{ text: '44', conf: 15 }, { text: '/', conf: NaN }, { text: '50', conf: 15 }]],
+]) {
+  test(`parseDexHome keeps low confidence (${name})`, () => {
+    const r = parseDexHome('Plants 44/50', words, DEX_CATS);
+    assert.equal(r.length, 1);
+    assert.equal(r[0].conf, 15);
+    const Dex = require('../electron/dex.cjs');
+    const game = { id: 'pp', collections: { categories: DEX_CATS } };
+    assert.ok(r[0].conf < UNSURE);
+    assert.equal(Dex.applyRead({}, game, r, 1).status, 'unsure', 'a 15% read saves nothing');
+  });
+}
+
+test('parseDexHome ignores punctuation-only tokens when the digits are sure', () => {
+  const r = parseDexHome('Plants 44/50', [{ text: '44', conf: 90 }, { text: '/', conf: null }, { text: '50', conf: 85 }, { text: '|', conf: 5 }], DEX_CATS);
+  assert.equal(r[0].conf, 85);
+});
+
+test('the Collections reader stays switched off', () => {
+  assert.equal(require('../electron/games/petit-planet.cjs').collections.reader, false);
+});
+
+// Codex on #308 (93606e8): token boundaries and confidence, for all six categories.
+const SIX = require('../electron/games/petit-planet.cjs').collections.categories;
+const DexStore = require('../electron/dex.cjs');
+for (const cat of SIX) {
+  test(`parseDexHome ${cat.id}: "${cat.label}:44/50" at 15% is unsure, not a null conf`, () => {
+    const r = parseDexHome(`${cat.label}:44/50`, [{ text: `${cat.label}:44/50`, conf: 15 }], SIX);
+    assert.deepEqual(r.map((x) => [x.id, x.have, x.total, x.conf]), [[cat.id, 44, 50, 15]]);
+    const split = parseDexHome(`${cat.label}:44/50`, [{ text: `${cat.label}:`, conf: 90 }, { text: '44/50', conf: 15 }], SIX);
+    assert.equal(split[0].conf, 15);
+    // a contributing word with no conf is unsure, never sure
+    const noConf = parseDexHome(`${cat.label}:44/50`, [{ text: `${cat.label}:44/50` }], SIX);
+    assert.ok(noConf[0].conf !== null && noConf[0].conf < 70);
+    // a stored 3/160 is not overwritten by this read
+    const game = { id: 'pp', collections: { categories: SIX } };
+    const a = DexStore.applyRead({}, game, [{ id: cat.id, have: 3, total: 160, conf: 90 }], 1).all;
+    const res = DexStore.applyRead(a, game, r, 2);
+    assert.equal(res.status, 'unsure');
+    assert.equal(res.all.pp.cats[cat.id].have, 3);
+  });
+
+  test(`parseDexHome ${cat.id}: "${cat.label} |44/50|" never turns pipes into 1`, () => {
+    const r = parseDexHome(`${cat.label} |44/50|`, [{ text: '|44/50|', conf: 95 }], SIX);
+    assert.deepEqual(r.map((x) => [x.id, x.have, x.total, x.conf]), [[cat.id, 44, 50, 95]]);
+    const glued = parseDexHome(`${cat.label} |44/50|`, [{ text: '|44/', conf: 95 }, { text: '50|', conf: 40 }], SIX);
+    assert.deepEqual(glued.map((x) => [x.have, x.total, x.conf]), [[44, 50, 40]]);
+    assert.deepEqual(parseDexHome(`${cat.label} 9|/160`, [], SIX), [], 'a pipe inside the count is refused');
+  });
+}
+
+// Codex on #308 (5fbfcc2f): a count fragmented by '|' or other noise is rejected, never truncated.
+for (const cat of SIX) {
+  test(`parseDexHome ${cat.id}: fragmented counts are rejected, clean shapes still read`, () => {
+    for (const bad of ['4|4/50', '44/5|0', '4 4/50', '4 | 4/50', '44/5 | 0', '4|4 / 50']) {
+      assert.deepEqual(parseDexHome(`${cat.label} ${bad}`, [], SIX), [], `"${bad}" same line`);
+      assert.deepEqual(parseDexHome(`${cat.label}\n${bad}`, [], SIX), [], `"${bad}" next line`);
+    }
+    for (const ok of [`${cat.label} 44/50`, `${cat.label}:44/50`, `${cat.label} |44/50|`, `${cat.label}\n44 / 50`]) {
+      assert.deepEqual(parseDexHome(ok, [], SIX).map((x) => [x.have, x.total]), [[44, 50]], ok);
+    }
+  });
+}
+
+// Codex on #308 (db4e1b56): a fraction followed by stray digits ("4/5 0", "4/5||0") is not a clean n/m token.
+for (const cat of SIX) {
+  test(`parseDexHome ${cat.id}: trailing stray digits are rejected and never overwrite a stored 3/160`, () => {
+    const game = { id: 'pp', collections: { categories: SIX } };
+    for (const bad of ['4/5 0', '4/5||0', '4/5 | | 0', '4/5  0', '4/5|0', '4/5 || 0']) {
+      for (const text of [`${cat.label} ${bad}`, `${cat.label}\n${bad}`]) {
+        const r = parseDexHome(text, [], SIX);
+        assert.deepEqual(r, [], JSON.stringify(text));
+        const stored = DexStore.applyRead({}, game, [{ id: cat.id, have: 3, total: 160, conf: 90 }], 1).all;
+        const res = DexStore.applyRead(stored, game, r, 2);
+        assert.equal(res.all.pp.cats[cat.id].have, 3, JSON.stringify(text));
+        assert.equal(res.all.pp.cats[cat.id].total, 160, JSON.stringify(text));
+      }
+    }
+    for (const ok of [`${cat.label} 4/5`, `${cat.label} 4/5 |`, `${cat.label} 4/5\nnext`, `${cat.label} |4/5|`]) {
+      assert.deepEqual(parseDexHome(ok, [], SIX).map((x) => [x.have, x.total]), [[4, 5]], ok);
+    }
+  });
+}
+
+// Codex on #308 (d3b452a4): "4/5.0" and "4/5,0" parsed as 4/5. Any punctuation run followed by a digit is a fragment.
+for (const cat of SIX) {
+  test(`parseDexHome ${cat.id}: fraction followed by punctuation and a digit is rejected`, () => {
+    const game = { id: 'pp', collections: { categories: SIX } };
+    for (const bad of ['4/5.0', '4/5,0', '4/5. 0', '4/5;0', '4/5:0', '4/5-0', '4/5.|0', '4/5.5', '0.4/5', '0,4/5', '4.4/5']) {
+      for (const text of [`${cat.label} ${bad}`, `${cat.label}\n${bad}`]) {
+        const r = parseDexHome(text, [], SIX);
+        assert.deepEqual(r, [], JSON.stringify(text));
+        const stored = DexStore.applyRead({}, game, [{ id: cat.id, have: 3, total: 160, conf: 90 }], 1).all;
+        const res = DexStore.applyRead(stored, game, r, 2);
+        assert.equal(res.all.pp.cats[cat.id].have, 3, JSON.stringify(text));
+        assert.equal(res.all.pp.cats[cat.id].total, 160, JSON.stringify(text));
+      }
+    }
+    for (const ok of [`${cat.label} 4/5.`, `${cat.label} 4/5,`, `${cat.label} (4/5)`, `${cat.label} 4/5 .`]) {
+      assert.deepEqual(parseDexHome(ok, [], SIX).map((x) => [x.have, x.total]), [[4, 5]], ok);
+    }
+  });
+}
