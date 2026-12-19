@@ -105,6 +105,30 @@ test('auto: one daily backup per day', () => {
 });
 
 for (const code of ['EACCES', 'EIO']) {
+  test(`auto: update pruning preserves today's copy after clock rollback and ${code}`, t => {
+    const dir = tmp();
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    write(dir, 'atlas-data.json', DATA);
+    for (let d = 2; d <= 15; d++) Backup.create(dir, 'daily', { at: at(d), version: '1' });
+    const file = d => path.join(dir, Backup.DIR, Backup.fileName('daily', at(d)));
+    const readFile = fs.readFileSync;
+    let blocked = file(2);
+    t.mock.method(fs, 'readFileSync', (name, ...args) => {
+      if (name === blocked) {
+        blocked = null;
+        throw Object.assign(new Error('Transient failure'), { code });
+      }
+      return readFile(name, ...args);
+    });
+    Backup.create(dir, 'daily', { at: at(1), version: '1' });
+    const original = readFile(file(1));
+    write(dir, 'atlas-data.json', { ...DATA, sessions: [] });
+    blocked = file(1);
+    assert.deepEqual(Backup.auto(dir, { at: at(1), version: '2' }), [Backup.fileName('update', at(1))]);
+    assert.deepEqual(readFile(file(1)), original);
+    assert.equal(Backup.list(dir).filter(b => b.kind === 'daily').length, 14);
+  });
+
   test(`auto: keep today's original backup across ${code} and retry normally`, (t) => {
     const dir = tmp();
     write(dir, 'atlas-data.json', DATA);
