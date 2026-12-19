@@ -36,6 +36,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Pull savings on the Week tab: every game\'s saved pulls side by side' },
       { type: 'new', area: 'Home', text: 'Daily round on Today: open your games one by one and see what is left in each' },
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
+      { type: 'new', area: 'Home', text: 'The tray panel shows what to do now, one action per game, with a link to the rest' },
       { type: 'new', area: 'Games', text: 'Add your own game from a template and track its play time' },
       { type: 'new', area: 'Games', text: 'See your artifacts with Keep, Maybe or Fodder verdicts and log domain drops in Genshin Gear' },
       { type: 'new', area: 'Games', text: 'Find games installed from Steam, Epic and HoYoPlay and add them to Atlas in one step' },
