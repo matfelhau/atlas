@@ -43,7 +43,7 @@ module.exports = {
   // Idé 136: monthly shop and claim deadlines. Empty until the weekly data check has confirmed the reset time in the game
   // (candidate: { id: 'shop', name: "Paimon's Bargains", kind: 'shop', monthly: 1, at: '04:00 UTC+1' }, docs/specs/136.md).
   expiring: [],
-  stamina: { name: 'Original Resin', max: 200, minutes: 8 },
+  stamina: { name: 'Original Resin', max: 200, minutes: 8, checklist: 'resin' },
   // Serenitea Pot: coins per time per trust rank. Bare tall bekreftet i spillet (skjermbilde som fixture) fylles inn; resten er null,
   // og da vises bare det skanneren leste. Taket leses fra skjermen, aldri fra en tabell.
   realm: { ranks: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) => [r, { perHour: null }])) },

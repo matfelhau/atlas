@@ -241,3 +241,35 @@ test('retention follows the clock passed in, not the wall clock (30 days either 
   assert.equal(at(last + 1), 1, 'one ms inside 30 days is kept');
   assert.equal(at(last - 1), 0, 'one ms past 30 days is dropped');
 });
+
+// Codex on #284: a clock time that does not exist (spring forward) is rejected, per spec 136. Run in Europe/Oslo.
+test('localEnd rejects 02:30 on the Europe/Oslo spring-forward night and keeps normal times', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const url = new URL('../src/events.js', import.meta.url).href;
+  const code = `import { localEnd } from ${JSON.stringify(url)};
+    console.log(JSON.stringify([localEnd('2027-03-28', '02:30'), localEnd('2027-03-28', '03:30'), localEnd('2027-03-27', '02:30')]));`;
+  const out = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, TZ: 'Europe/Oslo' } }).toString());
+  assert.equal(out[0], null, '02:30 does not exist that night');
+  assert.equal(out[1], Date.UTC(2027, 2, 28, 1, 30), '03:30 CEST');
+  assert.equal(out[2], Date.UTC(2027, 2, 27, 1, 30), 'the night before is normal');
+});
+
+// Codex on #284: at the 300-deadline limit a new deadline is never dropped in silence.
+test('setDeadline at the limit frees the oldest expired slot, or rejects when none has expired', () => {
+  const full = (end) => ({ manual: [], claimed: [], rewards: {}, deadlines: Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`e${i}`, { name: `E${i}`, end: end + i * H, claim: end + i * H + H }])) });
+  const fresh = { id: 'new', name: 'New', end: NOW + D };
+  // All 300 still running: the save is rejected (null), nothing changes.
+  assert.equal(setDeadline(full(NOW + H), fresh, 'claim', NOW + 2 * D, NOW), null);
+  assert.equal(setLeft(full(NOW + H), fresh, 'yes', NOW), null);
+  // Some are over: the oldest expired one makes room.
+  const v = full(NOW - 10 * H); // e0..e8 have their last deadline in the past
+  const out = setDeadline(v, fresh, 'claim', NOW + 2 * D, NOW);
+  assert.ok(out, 'saved');
+  assert.equal(out.deadlines.new.claim, NOW + 2 * D);
+  assert.equal(out.deadlines.e0, undefined, 'oldest expired slot freed');
+  assert.ok(out.deadlines.e1, 'only one slot freed');
+  assert.equal(Object.keys(out.deadlines).length, 300);
+  // Editing an existing entry at the limit still works, removing a deadline too.
+  assert.equal(setDeadline(full(NOW + H), { id: 'e5', name: 'E5', end: NOW + H + 5 * H }, 'shop', NOW + 3 * D, NOW).deadlines.e5.shop, NOW + 3 * D);
+  assert.ok(setDeadline(full(NOW + H), fresh, 'claim', null, NOW), 'nothing to store is not an error');
+});

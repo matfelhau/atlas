@@ -10,6 +10,8 @@ export const applyEvents = events.applyEvents;
 const isId = events.isId;
 const MAX_NAME = events.MAX_NAME;
 const MAX_REWARD = events.MAX_REWARD;
+const MAX_IDS = events.MAX_IDS;
+const cleanDeadline = events.cleanDeadline;
 const DAY = 86_400_000;
 
 // Leser en hentet eventliste (fra electron/event-feed.cjs, eller en gammel cache): ugyldige rader forsvinner.
@@ -167,7 +169,7 @@ export function setDeadline(user, event, kind, ms, now = Date.now()) {
   const cur = v.deadlines[event.id] || { name: event.name, end: event.end };
   const d = { ...cur, name: event.name, end: event.end };
   if (ms === null) delete d[kind]; else d[kind] = ms;
-  return cleanEvents({ ...v, deadlines: { ...v.deadlines, [event.id]: d } }, now);
+  return withDeadline(v, event.id, d, now);
 }
 
 // Er det valuta igjen? 'yes', 'no' eller null (ukjent).
@@ -176,7 +178,22 @@ export function setLeft(user, event, left, now = Date.now()) {
   const v = next(user, now);
   const d = { ...(v.deadlines[event.id] || {}), name: event.name, end: event.end };
   if (left === null) delete d.left; else d.left = left;
-  return cleanEvents({ ...v, deadlines: { ...v.deadlines, [event.id]: d } }, now);
+  return withDeadline(v, event.id, d, now);
+}
+
+// Lagrer fristen for id. Er grensen (MAX_IDS) nådd, frigjøres plassen til den eldste fristen som allerede er over;
+// finnes ingen slik, gir den null (lagringen avvises tydelig i stedet for at den nye fristen forsvinner i stillhet).
+function withDeadline(v, id, d, now) {
+  const want = cleanDeadline(d, now);
+  let deadlines = { ...v.deadlines, [id]: d };
+  if (want && !v.deadlines[id] && Object.keys(v.deadlines).length >= MAX_IDS) {
+    const over = Object.entries(v.deadlines).filter(([, x]) => lastDeadline(x) <= now).sort((a, b) => lastDeadline(a[1]) - lastDeadline(b[1]));
+    if (!over.length) return null;
+    const { [over[0][0]]: _gone, ...rest } = v.deadlines;
+    deadlines = { ...rest, [id]: d };
+  }
+  const out = cleanEvents({ ...v, deadlines }, now);
+  return !want || out.deadlines[id] ? out : null;
 }
 
 // Dato fra <input type="date"> + klokkeslett fra <input type="time"> (lokal tid) til millisekunder, eller null.
@@ -185,5 +202,6 @@ export function localEnd(date, time = '23:59') {
   const t = /^(\d{2}):(\d{2})$/.exec(time || '');
   if (!m || !t) return null;
   const d = new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
-  return d.getMonth() === +m[2] - 1 ? d.getTime() : null; // 31. februar gir null
+  // 31. februar gir null, og et klokkeslett som ikke finnes (sommertid: 02:30 når klokka hopper fra 02:00 til 03:00) gir også null.
+  return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] && d.getHours() === +t[1] && d.getMinutes() === +t[2] ? d.getTime() : null;
 }

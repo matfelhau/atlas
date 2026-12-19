@@ -13,7 +13,7 @@
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
 //   cooldowns                 [{ id, name, hours: [lengder] }] eller [{ id, name, checklist: id til et ukentlig sjekklisteelement }]: ting med egen ventetid (Today-siden). Valgfri. Se electron/cooldowns.cjs.
-//   stamina                   { name, max, minutes }: stamina-verdi (resin m.m.), tak og minutter per punkt. Valgfri.
+//   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
@@ -59,6 +59,7 @@ function validate(g) {
     if (!st || typeof st.name !== 'string' || !st.name) bad('stamina.name is missing');
     if (!(Number.isInteger(st.max) && st.max > 0 && st.max <= 10000)) bad('stamina.max must be a whole number');
     if (!(Number.isInteger(st.minutes) && st.minutes > 0 && st.minutes <= 600)) bad('stamina.minutes must be a whole number of minutes per point');
+    if (st.checklist !== undefined && !(g.checklist?.daily || []).some((i) => i.id === st.checklist)) bad('stamina.checklist must be the id of a daily checklist item');
   }
   const rm = g.realm;
   if (rm !== undefined) {
