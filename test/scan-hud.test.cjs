@@ -114,3 +114,41 @@ test('bag: a word with no conf gives conf null, and a bad box is skipped', () =>
   assert.deepEqual(parseBag('Guide to Freedom', [{ text: '7', box: { x: 130, y: 185, width: 20, height: 14 } }], CELL, MATS), { id: '104342', count: 7, conf: null });
   assert.equal(parseBag('Guide to Freedom', [{ text: '7' }, { text: '7', box: { x: 'a' } }], CELL, MATS), null);
 });
+
+// --- Artifact inventory and domain entry (ideas 96 and 123) ---
+const { parseInventoryPiece, parseDomainEntry } = require('../electron/scan-hud.cjs');
+const Scanner = require('../electron/scanner.cjs');
+const invData = Scanner.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
+const PIECE = 'Gilded Corsage\nFlower of Life\nHP\n4,780\n+20\n• CRIT Rate+10.5%\n• CRIT DMG+14.0%\n• ATK+5.8%\n• Energy Recharge+6.5%\nEmblem of Severed Fate:';
+
+test('parseInventoryPiece reads the piece and has no wearer without an Equipped line', () => {
+  const r = parseInventoryPiece(PIECE, invData);
+  assert.equal(r.relic.slot, 'flower');
+  assert.deepEqual(r.relic.main, { prop: 'FIGHT_PROP_HP', value: 4780 });
+  assert.equal(r.relic.level, 20);
+  assert.equal(r.char, null);
+});
+
+test('parseInventoryPiece matches "Equipped: {name}" against the characters', () => {
+  const r = parseInventoryPiece(`${PIECE}\nEquipped: Mualani`, invData);
+  assert.equal(r.char, 'mualani');
+  assert.equal(parseInventoryPiece(`${PIECE}\nequipped : mualani`, invData).char, 'mualani');
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped: Someone Unlisted`, invData).char, null);
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped:`, invData).char, null);
+});
+
+test('parseInventoryPiece gives null for text that is not an artifact', () => {
+  for (const t of ['', null, undefined, 'Original Resin 143/200', 'Mualani\nLv. 90/90', 'Flower of Life']) assert.equal(parseInventoryPiece(t, invData), null);
+  assert.equal(parseInventoryPiece(PIECE, null).relic.set, null);
+});
+
+test('parseDomainEntry reads the name after the Domain label, on the same line or the next', () => {
+  assert.deepEqual(parseDomainEntry('Domain\nMidsummer Courtyard\nRecommended Level 90'), { name: 'Midsummer Courtyard' });
+  assert.deepEqual(parseDomainEntry('Artifact Domain\nRidge Watch'), { name: 'Ridge Watch' });
+  assert.deepEqual(parseDomainEntry('Domain: Domain of Guyun'), { name: 'Domain of Guyun' });
+  assert.deepEqual(parseDomainEntry('Domain - Hidden Palace\r\nStart'), { name: 'Hidden Palace' });
+});
+
+test('parseDomainEntry gives null without the label, without a name or with a junk name', () => {
+  for (const t of ['', null, 'Midsummer Courtyard', 'Domain of Guyun', 'Domain', 'Domain\n', 'Domain\n12', 'Domain\nDomain', 'Domain\n' + 'x'.repeat(61)]) assert.equal(parseDomainEntry(t), null, String(t));
+});

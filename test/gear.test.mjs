@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { slotValue, fitScore, rankFits, ownerStatus, teamConflict, fourPiece, conflictText, abyssTeams } from '../src/gear.js';
+import { slotValue, fitScore, rankFits, ownerStatus, teamConflict, fourPiece, conflictText, abyssTeams, inventory, verdict, invStats, usedProps, filterInventory, runStats, runsByWeek, runsByDomain, planGearChange, pieceId, PAGE } from '../src/gear.js';
 
 const P = (k) => `FIGHT_PROP_${k}`;
 const relic = (o = {}) => ({ slot: 'circlet', set: 1, setName: 'A', level: 20, rarity: 5, main: { prop: P('CRITICAL'), value: 31.1 }, subs: [{ prop: P('CRITICAL_HURT'), value: 14 }], ...o });
@@ -102,4 +102,160 @@ test('unknown owner gives no conflict', () => {
 
 test('abyssTeams lists both halves', () => {
   assert.deepEqual(abyssTeams({ abyssA: ['a', null] }), [{ team: 1, half: 'first', ids: ['a'] }, { team: 2, half: 'second', ids: [] }]);
+});
+
+// --- Artifact inventory and domain drops (ideas 96 and 123) ---
+const piece = (o = {}) => ({ id: 'p-a', relic: relic(), char: null, at: 100, ...o });
+const t = { cr: { min: 70 }, cd: { min: 140 } };
+const targetsFor = (id) => ({ yelan: t, furina: t, nobody: {} })[id] || {};
+const none = () => ({});
+const stronger = relic({ main: { prop: P('CRITICAL'), value: 31.1 }, subs: [{ prop: P('CRITICAL_HURT'), value: 40 }] });
+const row = (o = {}) => ({ id: 'p-a', relic: relic(), wearer: null, wearerKnown: true, at: 1, removable: true, ...o });
+
+test('inventory merges equipped and read pieces without duplicates, newest first', () => {
+  const builds = { yelan: { scanned: 50, relics: [relic()] }, furina: { relics: [relic({ slot: 'sands' })] } };
+  const rows = inventory([piece({ char: 'yelan', at: 100 }), piece({ id: 'p-b', relic: relic({ slot: 'plume' }), at: 200 })], builds, (id) => id.toUpperCase());
+  assert.deepEqual(rows.map((r) => [r.id, r.wearer, r.at]), [['p-b', null, 200], ['p-a', 'yelan', 100], [pieceId(relic({ slot: 'sands' })), 'furina', 0]]);
+  assert.equal(rows[1].wearerName, 'YELAN');
+});
+
+test('inventory: equipped pieces come in from day one; the same piece on a build and in pieces is one row', () => {
+  const rows = inventory([], { yelan: { scanned: 7, relics: [relic(), relic({ slot: 'plume' })] } });
+  assert.deepEqual(rows.map((r) => [r.wearer, r.wearerKnown, r.removable, r.at]), [['yelan', true, false, 7], ['yelan', true, false, 7]]);
+  assert.equal(inventory([piece(), piece({ id: 'p-dup' })], {}).length, 1, 'same signature in two stored rows shows once');
+});
+
+test('inventory: Unused, Unknown owner and Remove', () => {
+  const builds = { yelan: { relics: [relic({ level: 16 })] } };
+  const [unused] = inventory([piece({ char: null })], builds);
+  assert.deepEqual([unused.wearer, unused.wearerKnown, unused.removable], [null, true, true]);
+  const [moved] = inventory([piece({ char: 'yelan' })], builds); // yelan wears another piece in that slot now
+  assert.deepEqual([moved.wearer, moved.wearerKnown, moved.removable], [null, false, true]);
+  const [worn] = inventory([piece({ char: 'yelan' })], { yelan: { relics: [relic()] } });
+  assert.deepEqual([worn.wearer, worn.wearerKnown, worn.removable], ['yelan', true, false]);
+  assert.deepEqual(inventory(undefined, undefined), []);
+});
+
+test('verdict 1: a piece with a known wearer is Keep, In use, even when it is 4-star with no target stats', () => {
+  const r = row({ wearer: 'yelan', relic: relic({ rarity: 4, main: { prop: P('HP'), value: 1 }, subs: [] }) });
+  assert.deepEqual(verdict(r, {}, [], none), { kind: 'keep', reason: 'In use' });
+  assert.equal(verdict(row({ wearer: 'yelan', wearerKnown: false }), {}, [], none).kind, 'unknown');
+});
+
+test('verdict 2: an unused upgrade for an owned character with targets is Keep, Upgrade for {name}', () => {
+  const builds = { yelan: worn({ subs: [{ prop: P('CRITICAL_HURT'), value: 10 }] }) };
+  const v = verdict(row({ relic: stronger }), builds, ['yelan'], targetsFor, (id) => id === 'yelan' ? 'Yelan' : id);
+  assert.deepEqual(v, { kind: 'keep', reason: 'Upgrade for Yelan' });
+  assert.equal(verdict(row({ relic: stronger }), builds, [], targetsFor).kind, 'unknown', 'not owned: no candidates');
+});
+
+test('verdict 3: no candidate with a target gives unknown, and Atlas does not judge', () => {
+  const v = verdict(row({ relic: relic({ rarity: 4 }) }), {}, ['nobody', 'yelan'], none);
+  assert.deepEqual(v, { kind: 'unknown', reason: 'Add a build target to judge this piece' });
+  assert.equal(verdict(row(), {}, undefined, targetsFor).kind, 'unknown');
+});
+
+test('verdict 4: 4-star or lower, or no target stat above 0, is Fodder', () => {
+  assert.deepEqual(verdict(row({ relic: relic({ rarity: 4 }) }), {}, ['yelan'], targetsFor), { kind: 'fodder', reason: '4-star or lower' });
+  assert.equal(verdict(row({ relic: relic({ rarity: 1 }) }), {}, ['yelan'], targetsFor).kind, 'fodder');
+  const useless = relic({ main: { prop: P('HP_PERCENT'), value: 46.6 }, subs: [{ prop: P('ATTACK_PERCENT'), value: 5 }] });
+  assert.deepEqual(verdict(row({ relic: useless }), {}, ['yelan'], targetsFor), { kind: 'fodder', reason: 'No target uses these stats' });
+});
+
+test('verdict 5: everything else is Maybe; an unknown rarity is not Fodder', () => {
+  assert.deepEqual(verdict(row(), {}, ['yelan'], targetsFor), { kind: 'maybe', reason: 'Might fit later' });
+  assert.equal(verdict(row({ relic: relic({ rarity: null }) }), {}, ['yelan'], targetsFor).kind, 'maybe');
+});
+
+test('verdict order: in use beats upgrade beats unknown beats fodder beats maybe', () => {
+  const builds = { yelan: worn({ subs: [{ prop: P('CRITICAL_HURT'), value: 10 }] }) };
+  const four = relic({ rarity: 4, subs: [{ prop: P('CRITICAL_HURT'), value: 40 }] });
+  assert.equal(verdict(row({ relic: four, wearer: 'yelan' }), builds, ['yelan'], targetsFor).reason, 'In use');
+  assert.equal(verdict(row({ relic: four }), builds, ['yelan'], targetsFor).kind, 'keep', 'an upgrade beats 4-star');
+  assert.equal(verdict(row({ relic: four }), {}, ['yelan'], targetsFor).kind, 'fodder');
+  assert.equal(verdict(row({ relic: four }), {}, ['yelan'], none).kind, 'unknown', 'no targets beats 4-star');
+});
+
+test('invStats counts read, equipped, unused and fodder', () => {
+  const rows = [row({ wearer: 'a' }), row(), row({ wearer: null, wearerKnown: false }), row()];
+  const verdicts = [{ kind: 'keep' }, { kind: 'fodder' }, { kind: 'maybe' }, { kind: 'unknown' }];
+  assert.deepEqual(invStats(rows, verdicts), { read: 4, equipped: 1, unused: 3, fodder: 1 });
+  assert.deepEqual(invStats([], []), { read: 0, equipped: 0, unused: 0, fodder: 0 });
+  assert.equal(invStats([row()], [{ kind: 'unknown' }]).fodder, 0, 'no targets: no safe fodder');
+});
+
+test('filters: Keep, Maybe and Fodder; unknown shows only under All pieces', () => {
+  const items = ['keep', 'maybe', 'fodder', 'unknown', 'fodder'].map((kind, i) => ({ row: row({ id: 'r' + i }), verdict: { kind } }));
+  assert.equal(filterInventory(items, 'all').length, 5);
+  assert.deepEqual(filterInventory(items, 'fodder').map((i) => i.row.id), ['r2', 'r4']);
+  assert.equal(filterInventory(items, 'keep').length, 1);
+  assert.equal(filterInventory(items, 'maybe').length, 1);
+  assert.equal(PAGE, 50);
+});
+
+test('usedProps lists the props that targets of the given characters use', () => {
+  assert.deepEqual([...usedProps(['yelan', 'nobody'], targetsFor)].sort(), [P('CRITICAL'), P('CRITICAL_HURT')]);
+  assert.equal(usedProps([], targetsFor).size, 0);
+  assert.equal(usedProps(['yelan'], () => ({ unknown: { min: 1 } })).size, 0);
+});
+
+test('runStats with and without runs', () => {
+  assert.deepEqual(runStats([]), { runs: 0, perRun: null });
+  assert.deepEqual(runStats(), { runs: 0, perRun: null });
+  assert.deepEqual(runStats([{ five: 2 }, { five: 0 }, { five: 1 }, { five: 1 }]), { runs: 4, perRun: 1 });
+});
+
+const RESET = { hour: 4, utcOffset: 1 }; // 04:00 UTC+1 = 03:00 UTC
+const utc = (d, h = 12) => Date.parse(`${d}T${String(h).padStart(2, '0')}:00:00Z`);
+const run = (at, five = 1) => ({ at, domain: null, five, four: 0 });
+
+test('runsByWeek gives the last 8 game weeks, oldest left, with empty weeks', () => {
+  const now = utc('2026-12-17'); // a Thursday: the game week started Monday 2026-12-14
+  const weeks = runsByWeek([run(utc('2026-12-15')), run(utc('2026-12-16'), 3), run(utc('2026-11-02'))], RESET, now);
+  assert.equal(weeks.length, 8);
+  assert.deepEqual([weeks[0].week, weeks[7].week], ['2026-10-26', '2026-12-14']);
+  assert.deepEqual(weeks[7], { week: '2026-12-14', runs: 2, perRun: 2 });
+  assert.deepEqual(weeks[1], { week: '2026-11-02', runs: 1, perRun: 1 });
+  assert.deepEqual(weeks[6], { week: '2026-12-07', runs: 0, perRun: null });
+  assert.equal(runsByWeek([run(utc('2026-10-20'))], RESET, now).every((w) => w.runs === 0), true, 'older than 8 weeks is left out');
+  assert.equal(runsByWeek([run(utc('2026-12-30'))], RESET, now).every((w) => w.runs === 0), true, 'a run after now is left out');
+});
+
+test('runsByWeek follows the 04:00 reset: before it a run belongs to the week before', () => {
+  const now = utc('2026-12-17');
+  const beforeReset = Date.parse('2026-12-14T02:59:00Z'); // 03:59 UTC+1, Monday: still last week
+  const afterReset = Date.parse('2026-12-14T03:00:00Z'); // 04:00 UTC+1: the new week
+  const w = runsByWeek([run(beforeReset), run(afterReset, 2)], RESET, now);
+  assert.deepEqual([w[6].runs, w[7].runs, w[7].perRun], [1, 1, 2]);
+  assert.deepEqual(runsByWeek([], RESET, now).map((x) => x.runs), Array(8).fill(0));
+  assert.deepEqual(runsByWeek([run(1)], null, now), [], 'no reset: nothing to chart');
+  assert.equal(runsByWeek([], RESET, now, 3).length, 3);
+});
+
+test('runsByDomain groups by normalised name, newest spelling, most runs first and Unknown last', () => {
+  const runs = [
+    { at: 1, domain: 'Ridge Watch', five: 1, four: 0 }, { at: 2, domain: 'ridge  watch', five: 2, four: 0 }, { at: 3, domain: 'RIDGE-WATCH', five: 0, four: 1 },
+    { at: 4, domain: 'Midsummer Courtyard', five: 2, four: 0 }, { at: 5, domain: null, five: 1, four: 0 }, { at: 6, domain: null, five: 1, four: 0 }, { at: 7, domain: null, five: 1, four: 0 }, { at: 8, domain: null, five: 0, four: 1 },
+  ];
+  assert.deepEqual(runsByDomain(runs), [
+    { name: 'RIDGE-WATCH', runs: 3, perRun: 1 },
+    { name: 'Midsummer Courtyard', runs: 1, perRun: 2 },
+    { name: 'Unknown', runs: 4, perRun: 0.75 },
+  ]);
+  assert.deepEqual(runsByDomain([]), []);
+  assert.deepEqual(runsByDomain([{ at: 1, domain: '!!!', five: 1, four: 0 }]).map((d) => d.name), ['Unknown']);
+});
+
+test('planGearChange: removing a piece or run is local for samples and saved for real data', () => {
+  const games = [{ id: 'genshin', features: ['gear'] }];
+  const gear = { genshin: { last: null, weapons: [], pieces: [{ id: 'p-1', relic: relic(), char: null, at: 1 }, { id: 'demo-p0', relic: relic({ slot: 'sands' }), char: null, at: 2 }], runs: [{ at: 5, domain: null, five: 1, four: 0 }] } };
+  const real = planGearChange({ games, gear }, 'genshin', { removePiece: 'p-1' });
+  assert.deepEqual([real.persist, real.gear.genshin.pieces.map((p) => p.id)], [true, ['demo-p0']]);
+  const sample = planGearChange({ games, gear }, 'genshin', { removePiece: 'demo-p0' });
+  assert.deepEqual([sample.persist, sample.gear.genshin.pieces.map((p) => p.id)], [false, ['p-1']]);
+  assert.deepEqual([planGearChange({ games, gear }, 'genshin', { removeRun: 5 }).persist, planGearChange({ games, gear, gearDemo: { runs: true } }, 'genshin', { removeRun: 5 }).persist], [true, false]);
+  assert.equal(planGearChange({ games, gear }, 'genshin', { removeRun: 9 }), null);
+  assert.equal(planGearChange({ games, gear }, 'genshin', { removePiece: 'nope' }), null);
+  assert.equal(planGearChange({ games, gear }, 'genshin', { removePiece: 'p-1', removeRun: 5 }), null);
+  assert.equal(planGearChange({ games: [], gear }, 'genshin', { removePiece: 'p-1' }), null);
 });

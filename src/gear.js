@@ -1,8 +1,10 @@
 import shared from '../electron/gear.cjs';
+import checklist from '../electron/checklist.cjs';
+import parse from '../electron/scan-parse.cjs';
 
 // Rene hjelpere for Gear › Artifacts: hvem en nyskannet artefakt passer til (docs/specs/130.md). Testes i test/gear.test.mjs.
 // builds er nøklet på karakterens id: { [id]: { relics: [{ slot, set, ... }], sets? } }.
-export const { cleanWeapon, cleanGear, applyGear, signature } = shared;
+export const { cleanWeapon, cleanGear, applyGear, signature, pieceId } = shared;
 
 // Målstat -> artefaktens stat. Prosent-ATK/HP/DEF har ingen plass her: de har ingen grunnstat å regne mot.
 const PROP = {
@@ -144,11 +146,110 @@ export function weaponStats(rows) {
     unusedFive: filterWeapons(unused, 'five').length };
 }
 
+// --- Artifact inventory (idea 96, docs/specs/96.md) ---
+
+// Every artifact Atlas knows: pieces read by the scanner plus the equipped pieces of the builds, one row each.
+// builds is keyed by character id (buildsByChar). Rows: [{ id, relic, wearer, wearerKnown, at, removable }], newest first.
+// wearer is a character id or null. wearerKnown is false only for "Unknown owner": the stored wearer no longer wears the piece.
+export function inventory(pieces = [], builds = {}, nameOf = (id) => id) {
+  const worn = new Map();
+  for (const [char, build] of Object.entries(builds || {})) {
+    for (const relic of build?.relics || []) {
+      const sig = signature(relic);
+      if (sig && !worn.has(sig)) worn.set(sig, { char, relic, at: Number.isFinite(build.scanned) ? build.scanned : 0 });
+    }
+  }
+  const rows = [];
+  const seen = new Set();
+  for (const p of pieces) {
+    const sig = signature(p.relic);
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    const w = worn.get(sig);
+    const wearer = w ? w.char : null;
+    rows.push({ id: p.id, relic: p.relic, wearer, wearerName: wearer ? nameOf(wearer) : null, wearerKnown: !!wearer || !p.char, at: p.at, removable: !wearer });
+  }
+  for (const [sig, w] of worn) {
+    if (!seen.has(sig)) rows.push({ id: pieceId(w.relic), relic: w.relic, wearer: w.char, wearerName: nameOf(w.char), wearerKnown: true, at: w.at, removable: false });
+  }
+  return rows.sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1));
+}
+
+// Verdict for one row, first match wins. Candidates are owned characters with at least one target.
+// targetsFor(id) gives { stat: { min, max } }. Atlas suggests; nothing is changed in the game.
+export function verdict(row, builds, owned, targetsFor, nameOf = (id) => id) {
+  if (row.wearer && row.wearerKnown) return { kind: 'keep', reason: 'In use' };
+  const candidates = [...new Set(owned || [])].filter((id) => Object.keys(targetsFor(id) || {}).length);
+  const top = rankFits(row.relic, builds, candidates, targetsFor, 1, nameOf)[0];
+  if (top?.kind === 'upgrade') return { kind: 'keep', reason: `Upgrade for ${nameOf(top.char)}` };
+  if (!candidates.length) return { kind: 'unknown', reason: 'Add a build target to judge this piece' };
+  if (row.relic.rarity != null && row.relic.rarity <= 4) return { kind: 'fodder', reason: '4-star or lower' };
+  const used = candidates.some((id) => Object.keys(targetsFor(id) || {}).some((key) => slotValue(row.relic, key) > 0));
+  return used ? { kind: 'maybe', reason: 'Might fit later' } : { kind: 'fodder', reason: 'No target uses these stats' };
+}
+
+// Substat props that any candidate's target uses (shown as strong chips).
+export function usedProps(owned, targetsFor) {
+  const out = new Set();
+  for (const id of new Set(owned || [])) for (const key of Object.keys(targetsFor(id) || {})) if (PROP[key]) out.add(PROP[key]);
+  return out;
+}
+
+export const FILTERS = [['all', 'All pieces'], ['keep', 'Keep'], ['maybe', 'Maybe'], ['fodder', 'Fodder']];
+export const PAGE = 50;
+
+// Items are { row, verdict }. "All pieces" shows everything, including pieces with no verdict.
+export const filterInventory = (items, filter) => (filter === 'all' ? items : items.filter((i) => i.verdict.kind === filter));
+
+// Counts for the stats row. verdicts is parallel to rows. "Unused" is every row nobody wears; "fodder" counts the Fodder verdicts.
+export function invStats(rows, verdicts) {
+  const equipped = rows.filter((r) => r.wearer).length;
+  return { read: rows.length, equipped, unused: rows.length - equipped, fodder: verdicts.filter((v) => v?.kind === 'fodder').length };
+}
+
+// Runs logged and 5-star pieces per run. perRun is null with no runs.
+export function runStats(runs = []) {
+  const n = runs.length;
+  return { runs: n, perRun: n ? runs.reduce((sum, r) => sum + r.five, 0) / n : null };
+}
+
+// The last `weeks` game weeks, oldest first: [{ week, runs, perRun }]. week is the date the game week started (reset = game.checklist.reset).
+export function runsByWeek(runs = [], reset, now, weeks = 8) {
+  const current = checklist.gameWeek(now, reset);
+  if (!current) return [];
+  const start = Date.parse(current + 'T00:00:00Z');
+  const keys = Array.from({ length: weeks }, (_, i) => new Date(start - (weeks - 1 - i) * 7 * 86_400_000).toISOString().slice(0, 10));
+  const by = new Map(keys.map((k) => [k, []]));
+  for (const r of runs) by.get(checklist.gameWeek(r.at, reset))?.push(r);
+  return keys.map((week) => ({ week, ...runStats(by.get(week)) }));
+}
+
+// Runs per domain, most runs first, "Unknown" (no domain read) last. Names are grouped with norm; the newest spelling is shown.
+export function runsByDomain(runs = []) {
+  const groups = new Map();
+  for (const r of [...runs].sort((a, b) => a.at - b.at)) {
+    const key = r.domain ? parse.norm(r.domain) || 'unknown' : 'unknown';
+    const g = groups.get(key) || { name: 'Unknown', list: [] };
+    if (key !== 'unknown') g.name = r.domain;
+    g.list.push(r);
+    groups.set(key, g);
+  }
+  return [...groups.entries()]
+    .map(([key, g]) => ({ name: g.name, unknown: key === 'unknown', ...runStats(g.list) }))
+    .sort((a, b) => a.unknown - b.unknown || b.runs - a.runs || a.name.localeCompare(b.name))
+    .map(({ unknown, ...rest }) => rest);
+}
+
 // Demo copies never enter IPC. Owner changes keep their existing optimistic update.
 // Real weapon changes wait for main's IDs, including the first add over sample rows.
 export function planGearChange(state, gameId, value) {
   const action = shared.rendererAction(state.games, gameId, value);
   if (!action) return null;
+  if (action === 'removePiece' || action === 'removeRun') {
+    const sample = action === 'removePiece' ? value.removePiece.startsWith('demo-') : !!state.gearDemo?.runs;
+    const gear = applyGear(state.gear, [gameId], gameId, value, state.owned?.[gameId]);
+    return gear && { persist: !sample, gear };
+  }
   const id = action === 'editWeapon' ? value.editWeapon.id : value.removeWeapon;
   const demo = id?.startsWith('demo-');
   if (action !== 'owner' && !demo) return { persist: true, gear: null };

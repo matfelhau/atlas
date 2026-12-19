@@ -3,7 +3,7 @@
 // Only text on screen is read: never game memory or network traffic.
 // Regexene for teapot og butikk må kontrolleres mot ekte skjermbilder før de regnes som ferdige (docs/specs/120.md).
 
-const { findName } = require('./scan-parse.cjs');
+const { findName, parseArtifact } = require('./scan-parse.cjs');
 
 // --- Resin (Paimon menu / Replenish Resin pop-up: "Original Resin 143/200") ---
 const MAX = 200; // Original Resin cap; a different max in the text means a misread
@@ -96,6 +96,34 @@ function parseBag(text, words, cell, materials) {
   return { id: String(mat.id), count: hits[0].count, conf: hits[0].conf };
 }
 
+// --- Artefakt-inventaret og domener (idé 96 og 123, docs/specs/96.md) ---
+// Detaljpanelet til ett valgt artefakt: samme tekst som karakterskjermen gir, pluss en linje "Equipped: {navn}" når en karakter har den på seg.
+// Gir { relic, char } (char er null uten linje, eller når navnet ikke finnes), eller null når teksten ikke er en artefakt.
+// Ordlyden "Equipped:" må kontrolleres mot ekte skjermbilder.
+const EQUIPPED = /^equipped\s*[:\uff1a]\s*(.+)$/i;
+function parseInventoryPiece(text, data) {
+  const relic = parseArtifact(String(text ?? ''), data?.sets || []);
+  if (!relic || !relic.main) return null;
+  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const eq = lines.map((l) => EQUIPPED.exec(l)).find(Boolean);
+  const hit = eq ? findName([eq[1]], data?.characters || []) : null;
+  return { relic, char: hit ? hit.id : null };
+}
+
+// Domeneskjermen før runden: en linje "Domain" (eller "Artifact Domain", "Domain: Navn") og navnet etter den. Uten ledetekst: null.
+// Navnet er 1 til 60 tegn med minst tre bokstaver. Ordlyden må kontrolleres mot ekte skjermbilder.
+const DOMAIN_LABEL = /^(?:artifact\s+)?domain\s*(?:[:\-\u2013]\s*(.*))?$/i;
+function parseDomainEntry(text) {
+  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (let i = 0; i < lines.length; i++) {
+    const m = DOMAIN_LABEL.exec(lines[i]);
+    if (!m) continue;
+    const name = (m[1] || lines[i + 1] || '').trim();
+    if (name.length <= 60 && (name.match(/[A-Za-z]/g) || []).length >= 3 && !DOMAIN_LABEL.test(name)) return { name };
+  }
+  return null;
+}
+
 const { parseAchievements, parseMapProgress } = require('./progress-text.cjs');
 
-module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
+module.exports = { parseInventoryPiece, parseDomainEntry, parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };

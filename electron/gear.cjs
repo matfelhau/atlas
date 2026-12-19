@@ -1,6 +1,7 @@
 // Gear (Genshin › Account › Gear › Artifacts): siste skannede artefakt og hvem den er sett på. Delt mellom main
 // (skanneren og set-gear) og renderer (src/gear.js), så validering og signatur finnes ett sted. Testes i test/gear-store.test.cjs.
-// Lagret form (store-nøkkel "gear"): { [spillId]: { last: { relic, char, at, owner } | null, weapons: [] } }
+// Lagret form (store-nøkkel "gear"): { [spillId]: { last: { relic, char, at, owner } | null, weapons: [], pieces: [{ id, relic, char, at }],
+// runs: [{ at, domain, five, four }] } }. Uten pieces eller runs (eldre filer) leses de som tomme lister.
 // relic er slik scan-parse.cjs gir den: { slot, set, setName, level, rarity, main: {prop, value}, subs: [{prop, value}] }.
 // owner er bare et merke brukeren har satt ("Mark as"); uten merke utledes eieren fra den siste skanningen.
 const SLOTS = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
@@ -79,7 +80,7 @@ function upsertWeapon(list, read, now) {
 function recordWeapon(all, gameIds, gameId, read, now) {
   if (!gameIds?.includes(gameId)) return null;
   const base = cleanGear(all);
-  const entry = base[gameId] || { last: null, weapons: [] };
+  const entry = base[gameId] || EMPTY_ENTRY();
   const weapons = upsertWeapon(entry.weapons, read, now);
   return weapons && { ...base, [gameId]: { ...entry, weapons } };
 }
@@ -100,19 +101,107 @@ function manualWeapons(list, value, at) {
   return edit ? list.map(x => x === prev ? w : x) : capped([...list, w]);
 }
 
+
+const MAX_PIECES = 2500;
+const MAX_RUNS = 1000;
+const RUN_REPEAT = 15 * 1000; // samme tall to ganger innen så lang tid er samme belønningsskjerm
+const MAX_DOMAIN = 60;
+const MAX_TILES = 20;
+const EMPTY_ENTRY = () => ({ last: null, weapons: [], pieces: [], runs: [] });
+
+// Kort hash av signaturen (to 32-bit FNV-løp), uten node-moduler siden filen også bygges inn i vinduet.
+function hash(str) {
+  let a = 0x811c9dc5, b = 0x01000193 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    a = Math.imul(a ^ str.charCodeAt(i), 0x01000193) >>> 0;
+    b = Math.imul(b ^ str.charCodeAt(str.length - 1 - i), 0x85ebca6b) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
+// Samme artefakt (sett, slot, hovedstat, substats, nivå)? Brukes for å se om en karakter fortsatt har den på seg.
+const signature = (r) => (r ? JSON.stringify([r.set ?? null, r.slot, r.main?.prop, r.main?.value, (r.subs || []).map((s) => [s.prop, s.value]), r.level ?? null]) : null);
+const pieceId = (relic) => 'p-' + hash(signature(relic));
+
+// Renser en lest artefakt i lageret: { id, relic, char, at }. Gir null når den ikke er brukbar.
+function cleanPiece(p) {
+  if (!plain(p)) return null;
+  const relic = cleanRelic(p.relic);
+  if (!relic || !id(p.id) || !num(p.at) || p.at < 0) return null;
+  return { id: p.id, relic, char: id(p.char) ? p.char : null, at: p.at };
+}
+
+// Renser én domenerunde: { at, domain, five, four }. domain er 1 til 60 tegn eller null; five og four er heltall 0 til 20.
+function cleanRun(r) {
+  if (!plain(r) || !num(r.at) || r.at < 0) return null;
+  const tile = (v) => Number.isInteger(v) && v >= 0 && v <= MAX_TILES;
+  if (!tile(r.five) || !tile(r.four)) return null;
+  let domain = null;
+  if (r.domain != null) {
+    if (typeof r.domain !== 'string') return null;
+    domain = r.domain.trim();
+    if (!domain || domain.length > MAX_DOMAIN) return null;
+  }
+  return { at: r.at, domain, five: r.five, four: r.four };
+}
+
+// Over taket slippes de eldste ubrukte (uten bærer) først, så de eldste.
+function cappedPieces(list) {
+  const extra = list.length - MAX_PIECES;
+  if (extra <= 0) return list;
+  const order = [...list].sort((a, b) => (a.char === null ? 0 : 1) - (b.char === null ? 0 : 1) || a.at - b.at);
+  const drop = new Set(order.slice(0, extra));
+  return list.filter((p) => !drop.has(p));
+}
+
+// Samme artefakt på et høyere nivå: samme sett, slot, hovedstat og sjeldenhet, høyere nivå, og alle gamle substats finnes igjen med minst samme verdi.
+function levelled(old, now) {
+  if (old.set !== now.set || old.slot !== now.slot || old.main.prop !== now.main.prop || old.rarity !== now.rarity) return false;
+  if (old.level === null || now.level === null || now.level <= old.level) return false;
+  return old.subs.every((s) => now.subs.some((n) => n.prop === s.prop && n.value >= s.value));
+}
+
+// Én lesing inn i listen. Samme signatur oppdaterer at og char; ett entydig lavere nivå erstattes; ellers legges den til.
+// Gir den nye listen, eller null når artefakten er ugyldig.
+function upsertPiece(pieces, relic, char, now) {
+  const r = cleanRelic(relic);
+  if (!r || !num(now) || now < 0) return null;
+  const piece = { id: pieceId(r), relic: r, char: id(char) ? char : null, at: now };
+  const list = Array.isArray(pieces) ? pieces : [];
+  const sig = signature(r);
+  const same = list.find((p) => signature(p.relic) === sig);
+  if (same) return list.map((p) => (p === same ? { ...p, at: now, char: piece.char } : p));
+  const up = list.filter((p) => levelled(p.relic, r));
+  if (up.length === 1) return list.map((p) => (p === up[0] ? piece : p));
+  return cappedPieces([...list, piece]);
+}
+
+// Skanneren har lest en domenerunde. Uten belønningsfliser, eller samme tall innen 15 sekunder etter siste runde, skjer ingenting (null).
+function recordRun(all, gameIds, gameId, run, now) {
+  if (!Array.isArray(gameIds) || !gameIds.includes(gameId)) return null;
+  const r = cleanRun({ ...run, at: now });
+  if (!r || r.five + r.four === 0) return null;
+  const base = cleanGear(all);
+  const entry = base[gameId] || EMPTY_ENTRY();
+  const newest = entry.runs.reduce((m, x) => (!m || x.at >= m.at ? x : m), null);
+  if (newest && newest.five === r.five && newest.four === r.four && Math.abs(r.at - newest.at) < RUN_REPEAT) return null;
+  const runs = [...entry.runs, r].sort((a, b) => a.at - b.at).slice(-MAX_RUNS);
+  return { ...base, [gameId]: { ...entry, runs } };
+}
+
 function cleanGear(value) {
   const out = {};
   if (!plain(value)) return out;
   for (const [gameId, e] of Object.entries(value)) {
     if (!id(gameId) || !plain(e)) continue;
     const weapons = Array.isArray(e.weapons) ? e.weapons.map(cleanWeapon).filter(Boolean) : [];
-    out[gameId] = { last: cleanLast(e.last), weapons: capped([...new Map(weapons.map(w => [w.id, w])).values()]) };
+    const pieces = Array.isArray(e.pieces) ? e.pieces.map(cleanPiece).filter(Boolean) : [];
+    const runs = Array.isArray(e.runs) ? e.runs.map(cleanRun).filter(Boolean).sort((a, b) => a.at - b.at) : [];
+    out[gameId] = { last: cleanLast(e.last), weapons: capped([...new Map(weapons.map(w => [w.id, w])).values()]),
+      pieces: cappedPieces([...new Map(pieces.map(p => [p.id, p])).values()]), runs: runs.slice(-MAX_RUNS) };
   }
   return out;
 }
-
-// Samme artefakt (sett, slot, hovedstat, substats, nivå)? Brukes for å se om en karakter fortsatt har den på seg.
-const signature = (r) => (r ? JSON.stringify([r.set ?? null, r.slot, r.main?.prop, r.main?.value, (r.subs || []).map((s) => [s.prop, s.value]), r.level ?? null]) : null);
 
 // Apply one artifact or weapon change without overwriting the other collection.
 // Gir hele det nye objektet, eller null ved ukjent spill, ugyldig artefakt eller eier som ikke er eid.
@@ -120,7 +209,7 @@ function applyGear(all, gameIds, gameId, value, owned = []) {
   if (!Array.isArray(gameIds) || !gameIds.includes(gameId) || !plain(value)) return null;
   if (Object.keys(value).length !== 1) return null;
   const base = cleanGear(all);
-  const entry = base[gameId] || { last: null, weapons: [] };
+  const entry = base[gameId] || EMPTY_ENTRY();
   if ('last' in value) {
     const last = cleanLast(value.last);
     if (!last) return null;
@@ -130,6 +219,14 @@ function applyGear(all, gameIds, gameId, value, owned = []) {
     const prev = base[gameId]?.last;
     if (!prev || !id(value.owner) || !Array.isArray(owned) || !owned.includes(value.owner)) return null;
     return { ...base, [gameId]: { ...entry, last: { ...prev, owner: value.owner } } };
+  }
+  if ('removePiece' in value) {
+    const pieces = entry.pieces.filter((p) => p.id !== value.removePiece);
+    return pieces.length < entry.pieces.length ? { ...base, [gameId]: { ...entry, pieces } } : null;
+  }
+  if ('removeRun' in value) {
+    const i = entry.runs.findIndex((r) => r.at === value.removeRun);
+    return i < 0 ? null : { ...base, [gameId]: { ...entry, runs: entry.runs.filter((_, k) => k !== i) } };
   }
   const weapons = manualWeapons(entry.weapons, value, Date.now());
   return weapons && { ...base, [gameId]: { ...entry, weapons } };
@@ -143,7 +240,9 @@ function recordScan(all, gameIds, gameId, result, now) {
   const char = id(result.char) ? result.char : null;
   const prev = cleanGear(all)[gameId]?.last;
   const keep = prev && prev.char === char && signature(prev.relic) === signature(relic) ? prev.owner : null;
-  return applyGear(all, gameIds, gameId, { last: { relic, char, at: now, owner: keep } });
+  const next = applyGear(all, gameIds, gameId, { last: { relic, char, at: now, owner: keep } });
+  const pieces = next && upsertPiece(next[gameId].pieces, relic, char, now);
+  return pieces && { ...next, [gameId]: { ...next[gameId], pieces } };
 }
 
 // The scanner alone can write last. Never trust IDs or sources supplied for new copies.
@@ -151,7 +250,8 @@ function rendererAction(games, gameId, value) {
   if (!plain(value) || Object.keys(value).length !== 1 || !Array.isArray(games) ||
       !games.some(g => g?.id === gameId && g.features?.includes('gear'))) return null;
   const key = Object.keys(value)[0];
-  if (key === 'owner' || key === 'removeWeapon') return id(value[key]) ? key : null;
+  if (key === 'owner' || key === 'removeWeapon' || key === 'removePiece') return id(value[key]) ? key : null;
+  if (key === 'removeRun') return num(value.removeRun) && value.removeRun >= 0 ? key : null;
   if (key !== 'addWeapon' && key !== 'editWeapon') return null;
   const w = value[key];
   if (!plain(w) || !within(w.level, 90) || !within(w.refinement, 5)) return null;
@@ -165,4 +265,4 @@ function rendererChange(all, games, gameId, value, owned) {
   return gear && { gear, reply: gear[gameId].weapons };
 }
 
-module.exports = { rendererAction, rendererChange, MAX_WEAPONS, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, applyGear, recordScan, signature };
+module.exports = { rendererAction, rendererChange, MAX_WEAPONS, MAX_PIECES, MAX_RUNS, RUN_REPEAT, cleanPiece, cleanRun, upsertPiece, recordRun, pieceId, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, applyGear, recordScan, signature };
