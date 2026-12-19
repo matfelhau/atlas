@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'See your artifacts with Keep, Maybe or Fodder verdicts and log domain drops in Genshin Gear' },
+      { type: 'improved', area: 'Games', text: 'The bond level page now takes its words and top level from each game, so other games can show it too' },
       { type: 'new', area: 'Stats and records', text: 'See which weekdays and hours you play, with a 1Y range for the last twelve months' },
       { type: 'new', area: 'Games', text: 'Echo of War for Honkai: Star Rail: tick off your weekly boss runs on the Endgame page' },
       { type: 'new', area: 'Games', text: 'Log Star Rail Universe runs and track weekly points and best clears' },
