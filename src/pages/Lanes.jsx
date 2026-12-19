@@ -1,5 +1,4 @@
 import { uiDate, shortGame } from '../labels.js';
-import { useMemo } from 'react';
 import { lanes } from '../lanes.js';
 import { clock } from '../time.js';
 import LaneCaps from './LaneCaps.jsx';
@@ -10,9 +9,10 @@ const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} a
 
 // Two-week lanes on Home > Week: one lane per game with banners, event ends, patch day and resets on one day axis.
 // Days where two or more games have a deadline are highlighted. Logic: src/lanes.js.
-export default function Lanes({ state }) {
-  const day = new Date().toDateString(); // regnes på nytt over midnatt
-  const r = useMemo(() => lanes(state, Date.now()), [state.games, state.banners, state.events, state.eventFeed, state.weeklyCaps, state.checklist, day]);
+// `now` is read on every render and never cached: the game week resets at the game's own clock time (not local midnight),
+// so a memo keyed on data or on the local day would keep an old weekly-cap status after the reset (spec 141).
+export default function Lanes({ state, now = Date.now() }) {
+  const r = lanes(state, now);
   if (!r.lanes.length) return null;
   const name = (id) => { const g = state.games.find((x) => x.id === id); return shortGame(g); };
   const next = r.busy[0];

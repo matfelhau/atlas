@@ -390,5 +390,8 @@ test('weeklyCaps: older files get an empty store key and the new fixture keeps i
   const caps = require('../electron/weeklycaps.cjs').read(d.weeklyCaps, [zzz]);
   assert.deepEqual(Object.keys(caps.zzz.reads).sort(), ['hollow-zero', 'ridu']);
   assert.equal(caps.zzz.reads['hollow-zero'].max, null);
+  const { gameWeek } = require('../electron/checklist.cjs');
+  for (const r of Object.values(caps.zzz.reads)) assert.equal(gameWeek(r.at, zzz.checklist.reset, 1), caps.zzz.week, 'a read was made in the week it is stored under');
+  assert.ok(new Date(caps.zzz.reads.ridu.at).getUTCFullYear() === 2026, 'fixture reads are dated 2026');
   assert.deepEqual(migrate({ weeklyCaps: [] }).weeklyCaps, {}, 'a wrong type falls back to {}');
 });

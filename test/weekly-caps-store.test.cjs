@@ -52,6 +52,9 @@ test('read drops unknown shapes, negative values, a bad week and non-object inpu
   const r = (value, extra = {}) => ({ value, max: 10, at: 5, conf: 90, ...extra });
   for (const v of [null, undefined, 3, 'x', []]) assert.deepEqual(W.read(v), {});
   assert.deepEqual(W.read({ g: { week: 'soon', reads: { a: r(1) } } }), {});
+  assert.doesNotThrow(() => W.read({ g: { week: '2026-13-01', reads: { a: r(1) } } }));
+  assert.deepEqual(W.read({ g: { week: '2026-13-01', reads: { a: r(1) } }, h: { week: '2026-12-14', reads: { a: r(1) } } }).g, undefined);
+  assert.deepEqual(W.read({ g: { week: '0000-00-00', reads: { a: r(1) } } }), {});
   assert.deepEqual(W.read({ g: { week: '2026-02-30', reads: { a: r(1) } } }), {});
   assert.deepEqual(W.read({ g: { week, reads: [] } }), {});
   assert.deepEqual(W.read({ g: 'x', 'Bad Id': { week, reads: { a: r(1) } } }), {});

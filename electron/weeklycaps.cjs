@@ -12,7 +12,12 @@ const LIMIT = 1000000;
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const validMax = (v) => v === null || int(v, 1, LIMIT);
-const validWeek = (s) => typeof s === 'string' && KEY.test(s) && keyOf(Date.parse(s) / 86400e3) === s;
+// A well-formed key can still be no date ("2026-13-01"): Date.parse gives NaN and keyOf would throw a RangeError.
+const validWeek = (s) => {
+  if (typeof s !== 'string' || !KEY.test(s)) return false;
+  const ms = Date.parse(s);
+  return Number.isFinite(ms) && keyOf(ms / 86400e3) === s;
+};
 const validConf = (c) => c === null || (typeof c === 'number' && Number.isFinite(c) && c >= 0 && c <= 100);
 
 // Checks `weeklyCaps` in a game file (called from games/index.cjs). checklist = the game's checklist config.

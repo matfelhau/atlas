@@ -53,7 +53,7 @@ test('no rows renders nothing, and the block has no button, chip down or primary
 test('Reset lanes puts the block under the lane that has caps and none elsewhere', async () => {
   const other = { id: 'o', name: 'Other', short: 'Other', accent: '#ffffff', icon: 'x.png' };
   const g = { ...game, name: 'Game', short: 'Game', accent: '#ff0000', icon: 'y.png' };
-  const html = await render('../../src/pages/Lanes.jsx', { state: { games: [g, other], weeklyCaps: stored, checklist: { checks: {}, days: [] }, banners: {}, events: {}, eventFeed: {} } });
+  const html = await render('../../src/pages/Lanes.jsx', { state: { games: [g, other], weeklyCaps: stored, checklist: { checks: {}, days: [] }, banners: {}, events: {}, eventFeed: {} }, now: NOW });
   assert.equal((html.match(/class="lanes-caps"/g) || []).length, 1);
   assert.ok(html.indexOf('Weekly caps') > html.indexOf('Game'));
 });
@@ -62,6 +62,24 @@ test('shared UI never names a ZZZ cap', async () => {
   const { readdirSync, readFileSync, statSync } = await import('node:fs');
   const { join } = await import('node:path');
   const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
-  const root = new URL('../src', import.meta.url).pathname;
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../src', import.meta.url));
   for (const f of walk(root).filter((x) => /\.(jsx?|css)$/.test(x))) assert.doesNotMatch(readFileSync(f, 'utf8'), /Bounty|Hollow Zero|Notorious|Ridu/, f);
+});
+
+test('Reset lanes derives the cap status from the passed-in now on every render (week change, same data)', async () => {
+  const g = { ...game, name: 'Game', short: 'Game', accent: '#ff0000', icon: 'y.png' };
+  const state = { games: [g], weeklyCaps: stored, checklist: { checks: {}, days: [] }, banners: {}, events: {}, eventFeed: {} };
+  const at = (d, h, m) => new Date(Date.UTC(2026, 11, d, h, m)).getTime(); // reset: Monday 04:00 at UTC+1 = 03:00 UTC
+  const before = await render('../../src/pages/Lanes.jsx', { state, now: at(20, 2, 59) });
+  const after = await render('../../src/pages/Lanes.jsx', { state, now: at(21, 3, 0) });
+  assert.match(before, /6,000 of 10,000/);
+  assert.doesNotMatch(after, /6,000 of 10,000/);
+  assert.equal((after.match(/Not read/g) || []).length, 4);
+});
+
+test('Reset lanes does not cache its rows in a memo', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  assert.doesNotMatch(readFileSync(fileURLToPath(new URL('../src/pages/Lanes.jsx', import.meta.url)), 'utf8'), /useMemo/);
 });
