@@ -215,3 +215,24 @@ export function localEnd(date, time = '23:59') {
   // 31. februar gir null, og et klokkeslett som ikke finnes (sommertid: 02:30 når klokka hopper fra 02:00 til 03:00) gir også null.
   return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] && d.getHours() === +t[1] && d.getMinutes() === +t[2] ? d.getTime() : null;
 }
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// Dato og klokkeslett (lokal tid) for et lagret tidspunkt, i formatet <input type="date"> og <input type="time"> bruker.
+// Ukjent tidspunkt gir tom dato og 04:00.
+export function localParts(ms) {
+  if (!Number.isFinite(ms)) return { date: '', time: '04:00' };
+  const d = new Date(ms);
+  return { date: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`, time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` };
+}
+
+// Tidspunkt for et dato/tid-felt. Er feltene uendret fra det som er utledet av det lagrede tidspunktet, beholdes det lagrede
+// (ellers flyttes en frist i den doble timen ved sommertid-slutt til første forekomst). Ellers tolkes feltene som vanlig (localEnd).
+export function inputEnd(stored, date, time) {
+  if (!date) return null;
+  if (Number.isFinite(stored)) {
+    const p = localParts(stored);
+    if (p.date === date && p.time === time) return stored;
+  }
+  return localEnd(date, time);
+}

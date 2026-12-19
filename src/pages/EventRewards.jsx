@@ -1,14 +1,13 @@
 import { shortGame } from '../labels.js';
 import { Fragment, useMemo, useState } from 'react';
-import { build, listed, sortByNext, claimable, remainingReward, atStake, nextAction, stageText, deadlineLabel, toggleClaimed, setReward, setDeadline, setLeft, addManual, removeManual, localEnd } from '../events.js';
+import { build, listed, sortByNext, claimable, remainingReward, atStake, nextAction, stageText, deadlineLabel, toggleClaimed, setReward, setDeadline, setLeft, addManual, removeManual, localEnd, localParts, inputEnd } from '../events.js';
 import { features, gameModule } from '../games/index.js';
 
 const SHOWN = 6;
 const num = (n) => n.toLocaleString('en-GB');
 
-const pad = (n) => String(n).padStart(2, '0');
-const dateOf = (ms) => { if (!Number.isFinite(ms)) return ''; const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const timeOf = (ms) => { if (!Number.isFinite(ms)) return '04:00'; const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const dateOf = (ms) => localParts(ms).date;
+const timeOf = (ms) => localParts(ms).time;
 const LEFT = [['yes', 'Yes'], ['no', 'No'], [null, 'Unknown']];
 
 // Frister-panelet under en rad (idé 136): Play by (fra kilden), Claim by og Shop closes (skrives inn), og om det er event-valuta igjen.
@@ -29,7 +28,7 @@ export function DeadlinesPanel({ event, user, now = Date.now(), onSave }) {
     </div>
   );
   const save = () => {
-    const at = (k) => (f[`${k}Date`] ? localEnd(f[`${k}Date`], f[`${k}Time`]) : null);
+    const at = (k) => inputEnd(event[k], f[`${k}Date`], f[`${k}Time`]);
     const claim = at('claim'), shop = at('shop');
     if ((f.claimDate && claim === null) || (f.shopDate && shop === null)) { setBad(true); return; }
     let v = setDeadline(user, event, 'claim', claim);

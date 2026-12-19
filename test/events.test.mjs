@@ -312,3 +312,25 @@ test('setDeadline at the limit frees the oldest expired slot, or rejects when no
   assert.equal(setDeadline(full(NOW + H), { id: 'e5', name: 'E5', end: NOW + H + 5 * H }, 'shop', NOW + 3 * D, NOW).deadlines.e5.shop, NOW + 3 * D);
   assert.ok(setDeadline(full(NOW + H), fresh, 'claim', null, NOW), 'nothing to store is not an error');
 });
+
+// Codex on #284: an unchanged Save must not move a deadline in the repeated hour at DST fall-back (Europe/Oslo).
+test('inputEnd keeps both 02:30 occurrences on 2027-10-31 when unchanged, parses real edits, rejects spring-forward gaps', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const url = new URL('../src/events.js', import.meta.url).href;
+  const code = `import { inputEnd, localParts, setDeadline, build } from ${JSON.stringify(url)};
+    const first = Date.UTC(2027, 9, 31, 0, 30), second = Date.UTC(2027, 9, 31, 1, 30);
+    const roundTrip = (ms) => { const p = localParts(ms); const ev = { id: 'x', name: 'X', end: Date.UTC(2027, 9, 30) };
+      const saved = setDeadline({}, ev, 'claim', inputEnd(ms, p.date, p.time), Date.UTC(2027, 9, 1));
+      return build('genshin', [], JSON.parse(JSON.stringify(saved)), Date.UTC(2027, 9, 1))[0].claim; };
+    console.log(JSON.stringify([roundTrip(first), roundTrip(second), inputEnd(second, '2027-10-31', '03:00'), inputEnd(second, '2027-11-01', '02:30'),
+      inputEnd(Date.UTC(2027, 2, 1), '2027-03-28', '02:30'), inputEnd(null, '2027-03-28', '02:30'), inputEnd(second, '', '02:30'), inputEnd(null, '2027-10-31', '02:30')]));`;
+  const out = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, TZ: 'Europe/Oslo' } }).toString());
+  assert.equal(out[0], Date.UTC(2027, 9, 31, 0, 30), 'first 02:30 survives');
+  assert.equal(out[1], Date.UTC(2027, 9, 31, 1, 30), 'second 02:30 survives');
+  assert.equal(out[2], Date.UTC(2027, 9, 31, 2, 0), 'a real edit parses normally');
+  assert.equal(out[3], Date.UTC(2027, 10, 1, 1, 30), 'a real date edit parses normally');
+  assert.equal(out[4], null, 'nonexistent spring-forward time rejected when edited');
+  assert.equal(out[5], null, 'nonexistent time rejected with nothing stored');
+  assert.equal(out[6], null, 'cleared date removes the deadline');
+  assert.equal(out[7], Date.UTC(2027, 9, 31, 0, 30), 'fresh ambiguous input parses to the first occurrence');
+});
