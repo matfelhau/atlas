@@ -15,9 +15,9 @@ export const HOLD = 'hold';
 export const CODEX_LOGINS = ['chatgpt-codex-connector[bot]', 'chatgpt-codex-connector'];
 export const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 export const REQUIRED_CHECKS = ['Build and test', 'QA', 'Windows QA', 'Claude review'];
-// A PR is "small" when the existing auto-merge may take it after SMALL_WAIT_H without an answer.
+// A PR is "small" when it may merge on green CI and get Codex' review afterwards.
 export const SMALL = { lines: 200, files: 8 };
-export const SMALL_WAIT_H = 6;
+export const POST_REVIEW = 'codex-postreview';
 // PRs opened before the cross-review started keep the old auto-merge (pr.yml uses the same date).
 export const SINCE = '2026-12-18T14:00:00Z';
 export const BIG_WAIT_H = 24;
@@ -111,11 +111,9 @@ export function decide({ pr, labels, files, runs, items, headAt, now }) {
   // A blocked PR waits for Codex or Mathias; time alone never merges it.
   if (labels.includes(BLOCKED)) return { action: 'wait', reason: 'blocked' };
   const waited = (Date.parse(now) - Date.parse(headAt)) / H;
-  if (isSmall(pr, files)) {
-    return waited >= SMALL_WAIT_H
-      ? { action: 'merge', reason: `small PR, no Codex answer in ${SMALL_WAIT_H} h` }
-      : { action: 'wait', reason: 'waiting for Codex (small PR)' };
-  }
+  // Small PRs merge as soon as CI and the Claude review are green; Codex reviews them afterwards
+  // (label codex-postreview) and opens an issue if it finds something (Mathias, 2026-12-19).
+  if (isSmall(pr, files)) return { action: 'merge', reason: 'small PR, Codex reviews after merge', postReview: true };
   if (waited >= BIG_WAIT_H) return { action: 'block', reason: `no Codex review in ${BIG_WAIT_H} h` };
   return { action: 'wait', reason: 'waiting for Codex' };
 }
@@ -154,6 +152,7 @@ function act(n, input, d) {
   const R = repo();
   console.log(`#${n}: ${d.action} (${d.reason})`);
   if (d.action === 'merge') {
+    if (d.postReview) api(`repos/${R}/issues/${n}/labels`, '-f', `labels[]=${POST_REVIEW}`);
     execFileSync('gh', ['pr', 'merge', String(n), '-R', R, '--squash', '--delete-branch', '--match-head-commit', input.pr.head.sha], { stdio: 'inherit' });
     execFileSync('gh', ['workflow', 'run', 'preview.yml', '-R', R, '--ref', 'main'], { stdio: 'inherit' });
   } else if (d.action === 'block') {
