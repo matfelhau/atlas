@@ -8,8 +8,11 @@ module.exports = {
   art: 'hkrpg-hero.jpg',
   accent: '#A6B0F2',
   genre: 'gacha',
-  features: ['characters', 'ranks', 'journal', 'versions', 'goals', 'odds'],
+  features: ['characters', 'ranks', 'journal', 'versions', 'goals', 'odds', 'endgame'],
   ranks: { word: 'Eidolon', plural: 'Eidolons', short: 'E', max: 6 },
+  // Echo of War (spec 151). runs, cost, after and bosses stay unknown until the Drift data task fills them from the in-game
+  // Interastral Guide and the official HoYoLAB account. Nothing is typed from memory.
+  weeklyBosses: { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] },
   tags: ['Story', 'Dailies', 'Simulated Universe', 'Event', 'Farming', 'Warps'],
   // Pulls: valuta, pull-gjenstand og bannertyper (5★: hard 90/80, myk start ca. 74/66).
   pulls: { currency: 'Stellar Jade', item: 'Star Rail Special Pass', rate: 160, ranks: { 5: '5★', 4: '4★' }, banners: [
