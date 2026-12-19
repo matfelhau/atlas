@@ -58,6 +58,24 @@ async function pageInfo(page) {
         const r = e.getBoundingClientRect(); const lh = parseFloat(getComputedStyle(e).lineHeight) || 18;
         return r.width > 0 && r.width < 90 && r.height > lh * 4;
       }).slice(0, 3).map((e) => e.textContent.trim().slice(0, 40)),
+      ...(() => {
+        // Paneler oppå hverandre og innhold som stikker ut av panelet sitt, eller overskrifter og tall som kuttes.
+        const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+        const floating = (e) => e.closest('.menu, .popover, .modal, .overlay, [role="dialog"], [role="menu"], [role="tooltip"]');
+        const els = [...main.querySelectorAll('.widget')].filter((e) => shown(e) && !floating(e));
+        const name = (e) => (e.querySelector('.w-head')?.firstChild?.textContent || e.querySelector('.w-head')?.textContent || e.className).trim().slice(0, 40);
+        const panels = els.map((e) => { const r = e.getBoundingClientRect(); return { name: name(e), x: r.x, y: r.y, w: r.width, h: r.height, inside: els.flatMap((p, i) => (p !== e && p.contains(e) ? [i] : [])) }; });
+        const clipped = [];
+        for (const e of els) {
+          const cs = getComputedStyle(e);
+          if (cs.overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2) clipped.push({ panel: name(e), by: e.scrollWidth - e.clientWidth });
+        }
+        for (const e of main.querySelectorAll('.w-head, .w-note, .big, .stat-value, .label, h1, h2, h3')) {
+          if (!shown(e) || floating(e) || e.closest('.cards, .card')) continue;
+          if (getComputedStyle(e).overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1) clipped.push({ text: e.textContent.trim().slice(0, 40) });
+        }
+        return { panels, clipped: clipped.slice(0, 8) };
+      })(),
       brokenImages: [...document.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth === 0 && i.getAttribute('src')).map((i) => i.getAttribute('src')),
       links: [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')),
     };
