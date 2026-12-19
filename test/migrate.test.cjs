@@ -368,3 +368,11 @@ test('artifact inventory and domain runs survive migration; older gear loads wit
   const old = Gear.cleanGear(migrate(raw('0.1.9-gear.json')).gear);
   for (const e of Object.values(old)) assert.deepEqual([e.pieces, e.runs], [[], []]);
 });
+
+test('ranks default to empty and survive a profile round trip', () => {
+  assert.deepEqual(migrate({}).ranks, {});
+  assert.deepEqual(migrate({ ranks: [] }).ranks, {});
+  const { dir, store } = load('0.1.86-ranks.json');
+  store.flush();
+  assert.equal(new Store(dir).data.ranks.hsr['march-7th'].rank, 0);
+});
