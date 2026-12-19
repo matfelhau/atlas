@@ -868,5 +868,22 @@
         "shots": []
       }
     ]
+  },
+  "away": {
+    "genshin:1765000000000": [
+      {
+        "from": 1765003600000,
+        "to": 1765006300000
+      }
+    ]
+  },
+  "gallery": {
+    "genshin": {
+      "folders": [
+        "C:\\Example\\Shots"
+      ],
+      "tags": {},
+      "shots": {}
+    }
   }
 }
