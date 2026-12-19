@@ -13,15 +13,16 @@ const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 // Med ukjent garanti viser tallene 50/50 (det sikre anslaget), og linjen gir begge.
 function Track({ s }) {
   const r = s.branches ? s.branches.fifty : s;
+  const when = s.branches ? '50/50' : ''; // ukjent garanti: tallene over er 50/50-tilfellet og merkes slik (spec 135)
   const none = s.have === null; // ingen lommebok: Unknown, aldri 0 pulls / 0 % (M2)
   const patchLabel = s.patch ? `By ${s.patch.version || fmt(s.patch.day)}` : 'By next patch';
   return (
     <>
-      {!none && <p className="muted">{featuredLine(s.name, r.now, s.have)}.</p>}
-      {!none && s.patch && s.pullsByPatch !== null && <p className="muted">{featuredLine(s.name, r.byPatch, s.pullsByPatch, `by ${s.patch.version || fmt(s.patch.day)}`)}.</p>}
+      {!none && <p className="muted">{featuredLine(s.name, r.now, s.have, '', when)}.</p>}
+      {!none && s.patch && s.pullsByPatch !== null && <p className="muted">{featuredLine(s.name, r.byPatch, s.pullsByPatch, `by ${s.patch.version || fmt(s.patch.day)}`, when)}.</p>}
       <div className="statbar kpis">
-        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : pct(r.now)}</div><div className="label">Now</div>{none ? <span className="muted">Enter your pulls on the Pulls page.</span> : <span className="chip">{s.have} pulls</span>}</div>
-        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : s.patch ? pct(r.byPatch) : '–'}</div><div className="label">{patchLabel}</div>{(none && s.patch) ? null : <span className="chip">{s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'}</span>}</div>
+        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : pct(r.now)}</div><div className="label">{s.branches ? 'Now if 50/50' : 'Now'}</div>{none ? <span className="muted">Enter your pulls on the Pulls page.</span> : <span className="chip">{s.have} pulls</span>}</div>
+        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : s.patch ? pct(r.byPatch) : '–'}</div><div className="label">{s.branches ? `${patchLabel} if 50/50` : patchLabel}</div>{(none && s.patch) ? null : <span className="chip">{s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'}</span>}</div>
       </div>
       <section className="widget">
         <div className="w-head">Odds<span className="w-note">Estimate if featured</span></div>

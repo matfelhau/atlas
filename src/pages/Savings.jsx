@@ -9,9 +9,9 @@ import { open, remainingReward } from '../events.js';
 const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const STATUS = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'], unknown: ['', 'Unknown'] };
 
-export default function Savings({ game, mod, value, settings = {}, setSettings, wishlist, events = [], walletLog, now = Date.now() }) {
+export default function Savings({ game, mod, value, settings = {}, setSettings, wishlist, events = [], walletLog, demoPulls = false, now = Date.now() }) {
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
-  const s = summary(game, value, settings, wishlist, names, now, undefined, events);
+  const s = summary(game, value, settings, wishlist, names, now, undefined, events, demoPulls);
   const rewards = mod?.events ? remainingReward(open(events)) : 0;
   const cfg = game.pulls;
   const banner = cfg.banners[0];
@@ -75,7 +75,7 @@ export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist
   const cfg = rates?.[banner.id];
   const first = (wishlist || [])[0];
   const name = first ? (mod?.characters || []).find((c) => c.id === first)?.name || first : null;
-  const showOdds = r.set && s.have !== null && !!mod?.characters && !!cfg;
+  const showOdds = r.set && s.reserveHave !== null && !!mod?.characters && !!cfg;
   const odds = showOdds && first ? reserveOdds({ ...game, rates }, value, { id: first, name, track: banner.id }, r.free, rates) : null;
   const known = guaranteeKnown(value, banner.id, cfg);
   const change = (e) => {
@@ -98,7 +98,7 @@ export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist
           <div className="stat"><div className="big">{r.reserve}</div><div className="label">Reserved</div></div>
         </div>
       )}
-      {r.set && s.have !== null && <p className="muted">{s.have} pulls now. {r.reserve} reserved. {r.free} before you touch the reserve.</p>}
+      {r.set && s.reserveHave !== null && <p className="muted">{s.reserveHave} pulls now. {r.reserve} reserved. {r.free} before you touch the reserve.</p>}
       {r.set && r.short > 0 && <p className="muted">You are {r.short} pulls short of your reserve.</p>}
       {r.set && s.reserveByPatch && s.patch && <p className="muted">By {fmt(s.patch.day)}: {s.reserveByPatch.free} est. before your reserve.</p>}
       {showOdds && !first && <p className="muted">Add a character to your wishlist to see the chance.</p>}

@@ -142,7 +142,7 @@ export function reserveStatus(have, reserve) {
 // wishlist = id-er, names = id -> navn. Uten patchdato er prognosen null og bare "nå" regnes.
 // events = event-listen fra build() i src/events.js; id-ene hindrer at en belønning telles to ganger.
 // Uten pulls (have === null) er byPatch null, målene 'unknown', short null og series tom; income er fortsatt et estimat.
-export function summary(game, value, settings, wishlist, names, now, rate = game.pulls.rate || 160, events = []) {
+export function summary(game, value, settings, wishlist, names, now, rate = game.pulls.rate || 160, events = [], demoPulls = false) {
   const banner = game.pulls.banners[0];
   const have = totalPulls(value?.wallet, rate);
   const patch = nextPatch(game, now);
@@ -150,10 +150,15 @@ export function summary(game, value, settings, wishlist, names, now, rate = game
   const income = patch ? incomeUntil(game.savings, settings, now, patch.day, rate, eventIds) : null;
   const byPatch = income && have !== null ? have + income.pulls : null;
   const targets = (wishlist || []).map((id) => ({ id, name: names?.[id] || id }));
+  // The reserve is the player's own, so it is only measured against their own balance. While the pulls shown are the demo
+  // wallet (demoPulls) and the reserve is not the demo reserve, the personal balance is missing: Unknown, never demo math.
+  const ownBalance = !demoPulls || settings?.demoReserve === true;
+  const reserveHave = ownBalance ? have : null;
+  const reserveBy = ownBalance ? byPatch : null;
   return {
-    have, patch, income, byPatch,
-    reserve: reserveStatus(have, settings?.reserve),
-    reserveByPatch: byPatch === null ? null : reserveStatus(byPatch, settings?.reserve),
+    have, patch, income, byPatch, reserveHave,
+    reserve: reserveStatus(reserveHave, settings?.reserve),
+    reserveByPatch: reserveBy === null ? null : reserveStatus(reserveBy, settings?.reserve),
     pityKnown: Number.isFinite(value?.pity?.[banner.id]),
     pity: Math.max(0, value?.pity?.[banner.id] || 0),
     guaranteed: !!banner.guarantee && !!value?.guaranteed?.[banner.id],

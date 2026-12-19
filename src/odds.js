@@ -123,8 +123,9 @@ export const pct = (p) => (p === null || p === undefined ? '–' : p >= 1 ? '100
 
 // Tekst for en sjanse på en navngitt karakter. Alltid med betingelsen "is featured": karakteren kan mangle på banneret
 // (da er 100 % feil). Aldri en bar prosent. by = valgfri ending som "by 4.8".
-export function featuredLine(name, chance, pulls, by = '') {
-  return `If ${name} is featured: ${pct(chance)} with ${pulls} pulls${by ? ` ${by}` : ''}`;
+// when = valgfri betingelse ('50/50'): brukes når garantien er ukjent og tallet er 50/50-tilfellet, så det aldri står som det eneste.
+export function featuredLine(name, chance, pulls, by = '', when = '') {
+  return `If ${name} is featured${when ? ` and ${when}` : ''}: ${pct(chance)} with ${pulls} pulls${by ? ` ${by}` : ''}`;
 }
 
 // Ukjent garanti: begge tilfellene, hver med betingelsen. branches = { guaranteed, fifty } fra reserveOdds / oddsSummary.

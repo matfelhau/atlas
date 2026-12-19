@@ -43,7 +43,7 @@ test('HSR: Character and Light Cone are a .seg.small switch on one page, not two
 test('Q35: HSR labels the upcoming patch even without a savings model', async () => {
   const game = { ...hsr, savings: undefined, patches: { cycle: 42, known: [['4.8', '2026-12-23']] } };
   const html = await render(page, { game, now, value: { wallet: { items: 12, currency: 0 } } });
-  assert.match(html, /By 4\.8<\/div>/);
+  assert.match(html, /By 4\.8 if 50\/50<\/div>/); // no pull log: guarantee unknown, so the label says which case
   assert.match(html, /12 pulls projected/);
   assert.doesNotMatch(html, /No patch date known/);
 });
@@ -82,4 +82,14 @@ test('a typed zero wallet shows 0 pulls, not Unknown', async () => {
   const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 20 }, guaranteed: { character: false }, wallet: { currency: 0, items: 0 } } });
   assert.match(html, /0 pulls/);
   assert.equal(html.includes('Unknown'), false);
+});
+
+test('unknown guarantee: the main estimate is labelled as the 50/50 case, a known guarantee is not', async () => {
+  const unknown = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 73 }, wallet: { currency: 1600, items: 0 } } });
+  assert.match(unknown, /<p class="muted">If Furina is featured and 50\/50: [^<]+ with 10 pulls\.<\/p>/);
+  assert.match(unknown, /<div class="label">Now if 50\/50<\/div>/);
+  assert.match(unknown, /<div class="label">By [^<]+ if 50\/50<\/div>/);
+  const known = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 73 }, guaranteed: { character: false }, wallet: { currency: 1600, items: 0 } } });
+  assert.match(known, /<p class="muted">If Furina is featured: [^<]+ with 10 pulls\.<\/p>/);
+  assert.doesNotMatch(known, /if 50\/50/);
 });
