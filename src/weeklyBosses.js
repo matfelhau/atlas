@@ -100,7 +100,7 @@ export function bossList(needs, bosses, done = [], rules = { runs: DISCOUNTED_RU
   return [...byId.values()].map((r) => {
     const i = ticked.indexOf(r.bossId);
     const state = i >= 0 ? 'done' : !needsKnown ? 'open' : r.needs?.materials.length ? 'needed' : 'skip';
-    const price = i >= 0 ? (runs === null ? null : i < runs ? cost : after || null) : openPrice;
+    const price = i >= 0 ? (runs === null ? null : i < runs ? cost : after) : openPrice;
     return { ...r, state, price, noRuns: i < 0 && noRuns };
   }).sort((a, b) => rank[a.state] - rank[b.state] || (b.needs?.materials.length || 0) - (a.needs?.materials.length || 0) || (a.bossId === UNKNOWN) - (b.bossId === UNKNOWN) || a.name.localeCompare(b.name));
 }

@@ -36,6 +36,7 @@ const { validateConfig: validatePasses } = require('../passes.cjs');
 const { validateConfig: validateCheckin } = require('../checkin.cjs');
 const { validateConfig: validateCooldowns } = require('../cooldowns.cjs');
 const { validateModel } = require('../savings.cjs');
+const { validBoss } = require('../weeklybosses.cjs'); // same id rule as the stored ticks
 const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
 const { validateConfig: validateLivestream } = require('../livestream.cjs');
@@ -79,7 +80,7 @@ function validate(g) {
     if (!whole(wb.runs, 1, 10)) bad('weeklyBosses.runs must be null or a whole number from 1 to 10');
     if (!whole(wb.cost, 1, 999)) bad('weeklyBosses.cost must be null or a whole number from 1 to 999');
     if (!whole(wb.after, 0, 999)) bad('weeklyBosses.after must be null or a whole number from 0 to 999');
-    if (wb.bosses !== null && !(Array.isArray(wb.bosses) && wb.bosses.length <= 40 && wb.bosses.every((b) => b && typeof b === 'object' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.id || '') && typeof b.name === 'string' && b.name.trim())
+    if (wb.bosses !== null && !(Array.isArray(wb.bosses) && wb.bosses.length <= 40 && wb.bosses.every((b) => b && typeof b === 'object' && validBoss(b.id) && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.id) && typeof b.name === 'string' && b.name.trim())
       && new Set(wb.bosses.map((b) => b.id)).size === wb.bosses.length)) bad('weeklyBosses.bosses must be null or at most 40 { id, name } with different lowercase ids');
   }
   const st = g.stamina;

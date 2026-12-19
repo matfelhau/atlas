@@ -245,6 +245,15 @@ test('noRuns when after is 0 and no runs are left', () => {
   assert.deepEqual([unk.noRuns, unk.price], [false, null]);
 });
 
+test('a ticked row past the limit with after 0 is free, not unknown', () => {
+  const bosses = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
+  const rows = bossList([], bosses, ['a', 'b', 'c', 'd'], echo, false);
+  assert.equal(rows.find((r) => r.bossId === 'd').price, 0);
+  assert.equal(rows.find((r) => r.bossId === 'c').price, 40);
+  const unknownAfter = bossList([], bosses, ['a', 'b', 'c', 'd'], { runs: 3, cost: 40, after: null }, false);
+  assert.equal(unknownAfter.find((r) => r.bossId === 'd').price, null, 'null only when after is unknown');
+});
+
 test('default arguments give the old Genshin rows', () => {
   const rows = bossList(bossNeeds([step('a', 6, 8)], details), allBosses(details), ['regisvine']);
   assert.equal(rows.find((r) => r.bossId === 'dvalin').price, 30);

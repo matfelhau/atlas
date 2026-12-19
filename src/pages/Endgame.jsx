@@ -19,22 +19,22 @@ export default function Endgame({ game, mod, plan, weekly, toggle, state, wish, 
     return () => { live = false; };
   }, [mod]);
 
-  const rules = rulesOf(game) || DEFAULT_RULES;
+  const rules = rulesOf(game); // null: the game has no weeklyBosses config, so no widget (never a Genshin fallback)
   const needsKnown = !!(mod?.plan && mod?.loadDetails);
   // Avkrysninger fra en tidligere uke gjelder ikke lenger, selv om appen har stått på over nullstillingen.
   const week = weekKey(Date.now(), game.checklist?.reset);
   const done = weekly?.week === week ? weekly.done : [];
   const needs = useMemo(() => (needsKnown ? bossNeeds(plan, details) : []), [needsKnown, plan, details]);
   const bosses = useMemo(() => bossesFor(game, details), [game, details]);
-  const rows = useMemo(() => bossList(needs, bosses, done, rules, needsKnown), [needs, bosses, done, rules, needsKnown]);
-  const left = discountLeft(done.length, rules.runs);
+  const rows = useMemo(() => (rules ? bossList(needs, bosses, done, rules, needsKnown) : []), [needs, bosses, done, rules, needsKnown]);
+  const left = discountLeft(done.length, rules?.runs);
   const loading = !!mod?.loadDetails && !details && !Array.isArray(game.weeklyBosses?.bosses);
   const name = (id) => details?.materials?.[id]?.name || id;
   const who = (id) => mod?.find?.(id)?.name || id;
 
   return (
     <>
-      <WeeklyBosses game={game} rows={rows} empty={needsKnown && !loading && needs.length === 0 && rows.length > 0} loading={loading} rules={rules} needsKnown={needsKnown} note={noteText(left, rules, game.checklist?.reset)} name={name} who={who} toggle={toggle} />
+      {rules && <WeeklyBosses game={game} rows={rows} empty={needsKnown && !loading && needs.length === 0 && rows.length > 0} loading={loading} rules={rules} needsKnown={needsKnown} note={noteText(left, rules, game.checklist?.reset)} name={name} who={who} toggle={toggle} />}
       {mod?.endgame && state && details && <Readiness game={game} mod={mod} details={details} state={state} wish={wish} setWish={setWish} />}
     </>
   );

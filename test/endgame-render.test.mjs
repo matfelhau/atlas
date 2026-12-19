@@ -102,6 +102,14 @@ test('the Endgame page does not crash for a game with weeklyBosses and no module
   assert.match(html, /Runs per week unknown · resets Monday 04:00/);
 });
 
+test('the Endgame page shows no Genshin widget for a game without weeklyBosses', async () => {
+  const game = { id: 'zzz', checklist: { reset: { hour: 4, utcOffset: 1 } } };
+  const html = await render(page, { game, mod: null, plan: [], weekly: null, toggle() {}, state: {}, wish: [], setWish() {} });
+  assert.equal(html.includes('Weekly bosses'), false);
+  assert.equal(html.includes('resin'), false);
+  assert.equal(html.includes('widget'), false);
+});
+
 test('no Star Rail word in the shared page or module', async () => {
   const fs = await import('node:fs');
   for (const f of ['../src/pages/Endgame.jsx', '../src/weeklyBosses.js']) {

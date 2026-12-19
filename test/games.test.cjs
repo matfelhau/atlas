@@ -254,6 +254,11 @@ test('weeklyBosses config is validated (#151)', () => {
   assert.throws(() => validate(wb({ bosses: Array.from({ length: 41 }, (_, i) => ({ id: `b${i}`, name: 'B' })) })), /bosses/);
   assert.doesNotThrow(() => validate(wb({ bosses: Array.from({ length: 40 }, (_, i) => ({ id: `b${i}`, name: 'B' })) })));
   assert.throws(() => validate(wb({ bosses: 'x' })), /bosses/);
+  // Same id rule as the stored ticks (electron/weeklybosses.cjs validBoss): a string of 1 to 80 characters.
+  assert.throws(() => validate(wb({ bosses: [{ id: 5, name: 'Five' }] })), /bosses/, 'numeric id');
+  assert.throws(() => validate(wb({ bosses: [{ id: ['a'], name: 'A' }] })), /bosses/, 'array id coerced to a string');
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a'.repeat(81), name: 'A' }] })), /bosses/, 'id over 80 characters');
+  assert.doesNotThrow(() => validate(wb({ bosses: [{ id: 'a'.repeat(80), name: 'A' }] })));
   assert.throws(() => validate({ ...base(), weeklyBosses: 'x' }), /object/);
 });
 
