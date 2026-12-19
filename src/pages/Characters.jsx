@@ -159,7 +159,7 @@ function Roster({ gameId, gameName = '', wishDemo = false, wishReal, mod, owned,
           })}
         </div>}
         {cards && <button className="btn small" aria-pressed={selecting} onClick={() => (selecting ? clearSel() : setSelecting(true))}>Select</button>}
-        {!mode && <input className="search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />}
+        {!mode && <input className="search" placeholder="Search" aria-label="Search characters" value={query} onChange={(e) => setQuery(e.target.value)} />}
       </div>
 
       {cards && selecting && (
