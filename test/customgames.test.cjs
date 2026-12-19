@@ -349,3 +349,22 @@ test('demo sessions of the sample game are never mixed with real sessions', () =
   const onlyDemo = [{ game: 'genshin', start: 1, end: 2, demo: true }];
   assert.equal(demo.visibleSessions(onlyDemo, true).length, 13);
 });
+
+test('an id still referenced by a time-off period is reserved (spec 67)', () => {
+  const builtIn = require('../electron/games/index.cjs');
+  const G = require('../electron/customgames.cjs');
+  const data = { customGames: [], customGamesRemoved: [], sessions: [], breaks: { rest: [], trips: [{ id: 't', name: 'Trip', from: '2026-12-20', to: '2026-12-21', game: 'u-alpha' }] } };
+  assert.ok(G.reservedIds(data).has('u-alpha'));
+  const r = G.add(data, builtIn, builtIn, { name: 'Alpha', process: 'Alpha.exe', template: 'playtime', accent: G.ACCENTS[0].hex }, 1);
+  assert.deepEqual([r.ok, r.id], [true, 'u-alpha-2'], 'a new unrelated game does not inherit the old time off');
+});
+test('time-off id stays reserved after rename, removal and 50 more removals (spec 67)', () => {
+  const builtIn = require('../electron/games/index.cjs');
+  const G = require('../electron/customgames.cjs');
+  const data = { customGames: [], customGamesRemoved: [], sessions: [], breaks: { rest: [], trips: [{ id: 't', name: 'Trip', from: '2026-12-20', to: '2026-12-21', game: 'u-alpha' }] } };
+  const mk = (n) => ({ name: n, process: n.replace(/\W/g, '') + '.exe', template: 'playtime', accent: G.ACCENTS[0].hex });
+  const games = () => [...builtIn, ...data.customGames.map((e) => G.toGame(e))];
+  // Alpha is gone from the list; remove 55 other games so the removed list overflows.
+  for (let i = 0; i < 55; i++) { const r = G.add(data, builtIn, games(), mk('Filler ' + i), i); assert.ok(r.ok); assert.ok(G.remove(data, builtIn, r.id, i)); }
+  assert.equal(G.add(data, builtIn, games(), mk('Alpha'), 99).id, 'u-alpha-2');
+});

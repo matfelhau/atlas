@@ -179,6 +179,7 @@ function dataIds(data) {
   const out = new Set();
   if (!isObj(data)) return out;
   if (Array.isArray(data.sessions)) for (const x of data.sessions) if (typeof x?.game === 'string' && ID.test(x.game)) out.add(x.game);
+  if (isObj(data.breaks) && Array.isArray(data.breaks.trips)) for (const t of data.breaks.trips) if (typeof t?.game === 'string' && ID.test(t.game)) out.add(t.game); // tid fri for et fjernet spill
   for (const v of Object.values(data)) if (isObj(v)) for (const k of Object.keys(v)) if (ID.test(k)) out.add(k);
   return out;
 }

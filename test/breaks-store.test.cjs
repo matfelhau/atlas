@@ -61,3 +61,20 @@ test('a new period for an unknown or inactive game is still rejected', () => {
   assert.equal(b, null);
   assert.equal(applyBreaks(null, ['g'], { trip: { ...trip, game: 'nope' } }, today), null);
 });
+
+test('hidden periods of a removed game do not count against the limit the UI shows (spec 67)', () => {
+  const { MAX_TRIPS } = require('../electron/breaks.cjs');
+  const hiddenTrips = Array.from({ length: MAX_TRIPS }, (_, i) => ({ ...trip, id: 'h' + i, name: 'Old ' + i, game: 'u-gone' }));
+  const stored = { rest: [], trips: hiddenTrips };
+  assert.equal(cleanBreaks(stored, ['g']).trips.length, 0, 'the UI shows zero');
+  const next = applyBreaks(stored, ['g'], { trip: { ...trip, game: null } }, today);
+  assert.ok(next, 'a new global period is accepted');
+  assert.equal(next.trips.filter(t => t.game === 'u-gone').length, MAX_TRIPS, 'hidden periods are kept');
+  assert.equal(cleanBreaks(next, ['g']).trips.length, 1);
+  // visible periods still hit the limit
+  const visible = { rest: [], trips: Array.from({ length: MAX_TRIPS }, (_, i) => ({ ...trip, id: 'v' + i })) };
+  assert.equal(applyBreaks(visible, ['g'], { trip: { ...trip, game: null } }, today), null);
+  // visible and hidden periods are both kept when saving at the limit
+  const both = applyBreaks({ rest: [], trips: [...hiddenTrips, ...visible.trips.slice(0, MAX_TRIPS - 1)] }, ['g'], { trip: { ...trip, game: null } }, today);
+  assert.equal(both.trips.length, MAX_TRIPS * 2);
+});
