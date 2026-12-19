@@ -138,7 +138,7 @@ function state() {
   if (s.demo && !demoSessions) demoSessions = demo();
   const useDemo = s.demo;
   const builds = Builds.builds(s, scanner, store.data.owned);
-  const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
+  const { owned, sessions, sampleOwned = [] } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   if (!dd.passes) samplePasses = null;
@@ -151,7 +151,7 @@ function state() {
     // Korrigert spilletid (away.cjs) kuttes ut først, så dag, uke, rekorder og Wrapped følger med.
     sessions: SessionMerge.mergeSessions(Away.cutSessions(sessions, away), SessionMerge.gapMs(s.mergeGap)),
     away, // korrigert spilletid: { 'spill:start': [{ from, to }] }, bare ekte økter
-    owned,
+    owned, sampleOwned,
     ...seasons.read(store.data, useDemo),
     ...drops.read(store.data, dropContext(useDemo, plan)),
     gallery: store.data.gallery,

@@ -1,12 +1,64 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthState, yearRow, goalRow, titleOf, review, carryOver, newRule } from '../src/resolutions.js';
+import { monthState, yearRow, goalRow, titleOf, review, carryOver, newRule, resolutionModel } from '../src/resolutions.js';
+import demo from '../electron/demo.cjs';
 
 const at = (month, day = 1, hour = 0, min = 0) => +new Date(2026, month, day, hour, min);
 const session = (start, end, game = 'a') => ({ start, end, game });
 const rule = (rule, n, created = at(0)) => ({ kind: 'rule', id: 'a', rule, game: null, n, created });
 const max = rule('max-hours-month', 20);
 const state = (r, sessions, now = at(1)) => monthState(r, sessions, 2026, 0, now);
+
+const sample = { ...session(at(0, 1), at(0, 3), 'genshin'), demo: true };
+const planet = { id: 'petit-planet', name: 'Petit Planet' };
+function snapshot(data, enabled) {
+  const stored = { sessions: [], games: [planet], ...data };
+  return { ...stored, ...demo.activity(stored, enabled, [sample]), ...demo.withDemoData(stored, enabled, at(11)) };
+}
+
+test('toggling demo cannot change a personal verdict, linked hours or year totals', () => {
+  const goal = { ...demo.goals(at(0, 16))[0], id: 'personal', created: at(0) };
+  const link = { kind: 'goal', id: 'link', game: 'genshin', goal: goal.id, created: at(0) };
+  const data = { goals: { genshin: [goal] }, resolutions: { 2026: [max, link] } };
+  const model = enabled => resolutionModel(snapshot(data, enabled), 2026, assert.fail, at(11));
+  const on = model(true), off = model(false);
+  assert.equal(on.rows[0].months[0], 'kept');
+  assert.deepEqual(on.rows, off.rows);
+  assert.deepEqual(on.review, off.review);
+  const own = session(at(0, 3), at(0, 3, 2), 'genshin');
+  const mixed = resolutionModel({ ...data, sessions: [sample, own] }, 2026, assert.fail, at(11));
+  assert.equal(mixed.review.hours, 2);
+  assert.equal(mixed.rows[1].value, 2);
+});
+
+test('sample characters cannot advance a personal collection goal', () => {
+  const goal = { ...demo.goals(at(0, 16))[0], id: 'personal', metric: { kind: 'owned' } };
+  const link = { kind: 'goal', id: 'link', game: 'genshin', goal: goal.id, created: at(0) };
+  const data = { goals: { genshin: [goal] }, resolutions: { 2026: [link] } };
+  const value = stored => resolutionModel(snapshot(stored, true), 2026, assert.fail, at(11)).rows[0].value;
+  assert.equal(value(data), 0);
+  assert.equal(value({ ...data, owned: { genshin: ['one'] } }), 1);
+});
+
+test('demo goals are neither offered nor accepted as personal links', () => {
+  const data = snapshot({ resolutions: { 2026: [max] } }, true);
+  const model = resolutionModel(data, 2026, assert.fail, at(11));
+  assert.deepEqual(model.links, []);
+  assert.equal(model.link({ game: planet.id, goal: 'demo-hours' }), false);
+});
+
+test('demo rules still measure sample sessions until the first personal entry', () => {
+  const data = snapshot({}, true);
+  const model = resolutionModel(data, 2026, (year, list) => {
+    assert.equal(list.length, 1);
+    assert.equal(list[0].n, 20);
+    assert.doesNotMatch(list[0].id, /^demo-/);
+  }, at(11));
+  assert.equal(model.rows[1].months[0], 'missed');
+  assert.equal(model.review.hours, 48);
+  assert.equal(model.rows[3].goal.id, 'demo-days');
+  assert.equal(model.add(max), true);
+});
 
 test('monthly limit clips sessions and ignores the future, other games and earlier months', () => {
   const sessions = [session(at(0, 0, 22), at(0, 1, 20))];
@@ -77,8 +129,7 @@ test('new rules and carry over respect limit, duplicates and goal links', () => 
   assert.deepEqual(carryOver([max], Array(8).fill(late), 2026), []);
 });
 
-test('carrying sample rules keeps them identifiable and malformed years do not break the model', async () => {
-  const { resolutionModel } = await import('../src/resolutions.js');
+test('carrying sample rules keeps them identifiable and malformed years do not break the model', () => {
   const sample = { ...max, id: 'demo-max' };
   const model = resolutionModel({ resolutions: { 2026: [sample], 2027: {}, bad: [] } }, 2026,
     (year, list) => assert.match(list[0].id, /^demo-/), at(11));
@@ -98,8 +149,7 @@ test('titles with and without game', () => {
   }
 });
 
-test('carry over creates a fresh January rule and disables it once added', async () => {
-  const { resolutionModel } = await import('../src/resolutions.js');
+test('carry over creates a fresh January rule and disables it once added', () => {
   const first = { ...max, created: at(0, 2) };
   const state = { sessions: [], games: [], resolutions: { 2026: [first] } };
   const writes = [];

@@ -97,17 +97,24 @@ function create(list, fields, now) {
 export const newRule = (list, { rule, game, n }, now = Date.now()) =>
   create(list, { kind: 'rule', rule, game, n }, now);
 
+const sampleId = id => typeof id === 'string' && id.startsWith('demo-');
 export const linkGoal = (list, game, goal, now = Date.now()) =>
-  create(list, { kind: 'goal', game, goal }, now);
+  sampleId(goal) ? null : create(list, { kind: 'goal', game, goal }, now);
 
 // State and save are injected. No IPC or mutation of the current snapshot.
 export function resolutionModel(state, year, save, now = Date.now()) {
   const current = new Date(now).getFullYear();
-  const { games = [], sessions = [], goals = {}, resolutions = {} } = state;
+  const { games = [], goals = {}, resolutions = {} } = state;
   const validYears = Object.keys(resolutions).filter(y => /^[1-9]\d{3}$/.test(y) && cleanResolutions(resolutions[y])?.length);
-  const list = validYears.includes(String(year)) ? resolutions[year] : [];
+  const entries = validYears.includes(String(year)) ? resolutions[year] : [];
+  const personal = entries.filter(r => !sampleId(r.id) && !sampleId(r.goal));
+  const sample = entries.length > 0 && entries.every(r => sampleId(r.id));
+  const list = sample ? entries : personal;
+  // Rules, linked goal pace and the annual totals must all use the same history.
+  const sessions = (state.sessions || []).filter(s => !!s.demo === sample);
   const nextList = validYears.includes(String(year + 1)) ? resolutions[year + 1] : [];
-  const ctxFor = game => ({ sessions: sessions.filter(s => s.game === game), owned: state.owned?.[game] || [],
+  const ctxFor = game => ({ sessions: sessions.filter(s => s.game === game),
+    owned: state.sampleOwned?.includes(game) ? [] : state.owned?.[game] || [],
     breaks: state.breaks, gameId: game });
   const rows = list.map(res => {
     if (res.kind === 'rule') return { res, title: titleOf(res, games), ...yearRow(res, sessions, year, now) };
@@ -115,21 +122,21 @@ export function resolutionModel(state, year, save, now = Date.now()) {
     return { res, title: row.goal?.title || 'Unknown goal', ...row };
   });
   const links = games.flatMap(game => (goals[game.id] || [])
-    .filter(g => !list.some(r => r.kind === 'goal' && r.goal === g.id && r.game === game.id))
+    .filter(g => !sampleId(g.id) && !personal.some(r => r.kind === 'goal' && r.goal === g.id && r.game === game.id))
     .map(g => ({ game: game.id, goal: g.id, title: game.name + ' · ' + g.title })));
   const stats = review(rows, sessions, year, now);
   const created = Math.max(now, date(year, 0));
   function append(item) {
     if (year < current || !item) return false;
-    save(year, [...list, item]);
+    save(year, [...personal, item]);
     return true;
   }
   return {
     year, games, rows, links, nextList, past: year < current, review: stats,
     years: [...new Set([current, year, ...validYears.map(Number)])].sort((a, b) => a - b),
     remove: id => save(year, list.filter(r => r.id !== id)),
-    add: fields => append(newRule(list, fields, created)),
-    link: item => append(linkGoal(list, item.game, item.goal, created)),
+    add: fields => append(newRule(personal, fields, created)),
+    link: item => append(linkGoal(personal, item.game, item.goal, created)),
     carry(res) {
       if (!stats.show || !carryOver(list, nextList).includes(res)) return;
       const copy = newRule(nextList, res, date(year + 1, 0));

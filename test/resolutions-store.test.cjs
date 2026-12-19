@@ -17,6 +17,8 @@ test('sample rules and links are only shown on empty demo data and never saved',
   assert.deepEqual(demo.stripDemoResolutions([...rows, { ...rows[3], id: 'new-link' }, rule]), [rule]);
   assert.equal(demo.withDemoData({}, false, now).resolutions, undefined);
   assert.equal(demo.withDemoData({ resolutions: { 2024: [rule] } }, true, now).resolutions, undefined);
+  assert.equal(demo.withDemoData({ sessions: [{ game: 'a', start: 1, end: 2 }] }, true, now).resolutions, undefined);
+  assert.equal(demo.withDemoData({ goals: { 'petit-planet': [{ id: 'personal' }] } }, true, now).resolutions, undefined);
 });
 
 test('clean both resolution shapes and enforce exact integer boundaries', () => {

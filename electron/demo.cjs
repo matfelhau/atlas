@@ -72,8 +72,12 @@ const usesSampleRoster = (data, builds) => !data?.owned?.genshin && !builds?.sca
 // Én kilde per visning. En eksplisitt tom samling ([]) betyr at brukeren har valgt selv.
 module.exports.activity = function activity(data, demoOn, samples, builds) {
   const owned = { ...data.owned };
-  if (demoOn && usesSampleRoster(data, builds)) owned.genshin = module.exports.OWNED;
-  return { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
+  const activity = { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
+  if (demoOn && usesSampleRoster(data, builds)) {
+    owned.genshin = module.exports.OWNED;
+    activity.sampleOwned = ['genshin'];
+  }
+  return activity;
 };
 
 // Bruk kun det ene valget fra vinduet, aldri hele listen det viser.
@@ -490,7 +494,8 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
-  if (empty(data?.resolutions)) out.resolutions = module.exports.resolutions(now);
+  // Sample resolutions need both the sample sessions and their linked sample goal.
+  if (empty(data?.resolutions) && empty(data?.sessions) && out.goals) out.resolutions = module.exports.resolutions(now);
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
   if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
