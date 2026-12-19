@@ -3,6 +3,7 @@
 // Pakken er med vilje et eget, selvstendig format, så den senere kan lastes opp til skylagring.
 // Bare egne data tas med; cache som banners.json og events.json hentes på nytt av seg selv.
 const fs = require('fs');
+const { isDeepStrictEqual } = require('node:util');
 const crypto = require('crypto');
 const path = require('path');
 const { EMPTY, validSession } = require('./migrate.cjs');
@@ -66,7 +67,7 @@ function create(dir, kind, { at = Date.now(), version = '', preserve = [] } = {}
   const b = bundle(dir, { at, version, daily: kind === 'daily' });
   if (!valid(b)) return null;
   // Ikke erstatt dagens fil eller bruk en plass i kvoten med en kopi som ikke kan gjenopprettes.
-  if (kind === 'daily' && (!inspect(b).ok || preserve.some(f => !(f in b.files)))) return null;
+  if (kind === 'daily' && (!inspect(b).ok || !preservesEntries(b.files, preserve))) return null;
   let name = fileName(kind, at);
   if (kind !== 'daily') {
     const folder = path.join(dir, DIR);
@@ -132,6 +133,13 @@ function prune(dir, protectedName = null, dailyName = null) {
   return removed;
 }
 
+// En delvis skadet kopi kan fortsatt ha den eneste lesbare historikken.
+function preservesEntries(files, preserve) {
+  return preserve.every(([file, chars]) => file in files && Object.entries(chars).every(
+    ([id, entry]) => isDeepStrictEqual(files[file].chars?.[id], entry)
+  ));
+}
+
 // list() kan vise pakker som ikke kan gjenopprettes. Les dagens fil direkte
 // for å skille manglende eller ødelagt innhold fra midlertidige lesefeil.
 // null betyr ingen skriving. Ellers må erstatningen ha alle lesbare tilleggsfiler.
@@ -145,7 +153,8 @@ function dailyRequirements(dir, at) {
   const { ok, problems } = inspect(pack);
   if (ok) return null;
   if (!isObj(pack?.files)) return [];
-  return OPTIONAL.filter(f => f in pack.files && !problems.some(p => p.file === f));
+  return OPTIONAL.filter(f => f in pack.files && !problems.some(p => p.file === f))
+    .map(f => [f, pack.files[f].chars ?? {}]);
 }
 
 // Kalles ved oppstart (før dataene lastes) og jevnlig mens Atlas kjører.

@@ -125,3 +125,20 @@ for (const file of ['history.json', 'scans.json']) {
     assert.deepEqual(Backup.raw(dir, name).files[file], section);
   });
 }
+
+for (const file of ['history.json', 'scans.json']) {
+  test('auto: a valid empty ' + file + ' cannot erase recoverable entries', t => {
+    const other = file === 'history.json' ? 'scans.json' : 'history.json';
+    const section = { chars: { asta: [1] } };
+    const { dir, target } = setup(t, { 'atlas-data.json': {}, [file]: section, [other]: { chars: [] } });
+    const before = fs.readFileSync(target);
+    for (const empty of [{}, { chars: {} }, { chars: { welt: [2] } }, { chars: { asta: [] } }]) {
+      fs.writeFileSync(path.join(dir, file), JSON.stringify(empty));
+      assert.equal(Backup.inspect(Backup.bundle(dir, opts)).ok, true);
+      assert.deepEqual(Backup.auto(dir, opts), []);
+      assert.deepEqual(fs.readFileSync(target), before);
+    }
+    fs.writeFileSync(path.join(dir, file), JSON.stringify({ chars: { ...section.chars, welt: [2] } }));
+    assert.deepEqual(Backup.auto(dir, opts), [name]);
+  });
+}
