@@ -1,6 +1,8 @@
 // Designreferansen (#/design): alle felles byggeklosser på én side, slik docs/DESIGN.md beskriver dem.
 // Skjermbildetestene tar bilde av den, så en endring i en felles stil synes her først.
 import { useState } from 'react';
+import SideMenu from '../SideMenu.jsx';
+import { insightsMenu } from '../nav.js';
 import { Toggle, Row } from '../settingsParts.jsx';
 import { FONT_SIZES, RADII } from '../design.js';
 
@@ -86,6 +88,10 @@ export default function DesignReference() {
       </section>
 
       <div className="dr-grid">
+        <section className="widget">
+          <div className="w-head">Side menu<span className="w-note">Games and Insights</span></div>
+          <SideMenu menu={insightsMenu()} current="report" label="Example Insights sections" />
+        </section>
         <section className="widget">
           <div className="w-head">Type scale</div>
           {FONT_SIZES.slice().reverse().map((n) => <div key={n} className="dr-type" style={{ fontSize: n }}>{n}px Atlas</div>)}
