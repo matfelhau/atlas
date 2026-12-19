@@ -67,7 +67,7 @@ A scheduled task runs every Monday. Each run:
 3. For every `Out of date` or `Check this week` line about patches or resets, it checks official
    sources (HoYoverse news and livestream announcements, the publisher's site, or reliable game
    press) and updates `patches.known` and `resets` in `electron/games/<game>.cjs`, with the source
-   in the file's comment. Never guess a date: a predicted date stays predicted (the app already
+   in the file's comment (for Wuthering Waves, the version notices on https://wutheringwaves.kurogames.com/en/main/news are the source for `patches`, with a `sources` entry). Never guess a date: a predicted date stays predicted (the app already
    shows it as "Expected") until it is announced. For an `endgame` line ("No lineup for the ... reset"),
    it adds the cycle to `src/data/genshin-endgame.json` from official sources only (HoYoverse news,
    or the in-game lineup once it is live), with the source URL in `source`: `mode`, `start` (the

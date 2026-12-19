@@ -58,14 +58,34 @@ function matching(words, value) {
   return list.filter((w, i) => isObj(w) && Number.isFinite(w.conf) && want !== undefined && tokens(w.text, lone(list[i + 1])).includes(want));
 }
 
+// Keep the original number until review, outside the saved stats. A space-separated
+// number must match consecutive words as a whole, never its digits independently.
+const statSources = new WeakMap();
+function sourceWords(words, { raw, value }) {
+  const groups = raw.split(/\s+/);
+  if (groups.length === 1) return matching(words, value);
+  const list = Array.isArray(words) ? words : [];
+  const text = list.map((w) => typeof w?.text === 'string' ? w.text.trim().replace(/\s+/g, ' ') : '');
+  const whole = groups.join(' ');
+  const hits = [];
+  for (let i = 0; i < list.length; i++) {
+    if (text[i] === whole) hits.push(list[i]);
+    else if (groups.every((g, j) => text[i + j] === g)) hits.push(...list.slice(i, i + groups.length));
+  }
+  return hits.filter((w) => Number.isFinite(w.conf));
+}
+
 // Laveste sikkerhet blant ordene som viser verdien, og boksen til det ordet. null når ingen ord passer (aldri en gjettet verdi).
 function fieldInfo(patch, words) {
   const out = {};
+  const sources = statSources.get(patch?.stats);
   for (const [field, value] of Object.entries(fieldValues(patch))) {
+    const key = field.startsWith('stat.') ? field.slice(5) : null;
+    const source = sources && Object.hasOwn(sources, key) ? sources[key] : null;
     const parts = Array.isArray(value) ? value : [value];
     let low = null;
     for (const p of parts) {
-      for (const w of matching(words, p)) if (low === null || w.conf < low.conf) low = w;
+      for (const w of source ? sourceWords(words, source) : matching(words, p)) if (low === null || w.conf < low.conf) low = w;
     }
     out[field] = low ? { conf: Math.round(low.conf), box: isObj(low.box) ? low.box : null } : null;
   }
@@ -129,4 +149,4 @@ function optionsFor(field, value, alts = []) {
   return out.slice(0, MAX_OPTIONS);
 }
 
-module.exports = { UNSURE, MAX_OPTIONS, isField, validValue, fieldValues, rawOf, fieldInfo, fieldConfidence, lowest, confusions, optionsFor };
+module.exports = { statSources, UNSURE, MAX_OPTIONS, isField, validValue, fieldValues, rawOf, fieldInfo, fieldConfidence, lowest, confusions, optionsFor };
