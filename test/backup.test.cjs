@@ -903,3 +903,10 @@ test('prune never deletes the last restorable copy when newer archives have vers
   Backup.prune(d2);
   for (let d = 1; d <= 14; d++) assert.ok(files(d2).includes(Backup.fileName('daily', at(d))), String(d));
 });
+
+test('mode logs count as game data even without any recorded sessions', () => {
+  const { modeRuns } = require('./fixtures/data/0.1.88-mode-runs.json');
+  assert.equal(Backup.compare(pack({ modeRuns: [] }), cur({})).ok, false);
+  assert.equal(Backup.compare(pack({ modeRuns }), cur({})).groups.added.games.count, 1);
+  assert.equal(Backup.compare(pack({}), cur({ modeRuns })).groups.removed.games.count, 1);
+});
