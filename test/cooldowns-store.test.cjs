@@ -162,3 +162,21 @@ test('own timer actions isolate games, disambiguate simultaneous entries and enf
   for (let i = 2; i < 12; i++) full = apply(full, add);
   assert.equal(apply(full, add), null);
 });
+
+test('simultaneous timers one millisecond from ready retain distinct IDs and the original deadline', () => {
+  const readyAt = NOW + 1;
+  const apply = (data, action) => C.applyCooldown(data, [garden], 'p', 'c', action, NOW);
+  let data = {};
+  for (let i = 0; i < C.OWN_MAX; i++) {
+    data = apply(data, { add: { label: 'Plot ' + i, readyAt } });
+    assert.ok(data, 'timer ' + (i + 1) + ' must fit');
+    assert.deepEqual(data.p.c.list[i], own(NOW + i, readyAt, 'Plot ' + i));
+  }
+  const reopened = C.read(JSON.parse(JSON.stringify(data)), [garden], readyAt);
+  assert.deepEqual(reopened, data);
+  assert.equal(apply(reopened, { add: { readyAt } }), null);
+  const remaining = apply(reopened, { remove: NOW + 2 });
+  assert.deepEqual(remaining.p.c.list, data.p.c.list.filter(i => i.label !== 'Plot 2'));
+  assert.equal(C.cleanEntry(own(NOW + 2, readyAt), NOW), null, 'single timers stay strict');
+  assert.equal(C.cleanOwn({ list: [own(NOW + 1000, readyAt)] }, NOW), null, 'reject unrelated clock errors');
+});

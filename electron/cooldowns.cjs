@@ -36,11 +36,11 @@ function validateConfig(list, weeklyIds, bad) {
 }
 
 // Én lagret avlesning renset, eller null. now = tid for sjekk mot fremtiden.
-function cleanEntry(raw, now = Date.now()) {
+function cleanEntry(raw, now = Date.now(), idOffset = 0) {
   if (!plain(raw) || !num(raw.at) || raw.at <= 0 || raw.at > now + SKEW) return null;
   if (!SRC.includes(raw.src)) return null;
   if (raw.readyAt === null) return { readyAt: null, at: Math.round(raw.at), src: raw.src };
-  if (!num(raw.readyAt) || raw.readyAt < raw.at || raw.readyAt - raw.at > MAX_LENGTH) return null;
+  if (!num(raw.readyAt) || raw.readyAt < raw.at - idOffset || raw.readyAt - raw.at > MAX_LENGTH) return null;
   return { readyAt: Math.round(raw.readyAt), at: Math.round(raw.at), src: raw.src };
 }
 
@@ -49,7 +49,8 @@ function cleanOwn(raw, now = Date.now()) {
   const seen = new Set();
   const list = [];
   for (const item of raw.list) {
-    const entry = cleanEntry(item, now);
+    // Simultaneous timers increment at for unique IDs, even past a very close deadline.
+    const entry = cleanEntry(item, now, OWN_MAX - 1);
     if (!entry || entry.readyAt === null || seen.has(entry.at)) continue;
     seen.add(entry.at);
     const label = typeof item.label === 'string' ? item.label.trim().slice(0, LABEL_MAX) : '';
@@ -110,7 +111,6 @@ function applyCooldown(all, games, gameId, id, action, now = Date.now(), src = '
       if (!num(readyAt) || readyAt <= now || readyAt > now + MAX_LENGTH || list.length >= OWN_MAX) return null;
       let at = now;
       while (list.some(i => i.at === at)) at++;
-      if (at > readyAt) return null;
       rows[id] = cleanOwn({ list: [...list, { at, label, readyAt, src }] }, now);
     } else if (Object.hasOwn(action, 'remove')) {
       const index = list.findIndex(i => i.at === action.remove);

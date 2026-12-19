@@ -29,6 +29,7 @@ import { applyVersionNote } from './versionDiary.js';
 import { applySavings } from './savings.js';
 import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
+import { applyResolutions } from './resolutions.js';
 import { applyToggle } from './weeklyBosses.js';
 import { setCount as applyBagCount } from './bag.js';
 import { planGearChange, withSavedWeapons } from './gear.js';
@@ -180,6 +181,12 @@ export default function App() {
     if (!spending) return;
     setState({ ...state, spending });
     window.atlas.setSpending(gameId, value);
+  };
+  const setResolutions = (year, list) => {
+    const resolutions = applyResolutions(state.resolutions, state.games, year, list);
+    if (!resolutions) return;
+    setState({ ...state, resolutions });
+    window.atlas.setResolutions(year, list);
   };
   const setGoals = (gameId, list) => {
     const goals = applyGoals(state.goals, state.games, gameId, list);
@@ -372,7 +379,7 @@ export default function App() {
         ) : game ? (
           <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
-          <Insights state={state} route={route} setPulls={setPulls} />
+          <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (
           <Achievements state={state} view={route[1] || ''} setPlayed={setPlayed} />
         ) : page === 'whats-new' ? (

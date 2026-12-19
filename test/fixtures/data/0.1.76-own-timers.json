@@ -880,5 +880,24 @@
         "used": 0
       }
     }
+  },
+  "resolutions": {
+    "2026": [
+      {
+        "id": "r-limit",
+        "created": 1767225600000,
+        "kind": "rule",
+        "game": null,
+        "rule": "max-hours-month",
+        "n": 20
+      },
+      {
+        "id": "r-goal",
+        "created": 1767225600000,
+        "kind": "goal",
+        "game": "genshin",
+        "goal": "g-1"
+      }
+    ]
   }
 }
