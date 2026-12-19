@@ -1,7 +1,8 @@
 import { uiDate } from '../labels.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { buildFor, talentLevels, farmDays } from '../character.js';
 import { move, valid } from '../upgrades.js';
+import { planDrops } from '../doubleDrops.js';
 import SharedFarming from './SharedFarming.jsx';
 import Waste from './Waste.jsx';
 import Bag from './Bag.jsx';
@@ -12,10 +13,10 @@ const day = (key) => uiDate(key + 'T12:00:00Z', { weekday: 'short', day: 'numeri
 export default function Plan(props) {
   if (props.view === 'waste') return <Waste game={props.game} log={props.resinLog} />;
   if (props.view === 'bag') return <Bag gameId={props.gameId} mod={props.mod} plan={props.plan} bag={props.bagAll} scannerOn={props.scannerOn} setBag={props.setBag} />;
-  return props.view === 'sources' ? <SharedFarming gameId={props.gameId} mod={props.mod} plan={props.plan} weekly={props.weekly} reset={props.reset} bag={props.bag} /> : <Upgrades {...props} />;
+  return props.view === 'sources' ? <SharedFarming {...props} /> : <Upgrades {...props} />;
 }
 
-export function Upgrades({ gameId, mod, plan, setPlan, builds, details }) {
+export function Upgrades({ gameId, game, mod, plan, setPlan, builds, details, doubleDrops, sample, now = Date.now() }) {
   const { kinds, weekdays, unit, perDay, stepCost, finishDates } = mod.plan;
   const label = (i) => (i.kind === 'level' ? 'Level' : kinds[i.slot][1]);
   const [all, setAll] = useState(details || null);
@@ -23,8 +24,9 @@ export function Upgrades({ gameId, mod, plan, setPlan, builds, details }) {
   const [form, setForm] = useState({ char: '', kind: '0', from: '', to: '' });
 
   const items = plan.filter(valid);
-  const costs = useMemo(() => items.map((i) => stepCost(i, all)), [items, all, stepCost]);
-  const dates = useMemo(() => finishDates(costs, perDay, Date.now()), [costs, perDay, finishDates]);
+  const base = items.map(i => stepCost(i, all));
+  const { costs, notes } = planDrops(items, all, base, game, doubleDrops, now, sample);
+  const dates = finishDates(costs, perDay, now);
   const unknown = costs.filter((c) => c.unknown).length;
   const total = costs.reduce((s, c) => s + (c.unknown ? 0 : c.resin), 0);
   const estimated = items.some((i, n) => i.kind === 'level' && !costs[n].unknown); // nivåsteg er et snitt: totalen får ~
@@ -74,6 +76,7 @@ export function Upgrades({ gameId, mod, plan, setPlan, builds, details }) {
           );
         })}
         {items.some((i) => i.kind === 'level') && <div className="muted savings-note">~ means estimated from averages.</div>}
+        {notes.map(note => <p className="muted small" key={note}>{note}</p>)}
         <div className="plan-add">
           <select className="search" value={form.char} onChange={(e) => pick({ char: e.target.value })} aria-label="Character">
             <option value="">Character</option>
