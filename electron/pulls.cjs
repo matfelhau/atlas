@@ -62,4 +62,22 @@ function applyPulls(all, games, gameId, value) {
   return next;
 }
 
-module.exports = { MAX_LOG, MAX_WALLET, validDay, cleanEntry, cleanPulls, applyPulls };
+// Tar bort det som fortsatt er demo-verdier (d) fra en pulls-rad før lagring: samme lommebok, og pity/garanti med
+// demo-figuren. Brukes av main (electron/demo.cjs stripDemoPulls) og av vinduet (src/pulls.js), så skjermen etter
+// lagring viser det samme som etter omstart. Gir null når ingenting eget er igjen.
+function stripDemoEntry(value, d) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  if (!d || typeof d !== 'object') return value;
+  const out = { ...value };
+  if (out.wallet && d.wallet && out.wallet.currency === d.wallet.currency && out.wallet.items === d.wallet.items) delete out.wallet;
+  const drop = (key) => {
+    if (!out[key] || typeof out[key] !== 'object' || !d[key] || out[key].character !== d[key].character) return;
+    const { character, ...rest } = out[key];
+    if (Object.keys(rest).length) out[key] = rest; else delete out[key];
+  };
+  drop('pity');
+  drop('guaranteed');
+  return Object.keys(out).length ? out : null;
+}
+
+module.exports = { MAX_LOG, MAX_WALLET, validDay, cleanEntry, cleanPulls, applyPulls, stripDemoEntry };
