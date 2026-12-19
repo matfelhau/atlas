@@ -67,23 +67,26 @@ test('stars only and depth only reads are saved', () => {
 test('confirm sets sure on that run only, remove deletes that run only', () => {
   let all = Log.record({}, GAMES, 'genshin', read({ conf: 40 }), NOW).all;
   all = Log.record(all, GAMES, 'genshin', read({ stars: 30, conf: 40 }), NOW + 20 * MIN).all;
-  const confirmed = Log.applyRun(all, GAMES, 'genshin', { confirm: NOW });
+  const confirmed = Log.applyRun(all, GAMES, 'genshin', { confirm: NOW, mode: 'Spiral Abyss' });
   assert.deepEqual(confirmed.genshin.runs.map((r) => r.sure), [false, true]);
-  const removed = Log.applyRun(all, GAMES, 'genshin', { remove: NOW });
+  const removed = Log.applyRun(all, GAMES, 'genshin', { remove: NOW, mode: 'Spiral Abyss' });
   assert.deepEqual(removed.genshin.runs.map((r) => r.at), [NOW + 20 * MIN]);
   assert.equal(all.genshin.runs.length, 2, 'the input is not changed');
 });
 
 test('applyRun: unknown at, unknown game, extra keys and wrong types give null', () => {
   const all = Log.record({}, GAMES, 'genshin', read(), NOW).all;
-  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NOW + 1 }), null);
-  assert.equal(Log.applyRun(all, GAMES, 'hsr', { remove: NOW }), null);
-  assert.equal(Log.applyRun(all, GAMES, 'nope', { remove: NOW }), null);
-  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NOW, confirm: NOW }), null);
-  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NOW, extra: 1 }), null);
+  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NOW + 1, mode: 'Spiral Abyss' }), null);
+  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NOW }), null, 'the mode is required');
+  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NOW, mode: 5 }), null);
+  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NOW, mode: 'Imaginarium Theater' }), null, 'same time, other mode');
+  assert.equal(Log.applyRun(all, GAMES, 'hsr', { remove: NOW, mode: 'Spiral Abyss' }), null);
+  assert.equal(Log.applyRun(all, GAMES, 'nope', { remove: NOW, mode: 'Spiral Abyss' }), null);
+  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NOW, confirm: NOW, mode: 'Spiral Abyss' }), null);
+  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NOW, mode: 'Spiral Abyss', extra: 1 }), null);
   assert.equal(Log.applyRun(all, GAMES, 'genshin', { stars: 36 }), null);
-  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: '1' }), null);
-  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NaN }), null);
+  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: '1', mode: 'Spiral Abyss' }), null);
+  assert.equal(Log.applyRun(all, GAMES, 'genshin', { remove: NaN, mode: 'Spiral Abyss' }), null);
   assert.equal(Log.applyRun(all, GAMES, 'genshin', 5), null);
   assert.equal(Log.applyRun(all, GAMES, 'genshin', null), null);
   assert.equal(Log.applyRun(all, GAMES, 'genshin', []), null);
@@ -135,4 +138,24 @@ test('main keeps the endgame reader behind the ENDGAME_READER flag, off by defau
   assert.match(src, /EndgameLog\.applyRun\(/);
   const pre = require('fs').readFileSync(require('path').join(__dirname, '../electron/preload.cjs'), 'utf8');
   assert.match(pre, /setEndgameRun: \(gameId, value\) => ipcRenderer\.invoke\('set-endgame-run', gameId, value\)/);
+});
+
+test('two modes with the same timestamp: remove and confirm only touch the run of the given mode', () => {
+  const theater = { mode: 'Imaginarium Theater', stars: null, starsMax: null, depth: { act: 8 }, conf: 40, teams: {} };
+  let all = Log.record({}, GAMES, 'genshin', read({ conf: 40 }), NOW).all;
+  all = Log.record(all, GAMES, 'genshin', theater, NOW).all;
+  assert.equal(all.genshin.runs.length, 2);
+  const removed = Log.applyRun(all, GAMES, 'genshin', { remove: NOW, mode: 'Imaginarium Theater' });
+  assert.deepEqual(removed.genshin.runs.map((r) => r.mode), ['Spiral Abyss']);
+  const kept = Log.applyRun(all, GAMES, 'genshin', { confirm: NOW, mode: 'Spiral Abyss' });
+  assert.deepEqual(kept.genshin.runs.map((r) => [r.mode, r.sure]).sort(), [['Imaginarium Theater', false], ['Spiral Abyss', true]]);
+});
+
+test('two reads of one mode at the same millisecond keep distinct ids', () => {
+  let all = Log.record({}, GAMES, 'genshin', read(), NOW).all;
+  all = Log.record(all, GAMES, 'genshin', read({ stars: 30 }), NOW).all;
+  const ats = all.genshin.runs.map((r) => r.at);
+  assert.equal(new Set(ats).size, 2);
+  const removed = Log.applyRun(all, GAMES, 'genshin', { remove: ats[0], mode: 'Spiral Abyss' });
+  assert.equal(removed.genshin.runs.length, 1);
 });

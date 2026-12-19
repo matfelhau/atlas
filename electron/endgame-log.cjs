@@ -74,22 +74,25 @@ function record(all, gameIds, gameId, read, now = Date.now()) {
   const mine = base[gameId]?.runs || [];
   const last = mine.find((r) => r.mode === run.mode);
   if (last && last.stars === run.stars && sameDepth(last.depth, run.depth) && now - last.at < REPEAT) return { all, status: 'unchanged' };
+  // A run is identified by mode + at, so two runs of one mode never share a time: a clash moves the newer one on by 1 ms.
+  while (mine.some((r) => r.mode === run.mode && r.at === run.at)) run.at += 1;
   return { all: { ...base, [gameId]: { runs: cleanRuns([run, ...mine]) } }, status: run.sure ? 'saved' : 'unsure' };
 }
 
-// A change from the Results widget. value: { confirm: at } sets sure on that run, { remove: at } deletes it. Nothing else is
-// accepted. Returns the new object, or null for bad input, an unknown game or an unknown run.
+// A change from the Results widget. value: { confirm: at, mode } sets sure on that run, { remove: at, mode } deletes it. A run is
+// identified by its mode and its time together (two modes can be read in the same millisecond). Nothing else is accepted. Returns the new object, or null for bad input, an unknown game or an unknown run.
 function applyRun(all, gameIds, gameId, value) {
   if (!known(gameIds, gameId) || !plain(value)) return null;
   const keys = Object.keys(value);
-  if (keys.length !== 1 || (keys[0] !== 'confirm' && keys[0] !== 'remove')) return null;
-  const at = value[keys[0]];
-  if (typeof at !== 'number' || !Number.isFinite(at)) return null;
+  const action = keys.find((k) => k === 'confirm' || k === 'remove');
+  if (keys.length !== 2 || !action || !keys.includes('mode')) return null;
+  const at = value[action];
+  if (typeof at !== 'number' || !Number.isFinite(at) || typeof value.mode !== 'string') return null;
   const base = cleanLog(all);
   const runs = base[gameId]?.runs || [];
-  const i = runs.findIndex((r) => r.at === at);
+  const i = runs.findIndex((r) => r.at === at && r.mode === value.mode);
   if (i < 0) return null;
-  const next = keys[0] === 'remove' ? runs.filter((_, k) => k !== i) : runs.map((r, k) => (k === i ? { ...r, sure: true } : r));
+  const next = action === 'remove' ? runs.filter((_, k) => k !== i) : runs.map((r, k) => (k === i ? { ...r, sure: true } : r));
   return { ...base, [gameId]: { runs: next } };
 }
 

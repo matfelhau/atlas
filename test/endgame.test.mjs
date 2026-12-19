@@ -349,9 +349,9 @@ test('the renderer sees the same log rules as main', () => {
   const games = ['genshin'];
   const first = record({}, games, 'genshin', { mode: A, stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 40 }, at(2026, 12, 18));
   assert.equal(first.status, 'unsure');
-  const confirmed = applyRun(first.all, games, 'genshin', { confirm: at(2026, 12, 18) });
+  const confirmed = applyRun(first.all, games, 'genshin', { confirm: at(2026, 12, 18), mode: A });
   assert.equal(confirmed.genshin.runs[0].sure, true);
-  assert.equal(applyRun(first.all, games, 'genshin', { remove: 1 }), null);
+  assert.equal(applyRun(first.all, games, 'genshin', { remove: 1, mode: A }), null);
 });
 
 test('resultStats: "Deepest, last read" is the depth of the newest sure run, not the best run of the cycle', () => {

@@ -81,8 +81,8 @@ export function ResultsView({ game, modes, reads = {}, runs = [], find = () => u
                         })}
                         <td><span className={`chip${level.chip ? ` ${level.chip}` : ''}`}>{level.label}</span> <span className="muted">{readDate(r.run.at)}</span></td>
                         <td>
-                          {!r.run.sure && <><button className="btn small" onClick={() => setRun({ confirm: r.run.at })}>Confirm</button>{' '}</>}
-                          <button className="btn ghost small" onClick={() => setRun({ remove: r.run.at })}>Remove</button>
+                          {!r.run.sure && <><button className="btn small" onClick={() => setRun({ confirm: r.run.at, mode: r.run.mode })}>Confirm</button>{' '}</>}
+                          <button className="btn ghost small" onClick={() => setRun({ remove: r.run.at, mode: r.run.mode })}>Remove</button>
                         </td>
                       </tr>
                     );

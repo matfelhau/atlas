@@ -816,7 +816,7 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   store.save();
   return true;
 });
-// Endgame results: bare { confirm: at } og { remove: at } (electron/endgame-log.cjs). Skanneren er den eneste som legger til resultater.
+// Endgame results: { confirm: at, mode } og { remove: at, mode } (electron/endgame-log.cjs). Skanneren er den eneste som legger til resultater.
 ipcMain.handle('set-endgame-run', (_e, gameId, value) => {
   // Demo rows are shown only for Genshin (electron/demo.cjs); never save a change made on them.
   if (settings.read(store.data).demo && gameId === 'genshin' && !EndgameLog.hasRuns(store.data.endgameLog, gameId)) return false;
