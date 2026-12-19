@@ -1,7 +1,11 @@
 // Ren logikk for Pulls-siden: pity, 50/50-statistikk og redigering. Testes i test/pulls.test.mjs.
 // Validering og lagring er delt med main-prosessen (electron/pulls.cjs).
 import shared from '../electron/pulls.cjs';
-export const { MAX_LOG, validDay, cleanEntry, cleanPulls, applyPulls } = shared;
+export const { MAX_LOG, validDay, cleanEntry, cleanPulls, applyPulls, stripDemoEntry } = shared;
+// Live pulls after a save, the same as main (set-pulls): while the shown row is the demo one, demo wallet, pity and
+// guarantee are dropped, so odds after an edit match a reload. isDemo: the row on screen is demo data.
+export const pullsAfterSave = (pulls, games, gameId, value, isDemo) =>
+  applyPulls(pulls, games, gameId, isDemo ? stripDemoEntry(value, pulls?.[gameId]) || {} : value);
 
 // Antall pulls lommeboken rekker. rate = valuta per pull (160 for Genshin, HSR og ZZZ).
 // Gir null (ukjent, ikke 0) når lommeboken mangler eller verken currency eller items er et tall.
