@@ -211,3 +211,32 @@ test('parseDexHome ignores punctuation-only tokens when the digits are sure', ()
 test('the Collections reader stays switched off', () => {
   assert.equal(require('../electron/games/petit-planet.cjs').collections.reader, false);
 });
+
+// Codex on #308 (93606e8): token boundaries and confidence, for all six categories.
+const SIX = require('../electron/games/petit-planet.cjs').collections.categories;
+const DexStore = require('../electron/dex.cjs');
+for (const cat of SIX) {
+  test(`parseDexHome ${cat.id}: "${cat.label}:44/50" at 15% is unsure, not a null conf`, () => {
+    const r = parseDexHome(`${cat.label}:44/50`, [{ text: `${cat.label}:44/50`, conf: 15 }], SIX);
+    assert.deepEqual(r.map((x) => [x.id, x.have, x.total, x.conf]), [[cat.id, 44, 50, 15]]);
+    const split = parseDexHome(`${cat.label}:44/50`, [{ text: `${cat.label}:`, conf: 90 }, { text: '44/50', conf: 15 }], SIX);
+    assert.equal(split[0].conf, 15);
+    // a contributing word with no conf is unsure, never sure
+    const noConf = parseDexHome(`${cat.label}:44/50`, [{ text: `${cat.label}:44/50` }], SIX);
+    assert.ok(noConf[0].conf !== null && noConf[0].conf < 70);
+    // a stored 3/160 is not overwritten by this read
+    const game = { id: 'pp', collections: { categories: SIX } };
+    const a = DexStore.applyRead({}, game, [{ id: cat.id, have: 3, total: 160, conf: 90 }], 1).all;
+    const res = DexStore.applyRead(a, game, r, 2);
+    assert.equal(res.status, 'unsure');
+    assert.equal(res.all.pp.cats[cat.id].have, 3);
+  });
+
+  test(`parseDexHome ${cat.id}: "${cat.label} |44/50|" never turns pipes into 1`, () => {
+    const r = parseDexHome(`${cat.label} |44/50|`, [{ text: '|44/50|', conf: 95 }], SIX);
+    assert.deepEqual(r.map((x) => [x.id, x.have, x.total, x.conf]), [[cat.id, 44, 50, 95]]);
+    const glued = parseDexHome(`${cat.label} |44/50|`, [{ text: '|44/', conf: 95 }, { text: '50|', conf: 40 }], SIX);
+    assert.deepEqual(glued.map((x) => [x.have, x.total, x.conf]), [[44, 50, 40]]);
+    assert.deepEqual(parseDexHome(`${cat.label} 9|/160`, [], SIX), [], 'a pipe inside the count is refused');
+  });
+}

@@ -4,6 +4,7 @@
 // Regexene for teapot og butikk må kontrolleres mot ekte skjermbilder før de regnes som ferdige (docs/specs/120.md).
 
 const { findName, fixDigits } = require('./scan-parse.cjs');
+const { UNSURE } = require('./scan-confidence.cjs');
 
 // --- Resin (Paimon menu / Replenish Resin pop-up: "Original Resin 143/200") ---
 const MAX = 200; // Original Resin cap; a different max in the text means a misread
@@ -102,7 +103,8 @@ module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX,
 
 // --- Collections (idea 70): the collection book's home screen, e.g. "Creatures 96/160" ---
 // Only the numbers are read. The label format and the count position are guesses until real screenshots exist (docs/specs/70.md).
-const COUNT = /(?<![0-9A-Za-z|])([0-9A-Za-z|]{1,5})\s*\/\s*([0-9A-Za-z|]{1,5})(?![0-9A-Za-z|])/;
+// '|' is a token boundary, never a digit: it is not allowed inside the count.
+const COUNT = /(?<![0-9A-Za-z])([0-9A-Za-z]{1,5})\s*\/\s*([0-9A-Za-z]{1,5})(?![0-9A-Za-z])/;
 const DEX_MAX = 9999;
 
 // OCR often reads 6 as G, 5 as S and 8 as B in numbers; fixDigits covers l, I, O and n.
@@ -146,12 +148,18 @@ function parseDexHome(text, words, categories) {
     const have = dexDigits(m[1]);
     const total = dexDigits(m[2]);
     if (have === null || total === null || total < 1 || have > DEX_MAX || total > DEX_MAX) continue;
-    // Words of the count itself: OCR may wrap or split it ("(44/50)", "44/", "/50"), so a word counts when its letters, digits
-    // and slashes sit inside the matched count. Pure punctuation tokens carry no confidence and are skipped, never read as "sure".
+    // Words of the count itself. OCR may glue a label to the count ("Creatures:44/50"), wrap it ("(44/50)", "|44/", "/50") or
+    // split it, so each word is cut into pieces at every character that is not a letter, digit or slash ('|', ':' ...), and a word
+    // contributes when one of its pieces sits inside the matched count. Pure punctuation pieces are skipped. A contributing word
+    // with no usable conf counts as just under UNSURE, and when words exist but none contributes the read is unsure too.
+    // With no words at all (text only) there is no OCR confidence and conf stays null.
     const span = `${m[1]}/${m[2]}`.replace(/\s+/g, '');
-    const keep = (t) => String(t ?? '').replace(/[^A-Za-z0-9/]/g, '');
-    const confs = (Array.isArray(words) ? words : []).filter((w) => { const k = keep(w?.text); return /[A-Za-z0-9]/.test(k) && span.includes(k) && Number.isFinite(w.conf); }).map((w) => Math.max(0, Math.min(100, Math.round(w.conf))));
-    out.push({ id: cat.id, have, total, conf: confs.length ? Math.min(...confs) : null });
+    const list = Array.isArray(words) ? words : [];
+    const hit = list.filter((w) => String(w?.text ?? '').split(/[^A-Za-z0-9/]+/).some((k) => /[A-Za-z0-9]/.test(k) && span.includes(k)));
+    // An unknown conf caps the read just under UNSURE; known confs only lower it further.
+    const confs = hit.map((w) => (Number.isFinite(w.conf) ? Math.max(0, Math.min(100, Math.round(w.conf))) : UNSURE - 1));
+    const conf = confs.length ? Math.min(...confs) : list.length ? UNSURE - 1 : null;
+    out.push({ id: cat.id, have, total, conf });
   }
   return out;
 }
