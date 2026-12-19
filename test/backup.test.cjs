@@ -396,6 +396,55 @@ test('compare: a session only in the backup is added; same start with another en
   assert.equal(r.groups.removed.sessions.count, 0);
 });
 
+const sess = (r) => ({ removed: r.groups.removed.sessions.rows, replaced: r.groups.replaced.sessions.rows, added: r.groups.added.sessions.rows });
+const MIN = 60000;
+const TEN = S('genshin', 1000, 1000 + 10 * MIN);
+const TWENTY = S('genshin', 1000, 1000 + 20 * MIN);
+
+test('compare: duplicate start in current data, only the longer in the backup, is never "matches" (either row order)', () => {
+  const b = pack({ sessions: [TWENTY] });
+  for (const rows of [[TEN, TWENTY], [TWENTY, TEN]]) {
+    const r = Backup.compare(b, cur({ sessions: rows }), nm);
+    assert.deepEqual(sess(r), { removed: [{ game: 'genshin', start: 1000, end: TEN.end }], replaced: [], added: [] });
+  }
+});
+
+test('compare: identical duplicates on both sides match', () => {
+  const b = pack({ sessions: [TEN, TEN] });
+  const r = Backup.compare(b, cur({ sessions: [TEN, TEN] }), nm);
+  assert.deepEqual(sess(r), { removed: [], replaced: [], added: [] });
+});
+
+test('compare: one identical copy in the backup against two in current removes one', () => {
+  const r = Backup.compare(pack({ sessions: [TEN] }), cur({ sessions: [TEN, TEN] }), nm);
+  assert.equal(r.groups.removed.sessions.count, 1);
+  assert.equal(r.groups.added.sessions.count + r.groups.replaced.sessions.count, 0);
+});
+
+test('compare: duplicates in the backup only are added, in any order', () => {
+  const b = pack({ sessions: [TEN, TWENTY] });
+  for (const rows of [[TEN], [TWENTY]]) {
+    const r = Backup.compare(b, cur({ sessions: rows }), nm);
+    assert.equal(r.groups.added.sessions.count, 1);
+    assert.equal(r.groups.removed.sessions.count + r.groups.replaced.sessions.count, 0);
+  }
+  const both = Backup.compare(pack({ sessions: [TWENTY, TEN] }), cur({ sessions: [] }), nm);
+  assert.equal(both.groups.added.sessions.count, 2);
+});
+
+test('compare: leftover duplicates pair as replacement plus removal, independent of order', () => {
+  const A = S('genshin', 1000, 5000);
+  const B = S('genshin', 1000, 6000);
+  const C = S('genshin', 1000, 7000);
+  const b = pack({ sessions: [C] });
+  const r1 = Backup.compare(b, cur({ sessions: [A, B] }), nm);
+  const r2 = Backup.compare(b, cur({ sessions: [B, A] }), nm);
+  assert.deepEqual(sess(r1), sess(r2));
+  assert.equal(r1.groups.replaced.sessions.count, 1);
+  assert.equal(r1.groups.removed.sessions.count, 1);
+  assert.equal(r1.groups.added.sessions.count, 0);
+});
+
 test('compare: games only in current data are removed, games only in the backup are added', () => {
   const b = pack({ sessions: [S('hsr', 1)], owned: { zzz: ['anby'] } });
   const r = Backup.compare(b, cur({ sessions: [S('genshin', 1)], wishlist: { nte: [] } }), nm);

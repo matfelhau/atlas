@@ -268,6 +268,31 @@ const gamesIn = (data) => {
   return out;
 };
 
+// Sessions keep their multiplicity: identical rows match one to one first, then leftovers with the same
+// game+start pair up as replacements (sorted, so row order never changes the verdict); the rest is removed/added.
+function diffSessions(mine, theirs) {
+  const bucket = (list) => { const m = new Map(); for (const s of list) { const k = sessionKey(s); (m.get(k) || m.set(k, []).get(k)).push(s); } return m; };
+  const mb = bucket(mine);
+  const tb = bucket(theirs);
+  const out = { removed: [], replaced: [], added: [] };
+  const byEnd = (x, y) => (x.end < y.end ? -1 : x.end > y.end ? 1 : 0);
+  for (const k of new Set([...mb.keys(), ...tb.keys()])) {
+    let m = mb.get(k) || [];
+    let t = tb.get(k) || [];
+    for (const s of [...t]) {
+      const i = m.findIndex((x) => same(x, s));
+      if (i >= 0) { m.splice(i, 1); t.splice(t.indexOf(s), 1); }
+    }
+    m = m.sort(byEnd);
+    t = t.sort(byEnd);
+    const n = Math.min(m.length, t.length);
+    out.replaced.push(...t.slice(0, n));
+    out.removed.push(...m.slice(n));
+    out.added.push(...t.slice(n));
+  }
+  return out;
+}
+
 // Hva en gjenoppretting ville fjernet, byttet ut og lagt til. current: { data, builds, history, recovered }
 // (det Atlas har i minnet; en del som mangler eller har feil type regnes som ukjent).
 function compare(b, current = {}, { nameOf = (id) => id, gameName = (id) => id, max = 5 } = {}) {
@@ -289,13 +314,12 @@ function compare(b, current = {}, { nameOf = (id) => id, gameName = (id) => id, 
   } else {
     const mine = current.data;
     const theirs = files['atlas-data.json'];
-    const mineS = new Map((Array.isArray(mine.sessions) ? mine.sessions : []).filter(validSession).map((s) => [sessionKey(s), s]));
-    const theirS = new Map(theirs.sessions ? theirs.sessions.map((s) => [sessionKey(s), s]) : []);
     const row = (s) => ({ game: s.game, start: s.start, end: s.end });
     const newest = (a, c) => c.start - a.start || (a.game < c.game ? -1 : 1);
-    put('removed', 'sessions', [...mineS].filter(([k]) => !theirS.has(k)).map(([, s]) => row(s)).sort(newest));
-    put('added', 'sessions', [...theirS].filter(([k]) => !mineS.has(k)).map(([, s]) => row(s)).sort(newest));
-    put('replaced', 'sessions', [...theirS].filter(([k, s]) => mineS.has(k) && !same(mineS.get(k), s)).map(([, s]) => row(s)).sort(newest));
+    const { removed, replaced, added } = diffSessions((Array.isArray(mine.sessions) ? mine.sessions : []).filter(validSession), Array.isArray(theirs.sessions) ? theirs.sessions : []);
+    put('removed', 'sessions', removed.map(row).sort(newest));
+    put('added', 'sessions', added.map(row).sort(newest));
+    put('replaced', 'sessions', replaced.map(row).sort(newest));
 
     const mineG = gamesIn(mine);
     const theirG = gamesIn(theirs);
