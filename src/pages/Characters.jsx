@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import RosterTable, { loadView, saveView } from '../RosterTable.jsx';
 import { openMenu } from '../ContextMenu.jsx';
 import { characterMenu } from '../contextmenu.js';
@@ -7,9 +7,12 @@ import { CHAR_TABS } from '../character.js';
 import Story from './Story.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
+import { SelectBar, ExportSheet } from './SelectBar.jsx';
+import { startState, toggle, pickRange, bulkState, applyOwned, wishPlan, copyBuildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
+import { sheetLayout, sheetAvailFromRects } from '../sheetLayout.js';
 
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
-const MODES = { 'scan-status': 'scan', friendship: 'friendship' };
+// Lenken #/game/genshin/characters/select åpner kortene med valgmodus på (idé 88).
 
 const SHOW = [['all', 'All'], ['owned', 'Owned'], ['missing', 'Missing']];
 
@@ -18,21 +21,58 @@ export default function Characters({ view, story, storyDemo, ...props }) {
   return <Roster {...props} />;
 }
 
-function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
-  const { characters: CHARACTERS, elements: ELEMENTS = [] } = mod;
+function Roster({ gameId, gameName = '', wishDemo = false, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
+  const { characters: CHARACTERS, elements: ELEMENTS = [], elementIcon = () => null, label: shortName = (n) => n } = mod;
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
-  const [query, setQuery] = useState(MODES[initial] ? '' : initial);
-  const [mode, setMode] = useState(mod.loadDetails ? MODES[initial] || null : null);
+  const start = startState(initial);
+  const [query, setQuery] = useState(start.query);
+  const [mode, setModeRaw] = useState(mod.loadDetails ? start.mode : null);
   const [details, setDetails] = useState(null);
+  // Valgmodus og valg er sidetilstand. Bytte til Table, Scan status eller Friendship tømmer dem.
+  const [selecting, setSelecting] = useState(start.selecting);
+  const [sel, setSel] = useState([]);
+  const [last, setLast] = useState(null);
+  const [result, setResult] = useState('');
+  const [sheet, setSheet] = useState(false);
+  const [saved, setSaved] = useState('');
+  const sheetRef = useRef(null);
+  const [cell, setCell] = useState(null);
+  const clearSel = () => { setSelecting(false); setSel([]); setLast(null); setResult(''); setSheet(false); setSaved(''); };
+  const setMode = (m) => { clearSel(); setModeRaw(m); };
   useEffect(() => {
-    if (!mode || !mod.loadDetails) return undefined;
+    if (!(mode || selecting) || !mod.loadDetails) return undefined;
     let live = true;
     mod.loadDetails().then((d) => live && setDetails(d));
     return () => { live = false; };
-  }, [mode, mod]);
-  const [view, setView] = useState(loadView);
-  const pick = (v) => { setView(v); saveView(v); setMode(null); };
+  }, [mode, selecting, mod]);
+  const [view, setView] = useState(() => (start.selecting ? 'grid' : loadView()));
+  const pick = (v) => { if (v !== 'grid') clearSel(); setView(v); saveView(v); setModeRaw(null); };
+  const cards = !mode && !(view === 'table' && mod.loadDetails);
+  useEffect(() => {
+    if (!selecting) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') clearSel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selecting]);
+  // Kortstørrelsen i bildearket regnes ut fra bredden på arket og høyden på innholdsområdet (vinduet minus det som ligger over), så hele arket er synlig (også 860 x 560).
+  const sheetCount = sel.length;
+  useEffect(() => {
+    if (!sheet) { setCell(null); return undefined; }
+    const fit = () => {
+      const el = sheetRef.current;
+      if (!el) return;
+      // Arket legges øverst i det synlige området (som ved lagring), og høyden regnes fra toppen av arket selv:
+      // .main starter på 0 også når topplinjen ligger inni det.
+      el.scrollIntoView({ block: 'start', inline: 'nearest' });
+      const scroller = el.closest('.main');
+      const height = sheetAvailFromRects(el.getBoundingClientRect().top, scroller ? scroller.getBoundingClientRect().bottom : Infinity, window.innerHeight);
+      setCell(sheetLayout({ width: el.clientWidth, height }, sheetCount).cell);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [sheet, sheetCount]);
   const enkaOf = (c) => details?.characters?.[c.id]?.enka;
   const have = useMemo(() => new Set(owned), [owned]);
 
@@ -40,6 +80,53 @@ function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wis
     (!element || c.element === element) &&
     (show === 'all' || (show === 'owned') === have.has(c.id)) &&
     c.name.toLowerCase().includes(query.trim().toLowerCase()));
+
+  const ids = list.map((c) => c.id);
+  const pickSet = new Set(sel);
+  const ordered = CHARACTERS.filter((c) => pickSet.has(c.id));
+  const orderedIds = ordered.map((c) => c.id);
+  const { allOwned, allWished } = bulkState(orderedIds, owned, wish);
+  const onCard = (e, c) => {
+    if (selecting) {
+      e.preventDefault();
+      setResult('');
+      setSel(e.shiftKey && last ? pickRange(sel, ids, last, c.id) : toggle(sel, c.id));
+      setLast(c.id);
+    } else if ((e.ctrlKey || e.metaKey) && cards) {
+      e.preventDefault();
+      setSelecting(true);
+      setSel([c.id]);
+      setLast(c.id);
+    }
+  };
+  const doWish = () => {
+    const { r, picked } = wishPlan(wish, orderedIds, owned, wishDemo);
+    setWish(r.ids, picked); // valgte figurer som ikke er eid skal stå på lista, også de som vises fra før (demo-lista)
+    setResult(resultText(allWished ? 'unwish' : 'wish', r));
+  };
+  const doOwned = () => {
+    const r = applyOwned(owned, orderedIds);
+    const w = ownedWrites(owned, orderedIds);
+    for (const id of w.ids) setOwned(id, w.value);
+    setResult(resultText(allOwned ? 'unowned' : 'owned', r));
+  };
+  const doCopy = () => {
+    navigator.clipboard.writeText(copyBuildsText(orderedIds, CHARACTERS, builds, (c) => details?.characters?.[c.id]))
+      .then(() => setResult(resultText('builds')), () => setResult('Could not copy'));
+  };
+  const doSave = async () => {
+    const el = sheetRef.current;
+    if (!el) return;
+    // Arket må ligge i det synlige vinduet for å kunne fanges.
+    el.scrollIntoView({ block: 'start', inline: 'nearest' });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const r = el.getBoundingClientRect();
+    try {
+      setSaved(exportText(await window.atlas.exportImage(gameId, { x: r.x, y: r.y, width: r.width, height: r.height })));
+    } catch {
+      setSaved(exportText(null));
+    }
+  };
 
   return (
     <div>
@@ -70,10 +157,17 @@ function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wis
             );
           })}
         </div>}
+        {cards && <button className="btn small" aria-pressed={selecting} onClick={() => (selecting ? clearSel() : setSelecting(true))}>Select</button>}
         {!mode && <input className="search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />}
       </div>
 
-      {mode ? (
+      {cards && selecting && (
+        <SelectBar count={sel.length} hidden={hiddenCount(sel, ids)} allOwned={allOwned} allWished={allWished} canOwn={!!setOwned} canWish={!!setWish} canBuilds={!!mod.loadDetails} ready={!!details}
+          result={result} onWish={doWish} onOwned={doOwned} onCopy={doCopy} onExport={() => { setResult(''); setSheet(true); }} onClear={clearSel} />
+      )}
+      {cards && selecting && sheet ? (
+        <ExportSheet name={gameName} picked={ordered} owned={owned} elementIcon={elementIcon} shortName={shortName} saved={saved} cell={cell} sheetRef={sheetRef} onSave={doSave} onClose={() => { setSheet(false); setSaved(''); }} />
+      ) : mode ? (
         !details ? <div className="empty muted">Loading</div> : mode === 'scan' ? (
           <ScanStatus characters={CHARACTERS} owned={owned} builds={builds} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} />
         ) : (
@@ -82,13 +176,13 @@ function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wis
       ) : view === 'table' && mod.loadDetails ? (
         <RosterTable gameId={gameId} mod={mod} list={list} builds={builds} />
       ) : (
-        <RosterEntries gameId={gameId} mod={mod} list={list} have={have} setOwned={setOwned} wish={wish} setWish={setWish} pins={pins} togglePin={togglePin} />
+        <RosterEntries gameId={gameId} mod={mod} list={list} have={have} setOwned={setOwned} wish={wish} setWish={setWish} pins={pins} togglePin={togglePin} pickSet={pickSet} onCard={onCard} />
       )}
     </div>
   );
 }
 
-export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish, pins, togglePin }) {
+export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish, pins, togglePin, pickSet = new Set(), onCard = () => {} }) {
   if (!list.length) return <div className="empty muted">No characters match.</div>;
   const details = !!mod.loadDetails;
   return (
@@ -108,7 +202,7 @@ export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish
         if (!details) {
           const items = actions().filter((it) => !it.href && !it.sep);
           return (
-            <div key={c.id} className="kv-row" onContextMenu={(e) => openMenu(e, items, run)}>
+            <div key={c.id} className={`kv-row${pickSet.has(c.id) ? ' picked' : ''}`} onClick={(e) => onCard(e, c)} onContextMenu={(e) => openMenu(e, items, run)}>
               <span className="roster-name">{c.name} <span className="muted">{[c.element, c.path].filter(Boolean).join(' · ')}</span></span>
               <span className="set-buttons">
                 {items.filter((it) => it.id === 'owned' || it.id === 'wish').map((it) => (
@@ -121,7 +215,7 @@ export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish
         const icon = c.icon || c.remote;
         const element = c.element && mod.elementIcon?.(c.element);
         return (
-          <a key={c.id} className={`card r${c.rarity}${mine ? ' owned' : ''}`} href={`#/game/${gameId}/characters/${c.id}`} title={c.name} onContextMenu={(e) => openMenu(e, actions(), run)}>
+          <a key={c.id} className={`card r${c.rarity}${mine ? ' owned' : ''}${pickSet.has(c.id) ? ' picked' : ''}`} href={`#/game/${gameId}/characters/${c.id}`} title={c.name} onClick={(e) => onCard(e, c)} onContextMenu={(e) => openMenu(e, actions(), run)}>
             <div className="card-art">
               {icon && <img src={icon} alt="" loading="lazy" decoding="async" />}
               {element && <img className="card-el" src={element} alt={c.element} />}

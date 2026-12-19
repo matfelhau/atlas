@@ -52,7 +52,7 @@ export default function RosterTable({ gameId, mod, list, builds }) {
                 </span>
               </td>
               <td className="num">{r.level ?? '—'}</td>
-              <td className="num">C{r.cons}</td>
+              <td className="num">{r.cons == null ? '—' : `C${r.cons}`}</td>
               <td className="num">{r.talents ? r.talents.join(' / ') : '—'}</td>
               <td>{r.weapon ? <>{r.weapon}{r.refinement ? <span className="muted"> R{r.refinement}</span> : null}</> : '—'}</td>
               <td className="muted">{r.sets || '—'}</td>

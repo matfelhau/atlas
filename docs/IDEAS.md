@@ -251,7 +251,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 85 | Keyboard shortcuts page | Built (#110) |  |  |
 | 86 | What's new in Atlas | Built (#241) | 0.1.3 | What's new page (design B: versions, highlights, filter, areas) and a footer. Spec docs/specs/86.md. |
 | 87 | Right-click menus | Built (#110) |  |  |
-| 88 | Multi-select on characters | Picked |  | Maya M29 (taken). |
+| 88 | Multi-select on characters | Built (#323) |  | Maya M29 (taken). |
 | 89 | Accessibility | Built (#111) |  |  |
 | 90 | Startup and running status | Built (#107) |  |  |
 
