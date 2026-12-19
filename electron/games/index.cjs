@@ -9,7 +9,10 @@
 //   accent                    spillets farge (#RRGGBB).
 //   genre                     'gacha' (standard) eller 'life-sim': velger malen for sidemenyen i spillet (se src/workspace.js).
 //   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch), 'versions' (trenger patches), 'goals' (mål med fremdrift fra spilletid og samling), 'codex' (krever codex-fil i src/games/), 'records' (Hall of fame; krever `records` i spillmodulen), 'journal' (krever en modul i src/games/ bortsett fra versions og journal), 'homes' (Home journal, ingen modul).
+//   modeRuns                  { label, pathWord, modes, paths } for manuelle løp og ukepoeng. Kreves av 'mode-runs'.
 //   ranks                     { word, plural, short, max } for kopier av karakterer. Kreves av 'ranks'. Maks 20 tegn per navn, max fra 1 til 12.
+//   gear                      { piece, pieces, source, maxLevel, slots, props, sets, steps } for 'rolls' (#61).
+//                             'builds' leser skannede deler, 'manual' bruker egne oppføringer. steps er null uten bekreftede verdier.
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
@@ -29,6 +32,7 @@
 //   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
+//   weeklyBosses              { name, runs, cost, after, unit, bosses }: the Weekly bosses widget on Progress › Endgame (#117, #151). runs = reward runs per week, cost = price of one, after = price after them (0 = none), unit = word after a price; runs, cost and after may be null (unknown). bosses = [{ id, name }] or null when the list comes from the game's details file. Optional.
 //   doubleDrops  Optional official domain or ley line notices. See doubledrops.cjs.
 const DoubleDrops = require('../doubledrops.cjs');
 const { validateChecklist } = require('../checklist.cjs');
@@ -36,15 +40,71 @@ const { validateConfig: validatePasses } = require('../passes.cjs');
 const { validateConfig: validateCheckin } = require('../checkin.cjs');
 const { validateConfig: validateCooldowns } = require('../cooldowns.cjs');
 const { validateModel } = require('../savings.cjs');
+const { validBoss } = require('../weeklybosses.cjs'); // same id rule as the stored ticks
 const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
 const { validateConfig: validateLivestream } = require('../livestream.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
-const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery', 'collections'];
+const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery', 'collections'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function validateModeRuns(config, bad) {
+  const text = v => typeof v === 'string' && !!v.trim() && v.length <= 60;
+  const names = list => Array.isArray(list) && list.every(text);
+  if (!text(config?.label) || !text(config?.pathWord)) bad('modeRuns needs a label and pathWord');
+  if (!names(config.paths)) bad('modeRuns.paths must be a list of names up to 60 characters');
+  if (!Array.isArray(config.modes) || config.modes.length < 1 || config.modes.length > 6) bad('modeRuns needs 1 to 6 modes');
+  const ids = new Set();
+  for (const mode of config.modes) {
+    if (!text(mode?.id) || ids.has(mode.id) || !text(mode.name)) bad('modeRuns modes need unique ids and a name');
+    ids.add(mode.id);
+    const { pointsLabel, pointsMax, levels, stages } = mode;
+    if (pointsLabel !== null && !text(pointsLabel)) bad('modeRuns pointsLabel must be a name or null');
+    if (pointsMax !== null && !(Number.isInteger(pointsMax) && pointsMax >= 1 && pointsMax <= 999999)) {
+      bad('modeRuns pointsMax must be an integer from 1 to 999999 or null');
+    }
+    if (!names(levels)) bad('modeRuns levels must be a list of names up to 60 characters');
+    if (!Array.isArray(stages) || !stages.every(s => text(s?.id) && text(s.name))) bad('modeRuns stages need an id and a name');
+  }
+}
+
+function validateGear(gear, bad) {
+  const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const text = v => typeof v === 'string' && v.trim().length > 0;
+  if (!object(gear)) bad('gear needs a configuration');
+  if (!text(gear.piece) || !text(gear.pieces)) bad('gear.piece and gear.pieces need names');
+  if (!['builds', 'manual'].includes(gear.source)) bad('gear.source must be builds or manual');
+  if (!Number.isInteger(gear.maxLevel) || gear.maxLevel < 0) bad('gear.maxLevel must be a non-negative integer');
+  for (const [key, limit] of [['slots', 12], ['props', 40]]) {
+    const rows = gear[key];
+    if (!Array.isArray(rows) || !rows.length || rows.length > limit) bad(`gear.${key} needs 1 to ${limit} entries`);
+    const ids = new Set();
+    for (const row of rows) {
+      if (!object(row) || !text(row.id) || row.id.length > 80 || row.id === '__proto__' || ids.has(row.id) || !text(row.label)) {
+        bad(`gear.${key} needs unique ids and non-empty labels`);
+      }
+      ids.add(row.id);
+      if (key === 'props' && !['percent', 'crit', 'sub'].every(flag => typeof row[flag] === 'boolean')) {
+        bad('gear.props needs boolean percent, crit and sub flags');
+      }
+    }
+  }
+  if (!Array.isArray(gear.sets) || !gear.sets.every(s => text(s) && s.length <= 60)) bad('gear.sets needs names of 1 to 60 characters');
+  if (gear.steps === null) return;
+  if (!object(gear.steps)) bad('gear.steps must be null or a table by rarity');
+  for (const [rarity, stats] of Object.entries(gear.steps)) {
+    if (!/^[1-9]\d*$/.test(rarity) || !object(stats)) bad('gear.steps needs a stat table per rarity');
+    for (const [id, values] of Object.entries(stats)) {
+      if (!gear.props.some(p => p.id === id && p.sub)) bad('gear.steps needs known substat ids');
+      if (!Array.isArray(values) || !values.length || !values.every((v, i) => Number.isFinite(v) && v > 0 && (!i || v >= values[i - 1]))) {
+        bad('gear.steps needs positive values, lowest first');
+      }
+    }
+  }
+}
 
 function validate(g) {
   const bad = (why) => { throw new Error(`games/${g?.id ?? '?'}: ${why}`); };
@@ -54,6 +114,8 @@ function validate(g) {
   if (!Array.isArray(g.processes) || !g.processes.length || !g.processes.every((p) => /^[^\\/]+\.exe$/i.test(p))) bad('processes must be .exe file names');
   if (!/^#[0-9a-f]{6}$/i.test(g.accent || '')) bad('accent must be #RRGGBB');
   if (!Array.isArray(g.features) || g.features.some((f) => !FEATURES.includes(f))) bad(`features must be among ${FEATURES.join(', ')}`);
+  if (g.modeRuns !== undefined || g.features.includes('mode-runs')) validateModeRuns(g.modeRuns, bad);
+  if (g.gear !== undefined || g.features.includes('rolls')) validateGear(g.gear, bad);
   if (g.ranks !== undefined || g.features.includes('ranks')) {
     const r = g.ranks;
     if (!r || typeof r !== 'object' || Array.isArray(r)) bad('ranks needs a configuration');
@@ -69,6 +131,18 @@ function validate(g) {
     const kinds = ex.kinds;
     if (!Array.isArray(kinds) || !kinds.length || kinds.length > 10 || kinds.some((k) => !/^[a-z0-9-]+$/.test(k?.id || '') || typeof k.label !== 'string' || !k.label)
       || new Set(kinds.map((k) => k.id)).size !== kinds.length) bad('exploration.kinds must be 1 to 10 { id, label } with different ids');
+  }
+  const wb = g.weeklyBosses;
+  if (wb !== undefined) {
+    if (!wb || typeof wb !== 'object' || Array.isArray(wb)) bad('weeklyBosses must be an object');
+    if (typeof wb.name !== 'string' || !wb.name.trim()) bad('weeklyBosses.name is missing');
+    if (typeof wb.unit !== 'string' || !wb.unit.trim() || wb.unit.length > 20) bad('weeklyBosses.unit must be 1 to 20 characters');
+    const whole = (v, min, max) => v === null || (Number.isInteger(v) && v >= min && v <= max);
+    if (!whole(wb.runs, 1, 10)) bad('weeklyBosses.runs must be null or a whole number from 1 to 10');
+    if (!whole(wb.cost, 1, 999)) bad('weeklyBosses.cost must be null or a whole number from 1 to 999');
+    if (!whole(wb.after, 0, 999)) bad('weeklyBosses.after must be null or a whole number from 0 to 999');
+    if (wb.bosses !== null && !(Array.isArray(wb.bosses) && wb.bosses.length <= 40 && wb.bosses.every((b) => b && typeof b === 'object' && validBoss(b.id) && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.id) && typeof b.name === 'string' && b.name.trim())
+      && new Set(wb.bosses.map((b) => b.id)).size === wb.bosses.length)) bad('weeklyBosses.bosses must be null or at most 40 { id, name } with different lowercase ids');
   }
   const st = g.stamina;
   if (st !== undefined) {

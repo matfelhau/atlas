@@ -9,6 +9,23 @@ const modules = { genshin: { characters: [furina], find: () => furina, label: (n
 const genshin = { id: 'genshin', name: 'Genshin Impact', features: ['characters', 'banners'] };
 const nte = { id: 'nte', name: 'Neverness to Everness', features: [] };
 
+test('mode runs require a configured mode but no character module', () => {
+  const game = { id: 'sample', features: ['mode-runs'] };
+  assert.deepEqual(features(game, {}), []);
+  assert.deepEqual(features({ ...game, modeRuns: { modes: [] } }, {}), []);
+  const modeRuns = { modes: [{ id: 'alpha' }] };
+  assert.deepEqual(features({ ...game, modeRuns }, {}), ['mode-runs']);
+  assert.deepEqual(features({ ...game, features: [], modeRuns }, {}), []);
+});
+
+test('rolls requires characters and lookup but no build details', () => {
+  const game = { ...genshin, features: ['gear', 'rolls'] };
+  assert.deepEqual(features(game, modules), ['rolls']);
+  for (const mod of [{ characters: [furina] }, { find: () => furina }]) {
+    assert.deepEqual(features(game, { genshin: mod }), []);
+  }
+});
+
 test('ranks requires both a character list and lookup, without build details', () => {
   const game = { id: 'example', features: ['ranks'] };
   for (const example of [{ characters: [furina] }, { find: () => furina }]) {
@@ -135,6 +152,17 @@ test('prep tab needs characters, loadDetails and a plan config, like plan', () =
   assert.deepEqual(features(g, modules), ['characters'], 'no module fields: prep hidden');
   assert.deepEqual(features(g, { genshin: { ...full, plan: undefined } }), ['characters']);
   assert.deepEqual(features(g, {}), []);
+});
+
+test('endgame also shows for a game with weeklyBosses and no module (#151)', async () => {
+  const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
+  const g = { id: 'hsr', features: ['endgame'], weeklyBosses: { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] } };
+  assert.deepEqual(features(g, {}), ['endgame']);
+  assert.deepEqual(features({ id: 'hsr', features: ['endgame'] }, {}), [], 'no weeklyBosses and no module');
+  assert.deepEqual(features({ ...g, features: [] }, {}), [], 'a game must list the feature');
+  assert.ok(features(games.find((x) => x.id === 'hsr'), {}).includes('endgame'));
+  assert.equal(features(games.find((x) => x.id === 'zzz'), {}).includes('endgame'), false);
+  assert.equal(features(games.find((x) => x.id === 'nte'), {}).includes('endgame'), false);
 });
 
 test('endgame needs characters and loadDetails, and every ENDGAME mode is a reset in the game file', async () => {

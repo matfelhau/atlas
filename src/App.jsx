@@ -33,7 +33,7 @@ import { applyResolutions } from './resolutions.js';
 import { applyToggle } from './weeklyBosses.js';
 import { setCount as applyBagCount } from './bag.js';
 import { createDexSync } from './dexSync.js';
-import { planGearChange, withSavedWeapons } from './gear.js';
+import { createGearSync } from './gear.js';
 import { editCharNotes } from './charNotes.js';
 import { applyPlayed } from './played.js';
 import { dayKey } from './time.js';
@@ -114,6 +114,7 @@ export default function App() {
   const dexSave = useRef(null);
   const latest = useRef(state);
   latest.current = state;
+  const [saveGear] = useState(() => createGearSync((gameId, value) => window.atlas.setGear(gameId, value), setState));
   const hash = route.join('/');
   // Gamle toppnivå-ruter (#/collection, #/pulls, #/compare ...) flyttes til ny plass.
   const redirect = state ? legacyRedirect(route, state.games, (g) => characterGroups([g]).length > 0) : null;
@@ -304,14 +305,7 @@ export default function App() {
     setState(prev => editCharNotes(prev, gameId, value, now, sample));
     if (!sample) window.atlas.setCharNote(gameId, value);
   };
-  const setGear = async (gameId, value) => {
-    const change = planGearChange(state, gameId, value);
-    if (!change) return;
-    if (change.gear) setState(prev => ({ ...prev, gear: change.gear }));
-    if (!change.persist) return;
-    const weapons = await window.atlas.setGear(gameId, value);
-    if (!change.gear) setState(prev => withSavedWeapons(prev, gameId, weapons));
-  };
+  const setGear = (gameId, value) => saveGear(latest.current, gameId, value);
   const setBag = (gameId, id, value) => {
     const bag = applyBagCount(state.bag, state.games.map((g) => g.id), gameId, id, value);
     if (!bag) return;
