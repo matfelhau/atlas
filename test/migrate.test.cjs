@@ -413,6 +413,25 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
 });
 
+test('artifact inventory and domain runs survive migration; older gear loads with empty lists', () => {
+  const Gear = require('../electron/gear.cjs');
+  const file = '0.1.86-artifacts.json';
+  assert.deepEqual(Object.keys(raw(file)), ['gear'], 'sparse fixture: only this PR\'s key');
+  const { dir, store } = load(file);
+  store.flush();
+  const gear = new Store(dir).data.gear.genshin;
+  assert.equal(gear.pieces.length, 2);
+  assert.equal(gear.runs.length, 3);
+  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {} });
+  assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.pieces.length, 2);
+  assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.runs[2].domain, null);
+  // Everything the fixture does not hold loads as its default.
+  assert.deepEqual({ ...new Store(dir).data, gear: null }, { ...migrate({ gear: raw(file).gear }), gear: null });
+  // 0.1.9-gear.json has neither list: they read as empty.
+  const old = Gear.cleanGear(migrate(raw('0.1.9-gear.json')).gear);
+  for (const e of Object.values(old)) assert.deepEqual([e.pieces, e.runs], [[], []]);
+});
+
 test('ranks default to empty and survive a profile round trip', () => {
   assert.deepEqual(migrate({}).ranks, {});
   assert.deepEqual(migrate({ ranks: [] }).ranks, {});
