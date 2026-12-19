@@ -1,0 +1,33 @@
+# After every push to main, label open PRs that now conflict with main ("needs-update") and remove
+# the label once they merge cleanly again (docs/COLLAB.md §13). Uses no Claude quota.
+# Logic and tests: scripts/collab/conflicts.mjs, test/conflicts.test.mjs.
+name: Conflict check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: conflict-check
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/collab/conflicts.mjs
