@@ -1807,6 +1807,11 @@ button.chip { margin-top: 0; }
   .wn-highlights { grid-template-columns: 1fr; }
 }
 
+/* Busy day (spec 144): layout only */
+.busy-switch { margin-left: auto; display: flex; align-items: center; gap: 8px; align-self: center; }
+.busy-switch + .head-actions { margin-left: 0; }
+.busy-day .busy-what { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.busy-day .busy-what img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; flex: none; }
 /* Korrigert spilletid (idé 154): panelet ligger i øktraden; "borte"-strekk er skravert (DESIGN.md §4.2 regel 16) */
 .jr-correct { display: grid; gap: 10px; margin: 8px 0 0; }
 .jr-correct .w-head { margin: 0; }
