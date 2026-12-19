@@ -64,6 +64,7 @@ function writeAtomic(file, text) {
 
 // Lager en backup av gitt type. Gir filnavnet, eller null hvis det ikke finnes data å ta vare på.
 function create(dir, kind, { at = Date.now(), version = '', preserve = [] } = {}) {
+  if (folderState(dir) === 'unsafe') return null; // a link would lead outside Atlas' folder: write nothing
   const b = bundle(dir, { at, version, daily: kind === 'daily' });
   if (!valid(b)) return null;
   // Ikke erstatt dagens fil eller bruk en plass i kvoten med en kopi som ikke kan gjenopprettes.
@@ -88,15 +89,30 @@ function create(dir, kind, { at = Date.now(), version = '', preserve = [] } = {}
   return name;
 }
 
+// Idé 163: the backups folder itself (and the data folder it lives in) must be a real directory before
+// anything is listed, read, pruned or deleted. A symlink or junction would lead outside Atlas' folder.
+// Gives 'ok', 'missing' (nothing there yet) or 'unsafe' (a link, not a directory, or cannot be checked).
+function folderState(dir) {
+  for (const p of [path.resolve(dir), path.join(path.resolve(dir), DIR)]) {
+    try {
+      const st = fs.lstatSync(p);
+      if (st.isSymbolicLink() || !st.isDirectory()) return 'unsafe';
+    } catch (err) { return err.code === 'ENOENT' ? 'missing' : 'unsafe'; }
+  }
+  return 'ok';
+}
+
 // Alle backuper, nyeste først. Leser hver pakke for å vise når, versjon og antall økter.
 function list(dir) {
   let names = [];
+  if (folderState(dir) !== 'ok') return [];
   try { names = fs.readdirSync(path.join(dir, DIR)); } catch { return []; }
   const out = [];
   for (const n of names) {
     const p = parseName(n);
     if (!p) continue;
     try {
+      if (!fs.lstatSync(path.join(dir, DIR, n)).isFile()) continue; // symlinks are not backups
       const b = readJson(path.join(dir, DIR, n));
       if (!valid(b)) continue;
       const data = b.files['atlas-data.json'];
@@ -106,22 +122,72 @@ function list(dir) {
   return out.sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
 }
 
+// Idé 163: one validated read per backup file. state is 'ok' (restorable: inspect() accepts it),
+// 'bad' (missing, not JSON or not restorable) or 'unknown' (the read itself failed, for example EIO).
+// 'unknown' is never treated as "not restorable": nothing is deleted while any copy is unknown.
+// Only regular files are backups: lstat first, so a symlink or folder is never read, protected or counted.
+function probe(dir, name) {
+  let pack;
+  try {
+    if (!fs.lstatSync(path.join(dir, DIR, name)).isFile()) return { name, state: 'ignored', pack: null };
+    pack = readJson(path.join(dir, DIR, name));
+  } catch (err) {
+    return { name, state: err.code === 'ENOENT' || err instanceof SyntaxError ? 'bad' : 'unknown', pack: null };
+  }
+  return { name, state: valid(pack) && inspect(pack).ok ? 'ok' : 'bad', pack };
+}
+
+function snapshot(dir) {
+  const folder = folderState(dir);
+  if (folder === 'unsafe') return { entries: [], uncertain: true, unsafe: true };
+  if (folder === 'missing') return { entries: [], uncertain: false };
+  let names;
+  try { names = fs.readdirSync(path.join(dir, DIR)); } catch (err) {
+    return { entries: [], uncertain: err.code !== 'ENOENT' };
+  }
+  const entries = names.filter((n) => parseName(n)).map((n) => probe(dir, n)).filter((e) => e.state !== 'ignored');
+  return { entries, uncertain: false };
+}
+
+// The newest restorable backup of any kind and the newest restorable "Before restore" copy.
+// The storage panel cannot delete them and prune never removes them. uncertain: a read failed
+// or the folder could not be listed, so the names may be wrong and nothing may be deleted.
+function protectionOf(snap) {
+  const ok = snap.entries.filter((e) => e.state === 'ok')
+    .map((e) => ({ name: e.name, kind: parseName(e.name).kind, at: Number(e.pack.at) || 0 }))
+    .sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
+  const names = [];
+  if (ok[0]) names.push(ok[0].name);
+  const r = ok.find((b) => b.kind === 'restore');
+  if (r && !names.includes(r.name)) names.push(r.name);
+  return { names, unsafe: !!snap.unsafe, uncertain: snap.uncertain || snap.entries.some((e) => e.state === 'unknown') };
+}
+
+const protectedState = (dir) => protectionOf(snapshot(dir));
+const protectedNames = (dir) => protectedState(dir).names;
+
 // Den nye kopien teller innenfor kvoten også når klokka er stilt tilbake.
+// One snapshot decides protection and retention. With any uncertain read nothing is deleted.
 function prune(dir, protectedName = null, dailyName = null) {
-  let names = [];
-  try { names = fs.readdirSync(path.join(dir, DIR)); } catch { return 0; }
+  const snap = snapshot(dir);
+  const prot = protectionOf(snap);
+  if (prot.uncertain) return 0;
+  const state = new Map(snap.entries.map((e) => [e.name, e.state]));
   let removed = 0;
+  const kept = prot.names; // never removed, not even by retention
   for (const kind of KINDS) {
     // Navnene sorterer kronologisk (dato, så klokkeslett).
-    const mine = names.filter((n) => parseName(n)?.kind === kind).sort().reverse();
+    const mine = snap.entries.map((e) => e.name).filter((n) => parseName(n).kind === kind).sort().reverse();
     if (mine.length <= KEEP[kind]) continue;
     // Only restorable copies count against the quota. Leave damaged ones for recovery.
-    const restorable = (name) => inspect(load(dir, name)).ok;
+    const restorable = (name) => state.get(name) === 'ok';
     // An update may prune before auto() has checked today's daily copy.
     const keep = kind === 'daily' && dailyName ? dailyName : protectedName;
-    let remaining = KEEP[kind] - (mine.includes(keep) && restorable(keep) ? 1 : 0);
+    const pinned = new Set(kept.filter((n) => mine.includes(n)));
+    if (mine.includes(keep) && restorable(keep)) pinned.add(keep);
+    let remaining = Math.max(0, KEEP[kind] - pinned.size);
     for (const n of mine) {
-      if (n === keep || !restorable(n)) continue;
+      if (n === keep || pinned.has(n) || !restorable(n)) continue;
       if (remaining > 0) {
         remaining--;
         continue;
@@ -163,6 +229,7 @@ function dailyRequirements(dir, at) {
 // Gir navnene på backupene som ble laget.
 function auto(dir, { at = Date.now(), version = '' } = {}) {
   const made = [];
+  if (folderState(dir) === 'unsafe') return made; // checked before any read or write
   const all = list(dir);
   const last = all[0];
   // Versjonen i pakken er den som tok backupen, så neste oppstart på samme versjon ikke lager en ny.
@@ -180,7 +247,7 @@ function auto(dir, { at = Date.now(), version = '' } = {}) {
 
 // Leser en pakke ved navn. Bare navn som følger mønsteret godtas (ingen stier).
 function load(dir, name) {
-  if (!parseName(name)) return null;
+  if (!parseName(name) || folderState(dir) !== 'ok') return null;
   try {
     const b = readJson(path.join(dir, DIR, name));
     return valid(b) ? b : null;
@@ -193,6 +260,7 @@ function load(dir, name) {
 // kan angres), og skriver så filene fra pakken. Filer som ikke var med i pakken, røres ikke.
 // pack: en pakke som allerede er lest og sjekket; da leses ikke filen på nytt.
 function restore(dir, name, { at = Date.now(), version = '', pack } = {}) {
+  if (folderState(dir) === 'unsafe') return false; // no safety backup possible: overwrite nothing
   const b = pack || load(dir, name);
   if (!b || !valid(b)) return false;
   create(dir, 'restore', { at, version });
@@ -230,21 +298,21 @@ const UNHASHED = ['version', 'active', 'visit']; // left out of the confirmation
 // Toppnivånøkler i atlas-data.json som er delt opp per spill-id.
 // Seksjoner i atlas-data.json som er nøklet på spill-id ({ genshin: ... }). test/backup.test.cjs krever at hver
 // nøkkel i EMPTY (electron/migrate.cjs) står i én av listene under, så en ny seksjon må plasseres her.
-const GAME_SECTIONS = ['ranks', 'owned', 'doubleDrops', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'passes',
+const GAME_SECTIONS = ['modeRuns', 'ranks', 'owned', 'doubleDrops', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'passes',
   'updateDay', 'events', 'versionNotes', 'weeklyBosses', 'story', 'eventLog', 'sessionPlan', 'progress', 'resinLog', 'realm', 'livestream', 'welcome', 'homeJournal', 'gallery'];
 // Nøklet på "<spill>:<øktstart>" (Journal-notater og korrigert spilletid).
 const SESSION_SECTIONS = ['journal', 'away'];
 // Avkrysninger ligger under checklist.checks.<spill>.
 const NESTED_SECTIONS = { checklist: 'checks' };
 // Ikke spilldata per spill: innstillinger, profil, varsler, økter (telles for seg), kalender og karakter-nøklede ting.
-const OTHER_SECTIONS = ['version', 'sessions', 'active', 'notes', 'seasons', 'notified', 'profile', 'inbox', 'pins', 'visit', 'scanlog', 'review', 'valuehist', 'settings', 'breaks',
+const OTHER_SECTIONS = ['version', 'sessions', 'active', 'notes', 'seasons', 'notified', 'profile', 'inbox', 'pins', 'visit', 'scanlog', 'review', 'valuehist', 'settings', 'breaks', 'customGames', 'customGamesRemoved',
   // Nøklet på år ({ "2026": [regler] }), ikke på spill-id: skal aldri telle som spill.
   'resolutions'];
 const OPTIONAL = ['history.json', 'scans.json'];
 
 // Leser en pakke ved navn uten å sjekke innholdet (valid). Gir pakken, eller { error: 'unreadable' }.
 function raw(dir, name) {
-  if (!parseName(name)) return { error: 'unreadable' };
+  if (!parseName(name) || folderState(dir) !== 'ok') return { error: 'unreadable' };
   try { return readJson(path.join(dir, DIR, name)); } catch { return { error: 'unreadable' }; }
 }
 
@@ -423,4 +491,4 @@ function latest(dir, file = 'atlas-data.json') {
   return null;
 }
 
-module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };
+module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, protectedNames, protectedState, folderState, snapshot, protectionOf, probe, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };

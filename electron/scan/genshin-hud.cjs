@@ -3,7 +3,7 @@
 // Only text on screen is read: never game memory or network traffic.
 // Regexene for teapot og butikk må kontrolleres mot ekte skjermbilder før de regnes som ferdige (docs/specs/120.md).
 
-const { findName } = require('./scan-parse.cjs');
+const { findName } = require('../scan-parse.cjs');
 
 // --- Resin (Paimon menu / Replenish Resin pop-up: "Original Resin 143/200") ---
 const MAX = 200; // Original Resin cap; a different max in the text means a misread
@@ -96,6 +96,6 @@ function parseBag(text, words, cell, materials) {
   return { id: String(mat.id), count: hits[0].count, conf: hits[0].conf };
 }
 
-const { parseAchievements, parseMapProgress } = require('./progress-text.cjs');
+const { parseAchievements, parseMapProgress } = require('../progress-text.cjs');
 
 module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };

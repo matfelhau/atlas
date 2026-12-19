@@ -265,6 +265,23 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
 
+test('customGames: older files get an empty list and the newest fixture keeps its games (spec 67)', () => {
+  const CG = require('../electron/customgames.cjs');
+  const builtIn = require('../electron/games/index.cjs');
+  assert.deepEqual(EMPTY.customGames, []);
+  assert.deepEqual(load('0.1.49-welcome.json').store.data.customGames, []);
+  const f = load('0.1.85-custom-games.json').store.data.customGames;
+  assert.equal(f.length, 3);
+  assert.deepEqual(CG.cleanCustomGames(f, builtIn).map((e) => e.id), ['u-wuthering-waves', 'u-stardew-valley'], 'the broken entry is dropped');
+  assert.equal(JSON.stringify(f).includes(':\\\\'), false, 'no file path is stored');
+  assert.deepEqual(migrate({ customGames: {} }).customGames, []);
+  assert.deepEqual(migrate({ customGames: 'x' }).customGames, []);
+  assert.deepEqual(migrate({ customGames: null }).customGames, []);
+  assert.deepEqual(EMPTY.customGamesRemoved, []);
+  assert.deepEqual(CG.cleanRemoved(load('0.1.85-custom-games.json').store.data.customGamesRemoved), [{ id: 'u-old-game', name: 'Old Game', removed: 1766200000000 }], 'the broken row is dropped');
+  assert.deepEqual(migrate({ customGamesRemoved: 'x' }).customGamesRemoved, []);
+});
+
 test('away: the 0.1.60 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
   const d = load('0.1.66-away.json').store.data;
   const [key, ranges] = Object.entries(d.away)[0];
@@ -356,4 +373,28 @@ test('ranks default to empty and survive a profile round trip', () => {
   const { dir, store } = load('0.1.86-ranks.json');
   store.flush();
   assert.equal(new Store(dir).data.ranks.hsr['march-7th'].rank, 0);
+});
+
+test('mode runs start empty and preserve an explicit zero and a failed run across restart', () => {
+  assert.deepEqual(migrate({}).modeRuns, {});
+  assert.deepEqual(migrate({ modeRuns: [] }).modeRuns, {});
+  const { dir, store } = load('0.1.88-mode-runs.json');
+  store.flush();
+  const saved = new Store(dir).data.modeRuns.hsr;
+  assert.equal(saved.weekly.simulated.points, 0);
+  assert.equal(saved.log[0].cleared, false);
+});
+
+test('gear: stored pieces survive upgrade and remain readable alongside legacy gear', () => {
+  const Gear = require('../electron/gear.cjs');
+  const legacy = require('./fixtures/data/0.1.9-gear.json');
+  assert.deepEqual(Gear.cleanGear(migrate(legacy).gear).genshin.worn, {});
+  const saved = require('./fixtures/data/0.1.87-gear-worn.json');
+  const gear = Gear.cleanGear(migrate(structuredClone(saved)).gear);
+  assert.deepEqual(gear.hsr.worn, saved.gear.hsr.worn);
+  const game = require('../electron/games/hsr.cjs');
+  assert.ok(game.features.includes('rolls'));
+  assert.deepEqual(game.gear.slots.map(s => s.label), ['Head', 'Hands', 'Body', 'Feet', 'Planar Sphere', 'Link Rope']);
+  const piece = gear.hsr.worn.asta.head;
+  assert.deepEqual(Gear.cleanWorn(piece, game.gear), piece);
 });

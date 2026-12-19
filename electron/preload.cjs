@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('atlas', {
   state: () => ipcRenderer.invoke('state'),
+  setModeRuns: (gameId, action) => ipcRenderer.invoke('set-mode-runs', gameId, action),
   setRank: (gameId, charId, rank) => ipcRenderer.invoke('set-rank', gameId, charId, rank),
   setOwned: (gameId, id, selected) => ipcRenderer.invoke('set-owned', gameId, id, selected),
   setDoubleDrops: (gameId, eventId, used) => ipcRenderer.invoke('set-double-drops', gameId, eventId, used),
@@ -46,6 +47,11 @@ contextBridge.exposeInMainWorld('atlas', {
   setBreaks: (action) => ipcRenderer.invoke('set-breaks', action),
   setPlayed: (gameId, value) => ipcRenderer.invoke('set-played', gameId, value),
   setTargets: (gameId, charId, targets) => ipcRenderer.invoke('set-targets', gameId, charId, targets),
+  customGames: {
+    add: (input) => ipcRenderer.invoke('custom-game:add', input),
+    edit: (id, input) => ipcRenderer.invoke('custom-game:edit', id, input),
+    remove: (id) => ipcRenderer.invoke('custom-game:remove', id),
+  },
   setProfile: (value) => ipcRenderer.invoke('set-profile', value),
   setStory: (gameId, value) => ipcRenderer.invoke('set-story', gameId, value),
   weeklyBosses: { toggle: (gameId, bossId) => ipcRenderer.invoke('weeklyBosses:toggle', gameId, bossId) },
@@ -79,6 +85,9 @@ contextBridge.exposeInMainWorld('atlas', {
   backupNow: () => ipcRenderer.invoke('backup-now'),
   previewRestore: (name) => ipcRenderer.invoke('preview-restore', name),
   restoreBackup: (name, opts) => ipcRenderer.invoke('restore-backup', name, opts),
+  storageUsage: () => ipcRenderer.invoke('storage-usage'),
+  storageClean: () => ipcRenderer.invoke('storage-clean'),
+  storageDeleteBackup: (name) => ipcRenderer.invoke('storage-delete-backup', name),
   openBackupsFolder: () => ipcRenderer.invoke('open-backups-folder'),
   logError: (kind, message, stack, where) => ipcRenderer.invoke('log-error', kind, String(message ?? ''), String(stack ?? ''), String(where ?? '')),
   errors: () => ipcRenderer.invoke('errors'),
