@@ -73,3 +73,21 @@ test('a direct Star Rail link stays on the roster instead of opening Genshin det
   assert.match(html, /Mark as owned/);
   assert.match(html, /Asta/);
 });
+
+test('a Star Rail link with a dashed id finds the official name', async () => {
+  const game = { id: 'hsr', name: 'Star Rail', features: ['characters', 'ranks'] };
+  const html = await render('../../src/pages/Game.jsx', {
+    game, tab: 'characters', item: 'march-7th', state: { owned: {}, sessions: [], settings: {} },
+  });
+  assert.match(html, /March 7th/);
+  assert.doesNotMatch(html, /No characters match/);
+});
+
+test('character notes work with Star Rail names and no portraits', async () => {
+  const { gameModule } = await import('../src/games/index.js');
+  const html = await render('../../src/pages/CharacterNotes.jsx', {
+    gameId: 'hsr', mod: gameModule('hsr'), owned: ['asta'], data: {},
+  });
+  assert.match(html, /Asta/);
+  assert.doesNotMatch(html, /<img/);
+});
