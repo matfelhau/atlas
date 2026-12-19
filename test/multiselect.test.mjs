@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText, EXPORT_MAX } from '../src/multiselect.js';
+import { toggle, pickRange, bulkState, applyOwned, applyWish, wishPlan, buildsText, resultText, EXPORT_MAX } from '../src/multiselect.js';
 
 test('toggle adds and removes and returns a new array', () => {
   const a = ['x'];
@@ -411,4 +411,32 @@ test('wishlistDelta: picked ids come first in picked order, other new ids after'
   const { wishlistDelta } = await import('../src/wishlistSync.js');
   assert.deepEqual(wishlistDelta(['d1', 'd2'], ['d1', 'x', 'd2', 'y'], ['y', 'd2', 'x']).add, ['y', 'd2', 'x']);
   assert.deepEqual(wishlistDelta(['a'], ['a', 'n'], []).add, ['n']);
+});
+
+test('wishlist: two fast picks in demo before the first reply both reach main (delayed IPC)', async () => {
+  const Store = require('../electron/store.cjs');
+  const demo = require('../electron/demo.cjs');
+  const { wishlistEdit, listIsDemo } = await import('../src/wishlistSync.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-wish-two-'));
+  const store = new Store(dir);
+  const view = demo.withDemoLists(store.data, true);
+  let state = { wishlist: view.wishlist, wishDemo: demo.wishDemo(store.data, true) };
+  const sent = [];
+  // Som vinduet: bygg valget fra lista og demo-flagget vinduet viser nå, send, og vent ikke på svaret.
+  const pick = (id) => {
+    const { r, picked } = wishPlan(state.wishlist.genshin, [id], [], listIsDemo(state, 'genshin'));
+    const e = wishlistEdit(state, 'genshin', r.ids, picked);
+    state = e.state;
+    sent.push(e);
+  };
+  pick('amber');
+  pick('kaeya');
+  for (const e of sent) demo.saveWishlist(store.data, ['genshin'], 'genshin', state.wishlist.genshin, true, e.shownDemo, e.delta);
+  store.flush();
+  assert.deepEqual([...new Set(new Store(dir).data.wishlist.genshin)].sort(), ['amber', 'kaeya']);
+});
+
+test('selected rows have a style using design tokens', () => {
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.kv-row\.picked\s*\{[^}]*var\(--select\)/);
 });

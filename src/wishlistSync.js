@@ -12,11 +12,15 @@ export function wishlistDelta(before = [], after = [], picked = []) {
   return { add, remove: before.filter((id) => !now.has(id)) };
 }
 
+// Er lista vinduet viser fortsatt demo-lista? Etter en lokal redigering (før main har svart) er den brukerens egen,
+// så neste valg må bygge videre på den og ikke på en tom liste, ellers forsvinner det forrige valget.
+export const listIsDemo = (state, gameId) => !!state.wishDemo?.[gameId] && !state.wishEdited?.[gameId];
+
 // `picked`: valgfritt, se wishlistDelta. state.wishlist[gameId] er lista vinduet viste før redigeringen.
 export function wishlistEdit(state, gameId, ids, picked = []) {
   return {
     shownDemo: !!state.wishDemo?.[gameId],
     delta: wishlistDelta(state.wishlist?.[gameId] || [], ids, picked),
-    state: { ...state, wishlist: { ...state.wishlist, [gameId]: ids }, wishlistDemo: (state.wishlistDemo || []).filter((g) => g !== gameId) },
+    state: { ...state, wishEdited: { ...state.wishEdited, [gameId]: true }, wishlist: { ...state.wishlist, [gameId]: ids }, wishlistDemo: (state.wishlistDemo || []).filter((g) => g !== gameId) },
   };
 }

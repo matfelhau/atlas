@@ -206,7 +206,7 @@ export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish
               <span className="roster-name">{c.name} <span className="muted">{[c.element, c.path].filter(Boolean).join(' · ')}</span></span>
               <span className="set-buttons">
                 {items.filter((it) => it.id === 'owned' || it.id === 'wish').map((it) => (
-                  <button key={it.id} className="btn small" disabled={it.disabled} aria-label={`${it.label}: ${c.name}`} onClick={() => run(it)}>{it.label}</button>
+                  <button key={it.id} className="btn small" disabled={it.disabled} aria-label={`${it.label}: ${c.name}`} onClick={(e) => { e?.stopPropagation?.(); run(it); }}>{it.label}</button>
                 ))}
               </span>
             </div>

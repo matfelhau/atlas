@@ -137,7 +137,8 @@ export default function App() {
   const setOwned = window.atlas.setOwned;
 
   const setWishlist = (gameId, ids, picked) => {
-    const edit = wishlistEdit(state, gameId, ids, picked);
+    const edit = wishlistEdit(latest.current || state, gameId, ids, picked);
+    latest.current = edit.state; // to raske valg før neste render bygger på hverandre
     setState(edit.state);
     window.atlas.setWishlist(gameId, ids, edit.shownDemo, edit.delta);
   };
