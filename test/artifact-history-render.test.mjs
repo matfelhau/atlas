@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { render } from './helpers/render.mjs';
+import demo from '../electron/demo.cjs';
+import G from '../electron/gear.cjs';
+import * as gear from '../src/gear.js';
+
+const page = '../../src/pages/GearArtifacts.jsx';
+const nameOf = id => id.toUpperCase();
+const show = props => render(page, { nameOf, ...props }, 'UpgradeHistory');
+const game = { id: 'genshin', features: ['gear'] };
+const games = [game];
+const last = demo.gearLast();
+const follow = { follow: last.relic, char: last.char };
+
+test('history messages, newest signature, wearer change and cap', () => {
+  const [a, b] = demo.gearTracked();
+  assert.equal(gear.followState(last.relic, []), 'free');
+  assert.equal(gear.followState(last.relic, Array(20).fill(b)), 'full');
+  assert.equal(gear.followState({ ...a.base, ...a.snaps.at(-1) }, [a]), 'following');
+  assert.match(gear.trackedTitle({ ...a, base: { ...a.base, setName: null } }), /^Unknown set /);
+  assert.deepEqual(gear.wearerLines(a, nameOf), { now: nameOf(a.wearers[1].char),
+    earlier: [{ name: nameOf(a.wearers[0].char), until: a.wearers[0].last }] });
+  assert.deepEqual(gear.wearerLines({ wearers: [{ char: null }] }, nameOf), { now: 'Not equipped', earlier: [] });
+  assert.equal(gear.pendingText(b, nameOf), 'Read at level ' + b.pending.relic.level + ' on ' + nameOf(b.pending.char) + '. Is this the same piece?');
+  assert.equal(gear.pendingText({ ...b, pending: { ...b.pending, char: null } }), 'Read at level ' + b.pending.relic.level + '. Is this the same piece?');
+});
+
+test('empty view and history without scanner or character details', async () => {
+  const html = await render(page, { view: 'history', game, tracked: [] });
+  assert.match(html, /No artifact followed yet/);
+  assert.match(html, /href="#\/game\/genshin\/gear\/artifacts">Open artifacts/);
+  assert.equal(html.match(/class="btn/g).length, 1);
+});
+
+test('selection, missed roll, pending and inline removal', async () => {
+  const tracked = demo.gearTracked();
+  const html = await show({ tracked });
+  for (const text of ['2 of 20', 'chip down">Check', 'row-btn', 'aria-pressed="true"', 'roster-wrap flat', 'chip strong',
+    'Level 16 was not read. Its roll stays unknown.', 'Unknown', 'None', 'Worn by ', 'Seen on ', 'Stop following']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /\+|btn primary|Remove this history/);
+  assert.doesNotMatch(html.split('Level 20</td>').at(-1), /chip strong/);
+  const second = await show({ tracked, picked: tracked[1].id });
+  for (const text of ['Same piece', 'Not the same', 'First read at level', 'Level it in the game']) assert.ok(second.includes(text), text);
+  const confirm = await render(page, {}, 'ConfirmRemoval');
+  for (const text of ['Remove this history?', 'btn danger small">Remove', 'btn small">Keep']) assert.ok(confirm.includes(text), text);
+  const [a] = tracked;
+  const snaps = a.snaps.slice(-2).map(s => ({ ...s, subs: s.subs.map(sub => ({ ...sub, value: s.level })) }));
+  assert.match(await show({ tracked: [{ ...a, snaps }] }), /colSpan="4".*Unknown/);
+});
+
+test('scan and inventory both offer follow, show the chip or disable at capacity', async () => {
+  const props = { game, mod: { find: () => null }, last, pieces: [{ ...last, id: 'p-x' }] };
+  const html = tracked => render(page, { ...props, tracked }, 'Artifacts');
+  assert.equal((await html([])).match(/Follow upgrades/g)?.length, 2);
+  const { tracked } = G.applyGear({}, ['genshin'], 'genshin', follow).genshin;
+  assert.equal((await html(tracked)).match(/>Following</g)?.length, 2);
+  assert.equal((await html(Array(20).fill(demo.gearTracked()[1]))).match(/You follow 20 pieces. Stop following one first./g)?.length, 2);
+});
+
+test('set-gear saves history independently and rejects mixed requests', async () => {
+  const change = value => G.rendererChange({}, games, 'genshin', value);
+  for (const v of [{ ...follow, link: 'x' }, { owner: 'a', follow: last.relic }, { follow: {} }]) assert.equal(change(v), null);
+  assert.equal(G.rendererAction([{ id: 'zzz', features: ['gear'] }], 'zzz', follow), null);
+  let state = { games, gear: { genshin: { weapons: ['saved'] } } };
+  let stored = {};
+  const sync = gear.createGearSync((id, value) => {
+    const result = G.rendererChange(stored, games, id, value);
+    stored = result.gear;
+    return result.reply;
+  }, update => { state = update(state); });
+  assert.equal(await sync(state, 'genshin', follow), true);
+  const [a] = state.gear.genshin.tracked;
+  assert.deepEqual(state.gear.genshin.weapons, ['saved']);
+  assert.equal(await sync(state, 'genshin', { unfollow: a.id }), true);
+  assert.deepEqual(state.gear.genshin.tracked, []);
+});
+
+test('sample actions never go to main, personal follows still do', async () => {
+  const { gear: data } = demo.withDemoData({}, true);
+  let state = { games, gear: data, gearDemo: { last: true, pieces: true } };
+  const sync = gear.createGearSync(() => assert.fail('demo write'), update => { state = update(state); });
+  const id = data.genshin.tracked[1].id;
+  for (const action of [{ link: id }, { unfollow: id }, { follow: structuredClone(data.genshin.pieces[0].relic) }, { follow: structuredClone(data.genshin.last.relic) }]) {
+    assert.equal(await sync(state, 'genshin', action), true);
+  }
+  assert.equal(gear.planGearChange(state, 'genshin', { follow: { ...last.relic, level: 13 } }).persist, true);
+});
+
+test('direct gear history route renders persisted rows with scanner off', async () => {
+  const state = { sessions: [], owned: {}, gear: { genshin: { tracked: demo.gearTracked() } } };
+  const html = await render('../../src/pages/Game.jsx', { game: { ...game, genre: 'gacha' }, state, tab: 'gear', item: 'history' });
+  assert.match(html, /Level 16 was not read/);
+  assert.doesNotMatch(html, /Open settings|Just scanned/);
+});
+
+test('saved link and rejection return tracked rows without touching weapons or inventory', () => {
+  const piece = { ...demo.gearTracked()[1], id: 'mine' };
+  const entry = { tracked: [piece], weapons: ['test'], pieces: ['test'] };
+  for (const action of ['link', 'reject']) {
+    const result = G.rendererChange({ genshin: entry }, games, 'genshin', { [action]: piece.id });
+    assert.equal(result.reply[0].pending, null);
+    assert.equal(result.reply[0].snaps.length, action === 'link' ? 2 : 1);
+    assert.equal(result.reply[0].rejected.length, action === 'link' ? 0 : 1);
+    assert.deepEqual(result.gear.genshin, { ...entry, tracked: result.reply });
+  }
+});

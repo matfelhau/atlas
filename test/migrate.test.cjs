@@ -412,7 +412,7 @@ test('artifact inventory and domain runs survive migration; older gear loads wit
   const gear = new Store(dir).data.gear.genshin;
   assert.equal(gear.pieces.length, 2);
   assert.equal(gear.runs.length, 3);
-  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {} });
+  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {}, tracked: [] });
   assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.pieces.length, 2);
   assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.runs[2].domain, null);
   // Everything the fixture does not hold loads as its default.
@@ -467,4 +467,15 @@ test('scanner games: scanned defaults to empty and the fixture keeps its reads; 
   assert.deepEqual(log.entries.map((e) => e.game), ['hsr', 'genshin'], 'the entry without a game is stamped as a Genshin read');
   assert.equal(ScanLog.forGame(log, 'genshin').entries.length, 1);
   assert.deepEqual(load('0.1.16-scanlog.json').store.data.scanlog.entries.map((e) => e.game), Array(6).fill('genshin'));
+});
+
+test('tracked artifacts survive restart while legacy gear loads without history', () => {
+  const Gear = require('../electron/gear.cjs');
+  assert.deepEqual(Gear.cleanGear(load('0.1.9-gear.json').store.data.gear).genshin.tracked, []);
+  const file = '0.1.97-gear-tracked.json';
+  const { store, dir } = load(file);
+  store.save();
+  const after = Gear.cleanGear(new Store(dir).data.gear).genshin;
+  assert.deepEqual(after.tracked, raw(file).gear.genshin.tracked);
+  assert.equal(after.tracked[0].pending.relic.level, 12);
 });

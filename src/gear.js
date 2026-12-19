@@ -1,3 +1,4 @@
+import { propName } from './character.js';
 import shared from '../electron/gear.cjs';
 import checklist from '../electron/checklist.cjs';
 import parse from '../electron/scan-parse.cjs';
@@ -270,11 +271,32 @@ export function runsByDomain(runs = []) {
     .map(({ unknown, ...rest }) => rest);
 }
 
+// A state refresh may replace a displayed relic object before the click reaches us.
+function sampleRead(state, gameId, relic) {
+  const entry = state.gear?.[gameId];
+  const sig = signature(relic);
+  if (signature(entry?.last?.relic) === sig) return !!state.gearDemo?.last;
+  const piece = entry?.pieces?.find(p => signature(p.relic) === sig);
+  if (piece) return piece.id.startsWith('demo-');
+  return !!state.builds?.[gameId]?.demo;
+}
+
 // Demo copies never enter IPC. Owner changes keep their existing optimistic update.
 // Real weapon changes wait for main's IDs, including the first add over sample rows.
 export function planGearChange(state, gameId, value) {
   const action = shared.rendererAction(state.games, gameId, value);
   if (!action) return null;
+  if (['follow', 'link', 'reject', 'unfollow'].includes(action)) {
+    const sample = action === 'follow' ? sampleRead(state, gameId, value.follow) : value[action].startsWith('demo-');
+    if (!sample) return { persist: true, gear: null };
+    const gear = applyGear(state.gear, [gameId], gameId, value);
+    if (!gear) return null;
+    if (action === 'follow') {
+      const t = gear[gameId].tracked.at(-1);
+      t.id = 'demo-' + t.id;
+    }
+    return { persist: false, gear };
+  }
   if (action === 'removePiece' || action === 'removeRun') {
     const sample = action === 'removePiece' ? value.removePiece.startsWith('demo-') : !!state.gearDemo?.runs;
     const gear = applyGear(state.gear, [gameId], gameId, value, state.owned?.[gameId]);
@@ -309,8 +331,9 @@ export function createGearSync(call, setState) {
   return async (state, gameId, value) => {
     const change = planGearChange(state, gameId, value);
     if (!change) return false;
+    const history = ['follow', 'link', 'reject', 'unfollow'].some(k => k in value);
     if (change.gear) {
-      const field = 'owner' in value ? 'last' : 'removePiece' in value ? 'pieces' : 'removeRun' in value ? 'runs' : 'weapons';
+      const field = history ? 'tracked' : 'owner' in value ? 'last' : 'removePiece' in value ? 'pieces' : 'removeRun' in value ? 'runs' : 'weapons';
       setState(prev => withGearField(prev, gameId, field, change.gear[gameId][field]));
     }
     if (!change.persist) return true;
@@ -319,10 +342,11 @@ export function createGearSync(call, setState) {
     if (change.gear) return reply !== false;
     const worn = 'worn' in value;
     if (worn ? !reply || typeof reply !== 'object' || Array.isArray(reply) : !Array.isArray(reply)) return false;
-    const key = gameId + (worn ? ':worn' : ':weapons');
+    const key = gameId + (history ? ':tracked' : worn ? ':worn' : ':weapons');
     if (ticket <= (shown.get(key) ?? 0)) return true;
     shown.set(key, ticket);
     setState(prev => {
+      if (history) return withGearField(prev, gameId, 'tracked', reply);
       if (!worn) return withSavedWeapons(prev, gameId, reply);
       if (prev.sampleOwned?.includes(gameId)) return prev;
       return withGearField(prev, gameId, 'worn', reply);
@@ -495,4 +519,27 @@ export function historyRows(tracked) {
     previous = { level, values: current };
   }
   return { cols, rows, firstLevel };
+}
+
+export function wearerLines(tracked, nameOf = id => id) {
+  const name = w => w.char ? nameOf(w.char) : 'Not equipped';
+  return {
+    now: name(tracked.wearers.at(-1)),
+    earlier: tracked.wearers.slice(0, -1).map(w => ({ name: name(w), until: w.last })),
+  };
+}
+
+export function trackedTitle({ base, snaps }) {
+  return [base.setName || 'Unknown set', slotName(base.slot), propName(snaps.at(-1).main.prop)].join(' \u00b7 ');
+}
+
+export function followState(relic, tracked = []) {
+  if (shared.matchRead(tracked, relic).some(m => m.kind === 'same')) return 'following';
+  return tracked.length >= MAX_TRACKED ? 'full' : 'free';
+}
+
+export function pendingText({ pending }, nameOf = id => id) {
+  if (!pending) return '';
+  const wearer = pending.char ? ' on ' + nameOf(pending.char) : '';
+  return `Read at level ${pending.relic.level}${wearer}. Is this the same piece?`;
 }

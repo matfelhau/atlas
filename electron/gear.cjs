@@ -505,9 +505,17 @@ function recordWorn(all, games, gameId, { char, slot, piece }, conf, now) {
 
 // The scanner alone can write last. Never trust IDs or sources supplied for new copies.
 function rendererAction(games, gameId, value) {
-  if (!plain(value) || Object.keys(value).length !== 1 || !Array.isArray(games)) return null;
+  if (!plain(value) || !Array.isArray(games)) return null;
   const game = games.find(g => g?.id === gameId);
-  const key = Object.keys(value)[0];
+  const keys = Object.keys(value);
+  if (gameId === 'genshin' && game?.features?.includes('gear')) {
+    if (keys.includes('follow') && keys.every(k => k === 'follow' || k === 'char')) {
+      return historyRelic(value.follow) && validChar(value.char ?? null) ? 'follow' : null;
+    }
+    if (keys.length === 1 && ['link', 'reject', 'unfollow'].includes(keys[0])) return id(value[keys[0]]) ? keys[0] : null;
+  }
+  if (keys.length !== 1) return null;
+  const key = keys[0];
   if (key === 'worn') return game?.features?.includes('rolls') && game.gear?.source === 'manual' && plain(value.worn) ? key : null;
   if (!game?.features?.includes('gear')) return null;
   if (key === 'owner' || key === 'removeWeapon' || key === 'removePiece') return id(value[key]) ? key : null;
@@ -524,7 +532,8 @@ function rendererChange(all, games, gameId, value, owned) {
   if (!action) return null;
   const schema = games.find(g => g?.id === gameId).gear;
   const gear = applyGear(all, [gameId], gameId, value, owned, schema);
-  return gear && { gear, reply: action === 'worn' ? gear[gameId].worn : gear[gameId].weapons };
+  const field = ['follow', 'link', 'reject', 'unfollow'].includes(action) ? 'tracked' : action === 'worn' ? 'worn' : 'weapons';
+  return gear && { gear, reply: gear[gameId][field] };
 }
 
 module.exports = { MAX_TRACKED, MAX_SNAPS, MAX_WEARERS, MAX_REJECTED, cleanTracked, canFollow, matchRead, trackRead, trackId, rollLevel,

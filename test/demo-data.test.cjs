@@ -40,7 +40,7 @@ test('demo data never replaces what the user has', () => {
     breaks: { rest: ['2026-12-17'], trips: [] },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
-    gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }], pieces: [{ id: 'p-mine' }], runs: [{ at: 1 }] } },
+    gear: { genshin: { tracked: [{ id: 'mine' }], last: { relic: {} }, weapons: [{ id: 'mine' }], pieces: [{ id: 'p-mine' }], runs: [{ at: 1 }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
     dex: { 'petit-planet': { cats: { plants: { have: 1, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } },
@@ -331,7 +331,7 @@ test('sample worn pieces preserve unrelated gear and never mix with personal own
   const before = structuredClone(data);
   assert.equal(demo.withDemoData(data, false, NOW).gear, undefined);
   const shown = demo.withDemoData(data, true, NOW).gear;
-  assert.deepEqual(shown.genshin, gear.genshin);
+  assert.deepEqual(shown.genshin, { ...gear.genshin, tracked: demo.gearTracked(NOW) });
   assert.deepEqual(shown.hsr.weapons, gear.hsr.weapons);
   assert.deepEqual(shown.hsr.worn, demo.gearWorn(NOW));
   assert.deepEqual(data, before);
@@ -593,9 +593,9 @@ test('sample artifacts and domain runs (idea 96): valid, in memory only, and onl
   assert.deepEqual(Gear.cleanGear({ genshin: g }).genshin.runs, g.runs);
   // Real pieces or runs: no sample pieces and no sample runs are mixed in.
   const real = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW), pieces: [{ id: 'p-1' }], runs: [] } };
-  assert.deepEqual(demo.withDemoData({ gear: real }, true, NOW).gear?.genshin ?? real.genshin, real.genshin); // the Star Rail worn sample may still be added
+  assert.deepEqual(demo.withDemoData({ gear: real }, true, NOW).gear?.genshin ?? real.genshin, { ...real.genshin, tracked: demo.gearTracked(NOW) }); // the Star Rail worn sample may still be added
   const onlyRuns = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW), pieces: [], runs: [{ at: 5, domain: null, five: 1, four: 0 }] } };
-  assert.deepEqual(demo.withDemoData({ gear: onlyRuns }, true, NOW).gear?.genshin ?? onlyRuns.genshin, onlyRuns.genshin);
+  assert.deepEqual(demo.withDemoData({ gear: onlyRuns }, true, NOW).gear?.genshin ?? onlyRuns.genshin, { ...onlyRuns.genshin, tracked: demo.gearTracked(NOW) });
   // Demo off: nothing. Real last and weapons with no pieces or runs still get the samples.
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const noInv = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW) } };
@@ -674,4 +674,15 @@ test('every Star Rail demo rank has an owned character from the game roster', ()
   assert.equal(new Set(demo.HSR_OWNED).size, 12);
   for (const id of demo.HSR_OWNED) assert.ok(ids.has(id), id);
   for (const id of Object.keys(demo.ranks(NOW).hsr)) assert.ok(demo.HSR_OWNED.includes(id));
+});
+
+test('sample histories validate and leave personal history alone', () => {
+  const tracked = demo.gearTracked(NOW);
+  assert.equal(tracked.length, 2);
+  assert.deepEqual(tracked[0].snaps.map(s => s.level), [0, 4, 8, 12, 20]);
+  assert.equal(tracked[0].wearers.length, 2);
+  assert.ok(tracked[1].pending);
+  assert.deepEqual(Gear.cleanGear(demo.withDemoData({}, true, NOW).gear).genshin.tracked, tracked);
+  const personal = [{ ...tracked[0], id: 'mine' }];
+  assert.deepEqual(demo.withDemoData({ gear: { genshin: { tracked: personal } } }, true, NOW).gear.genshin.tracked, personal);
 });
