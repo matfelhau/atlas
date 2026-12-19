@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'Find games installed from Steam, Epic and HoYoPlay and add them to Atlas in one step' },
+      { type: 'new', area: 'Settings and data', text: 'See how much disk space Atlas uses and clear its cache without touching backups' },
       { type: 'improved', area: 'Games', text: 'The bond level page now takes its words and top level from each game, so other games can show it too' },
       { type: 'new', area: 'Stats and records', text: 'See which weekdays and hours you play, with a 1Y range for the last twelve months' },
       { type: 'new', area: 'Games', text: 'Echo of War for Honkai: Star Rail: tick off your weekly boss runs on the Endgame page' },
