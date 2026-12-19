@@ -62,6 +62,16 @@ function fieldInfo(patch, words) {
   return out;
 }
 
+// Laveste sikkerhet blant ordene som viser tallene i values (tall eller tekst), avrundet. null når ingen ord passer (aldri en gjettet verdi).
+function lowest(words, values) {
+  let low = null;
+  for (const v of Array.isArray(values) ? values : []) {
+    if (v == null) continue;
+    for (const w of matching(words, v)) if (low === null || w.conf < low) low = w.conf;
+  }
+  return low === null ? null : Math.round(low);
+}
+
 const fieldConfidence = (patch, words) => Object.fromEntries(Object.entries(fieldInfo(patch, words)).map(([f, i]) => [f, i ? i.conf : null]));
 
 // Tall OCR forveksler: 0/8/6, 1/7, 3/8, 5/6, O/0, I/1.
@@ -109,4 +119,4 @@ function optionsFor(field, value, alts = []) {
   return out.slice(0, MAX_OPTIONS);
 }
 
-module.exports = { UNSURE, MAX_OPTIONS, isField, validValue, fieldValues, rawOf, fieldInfo, fieldConfidence, confusions, optionsFor };
+module.exports = { UNSURE, MAX_OPTIONS, isField, validValue, fieldValues, rawOf, fieldInfo, fieldConfidence, lowest, confusions, optionsFor };

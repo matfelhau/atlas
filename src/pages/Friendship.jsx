@@ -5,7 +5,7 @@ import { OpenNow, Empty } from './ScanStatus.jsx';
 const togoText = (n) => `${n} ${n === 1 ? 'level' : 'levels'} to level ${MAX_FRIENDSHIP}`;
 
 // Presentasjonsdel. rows fra friendshipRows, scanRows fra rosterStatus(withFriendship: true).
-export function FriendshipView({ rows, scanRows, demo, scannerOn, playing, onCards, icons = {} }) {
+export function FriendshipView({ rows, scanRows, demo, scannerOn, playing, gameName, onCards, icons = {} }) {
   if (demo) return <Empty line="Demo data has no friendship levels." hint="Turn off demo data in Settings to see what your own scans read." />;
   if (!rows.length) return <Empty line="Mark characters as owned to see friendship levels." onCards={onCards} />;
   const top = closest(rows);
@@ -17,7 +17,7 @@ export function FriendshipView({ rows, scanRows, demo, scannerOn, playing, onCar
         {top.length ? top.map((r) => <p key={r.id}><b>{r.name}</b> <span className="muted">Lv {r.level}, {togoText(r.togo)}</span></p>)
           : <p className="muted">No one is at level 8 or higher yet.</p>}
       </div>
-      <OpenNow rows={scanRows} scannerOn={scannerOn} playing={playing} />
+      <OpenNow rows={scanRows} scannerOn={scannerOn} playing={playing} gameName={gameName} />
       <div className="widget">
         {rows.map((r) => (
           <div className="plan-row" key={r.id}>
@@ -39,9 +39,9 @@ export function FriendshipView({ rows, scanRows, demo, scannerOn, playing, onCar
   );
 }
 
-export default function Friendship({ characters, owned, builds, teams, enkaOf, scannerOn, playing, onCards }) {
+export default function Friendship({ characters, owned, builds, teams, enkaOf, scannerOn, playing, gameName, onCards }) {
   const rows = friendshipRows(characters, owned, builds, teams, { enkaOf });
   const scanRows = rosterStatus(characters, owned, builds, { enkaOf, withFriendship: true });
   const icons = Object.fromEntries(characters.map((c) => [c.id, c.icon || c.remote]));
-  return <FriendshipView rows={rows} scanRows={scanRows} demo={builds?.demo === true} scannerOn={scannerOn} playing={playing} onCards={onCards} icons={icons} />;
+  return <FriendshipView rows={rows} scanRows={scanRows} demo={builds?.demo === true} scannerOn={scannerOn} playing={playing} gameName={gameName} onCards={onCards} icons={icons} />;
 }

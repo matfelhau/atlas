@@ -46,6 +46,7 @@ const EMPTY = {
   review: { items: [], choices: {} },
   savings: {},
   scanlog: { entries: [] },
+  scanned: {},
   seasons: {},
   sessionPlan: {},
   sessions: [],
@@ -79,6 +80,8 @@ function migrate(raw) {
     if (k in EMPTY && kind(v) !== kind(EMPTY[k])) continue; // feil type: behold standardverdien
     data[k] = v;
   }
+  // Every scanner log entry written before the log named a game was a Genshin read.
+  if (Array.isArray(data.scanlog.entries)) data.scanlog = { ...data.scanlog, entries: data.scanlog.entries.map((e) => (isObj(e) && e.game == null ? { ...e, game: 'genshin' } : e)) };
   data.sessions = data.sessions.filter(validSession);
   data.version = VERSION;
   return data;

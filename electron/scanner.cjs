@@ -10,6 +10,7 @@ const ScanLog = require('./scanlog.cjs');
 const Conf = require('./scan-confidence.cjs');
 const Review = require('./review.cjs');
 const ValueHist = require('./valuehist.cjs');
+const { active } = require('./scan/index.cjs');
 
 const INTERVAL = 2500; // så ofte skjermen sjekkes mens en karakterskjerm er åpen
 const MAX_DELAY = 10_000; // uten karakterskjerm dobles ventetiden opp til dette (2,5 → 5 → 10 s)
@@ -23,6 +24,14 @@ function crop(frame, r) {
     frame.bgra.copy(out, y * r.width * 4, from, from + r.width * 4);
   }
   return out;
+}
+
+// Alle tall i en patch (nivå, stats, verdier), for å finne ordene på skjermen som viser dem.
+function numbersOf(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? [v] : [];
+  if (Array.isArray(v)) return v.flatMap(numbersOf);
+  if (v && typeof v === 'object') return Object.values(v).flatMap(numbersOf);
+  return [];
 }
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -47,7 +56,8 @@ class Scanner {
   // verdier holdes tilbake (idé 74). ocr.words (valgfritt) = ordene fra siste kall: [{ text, conf, box }].
   constructor(dir, { layout, game, capture, encode, ocr, data, enabled = () => true, handlers = {}, onChange, onRead, review, onReview, onValues }) {
     this.file = dir ? path.join(dir, 'scans.json') : null;
-    Object.assign(this, { layout, game, capture, encode, ocr, data, enabled, handlers, onChange, onRead, review, onReview, onValues });
+    Object.assign(this, { layout, game, capture, encode, ocr, data, enabled, handlers, onChange, review, onReview, onValues });
+    this.onRead = onRead ? (entry) => onRead({ ...entry, game: game.id }) : undefined; // every log entry names its game
     this.crops = new Map(); // sak-id -> PNG som data-URL, bare i minnet (maks 30), aldri på disk
     this.collect = null; // ord fra OCR-passene mens panelet leses
     this.size = null; // [bredde, høyde] på bildet der en karakterskjerm sist ble sett
@@ -141,7 +151,7 @@ class Scanner {
     if (this.busy) return null;
     const L = this.layout;
     this.seen = false;
-    if (!this.enabled()) return null;
+    if (!this.enabled() || !active(L).length) return null; // a layout without a switched-on reader never captures
     this.busy = true;
     try {
       const started = Date.now();
@@ -175,7 +185,13 @@ class Scanner {
         }
         const t0 = Date.now();
         const scan = { head, passes, ...(L.pixels ? L.pixels(frame) : {}) };
-        const result = parseScan(scan, this.data, L, this.game);
+        const result = parseScan(scan, this.data, L, this.game, active(L));
+        if (result.inactive) { this.read = true; return null; } // a screen whose reader is off is skipped silently
+        if (L.sink === 'emit') {
+          const out = this.send(result, words, now, Date.now() - t0, [W, H]);
+          this.read = true;
+          return out;
+        }
         const before = this.chars[result.char];
         const { held, emptied } = this.review || this.onReview ? this.screen(result, scan, words, before, panel, pr) : { held: [], emptied: false };
         const out = emptied ? result : this.apply(result, now);
@@ -194,6 +210,22 @@ class Scanner {
       if (this.cost?.started) { const { started, ...c } = this.cost; this.cost = { ...c, total: Date.now() - started }; }
       this.busy = false;
     }
+  }
+
+  // Sink 'emit': lesingen sendes til handleren result(gameId, { char, screen, patch, conf }, now), som gir saved, unchanged, unsure eller null.
+  // Statusen logges (null logger ingenting). Feil logges som failed. conf: laveste sikkerhet blant ordene med tallene som ble lest.
+  send(result, words, now, ms, size) {
+    if (result.error || !result.patch) {
+      this.onRead?.({ at: now, char: result.char || null, screen: result.screen || null, status: 'failed', changed: 0, fields: [], ms, size, error: result.error || 'Could not read this screen' });
+      return result;
+    }
+    const conf = Conf.lowest(words, numbersOf(result.patch));
+    const status = this.emit('result', this.game.id, { char: result.char, screen: result.screen, patch: result.patch, conf }, now);
+    if (status) {
+      this.onRead?.({ at: now, char: result.char, screen: result.screen, status, changed: status === 'saved' ? 1 : 0, fields: [result.screen], ms, size, error: '' });
+      if (status === 'saved') this.last = { at: now, char: result.char, text: this.layout.summary(result, this.data.characters.find((c) => c.id === result.char)?.name || '') };
+    }
+    return result;
   }
 
   // Idé 74: tar usikre verdier ut av lesingen (result.patch endres). Gir de som holdes, og om det ikke er noe igjen å lagre.

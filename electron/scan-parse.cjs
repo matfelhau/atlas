@@ -122,19 +122,95 @@ function readProp(line, props) {
 }
 
 // Leser hele bildet med layoutens regler: hvilken karakter (anchor), hvilken skjerm (detect) og hva som står der (parse).
-// scan: { head, passes, ...pikselverdier }. Gir { screen, char, patch, ...ekstra fra anchor } eller { char?, error }.
-function parseScan(scan, data, layout, game = null) {
+// scan: { head, passes, ...pikselverdier }. active (valgfri): leserne som er slått på; en skjerm som kjennes igjen men ikke er på gir
+// { screen, char, inactive: true } uten å tolkes. Gir { screen, char, patch, ...ekstra fra anchor } eller { char?, error }.
+function parseScan(scan, data, layout, game = null, active = null) {
   const { head, passes: raw, ...pixels } = scan;
   const a = layout.anchor(head, data);
   if (!a) return { error: 'Not a character screen' };
   const { id, name, ...extra } = a;
   const passes = (raw || []).map(String);
-  const ctx = { data, char: a, game, words: layout.WORDS || [], pixels };
+  const ctx = { data, char: a, game, words: layout.words || null, pixels };
   const screen = layout.detect(passes.join('\n'), ctx);
   if (!screen) return { char: id, error: 'Nothing to read on this screen' };
+  if (active && !active.includes(screen)) return { screen, char: id, inactive: true };
   const patch = layout.parse(screen, passes, ctx);
   if (!patch) return { screen, char: id, error: 'Could not read this screen' };
   return { screen, char: id, ...extra, patch };
+}
+
+const linesOf = (text) => String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+const nameOf = (s) => (typeof s === 'string' ? s : s && typeof s.name === 'string' ? s.name : '');
+
+// En utstyrt del (relikvie, disk) fra teksten, i formen cleanWorn i electron/gear.cjs tar imot (uten at og src), eller null.
+// schema: { slots: [{ id, label }], props: [{ id, label, percent, sub }], sets?, maxLevel? }. words: { pieceLevel, set } fra layouten;
+// et ord som er null gir et felt som er null. Sporet på skjermen: plassen først, så hovedstat, så opptil fire substats.
+function parsePiece(text, schema, words = {}) {
+  if (!schema || !Array.isArray(schema.slots) || !Array.isArray(schema.props)) return null;
+  const lines = linesOf(text);
+  const slotIdx = lines.findIndex((l) => schema.slots.some((s) => similar(l, s.label)));
+  if (slotIdx < 0) return null;
+  const slot = schema.slots.find((s) => similar(lines[slotIdx], s.label)).id;
+  const ids = new Set(schema.props.map((p) => p.id));
+  const props = [...schema.props].sort((a, b) => Number(a.id.endsWith('-percent')) - Number(b.id.endsWith('-percent')))
+    .map((p) => ({ id: p.id, label: p.label, percent: ids.has(`${p.id}-percent`) ? `${p.id}-percent` : undefined }));
+  const def = (id) => schema.props.find((p) => p.id === id);
+  const read = (line) => {
+    const p = readProp(line, props);
+    if (!p || !p.prop) return null;
+    if (/%\s*$/.test(line) && def(p.prop)?.percent === false) return null; // prosent på en flat stat uten prosent-variant
+    return p;
+  };
+  let main = null;
+  let mainAt = -1;
+  for (let i = slotIdx + 1; i < Math.min(lines.length, slotIdx + 5) && !main; i++) {
+    main = read(lines[i]);
+    if (main) mainAt = i;
+  }
+  if (!main) return null;
+  const subs = [];
+  for (const line of lines.slice(mainAt + 1)) {
+    const p = read(line);
+    if (!p || subs.length >= 4 || p.prop === main.prop || subs.some((s) => s.prop === p.prop) || def(p.prop)?.sub === false) continue;
+    subs.push({ prop: p.prop, value: p.value, rolls: null });
+  }
+  let level = null;
+  if (words?.pieceLevel instanceof RegExp) {
+    for (const l of lines) {
+      const m = words.pieceLevel.exec(l);
+      if (m && Number.isInteger(+m[1]) && +m[1] >= 0 && (!schema.maxLevel || +m[1] <= schema.maxLevel)) { level = +m[1]; break; }
+    }
+  }
+  let set = null;
+  const named = (Array.isArray(schema.sets) ? schema.sets : []).map(nameOf).find((n) => n && lines.some((l) => similar(l.replace(/:$/, ''), n)));
+  if (named) set = named;
+  else if (words?.set instanceof RegExp) {
+    for (const l of lines) {
+      const m = words.set.exec(l);
+      const s = m && m[1] ? m[1].trim() : '';
+      if (s.length >= 1 && s.length <= 60) { set = s; break; }
+    }
+  }
+  return { slot, set, level, rarity: null, main: { prop: main.prop, value: main.value }, subs };
+}
+
+// En utstyrt våpen (Light Cone, W-Engine) fra teksten: { name, id, level, rank } eller null uten lesbart navn.
+// list: [{ id, name }] eller null. words: { level: regex for ordet foran "nivå/maks", rank: regex med ett siffer som gruppe 1 } fra layouten.
+function parseEquip(text, list, words = {}) {
+  const lines = linesOf(text);
+  const read = lines.slice(0, 3).map((l) => l.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9)!?.]+$/g, '').trim()).find((l) => (l.match(/[A-Za-z]/g) || []).length >= 3);
+  if (!read) return null;
+  const hit = Array.isArray(list) && list.length ? findName(lines.slice(0, 3), list) : null;
+  const name = (hit ? hit.name : read).slice(0, 60);
+  const lv = words?.level instanceof RegExp ? readLevel(text, words.level) : null;
+  let rank = null;
+  if (words?.rank instanceof RegExp) {
+    for (const l of lines) {
+      const m = words.rank.exec(l);
+      if (m && +m[1] >= 1 && +m[1] <= 9) { rank = +m[1]; break; }
+    }
+  }
+  return { name, id: hit ? hit.id : null, level: lv && lv.level >= 1 && lv.level <= 100 ? lv.level : null, rank };
 }
 
 // Legg en skanning oppå det som er lagret for karakteren. Deler byttes per slot; slots gir rekkefølgen.
@@ -205,4 +281,4 @@ function splitUnsure(patch, conf, stored, opts = {}) {
   return { patch: out, held };
 }
 
-module.exports = { splitUnsure, norm, similar, findName, num, fixDigits, lineHas, readLevel, readProp, readStats, parseScan, applyScan };
+module.exports = { splitUnsure, norm, similar, findName, num, fixDigits, lineHas, readLevel, readProp, readStats, parsePiece, parseEquip, parseScan, applyScan };

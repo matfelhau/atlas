@@ -1,3 +1,6 @@
+const { UNSURE } = require('./scan-confidence.cjs');
+const { rosterOf } = require('./scanned.cjs');
+
 // One map per game. Keep ranks when a character leaves the roster.
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const validId = id => typeof id === 'string' && id.trim() !== '' && !Object.hasOwn(Object.prototype, id);
@@ -43,4 +46,22 @@ function applyRank(all, games, gameId, charId, rank, owned, now = Date.now()) {
   return next;
 }
 
-module.exports = { cleanRanks, read, applyRank };
+// Skanneren har lest en rang (patch.rank). Lagrer { rank, at, src: 'scan' } når det ikke finnes noen oppføring, oppføringen er
+// skannet, eller rangen er lik eller over en rang som er skrevet inn for hånd. Lavere enn en håndskrevet rang gir 'unsure' og
+// lagrer ingenting; det samme gjør en usikker lesing (conf under UNSURE) som er ulik den lagrede. En lik skannet rang gir 'unchanged'.
+// games: spillfilene med `characters` (se electron/scanned.cjs). Gir { all, status } eller null (ukjent spill, karakter eller rang over max).
+function recordScan(all, games, gameId, charId, rank, conf, now = Date.now()) {
+  const game = Array.isArray(games) ? games.find(g => g?.id === gameId) : null;
+  const roster = rosterOf(game);
+  if (!game || !supportsRanks(game) || !roster || !validId(charId) || !roster.has(charId) || !validRank(rank, game.ranks.max) || !validTime(now)) return null;
+  const next = read(all, games);
+  const ranks = next[gameId] || {};
+  const prev = ranks[charId];
+  if (prev && prev.src === 'scan' && prev.rank === rank) return { all, status: 'unchanged' };
+  if (prev && prev.src === 'manual' && rank < prev.rank) return { all, status: 'unsure' };
+  if (prev && Number.isFinite(conf) && conf < UNSURE && prev.rank !== rank) return { all, status: 'unsure' };
+  next[gameId] = { ...ranks, [charId]: { rank, at: now, src: 'scan' } };
+  return { all: next, status: 'saved' };
+}
+
+module.exports = { cleanRanks, read, applyRank, recordScan };

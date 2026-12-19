@@ -18,7 +18,7 @@ export default function Characters({ view, story, storyDemo, ...props }) {
   return <Roster {...props} />;
 }
 
-function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
+function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false, gameName = '' }) {
   const { characters: CHARACTERS, elements: ELEMENTS = [] } = mod;
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
@@ -75,9 +75,9 @@ function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wis
 
       {mode ? (
         !details ? <div className="empty muted">Loading</div> : mode === 'scan' ? (
-          <ScanStatus characters={CHARACTERS} owned={owned} builds={builds} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} />
+          <ScanStatus characters={CHARACTERS} owned={owned} builds={builds} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} gameName={gameName} onCards={() => pick('grid')} />
         ) : (
-          <Friendship characters={CHARACTERS} owned={owned} builds={builds} teams={teams} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} />
+          <Friendship characters={CHARACTERS} owned={owned} builds={builds} teams={teams} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} gameName={gameName} onCards={() => pick('grid')} />
         )
       ) : view === 'table' && mod.loadDetails ? (
         <RosterTable gameId={gameId} mod={mod} list={list} builds={builds} />

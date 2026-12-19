@@ -15,7 +15,7 @@ const good = () => ({
 });
 
 test('every layout in LIST validates and the first one is the record layout', () => {
-  assert.deepEqual(Scan.LIST, ['genshin']);
+  assert.deepEqual(Scan.LIST, ['genshin', 'hsr', 'zzz']);
   for (const l of layouts()) assert.equal(Scan.validate(l, FIXTURES), l);
   assert.equal(layouts()[0].sink, 'record');
   assert.equal(Scan.layoutFor('nope'), null);
@@ -78,7 +78,7 @@ const whole = (w) => new RegExp(`(?<![A-Za-z0-9])${esc(w)}(?![A-Za-z0-9])`);
 test('the shared scanner files contain no game word, comments included', () => {
   const { ids, exact } = gameWords();
   assert.ok(ids.includes('genshin') && exact.length > 5, 'the word list is built from the game files');
-  const files = ['scanner.cjs', 'scan-parse.cjs', 'scan-image.cjs', 'scan-confidence.cjs'];
+  const files = ['scanner.cjs', 'scan-parse.cjs', 'scan-image.cjs', 'scan-confidence.cjs', 'scanlog.cjs', 'scanned.cjs'];
   for (const f of files) {
     const text = fs.readFileSync(path.join(__dirname, '../electron', f), 'utf8');
     for (const id of ids) assert.ok(!new RegExp(`(?<![A-Za-z0-9])${esc(id)}(?![A-Za-z0-9])`, 'i').test(text), `${f} mentions the game id ${id}`);
@@ -93,4 +93,23 @@ test('the hud file moved into electron/scan and REGIONS and CONS_NODES are no lo
   assert.equal(img.REGIONS, undefined);
   assert.equal(img.CONS_NODES, undefined);
   assert.equal(typeof img.darkShare, 'function');
+});
+
+test('Star Rail and ZZZ ship switched off: no confirmed reader, nothing measured, never captured', () => {
+  for (const id of ['hsr', 'zzz']) {
+    const l = Scan.layoutFor(id);
+    assert.deepEqual(l.confirmed, [], id);
+    assert.deepEqual(l.unmeasured, [], id);
+    assert.equal(l.measured, null, id);
+    assert.deepEqual(Scan.active(l), [], id);
+    assert.equal(l.sink, 'emit', id);
+    assert.ok(l.WORDS.every((w) => typeof w === 'string'), id);
+  }
+});
+
+test('setting a reader as confirmed in a layout without a screenshot fixture makes validate throw', () => {
+  const hsr = Scan.layoutFor('hsr');
+  assert.throws(() => Scan.validate({ ...hsr, confirmed: ['piece'], measured: { size: [2560, 1440], version: '4.8', date: '2026-12-20' } }, FIXTURES), /no screenshot fixture/);
+  assert.throws(() => Scan.validate({ ...hsr, confirmed: ['piece'] }, FIXTURES), /need measured/);
+  assert.throws(() => Scan.validate({ ...hsr, unmeasured: ['piece'] }, FIXTURES), /only the first layout/);
 });
