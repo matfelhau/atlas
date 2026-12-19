@@ -99,3 +99,18 @@ test('Home Stamina form: placeholder is Reserve while the cap is unknown, 0–ma
   assert.match(await fields(known), /max="2400"/);
   assert.match(await fields(hsr), /max="100000"/);
 });
+
+// Codex on #348: the demo must show 214 / 300 at any time of the hour, so the test fakes the clock and renders the finished view.
+test('Home Stamina with demo data shows Trailblaze Power 214 of 300 and reserve 1,960 at any time of the hour', async () => {
+  const demo = require('../electron/demo.cjs');
+  const realNow = Date.now;
+  try {
+    for (const at of ['2026-12-19T12:00:00', '2026-12-19T12:30:00', '2026-12-19T12:59:59', '2026-12-19T23:59:00']) {
+      const t = new Date(at).getTime();
+      Date.now = () => t;
+      const html = await render(page, { games: [hsr], data: { hsr: demo.staminaFor('hsr', t) }, demo: ['hsr'], setStamina() {} }, 'Stamina');
+      assert.match(html, /<b>214<span class="muted"> \/ 300<\/span><\/b>/, at);
+      assert.match(html, /<b>1,960<\/b>/, at);
+    }
+  } finally { Date.now = realNow; }
+});

@@ -231,7 +231,9 @@ test('demo resin, pulls and goals fill only empty values and are stripped before
   const Stamina = require('../electron/stamina.cjs');
   const d = demo.withDemoData({}, true, NOW);
   assert.equal(d.stamina.genshin.value, 142);
-  assert.ok(NOW - d.stamina.genshin.at >= 3600e3 && NOW - d.stamina.genshin.at < 2 * 3600e3, 'read about an hour ago');
+  assert.equal(d.stamina.genshin.at, NOW, 'read now, so the shown number never drifts (spec 140:89)');
+  assert.equal(demo.stripDemoStamina(demo.staminaFor('hsr', NOW - 3600e3), undefined, 'hsr', true, NOW), null, 'a sample read an hour ago is still recognised');
+  assert.notEqual(demo.stripDemoStamina(demo.staminaFor('hsr', NOW - 3 * 3600e3), undefined, 'hsr', true, NOW), null, 'older than two hours is kept');
   assert.deepEqual(d.pulls.genshin, { wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
   assert.equal(d.goals['petit-planet'].length, 2);
   assert.ok(d.goals['petit-planet'].every((g) => g.id.startsWith('demo-') && g.status === 'active'));
@@ -247,7 +249,7 @@ test('demo resin, pulls and goals fill only empty values and are stripped before
   // stamina: the untouched demo value is dropped, a typed one is kept, a user's own value stays
   assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, NOW), null);
   assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, NOW + 1000), null, 'same hour');
-  const typed = { value: 142, at: NOW - 5 * 60e3 };
+  const typed = { value: 150, at: NOW - 5 * 60e3 }; // same number typed in the window is saved with explicit (Codex on #348)
   assert.equal(demo.stripDemoStamina(typed, undefined, 'genshin', true, NOW), typed);
   assert.equal(demo.stripDemoStamina(d.stamina.genshin, { value: 1, at: 2 }, 'genshin', true, NOW), d.stamina.genshin);
   assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', false, NOW), d.stamina.genshin);

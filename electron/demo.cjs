@@ -364,8 +364,9 @@ module.exports.played = (now = Date.now()) => ({
 });
 
 // Overview-kort (#91, #92): demo-resin og -pulls for Genshin, og to demo-mål for Petit Planet. Bare i minnet, strippes før lagring.
-// Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
-const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
+// Målingen settes til lesetidspunktet, så demo viser nøyaktig tallet fra spec 140 (214 / 300) hvilket tidspunkt som helst.
+// stripDemoStamina kjenner igjen verdien på tall og på at ≤ 2 timer gammel.
+const demoStaminaAt = (now) => now;
 // Star Rail (spec 140) har også en reserve. module.exports.stamina er fortsatt Genshin-verdien.
 const staminaFor = (gameId, now = Date.now()) => (gameId === 'hsr'
   ? { value: 214, at: demoStaminaAt(now), reserve: 1960 }
@@ -678,8 +679,9 @@ module.exports.stripDemoSessionPlan = function stripDemoSessionPlan(value, store
 // explicit: lagringen kommer fra skjemaet i vinduet, så den er alltid brukerens egen og strippes aldri etter verdi (Codex på #348).
 module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameId, demoOn, now = Date.now(), explicit = false) {
   if (explicit === true || !demoOn || (gameId !== 'genshin' && gameId !== 'hsr') || !empty(stored) || !value || typeof value !== 'object') return value;
-  const shown = [now, now - H].map((t) => staminaFor(gameId, t));
-  return shown.some((d) => d.value === value.value && d.at === value.at && d.reserve === value.reserve) ? null : value;
+  const d = staminaFor(gameId, now);
+  const recent = typeof value.at === 'number' && value.at <= now && now - value.at <= 2 * H;
+  return recent && d.value === value.value && d.reserve === value.reserve ? null : value;
 };
 
 // Fjerner demo-pulls før lagring: bare feltene som fortsatt har demo-verdien, og bare når brukeren ikke har egne pulls for spillet.
