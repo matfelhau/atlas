@@ -1,8 +1,7 @@
 import { uiDate } from '../labels.js';
 import { summary, netByVersion, averageNet, MAX_RESERVE } from '../savings.js';
-import { reserveOdds, guaranteeKnown } from '../odds.js';
+import { reserveOdds, guaranteeKnown, featuredLine, featuredBranches } from '../odds.js';
 import { pullRates } from '../games/index.js';
-import { featuredLine, featuredBranches } from '../odds.js';
 import { versionsFrom } from '../versions.js';
 import { itemPlural } from '../pulls.js';
 import { open, remainingReward } from '../events.js';
