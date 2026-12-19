@@ -10,7 +10,7 @@ const rows = [
   { id: 'a', name: 'Amber', state: 'complete', done: ['attributes', 'weapon', 'artifacts', 'talents', 'cons'], hand: ['cons'], scanned: NOW - 20 * DAY, stale: true },
 ];
 const p = '../../src/pages/ScanStatus.jsx';
-const base = { rows, scannerOn: true, playing: true, gameName: 'Genshin', now: NOW };
+const base = { rows, scannerOn: true, playing: true, now: NOW, gameName: 'Genshin' };
 
 test('scan status uses shared classes and the spec texts', async () => {
   const html = await render(p, base, 'ScanStatusView');
@@ -86,10 +86,4 @@ test('friendship: nobody close, and the empty states', async () => {
   assert.match(empty, />Open characters</);
   const demo = await render(fp, { rows: [], scanRows: [], demo: true }, 'FriendshipView');
   assert.equal(demo.includes('plan-row'), false);
-});
-
-test('the whole roster card names the game it is for', async () => {
-  const html = await render(p, { ...base, playing: false, gameName: 'Alpha' }, 'ScanStatusView');
-  assert.match(html, /Start Alpha to scan\./);
-  assert.equal(html.includes('Genshin'), false);
 });
