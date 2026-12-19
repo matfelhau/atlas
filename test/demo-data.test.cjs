@@ -28,12 +28,13 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
     owned: { genshin: ['x'], hsr: [] },
+    modeRuns: { hsr: { log: [{ id: 'mine' }] } },
     charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
     breaks: { rest: ['2026-12-17'], trips: [] },
@@ -113,6 +114,61 @@ test('set-teams leaves teams alone when demo is off, the user has teams or it is
   assert.equal(demo.stripDemoTeams(t, {}, 'hsr', true), t);
   assert.equal(demo.stripDemoTeams(null, {}, 'genshin', true), null);
   assert.deepEqual(demo.stripDemoTeams({ custom: ['a'] }, {}, 'genshin', true), { custom: ['a'] });
+});
+
+test('Universe samples use the current server week, two modes and four weeks of valid runs', () => {
+  const hsr = require('../electron/games/hsr.cjs');
+  const { gameWeek } = require('../electron/checklist.cjs');
+  const { cleanRun, read } = require('../electron/moderuns.cjs');
+  const monday = Date.UTC(2026, 11, 21, 3);
+  for (const now of [monday - 1, monday, NOW]) {
+    const sample = demo.modeRuns(now);
+    const { weekly, log } = sample.hsr;
+    assert.deepEqual(read(sample, [hsr], now), sample);
+    assert.equal(log.length, 12);
+    assert.equal(new Set(log.map(r => r.id)).size, 12);
+    assert.equal(log.filter(r => !r.cleared).length, 2);
+    assert.ok(log.slice(0, 10).some(r => !r.cleared));
+    assert.ok(log.every(r => r.at <= now && r.at > now - 28 * 86400000));
+    for (const mode of hsr.modeRuns.modes) {
+      assert.equal(weekly[mode.id].week, gameWeek(now, hsr.checklist.reset, 1));
+      assert.ok(weekly[mode.id].points > 0);
+      assert.ok(log.slice(0, 10).some(r => r.mode === mode.id));
+    }
+    for (const run of log) {
+      assert.deepEqual(cleanRun(run, hsr.modeRuns), run);
+      assert.ok(hsr.modeRuns.modes.some(m => m.id === run.mode));
+      assert.equal(typeof run.level, 'number');
+      assert.equal(run.stage, null);
+      assert.equal(run.path, null);
+    }
+  }
+});
+
+test('Universe demo is display-only and never joins the first saved points or run', () => {
+  const hsr = require('../electron/games/hsr.cjs');
+  const { applyAction } = require('../electron/moderuns.cjs');
+  const mode = hsr.modeRuns.modes[0].id;
+  const stored = { other: { log: [{ id: 'mine' }] }, hsr: { weekly: {}, log: [] } };
+  const before = structuredClone(stored);
+  assert.equal(demo.withDemoData({ modeRuns: stored }, false, NOW).modeRuns, undefined);
+  const demoState = demo.withDemoData({ modeRuns: stored }, true, NOW);
+  assert.deepEqual(demoState.modeRunsDemo, ['hsr']);
+  const shown = demoState.modeRuns;
+  assert.deepEqual(shown, { other: stored.other, ...demo.modeRuns(NOW) });
+  assert.deepEqual(stored, before);
+  assert.equal(applyAction(stored, [hsr], 'hsr', { remove: shown.hsr.log[0].id }, NOW), null);
+  const points = applyAction(stored, [hsr], 'hsr', { points: { mode, value: 0 } }, NOW);
+  const added = applyAction(stored, [hsr], 'hsr', { add: { mode, level: 1, cleared: true } }, NOW);
+  assert.deepEqual(points.hsr.log, []);
+  assert.equal(points.hsr.weekly[mode].points, 0);
+  assert.deepEqual(added.hsr.weekly, {});
+  assert.equal(added.hsr.log.length, 1);
+  for (const modeRuns of [points, added]) {
+    assert.equal(demo.withDemoData({ modeRuns }, true, NOW).modeRuns, undefined);
+    assert.equal(demo.withDemoData({ modeRuns }, true, NOW).modeRunsDemo, undefined);
+    assert.equal(JSON.stringify(modeRuns).includes('demo-'), false);
+  }
 });
 
 test('withDemoData does not change its input', () => {
@@ -234,6 +290,61 @@ test('demo wallet log is added only with demo on and an empty real log', () => {
   assert.equal(demo.withDemoData({ pulls: { genshin: { wallet: { currency: 10, items: 0 } } }, walletLog: real }, true, NOW).walletLog, undefined);
   assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined, 'own log kept next to an emptied balance');
   assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
+});
+
+test('sample worn pieces fill six slots with two bonuses and known, uneven crit counts', async () => {
+  const { gear: schema } = require('../electron/games/hsr.cjs');
+  const { wornPieces, rollMatrix, critSummary, setCounts } = await import('../src/gear.js');
+  const char = demo.HSR_OWNED[0];
+  const worn = demo.gearWorn(NOW);
+  assert.deepEqual(worn, demo.gearWorn(NOW));
+  assert.deepEqual(Object.keys(worn), [char]);
+  assert.deepEqual(Object.keys(worn[char]), schema.slots.map(s => s.id));
+  for (const piece of Object.values(worn[char])) {
+    assert.deepEqual(Gear.cleanWorn(piece, schema), piece);
+    assert.ok(piece.subs.length && piece.subs.every(s => Number.isInteger(s.rolls)));
+  }
+  const data = { sessions: [], owned: {}, gear: {} };
+  const overlay = demo.withDemoData(data, true, NOW);
+  const visible = Gear.cleanGear(overlay.gear);
+  assert.deepEqual(visible.hsr.worn, worn);
+  assert.ok(visible.genshin.last && visible.genshin.weapons.length);
+  assert.deepEqual(data.gear, {});
+  const pieces = wornPieces(char, schema, null, visible.hsr.worn);
+  assert.equal(pieces.length, 6);
+  assert.deepEqual(setCounts(pieces).map(s => s.pieces), [4, 2]);
+  const matrix = rollMatrix(pieces, schema);
+  const stats = critSummary(matrix);
+  assert.ok(stats.crit > 0 && stats.crit < stats.total);
+  assert.ok(matrix.rows.some(r => r.crit && new Set(r.cells).size > 1));
+  assert.ok(stats.weakest && stats.most);
+  assert.equal(Gear.applyGear({}, ['hsr'], 'hsr', { worn: { char, slot: schema.slots[0].id, piece: Object.values(worn[char])[0] } }, [], schema), null);
+});
+
+test('sample worn pieces preserve unrelated gear and never mix with personal ownership, ranks or worn pieces', () => {
+  const char = demo.HSR_OWNED[0];
+  const gear = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW) }, hsr: { weapons: [], worn: {} } };
+  const data = { sessions: [], owned: {}, gear };
+  const before = structuredClone(data);
+  assert.equal(demo.withDemoData(data, false, NOW).gear, undefined);
+  const shown = demo.withDemoData(data, true, NOW).gear;
+  assert.deepEqual(shown.genshin, gear.genshin);
+  assert.deepEqual(shown.hsr.weapons, gear.hsr.weapons);
+  assert.deepEqual(shown.hsr.worn, demo.gearWorn(NOW));
+  assert.deepEqual(data, before);
+  const worn = { [char]: { [Object.keys(shown.hsr.worn[char])[0]]: Object.values(shown.hsr.worn[char])[0] } };
+  for (const input of [
+    { ...data, owned: { hsr: [] } }, { ...data, owned: { hsr: [char] } },
+    { ...data, ranks: { hsr: { [char]: { rank: 0, at: NOW, src: 'manual' } } } },
+    { ...data, gear: { hsr: { worn } } },
+  ]) {
+    const original = structuredClone(input);
+    const dd = demo.withDemoData(input, true, NOW);
+    assert.deepEqual((dd.gear || input.gear).hsr.worn, input.gear.hsr.worn);
+    assert.equal(dd.ranks?.hsr, undefined);
+    assert.deepEqual(demo.activity(input, true, []).owned.hsr, input.owned.hsr);
+    assert.deepEqual(input, original);
+  }
 });
 
 test('five demo weapons exist in details and preserve a real artifact', () => {
