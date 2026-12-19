@@ -408,7 +408,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 165 | Bosses and suggested teams | Picked |  | From Claude. Requested by Mathias 2026-12-19: every boss with a suggested team from your owned characters, plus a toggle for strong future pulls that one click adds to the wishlist. Builds on Next cycle readiness (132) and Weekly bosses (117). Lives in D: The game's Endgame page. Picked 2026-12-19 (his own idea). |
+| 165 | Bosses and suggested teams | Built (#366) |  | From Claude. Requested by Mathias 2026-12-19: every boss with a suggested team from your owned characters, plus a toggle for strong future pulls that one click adds to the wishlist. Builds on Next cycle readiness (132) and Weekly bosses (117). Lives in D: The game's Endgame page. Picked 2026-12-19 (his own idea). |
 
 ## Runde 16 · Seks idé-agenter, ett tema hver
 
