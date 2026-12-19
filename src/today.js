@@ -1,9 +1,11 @@
+import { restDays, restsToday } from './breaks.js';
 import { shortGame } from './labels.js';
 import { gameEvents, resetEvents, streak } from './time.js';
 import { nextReset } from './checklist.js';
 import { summary, fullAt } from './stamina.js';
 import { cooldownState } from './cooldowns.js';
 import visit from '../electron/visit.cjs';
+import notify from '../electron/notify.cjs';
 
 // Ren logikk for Home › Today: "Since last time", "Next 24 hours" og streak-varsel (idé 44). Testes i test/today.test.mjs.
 // Bruker bare data appen allerede har (økter, bannere, eventliste, patcher, stamina, sjekklistens nullstilling).
@@ -38,7 +40,7 @@ function spans(state, g) {
 }
 
 // Alle hendelser med fast tidspunkt for ett spill: { at, kind, title, ... }. Brukes av begge widgetene.
-function timed(state, g, from, to) {
+export function timed(state, g, from, to) {
   const out = [];
   const name = nameOf(g);
   for (const s of spans(state, g)) {
@@ -102,6 +104,11 @@ export function next24(state, now = Date.now(), max = 8) {
       const t = fullAt(entry.value, entry.at, g.stamina);
       if (t !== null && t >= now && t <= end) items.push({ game: g.id, kind: 'stamina', at: t, title: `${g.stamina.name} full` });
     }
+    // Livestream (spec 104): bare bekreftede streamer (klokkeslett fra offisiell kunngjøring) i vinduet.
+    for (const k of Array.isArray(g.livestream?.known) ? g.livestream.known : []) {
+      const at = k?.confirmed === true ? notify.patchStart(k.date, k.at) : null;
+      if (at !== null && at >= now && at <= end) items.push({ game: g.id, kind: 'livestream', at, title: `${name} ${k.version} livestream` });
+    }
     // Cooldowns (spec 126): bare timere som kjører og blir klare i vinduet. Bounties er ikke med (ukentlig nullstilling står allerede her).
     for (const c of Array.isArray(g.cooldowns) ? g.cooldowns : []) {
       const e = Array.isArray(c.hours) ? state?.cooldowns?.[g.id]?.[c.id] : null;
@@ -121,8 +128,8 @@ export function streakWarnings(state, now = Date.now()) {
   const playing = new Set(Array.isArray(state?.playing) ? state.playing : []);
   const out = [];
   for (const g of gamesOf(state)) {
-    if (playing.has(g.id)) continue;
-    const st = streak(sessions.filter((s) => isObj(s) && s.game === g.id && num(s.start) && num(s.end)), now);
+    if (playing.has(g.id) || restsToday(state?.breaks, g.id, now)) continue;
+    const st = streak(sessions.filter((s) => isObj(s) && s.game === g.id && num(s.start) && num(s.end)), now, restDays(state?.breaks, g.id));
     if (st.current >= MIN_STREAK && !st.playedToday) out.push({ game: g.id, days: st.current, name: nameOf(g) });
   }
   return out.sort((a, b) => b.days - a.days || a.game.localeCompare(b.game));

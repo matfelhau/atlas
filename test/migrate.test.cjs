@@ -120,6 +120,13 @@ test('validSession: needs a game and numeric start and end', () => {
   assert.equal(validSession(null), false);
 });
 
+test('game achievement counts and map values survive migration', () => {
+  assert.deepEqual(migrate(raw('0.1.31-played.json')).progress, {});
+  const { progress } = migrate(raw('0.1.52-progress.json'));
+  assert.equal(progress.genshin.ach.wonders.done, 44);
+  assert.equal(progress.genshin.map.inazuma.pct, 84);
+});
+
 test('eventLog: older files get an empty archive and the newest fixture keeps its rows', () => {
   assert.deepEqual(load('0.1.5-update-day.json').store.data.eventLog, {});
   assert.deepEqual(EMPTY.eventLog, {});
@@ -182,6 +189,16 @@ test('valuehist: older files get an empty history and the newest fixture keeps i
   assert.deepEqual(migrate({ valuehist: [] }).valuehist, {}, 'a wrong type falls back to {}');
 });
 
+test('bag: older files get an empty store, the newest fixture keeps its counts and they pass cleanBag', () => {
+  const Bag = require('../electron/bag.cjs');
+  assert.deepEqual(load('0.1.18-valuehist.json').store.data.bag, {});
+  assert.deepEqual(EMPTY.bag, {});
+  const d = load('0.1.35-bag.json').store.data;
+  assert.equal(Object.keys(d.bag.genshin.items).length, 3);
+  assert.deepEqual(Bag.cleanBag(d.bag), d.bag);
+  assert.deepEqual(migrate({ bag: [] }).bag, {}, 'a wrong type falls back to an empty store');
+});
+
 test('checkin: older files get an empty store key and the newest fixture keeps its days (spec 129)', () => {
   assert.deepEqual(load('0.1.25-cooldowns.json').store.data.checkin, {});
   assert.deepEqual(EMPTY.checkin, {});
@@ -210,4 +227,67 @@ test('walletLog: older files get an empty log and the newest fixture keeps its r
   const list = W.readLog(load('0.1.24-walletlog.json').store.data.walletLog, 'genshin', 1767000000000);
   assert.equal(list.length, 3);
   assert.deepEqual(migrate({ walletLog: [] }).walletLog, {}, 'a wrong type falls back to {}');
+});
+
+test('livestream: older files get an empty store key and the newest fixture keeps its boards (idea 104)', () => {
+  assert.deepEqual(EMPTY.livestream, {});
+  assert.deepEqual(load('0.1.25-cooldowns.json').store.data.livestream, {});
+  const Livestream = require('../electron/livestream.cjs');
+  const b = Livestream.read(load('0.1.34-livestream.json').store.data.livestream);
+  assert.deepEqual(Object.keys(b.genshin), ['7.3']);
+  assert.equal(b.genshin['7.3'].codes.length, 2);
+  assert.equal(b.genshin['7.3'].reveals.length, 3);
+  assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
+});
+
+test('away: the 0.1.60 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
+  const d = load('0.1.66-away.json').store.data;
+  const [key, ranges] = Object.entries(d.away)[0];
+  assert.match(key, /^genshin:\d+$/);
+  assert.equal(ranges.length, 1);
+  assert.deepEqual(load('0.1.40-char-notes.json').store.data.away, {});
+  assert.deepEqual(migrate({ away: [1, 2] }).away, {});
+  assert.deepEqual(migrate({ away: 'x' }).away, {});
+});
+
+test('missing breaks start empty and stored dates survive migration', () => {
+  const file = '0.1.51-breaks.json';
+  assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
+  assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
+});
+
+test('older profiles start without gallery folders and saved folders survive', () => {
+  assert.deepEqual(migrate(raw('0.1.52-progress.json')).gallery, {});
+  assert.deepEqual(load('0.1.53-gallery.json').store.data.gallery.genshin.folders, ['C:\\Example\\Shots']);
+});
+
+test('old installs have no passes and the new fixture preserves pass days', () => {
+  assert.deepEqual(migrate({}).passes, {});
+  const f = '0.1.59-passes.json';
+  assert.deepEqual(load(f).store.data.passes, raw(f).passes);
+});
+
+test('Gallery and monthly passes survive together without copying demo rows into old profiles', () => {
+  const oldGallery = raw('0.1.53-gallery.json');
+  const oldPasses = raw('0.1.59-passes.json');
+  assert.deepEqual(migrate(oldGallery).passes, {});
+  assert.deepEqual(migrate(oldPasses).gallery, {});
+  const combined = load('0.1.60-gallery-passes.json').store.data;
+  assert.deepEqual(combined.gallery, oldGallery.gallery);
+  assert.deepEqual(combined.passes, oldPasses.passes);
+});
+
+test('Gallery, Home journal and passes survive migration and reopening together', () => {
+  const gallery = raw('0.1.60-gallery-passes.json');
+  const journal = raw('0.1.62-home-journal.json');
+  assert.deepEqual(migrate(gallery).homeJournal, {});
+  assert.deepEqual(migrate(journal).gallery, {});
+  const file = '0.1.63-gallery-home-journal.json';
+  assert.deepEqual(raw(file), { ...journal, gallery: gallery.gallery });
+  const { dir, store } = load(file);
+  store.flush();
+  const reopened = new Store(dir).data;
+  assert.deepEqual(reopened.gallery, gallery.gallery);
+  assert.deepEqual(reopened.homeJournal, journal.homeJournal);
+  assert.deepEqual(reopened.passes, gallery.passes);
 });

@@ -48,3 +48,8 @@ test('privacy section exists and is searchable', () => {
   assert.ok(SETTINGS_SECTIONS.includes('privacy'));
   assert.deepEqual(filterRows(EXTRA_ROWS, 'friend').map((r) => r.section), ['privacy']);
 });
+
+test('screenshot privacy and automatic capture are searchable in Games', async () => {
+  const { GALLERY_ROW } = await import('../src/settingsIndex.js');
+  assert.equal(filterRows([GALLERY_ROW], 'screenshots UID')[0].section, 'games');
+});

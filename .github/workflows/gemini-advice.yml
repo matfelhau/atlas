@@ -1,0 +1,42 @@
+name: Gemini advisory pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Synthetic QA scenario
+        type: choice
+        required: true
+        options:
+          - restore
+          - sync
+          - profiles
+
+permissions:
+  contents: read
+
+jobs:
+  advise:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/gemini-advice.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Request one advisory report
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: node scripts/gemini-advice.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gemini-advice
+          path: gemini-advice.txt
+          if-no-files-found: error
+          retention-days: 7

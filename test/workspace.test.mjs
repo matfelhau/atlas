@@ -151,8 +151,8 @@ test('Versions has the Recap view in both templates, and an unknown view falls b
   for (const g of [{ id: 'genshin', genre: 'gacha' }, { id: 'petit-planet', genre: 'life-sim' }]) {
     const m = menuFor(g, ['versions']);
     const v = m[0].items.find((i) => i.key === 'versions');
-    assert.deepEqual(v.views.map((x) => x.key), ['timeline', 'update', 'recap']);
-    assert.equal(v.views[2].href, `#/game/${g.id}/versions/recap`);
+    assert.deepEqual(v.views.map((x) => x.key), ['timeline', 'update', 'livestream', 'recap']);
+    assert.equal(v.views[3].href, `#/game/${g.id}/versions/recap`);
     assert.equal(pick(m, { page: 'versions', view: 'recap' }).view, 'recap');
     assert.equal(pick(m, { page: 'versions', view: '' }).view, 'timeline', 'plain #/game/<id>/versions still opens the timeline');
     assert.equal(pick(m, { page: 'versions', view: 'zzz' }).view, 'timeline');
@@ -168,6 +168,14 @@ test('Spending is a Pulls view for every game with a pulls config, and for none 
   const none = menuFor({ id: 'z', genre: 'gacha' }, ['banners']).find((s) => s.key === 'pulls').items[0];
   assert.equal((none.views || []).some((v) => v.key === 'spending'), false);
   assert.deepEqual(resolve(['pulls', 'spending'], { id: 'genshin', genre: 'gacha', pulls: {} }), { page: 'pulls', view: 'spending', item: '', sub: '', redirect: null });
+});
+
+test('game achievements follow Endgame only with feature support', () => {
+  const pages = feats => menuFor(gacha, feats).find(s => s.key === 'progress').items;
+  const items = pages(['endgame', 'achievements']);
+  assert.deepEqual(items.map(i => i.key), ['endgame', 'achievements']);
+  assert.equal(items[1].href, '#/game/genshin/achievements');
+  assert.deepEqual(pages(['endgame']).map(i => i.key), ['endgame']);
 });
 
 test('Play › Today appears only for games with the realm feature, after Overview', () => {
@@ -204,6 +212,26 @@ test('Scanner has Health, Activity and Review, and the Scanner item shows the op
   assert.equal(menuFor(gacha, ['scanner'], { scanner: undefined }).find((s) => s.key === 'account').items[0].count, undefined);
 });
 
+test('Home journal (idea 72) is under Season after Plan, only with the homes feature, life-sim only', () => {
+  const pp = { id: 'petit-planet', genre: 'life-sim' };
+  const season = (f, g = pp) => menuFor(g, f).find((s) => s.key === 'season');
+  assert.deepEqual(season([...ALL, 'homes']).items.map((i) => i.key), ['plan', 'home-journal']);
+  const item = season(['homes']).items[0];
+  assert.deepEqual([item.key, item.label, item.href, item.views], ['home-journal', 'Home journal', '#/game/petit-planet/home-journal', []]);
+  assert.equal(menuFor(pp, ALL).flatMap((s) => s.items).some((i) => i.key === 'home-journal'), false, 'no homes feature, no page');
+  assert.equal(menuFor({ id: 'genshin', genre: 'gacha' }, [...ALL, 'homes']).flatMap((s) => s.items).some((i) => i.key === 'home-journal'), false);
+  const m = menuFor(pp, ['homes']);
+  assert.equal(pick(m, resolve(['home-journal'], pp)).item.key, 'home-journal');
+  assert.equal(pick(menuFor(pp, ALL), resolve(['home-journal'], pp)).item.key, 'overview', 'a hidden page falls back to the overview');
+});
+
+test('Bag (idea 99) is a Plan view after Goals, and only for a game with the bag feature', () => {
+  const views = (feats) => menuFor(gacha, feats).find((s) => s.key === 'progress').items[0].views.map((v) => v.key);
+  assert.deepEqual(views(['plan', 'goals', 'bag']), ['upgrades', 'sources', 'goals', 'bag']);
+  assert.deepEqual(views(['plan', 'goals']), ['upgrades', 'sources', 'goals']);
+  assert.equal(menuFor(gacha, ['plan', 'bag']).find((s) => s.key === 'progress').items[0].views.find((v) => v.key === 'bag').href, '#/game/genshin/plan/bag');
+});
+
 test('Play › Today shows with realm or cooldowns (a needs list means any of them) and hides with neither', () => {
   const play = (f) => menuFor(gacha, f)[0].items.map((i) => i.key);
   assert.deepEqual(play(['cooldowns']), ['overview', 'today']);
@@ -217,8 +245,8 @@ test('Play › Today shows with realm or cooldowns (a needs list means any of th
 test('Story is a feature-gated Characters view even with a filter in the hash', () => {
   const menu = menuFor(gacha, ['characters', 'patch-changes', 'story']);
   const item = menu.find(s => s.key === 'account').items.find(i => i.key === 'characters');
-  assert.deepEqual(item.views.map(v => v.key), ['roster', 'patch-changes', 'story']);
-  assert.equal(item.views[2].href, '#/game/genshin/characters/story');
+  assert.deepEqual(item.views.map(v => v.key), ['roster', 'notes', 'patch-changes', 'story']);
+  assert.equal(item.views[3].href, '#/game/genshin/characters/story');
   for (const part of ['story', 'story?show=done']) {
     const route = resolve(['characters', part], gacha);
     assert.equal(route.view, 'story');
@@ -226,12 +254,13 @@ test('Story is a feature-gated Characters view even with a filter in the hash', 
   }
 });
 
-test('Characters has Roster and Patch changes views only with the patch-changes feature (idea 98)', () => {
+test('Characters has Roster and Notes, plus Patch changes only with the patch-changes feature (idea 98)', () => {
   const chars = (feats) => menuFor(gacha, feats).find((x) => x.key === 'account').items.find((i) => i.key === 'characters');
   const withIt = chars(['characters', 'patch-changes']);
-  assert.deepEqual(withIt.views.map((v) => [v.key, v.href]), [['roster', '#/game/genshin/characters/roster'], ['patch-changes', '#/game/genshin/characters/patch-changes']]);
+  assert.deepEqual(withIt.views.map((v) => [v.key, v.href]), [['roster', '#/game/genshin/characters/roster'], ['notes', '#/game/genshin/characters/notes'], ['patch-changes', '#/game/genshin/characters/patch-changes']]);
   assert.equal(withIt.view, 'roster');
-  assert.deepEqual(chars(['characters']).views, []);
+  assert.deepEqual(chars(['characters']).views.map(v => v.key), ['roster', 'notes']);
+  assert.deepEqual(resolve(['characters', 'notes'], gacha), { page: 'characters', view: 'notes', item: '', sub: '', redirect: null });
 });
 
 test('resolve: the views of Characters are not character ids (idea 98)', () => {
@@ -243,4 +272,41 @@ test('resolve: the views of Characters are not character ids (idea 98)', () => {
   assert.equal(pick(menu, resolve(['characters'], gacha)).view, 'roster');
   assert.equal(pick(menu, resolve(['characters', 'furina'], gacha)).view, 'roster');
   assert.equal(pick(menu, resolve(['characters', 'patch-changes'], gacha)).view, 'patch-changes');
+});
+
+test('gear defaults to weapons', () => {
+  const menu = menuFor(gacha, ['gear']);
+  const { item, view } = pick(menu, resolve(['gear'], gacha));
+  assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts']);
+  assert.equal(view, 'weapons');
+});
+
+test('Versions has a Livestream view after Update day for every game with patches, and none without (idea 104)', () => {
+  for (const g of [{ id: 'genshin', genre: 'gacha' }, { id: 'petit-planet', genre: 'life-sim' }]) {
+    const m = menuFor(g, ['versions']);
+    const v = m[0].items.find((i) => i.key === 'versions');
+    const keys = v.views.map((x) => x.key);
+    assert.equal(keys.indexOf('livestream'), keys.indexOf('update') + 1);
+    assert.equal(v.views.find((x) => x.key === 'livestream').label, 'Livestream');
+    assert.equal(v.views.find((x) => x.key === 'livestream').href, `#/game/${g.id}/versions/livestream`);
+    assert.equal(pick(m, { page: 'versions', view: 'livestream' }).view, 'livestream');
+    assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
+  }
+});
+
+test('Gallery follows Sessions only when enabled in either game template', () => {
+  for (const genre of GENRES) {
+    const game = { id: 'example', genre };
+    const pages = features => menuFor(game, features)[0].items.map(p => p.key);
+    assert.ok(!pages(['journal']).includes('gallery'));
+    const keys = pages(['journal', 'gallery']);
+    assert.equal(keys[keys.indexOf('journal') + 1], 'gallery');
+  }
+});
+
+test('Gaps follows Roster only when enabled and never resolves as a character', () => {
+  const views = feats => menuFor(gacha, feats).find(s => s.key === 'account').items.find(i => i.key === 'characters').views.map(v => v.key);
+  assert.deepEqual(views(['characters','gaps']).slice(0,2), ['roster','gaps']);
+  assert.ok(!views(['characters']).includes('gaps'));
+  assert.deepEqual(resolve(['characters','gaps'], gacha), { page:'characters', view:'gaps', item:'', sub:'', redirect:null });
 });

@@ -1,7 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { menuFor } from '../src/workspace.js';
-import { SHORTCUTS_HREF, HOME_LINKS, INSIGHTS_VIEWS, insightsView, insightsHref, legacyRedirect, settingsSection, railActive, parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
+import { SHORTCUTS_HREF, HOME_LINKS, INSIGHTS_VIEWS, INSIGHTS_MENU, insightsLayout, insightsMenu, insightsView, insightsHref, legacyRedirect, settingsSection, railActive, parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
+
+const five = ['report', 'compare', 'timeline', 'wrapped', 'pulls'].map((k) => [k, k]);
+const nine = [...five, ['first30', 'First 30 days'], ['shift', 'Attention shift'], ['roadmap', 'Roadmap'], ['resolutions', 'Resolutions']];
+
+test('Insights assigns every built view once and switches after six', () => {
+  const keys = INSIGHTS_MENU.flatMap((s) => s.views);
+  assert.equal(keys.length, new Set(keys).size);
+  for (const [key] of INSIGHTS_VIEWS) assert.ok(keys.includes(key), key);
+  assert.deepEqual([5, 6, 7, 9].map((n) => insightsLayout(nine.slice(0, n))), ['tabs', 'tabs', 'menu', 'menu']);
+});
+
+test('Insights groups built views in menu order and keeps new views reachable', () => {
+  const groups = (views) => insightsMenu(views).map((s) => [s.key, ...s.items.map((i) => i.key)]);
+  assert.deepEqual(groups([]), []);
+  assert.deepEqual(groups(five), [['reports', 'report', 'wrapped'], ['play', 'compare', 'timeline'], ['ahead', 'pulls']]);
+  assert.deepEqual(groups(nine), [['reports', 'report', 'wrapped', 'resolutions'], ['play', 'compare', 'timeline', 'shift', 'first30'], ['ahead', 'roadmap', 'pulls']]);
+  assert.deepEqual(groups([['future', 'Future'], ['pulls', 'Pulls']]), [['ahead', 'pulls', 'future']]);
+  for (const item of insightsMenu(nine).flatMap((s) => s.items)) {
+    assert.deepEqual(item, { key: item.key, label: new Map(nine).get(item.key), href: insightsHref(item.key), views: [] });
+  }
+});
 
 const games = [
   { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', features: ['characters', 'banners'] },
@@ -110,6 +131,9 @@ test('search finds the Profile page', () => {
 test('search finds Insights views', () => {
   assert.deepEqual(search('compar', games, []).map((x) => x.href), ['#/insights/compare']);
   assert.deepEqual(search('timel', [], []).map((x) => x.href), ['#/insights/timeline']);
+  assert.deepEqual(search('first 30', [], []).map((x) => x.href), ['#/insights/first30']);
+  assert.equal(insightsView(['insights', 'first30', 'nte']).param, 'nte');
+  assert.deepEqual(INSIGHTS_VIEWS.map(([k]) => k).slice(0, 3), ['report', 'compare', 'first30']);
 });
 
 test('isTrayRoute recognises the tray panel hash only', async () => {
@@ -272,7 +296,7 @@ test('every command palette page resolves to a valid route', () => {
   for (const q of ['a', 'e', 'i', 'o', 'u', 's', 'r', 'p', 'c', 't', 'h', 'm']) hits.push(...search(q, g, groups, { year: 2026, max: 100 }));
   const pageHits = hits.filter((h) => h.hint === 'Page');
   assert.ok(pageHits.length >= 10);
-  const top = new Set(['insights', 'records', 'profile', 'settings', 'home', undefined]);
+  const top = new Set(['insights', 'records', 'profile', 'settings', 'home', 'whats-new', undefined]);
   for (const h of pageHits) {
     if (h.href === SHORTCUTS_HREF) continue; // overlay, not a route
     const r = parseRoute(h.href);

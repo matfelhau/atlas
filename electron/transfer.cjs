@@ -10,7 +10,7 @@ const EXT = 'atlas';
 
 // Nøkler i atlas-data.json som tas med. sessions er en liste, resten er objekter per spill.
 const LIST_KEYS = ['sessions'];
-const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'targets', 'savings', 'spending', 'journal', 'events', 'sessionPlan'];
+const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'targets', 'savings', 'spending', 'journal', 'away', 'events', 'sessionPlan', 'breaks', 'homeJournal'];
 const CHAR_KEYS = ['owned', 'wishlist', 'plan', 'obtained', 'targets', 'teams'];
 const SCOPES = ['all', 'characters'];
 const SKIP_SETTINGS = ['demo', 'startWithWindows']; // demo lagres aldri; Windows-oppstart er maskinens
@@ -58,6 +58,14 @@ function buildExport({ data, builds, settings, version, now = Date.now(), scope 
   return out;
 }
 
+function cleanHomeJournal(all) {
+  const { cleanProjects } = require('./homejournal.cjs');
+  const { stripDemoHomeJournal } = require('./demo.cjs');
+  const out = {};
+  for (const [g, l] of Object.entries(all)) if (safeKey(g) && Array.isArray(l)) out[g] = cleanProjects(stripDemoHomeJournal(l));
+  return out;
+}
+
 // Les og sjekk en fil. Gir { ok: true, file } med bare gyldige deler, eller { ok: false, error }.
 function parse(text) {
   let raw;
@@ -73,6 +81,8 @@ function parse(text) {
   const src = isObj(raw.data) ? raw.data : {};
   if (Array.isArray(src.sessions)) data.sessions = src.sessions.map(cleanSession).filter(Boolean);
   for (const k of MAP_KEYS) if (isObj(src[k])) data[k] = plain(src[k]);
+  // Home journal: rens hvert spills prosjektliste (form, grenser, skjermbilde-stier) og dropp demo-prosjekter.
+  if (data.homeJournal) data.homeJournal = cleanHomeJournal(data.homeJournal);
   const file = {
     format: FORMAT,
     schema: raw.schema,
@@ -122,6 +132,27 @@ function mergeLists(mine, theirs) {
   return { value: out, added };
 }
 
+function mergeSection(key, mine, theirs) {
+  if (key !== 'breaks') return fill(mine, theirs, 2);
+  const { cleanBreaks, MAX_REST } = require('./breaks.cjs');
+  const games = require('./games/index.cjs').map(g => g.id);
+  const a = cleanBreaks(mine, games);
+  const b = cleanBreaks(theirs, games);
+  const rest = union(a.rest, b.rest).slice(0, MAX_REST);
+  // IDs are local to an installation. Keep both plans on collision, and
+  // recognise a previously renamed copy when the same file is imported again.
+  const trips = [...a.trips];
+  for (const trip of b.trips) {
+    const samePlan = t => t.name === trip.name && t.game === trip.game && t.from === trip.from && t.to === trip.to;
+    if (trips.some(t => samePlan(t) && (t.id === trip.id || t.id.startsWith(trip.id + '-import-')))) continue;
+    let id = trip.id, n = 0;
+    while (trips.some(t => t.id === id)) id = trip.id + '-import-' + (++n);
+    trips.push({ ...trip, id });
+  }
+  const value = cleanBreaks({ rest, trips }, games);
+  return { value, added: value.rest.length + value.trips.length - a.rest.length - a.trips.length };
+}
+
 function mergeSessions(mine, theirs) {
   const seen = new Set(mine.map(sessionKey));
   const extra = [];
@@ -164,7 +195,7 @@ function preview(file, current, { nameOf = (id) => id } = {}) {
     if (file.data[k]) out.lists[k] = mergeLists(isObj(data[k]) ? data[k] : {}, file.data[k]).added;
   }
   for (const k of MAP_KEYS.filter((x) => !['owned', 'wishlist'].includes(x))) {
-    if (file.data[k]) out.sections.push({ key: k, add: fill(isObj(data[k]) ? data[k] : {}, file.data[k], 2).added });
+    if (file.data[k]) out.sections.push({ key: k, add: mergeSection(k, isObj(data[k]) ? data[k] : {}, file.data[k]).added });
   }
   for (const [id, b] of Object.entries(file.builds)) {
     const mine = myBuilds[id];
@@ -214,7 +245,7 @@ function merge(file, current, opts) {
     if (!file.data[k]) continue;
     const mine = isObj(data[k]) ? data[k] : {};
     if (replace) { out.data[k] = clone(file.data[k]); out.counts.other += Object.keys(file.data[k]).length; continue; }
-    const r = (k === 'owned' || k === 'wishlist') ? mergeLists(mine, file.data[k]) : fill(mine, file.data[k], 2);
+    const r = (k === 'owned' || k === 'wishlist') ? mergeLists(mine, file.data[k]) : mergeSection(k, mine, file.data[k]);
     out.data[k] = r.value;
     out.counts.other += r.added;
   }

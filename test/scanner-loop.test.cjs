@@ -488,6 +488,115 @@ test('wordsOf reads both the old words list and the blocks tree, and skips words
   assert.deepEqual(Scanner.wordsOf(undefined), []);
 });
 
+// Bag counts (idea 99): Scanner.area is the stand-still logic, Scanner.bag reads the selected material.
+const bagFrame = (bright = true) => {
+  const f = frame();
+  if (!bright) return f;
+  // grid region at 320x180: x 16..211, y 23..171. A cell of 30 x 36 with a 2 px bright border at grid (40, 40).
+  const put = (x, y) => { const i = (y * W + x) * 4; f.bgra[i] = 255; f.bgra[i + 1] = 255; f.bgra[i + 2] = 255; };
+  for (let x = 56; x < 86; x++) for (let k = 0; k < 2; k++) { put(x, 63 + k); put(x, 98 + k); }
+  for (let y = 63; y < 100; y++) for (let k = 0; k < 2; k++) { put(56 + k, y); put(84 + k, y); }
+  return f;
+};
+
+// OCR that answers in order and sets ocr.words like tesseract.js does.
+function bagScanner(replies, opts = {}) {
+  const calls = [];
+  const ocr = async (png, psm) => { calls.push(psm); const r = replies.shift() ?? ''; ocr.words = r.words || []; return r.text ?? r; };
+  const s = new Scanner(tmp(), { capture: async () => [opts.frame || bagFrame()], encode: (b) => b, ocr, data, onRealm: () => {}, ...opts });
+  return { s, calls };
+}
+// The cell is at grid (40, 40) 30 x 36: the lower third starts at y 64 and the count sits at about (55, 68).
+const COUNT = { text: 'x', words: [{ text: '12', conf: 91, box: { x: 48, y: 66, width: 14, height: 10 } }] };
+
+test('area gives the read once per unchanged picture: first check waits, second reads, third is quiet', async () => {
+  const { s, calls } = bagScanner(['Guide to Freedom']);
+  const f = bagFrame();
+  assert.equal(await s.area('bagDetail', f, 1, 'warm', '6'), null);
+  const a = await s.area('bagDetail', f, 2, 'warm', '6');
+  assert.equal(a.text, 'Guide to Freedom');
+  assert.deepEqual(Object.keys(a).sort(), ['part', 'rect', 'text', 'words']);
+  assert.ok(Buffer.isBuffer(a.part) && a.rect.width > 0);
+  assert.equal(await s.area('bagDetail', f, 3, 'warm', '6'), null);
+  assert.equal(calls.length, 1);
+});
+
+test('area reads again after the picture changed and settled, and keeps its regions apart', async () => {
+  const { s, calls } = bagScanner(['one', 'two']);
+  await s.area('bagDetail', bagFrame(), 1);
+  assert.equal((await s.area('bagDetail', bagFrame(), 2)).text, 'one');
+  const other = bagFrame();
+  for (let i = 0; i < other.bgra.length; i += 4) other.bgra[i + 1] = 200; // a different picture
+  assert.equal(await s.area('bagDetail', other, 3), null);
+  assert.equal((await s.area('bagDetail', other, 4)).text, 'two');
+  assert.equal(await s.area('bagGrid', other, 5), null, 'another region starts from scratch');
+  assert.equal(calls.length, 2);
+});
+
+test('area collects the OCR words and leaves collect empty afterwards', async () => {
+  const { s } = bagScanner([COUNT]);
+  await s.area('bagGrid', bagFrame(), 1);
+  const a = await s.area('bagGrid', bagFrame(), 2);
+  assert.deepEqual(a.words.map((w) => w.text), ['12']);
+  assert.equal(s.collect, null);
+});
+
+test('bag: a known material with a count under the selected cell reaches onBag and the log', async () => {
+  const got = [];
+  const log = [];
+  // tick 1: head only (every area waits). tick 2: head, teapot, shop, then the bag detail name and the grid with the count.
+  const replies = ['x', 'x', 'x', 'x', 'Guide to Freedom\nCharacter Talent Material', COUNT];
+  const run = bagScanner(replies, { onBag: (r, now) => { got.push([r, now]); return 'saved'; }, onRead: (e) => log.push(e) });
+  await run.s.tick(1);
+  await run.s.tick(2);
+  assert.equal(got.length, 1);
+  assert.deepEqual(got[0], [{ id: '104302', count: 12, conf: 91 }, 2]);
+  assert.equal(log.length, 1);
+  assert.deepEqual([log[0].char, log[0].screen, log[0].status, log[0].changed, log[0].fields, log[0].error], [null, 'bag', 'saved', 1, ['bag.104302'], '']);
+  assert.deepEqual(log[0].size, [W, H]);
+  await run.s.tick(3);
+  assert.equal(got.length, 1, 'the same picture is read once');
+});
+
+test('bag: held reads are logged as unsure and unchanged reads as unchanged, with changed 0', async () => {
+  for (const [status, want] of [['held', 'unsure'], ['unchanged', 'unchanged']]) {
+    const log = [];
+    const { s } = bagScanner(['x', 'x', 'x', 'x', 'Guide to Freedom', COUNT], { onBag: () => status, onRead: (e) => log.push(e) });
+    await s.tick(1);
+    await s.tick(2);
+    assert.deepEqual([log[0].status, log[0].changed], [want, 0]);
+  }
+});
+
+test('bag: an unknown name, no selected cell or no number reads nothing and logs nothing', async () => {
+  for (const [replies, f] of [
+    [['x', 'x', 'x', 'x', 'Mystery Dust', COUNT], bagFrame()],
+    [['x', 'x', 'x', 'x', 'Guide to Freedom', COUNT], bagFrame(false)],
+    [['x', 'x', 'x', 'x', 'Guide to Freedom', { text: 'x', words: [] }], bagFrame()],
+  ]) {
+    const got = [];
+    const log = [];
+    const { s } = bagScanner(replies, { frame: f, onBag: (r) => { got.push(r); return 'saved'; }, onRead: (e) => log.push(e) });
+    await s.tick(1);
+    await s.tick(2);
+    assert.deepEqual([got, log], [[], []]);
+  }
+});
+
+test('bag: without onBag the inventory is never read, and a character screen skips it', async () => {
+  const off = bagScanner(['x', 'x', 'x', 'x']);
+  await off.s.tick(1);
+  await off.s.tick(2);
+  assert.equal(off.calls.length, 4, 'head x2, teapot and shop: nothing for the bag');
+  const got = [];
+  const head = fixtures.attributes.head;
+  const on = bagScanner([head, head, ...fixtures.attributes.passes], { onBag: (r) => { got.push(r); return 'saved'; } });
+  await on.s.tick(1);
+  await on.s.tick(2);
+  assert.deepEqual(got, []);
+  assert.equal(on.s.realmSig.bagDetail, undefined, 'the bag region was not even looked at');
+});
+
 // Ytelse: hvor mye skanneren gjør mens du spiller uten å ha en karakterskjerm oppe (det vanlige).
 // Budsjettet er antall skjermbilder og OCR-kall per minutt. Øker det, merkes det i spillet.
 test('performance budget: ten minutes in the open world stays within 6 captures and 15 OCR calls a minute', async () => {

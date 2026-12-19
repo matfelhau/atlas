@@ -1,3 +1,4 @@
+import { restDays, restsToday } from './breaks.js';
 import { uiDate } from './labels.js';
 // Ren logikk for spillets Overview-side: nøkkeltall, "Next up", "Jump back in" og Compact/Rich.
 // Testes i test/overview.test.mjs. Validering og lagring er delt med main (electron/overview.cjs).
@@ -41,11 +42,16 @@ export function kpis(game, feats = [], data = {}, now = Date.now(), max = 4, ski
   const st = game?.stamina && data.stamina ? summary(data.stamina, now, game.stamina) : null;
   if (st) out.push({ key: 'stamina', label: game.stamina.name, value: `${st.current}`, note: `of ${st.max}` });
   if (list.length) {
-    const s = streak(list, now);
-    if (s.current) out.push({ key: 'streak', label: 'Daily streak', value: `${s.current} ${s.current === 1 ? 'day' : 'days'}`, note: `best ${s.best}` });
+    const s = streak(list, now, restDays(data.breaks, game.id));
+    const rest = restsToday(data.breaks, game.id, now);
+    if (s.current || rest) out.push({ key: 'streak', ...(rest && { rest }), label: 'Daily streak', value: `${s.current} ${s.current === 1 ? 'day' : 'days'}`, note: `best ${s.best}` });
     out.push({ key: 'avg', label: 'Avg session', value: duration(list.reduce((n, s) => n + s.end - s.start, 0) / list.length) });
   }
-  return out.filter((k) => !skip.includes(k.key)).slice(0, max);
+  const available = out.filter(k => !skip.includes(k.key));
+  const visible = available.slice(0, max);
+  const resting = available.find(k => k.rest);
+  if (resting && visible.length && !visible.includes(resting)) visible[visible.length - 1] = resting;
+  return visible;
 }
 
 // "Next up": kommende datoer fra eksisterende data, tidligst først. Hver { key, label, at, when, expected }.
