@@ -146,6 +146,7 @@ export const CHANGELOG = [
       { type: 'fixed', area: 'Notifications', text: 'The Notifications settings page no longer crashes' },
 
       // Settings and data
+      { type: 'new', area: 'Settings and data', text: 'Preview what a backup would remove, replace and add before you restore it' },
       { type: 'new', area: 'Settings and data', text: 'Settings in sections, with search' },
       { type: 'new', area: 'Settings and data', text: 'Daily backups you can restore' },
       { type: 'new', area: 'Settings and data', text: 'Export and import your data' },
