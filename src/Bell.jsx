@@ -7,13 +7,15 @@ export default function Bell({ inbox, setInbox }) {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState('all');
   const box = useRef(null);
+  const button = useRef(null);
   const unread = unreadCount(inbox);
   const groups = list(inbox, { type, now: Date.now() });
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    // Esc lukker panelet og gir fokus tilbake til bjella, så tastaturbrukere ikke starter fra toppen igjen.
+    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus(); } };
     window.addEventListener('mousedown', onDown);
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
@@ -28,7 +30,7 @@ export default function Bell({ inbox, setInbox }) {
 
   return (
     <span className="bell" ref={box}>
-      <button className="icon-btn" onClick={() => setOpen(!open)} title="Notifications" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
+      <button ref={button} className="icon-btn" onClick={() => setOpen(!open)} title="Notifications" aria-expanded={open} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
         {unread > 0 && <i className="bell-dot" />}
       </button>

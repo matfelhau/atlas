@@ -86,7 +86,7 @@ export default function Teams({ mod, owned, teams, setTeams, gameId, builds, pla
         </div>
         {pick?.slot === slot && (
           <div className="team-pick">
-            <input className="search" autoFocus placeholder="Search owned characters" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="search" autoFocus placeholder="Search owned characters" aria-label="Search owned characters" value={query} onChange={(e) => setQuery(e.target.value)} />
             {ids[pick.index] && <button className="btn" onClick={() => choose(null)}>Clear slot</button>}
             {planCfg && details && ids[pick.index] && byId[ids[pick.index]] && (
               <NextUpgrade key={ids[pick.index]} result={suggestion(ids[pick.index])} href={charHref(gameId, ids[pick.index], 'build')}
