@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanBosses, bossRows, bossTeam, bannerFits, dateText, NO_WEAKNESS, NO_HALF_ELEMENT, TOO_FEW } from '../src/bosses.js';
+import { cleanBosses, bossRows, bossTeam, bannerFits, dateText, dayKey, NO_WEAKNESS, NO_HALF_ELEMENT, TOO_FEW } from '../src/bosses.js';
 
 const EL = ['Pyro', 'Hydro', 'Electro'];
 const src = 'https://wiki.hoyolab.com/x';
@@ -125,4 +125,21 @@ test('bossTeam rejects a raw unknown element when given the known list', () => {
   const ctx = { owned: new Set(['a', 'b', 'c', 'd']), chars: Object.fromEntries(['a', 'b', 'c', 'd'].map((id) => [id, { name: id, element: 'Pyro', rarity: 5 }])), rows: {} };
   const r = { kind: 'weekly', elements: ['Imaginary'], avoid: [] };
   assert.deepEqual(bossTeam(r, ctx, ['Pyro']), { team: null, reason: NO_WEAKNESS });
+});
+
+test('dayKey is stable within a day and changes on the next day (memo key for BossTeams)', () => {
+  const a = new Date(2026, 11, 19, 0, 5).getTime();
+  const b = new Date(2026, 11, 19, 23, 55).getTime();
+  const c = new Date(2026, 11, 20, 0, 5).getTime();
+  assert.equal(dayKey(a), dayKey(b));
+  assert.notEqual(dayKey(b), dayKey(c));
+  assert.equal(dayKey(a), dayKey(a + 1));
+});
+
+test('BossTeams memo does not depend on a per-render Date.now() value', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../src/pages/BossTeams.jsx', import.meta.url), 'utf8');
+  const deps = src.match(/\}, \[([^\]]*)\]\);/)[1];
+  assert.ok(!/\bnow\b/.test(deps), deps);
+  assert.ok(/\bday\b/.test(deps));
 });

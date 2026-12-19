@@ -4,7 +4,7 @@ import { Avatars } from './Readiness.jsx';
 import { buildsByChar } from '../roster.js';
 import { buildContext, evaluate, addWish, share } from '../endgame.js';
 import { bossesFor } from '../weeklyBosses.js';
-import { bossRows, bossTeam, bannerFits, dateText, NO_MATCH } from '../bosses.js';
+import { bossRows, bossTeam, bannerFits, dateText, dayKey, NO_MATCH } from '../bosses.js';
 
 const EMPTY = {
   weekly: 'Boss list unknown',
@@ -19,9 +19,11 @@ const join = (list) => list.join(', ');
 export default function BossTeams({ game, mod, details, state, wish, setWish }) {
   const [filter, setFilter] = useState(mod.bosses.kinds[0].id);
   const [show, setShow] = useState(false);
-  const now = Date.now();
+  // The memo keys on the calendar day, not on Date.now(), which changes every render and made the memo useless.
+  const day = dayKey(Date.now());
   const banners = state.banners?.[game.id];
   const model = useMemo(() => {
+    const now = Date.now();
     const ctx = buildContext({
       characters: mod.characters, owned: state.owned?.[game.id], builds: state.builds?.[game.id], details,
       targets: state.targets?.[game.id], presets: mod.targetPresets, buildsByChar,
@@ -32,7 +34,7 @@ export default function BossTeams({ game, mod, details, state, wish, setWish }) 
     const fits = Object.fromEntries(rows.map((r) => [r.key, bannerFits(r, ctx, banners, now)]));
     const shares = Object.fromEntries(Object.entries(ctx.rows).map(([id, list]) => [id, share(list)]));
     return { rows, fits, shares };
-  }, [game, mod, details, state.owned, state.builds, state.targets, state.teams, banners, now]);
+  }, [game, mod, details, state.owned, state.builds, state.targets, state.teams, banners, day]);
 
   return (
     <BossTeamsView

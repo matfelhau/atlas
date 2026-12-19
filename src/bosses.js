@@ -86,3 +86,9 @@ export function bannerFits(row, ctx, banners, now, limit = 3) {
 
 // "Wed 16 Dec", a fixed date and never a countdown.
 export const dateText = (at) => `${weekday(at)} ${dm(at, { day: 'numeric' })} ${dm(at, { month: 'short' })}`;
+
+// Local calendar day as a stable memo key ("2026-12-19"). Banner and cycle dates are fixed days, so a day is fine enough.
+export const dayKey = (now) => {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
