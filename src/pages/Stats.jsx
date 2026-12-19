@@ -1,5 +1,5 @@
 import { restDays } from '../breaks.js';
-import { uiDate } from '../labels.js';
+import { uiDate, countOf } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
   PERIODS, buckets, summary, streak, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
@@ -76,7 +76,7 @@ function AllTime({ breaks, list, from }) {
         <div className="muted small">
           {h
             ? <><b className="hl">{dayTitle(startOfDay(h.t - 1))}</b> · {h.v > before(hover) ? `${duration(h.v - before(hover))} played` : 'No play'}</>
-            : <>{list.length} sessions · since {uiDate(first, { month: 'short', year: 'numeric' })}</>}
+            : <>{countOf(list.length, 'session')} · since {uiDate(first, { month: 'short', year: 'numeric' })}</>}
         </div>
       </div>
       <div className="gains">
@@ -130,7 +130,7 @@ function HowYouPlay({ list }) {
     <section className="widget">
       <div className="w-head">How you play <span className="w-note">{m.trend && m.trend !== 'Steady' ? m.trend : 'Last 12 weeks'}</span></div>
       <div className="mixbar">
-        {parts.map(([k, t]) => m[k] > 0 && <i key={k} className={`mix-${k}`} style={{ flex: m[k] }} title={`${t} · ${m.n[k]} sessions`} />)}
+        {parts.map(([k, t]) => m[k] > 0 && <i key={k} className={`mix-${k}`} style={{ flex: m[k] }} title={`${t} · ${countOf(m.n[k], 'session')}`} />)}
       </div>
       <div className="mixkey">
         {parts.map(([k, t, d]) => (
@@ -216,7 +216,7 @@ function Summary({ list, period, setPeriod, bars, sum }) {
         <div className="sum-cell">
           <div className="big">{played ? hours(sum.total / played) : '–'}</div>
           <div className="label">Per day played</div>
-          <span className="chip">{sum.sessions} sessions</span>
+          <span className="chip">{countOf(sum.sessions, 'session')}</span>
         </div>
         <div className="sum-cell">
           <div className="big">{longest.end ? duration(longest.end - longest.start) : '–'}</div>

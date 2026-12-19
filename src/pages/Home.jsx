@@ -625,7 +625,7 @@ export function CheckinWidget({ games, data, setCheckin, now }) {
           ? <span className="muted">Unknown. Mark a day to start counting.</span>
           : <span className="muted">{`${r.marked} ${r.marked === 1 ? 'day' : 'days'} marked this month.${r.missed ? ` ${r.missed} missed.` : ''}`}</span>;
         return (
-          <div key={r.game.id} className="set-row">
+          <div key={r.game.id} className="set-row checkin-row">
             <div>
               <div className="set-title">{shortGame(r.game)}{' '}{r.done ? <span className="chip up">Done today</span> : <span>Not marked today</span>}</div>
               <div className="set-text">{count}{' '}<span className="muted">{`New day ${hhmm(r.resetAt)}`}</span></div>

@@ -397,6 +397,10 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .set-text { color: var(--muted); font-size: 12px; margin-top: 2px; max-width: 520px; overflow-wrap: anywhere; }
 .set-control { flex: none; }
 .set-buttons { display: flex; gap: 8px; align-items: center; }
+/* Daily check-in på Home: knappene brytes ned under teksten i smale kolonner, aldri midt i en knapp. */
+.checkin-row { flex-wrap: wrap; row-gap: 8px; }
+.checkin-row > :first-child { flex: 1 1 180px; min-width: 0; }
+.checkin-row .set-buttons { flex: none; white-space: nowrap; }
 .set-game { display: inline-flex; align-items: center; gap: 10px; }
 .set-game img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
 .toggle { width: 40px; height: 22px; border-radius: 12px; background: var(--track); position: relative; transition: background .15s; }
@@ -805,6 +809,8 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 /* ---------- oppgraderingsplan (Plan) ---------- */
 .plan-row { display: grid; grid-template-columns: 22px 40px minmax(0, 1fr) 80px 120px 96px; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .plan-n { color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+/* Best fits (Gear › Artifacts): bilde, navn, poeng, merkelapp. Ikke de seks kolonnene til planradene. */
+.plan-row.fit-row { grid-template-columns: 40px minmax(0, 1fr) 160px minmax(96px, auto); }
 .plan-row img, .plan-row .ph { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--raised); }
 .plan-what, .plan-cost, .plan-when { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .plan-cost, .plan-when { text-align: right; }
