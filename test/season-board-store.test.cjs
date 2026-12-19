@@ -64,20 +64,32 @@ test('stripDemo drops demo rows and the to-dos of demo seasons', () => {
   assert.equal(stripDemo(5), 5);
 });
 
-test('removeSeason is decided on the stored to-do count, not what the page saw (Codex on #307)', () => {
+test('removeSeason is decided on the stored to-do ids, not what the page saw (Codex on #307)', () => {
   const one = [s('a', '2026-11-01', '2026-11-10')];
   const all = { pp: { seasons: one, todos: [t('1', 'a'), t('2', 'a')] } };
   const rm = (seen) => ({ op: 'removeSeason', id: 'a', ...(seen === undefined ? {} : { seen }) });
-  assert.equal(removeNeedsConfirm(all, 'pp', rm(0)), 2);
-  assert.equal(removeNeedsConfirm(all, 'pp', rm(1)), 2);
+  assert.equal(removeNeedsConfirm(all, 'pp', rm([])), 2);
+  assert.equal(removeNeedsConfirm(all, 'pp', rm(['1'])), 2);
   assert.equal(removeNeedsConfirm(all, 'pp', rm()), 2);
-  assert.equal(removeNeedsConfirm(all, 'pp', rm('2')), 2);
-  assert.equal(removeNeedsConfirm(all, 'pp', rm(2)), 0);
-  assert.equal(applyBoardOp(all, ['pp'], 'pp', rm(0)), null, 'applyBoardOp refuses it too');
-  assert.equal(applyBoardOp(all, ['pp'], 'pp', rm(1)), null);
-  assert.deepEqual(applyBoardOp(all, ['pp'], 'pp', rm(2)).pp, { seasons: [], todos: [] });
+  assert.equal(removeNeedsConfirm(all, 'pp', rm(2)), 2, 'a bare count is no longer proof');
+  assert.equal(removeNeedsConfirm(all, 'pp', rm(['1', '2'])), 0);
+  assert.equal(applyBoardOp(all, ['pp'], 'pp', rm([])), null, 'applyBoardOp refuses it too');
+  assert.equal(applyBoardOp(all, ['pp'], 'pp', rm(['1'])), null);
+  assert.deepEqual(applyBoardOp(all, ['pp'], 'pp', rm(['1', '2'])).pp, { seasons: [], todos: [] });
   const empty = { pp: { seasons: one, todos: [] } };
-  assert.equal(removeNeedsConfirm(empty, 'pp', rm(0)), 0);
-  assert.deepEqual(applyBoardOp(empty, ['pp'], 'pp', rm(0)).pp.seasons, []);
-  assert.equal(removeNeedsConfirm(all, 'pp', { op: 'removeSeason', id: 'zzz', seen: 0 }), 0);
+  assert.equal(removeNeedsConfirm(empty, 'pp', rm([])), 0);
+  assert.deepEqual(applyBoardOp(empty, ['pp'], 'pp', rm([])).pp.seasons, []);
+  assert.equal(removeNeedsConfirm(all, 'pp', { op: 'removeSeason', id: 'zzz', seen: [] }), 0);
+});
+
+test('a delete plus an add leaves the count unchanged but the ids differ, so Remove asks again (Codex on #307)', () => {
+  const one = [s('a', '2026-11-01', '2026-11-10')];
+  // The page saw A and B (seen: ids). Meanwhile A was deleted and C added: stored is B and C, still two.
+  const stored = { pp: { seasons: one, todos: [t('B', 'a'), t('C', 'a')] } };
+  const op = { op: 'removeSeason', id: 'a', seen: ['A', 'B'] };
+  assert.equal(removeNeedsConfirm(stored, 'pp', op), 2);
+  assert.equal(applyBoardOp(stored, ['pp'], 'pp', op), null, 'C is not deleted without a new confirmation');
+  assert.deepEqual(applyBoardOp(stored, ['pp'], 'pp', { ...op, seen: ['B', 'C'] }).pp.todos, []);
+  // A to-do the page saw that is already gone is harmless.
+  assert.equal(removeNeedsConfirm(stored, 'pp', { ...op, seen: ['A', 'B', 'C'] }), 0);
 });

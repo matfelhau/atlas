@@ -748,7 +748,7 @@ ipcMain.handle('set-season-board', (_e, gameId, value) => {
 ipcMain.handle('change-season-board', (_e, gameId, op) => {
   // Remove decided on the stored state: more to-dos stored than the page showed means nothing is deleted, the page must confirm again.
   const confirm = SeasonBoard.removeNeedsConfirm(store.data.seasonBoard, gameId, op);
-  if (confirm) return { confirm };
+  if (confirm) return { confirm, seen: SeasonBoard.storedTodoIds(store.data.seasonBoard, gameId, op.id) };
   const next = SeasonBoard.applyBoardOp(store.data.seasonBoard, games.map((g) => g.id), gameId, op);
   if (!next) return false;
   store.data.seasonBoard = next;

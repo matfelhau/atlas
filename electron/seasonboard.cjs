@@ -60,19 +60,28 @@ function stripDemo(value) {
 // changes (or a delete followed by a tick) never work from a stale copy. Returns the new cleaned board for the game, or null when
 // the operation is unknown, names something that is not stored, or would make the board invalid.
 //   { op: 'addSeason', id, name, start, end } | { op: 'editSeason', id, patch: { name?, start?, end? } } | { op: 'removeSeason', id, seen }
-//   seen = how many to-dos the user saw in that season when pressing Remove (or confirming). Main compares it to the stored count, so a to-do
-//   added a moment before never goes without confirmation.
+//   seen = the ids of the to-dos the user saw in that season when pressing Remove (or confirming). Main compares them to the stored ids
+//   (a count is not enough: one deleted plus one added keeps it), so a to-do the user never saw never goes without confirmation.
 //   { op: 'addTodo', id, season, text, missable } | { op: 'toggleTodo', id, day } | { op: 'removeTodo', id }
-const todoCount = (v, id) => v.todos.filter((t) => t.season === id).length;
-const unseenTodos = (v, op) => Math.max(0, todoCount(v, op.id) - (Number.isInteger(op.seen) && op.seen > 0 ? op.seen : 0));
+const seasonTodoIds = (v, id) => v.todos.filter((t) => t.season === id).map((t) => t.id);
+const unseenTodos = (v, op) => {
+  const seen = new Set(Array.isArray(op.seen) ? op.seen : []);
+  return seasonTodoIds(v, op.id).filter((x) => !seen.has(x)).length;
+};
 
-// For a removeSeason op: the stored number of to-dos in the season when that is more than op.seen, else 0. Main answers { confirm: n }
-// instead of deleting, and the page asks again with the number it now sees.
+// For a removeSeason op: the stored number of to-dos in the season when any of them is not in op.seen, else 0. Main answers
+// { confirm: n, seen: ids } instead of deleting, and the page asks again with the ids it now sees.
 function removeNeedsConfirm(all, gameId, op) {
   if (!isObj(op) || op.op !== 'removeSeason' || !isObj(all)) return 0;
   const v = cleanBoard(all[gameId]);
   if (!v || !v.seasons.some((s) => s.id === op.id)) return 0;
-  return unseenTodos(v, op) > 0 ? todoCount(v, op.id) : 0;
+  return unseenTodos(v, op) > 0 ? seasonTodoIds(v, op.id).length : 0;
+}
+
+// The stored to-do ids of a season, for the answer to a Remove that needs a new confirmation.
+function storedTodoIds(all, gameId, seasonId) {
+  const v = isObj(all) ? cleanBoard(all[gameId]) : null;
+  return v ? seasonTodoIds(v, seasonId) : [];
 }
 
 function applyOp(stored, op) {
@@ -114,4 +123,4 @@ function applyBoardOp(all, gameIds, gameId, op) {
   return next ? { ...(isObj(all) ? all : {}), [gameId]: next } : null;
 }
 
-module.exports = { removeNeedsConfirm, applyOp, applyBoardOp, stripDemo, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT, cleanBoard, applyBoard };
+module.exports = { removeNeedsConfirm, storedTodoIds, applyOp, applyBoardOp, stripDemo, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT, cleanBoard, applyBoard };

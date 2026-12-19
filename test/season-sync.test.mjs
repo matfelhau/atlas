@@ -18,7 +18,7 @@ function rig(initial) {
   const held = [];
   const call = (gameId, op) => {
     const confirm = SB.removeNeedsConfirm(disk.board, gameId, op); // same order as main.cjs
-    if (confirm) return Promise.resolve({ confirm });
+    if (confirm) return Promise.resolve({ confirm, seen: SB.storedTodoIds(disk.board, gameId, op.id) });
     const next = SB.applyBoardOp(disk.board, ids, gameId, op);
     const reply = next ? (disk.board = next, { seasonBoard: JSON.parse(JSON.stringify(next[gameId])) }) : false;
     return new Promise((resolve) => held.push(() => resolve(reply)));
@@ -72,7 +72,7 @@ test('add, edit and remove season apply to the stored value', async () => {
     t.save('pp', { op: 'addSeason', id: 'x', name: 'Spring', start: '2027-02-01', end: '2027-02-28' }),
     t.save('pp', { op: 'editSeason', id: 'w', patch: { name: 'Frost' } }),
     t.save('pp', { op: 'addTodo', id: '9', season: 'x', text: 'Plant', missable: true }),
-    t.save('pp', { op: 'removeSeason', id: 'a', seen: 2 }),
+    t.save('pp', { op: 'removeSeason', id: 'a', seen: ['1', '2'] }),
   ];
   t.held.forEach((r) => r());
   assert.deepEqual(await Promise.all(p), [true, true, true, true]);
@@ -117,15 +117,30 @@ test('a remove that saw fewer to-dos than are stored deletes nothing and asks ag
   const t = rig({ pp: { seasons: [A], todos: [] } });
   // The page showed an empty season and pressed Remove (seen: 0) after a to-do was added whose reply had not arrived yet.
   const add = t.save('pp', { op: 'addTodo', id: '1', season: 'a', text: 'Fish', missable: false });
-  const rm = t.save('pp', { op: 'removeSeason', id: 'a', seen: 0 });
+  const rm = t.save('pp', { op: 'removeSeason', id: 'a', seen: [] });
   t.held.forEach((r) => r());
   assert.equal(await add, true);
-  assert.deepEqual(await rm, { confirm: 1 });
+  assert.deepEqual(await rm, { confirm: 1, seen: ['1'] });
   assert.equal(t.reload().pp.todos.length, 1);
   assert.equal(t.reload().pp.seasons.length, 1);
   // Confirmed with the count it was told about: now it goes.
-  const again = t.save('pp', { op: 'removeSeason', id: 'a', seen: 1 });
+  const again = t.save('pp', { op: 'removeSeason', id: 'a', seen: ['1'] });
   t.held.forEach((r) => r());
   assert.equal(await again, true);
   assert.equal(t.reload().pp.seasons.length, 0);
+});
+
+test('a delete plus an add with an unchanged count still asks again, with the stored ids (Codex on #307)', async () => {
+  const t = rig(start());
+  // The page showed to-dos 1 and 2 of Autumn; before Remove arrives, 1 is deleted and 9 added (count stays 2).
+  const del = t.save('pp', { op: 'removeTodo', id: '1' });
+  const add = t.save('pp', { op: 'addTodo', id: '9', season: 'a', text: 'New', missable: false });
+  const rm = t.save('pp', { op: 'removeSeason', id: 'a', seen: ['1', '2'] });
+  t.held.forEach((r) => r());
+  assert.equal(await del, true); assert.equal(await add, true);
+  assert.deepEqual(await rm, { confirm: 2, seen: ['2', '9'] });
+  assert.deepEqual(t.reload().pp.todos.map((x) => x.id).sort(), ['2', '3', '9']);
+  const again = t.save('pp', { op: 'removeSeason', id: 'a', seen: ['2', '9'] });
+  t.held.forEach((r) => r());
+  assert.equal(await again, true);
 });
