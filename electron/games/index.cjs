@@ -30,6 +30,7 @@
 //   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
+//   sources                   valgfritt: { [blokk]: { from: tekst på 1–200 tegn, read: 'YYYY-MM-DD' } }. Har et spill feltet, må hver av processes, patches, checklist, stamina, pulls og resets i filen ha en kilde.
 //   doubleDrops  Optional official domain or ley line notices. See doubledrops.cjs.
 const DoubleDrops = require('../doubledrops.cjs');
 const { validateChecklist } = require('../checklist.cjs');
@@ -40,6 +41,8 @@ const { validateModel } = require('../savings.cjs');
 const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
 const { validateConfig: validateLivestream } = require('../livestream.cjs');
+// 'wuwa' is NOT listed: its process name is unconfirmed, and the spec (docs/specs/wuwa.md) says the file
+// cannot ship until the name is read from Task Manager. Add it here once `sources.processes` is a real read.
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
@@ -100,6 +103,15 @@ function validate(g) {
     if (!Number.isInteger(r.max) || r.max < 1 || r.max > 12) bad('ranks.max must be an integer from 1 to 12');
   }
   if (g.genre !== undefined && !GENRES.includes(g.genre)) bad(`genre must be one of ${GENRES.join(', ')}`);
+  if (g.sources !== undefined) {
+    const src = g.sources;
+    if (!src || typeof src !== 'object' || Array.isArray(src)) bad('sources must be an object');
+    for (const [k, v] of Object.entries(src)) {
+      if (!v || typeof v.from !== 'string' || !v.from.trim() || v.from.length > 200) bad(`sources.${k}.from must be 1 to 200 characters`);
+      if (!DAY.test(v.read || '') || new Date(`${v.read}T00:00:00Z`).toISOString().slice(0, 10) !== v.read) bad(`sources.${k}.read must be a day like 2026-12-20`);
+    }
+    for (const k of ['processes', 'patches', 'checklist', 'stamina', 'pulls', 'resets']) if (g[k] !== undefined && !src[k]) bad(`sources.${k} is missing`);
+  }
   const ex = g.exploration;
   if (ex !== undefined) {
     if (!ex || typeof ex.area !== 'string' || !ex.area || typeof ex.areas !== 'string' || !ex.areas) bad('exploration.area and exploration.areas are missing');

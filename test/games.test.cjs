@@ -271,3 +271,41 @@ test('Petit Planet enables named groups and cooldownsText requires both strings'
     assert.throws(() => validate({ ...base(), cooldownsText }), /cooldownsText/);
   }
 });
+
+test('Wuthering Waves file: gacha, one non-launcher process, unique among shipped games', () => {
+  const [wuwa] = load(['wuwa']);
+  assert.equal(wuwa.genre, 'gacha');
+  assert.deepEqual(wuwa.features, ['journal', 'versions', 'goals']);
+  assert.equal(wuwa.processes.length, 1);
+  assert.match(wuwa.processes[0], /^[^\\/]+\.exe$/i);
+  assert.ok(!/launcher|hyp\.exe/i.test(wuwa.processes[0]));
+  for (const g of games) assert.ok(!g.processes.some((p) => p.toLowerCase() === wuwa.processes[0].toLowerCase()), g.id);
+  assert.match(decodeURIComponent(wuwa.icon), />WW</);
+  assert.equal(initials('Wuthering Waves'), 'WW');
+});
+
+// Spec docs/specs/wuwa.md: with an unconfirmed process name the file cannot ship. Reading the name from
+// Task Manager has not happened, so Wuthering Waves must not be registered or tracked.
+test('Wuthering Waves is not shipped while its process name is unconfirmed', () => {
+  const w = require('../electron/games/wuwa.cjs');
+  assert.ok(w.sources.processes.from.includes('still to be checked'), 'update this test together with the source read');
+  assert.ok(!games.some((g) => g.id === 'wuwa'));
+});
+
+test('sources: every present block has an entry with from and read', () => {
+  const ok = { from: 'In-game screen', read: '2026-12-20' };
+  const g = (o) => ({ ...base(), sources: { processes: ok }, ...o });
+  assert.doesNotThrow(() => validate(g()));
+  assert.doesNotThrow(() => validate(base()), 'a game without sources is not checked');
+  assert.doesNotThrow(() => validate({ ...base(), stamina: { name: 'S', max: 10, minutes: 5 } }));
+  assert.throws(() => validate(g({ stamina: { name: 'S', max: 10, minutes: 5 } })), /sources.stamina is missing/);
+  assert.throws(() => validate({ ...base(), sources: {} }), /sources.processes is missing/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, read: '2026-02-31' } } })), /read must be/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, read: 'today' } } })), /read must be/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, from: '' } } })), /from must be/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, from: 'x'.repeat(201) } } })), /from must be/);
+  assert.doesNotThrow(() => validate(g({ sources: { processes: { ...ok, from: 'x'.repeat(200) } } })));
+  assert.throws(() => validate(g({ sources: [] })), /must be an object/);
+  const w = require('../electron/games/wuwa.cjs');
+  for (const k of ['processes', 'patches', 'checklist', 'stamina', 'pulls', 'resets']) if (w[k] !== undefined) assert.ok(w.sources[k], k);
+});
