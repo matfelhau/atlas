@@ -643,6 +643,16 @@ for (const [section, data] of Object.entries(onlyGenshin)) {
   });
 }
 
+// Codex on #302: the Genshin double-drop counter from fixture 0.1.74 alone must count as an added or removed game.
+test('compare: the 0.1.74 doubleDrops counter alone shows Genshin in both directions', () => {
+  const fixture = require('./fixtures/data/0.1.74-double-drops.json');
+  const data = { doubleDrops: fixture.doubleDrops };
+  const removed = Backup.compare(pack({}), cur(data), nm);
+  assert.deepEqual(removed.groups.removed.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+  const added = Backup.compare(pack(data), cur({}), nm);
+  assert.deepEqual(added.groups.added.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+});
+
 test('compare: checklist days and session keys never show up as games', () => {
   const data = { checklist: { checks: {}, days: ['2026-12-18'] }, journal: { 'genshin:1765000000000': { text: 'a' } } };
   const r = Backup.compare(pack({}), cur(data), nm);
