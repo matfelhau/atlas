@@ -229,7 +229,9 @@ test('demo wallet log is added only with demo on and an empty real log', () => {
   assert.deepEqual(W.cleanLog(list, NOW), list, 'passes the shared cleaner');
   assert.equal(demo.withDemoData({}, false, NOW).walletLog, undefined);
   const real = { genshin: [{ at: NOW - 1000, currency: 10, items: 0, src: 'manual' }] };
-  assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined);
+  // Own log next to a saved wallet: no sample log. Next to the sample wallet (balance empty) the own log is not used for the sample.
+  assert.equal(demo.withDemoData({ pulls: { genshin: { wallet: { currency: 10, items: 0 } } }, walletLog: real }, true, NOW).walletLog, undefined);
+  assert.deepEqual(demo.withDemoData({ walletLog: real }, true, NOW).walletLog.genshin, list, 'sample wallet gets only the sample log');
   assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
 });
 

@@ -366,3 +366,32 @@ test('crossGame: a real wishlist without a wallet gets no demo balance', () => {
   assert.equal(r.at, null);
   assert.equal(r.target, 'Neuvillette');
 });
+
+// ---- Replace → restart → rendered Home: own history never gives dates to the demo wallet (and the reverse) ----
+import { render } from './helpers/render.mjs';
+const SAVED_AT = Date.UTC(2026, 11, 17, 14, 37); // not on the demo log's 09:00 grid
+const homeHtml = (data, demoOn, now) => render('../../src/pages/Home.jsx', { state: homeState(data, demoOn, now), now }, 'PullSavingsWidget');
+
+test('Replace with an empty balance, then restart with demo on: Home shows the demo wallet with no personal date', async () => {
+  // Own history from before the Replace: a saved wallet logged on 17 Dec. The import brought an empty balance.
+  const own = { pulls: { genshin: { wallet: { currency: 1600, items: 2 } } }, walletLog: { genshin: [{ at: SAVED_AT, currency: 1600, items: 2, src: 'manual' }] }, wishlist: {} };
+  const replaced = { ...own, pulls: {} }; // Replace emptied the balance, the log stayed in the store
+  const reloaded = JSON.parse(JSON.stringify(replaced)); // restart: the store is read again
+  const s = homeState(reloaded, true, DEMO_NOW);
+  assert.deepEqual(s.pullsDemo, ['genshin']);
+  assert.ok(s.walletLog.genshin.every((r) => r.at !== SAVED_AT), 'own log entry must not reach the demo wallet');
+  const r = row(s, DEMO_NOW);
+  assert.equal(r.have, 24); assert.notEqual(r.at, SAVED_AT);
+  const html = await homeHtml(reloaded, true, DEMO_NOW);
+  assert.match(html, /<div class="big">24<\/div>/);
+  assert.equal(html.includes('Saved 17 Dec'), false);
+  // The stored data is untouched by the overlay.
+  assert.equal(reloaded.walletLog.genshin[0].at, SAVED_AT);
+});
+
+test('A saved wallet never takes dates from the demo log', async () => {
+  const data = { pulls: { genshin: { wallet: { currency: 1600, items: 2 } } }, walletLog: {}, wishlist: {} };
+  const s = homeState(data, true, DEMO_NOW);
+  assert.deepEqual(s.pullsDemo, []);
+  assert.equal(row(s, DEMO_NOW).at, null);
+});
