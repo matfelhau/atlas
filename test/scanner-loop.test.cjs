@@ -15,7 +15,7 @@ const games = require('../electron/games/index.cjs');
 const fixtures = require('./fixtures/scan-mualani.json');
 const data = genshin.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
 // Skannerens hendelser ligger i handlers (resin, realm, bag, relic).
-const wire = ({ onResin, onRealm, onBag, onRelic, ...rest }) => ({ ...rest, handlers: Object.fromEntries(Object.entries({ resin: onResin, realm: onRealm, bag: onBag, relic: onRelic }).filter(([, f]) => f)) });
+const wire = ({ onResin, onRealm, onBag, onRelic, onInventory, onRun, ...rest }) => ({ ...rest, handlers: Object.fromEntries(Object.entries({ resin: onResin, realm: onRealm, bag: onBag, relic: onRelic, inventory: onInventory, run: onRun }).filter(([, f]) => f)) });
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-loop-'));
 
 const W = 320;
@@ -656,6 +656,100 @@ test('a manual test read (probe) leaves the last check time alone, also when it 
   const never = new Scanner(tmp(), { layout: genshin, game, capture: async () => [frame()], encode: (b) => b, ocr: async () => 'x', data });
   await never.probe(1);
   assert.equal(never.cost, null, 'no automatic check yet: still unknown');
+});
+
+// --- Artifact inventory (idea 96) and domain rewards (idea 123) ---
+const img = require('../electron/scan-image.cjs');
+const PIECE = 'Gilded Corsage\nFlower of Life\nHP\n4,780\n+20\n• CRIT Rate+10.5%\n• CRIT DMG+14.0%\n• ATK+5.8%\n• Energy Recharge+6.5%\nEmblem of Severed Fate:';
+// A frame with gold (5-star) tiles in the rewards region; grey elsewhere.
+const rewardFrame = (tiles = 2) => () => {
+  const f = frame();
+  const r = img.rect(W, H, genshin.REGIONS.rewards);
+  for (let t = 0; t < tiles; t++) {
+    for (let y = r.y; y < r.y + r.height; y++) for (let x = r.x + 6 + t * 40; x < r.x + 36 + t * 40; x++) {
+      const i = (y * W + x) * 4;
+      [f.bgra[i], f.bgra[i + 1], f.bgra[i + 2]] = [90, 190, 235];
+    }
+  }
+  return f;
+};
+
+test('inventory: a piece is read once per picture and goes through the inventory handler with its wearer', async () => {
+  const relics = [];
+  const logs = [];
+  const { s } = fake(tmp(), ['x', 'x', `${PIECE}\nEquipped: Mualani`, 'x', 'x', 'x'], { onInventory: (r) => relics.push(r), onRead: (e) => logs.push(e) });
+  await s.tick(1); // first sight of the picture
+  assert.equal(relics.length, 0);
+  await s.tick(2); // unchanged: read
+  assert.equal(relics.length, 1);
+  assert.equal(relics[0].char, 'mualani');
+  assert.equal(relics[0].screen, 'inventory');
+  assert.equal(relics[0].patch.relic.slot, 'flower');
+  await s.tick(3);
+  await s.tick(4);
+  assert.equal(relics.length, 1, 'the same picture is not read again');
+  assert.deepEqual(logs.map((l) => [l.screen, l.status, l.char]), [['inventory', 'saved', 'mualani']]);
+});
+
+test('inventory: no wearer line, text that is not an artifact, and the switch off', async () => {
+  const relics = [];
+  const a = fake(tmp(), ['x', 'x', PIECE], { onInventory: (r) => relics.push(r) });
+  await a.s.tick(1); await a.s.tick(2);
+  assert.equal(relics[0].char, null);
+  const junk = fake(tmp(), ['x', 'x', 'Settings Audio Language'], { onInventory: (r) => relics.push(r) });
+  await junk.s.tick(1); await junk.s.tick(2);
+  assert.equal(relics.length, 1);
+  const off = fake(tmp(), ['x', 'x', PIECE, PIECE], { onRelic: (r) => relics.push(r) });
+  await off.s.tick(1); await off.s.tick(2);
+  assert.equal(off.calls.length, 2, 'only the head is read when inventory is off');
+  assert.equal(relics.length, 1);
+});
+
+test('rewards: a reward screen with two 5-star tiles calls onRun once, with the remembered domain', async () => {
+  const runs = [];
+  const logs = [];
+  const { s } = fake(tmp(), ['x', 'x', 'Domain\nRidge Watch', 'x', 'x'], { capture: async () => [rewardFrame(2)()], onRun: (r, now) => runs.push([r, now]), onRead: (e) => logs.push(e) });
+  await s.tick(1000);
+  assert.equal(runs.length, 0, 'first sight of the picture');
+  await s.tick(2000);
+  assert.deepEqual(runs, [[{ at: 2000, domain: 'Ridge Watch', five: 2, four: 0 }, 2000]]);
+  await s.tick(3000);
+  await s.tick(4000);
+  assert.equal(runs.length, 1, 'one run per picture');
+  assert.deepEqual(logs.map((l) => [l.screen, l.status, l.char]), [['rewards', 'saved', null]]);
+});
+
+test('rewards: no domain read, or one older than 30 minutes, gives domain null; the 30 minute mark still counts', async () => {
+  const none = [];
+  const a = fake(tmp(), ['x', 'x', 'Main menu'], { capture: async () => [rewardFrame(1)()], onRun: (r) => none.push(r) });
+  await a.s.tick(1000); await a.s.tick(2000);
+  assert.equal(none[0].domain, null);
+  assert.equal(none[0].five, 1);
+  const TTL = genshin.DOMAIN_TTL;
+  assert.equal(TTL, 30 * 60 * 1000);
+  for (const [at, want] of [[1 + TTL, 'Ridge Watch'], [2 + TTL, null]]) {
+    const got = [];
+    const b = fake(tmp(), ['x', 'x', 'Main menu'], { capture: async () => [rewardFrame(1)()], onRun: (r) => got.push(r) });
+    b.s.state.domain = { name: 'Ridge Watch', at: 1 };
+    await b.s.tick(at - 1); await b.s.tick(at);
+    assert.equal(got[0].domain, want, String(at));
+  }
+});
+
+test('rewards: no tiles, no onRun and the domain name never reach the disk', async () => {
+  const runs = [];
+  const empty = fake(tmp(), ['x', 'x', 'Domain\nRidge Watch'], { onRun: (r) => runs.push(r) });
+  await empty.s.tick(1); await empty.s.tick(2);
+  assert.deepEqual(runs, []);
+  assert.deepEqual(empty.s.state.domain, { name: 'Ridge Watch', at: 2 });
+  const off = fake(tmp(), ['x', 'x'], { capture: async () => [rewardFrame(2)()] });
+  await off.s.tick(1); await off.s.tick(2);
+  assert.equal(off.calls.length, 2, 'only the head is read without onRun');
+  const dir = tmp();
+  const withRun = fake(dir, ['x', 'x', 'Domain\nRidge Watch'], { capture: async () => [rewardFrame(2)()], onRun: (r) => runs.push(r) });
+  await withRun.s.tick(1); await withRun.s.tick(2);
+  assert.equal(runs.length, 1);
+  assert.deepEqual(fs.readdirSync(dir), [], 'nothing is written: no image, no scans.json');
 });
 
 // ---- Layouts other than the first: a fake layout with sink 'emit' ----

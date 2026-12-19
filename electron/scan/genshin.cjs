@@ -13,6 +13,7 @@ const { norm, similar, findName, num, fixDigits, lineHas, readLevel } = Parse;
 const Conf = require('../scan-confidence.cjs');
 
 const RESIN_REPEAT = 10 * 60 * 1000; // samme resin-verdi sendes på nytt først etter så lang tid (full resin blir stående)
+const DOMAIN_TTL = 30 * 60 * 1000; // domenenavnet fra inngangsskjermen huskes så lenge i minnet (idé 123)
 const HUD_REST = 60 * 1000; // etter at resin er lagret, leses HUD-en ikke på nytt før det har gått så lang tid (resin øker hvert 8. minutt)
 
 // Områdene som brøkdeler av et 16:9-bilde, målt på Genshin-skjermbilder i 2560x1440.
@@ -25,6 +26,10 @@ const REGIONS = {
   // Bag counts (idea 99). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av inventaret (docs/specs/99.md).
   bagDetail: [0.7, 0.08, 0.985, 0.3], // navnet på valgt materiale i panelet til høyre
   bagGrid: [0.05, 0.13, 0.66, 0.95], // rutenettet; tallet står under hver rute
+  // Artifact inventory and domain rewards (ideas 96 and 123). Må kontrolleres mot ekte 16:9-skjermbilder (docs/specs/96.md).
+  invDetail: [0.7, 0.08, 0.985, 0.75], // detaljpanelet til det valgte artefaktet i inventaret
+  domainTitle: [0.3, 0.02, 0.7, 0.2], // domenenavnet på inngangsskjermen før runden
+  rewards: [0.2, 0.35, 0.8, 0.65], // raden med belønningsfliser etter runden
   // Collections (idea 70): the collection book's home screen with all categories. Not measured yet; check against real 16:9 screenshots (docs/specs/70.md).
   dexHome: [0.05, 0.1, 0.95, 0.95],
   hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
@@ -506,6 +511,63 @@ async function bag(s, frames, now) {
   for (const frame of frames) await bagOne(s, frame, now);
 }
 
+// Artefakt-inventaret (idé 96): detaljpanelet til ett valgt artefakt: samme tekst som karakterskjermen gir, pluss en linje
+// "Equipped: {navn}" når en karakter har det på seg. Gir { relic, char } (char er null uten linje, eller når navnet ikke finnes; unknownOwner er true når linjen finnes uten treff),
+// eller null når teksten ikke er et artefakt. Ordlyden "Equipped:" må kontrolleres mot ekte skjermbilder.
+const EQUIPPED = /^equipped\s*[:\uff1a]\s*(.*)$/i;
+function parseInventoryPiece(text, data) {
+  const relic = parseArtifact(String(text ?? ''), data?.sets || []);
+  if (!relic || !relic.main) return null;
+  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const eq = lines.map((l) => EQUIPPED.exec(l)).find(Boolean);
+  const hit = eq ? findName([eq[1]], data?.characters || []) : null;
+  // unknownOwner: an Equipped line whose name did not match. Different from no line at all (confirmed unused).
+  return { relic, char: hit ? hit.id : null, unknownOwner: !!eq && !hit };
+}
+
+// Går gjennom handleren relic som en lesing på karakterskjermen, så Gear.recordScan oppdaterer både "Just scanned" og listen.
+async function inventory(s, frames, now) {
+  for (const frame of frames) {
+    const t0 = Date.now();
+    const a = await s.area('invDetail', frame, now, 'warm', '6');
+    if (!a) continue;
+    const read = parseInventoryPiece(a.text, s.data);
+    if (!read) continue;
+    s.emit('inventory', { char: read.char, unknownOwner: read.unknownOwner, patch: { relic: read.relic }, screen: 'inventory' });
+    s.onRead?.({
+      at: now, char: read.char, screen: 'inventory', status: 'saved', changed: 1, fields: ['relic'],
+      ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
+    });
+  }
+}
+
+// Belønningsskjermen etter et domene (idé 123). Domenenavnet leses som tekst fra inngangsskjermen og huskes i 30 minutter;
+// selve runden telles på flisefarger (rewardTiles), siden flisene ikke har tekst. Uten fliser skjer ingenting.
+async function rewards(s, frames, now) {
+  for (const frame of frames) {
+    const t0 = Date.now();
+    const d = await s.area('domainTitle', frame, now, 'warm', '6');
+    const entry = d && hud.parseDomainEntry(d.text);
+    if (entry) s.state.domain = { name: entry.name, at: now };
+    const rect = img.rect(frame.width, frame.height, REGIONS.rewards);
+    const part = s.crop(frame, rect);
+    const sig = img.signature(part, rect.width, rect.height);
+    const seen = (s.state.rewards = s.state.rewards || {});
+    if (!seen.sig || !img.same(sig, seen.sig)) { Object.assign(seen, { sig, read: false }); continue; }
+    if (seen.read) continue;
+    seen.read = true;
+    const tiles = img.rewardTiles(part, rect.width, rect.height);
+    if (!tiles) continue;
+    const dom = s.state.domain;
+    const fresh = dom && now - dom.at >= 0 && now - dom.at <= DOMAIN_TTL;
+    s.emit('run', { at: now, domain: fresh ? dom.name : null, ...tiles }, now);
+    s.onRead?.({
+      at: now, char: null, screen: 'rewards', status: 'saved', changed: 1, fields: ['domain.run'],
+      ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
+    });
+  }
+}
+
 // Se etter resin-tallet. Samme verdi må leses to sjekker på rad før den lagres,
 // og en verdi som allerede er sendt sendes ikke igjen før det har gått ti minutter.
 async function resin(s, frames, now) {
@@ -531,7 +593,7 @@ module.exports = {
   measured: { size: [2560, 1440], version: null, date: null },
   // Leserne som er slått på. artifact (ingen skjermbilde-fixture for én enkelt del), profile, realm, bag og resin er ikke målt mot skjermbilder ennå (se unmeasured).
   confirmed: ['attributes', 'weapon', 'sets', 'talents', 'constellation'],
-  unmeasured: ['artifact', 'profile', 'realm', 'bag', 'resin'],
+  unmeasured: ['artifact', 'profile', 'realm', 'bag', 'resin', 'inventory', 'rewards'],
   fixture: 'scan-mualani.json',
   regions: REGIONS,
   ocr: { head: ['warm', '6'], panel: [['bright', '6'], ['warm', '3']] },
@@ -546,6 +608,8 @@ module.exports = {
   idle: [
     { id: 'realm', handler: 'realm', run: realm },
     { id: 'bag', handler: 'bag', run: bag },
+    { id: 'inventory', handler: 'inventory', run: inventory },
+    { id: 'rewards', handler: 'run', run: rewards },
     { id: 'resin', handler: 'resin', run: resin },
   ],
   summary,
@@ -555,6 +619,8 @@ module.exports = {
   REGIONS,
   CONS_NODES,
   HUD_REST,
+  DOMAIN_TTL,
+  parseInventoryPiece,
   STAT_LABELS,
   PROP_LABELS,
   SLOTS,
