@@ -28,13 +28,13 @@ test('usage: each file lands in the right kind', async () => {
   const r = await Storage.usage(dir, { pictures: pics, gameIds: ['genshin', 'hsr'], now: NOW });
   assert.deepEqual(r.kinds.map((k) => k.key), Storage.KINDS);
   assert.equal(kind(r, 'data').bytes, 150);
-  assert.equal(kind(r, 'backups').bytes, 200);
-  assert.equal(kind(r, 'cache').bytes, 1000 + 500 + 40 + 60);
+  assert.equal(kind(r, 'backups').bytes, 200 + 60); // leftover .tmp writes count as backups, not cache
+  assert.equal(kind(r, 'cache').bytes, 1000 + 500);
   assert.equal(kind(r, 'shots').bytes, 5000);
-  assert.equal(kind(r, 'other').bytes, 7 + 5 + 3);
-  assert.equal(r.freeable, 1600);
+  assert.equal(kind(r, 'other').bytes, 7 + 5 + 3 + 40);
+  assert.equal(r.freeable, 1500);
   assert.equal(r.exact, true);
-  assert.equal(r.total, 150 + 200 + 1600 + 5000 + 15);
+  assert.equal(r.total, 150 + 260 + 1500 + 5000 + 55);
   assert.equal(kind(r, 'cache').cleanable, true);
   assert.equal(kind(r, 'data').cleanable, false);
 });
@@ -112,20 +112,26 @@ test('clean: M19 frees 600 MB and leaves the backup and data untouched', async (
   assert.deepEqual(['atlas-data.json', 'history.json', 'scans.json'].map((f) => fs.statSync(path.join(dir, f)).mtimeMs), before.data);
 });
 
-test('clean: tmp files by age, symlinked cache folder skipped, empty cache frees 0', async () => {
+test('clean: symlinked cache folder skipped, empty cache frees 0', async () => {
   const dir = tmp(); const target = tmp();
-  put(path.join(dir, 'old.tmp'), 10); old(path.join(dir, 'old.tmp'));
-  put(path.join(dir, 'new.tmp'), 10); old(path.join(dir, 'new.tmp'), 600_000);
-  put(path.join(dir, 'backups', 'o.tmp'), 10); old(path.join(dir, 'backups', 'o.tmp'));
   put(path.join(target, 'keep'), 1000);
   fs.symlinkSync(target, path.join(dir, 'GPUCache'));
   put(path.join(dir, 'Cache', 'x'), 5);
   const r = await Storage.clean(dir, { now: NOW });
-  assert.equal(r.freed, 25);
-  assert.ok(!fs.existsSync(path.join(dir, 'old.tmp')) && !fs.existsSync(path.join(dir, 'backups', 'o.tmp')));
-  assert.ok(fs.existsSync(path.join(dir, 'new.tmp')));
+  assert.equal(r.freed, 5);
   assert.ok(fs.existsSync(path.join(target, 'keep')));
   assert.deepEqual(await Storage.clean(dir, { now: NOW }), { ok: true, freed: 0 });
+});
+
+test('clean never deletes leftovers of atomic writes of user data, however old (deviation from spec 163)', async () => {
+  const dir = tmp();
+  const left = ['atlas-data.json.tmp', 'history.json.tmp', 'scans.json.tmp', 'banners.json.tmp', path.join('backups', 'atlas-backup-2026-12-01.json.tmp'), path.join('backups', 'x.tmp')];
+  for (const f of left) { put(path.join(dir, f), 10); old(path.join(dir, f), 48 * 3_600_000); }
+  put(path.join(dir, 'Cache', 'x'), 5);
+  const r = await Storage.clean(dir, { now: NOW });
+  assert.equal(r.freed, 5);
+  for (const f of left) assert.ok(fs.existsSync(path.join(dir, f)), f);
+  assert.equal(kind(await Storage.usage(dir, { now: NOW }), 'cache').bytes, 0);
 });
 
 test('clean: a failing clearSession does not stop the clean-up and an extra argument is ignored', async () => {

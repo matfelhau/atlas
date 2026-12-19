@@ -7,13 +7,12 @@ const Backup = require('./backup.cjs');
 
 // Folders Electron fills with cache. They are recreated by Chromium, so emptying them is always safe.
 const CACHE_DIRS = ['Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache'];
-const TMP_AGE = 3_600_000; // a *.tmp file younger than this may be a write in progress (writeAtomic in backup.cjs)
+// Deviation from spec 163: *.tmp files are never cleaned. They can be what is left of an atomic write of
+// the profile, history, scans or a backup, and may be the only recoverable copy. TMP_AGE stays exported.
+const TMP_AGE = 3_600_000;
 const KINDS = ['data', 'backups', 'cache', 'shots', 'other'];
 const MAX_ENTRIES = 50_000;
 const MAX_DEPTH = 8;
-
-const isTmp = (name) => name.endsWith('.tmp');
-const oldTmp = (name, st, now) => isTmp(name) && st.isFile() && st.mtimeMs <= now - TMP_AGE;
 
 // Total size of a folder. Symlinks are never followed and count 0. A missing folder counts 0.
 // Gives { bytes, files }, or null when something cannot be read or the walk hits the entry or depth cap.
@@ -40,29 +39,9 @@ async function sizeOf(folder, { max = MAX_ENTRIES, depth = MAX_DEPTH, skip = nul
 const add = (a, b) => (a && b ? { bytes: a.bytes + b.bytes, files: a.files + b.files } : null);
 const sum = async (list) => list.reduce((acc, r) => add(acc, r), { bytes: 0, files: 0 });
 
-// Old *.tmp files directly in dir and in dir/backups: they count as cache, not as data or backups.
-async function oldTmpFiles(dir, now, io) {
-  const out = [];
-  for (const folder of [dir, path.join(dir, Backup.DIR)]) {
-    if (folder !== dir) {
-      try { if (!(await io.lstat(folder)).isDirectory()) continue; } catch { continue; }
-    }
-    let names = [];
-    try { names = await io.readdir(folder); } catch { continue; }
-    for (const n of names) {
-      if (!isTmp(n)) continue;
-      const p = path.join(folder, n);
-      try { const st = await io.lstat(p); if (oldTmp(n, st, now)) out.push({ p, st }); } catch { /* gone */ }
-    }
-  }
-  return out;
-}
-
-async function cacheUsage(dir, now, io) {
+async function cacheUsage(dir, io) {
   const parts = [];
   for (const d of CACHE_DIRS) parts.push(await sizeOf(path.join(dir, d), { io }));
-  const tmps = await oldTmpFiles(dir, now, io).catch(() => null);
-  parts.push(tmps ? { bytes: tmps.reduce((n, t) => n + t.st.size, 0), files: tmps.length } : null);
   return sum(parts);
 }
 
@@ -72,23 +51,20 @@ async function dataUsage(dir, io) {
   return out;
 }
 
-async function otherUsage(dir, now, io) {
+async function otherUsage(dir, io) {
   let names;
   try { names = await io.readdir(dir); } catch (err) { return err.code === 'ENOENT' ? { bytes: 0, files: 0 } : null; }
   const handled = new Set([...Backup.FILES, ...CACHE_DIRS, Backup.DIR]);
   let out = { bytes: 0, files: 0 };
   for (const n of names) {
     if (handled.has(n)) continue;
-    // Old *.tmp files directly in dir count as cache, so they are left out here.
-    out = add(out, await sizeOf(path.join(dir, n), { io, skip: (p, st) => path.dirname(p) === dir && oldTmp(n, st, now) }));
+    out = add(out, await sizeOf(path.join(dir, n), { io }));
   }
   return out;
 }
 
-async function backupsUsage(dir, now, io) {
-  // Old *.tmp files in backups are cache, so the backups kind leaves them out.
-  const folder = path.join(dir, Backup.DIR);
-  return sizeOf(folder, { io, skip: (p, st) => path.dirname(p) === folder && oldTmp(path.basename(p), st, now) });
+async function backupsUsage(dir, io) {
+  return sizeOf(path.join(dir, Backup.DIR), { io });
 }
 
 async function shotsUsage(pictures, gameIds, io) {
@@ -121,10 +97,10 @@ async function backupRows(dir, io) {
 async function usage(dir, { pictures = '', gameIds = [], now = Date.now(), io = fs.promises } = {}) {
   const measured = {
     data: await dataUsage(dir, io),
-    backups: await backupsUsage(dir, now, io),
-    cache: await cacheUsage(dir, now, io),
+    backups: await backupsUsage(dir, io),
+    cache: await cacheUsage(dir, io),
     shots: await shotsUsage(pictures, gameIds, io),
-    other: await otherUsage(dir, now, io),
+    other: await otherUsage(dir, io),
   };
   const kinds = KINDS.map((key) => ({ key, bytes: measured[key] ? measured[key].bytes : null, files: measured[key] ? measured[key].files : null, cleanable: key === 'cache' }));
   const exact = kinds.every((k) => k.bytes !== null);
@@ -133,10 +109,10 @@ async function usage(dir, { pictures = '', gameIds = [], now = Date.now(), io = 
   return { at: now, total, exact, kinds, backups: await backupRows(dir, io), freeable: cache };
 }
 
-// Removes the contents of the fixed cache folders and *.tmp files older than an hour. Never touches data,
+// Removes the contents of the fixed cache folders only. Never touches data,
 // backups, screenshots or other files. A locked file is skipped and stays counted.
 async function clean(dir, { now = Date.now(), clearSession = async () => {}, io = fs.promises } = {}) {
-  const before = await cacheUsage(dir, now, io);
+  const before = await cacheUsage(dir, io);
   try { await clearSession(); } catch { /* the session cache is only a bonus */ }
   for (const d of CACHE_DIRS) {
     const folder = path.join(dir, d);
@@ -148,10 +124,7 @@ async function clean(dir, { now = Date.now(), clearSession = async () => {}, io 
       }
     } catch { /* missing or unreadable */ }
   }
-  for (const t of await oldTmpFiles(dir, now, io).catch(() => [])) {
-    try { await io.rm(t.p, { force: true }); } catch { /* locked */ }
-  }
-  const after = await cacheUsage(dir, now, io);
+  const after = await cacheUsage(dir, io);
   // null means the amount could not be measured; the clean-up itself still ran.
   const freed = before && after ? Math.max(0, before.bytes - after.bytes) : null;
   return { ok: true, freed };

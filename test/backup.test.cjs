@@ -869,3 +869,37 @@ test('prune never removes a protected name, also when the clock is set back', ()
   for (const n of names) assert.ok(files(d2).includes(n));
   assert.ok(files(d2).includes(Backup.fileName('restore', at(1))));
 });
+
+test('rank-only game additions and removals appear in restore previews', () => {
+  const ranks = { hsr: { 'march-7th': { rank: 0, at: 100, src: 'manual' } } };
+  assert.equal(Backup.compare(pack({ ranks: [] }), cur({})).ok, false);
+  assert.equal(Backup.compare(pack({ ranks }), cur({})).groups.added.games.count, 1);
+  assert.equal(Backup.compare(pack({}), cur({ ranks })).groups.removed.games.count, 1);
+});
+
+// ---- Only copies that inspect() accepts are protected or counted (idé 163 review) ----
+const putBad = (dir, name, atMs) => { fs.mkdirSync(path.join(dir, Backup.DIR), { recursive: true }); fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify({ format: 1, at: atMs, version: '', files: { 'atlas-data.json': { ...DATA, version: {} } } })); };
+
+test('protectedNames skips a newer archive that passes valid() but fails inspect()', () => {
+  const dir = tmp();
+  putB(dir, Backup.fileName('daily', at(10)), at(10));
+  putB(dir, Backup.fileName('restore', at(11)), at(11));
+  putBad(dir, Backup.fileName('manual', at(12)), at(12));
+  putBad(dir, Backup.fileName('restore', at(13)), at(13));
+  assert.equal(Backup.inspect(JSON.parse(fs.readFileSync(path.join(dir, Backup.DIR, Backup.fileName('manual', at(12))), 'utf8'))).ok, false);
+  assert.deepEqual(Backup.protectedNames(dir), [Backup.fileName('restore', at(11))]);
+});
+
+test('prune never deletes the last restorable copy when newer archives have version: {}', () => {
+  const dir = tmp();
+  putB(dir, Backup.fileName('daily', at(1)), at(1)); // the only restorable daily copy
+  for (let d = 2; d <= 20; d++) putBad(dir, Backup.fileName('daily', at(d)), at(d));
+  Backup.prune(dir);
+  assert.ok(files(dir).includes(Backup.fileName('daily', at(1))));
+  // Damaged copies do not use up the quota either: all restorable ones within KEEP survive.
+  const d2 = tmp();
+  for (let d = 1; d <= 14; d++) putB(d2, Backup.fileName('daily', at(d)), at(d));
+  for (let d = 15; d <= 28; d++) putBad(d2, Backup.fileName('daily', at(d)), at(d));
+  Backup.prune(d2);
+  for (let d = 1; d <= 14; d++) assert.ok(files(d2).includes(Backup.fileName('daily', at(d))), String(d));
+});
