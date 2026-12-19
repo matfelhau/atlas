@@ -352,3 +352,15 @@ test('sheet avail height is measured from the sheet\'s own top, not .main (top 0
   assert.equal(fitRect({ x: 20, y: 68, width: tiny.width, height: tiny.height }, { width: 1400, height: 300 }).clipped, true);
   assert.equal(sheetAvailFromRects(500, 300, 300), 0);
 });
+
+test('sheetLayout height matches the real CSS: 40 cards at 1400 x 560 need 499.2px of 492, so the cell shrinks and nothing clips', () => {
+  // CSS: .widget 2 + 30 padding, .w-head 26 + 10, .card-name 12px * 1.4 + 15 = 31.8, gap 8.
+  const css = (cell, rows) => 2 + 30 + 36 + rows * (cell + 12 * 1.4 + 7 + 8) + (rows - 1) * 8;
+  assert.equal(Math.round(css(70, 4) * 10) / 10, 499.2); // gammel regning ga celle 70 og ville klippe mot 492
+  const avail = sheetAvailHeight(560, 52, 16);
+  assert.equal(avail, 492);
+  const l = sheetLayout({ width: 1100, height: avail }, 40);
+  assert.ok(css(l.cell, l.rows) <= avail, `${css(l.cell, l.rows)} vs ${avail}`);
+  assert.ok(l.height >= css(l.cell, l.rows) && l.height <= avail && l.fits);
+  assert.equal(fitRect({ x: 20, y: 52, width: l.width, height: l.height }, { width: 1400, height: 560 }).clipped, false);
+});

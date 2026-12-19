@@ -1,6 +1,7 @@
 // Flervalg på karakterkort (idé 88). Rene hjelpere: valget er sidetilstand og lagres aldri.
 // Testes i test/multiselect.test.mjs.
 import { WISH_MAX } from './endgame.js';
+import { buildsByChar, rosterRows } from './roster.js';
 
 export const EXPORT_MAX = 40;
 
@@ -82,6 +83,12 @@ export function buildsText(sel, characters, rows) {
     }
     return `${who}: ${parts.length ? parts.join(', ') : 'Unknown'}`;
   }).join('\n');
+}
+
+// Tekst for "Copy builds" fra rå builds (med .chars) og detaljene som bærer enka-id: bygger builds nøklet på karakter først.
+export function copyBuildsText(sel, characters, builds, detailsOf) {
+  const byId = buildsByChar(characters, builds, detailsOf);
+  return buildsText(sel, characters, rosterRows(characters, byId, { enkaOf: (c) => c.id }));
 }
 
 const count = (v) => (Array.isArray(v) ? v.length : Number(v) || 0);

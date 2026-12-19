@@ -8,9 +8,8 @@ import Story from './Story.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 import { SelectBar, ExportSheet } from './SelectBar.jsx';
-import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
+import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, copyBuildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
 import { sheetLayout, sheetAvailFromRects } from '../sheetLayout.js';
-import { rosterRows } from '../roster.js';
 
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
 // Lenken #/game/genshin/characters/select åpner kortene med valgmodus på (idé 88).
@@ -127,8 +126,7 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
     setResult(resultText(allOwned ? 'unowned' : 'owned', r));
   };
   const doCopy = () => {
-    const rows = rosterRows(CHARACTERS, builds, { enkaOf });
-    navigator.clipboard.writeText(buildsText(orderedIds, CHARACTERS, rows))
+    navigator.clipboard.writeText(copyBuildsText(orderedIds, CHARACTERS, builds, (c) => details?.characters?.[c.id]))
       .then(() => setResult(resultText('builds')), () => setResult('Could not copy'));
   };
   const doSave = async () => {
