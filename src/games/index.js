@@ -16,6 +16,7 @@
 //   records         { stats: [{ key, label, unit, value(build), piece?(relic) }] } for Hall of fame (se genshin-records.js, src/records.js); krever loadDetails
 //   updateDay       { currency } kort navn på premiumvalutaen i Update day ("primos"); uten modul brukes pulls.currency
 //   endgame         { modes, cycles } for Next cycle readiness (se genshin-endgame.js, src/endgame.js); krever loadDetails
+//   bosses          { kinds, list } for Bosses and suggested teams (se genshin-bosses.js, src/bosses.js); world bosses and element advice, official sources only
 //   roles           role keys and built level for the Gaps matrix
 //   patchChanges    { updated, versions } fra <id>-patch-changes.json: offisielle endringer per versjon (src/patchChanges.js, electron/patchchanges.cjs); krever characters
 //   targetPresets   { [karakter-id]: mål } forslag til byggemål (src/targets.js)
@@ -28,6 +29,7 @@ import { EVENTS } from './genshin-events.js';
 import { RECORDS } from './genshin-records.js';
 import { ENDGAME } from './genshin-endgame.js';
 import { ROLES } from './genshin-roles.js';
+import { BOSSES } from './genshin-bosses.js';
 import PATCH_CHANGES from '../data/genshin-patch-changes.json';
 import TARGET_PRESETS from '../data/genshin-targets.json';
 import { BOND as GENSHIN_BOND } from './genshin-bond.js';
@@ -55,6 +57,7 @@ const MODULES = {
     goals: GOALS,
     records: RECORDS,
     endgame: ENDGAME,
+    bosses: BOSSES,
     targetPresets: TARGET_PRESETS,
     updateDay: { currency: 'primos' },
     roles: ROLES,
