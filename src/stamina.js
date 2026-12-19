@@ -13,7 +13,7 @@ const valid = (value, at, cfg) => ok(cfg) && Number.isFinite(value) && value >= 
 // Beregnet verdi nå: lest verdi pluss hele punkter regenerert siden, aldri over taket.
 export function current(value, at, now, cfg) {
   if (!valid(value, at, cfg)) return null;
-  if (value >= cfg.max) return cfg.max;
+  if (value >= cfg.max) return hasReserve(cfg) ? value : cfg.max; // M39: over taket vises som skrevet ("320 / 300")
   const gained = Math.floor(Math.max(0, now - at) / (cfg.minutes * MIN));
   return Math.min(cfg.max, value + gained);
 }
@@ -122,7 +122,7 @@ export function summary(entry, now, cfg) {
   return {
     current: cur,
     max: cfg.max,
-    pct: Math.round((cur / cfg.max) * 100),
+    pct: Math.min(100, Math.round((cur / cfg.max) * 100)),
     over: over !== null,
     lost: over !== null && !absorbed,
     reserve,

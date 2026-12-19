@@ -262,3 +262,32 @@ test('reserveSummary: a reserve typed at the cap is full since the reading time 
   assert.equal(r.text, `Reserve full since ${format(e.at, now)}`);
   assert.notEqual(format(e.at, now), format(fullAt(e.value, e.at, rcfg), now), 'stamina fills later than the reading');
 });
+
+test('M39: stamina above the cap with a reserve reads "320 / 300", counts as full from at, and fromForm keeps it', () => {
+  const at = d(2026, 12, 18, 12, 0);
+  const cfg = { max: 300, minutes: 6, reserve: { name: 'Reserve', max: 2400, minutes: 18 } };
+  const e = { value: 320, at, reserve: 500 };
+  const s = summary(e, at + 60 * MIN, cfg);
+  assert.equal(s.current, 320);
+  assert.equal(s.max, 300);
+  assert.equal(s.pct, 100);
+  assert.equal(reserveStart(e, cfg), at);
+  assert.equal(reserveNow(e, at + 36 * MIN, cfg), 502);
+  assert.deepEqual(fromForm('320', '10:00', at, cfg, '500'), { value: 320, at: d(2026, 12, 18, 10, 0), reserve: 500 });
+  assert.equal(fromForm('10000', '10:00', at, cfg, '500'), null);
+  assert.equal(fromForm('320', '10:00', at, { max: 300, minutes: 6 }), null, 'no reserve: still rejected');
+  assert.equal(current(320, at, at + 60 * MIN, { max: 300, minutes: 6 }), 300);
+});
+
+test('M39 model: 297 normal and 2398 reserve at 12:00 give normal full 12:18 and reserve full 12:54 (test config)', () => {
+  const at = d(2026, 12, 18, 12, 0);
+  const cfg = { max: 300, minutes: 6, reserve: { name: 'Reserve', max: 2400, minutes: 18 } };
+  const e = { value: 297, at, reserve: 2398 };
+  assert.equal(format(fullAt(297, at, cfg), at), 'Today 12:18');
+  assert.equal(reserveStart(e, cfg), d(2026, 12, 18, 12, 18));
+  assert.equal(reserveFullAt(e, cfg), d(2026, 12, 18, 12, 54));
+  const s = summary(e, at, cfg);
+  assert.equal(s.text, 'Full at Today 12:18');
+  assert.equal(s.reserve.text, 'Reserve full Today 12:54 if you spend nothing');
+  assert.equal(s.reserve.full, false);
+});

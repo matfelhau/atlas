@@ -638,7 +638,7 @@ export function StaminaFields({ g, form, setForm }) {
   const rs = g.stamina.reserve;
   return (
     <>
-      <input type="number" min="0" max={g.stamina.max} placeholder={`0–${g.stamina.max}`} value={form.value} autoFocus aria-label={`${g.stamina.name} now`}
+      <input type="number" min="0" max={rs ? 9999 : g.stamina.max} placeholder={`0–${g.stamina.max}`} value={form.value} autoFocus aria-label={`${g.stamina.name} now`}
         onChange={(e) => setForm({ ...form, value: e.target.value })} />
       {rs && (
         <input type="number" min="0" max={rs.max ?? 100000} placeholder={rs.max ? `0–${rs.max}` : 'Reserve'} value={form.reserve} aria-label={`${rs.name} now`}

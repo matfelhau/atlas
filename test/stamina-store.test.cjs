@@ -118,3 +118,17 @@ test('resinlog setManual keeps the reserve in stamina and out of the log reading
   assert.equal(res.stamina.hsr.reserve, 1960);
   assert.deepEqual(Object.keys(res.resinLog.hsr[0]).sort(), ['at', 'src', 'value']);
 });
+
+// ---- M39 (spec 140, PR 390): stamina above the cap keeps the reserve ----
+test('cleanStamina M39: a game with reserve keeps 320 above the cap 300 together with the reserve, and rejects 10000', () => {
+  assert.deepEqual(S.cleanStamina({ value: 320, at: now, reserve: 500 }, 300, now, R), { value: 320, at: now, reserve: 500 });
+  assert.deepEqual(S.cleanStamina({ value: 9999, at: now, reserve: 500 }, 300, now, RN), { value: 9999, at: now, reserve: 500 });
+  assert.equal(S.cleanStamina({ value: 10000, at: now, reserve: 500 }, 300, now, R), null);
+  assert.deepEqual(S.applyStamina({}, GR, 'hsr', { value: 320, at: now, reserve: 500 }, now), { hsr: { value: 320, at: now, reserve: 500 } });
+});
+
+test('cleanStamina M39: without a reserve config 320 is still rejected', () => {
+  assert.equal(S.cleanStamina({ value: 320, at: now }, 300, now), null);
+  assert.equal(S.cleanStamina({ value: 320, at: now, reserve: 500 }, 300, now, null), null);
+  assert.equal(S.applyStamina({}, GR, 'genshin', { value: 201, at: now }, now), null);
+});

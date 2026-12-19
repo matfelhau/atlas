@@ -8,6 +8,7 @@ const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const SKEW = 5 * 60_000; // litt klokkeavvik er greit, men ikke avlesninger fra fremtiden
 
 const RESERVE_LIMIT = 100000; // øvre grense mens reserve.max er null (ukjent)
+const OVER_CAP_LIMIT = 9999; // spill med reserve: stamina over taket beholdes som skrevet, opp til dette (M39)
 
 // Én lagret verdi renset mot spillets tak, eller null hvis den er ugyldig.
 // reserve er spillets stamina.reserve-konfig eller null. Uten konfig kommer aldri en reserve-nøkkel ut.
@@ -15,7 +16,7 @@ function cleanStamina(raw, max, now = Date.now(), reserve = null) {
   if (!plain(raw) || !num(raw.value) || !num(raw.at)) return null;
   if (!Number.isInteger(max) || max <= 0) return null;
   const value = Math.round(raw.value);
-  if (value < 0 || value > max) return null;
+  if (value < 0 || value > (reserve ? OVER_CAP_LIMIT : max)) return null;
   if (raw.at <= 0 || raw.at > now + SKEW) return null;
   const out = { value, at: Math.round(raw.at) };
   if (!reserve || raw.reserve === undefined || raw.reserve === null) return out;
