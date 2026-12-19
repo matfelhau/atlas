@@ -17,6 +17,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Home', text: 'The tray panel shows what to do now, one action per game, with a link to the rest' },
+      { type: 'fixed', area: 'Look and feel', text: 'Opening an older version on What\'s new keeps the dot for your own version' },
       { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Do now shows the next one' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas retries a save if another app briefly locks your profile' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas stops safely if your profile is locked at startup' },
