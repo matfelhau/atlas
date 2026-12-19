@@ -107,3 +107,21 @@ for (const code of ['EIO', 'EACCES']) {
     });
   }
 }
+
+for (const file of ['history.json', 'scans.json']) {
+  test('auto: keep recoverable ' + file + ' when another part is damaged', t => {
+    const other = file === 'history.json' ? 'scans.json' : 'history.json';
+    const section = { chars: { asta: [1] } };
+    const { dir, target } = setup(t, { 'atlas-data.json': {}, [file]: section, [other]: { chars: [] } });
+    const before = fs.readFileSync(target);
+    const source = path.join(dir, file);
+    fs.writeFileSync(source, '{');
+    assert.deepEqual(Backup.auto(dir, opts), []);
+    fs.unlinkSync(source);
+    assert.deepEqual(Backup.auto(dir, opts), []);
+    assert.deepEqual(fs.readFileSync(target), before);
+    fs.writeFileSync(source, JSON.stringify(section));
+    assert.deepEqual(Backup.auto(dir, opts), [name]);
+    assert.deepEqual(Backup.raw(dir, name).files[file], section);
+  });
+}

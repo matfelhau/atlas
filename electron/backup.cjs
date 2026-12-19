@@ -62,11 +62,11 @@ function writeAtomic(file, text) {
 }
 
 // Lager en backup av gitt type. Gir filnavnet, eller null hvis det ikke finnes data å ta vare på.
-function create(dir, kind, { at = Date.now(), version = '' } = {}) {
+function create(dir, kind, { at = Date.now(), version = '', preserve = [] } = {}) {
   const b = bundle(dir, { at, version, daily: kind === 'daily' });
   if (!valid(b)) return null;
   // Ikke erstatt dagens fil eller bruk en plass i kvoten med en kopi som ikke kan gjenopprettes.
-  if (kind === 'daily' && !inspect(b).ok) return null;
+  if (kind === 'daily' && (!inspect(b).ok || preserve.some(f => !(f in b.files)))) return null;
   let name = fileName(kind, at);
   if (kind !== 'daily') {
     const folder = path.join(dir, DIR);
@@ -134,14 +134,18 @@ function prune(dir, protectedName = null, dailyName = null) {
 
 // list() kan vise pakker som ikke kan gjenopprettes. Les dagens fil direkte
 // for å skille manglende eller ødelagt innhold fra midlertidige lesefeil.
-function needsDaily(dir, at) {
+// null betyr ingen skriving. Ellers må erstatningen ha alle lesbare tilleggsfiler.
+function dailyRequirements(dir, at) {
   let pack;
   try {
     pack = readJson(path.join(dir, DIR, fileName('daily', at)));
   } catch (err) {
-    return err.code === 'ENOENT' || err instanceof SyntaxError;
+    return err.code === 'ENOENT' || err instanceof SyntaxError ? [] : null;
   }
-  return !inspect(pack).ok;
+  const { ok, problems } = inspect(pack);
+  if (ok) return null;
+  if (!isObj(pack?.files)) return [];
+  return OPTIONAL.filter(f => f in pack.files && !problems.some(p => p.file === f));
 }
 
 // Kalles ved oppstart (før dataene lastes) og jevnlig mens Atlas kjører.
@@ -157,8 +161,9 @@ function auto(dir, { at = Date.now(), version = '' } = {}) {
     const n = create(dir, 'update', { at, version });
     if (n) made.push(n);
   }
-  if (needsDaily(dir, at)) {
-    const n = create(dir, 'daily', { at, version });
+  const preserve = dailyRequirements(dir, at);
+  if (preserve !== null) {
+    const n = create(dir, 'daily', { at, version, preserve });
     if (n) made.push(n);
   }
   return made;
