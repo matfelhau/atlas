@@ -9,6 +9,15 @@ const modules = { genshin: { characters: [furina], find: () => furina, label: (n
 const genshin = { id: 'genshin', name: 'Genshin Impact', features: ['characters', 'banners'] };
 const nte = { id: 'nte', name: 'Neverness to Everness', features: [] };
 
+test('mode runs require a configured mode but no character module', () => {
+  const game = { id: 'sample', features: ['mode-runs'] };
+  assert.deepEqual(features(game, {}), []);
+  assert.deepEqual(features({ ...game, modeRuns: { modes: [] } }, {}), []);
+  const modeRuns = { modes: [{ id: 'alpha' }] };
+  assert.deepEqual(features({ ...game, modeRuns }, {}), ['mode-runs']);
+  assert.deepEqual(features({ ...game, features: [], modeRuns }, {}), []);
+});
+
 test('rolls requires characters and lookup but no build details', () => {
   const game = { ...genshin, features: ['gear', 'rolls'] };
   assert.deepEqual(features(game, modules), ['rolls']);
