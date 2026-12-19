@@ -24,10 +24,15 @@ export default function RosterTable({ gameId, mod, list, builds }) {
   }, [details, list, builds, sort]);
 
   const click = (k, first) => setSort((s) => (s.by === k ? { by: k, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { by: k, dir: first }));
-  const top = Math.max(1, ...rows.map((r) => r.cv));
   const icon = new Map(list.map((c) => [c.id, c.icon || c.remote]));
 
   if (!details) return <div className="empty muted">Loading</div>;
+  return <RosterView gameId={gameId} mod={mod} rows={rows} icon={icon} sort={sort} click={click} />;
+}
+
+// Selve tabellen, uten datalasting, slik at den kan tegnes i test.
+export function RosterView({ gameId, mod, rows, icon, sort, click }) {
+  const top = Math.max(1, ...rows.map((r) => r.cv));
   return (
     <div className="roster-wrap">
       <table className="roster">
@@ -52,7 +57,7 @@ export default function RosterTable({ gameId, mod, list, builds }) {
                 </span>
               </td>
               <td className="num">{r.level ?? '—'}</td>
-              <td className="num">C{r.cons}</td>
+              <td className="num">{r.cons == null ? '—' : `C${r.cons}`}</td>
               <td className="num">{r.talents ? r.talents.join(' / ') : '—'}</td>
               <td>{r.weapon ? <>{r.weapon}{r.refinement ? <span className="muted"> R{r.refinement}</span> : null}</> : '—'}</td>
               <td className="muted">{r.sets || '—'}</td>
