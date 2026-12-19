@@ -52,3 +52,45 @@ test('rest bridges spring DST', () => {
     const s = ${evenings(2026, 3, 28, 3)};
     console.log(streak([s[0],s[2]],s[2].end,new Set([+new Date(2026,2,29)])).current)`), 2);
 });
+
+test('heat puts both hours of the repeated autumn hour in one cell, and leaves the skipped spring hour empty', () => {
+  const code = (y, m, d) => `import { heat } from './src/whenYouPlay.js'; const s = [{ game: 'g', start: new Date(${y}, ${m - 1}, ${d}, 1, 30).getTime(), end: new Date(${y}, ${m - 1}, ${d}, 4).getTime() }]; const h = heat(s); console.log(JSON.stringify({ row: h.grid[6].slice(0, 5), total: h.total }));`;
+  const HOUR = 3_600_000;
+  // Høst: Oslo søndag 25. oktober, kl. 02 finnes to ganger og begge ligger i samme rute
+  const fall = run('Europe/Oslo', code(2026, 10, 25));
+  assert.deepEqual(fall.row, [0, HOUR / 2, 2 * HOUR, HOUR, 0]);
+  assert.equal(fall.total, 3.5 * HOUR);
+  // Vår: Oslo søndag 29. mars, timen 02 finnes ikke
+  const spring = run('Europe/Oslo', code(2026, 3, 29));
+  assert.deepEqual(spring.row, [0, HOUR / 2, 0, HOUR, 0]);
+  assert.equal(spring.total, 1.5 * HOUR);
+});
+
+test('rhythm puts Lord Howe half-hour DST shifts in the right hour', () => {
+  const code = (y, m, d, h1, h2) => `import { rhythm } from './src/time.js';
+    const g = rhythm([{ start: new Date(${y}, ${m - 1}, ${d}, ${h1}).getTime(), end: new Date(${y}, ${m - 1}, ${d}, ${h2}).getTime() }]);
+    console.log(JSON.stringify(g[6].slice(0, 5).map((ms) => ms / 60000)));`;
+  // 2026-10-04 02:00 -> 02:30 (clock forward 30 min): 01:00-04:00 on the wall is 2.5 real hours
+  assert.deepEqual(run('Australia/Lord_Howe', code(2026, 10, 4, 1, 4)), [0, 60, 30, 60, 0]);
+  // 2026-04-05 02:00 -> 01:30 (clock back 30 min): 01:00-04:00 on the wall is 3.5 real hours
+  assert.deepEqual(run('Australia/Lord_Howe', code(2026, 4, 5, 1, 4)), [0, 90, 60, 60, 0]);
+  // Chatham: 2026-09-27 02:45 -> 03:45 (+45 min inside the bucket). 02:40 + 20 real minutes = 5 min in hour 2, 15 in hour 3
+  assert.deepEqual(run('Pacific/Chatham', `import { rhythm } from './src/time.js';
+    const t = new Date(2026, 8, 27, 2, 40).getTime();
+    console.log(JSON.stringify(rhythm([{ start: t, end: t + 20 * 60000 }])[6].slice(0, 5).map((ms) => ms / 60000)));`), [0, 0, 5, 15, 0]);
+  assert.deepEqual(run('Europe/Oslo', code(2026, 10, 25, 1, 4)).reduce((a, b) => a + b, 0), 240);
+});
+
+test('summary previous period uses calendar dates (leap year and DST)', () => {
+  const code = (tz, now, period, y, m, d, h) => `import { buckets, summary } from './src/time.js';
+    const now = new Date(${now[0]}, ${now[1] - 1}, ${now[2]}, 12).getTime();
+    const s = [{ start: new Date(${y}, ${m - 1}, ${d}, ${h}).getTime(), end: new Date(${y}, ${m - 1}, ${d}, ${h + 1}).getTime() }];
+    const b = buckets(s, '${period}', now);
+    console.log(JSON.stringify(summary(s, '${period}', b).previous / 60000));`;
+  // 1Y ending in 2025: previous year is 2024 (366 days); its first hour must count
+  assert.equal(run('Europe/Oslo', code('', [2025, 12, 19], '1y', 2024, 1, 1, 0)), 60);
+  assert.equal(run('Europe/Oslo', code('', [2025, 12, 19], '1y', 2023, 12, 31, 23)), 0);
+  // 7D across the fall-back night: the hour before the previous week's calendar start is not in it
+  assert.equal(run('Europe/Oslo', code('', [2026, 10, 28], '7d', 2026, 10, 14, 23)), 0);
+  assert.equal(run('Europe/Oslo', code('', [2026, 10, 28], '7d', 2026, 10, 15, 0)), 60);
+});

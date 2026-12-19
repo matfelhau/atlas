@@ -52,11 +52,21 @@ export function stats(sessions, gameId) {
 // Hvor mye av en økt som faller innenfor [from, to)
 const overlap = (s, from, to) => Math.max(0, Math.min(s.end, to) - Math.max(s.start, from));
 
-export const PERIODS = [['7d', '7D'], ['30d', '30D'], ['90d', '90D'], ['all', 'All']];
+export const PERIODS = [['7d', '7D'], ['30d', '30D'], ['90d', '90D'], ['1y', '1Y'], ['all', 'All']];
+
+// Start på valgt periode i ms (lokal tid): 7D/30D = midnatt 6/29 dager tilbake, 90D = mandagen 12 uker tilbake,
+// 1Y = den 1. i måneden for 11 måneder siden, All = 0. Samme start som første søyle i buckets().
+export function periodFrom(period, now = Date.now()) {
+  const today = new Date(startOfDay(now));
+  if (period === '7d' || period === '30d') { today.setDate(today.getDate() - (period === '7d' ? 6 : 29)); return +today; }
+  if (period === '90d') { today.setDate(today.getDate() - ((today.getDay() + 6) % 7) - 84); return +today; }
+  if (period === '1y') return +new Date(today.getFullYear(), today.getMonth() - 11, 1);
+  return 0;
+}
 
 // Søyler for valgt periode: dager (7D/30D), uker (90D) eller måneder (All).
-export function buckets(list, period) {
-  const today = startOfDay(Date.now());
+export function buckets(list, period, now = Date.now()) {
+  const today = startOfDay(now);
   const out = [];
   if (period === '7d' || period === '30d') {
     const n = period === '7d' ? 7 : 30;
@@ -77,12 +87,12 @@ export function buckets(list, period) {
       out.push({ from: +from, to: +to, now: i === 0, tick: i % 2 === 0 ? (i === 0 ? 'This week' : fmt(from, { day: 'numeric', month: 'short' })) : '', title: 'Week of ' + fmt(from, { day: 'numeric', month: 'short' }) });
     }
   } else {
-    const first = list.reduce((m, s) => Math.min(m, s.start), Date.now());
-    const now = new Date(today);
-    const span = Math.max(5, (now.getFullYear() - new Date(first).getFullYear()) * 12 + now.getMonth() - new Date(first).getMonth());
+    const first = list.reduce((m, s) => Math.min(m, s.start), now);
+    const cur = new Date(today);
+    const span = period === '1y' ? 11 : Math.max(5, (cur.getFullYear() - new Date(first).getFullYear()) * 12 + cur.getMonth() - new Date(first).getMonth());
     for (let i = span; i >= 0; i--) {
-      const from = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const to = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+      const from = new Date(cur.getFullYear(), cur.getMonth() - i, 1);
+      const to = new Date(cur.getFullYear(), cur.getMonth() - i + 1, 1);
       out.push({ from: +from, to: +to, now: i === 0, tick: fmt(from, from.getMonth() === 0 || i === span ? { month: 'short', year: '2-digit' } : { month: 'short' }), title: fmt(from, { month: 'long', year: 'numeric' }) });
     }
   }
@@ -104,11 +114,25 @@ export function summary(list, period, bars) {
   const days = Math.max(1, Math.round((Math.min(to, Date.now()) - from) / DAY));
   let previous = null;
   if (period !== 'all') {
-    const len = to - from;
-    previous = list.reduce((n, s) => n + overlap(s, from - len, from), 0);
+    // Forrige periode i kalenderdager/-måneder (ikke faste ms), så sommertid og skuddår ikke flytter grensen.
+    const f = new Date(from);
+    if (period === '1y') f.setMonth(f.getMonth() - bars.length);
+    else f.setDate(f.getDate() - (period === '90d' ? 7 : 1) * bars.length);
+    previous = list.reduce((n, s) => n + overlap(s, +f, from), 0);
   }
   const inside = list.filter((s) => overlap(s, from, to) > 0);
   return { total, perDay: total / days, previous, sessions: inside.length, from };
+}
+
+// Første tidspunkt i (a, b] der UTC-forskjellen er en annen enn ved a (binærsøk, ms-presist).
+function offsetChange(a, b) {
+  const off = new Date(a).getTimezoneOffset();
+  let lo = a, hi = b;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (new Date(mid).getTimezoneOffset() === off) lo = mid; else hi = mid;
+  }
+  return hi;
 }
 
 // Ukedag (man–søn) × time på døgnet, i millisekunder.
@@ -118,8 +142,11 @@ export function rhythm(list, from = 0) {
     let t = Math.max(s.start, from);
     while (t < s.end) {
       const d = new Date(t);
-      const next = new Date(d); next.setMinutes(0, 0, 0); next.setHours(next.getHours() + 1);
-      const end = Math.min(s.end, +next);
+      // Neste hele klokketime etter lokal veggklokke (minutt/sekund), så 30-minutters sommertid (Lord Howe) havner i riktig time.
+      const toNext = HOUR - (d.getMinutes() * 60_000 + d.getSeconds() * 1000 + d.getMilliseconds());
+      let end = Math.min(s.end, t + toNext);
+      // Hvis klokka stilles inne i bøtta (f.eks. Chatham, +45 min), deles ved selve hoppet.
+      if (new Date(end).getTimezoneOffset() !== d.getTimezoneOffset()) end = offsetChange(t, end);
       grid[(d.getDay() + 6) % 7][d.getHours()] += end - t;
       t = end;
     }
