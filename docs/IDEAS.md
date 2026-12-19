@@ -498,6 +498,19 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 211 | Tracking chip menu | Not picked |  | From Claude (client team). Clicking the Tracking chip opens a small menu: games watched, last session, pause 1 hour / until tomorrow, settings link. Lives in D: Top bar, right side. Maya M42 (waiting for Mathias). |
 | 212 | Keyboard jumps between games and pages | Not picked |  | From Claude (client team). Ctrl+1–9 jumps to rail games, Ctrl+0 to Home, Alt+Up/Down moves through the side menu; numbers show on rail icons while Ctrl is held. Lives in D: Whole app (shortcuts). Maya M45 (waiting for Mathias). |
 
+## Home · Ryddigere oppsett (Mathias' ønske)
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 214 | Home without holes | Not picked |  | From Claude. Variants 214A–214C. Home Today has big empty gaps because tall narrow widgets sit in a simple 3-column grid. A: fixed main column + side column. B: keep S/M/L but pack the grid densely so gaps fill. C: A combined with 215–220 (page about half as long). Lives in D: Home › Today (and Week). |
+| 215 | One Today list | Not picked |  | From Claude. Merge Do now, the streak warning, Daily round and Checklist into one Today widget: Do first rows, then the checklist per game, streak as a chip on the game, Start round in the header. Lives in D: Home › Today. |
+| 216 | One Coming up list | Not picked |  | From Claude. Merge Next 24 hours and Coming up into one Coming up widget with two parts: Next 24 hours (5 rows + Show more) and Later. Lives in D: Home › Today. |
+| 217 | Favourites inside Games | Not picked |  | From Claude. Put the favourite star on each Games row and drop the separate Favourite games widget. All games are listed, favourites first. Lives in D: Home › Today › Games. |
+| 218 | Empty widgets shrink | Not picked |  | From Claude. Empty widgets (Pinned characters, Since last time, Recently viewed) collapse to one slim line with a hint and Hide, and grow back when they have content. Lives in D: Home › Today. |
+| 219 | Event rewards as rows | Not picked |  | From Claude. Show Event rewards as one compact row per event (name + deadline, reward, Claim); deadlines within 3 days highlighted. Six events take about 260 px instead of 740. Lives in D: Home › Today › Event rewards. |
+| 220 | Stamina strip at the top | Not picked |  | From Claude. Move stamina to a slim strip of one small card per game right under the Home header (value, meter, full at, Edit/Set); drop the Stamina widget. Lives in D: Home › Today, under the header. |
+| 221 | Tidy Week tab | Not picked |  | From Claude. Week tab: game cards in an even 3 + 3 grid with full names, and the bottom widgets paired so no gaps are left (This week + Daily streak, When you play + Records, Passes + Time off + Wrapped). Lives in D: Home › Week. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
