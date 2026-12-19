@@ -314,7 +314,7 @@ test('Petit Planet enables named groups and cooldownsText requires both strings'
 });
 
 test('Wuthering Waves file: gacha, one non-launcher process, unique among shipped games', () => {
-  const [wuwa] = load(['wuwa']);
+  const wuwa = games.withDefaults(validate(require('./fixtures/games/wuwa-unconfirmed.cjs')));
   assert.equal(wuwa.genre, 'gacha');
   assert.deepEqual(wuwa.features, ['journal', 'versions', 'goals']);
   assert.equal(wuwa.processes.length, 1);
@@ -325,11 +325,16 @@ test('Wuthering Waves file: gacha, one non-launcher process, unique among shippe
   assert.equal(initials('Wuthering Waves'), 'WW');
 });
 
-// Spec docs/specs/wuwa.md: with an unconfirmed process name the file cannot ship. Reading the name from
-// Task Manager has not happened, so Wuthering Waves must not be registered or tracked.
+// Spec docs/specs/wuwa.md "Hard rule": electron/** is packed, so the shipped file must not hold the
+// unconfirmed process name or its read date. Those live in test/fixtures/games/wuwa-unconfirmed.cjs.
 test('Wuthering Waves is not shipped while its process name is unconfirmed', () => {
-  const w = require('../electron/games/wuwa.cjs');
-  assert.ok(w.sources.processes.from.includes('still to be checked'), 'update this test together with the source read');
+  const path = require('node:path');
+  const file = path.join(__dirname, '../electron/games/wuwa.cjs');
+  const w = require(file);
+  assert.ok(!require('node:fs').readFileSync(file, 'utf8').includes('Client-Win64-Shipping'), 'no unconfirmed exe name in the shipped file');
+  assert.equal(w.processes, undefined);
+  assert.equal(w.sources, undefined);
+  assert.throws(() => validate(w), /processes must be/, 'the file cannot ship until processes is read');
   assert.ok(!games.some((g) => g.id === 'wuwa'));
 });
 
@@ -347,8 +352,11 @@ test('sources: every present block has an entry with from and read', () => {
   assert.throws(() => validate(g({ sources: { processes: { ...ok, from: 'x'.repeat(201) } } })), /from must be/);
   assert.doesNotThrow(() => validate(g({ sources: { processes: { ...ok, from: 'x'.repeat(200) } } })));
   assert.throws(() => validate(g({ sources: [] })), /must be an object/);
+  const fx = require('./fixtures/games/wuwa-unconfirmed.cjs');
+  assert.doesNotThrow(() => validate(fx), 'fixture has a source for its process block');
+  assert.throws(() => validate({ ...fx, sources: {} }), /sources.processes is missing/);
   const w = require('../electron/games/wuwa.cjs');
-  for (const k of ['processes', 'patches', 'checklist', 'stamina', 'pulls', 'resets']) if (w[k] !== undefined) assert.ok(w.sources[k], k);
+  for (const k of ['processes', 'patches', 'checklist', 'stamina', 'pulls', 'resets']) if (w[k] !== undefined) assert.ok(w.sources?.[k], k);
 });
 
 test('weeklyBosses config is validated (#151)', () => {
