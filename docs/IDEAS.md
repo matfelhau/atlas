@@ -119,7 +119,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 13 | Team builder | Built (#57) | v0.1.3-preview.62 | Most important group (13–18). Proposed improvement M3. Maya M18 (waiting for Mathias). Maya M21 (taken). |
 | 14 | Build targets | Built (#55) | v0.1.3-preview.62 | Proposed improvement M3. |
 | 15 | Roster table | Built (#53) | v0.1.3-preview.62 |  |
-| 16 | Upgrade plan | Built (#58) | v0.1.3-preview.62 | Proposed improvements M2 and M3. Maya M13, M14 (waiting for Mathias). |
+| 16 | Upgrade plan | Built (#58) | v0.1.3-preview.62 | Proposed improvements M2 and M3. Maya M13, M14 (taken). |
 | 17 | Compare builds | Built (#56) | v0.1.3-preview.62 |  |
 | 18 | Collection timeline | Built (#54) | v0.1.3-preview.62 |  |
 
@@ -172,7 +172,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 43 | Edit Library layout | Built (#92) |  |  |
-| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6, M7. Maya M12, M14 (waiting for Mathias). Maya M15 (taken). Maya M20 (taken). |
+| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6, M7. Maya M12, M14 (taken). Maya M15 (taken). Maya M20 (taken). |
 | 45 | Game overview redesign | Built (#90) |  | Key numbers, Next up, Jump back in, Compact/Rich per game. |
 | 46 | Pins and recents | Built (#95) |  | Maya M4 (covered by Jump back in, 45). |
 | 47 | Notes and to-dos | Considered |  |  |
@@ -208,7 +208,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 62 | W-engines and Bangboo | Picked |  |  |
 | 63 | Universe progress | Picked |  |  |
 | 64 | Star Rail endgame history | Picked |  | Mathias picked 64A (quiet gold accent for zero-cycle clears). |
-| 65 | Eidolon tracker | Picked |  |  |
+| 65 | Eidolon tracker | Built (#365) |  |  |
 | 66 | ZZZ endgame and Hollow Zero | Picked |  | Maya M6. |
 
 ## Runde 3 · Nye spill og sjangre
@@ -426,6 +426,17 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 181 | Quest trail (NTE) | Not picked |  | From Claude. See which NTE quests you left unfinished, with the last objective and a screenshot of where to go next. Lives in D: Neverness to Everness › Exploration. |
 | 182 | Week load | Not picked |  | From Claude. Estimates whether you can finish every weekly chore across all games before the reset, based on how long they really took you. Lives in D: Home › Week. |
 | 183 | Habits | Not picked |  | From Claude. A year-long heatmap and per-game stats showing how consistently you finish daily routines and which chores you skip most. Lives in D: Home › Habits. |
+
+## Klient · Runde 1 · App-rammen
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 166 | Side menu that always fits | Not picked |  | From Claude (client team). Variants 166A–166B. The game side menu never gets cut off on short windows: sections collapse (remembered per game) and the menu scrolls on its own. Lives in D: Every game › side menu. |
+| 167 | Numbers in the side menu | Not picked |  | From Claude (client team). Short values next to side-menu items (Today: 2 left, Pulls: 47 pity, Gear: 4 to farm), using the existing count style. Lives in D: Every game › side menu. |
+| 168 | Rail at a glance | Not picked |  | From Claude (client team). Rail game icons get a small dot when something is waiting today, and a hover card with name, last played and 2–3 things due. Lives in D: Rail (left strip). |
+| 169 | Footer status line | Not picked |  | From Claude (client team). Variants 169A–169B. Use the empty right side of the footer for health: last backup, data freshness, scanner, new errors (A: always shown; B: only when something needs you). Lives in D: Footer, every page. |
+| 170 | Page name in the top bar on scroll | Not picked |  | From Claude (client team). When the banner scrolls away, the top bar shows a small game icon and the page name next to back/forward. Lives in D: Top bar, game pages. |
+| 171 | One side menu everywhere | Not picked |  | From Claude (client team). Settings uses the same SideMenu (sections App, Tracking, Your data) and page width as games and Insights instead of its own menu. Lives in D: Settings. |
 
 ## Build plan for picked ideas
 

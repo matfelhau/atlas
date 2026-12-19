@@ -349,3 +349,11 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.deepEqual(rows.genshin, previous.cooldowns.genshin);
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
 });
+
+test('ranks default to empty and survive a profile round trip', () => {
+  assert.deepEqual(migrate({}).ranks, {});
+  assert.deepEqual(migrate({ ranks: [] }).ranks, {});
+  const { dir, store } = load('0.1.86-ranks.json');
+  store.flush();
+  assert.equal(new Store(dir).data.ranks.hsr['march-7th'].rank, 0);
+});

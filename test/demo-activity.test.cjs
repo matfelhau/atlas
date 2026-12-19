@@ -11,7 +11,7 @@ const view = (data, on = true) => demo.activity(data, on, samples);
 
 test('a real build prevents demo ownership even before the first ownership edit', () => {
   const data = { sessions: [], owned: {} };
-  assert.deepEqual(demo.activity(data, true, samples, { scan: { count: 1 } }).owned, {});
+  assert.deepEqual(demo.activity(data, true, samples, { scan: { count: 1 } }).owned, { hsr: demo.HSR_OWNED });
 });
 
 test('sample play time is a fallback for empty history only, across all games', () => {
@@ -37,7 +37,9 @@ test('first edit stores only the selected character and survives restart and dem
   assert.deepEqual(saved.owned, { genshin: ['amber'] });
   assert.deepEqual(saved.sessions, [{ game: 'genshin', start: 100, end: 200 }]);
   for (const on of [true, false, true]) {
-    assert.deepEqual(view(saved, on), { owned: saved.owned, sessions: saved.sessions });
+    assert.deepEqual(view(saved, on), on
+      ? { owned: { ...saved.owned, hsr: demo.HSR_OWNED }, sessions: saved.sessions, sampleOwned: ['hsr'] }
+      : { owned: saved.owned, sessions: saved.sessions });
   }
 });
 
@@ -57,4 +59,27 @@ test('rejects stale whole-roster writes and invalid character edits', () => {
   assert.equal(demo.changeOwned(['amber'], demo.OWNED), null);
   assert.equal(demo.changeOwned([], '', true), null);
   assert.equal(demo.changeOwned([], 'amber', 'false'), null);
+});
+
+test('a packaged install includes the roster used by the rank IPC handler', () => {
+  assert.ok(require('../package.json').build.files.includes('src/data/hsr-characters.json'));
+});
+
+test('an explicit E0 survives removal, restart and reselection without restoring demo entries', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-ranks-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const store = new Store(dir);
+  const data = store.data;
+  const id = 'march-7th';
+  assert.deepEqual(view(data).owned.hsr, demo.HSR_OWNED);
+  data.owned.hsr = demo.changeOwned(undefined, id, true);
+  data.ranks = require('../electron/ranks.cjs').applyRank(data.ranks,
+    [{ id: 'hsr', features: ['ranks'], ranks: { max: 6 } }], 'hsr', id, 0, data.owned.hsr);
+  data.owned.hsr = demo.changeOwned(data.owned.hsr, id, false);
+  store.flush();
+  const saved = new Store(dir).data;
+  for (const on of [true, false, true]) assert.deepEqual(view(saved, on).owned.hsr, []);
+  saved.owned.hsr = demo.changeOwned(saved.owned.hsr, id, true);
+  assert.deepEqual(view(saved).owned.hsr, [id]);
+  assert.equal(saved.ranks.hsr[id].rank, 0);
 });

@@ -262,6 +262,32 @@
       "waiting": null
     },
     {
+      "id": "klient",
+      "name": "Klient-teamet",
+      "mission": "Foreslår forbedringer til selve app-rammen: venstre stripe, sidemeny, toppmeny, footer og navigasjon. Bare forslag på idépanelet, Mathias velger.",
+      "agents": [
+        {
+          "id": "klient",
+          "name": "Forbedre app-rammen",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY4yw5uLTE9yWz8MLU4Xc4Ao",
+          "status": "aktiv",
+          "now": "Runde 1 med rammeideer er lagt på idépanelet.",
+          "last": {
+            "text": "Klient · Runde 1, ideene 166–171",
+            "pr": null,
+            "at": "2026-12-19T15:40:00Z"
+          },
+          "next": {
+            "text": "Klient · Runde 2",
+            "at": "2026-12-19T18:12:00Z"
+          },
+          "updated": "2026-12-19T15:40:00Z"
+        }
+      ],
+      "now": "Klikker gjennom appen og foreslår forbedringer til menyer, footer og navigasjon.",
+      "waiting": null
+    },
+    {
       "id": "design",
       "name": "Design-teamet",
       "mission": "Eier designmalen (docs/DESIGN.md): felles knapper, farger og skala, og ser over alle UI-PR-er og specs.",
