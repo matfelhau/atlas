@@ -404,6 +404,17 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 163 | Atlas storage | Not picked |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. Maya M19 (waiting for Mathias). |
 | 164 | Tray quick view | Not picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (waiting for Mathias). |
 
+## Klient · Runde 1 · App-rammen
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 166 | Side menu that always fits | Not picked |  | From Claude (client team). Variants 166A–166B. The game side menu never gets cut off on short windows: sections collapse (remembered per game) and the menu scrolls on its own. Lives in D: Every game › side menu. |
+| 167 | Numbers in the side menu | Not picked |  | From Claude (client team). Short values next to side-menu items (Today: 2 left, Pulls: 47 pity, Gear: 4 to farm), using the existing count style. Lives in D: Every game › side menu. |
+| 168 | Rail at a glance | Not picked |  | From Claude (client team). Rail game icons get a small dot when something is waiting today, and a hover card with name, last played and 2–3 things due. Lives in D: Rail (left strip). |
+| 169 | Footer status line | Not picked |  | From Claude (client team). Variants 169A–169B. Use the empty right side of the footer for health: last backup, data freshness, scanner, new errors (A: always shown; B: only when something needs you). Lives in D: Footer, every page. |
+| 170 | Page name in the top bar on scroll | Not picked |  | From Claude (client team). When the banner scrolls away, the top bar shows a small game icon and the page name next to back/forward. Lives in D: Top bar, game pages. |
+| 171 | One side menu everywhere | Not picked |  | From Claude (client team). Settings uses the same SideMenu (sections App, Tracking, Your data) and page width as games and Insights instead of its own menu. Lives in D: Settings. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
