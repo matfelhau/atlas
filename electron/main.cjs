@@ -712,6 +712,15 @@ ipcMain.handle('set-season-board', (_e, gameId, value) => {
   store.save();
   return true;
 });
+// Season board: én endring om gangen ({ op: 'toggleTodo', id, day } osv., se electron/seasonboard.cjs). Main bruker den på den lagrede
+// verdien, så to raske endringer aldri bygger på en gammel kopi. Svarer med hele den lagrede verdien for spillet, ellers false.
+ipcMain.handle('change-season-board', (_e, gameId, op) => {
+  const next = SeasonBoard.applyBoardOp(store.data.seasonBoard, games.map((g) => g.id), gameId, op);
+  if (!next) return false;
+  store.data.seasonBoard = next;
+  store.save();
+  return { seasonBoard: next[gameId] };
+});
 // Stamina (resin m.m.): sist leste verdi og når den ble lest. Tom verdi fjerner. Validering i electron/stamina.cjs.
 ipcMain.handle('set-stamina', (_e, gameId, value) => {
   const res = ResinLog.setManual(store.data, games, gameId, demo.stripDemoStamina(value, store.data.stamina?.[gameId], gameId, settings.read(store.data).demo));

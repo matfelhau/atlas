@@ -56,4 +56,47 @@ function stripDemo(value) {
   return { ...value, seasons, todos };
 }
 
-module.exports = { stripDemo, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT, cleanBoard, applyBoard };
+// The page never sends a whole board for a change: it sends one operation and main applies it to the stored value, so two quick
+// changes (or a delete followed by a tick) never work from a stale copy. Returns the new cleaned board for the game, or null when
+// the operation is unknown, names something that is not stored, or would make the board invalid.
+//   { op: 'addSeason', id, name, start, end } | { op: 'editSeason', id, patch: { name?, start?, end? } } | { op: 'removeSeason', id }
+//   { op: 'addTodo', id, season, text, missable } | { op: 'toggleTodo', id, day } | { op: 'removeTodo', id }
+function applyOp(stored, op) {
+  if (!isObj(op)) return null;
+  const v = stored === undefined ? { seasons: [], todos: [] } : cleanBoard(stored);
+  if (!v) return null;
+  const has = (list, id) => list.some((x) => x.id === id);
+  switch (op.op) {
+    case 'addSeason':
+      if (!validId(op.id)) return null;
+      return cleanBoard({ ...v, seasons: [...v.seasons, { id: op.id, name: op.name, start: op.start, end: op.end }] });
+    case 'editSeason': {
+      if (!has(v.seasons, op.id) || !isObj(op.patch)) return null;
+      const change = {};
+      for (const k of ['name', 'start', 'end']) if (op.patch[k] !== undefined) change[k] = op.patch[k];
+      return cleanBoard({ ...v, seasons: v.seasons.map((s) => (s.id === op.id ? { ...s, ...change } : s)) });
+    }
+    case 'removeSeason':
+      if (!has(v.seasons, op.id)) return null;
+      return cleanBoard({ seasons: v.seasons.filter((s) => s.id !== op.id), todos: v.todos.filter((t) => t.season !== op.id) });
+    case 'addTodo':
+      if (!validId(op.id)) return null;
+      return cleanBoard({ ...v, todos: [...v.todos, { id: op.id, season: op.season, text: op.text, missable: op.missable === true, doneDay: null }] });
+    case 'toggleTodo':
+      if (!has(v.todos, op.id) || !validDay(op.day)) return null;
+      return cleanBoard({ ...v, todos: v.todos.map((t) => (t.id === op.id ? { ...t, doneDay: t.doneDay ? null : op.day } : t)) });
+    case 'removeTodo':
+      if (!has(v.todos, op.id)) return null;
+      return cleanBoard({ ...v, todos: v.todos.filter((t) => t.id !== op.id) });
+    default: return null;
+  }
+}
+
+// The new table with the operation applied to one game's stored board, or null (unknown game, bad operation).
+function applyBoardOp(all, gameIds, gameId, op) {
+  if (!Array.isArray(gameIds) || !gameIds.includes(gameId)) return null;
+  const next = applyOp(isObj(all) ? all[gameId] : undefined, op);
+  return next ? { ...(isObj(all) ? all : {}), [gameId]: next } : null;
+}
+
+module.exports = { applyOp, applyBoardOp, stripDemo, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT, cleanBoard, applyBoard };

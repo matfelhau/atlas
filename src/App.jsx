@@ -43,7 +43,7 @@ import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyHomeJournal } from './homeJournal.js';
 import { applyTick } from './updateDay.js';
 import { applyBoard } from './livestream.js';
-import { applyBoard as applySeasonBoard, stripDemo as stripDemoSeasonBoard } from './seasonBoard.js';
+import { createSeasonSync } from './seasonSync.js';
 import { applyStamina } from './stamina.js';
 import { applyCooldown } from './cooldowns.js';
 import { changePass } from './passes.js';
@@ -99,6 +99,7 @@ export default function App() {
   const [state, setState] = useAtlas();
   const [scrolled, setScrolled] = useState(false);
   const started = useRef(false);
+  const seasonSave = useRef(null);
   // Startside: bare ved oppstart, og bare når Atlas åpnes uten en egen rute.
   useEffect(() => {
     if (!state || started.current) return;
@@ -246,15 +247,10 @@ export default function App() {
     if (next) setState({ ...state, livestream: next, livestreamDemo: (state.livestreamDemo || []).filter((g) => g !== gameId) });
     window.atlas.setLivestream(gameId, version, board);
   };
-  // Resolves to true only when the main process saved it; the page state changes only then.
-  const setSeasonBoard = async (gameId, value) => {
-    const next = applySeasonBoard(state.seasonBoard, state.games.map((g) => g.id), gameId, stripDemoSeasonBoard(value));
-    if (!next) return false;
-    const saved = await window.atlas.setSeasonBoard(gameId, stripDemoSeasonBoard(value));
-    if (saved !== true) return false;
-    setState((st) => ({ ...st, seasonBoard: next }));
-    return true;
-  };
+  // The page sends one operation (tick, remove, add, edit); main applies it to the stored board and answers with the saved board,
+  // and only the newest reply is shown (src/seasonSync.js). Resolves to true only when main saved it.
+  if (!seasonSave.current) seasonSave.current = createSeasonSync((gameId, op) => window.atlas.changeSeasonBoard(gameId, op), (gameId, board) => setState((st) => ({ ...st, seasonBoard: { ...st.seasonBoard, [gameId]: board } })));
+  const setSeasonBoard = (gameId, op) => seasonSave.current(gameId, op);
   const setUpdateDay = (gameId, version, itemId, done) => {
     const next = applyTick(state.updateDay, state.games, gameId, version, itemId, done);
     if (next) setState({ ...state, updateDay: next });

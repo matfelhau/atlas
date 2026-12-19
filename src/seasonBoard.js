@@ -3,7 +3,7 @@
 import board from '../electron/seasonboard.cjs';
 import { parseDay, dayKey } from './time.js';
 
-export const { MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT, cleanBoard, applyBoard, stripDemo } = board;
+export const { MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT, cleanBoard, applyBoard, applyOp, applyBoardOp, stripDemo } = board;
 
 const DAY = 86_400_000;
 const EMPTY = { seasons: [], todos: [] };
@@ -117,3 +117,7 @@ export function removeTodo(value, id) {
   if (!v.todos.some((t) => t.id === id)) return null;
   return cleanBoard({ ...v, todos: v.todos.filter((t) => t.id !== id) });
 }
+
+// The Remove confirmation belongs to the season it was opened for. confirm is that season id (or null), shownId is the season the page
+// shows now; when they differ (another chip, or midnight moved the default season) the confirmation is dropped, never moved.
+export const keepConfirm = (confirm, shownId) => (confirm && confirm === shownId ? confirm : null);

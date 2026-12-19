@@ -1,0 +1,15 @@
+// Season board saves (docs/specs/69.md). The page sends one operation per change; main applies it to the stored board and answers
+// with the whole saved board. Replies can arrive late or out of order, so per game only the newest request's reply is shown.
+// Pure, tested in test/season-sync.test.mjs.
+export function createSeasonSync(call, apply) {
+  const issued = {};
+  const shown = {};
+  // Resolves true when main saved the change, false when it refused. apply(gameId, board) runs only for a reply newer than the one shown.
+  return async function change(gameId, op) {
+    const ticket = (issued[gameId] = (issued[gameId] || 0) + 1);
+    const reply = await call(gameId, op);
+    if (!reply || typeof reply !== 'object' || !reply.seasonBoard) return false;
+    if (ticket > (shown[gameId] || 0)) { shown[gameId] = ticket; apply(gameId, reply.seasonBoard); }
+    return true;
+  };
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { dayKey, parseDay } from '../time.js';
 import { uiDate } from '../labels.js';
-import { seasonList, defaultSeason, todoRows, kpis, seasonError, addSeason, editSeason, removeSeason, addTodo, toggleTodoAt, removeTodo, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT } from '../seasonBoard.js';
+import { seasonList, defaultSeason, todoRows, kpis, seasonError, addSeason, editSeason, addTodo, keepConfirm, newId, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT } from '../seasonBoard.js';
 
 const dm = (day) => uiDate(parseDay(day), { day: 'numeric', month: 'short' });
 const BLANK = { id: null, name: '', start: '', end: '' };
@@ -18,13 +18,15 @@ export default function SeasonBoard({ game, value, setValue }) {
 export function SeasonBoardView({ value, today, selected, onSelect, onChange }) {
   const [form, setForm] = useState(null);
   const [error, setError] = useState('');
-  const [confirm, setConfirm] = useState(false);
+  const [confirmFor, setConfirm] = useState(null); // the season id the Remove confirmation was opened for
   const [text, setText] = useState('');
   const [missable, setMissable] = useState(false);
 
   const list = seasonList(value, today);
   const id = list.some((s) => s.id === selected) ? selected : defaultSeason(value, today);
   const season = list.find((s) => s.id === id) || null;
+  const confirm = keepConfirm(confirmFor, id);
+  if (confirmFor && !confirm) setConfirm(null);
   const stat = kpis(value, id, today);
   const rows = todoRows(value, id, today);
   const gone = rows.filter((r) => r.state === 'missable' || r.state === 'missed');
@@ -34,35 +36,38 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
   const base = sample ? null : value;
   const [refused, setRefused] = useState('');
   // The page only reports success once the main process has accepted the value.
-  const commit = (next, ok) => {
-    if (!next) return;
-    Promise.resolve(onChange(next)).then((saved) => {
+  // onChange gets one operation, never a whole board: main applies it to what is stored (src/seasonSync.js).
+  const commit = (op, ok) => {
+    Promise.resolve(onChange(op)).then((saved) => {
       if (saved === false) { setRefused('Could not save that change.'); return; }
       setRefused(''); ok?.();
     });
   };
-  const save = (next, ok) => { commit(next, ok); return !!next; };
 
-  const pick = (sid) => { onSelect(sid); setForm(null); setError(''); setConfirm(false); };
+  const pick = (sid) => { onSelect(sid); setForm(null); setError(''); setConfirm(null); };
   const submit = () => {
     const err = seasonError(base, form, form.id);
     if (err) { setError(err); return; }
-    const next = form.id ? editSeason(base, form.id, form) : addSeason(base, form);
-    if (!next) { setError(`${MAX_SEASONS} seasons is the limit.`); return; }
-    commit(next, () => {
-      if (!form.id) onSelect(next.seasons.find((s) => !(base?.seasons || []).some((o) => o.id === s.id))?.id ?? id);
+    const valid = form.id ? editSeason(base, form.id, form) : addSeason(base, form);
+    if (!valid) { setError(`${MAX_SEASONS} seasons is the limit.`); return; }
+    const { name, start, end } = form;
+    const newSeason = form.id ? null : newId();
+    commit(form.id ? { op: 'editSeason', id: form.id, patch: { name, start, end } } : { op: 'addSeason', id: newSeason, name, start, end }, () => {
+      if (newSeason) onSelect(newSeason);
       setForm(null); setError('');
     });
   };
   const addTodoNow = () => {
     if (!text.trim() || !season || sample || todoLimit) return;
-    save(addTodo(value, season.id, { text, missable }), () => { setText(''); setMissable(false); });
+    if (!addTodo(value, season.id, { text, missable })) return;
+    commit({ op: 'addTodo', id: newId(), season: season.id, text, missable }, () => { setText(''); setMissable(false); });
   };
-  const removeNow = () => { save(removeSeason(value, id), () => { setConfirm(false); onSelect(null); }); };
+  // Always the season the button was shown for (the confirmation's own id), never whatever is selected when it is pressed.
+  const removeNow = (seasonId) => { commit({ op: 'removeSeason', id: seasonId }, () => { setConfirm(null); onSelect(null); }); };
 
   const todoLimit = (value?.todos || []).length >= MAX_TODOS; // the limit is per game, not per selected season
   const atLimit = !sample && list.length >= MAX_SEASONS;
-  const addBtn = <button className="btn small" disabled={atLimit} title={atLimit ? `${MAX_SEASONS} seasons is the limit.` : undefined} onClick={() => { setForm(BLANK); setError(''); setConfirm(false); }}>Add season</button>;
+  const addBtn = <button className="btn small" disabled={atLimit} title={atLimit ? `${MAX_SEASONS} seasons is the limit.` : undefined} onClick={() => { setForm(BLANK); setError(''); setConfirm(null); }}>Add season</button>;
 
   const formBox = form && (
     <div className="kv-row">
@@ -132,7 +137,7 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
             <span>{dm(season.start)} to {dm(season.end)}</span>
             <span>
               <button className="btn ghost small" onClick={() => { setForm({ id: season.id, name: season.name, start: season.start, end: season.end }); setError(''); }}>Edit</button>{' '}
-              <button className="btn ghost small" onClick={() => (season.total ? setConfirm(true) : removeNow())}>Remove</button>
+              <button className="btn ghost small" onClick={() => (season.total ? setConfirm(season.id) : removeNow(season.id))}>Remove</button>
             </span>
           </div>
         )}
@@ -140,8 +145,8 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
           <div className="kv-row">
             <span>Remove {season.name} and its {season.total} to-dos?</span>
             <span>
-              <button className="btn small danger" onClick={removeNow}>Remove</button>{' '}
-              <button className="btn ghost small" onClick={() => setConfirm(false)}>Cancel</button>
+              <button className="btn small danger" onClick={() => removeNow(confirm)}>Remove</button>{' '}
+              <button className="btn ghost small" onClick={() => setConfirm(null)}>Cancel</button>
             </span>
           </div>
         )}
@@ -160,12 +165,12 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
             {rows.length ? rows.map((r) => (
               <div key={r.id} className="kv-row">
                 <label className={`check-item${r.doneDay ? ' done' : ''}`}>
-                  <input type="checkbox" disabled={sample} checked={!!r.doneDay} onChange={() => save(toggleTodoAt(value, r.id, Date.now()))} />
+                  <input type="checkbox" disabled={sample} checked={!!r.doneDay} onChange={() => commit({ op: 'toggleTodo', id: r.id, day: dayKey(Date.now()) })} />
                   <span>{r.text}</span>
                 </label>
                 <span>
                   {r.doneDay ? <span className="muted">Done {dm(r.doneDay)}</span> : r.state === 'missable' ? <span className="chip strong">Missable</span> : r.state === 'missed' ? <span className="chip">Missed</span> : null}{' '}
-                  {!sample && <button className="btn ghost small" onClick={() => save(removeTodo(value, r.id))}>Remove</button>}
+                  {!sample && <button className="btn ghost small" onClick={() => commit({ op: 'removeTodo', id: r.id })}>Remove</button>}
                 </span>
               </div>
             )) : <div className="empty"><div>No to-dos in {season.name}</div><div className="muted">Add what you want to finish before {dm(season.end)}.</div></div>}
