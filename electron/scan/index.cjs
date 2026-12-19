@@ -6,8 +6,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const LIST = ['genshin'];
-const ALL = { genshin: () => require('./genshin.cjs') };
+const LIST = ['genshin', 'hsr', 'zzz'];
+const ALL = { genshin: () => require('./genshin.cjs'), hsr: () => require('./hsr.cjs'), zzz: () => require('./zzz.cjs') };
 
 function layoutFor(gameId) {
   const load = Object.prototype.hasOwnProperty.call(ALL, gameId) ? ALL[gameId] : null;
