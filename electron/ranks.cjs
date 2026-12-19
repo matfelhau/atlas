@@ -59,7 +59,7 @@ function recordScan(all, games, gameId, charId, rank, conf, now = Date.now()) {
   const prev = ranks[charId];
   if (prev && prev.src === 'scan' && prev.rank === rank) return { all, status: 'unchanged' };
   if (prev && prev.src === 'manual' && rank < prev.rank) return { all, status: 'unsure' };
-  if (Number.isFinite(conf) && conf < UNSURE && (!prev || prev.rank !== rank)) return { all, status: 'unsure' };
+  if (Number.isFinite(conf) && conf < UNSURE && (!prev || prev.rank !== rank || prev.src === 'manual')) return { all, status: 'unsure' };
   next[gameId] = { ...ranks, [charId]: { rank, at: now, src: 'scan' } };
   return { all: next, status: 'saved' };
 }

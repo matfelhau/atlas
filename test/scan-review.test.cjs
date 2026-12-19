@@ -205,3 +205,13 @@ test('fieldName gives readable names', () => {
   assert.deepEqual(['level', 'cons', 'talents', 'weapon.level', 'weapon.refinement', 'stat.hp', 'stat.cr', 'stat.pyro'].map(R.fieldName),
     ['level', 'constellation', 'talents', 'weapon level', 'refinement', 'max HP', 'CRIT rate', 'pyro DMG bonus']);
 });
+
+test('confidence: a decimal reading like 5.0% is 5, never 50 or 95, and does not borrow another word', () => {
+  const words = [{ text: '5.0%', conf: 10 }, { text: '95%', conf: 90 }];
+  assert.equal(C.fieldInfo({ stats: { atk: 5 } }, words)['stat.atk'].conf, 10, '5 is read from 5.0%');
+  assert.equal(C.fieldInfo({ stats: { atk: 95 } }, words)['stat.atk'].conf, 90);
+  assert.equal(C.fieldInfo({ stats: { atk: 50 } }, words)['stat.atk'], null, '5.0% is not 50');
+  assert.equal(C.lowest(words, [5]), 10);
+  assert.equal(C.lowest([{ text: '38,041', conf: 80 }], [38041]), 80, 'thousands separators still work');
+  assert.equal(C.lowest([{ text: 'Lv.3', conf: 80 }], [3]), 80);
+});

@@ -39,13 +39,20 @@ function fieldValues(rec) {
 // Verdien slik den leses opp: "90", "45.2", "8/8/8".
 const rawOf = (v) => (Array.isArray(v) ? v.join('/') : String(v));
 
-// Tallene i et ord, uten formatering: "38,041" -> "38041", "90/90" -> ["90", "90"], "Lv.3" -> ["3"].
-const tokens = (text) => String(text || '').split(/[^\d.,%]+/).map((t) => t.replace(/\D/g, '')).filter(Boolean);
+// Tallene i et ord som tall: "38,041" -> 38041, "90/90" -> [90, 90], "Lv.3" -> [3], "5.0%" -> [5], "45,2" -> [45.2].
+// Desimaltegnet teller med, så "5.0%" er 5 og aldri 50 eller 95.
+function tokens(text) {
+  return (String(text || '').match(/\d+(?:[.,]\d+)*/g) || []).map((t) => {
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return Number(t.replace(/,/g, ''));
+    if (/^\d+,\d+$/.test(t)) return Number(t.replace(',', '.'));
+    return Number(t);
+  }).filter(Number.isFinite);
+}
 
-// Ordene som viser tallet. Ett tall er nøyaktig lik et tall i ordet (så "1" ikke treffer "190").
+// Ordene som viser tallet. Tallet er nøyaktig lik et tall i ordet (så "1" ikke treffer "190", og "5" ikke "5.5").
 function matching(words, value) {
-  const want = String(value).replace(/\D/g, '');
-  return (Array.isArray(words) ? words : []).filter((w) => isObj(w) && Number.isFinite(w.conf) && want && tokens(w.text).includes(want));
+  const want = tokens(value)[0];
+  return (Array.isArray(words) ? words : []).filter((w) => isObj(w) && Number.isFinite(w.conf) && want !== undefined && tokens(w.text).includes(want));
 }
 
 // Laveste sikkerhet blant ordene som viser verdien, og boksen til det ordet. null når ingen ord passer (aldri en gjettet verdi).

@@ -151,3 +151,11 @@ test('parseEquip never takes a level or rank line as the name, so a complete wea
   assert.deepEqual(parseEquip('Level 30/60\nMade-up Cone\nRank 2', list, words), { name: 'Made-up Cone', id: 7, level: 30, rank: 2 });
   assert.deepEqual(parseEquip('30/60\nUnknown Blade', null, {}), { name: 'Unknown Blade', id: null, level: null, rank: null });
 });
+
+test('parseEquip: a catalogue name with a number wins over the word+digits filter, and a stat line is never a name', () => {
+  const list = [{ id: 3, name: 'Alpha 2' }];
+  const words = { level: /Lv\.?/, rank: /Rank (\d)/ };
+  assert.deepEqual(parseEquip('Alpha 2\nLv. 10/20', list, words), { name: 'Alpha 2', id: 3, level: 10, rank: null });
+  assert.equal(parseEquip('ATK 705\nLv. 10/20', list, words), null, 'ATK 705 is a stat line');
+  assert.equal(parseEquip('ATK 705\nCone Of Dawn', null, words).name, 'Cone Of Dawn');
+});

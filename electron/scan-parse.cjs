@@ -200,7 +200,10 @@ function parseEquip(text, list, words = {}) {
   const lines = linesOf(text);
   // A level line ("Level 30/60") or a rank line is never the name, even when it comes before it.
   const levelWord = words?.level instanceof RegExp ? words.level : /Lv\.?|Level/i;
-  const notName = (l) => levelWord.test(l) || /\d+\s*\/\s*\d+/.test(l) || /^\S+\s*\d{1,2}$/.test(l) || (words?.rank instanceof RegExp && words.rank.test(l));
+  // A name that exists in the catalogue always wins ("Alpha 2"); a stat word with a number ("ATK 705") is never a name.
+  const inList = (l) => Array.isArray(list) && list.some((n) => n && typeof n.name === 'string' && similar(l.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9)!?.]+$/g, '').trim(), n.name));
+  const statLine = /^(base\s+)?(atk|hp|def|spd|em|er|crit(\s+(rate|dmg))?|energy\s+regen(eration)?(\s+rate)?|elemental\s+mastery)\s*[:+]?\s*[\d.,]+\s*%?$/i;
+  const notName = (l) => !inList(l) && (levelWord.test(l) || /\d+\s*\/\s*\d+/.test(l) || /^\S+\s*\d{1,2}$/.test(l) || statLine.test(l) || (words?.rank instanceof RegExp && words.rank.test(l)));
   const read = lines.slice(0, 3).filter((l) => !notName(l)).map((l) => l.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9)!?.]+$/g, '').trim()).find((l) => (l.match(/[A-Za-z]/g) || []).length >= 3);
   if (!read) return null;
   const hit = Array.isArray(list) && list.length ? findName(lines.slice(0, 3), list) : null;

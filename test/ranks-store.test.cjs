@@ -97,3 +97,11 @@ test('recordScan: a first reading under UNSURE is not saved, at or above it is',
   assert.equal(recordScan({}, SGAMES, 'one', 'ann', 2, 70, 500).status, 'saved');
   assert.equal(recordScan({}, SGAMES, 'one', 'ann', 2, null, 500).status, 'saved');
 });
+
+test('recordScan: an unsure reading equal to a manual rank leaves the manual entry untouched', () => {
+  const all = { one: { ann: { rank: 3, at: 100, src: 'manual' } } };
+  const r = recordScan(all, SGAMES, 'one', 'ann', 3, 10, 500);
+  assert.equal(r.status, 'unsure');
+  assert.deepEqual(r.all.one.ann, { rank: 3, at: 100, src: 'manual' }, 'source and time stay manual');
+  assert.equal(recordScan(all, SGAMES, 'one', 'ann', 3, 95, 500).status, 'saved', 'a sure equal reading still saves');
+});
