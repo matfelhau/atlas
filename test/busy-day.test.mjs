@@ -1,0 +1,137 @@
+// Busy day (spec 144): pure logic. Times are fixed clock times; minutes only from Session plan.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { isOn, minutesFor, busyDay, totalText } from '../src/busyDay.js';
+
+const H = 3600e3;
+const reset = { hour: 4, utcOffset: 1 };
+const genshin = {
+  id: 'genshin',
+  checklist: { reset, daily: [{ id: 'commissions', label: 'Daily commissions' }, { id: 'resin', label: 'Spend resin' }], weekly: [{ id: 'bosses', label: 'Weekly bosses', day: 1 }] },
+  stamina: { name: 'Original Resin', max: 200, minutes: 8, checklist: 'resin' },
+  checkin: { name: 'HoYoLAB check-in', url: 'https://example.com', reset: { hour: 0, utcOffset: 8 } },
+};
+const hsr = { id: 'hsr', checklist: { reset, daily: [{ id: 'train', label: 'Daily training' }] } };
+const bare = { id: 'bare' };
+// Thursday 17 December 2026, 19:40 Europe time. Daily reset at 04:00 (UTC+1) is 8h20 away.
+const NOW = Date.UTC(2026, 11, 17, 18, 40);
+const mods = { genshin: { events: { currency: 'primogems' } }, hsr: {} };
+const st = (o = {}) => ({ games: [genshin, hsr], checklist: {}, stamina: {}, events: {}, eventFeed: {}, checkin: {}, sessionPlan: {}, ...o });
+const kinds = (d) => d.rows.map((r) => `${r.game}:${r.kind}`);
+
+test('isOn: same local day only', () => {
+  const t = new Date(2026, 11, 17, 12).getTime();
+  assert.equal(isOn('2026-12-17', t), true);
+  assert.equal(isOn('', t), false);
+  assert.equal(isOn('2026-12-16', t), false);
+  assert.equal(isOn(undefined, t), false);
+  assert.equal(isOn('2026-12-17', new Date(2026, 11, 17, 23, 59).getTime()), true);
+  assert.equal(isOn('2026-12-17', new Date(2026, 11, 18, 0, 0).getTime()), false);
+});
+
+test('daily not done gives a row, done gives none', () => {
+  const d = busyDay(st({ games: [hsr] }), mods, NOW);
+  assert.deepEqual(kinds(d), ['hsr:daily']);
+  assert.match(d.rows[0].reason, /^Resets \d\d:\d\d$/);
+  assert.deepEqual(d.rows[0].act, { type: 'check', gameId: 'hsr', itemId: 'train' });
+});
+
+test('stamina link: caps before reset is a stamina row, after reset is optional, overflow is a row, no entry is a daily row', () => {
+  const done = { genshin: { daily: { commissions: true } } };
+  // 160 of 200, 8 min per point: full in 5h20, before the reset in 8h20.
+  const early = busyDay(st({ games: [genshin], stamina: { genshin: { value: 160, at: NOW } } }), mods, NOW);
+  assert.ok(early.rows.some((r) => r.kind === 'stamina' && /^Full at /.test(r.reason)));
+  // 10 of 200: full in 25h20, after the reset.
+  const late = busyDay(st({ games: [genshin], stamina: { genshin: { value: 10, at: NOW } } }), mods, NOW);
+  assert.equal(late.rows.some((r) => r.title === 'Spend resin'), false);
+  assert.ok(late.optional >= 1);
+  const base = busyDay(st({ games: [genshin] }), mods, NOW);
+  assert.equal(late.optional, base.optional + 1);
+  const over = busyDay(st({ games: [genshin], stamina: { genshin: { value: 200, at: NOW - 2 * H } } }), mods, NOW);
+  const row = over.rows.find((r) => r.title === 'Spend resin');
+  assert.equal(row.kind, 'stamina');
+  assert.match(row.reason, /^Overflowing since /);
+  assert.equal(base.rows.find((r) => r.title === 'Spend resin').kind, 'daily');
+  assert.equal(done.genshin.daily.commissions, true);
+});
+
+test('weekly: reset within 24 h is a row, later is optional', () => {
+  // Weekly reset is Monday 04:00 UTC+1 = 03:00 UTC.
+  const soon = Date.UTC(2026, 11, 21, 3) - 23 * H;
+  const far = Date.UTC(2026, 11, 21, 3) - 25 * H;
+  const a = busyDay(st({ games: [genshin] }), mods, soon);
+  const b = busyDay(st({ games: [genshin] }), mods, far);
+  const w = a.rows.find((r) => r.kind === 'weekly');
+  assert.ok(w);
+  assert.match(w.reason, /^Weekly resets Mon 0\d:00$/);
+  assert.equal(b.rows.some((r) => r.kind === 'weekly'), false);
+  assert.equal(b.optional, a.optional + 1);
+});
+
+test('event: known reward ending within 24 h gives a row, otherwise none', () => {
+  const manual = (end, extra = {}) => st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: { manual: [{ id: 'm1', name: 'Test run', end, reward: 420 }], ...extra } } });
+  const row = busyDay(manual(NOW + 20 * H), mods, NOW).rows.find((r) => r.kind === 'event');
+  assert.ok(row);
+  assert.equal(row.title, 'Claim Test run');
+  assert.match(row.reason, /^Ends \w{3} \d\d:\d\d · 420 primogems$/);
+  assert.equal(row.minutes, null);
+  assert.deepEqual(row.act, { type: 'claim', gameId: 'genshin', eventId: 'm1' });
+  const later = busyDay(manual(NOW + 30 * H), mods, NOW);
+  assert.equal(later.rows.some((r) => r.kind === 'event'), false);
+  const claimed = busyDay(manual(NOW + 20 * H, { claimed: ['m1'] }), mods, NOW);
+  assert.equal(claimed.rows.some((r) => r.kind === 'event'), false);
+  assert.equal(later.optional, claimed.optional + 1, 'a later event is optional, a claimed one is not');
+  assert.equal(busyDay(manual(NOW + 20 * H), { genshin: {} }, NOW).rows.some((r) => r.kind === 'event'), false, 'no events.currency');
+  assert.equal(busyDay(manual(NOW - H), mods, NOW).rows.some((r) => r.kind === 'event'), false, 'already ended');
+});
+
+test('event without a reward amount is optional', () => {
+  const s = st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: { manual: [{ id: 'm1', name: 'No amount', end: NOW + 5 * H }] } } });
+  const d = busyDay(s, mods, NOW);
+  assert.equal(d.rows.some((r) => r.kind === 'event'), false);
+});
+
+test('check-in: not done gives a row, done gives none, no check-in gives none', () => {
+  const day = (now) => new Date(now + 8 * H).toISOString().slice(0, 10);
+  const open = busyDay(st({ games: [genshin] }), mods, NOW);
+  const row = open.rows.find((r) => r.kind === 'checkin');
+  assert.equal(row.title, 'HoYoLAB check-in');
+  assert.deepEqual(row.act, { type: 'checkin', gameId: 'genshin' });
+  assert.match(row.reason, /^Resets \d\d:\d\d$/);
+  const marked = busyDay(st({ games: [genshin], checkin: { genshin: { since: day(NOW), days: [day(NOW)] } } }), mods, NOW);
+  assert.equal(marked.rows.some((r) => r.kind === 'checkin'), false);
+  assert.equal(busyDay(st({ games: [hsr] }), mods, NOW).rows.some((r) => r.kind === 'checkin'), false);
+});
+
+test('minutes come only from a Session plan template item with check and minutes', () => {
+  const tpl = { template: [{ id: 'resin', label: 'Spend resin', minutes: 4, check: 'resin' }, { id: 'map', label: 'Map', minutes: 9 }, { id: 'commissions', label: 'Daily commissions', check: 'commissions' }] };
+  assert.equal(minutesFor(tpl, 'resin'), 4);
+  assert.equal(minutesFor(tpl, 'commissions'), null);
+  assert.equal(minutesFor(tpl, 'map'), null);
+  assert.equal(minutesFor(undefined, 'resin'), null);
+  assert.equal(minutesFor({ plans: [] }, 'resin'), null);
+  assert.equal(minutesFor({ template: [{ check: 'resin', minutes: 2.5 }] }, 'resin'), null);
+  const d = busyDay(st({ games: [genshin], sessionPlan: { genshin: tpl } }), mods, NOW);
+  assert.equal(d.rows.find((r) => r.title === 'Spend resin').minutes, 4);
+  assert.equal(d.rows.find((r) => r.title === 'Daily commissions').minutes, null);
+  assert.equal(d.totalMin, 4);
+  assert.equal(d.unknown, d.rows.length - 1);
+});
+
+test('totalText: all known, some unknown, all unknown, no rows', () => {
+  assert.equal(totalText({ rows: [{}, {}], totalMin: 12, unknown: 0 }), 'About 12 min in total');
+  assert.equal(totalText({ rows: [{}, {}, {}], totalMin: 12, unknown: 2 }), 'About 12 min in total. 2 without a time.');
+  assert.equal(totalText({ rows: [{}, {}], totalMin: 0, unknown: 2 }), 'Time unknown');
+  assert.equal(totalText({ rows: [], totalMin: 0, unknown: 0 }), '');
+});
+
+test('order is game order then rule order; unknown games are ignored; available is false without sources', () => {
+  const d = busyDay(st({ games: [hsr, genshin], stamina: { genshin: { value: 160, at: NOW } }, checklist: {}, sessionPlan: { ghost: { template: [] } } }), mods, NOW);
+  assert.deepEqual(kinds(d).slice(0, 1), ['hsr:daily']);
+  assert.deepEqual(kinds(d).filter((k) => k.startsWith('genshin')), ['genshin:stamina', 'genshin:daily', 'genshin:checkin']);
+  assert.equal(d.available, true);
+  const none = busyDay({ games: [bare], checklist: { ghost: {} } }, {}, NOW);
+  assert.equal(none.available, false);
+  assert.deepEqual(none.rows, []);
+  assert.equal(busyDay(undefined, undefined, NOW).available, false);
+});
