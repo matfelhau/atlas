@@ -8,6 +8,42 @@ const settings = require('../electron/settings.cjs');
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-'));
 
+for (const code of ['EBUSY', 'EACCES', 'EIO']) {
+  test(`store refuses to start on ${code} and reopens the original profile after release`, (t) => {
+    const dir = tmpDir();
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'atlas-data.json');
+    const data = JSON.stringify({ sessions: [{ game: 'genshin', start: 1, end: 2 }] });
+    // A readable older backup must not replace a temporarily unavailable profile.
+    const backup = require('../electron/backup.cjs');
+    fs.writeFileSync(file, JSON.stringify({ sessions: [] }));
+    const copy = path.join(dir, backup.DIR, backup.create(dir, 'manual'));
+    const saved = fs.readFileSync(copy, 'utf8');
+    fs.writeFileSync(file, data);
+    const read = fs.readFileSync;
+    const lock = t.mock.method(fs, 'readFileSync', (p, ...args) => {
+      if (p === file) throw Object.assign(new Error('read failed'), { code });
+      return read(p, ...args);
+    });
+    assert.throws(() => new Store(dir), { code });
+    lock.mock.restore();
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['atlas-data.json', backup.DIR].sort());
+    assert.equal(read(file, 'utf8'), data);
+    assert.equal(read(copy, 'utf8'), saved);
+    assert.deepEqual(new Store(dir).data.sessions, JSON.parse(data).sessions);
+  });
+}
+
+test('store refuses to replace malformed data when moving it aside fails', (t) => {
+  const dir = tmpDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'atlas-data.json');
+  fs.writeFileSync(file, '{partial');
+  t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('locked'), { code: 'EPERM' }); });
+  assert.throws(() => new Store(dir), { code: 'EPERM' });
+  assert.equal(fs.readFileSync(file, 'utf8'), '{partial');
+});
+
 test('store starts empty and survives a flush and reload', () => {
   const dir = tmpDir();
   const a = new Store(dir);

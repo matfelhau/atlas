@@ -13,11 +13,14 @@ class Store {
     try {
       raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
     } catch (e) {
-      // Finnes filen, men kan ikke leses: legg den til side (aldri skriv over den) og bruk nyeste backup.
-      if (e.code !== 'ENOENT' && fs.existsSync(this.file)) {
-        try { fs.renameSync(this.file, path.join(dir, `atlas-data.corrupt-${Date.now()}.json`)); } catch { /* best effort */ }
+      // Only malformed JSON is evidence of corruption. Fail closed on I/O errors
+      // so a later autosave cannot replace a locked profile with stale data.
+      if (e instanceof SyntaxError) {
+        fs.renameSync(this.file, path.join(dir, `atlas-data.corrupt-${Date.now()}.json`));
         const b = Backup.latest(dir);
         if (b) { raw = b.data; this.recovered = b.name; }
+      } else if (e.code !== 'ENOENT') {
+        throw e;
       }
     }
     this.data = migrate(raw);
