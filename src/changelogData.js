@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'improved', area: 'Look and feel', text: 'Search fields and the notification bell work better with keyboard and screen readers' },
       { type: 'new', area: 'Games', text: 'Log Star Rail Universe runs and track weekly points and best clears' },
       { type: 'new', area: 'Games', text: 'Enter Star Rail relics and compare substat rolls across equipped pieces in Gear' },
       { type: 'new', area: 'Games', text: 'Track Eidolons in Star Rail and Constellations in Genshin for characters you own' },

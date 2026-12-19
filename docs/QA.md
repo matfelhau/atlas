@@ -163,3 +163,16 @@ Click-through: 0 problems on 111 pages with demo data and 110 on first run; star
 | Q49 | Scanner, two apps | Atlas and Atlas Preview both took screenshots and ran OCR while Genshin was running. Preview now rests its scanner while Atlas is open; the HUD is left alone for a minute after resin is saved; Scanner › Health shows how long a check takes on this PC | small | done |
 | Q50 | Scanner load on Windows | Not measured on a real Windows PC yet: full-resolution capture of every display every 2.5 to 10 s (`captureScreens` in `main.cjs`) and `tasklist` every 20 s. Use the new "Check time" row on Scanner › Health to read the real cost; if capture is slow, capture only the display the game is on | medium | open |
 | Q51 | Home journal screenshots, Gallery folders | Paths may be network (UNC) paths like `\\host\share\x.png`. Reading one makes Windows contact that server and can leak the user's Windows login hash. Such a path could arrive through an imported export file. Consider refusing UNC paths in `validShotPath` (electron/homejournal.cjs) and Gallery folders, or asking before reading them (found by the daily security review) | small | Needs a decision: network shares would stop working |
+
+### Round 7 (2026-12-19)
+
+Click-through: 0 problems on 161 pages with demo data and 156 on first run; start 5.3 s, memory 620 MB; contrast and keyboard report clean. Niche tester: accessibility (`test-tilgjengelighet`): 900 px wide and 500 px high windows are fine on 14 pages, icon buttons have names, Tab order is sane. Ideas 65, 148, 71, 152, 80, 150, 138 and 137 tested against their specs: all match except the wording on 71 (see `docs/HANDOFFS.md`).
+
+| # | Where | What | Size | Status |
+|---|---|---|---|---|
+| Q52 | Search fields | The top search, Characters search and the team picker search had only a placeholder, no name for screen readers | small | done |
+| Q53 | Bell, Edit layout | Esc closed the bell panel but dropped keyboard focus to the top of the page; Edit layout dropped focus the same way. The bell now takes focus back and says if it is open; Done gets focus in Edit layout | small | done |
+| Q54 | Zoom 200 % (640 px wide) | Home: "Edit layout" and the row buttons are pushed off screen, the date wraps to three lines; the title bar keeps 150 px of padding at any width (`styles.css` title bar, only one narrow rule at 1000 px). Other pages only overflow in the title bar | medium | open |
+| Q55 | Ctrl+K search | The result list has no list or dialog role, and Esc leaves focus on the page body. Arrow keys and Enter work | small | open |
+| Q56 | Settings | Tab goes through the settings content before the left rail (DOM order) | small | open |
+

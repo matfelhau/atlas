@@ -70,7 +70,7 @@ function Roster({ gameId, mod, owned, builds, query: initial = '', setOwned, wis
             );
           })}
         </div>}
-        {!mode && <input className="search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />}
+        {!mode && <input className="search" placeholder="Search" aria-label="Search characters" value={query} onChange={(e) => setQuery(e.target.value)} />}
       </div>
 
       {mode ? (
