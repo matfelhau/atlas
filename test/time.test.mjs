@@ -235,3 +235,44 @@ test('rest bridges only covered gaps, never adds played days', () => {
   assert.equal(streak(list, d(8), rest).rested, 0);
   assert.equal(streak(list, d(5), rest).current, 3);
 });
+
+test('PERIODS has five choices in order, 1Y between 90D and All', async () => {
+  const { PERIODS } = await import('../src/time.js');
+  assert.deepEqual(PERIODS, [['7d', '7D'], ['30d', '30D'], ['90d', '90D'], ['1y', '1Y'], ['all', 'All']]);
+});
+
+test('periodFrom equals the first bucket for every period but all', async () => {
+  const { periodFrom, PERIODS } = await import('../src/time.js');
+  for (const [k] of PERIODS) {
+    if (k === 'all') assert.equal(periodFrom(k), 0);
+    else assert.equal(periodFrom(k), buckets([], k)[0].from, k);
+  }
+  assert.equal(periodFrom('nope'), 0);
+});
+
+test('periodFrom with a fixed now: 7D, 30D, 90D and 1Y', async () => {
+  const { periodFrom } = await import('../src/time.js');
+  const now = new Date(2026, 2, 31, 15).getTime(); // tirsdag 31. mars
+  assert.equal(periodFrom('7d', now), new Date(2026, 2, 25).getTime());
+  assert.equal(periodFrom('30d', now), new Date(2026, 1, 30).getTime());
+  assert.equal(periodFrom('90d', now), new Date(2026, 0, 5).getTime()); // mandag 12 uker før 30. mars
+  assert.equal(periodFrom('1y', now), new Date(2025, 3, 1).getTime());
+  assert.equal(buckets([], '1y', now)[0].from, new Date(2025, 3, 1).getTime());
+});
+
+test('buckets 1y gives 12 month buckets, the last one now', () => {
+  const b = buckets([], '1y');
+  assert.equal(b.length, 12);
+  assert.equal(b.filter((x) => x.now).length, 1);
+  assert.equal(b[11].now, true);
+  assert.ok(b.every((x, i) => i === 0 || x.from === b[i - 1].to));
+  assert.ok(b.every((x) => x.title && x.tick !== undefined && Number.isFinite(x.ms)));
+});
+
+test('buckets 1y sums play into months and leaves out older play', () => {
+  const now = new Date(2026, 5, 15, 12).getTime();
+  const inside = s('g', new Date(2025, 7, 10, 20).getTime(), HOUR);
+  const older = s('g', new Date(2025, 4, 10, 20).getTime(), HOUR);
+  const b = buckets([inside, older], '1y', now);
+  assert.equal(b.reduce((n, x) => n + x.ms, 0), HOUR);
+});

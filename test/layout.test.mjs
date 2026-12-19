@@ -182,3 +182,14 @@ test('monthly passes and time off follow streaks', () => {
   const old = L.defaultLayout('week').filter(x => x.id !== 'passes');
   assert.equal(L.normalize('week', old).at(-1).id, 'passes');
 });
+
+test('a saved week layout without "when" gets it appended, visible, size M', () => {
+  const saved = L.defaultLayout('week').filter((e) => e.id !== 'when');
+  const out = L.normalize('week', saved);
+  assert.equal(out.at(-1).id, 'when');
+  assert.deepEqual(out.at(-1), { id: 'when', size: 'M', hidden: false });
+  assert.equal(L.label('week', 'when'), 'When you play');
+  const def = L.defaultLayout('week');
+  assert.equal(def[def.findIndex((e) => e.id === 'week') + 1].id, 'when');
+  assert.equal(shared.layoutOk({ week: out }), true);
+});
