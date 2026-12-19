@@ -19,6 +19,7 @@ export const SECTION_LABELS = {
 export const EXTRA_ROWS = [
   { id: 'notify-types', section: 'notifications', title: 'Notification settings', text: 'Bell and Windows popups per type, quiet hours, muted games' },
   { id: 'privacy', section: 'privacy', title: 'Privacy', text: 'Who can see your status, play time, characters and UID: Nobody, Groups or Friends. Preview what a friend would see.' },
+  { id: 'add-game', section: 'games', title: 'Add game', text: 'Add your own game from a template: gacha, life-sim or play time only' },
 ];
 
 const norm = (s) => String(s ?? '').toLowerCase();

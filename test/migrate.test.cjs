@@ -275,6 +275,23 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
 
+test('customGames: older files get an empty list and the newest fixture keeps its games (spec 67)', () => {
+  const CG = require('../electron/customgames.cjs');
+  const builtIn = require('../electron/games/index.cjs');
+  assert.deepEqual(EMPTY.customGames, []);
+  assert.deepEqual(load('0.1.49-welcome.json').store.data.customGames, []);
+  const f = load('0.1.85-custom-games.json').store.data.customGames;
+  assert.equal(f.length, 3);
+  assert.deepEqual(CG.cleanCustomGames(f, builtIn).map((e) => e.id), ['u-wuthering-waves', 'u-stardew-valley'], 'the broken entry is dropped');
+  assert.equal(JSON.stringify(f).includes(':\\\\'), false, 'no file path is stored');
+  assert.deepEqual(migrate({ customGames: {} }).customGames, []);
+  assert.deepEqual(migrate({ customGames: 'x' }).customGames, []);
+  assert.deepEqual(migrate({ customGames: null }).customGames, []);
+  assert.deepEqual(EMPTY.customGamesRemoved, []);
+  assert.deepEqual(CG.cleanRemoved(load('0.1.85-custom-games.json').store.data.customGamesRemoved), [{ id: 'u-old-game', name: 'Old Game', removed: 1766200000000 }], 'the broken row is dropped');
+  assert.deepEqual(migrate({ customGamesRemoved: 'x' }).customGamesRemoved, []);
+});
+
 test('away: the 0.1.60 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
   const d = load('0.1.66-away.json').store.data;
   const [key, ranges] = Object.entries(d.away)[0];

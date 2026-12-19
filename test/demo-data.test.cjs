@@ -518,6 +518,15 @@ test('demo endgame results are added only with demo on and no stored runs, and a
   assert.ok(demo.withDemoData({ endgameLog: other }, true, NOW).endgameLog.hsr, 'the other game is kept next to the demo rows');
 });
 
+test('demo.storage has the five kinds and a kept backup', () => {
+  const r = demo.storage(Date.now());
+  assert.deepEqual(r.kinds.map((k) => k.key), ['data', 'backups', 'cache', 'shots', 'other']);
+  assert.equal(r.backups.length, 3);
+  assert.ok(r.backups.some((b) => b.kept));
+  assert.equal(r.freeable, r.kinds.find((k) => k.key === 'cache').bytes);
+  assert.equal(r.exact, true);
+});
+
 test('HSR pairs its sample ranks with sample ownership only, independently of Genshin', () => {
   const data = { sessions: [], owned: {}, ranks: { genshin: { amber: { rank: 2, at: NOW, src: 'manual' } } } };
   const view = d => demo.activity(d, true, []);

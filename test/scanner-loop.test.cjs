@@ -7,11 +7,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const Scanner = require('../electron/scanner.cjs');
+const genshin = require('../electron/scan/genshin.cjs');
+const game = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
 const Tracker = require('../electron/tracker.cjs');
 const games = require('../electron/games/index.cjs');
 
 const fixtures = require('./fixtures/scan-mualani.json');
-const data = Scanner.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
+const data = genshin.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
+// Skannerens hendelser ligger i handlers (resin, realm, bag, relic).
+const wire = ({ onResin, onRealm, onBag, onRelic, onEndgame, ...rest }) => ({ ...rest, handlers: Object.fromEntries(Object.entries({ resin: onResin, realm: onRealm, bag: onBag, relic: onRelic, endgame: onEndgame }).filter(([, f]) => f)) });
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-loop-'));
 
 const W = 320;
@@ -25,12 +29,12 @@ const frame = () => {
 // OCR svarer i rekkefølge; en Error i listen kastes.
 function fake(dir, replies, opts = {}) {
   const calls = [];
-  const s = new Scanner(dir, {
+  const s = new Scanner(dir, { layout: genshin, game,
     capture: async () => [frame()],
     encode: (b) => b,
     ocr: async (png, psm) => { calls.push(psm); const r = replies.shift(); if (r instanceof Error) throw r; return r ?? ''; },
     data,
-    ...opts,
+    ...wire(opts),
   });
   return { s, calls };
 }
@@ -172,7 +176,7 @@ test('resin is saved only after the same value is read twice in a row, and not r
   assert.deepEqual(got, []);
   await s.tick(2); // second read: saved
   assert.deepEqual(got, [[143, 2]]);
-  const M = Scanner.HUD_REST;
+  const M = genshin.HUD_REST;
   await s.tick(3); // just saved: the HUD is left alone for a minute (only the head is read)
   assert.equal(calls.length, 5);
   await s.tick(M + 2); // same value again: not sent again
@@ -503,7 +507,7 @@ const bagFrame = (bright = true) => {
 function bagScanner(replies, opts = {}) {
   const calls = [];
   const ocr = async (png, psm) => { calls.push(psm); const r = replies.shift() ?? ''; ocr.words = r.words || []; return r.text ?? r; };
-  const s = new Scanner(tmp(), { capture: async () => [opts.frame || bagFrame()], encode: (b) => b, ocr, data, onRealm: () => {}, ...opts });
+  const s = new Scanner(tmp(), { layout: genshin, game: { ...game, endgameRead: opts.endgameRead }, capture: async () => [opts.frame || bagFrame()], encode: (b) => b, ocr, data, ...wire({ onRealm: () => {}, ...opts }) });
   return { s, calls };
 }
 // The cell is at grid (40, 40) 30 x 36: the lower third starts at y 64 and the count sits at about (55, 68).
@@ -594,7 +598,7 @@ test('bag: without onBag the inventory is never read, and a character screen ski
   await on.s.tick(1);
   await on.s.tick(2);
   assert.deepEqual(got, []);
-  assert.equal(on.s.realmSig.bagDetail, undefined, 'the bag region was not even looked at');
+  assert.equal(on.s.areaSig.bagDetail, undefined, 'the bag region was not even looked at');
 });
 
 // Ytelse: hvor mye skanneren gjør mens du spiller uten å ha en karakterskjerm oppe (det vanlige).
@@ -604,11 +608,11 @@ test('performance budget: ten minutes in the open world stays within 6 captures 
   let ocr = 0;
   let n = 0;
   const moving = () => { const f = frame(); f.bgra.fill((++n * 37) % 200, 0, f.bgra.length); return f; }; // bildet endrer seg hele tiden
-  const s = new Scanner(tmp(), {
+  const s = new Scanner(tmp(), { layout: genshin, game,
     capture: async () => { captures++; return [moving()]; },
     encode: (b) => b,
     ocr: async () => { ocr++; return ocr % 7 === 0 ? 'Original Resin 120/200' : 'x'; }, // resin skimtes av og til
-    data, onResin: () => {}, onRealm: () => {},
+    data, ...wire({ onResin: () => {}, onRealm: () => {} }),
   });
   let now = 0;
   let delay = Scanner.INTERVAL;
@@ -629,27 +633,27 @@ test('performance: after resin is saved the HUD is not read again for a minute',
   const { s, calls } = fake(tmp(), ['x', hud, 'x', hud], { onResin: () => {} });
   await s.tick(0); await s.tick(10_000);
   assert.equal(calls.length, 4);
-  for (let t = 20_000; t < 10_000 + Scanner.HUD_REST; t += 10_000) await s.tick(t);
+  for (let t = 20_000; t < 10_000 + genshin.HUD_REST; t += 10_000) await s.tick(t);
   assert.equal(calls.length, 4 + 5, 'only the head region is read while the HUD rests');
-  await s.tick(10_000 + Scanner.HUD_REST);
+  await s.tick(10_000 + genshin.HUD_REST);
   assert.equal(calls.length, 4 + 5 + 2, 'then the HUD is read again');
 });
 
 test('a disabled scanner (other Atlas app reading, or the game closed) takes no screenshot at all', async () => {
   let captures = 0;
-  const s = new Scanner(tmp(), { capture: async () => { captures++; return [frame()]; }, encode: (b) => b, ocr: async () => 'x', data, enabled: () => false });
+  const s = new Scanner(tmp(), { layout: genshin, game, capture: async () => { captures++; return [frame()]; }, encode: (b) => b, ocr: async () => 'x', data, enabled: () => false });
   for (let i = 0; i < 20; i++) await s.tick(i * 2500);
   assert.equal(captures, 0);
 });
 
 test('a manual test read (probe) leaves the last check time alone, also when it returns early', async () => {
-  const s = new Scanner(tmp(), { capture: async () => [], encode: (b) => b, ocr: async () => 'x', data });
+  const s = new Scanner(tmp(), { layout: genshin, game, capture: async () => [], encode: (b) => b, ocr: async () => 'x', data });
   await s.tick(1000);
   const cost = s.cost;
   assert.ok(Number.isFinite(cost.total));
   await s.probe(2000);
   assert.deepEqual(s.cost, cost);
-  const never = new Scanner(tmp(), { capture: async () => [frame()], encode: (b) => b, ocr: async () => 'x', data });
+  const never = new Scanner(tmp(), { layout: genshin, game, capture: async () => [frame()], encode: (b) => b, ocr: async () => 'x', data });
   await never.probe(1);
   assert.equal(never.cost, null, 'no automatic check yet: still unknown');
 });
@@ -697,16 +701,16 @@ test('endgame: without onEndgame or endgameRead the screen is never read, and a 
   const off = bagScanner(['x', 'x', 'x', 'x']);
   await off.s.tick(1);
   await off.s.tick(2);
-  assert.equal(off.s.realmSig.endgame, undefined);
+  assert.equal(off.s.areaSig.endgame, undefined);
   const noConfig = bagScanner(['x', 'x', 'x', 'x'], { onEndgame: () => 'saved' });
   await noConfig.s.tick(1);
   await noConfig.s.tick(2);
-  assert.equal(noConfig.s.realmSig.endgame, undefined);
+  assert.equal(noConfig.s.areaSig.endgame, undefined);
   const got = [];
   const head = fixtures.attributes.head;
   const on = bagScanner([head, head, ...fixtures.attributes.passes], { endgameRead: EG, onEndgame: (r) => { got.push(r); return 'saved'; } });
   await on.s.tick(1);
   await on.s.tick(2);
   assert.deepEqual(got, []);
-  assert.equal(on.s.realmSig.endgame, undefined, 'the endgame region was not even looked at');
+  assert.equal(on.s.areaSig.endgame, undefined, 'the endgame region was not even looked at');
 });

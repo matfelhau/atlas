@@ -9,8 +9,39 @@ export const UNKNOWN = 'unknown'; // bosser vi ikke vet kilden til, samlet i én
 
 export const { weekKey, read, applyToggle } = shared;
 
-// Antall rabatterte kamper igjen når `ticks` bosser er tatt.
-export const discountLeft = (ticks) => Math.max(0, DISCOUNTED_RUNS - (Number.isFinite(ticks) ? ticks : 0));
+// Antall rabatterte kamper igjen når `ticks` bosser er tatt. `runs` null (ukjent) gir null.
+export function discountLeft(ticks, runs = DISCOUNTED_RUNS, ...viaMap) {
+  if (viaMap.length) runs = DISCOUNTED_RUNS; // [..].map(discountLeft) passes the index as a second argument: not a run count
+  return runs === null || runs === undefined ? null : Math.max(0, runs - (Number.isFinite(ticks) ? ticks : 0));
+}
+
+// Reglene til et spill fra game.weeklyBosses (electron/games/): { name, runs, cost, after, unit }, eller null uten config.
+export function rulesOf(game) {
+  const w = game?.weeklyBosses;
+  if (!w || typeof w !== 'object') return null;
+  const n = (v) => (Number.isFinite(v) ? v : null);
+  return { name: w.name, runs: n(w.runs), cost: n(w.cost), after: n(w.after), unit: w.unit };
+}
+
+// Bosslisten til et spill: fra spillfilen når den har en liste, ellers fra detaljfilen.
+export function bossesFor(game, details) {
+  const list = game?.weeklyBosses?.bosses;
+  return Array.isArray(list) ? list : allBosses(details);
+}
+
+// "Monday 04:00" fra nullstillingen ({ hour, utcOffset }); tom streng uten gyldig nullstilling.
+export function resetText(reset) {
+  const h = reset?.hour;
+  return Number.isInteger(h) && h >= 0 && h <= 23 ? `Monday ${String(h).padStart(2, '0')}:00` : '';
+}
+
+// Teksten i .w-note: kamper igjen og når uka skifter.
+export function noteText(left, rules, reset) {
+  const at = resetText(reset);
+  const tail = at ? ` · resets ${at}` : '';
+  if (!rules || rules.runs === null || rules.runs === undefined || left === null || left === undefined) return `Runs per week unknown${tail}`;
+  return `${left} of ${rules.runs} ${rules.after > 0 ? 'discounted runs' : 'runs'} left this week${tail}`;
+}
 
 // Bossen til et materiale fra datafilen ({ boss: { id, name } }); null når det mangler.
 export function bossOf(material) {
@@ -50,22 +81,27 @@ export function bossNeeds(queue, details) {
   return [...groups.values()];
 }
 
-// Rader til siden: [{ bossId, name, state: 'needed'|'skip'|'done', price: 30|60, needs }].
-// needs = resultatet fra bossNeeds, bosses = [{ id, name }] fra allBosses, done = id-er som er tatt denne uka (i rekkefølge).
-// Sortering: trengte først (flest materialer først), så tatte, og bosser ingen trenger sist.
-// En tatt boss er alltid 'done' og blir aldri 'needed' igjen før uka skifter. Etter tre tatte koster resten full pris.
-export function bossList(needs, bosses, done = []) {
+// Rader til siden: [{ bossId, name, state: 'needed'|'skip'|'done'|'open', price: number | null, noRuns, needs }].
+// needs = resultatet fra bossNeeds, bosses = [{ id, name }], done = id-er som er tatt denne uka (i rekkefølge).
+// rules = { runs, cost, after } (standard: Genshin). needsKnown false (ingen oppgraderingsplan) gir 'open' i stedet for needed/skip.
+// Sortering: trengte og åpne først (flest materialer først), så tatte, og bosser ingen trenger sist.
+// En tatt boss er alltid 'done' og blir aldri åpen igjen før uka skifter. Etter de rabatterte koster resten `after`.
+export function bossList(needs, bosses, done = [], rules = { runs: DISCOUNTED_RUNS, cost: BOSS_RUN, after: FULL_PRICE }, needsKnown = true) {
   const ticked = [...new Set(Array.isArray(done) ? done : [])];
+  const { runs = null, cost = null, after = null } = rules || {};
   const byId = new Map();
   for (const b of Array.isArray(bosses) ? bosses : []) if (b && b.id) byId.set(b.id, { bossId: b.id, name: b.name || b.id, needs: null });
-  for (const n of Array.isArray(needs) ? needs : []) byId.set(n.bossId, { bossId: n.bossId, name: n.name, needs: n });
+  if (needsKnown) for (const n of Array.isArray(needs) ? needs : []) byId.set(n.bossId, { bossId: n.bossId, name: n.name, needs: n });
   for (const id of ticked) if (!byId.has(id)) byId.set(id, { bossId: id, name: id, needs: null });
-  const open = discountLeft(ticked.length) > 0 ? BOSS_RUN : FULL_PRICE;
-  const rank = { needed: 0, done: 1, skip: 2 };
+  const left = discountLeft(ticked.length, runs);
+  const noRuns = left === 0 && after === 0;
+  const openPrice = left === null ? null : left > 0 ? cost : noRuns ? null : after;
+  const rank = { needed: 0, open: 0, done: 1, skip: 2 };
   return [...byId.values()].map((r) => {
     const i = ticked.indexOf(r.bossId);
-    const state = i >= 0 ? 'done' : r.needs?.materials.length ? 'needed' : 'skip';
-    return { ...r, state, price: i >= 0 ? (i < DISCOUNTED_RUNS ? BOSS_RUN : FULL_PRICE) : open };
+    const state = i >= 0 ? 'done' : !needsKnown ? 'open' : r.needs?.materials.length ? 'needed' : 'skip';
+    const price = i >= 0 ? (runs === null ? null : i < runs ? cost : after) : openPrice;
+    return { ...r, state, price, noRuns: i < 0 && noRuns };
   }).sort((a, b) => rank[a.state] - rank[b.state] || (b.needs?.materials.length || 0) - (a.needs?.materials.length || 0) || (a.bossId === UNKNOWN) - (b.bossId === UNKNOWN) || a.name.localeCompare(b.name));
 }
 
