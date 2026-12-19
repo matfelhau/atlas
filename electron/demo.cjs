@@ -525,7 +525,13 @@ module.exports.stripDemoSessionPlan = function stripDemoSessionPlan(value, store
   const demo = module.exports.sessionPlan()[gameId]?.template;
   if (!demo || JSON.stringify(value.template) !== JSON.stringify(demo)) return value;
   const { template, ...rest } = value;
-  return Array.isArray(rest.plans) && rest.plans.length ? rest : null;
+  if (!Array.isArray(rest.plans) || !rest.plans.length) return null;
+  // A plan started from the sample copies its items: keep the tasks, drop the sample minutes (Codex on #280).
+  const sample = new Set(demo.map((i) => JSON.stringify(i)));
+  const plain = (i) => { const { minutes, ...item } = i; return item; };
+  const plans = rest.plans.map((p) => (Array.isArray(p?.items) && p.items.some((i) => sample.has(JSON.stringify(i)))
+    ? { ...p, items: p.items.map((i) => (sample.has(JSON.stringify(i)) ? plain(i) : i)) } : p));
+  return { ...rest, plans };
 };
 
 // Fjerner demo-resin før lagring: bare når demo er på, brukeren ikke har egen verdi, og verdien er den som ble vist (denne eller forrige time).
