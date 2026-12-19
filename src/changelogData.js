@@ -98,6 +98,7 @@ export const CHANGELOG = [
       // Stats and records
       { type: 'new', area: 'Stats and records', text: 'Mark time away from a session in the Journal to correct your play time' },
       { type: 'improved', area: 'Stats and records', text: 'Find Insights views in a side menu grouped by Reports, Play and Ahead' },
+      { type: 'new', area: 'Stats and records', text: 'See six months of updates, goal deadlines and quiet weeks in Roadmap' },
       { type: 'new', area: 'Stats and records', text: 'First 30 days in Insights: how a new game went, with day-by-day play and milestones' },
       { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
