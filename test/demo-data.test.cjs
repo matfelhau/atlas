@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'passes', 'played', 'progress', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -53,6 +53,7 @@ test('demo data never replaces what the user has', () => {
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
     passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
+    homeJournal: { 'petit-planet': [{ id: 'p-1' }] },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
 });
@@ -147,7 +148,7 @@ test('demo.bag passes cleanBag and has two short, one enough, one held and one t
   assert.equal(list.filter((r) => r.state === 'enough').length, 2, 'one scanned and one typed count are enough');
   assert.equal(list.filter((r) => r.held).length, 1);
   assert.equal(list.filter((r) => r.level === 'typed').length, 1);
-  assert.deepEqual(kpis(list), { items: 4, short: 2, check: 1 });
+  assert.deepEqual(kpis(list), { items: 7, short: 2, check: 1 });
 });
 
 test('demo bag is added only with demo on and no stored counts, and never replaces them', () => {
@@ -270,6 +271,37 @@ test('demo breaks stay separate', () => {
   assert.deepEqual(demo.withDemoData({}, true, NOW).breaks, b);
   const real = { rest: ['2026-12-01'], trips: [] };
   assert.deepEqual(demo.withDemoData({ breaks: real }, true, NOW).breaks, undefined);
+});
+
+test('six sample screenshots use bundled art inside demo sessions on two local days', () => {
+  const samples = demo.gallery(NOW);
+  assert.equal(samples.length, 6);
+  assert.equal(new Set(samples.map(f => new Date(f.at).toDateString())).size, 2);
+  assert.deepEqual(samples.filter(f => f.kind).map(f => f.kind).sort(), ['endgame', 'pull']);
+  const sessions = demo().filter(s => s.game === 'genshin');
+  for (const f of demo.gallery(Date.now(), sessions)) {
+    assert.ok(f.demo && f.thumb.startsWith('./genshin/'));
+    assert.ok(sessions.some(s => s.start <= f.at && s.end >= f.at));
+  }
+});
+
+test('demo bag has a needed, optional and stale book after all plan costs', async () => {
+  const { PLAN } = await import('../src/games/genshin-plan.js');
+  const { needByMaterial } = await import('../src/bag.js');
+  const { surplusFor } = await import('../src/surplus.js');
+  const details = require('../src/data/genshin-details.json');
+  const { rows } = surplusFor(PLAN, demo.bag(NOW), needByMaterial(demo.PLAN, details), demo.PLAN, details, NOW);
+  assert.deepEqual(rows.map(r => r.state), ['needed', 'optional', 'rescan']);
+  assert.equal(rows[2].reason, 'old');
+});
+
+test('do not calculate sample surplus against a stored plan or stored bag', () => {
+  assert.equal(demo.withDemoData({ plan: { genshin: [{ id: 'mine' }] } }, true, NOW).bag, undefined);
+  for (const bag of [{ items: { 1: { count: 3 } } }, { held: { 1: { value: 8 } } }]) {
+    const data = { bag: { genshin: bag } };
+    assert.equal(demo.withDemoLists(data, true).plan.genshin, undefined);
+    assert.equal(demo.withDemoData(data, true, NOW).bag, undefined);
+  }
 });
 
 test('sample passes only appear for an empty store in demo', () => {

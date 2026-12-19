@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Browse and tag Genshin screenshots by day and play session' },
       { type: 'new', area: 'Games', text: 'Track achievement counts and map exploration in Genshin Impact' },
       { type: 'new', area: 'Characters', text: 'Rank your characters and add a personal note for each one' },
       { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
@@ -36,6 +37,8 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Do now names the book series to farm' },
 
       // Games
+      { type: 'new', area: 'Games', text: 'Bag shows which spare talent books you can craft into higher tiers after covering your plan' },
+      { type: 'new', area: 'Games', text: 'Home journal in Petit Planet: track house and garden projects step by step' },
       { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },
       { type: 'new', area: 'Games', text: 'See equipped and unused weapons in Genshin Gear' },
       { type: 'new', area: 'Games', text: 'This week in each game\'s overview' },
@@ -64,6 +67,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Games', text: 'Zenless Zone Zero pulls use S-Rank labels' },
 
       // Characters
+      { type: 'new', area: 'Characters', text: 'See gaps in your built roster by element and role' },
       { type: 'fixed', area: 'Characters', text: 'Keep personal notes and rankings separate from demo characters after an import' },
       { type: 'new', area: 'Characters', text: 'Character page for Genshin characters, with art behind every tab' },
       { type: 'new', area: 'Characters', text: 'Constellation tab drawn like the in-game screen' },
@@ -92,6 +96,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Planning', text: 'Star Rail pull odds show the next patch' },
 
       // Stats and records
+      { type: 'new', area: 'Stats and records', text: 'Mark time away from a session in the Journal to correct your play time' },
       { type: 'new', area: 'Stats and records', text: 'First 30 days in Insights: how a new game went, with day-by-day play and milestones' },
       { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },

@@ -87,3 +87,9 @@ test('accessibility settings: defaults, validation and store round trip', () => 
   const r = settings.read(new Store(dir).data);
   assert.deepEqual([r.textSize, r.highContrast, r.colourBlind], ['large', true, 'tritanopia']);
 });
+
+test('gallery capture is opt-in and only accepts booleans', () => {
+  assert.equal(settings.read({}).autoShots, false);
+  assert.equal(settings.valid('autoShots', true), true);
+  assert.equal(settings.valid('autoShots', 1), false);
+});
