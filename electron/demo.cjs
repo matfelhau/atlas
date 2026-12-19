@@ -458,6 +458,21 @@ module.exports.nextKnown = (gameId, now) => {
   return (game?.patches?.known || []).map((k) => k[1]).sort().find((d) => d > dayStr(now)) || null;
 };
 
+// Season board (spec 69): three seasons of 28 days around now (the middle one started 8 days ago), plain demo names, ids start with demo-.
+module.exports.seasonBoard = (now = Date.now()) => {
+  const day = (offset) => { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + offset); return dayStr(d.getTime()); };
+  const s = (id, name, from) => ({ id: `demo-${id}`, name, start: day(from), end: day(from + 27) });
+  const t = (id, season, text, missable, doneAgo) => ({ id: `demo-${id}`, season: `demo-${season}`, text, missable, doneDay: doneAgo === null ? null : day(-doneAgo) });
+  return { 'petit-planet': {
+    seasons: [s('past', 'Autumn', -36), s('now', 'Winter', -8), s('next', 'Spring', 20)],
+    todos: [
+      t('p1', 'past', 'Demo to-do A', false, 30), t('p2', 'past', 'Demo to-do B', true, 25), t('p3', 'past', 'Demo to-do C', false, 20), t('p4', 'past', 'Demo to-do D', true, null),
+      t('n1', 'now', 'Demo to-do E', false, 5), t('n2', 'now', 'Demo to-do F', true, 2), t('n3', 'now', 'Demo to-do G', true, null), t('n4', 'now', 'Demo to-do H', true, null),
+      t('n5', 'now', 'Demo to-do I', false, null), t('n6', 'now', 'Demo to-do J', false, null),
+    ],
+  } };
+};
+
 // Livestream day (spec 104): { genshin: { [newest version in patches.known]: board } }. Names are plainly marked as demo:
 // Atlas never invents real reveals. The stream date itself is never faked (it comes from the game file).
 module.exports.livestream = () => {
@@ -684,6 +699,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   // The sample log is only for a game with no real log and no saved wallet (spec 124). The user's own log is never replaced: Savings keeps it.
   if (empty(data?.walletLog?.genshin) && empty(data?.pulls?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };
+  if (empty(data?.seasonBoard?.['petit-planet'])) out.seasonBoard = { ...(data?.seasonBoard || {}), ...module.exports.seasonBoard(now) };
   if (empty(data?.sessionPlan)) out.sessionPlan = module.exports.sessionPlan();
   if (empty(data?.homeJournal?.['petit-planet'])) out.homeJournal = { ...(data?.homeJournal || {}), 'petit-planet': module.exports.homeJournal(now) };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
@@ -791,6 +807,9 @@ module.exports.stripDemoTeams = function stripDemoTeams(teams, stored, gameId, d
   }
   return out;
 };
+
+// Season board: the page shows demo seasons when demo is on and the user has none; a save from there must not store them.
+module.exports.stripDemoSeasonBoard = (value) => require('./seasonboard.cjs').stripDemo(value);
 
 // Livestream day: the page shows the demo board when demo is on and the user has none, so a save from that page sends the
 // demo rows along. Drop them before saving: demo codes are DEMOCODE<n>, demo reveals have a demo- id.

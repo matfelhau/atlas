@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dex', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dex', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -54,6 +54,7 @@ test('demo data never replaces what the user has', () => {
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
+    seasonBoard: { 'petit-planet': { seasons: [{ id: 'mine', name: 'Mine', start: '2026-12-01', end: '2026-12-30' }], todos: [] } },
     passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
     savings: { genshin: { welkin: true } },
@@ -434,6 +435,31 @@ test('typing a count on the sample page saves only that category, never the samp
   const next = Dex.setCount({}, pp, { cat: 'plants', have: 3, total: null }, NOW);
   assert.deepEqual(Object.keys(next['petit-planet'].cats), ['plants']);
   assert.equal(next['petit-planet'].log.length, 0);
+});
+
+test('demo season board (spec 69): valid, one past, one now and one next season, six to-dos now', () => {
+  const { cleanBoard } = require('../electron/seasonboard.cjs');
+  const d = demo.withDemoData({}, true, NOW).seasonBoard['petit-planet'];
+  assert.ok(cleanBoard(d));
+  const today = (() => { const x = new Date(NOW); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })();
+  assert.deepEqual(d.seasons.map((s) => (s.end < today ? 'past' : s.start > today ? 'next' : 'now')), ['past', 'now', 'next']);
+  const now = d.todos.filter((t) => t.season === 'demo-now');
+  assert.equal(now.length, 6);
+  assert.equal(now.filter((t) => t.doneDay).length, 2);
+  assert.equal(now.filter((t) => t.missable && !t.doneDay).length, 2);
+  assert.ok(d.seasons.every((s) => s.id.startsWith('demo-')) && d.todos.every((t) => t.id.startsWith('demo-')));
+});
+
+test('demo season board is not added when the user has seasons, and a save strips demo rows', () => {
+  const mine = { 'petit-planet': { seasons: [{ id: 'a1', name: 'Mine', start: '2026-12-01', end: '2026-12-30' }], todos: [] } };
+  assert.equal(demo.withDemoData({ seasonBoard: mine }, true, NOW).seasonBoard, undefined);
+  const shown = demo.seasonBoard(NOW)['petit-planet'];
+  const sent = { seasons: [...shown.seasons, mine['petit-planet'].seasons[0]], todos: [...shown.todos, { id: 't1', season: 'a1', text: 'x', missable: false, doneDay: null }] };
+  const out = demo.stripDemoSeasonBoard(sent);
+  assert.deepEqual(out.seasons.map((s) => s.id), ['a1']);
+  assert.deepEqual(out.todos.map((t) => t.id), ['t1']);
+  assert.deepEqual(demo.stripDemoSeasonBoard(shown), { seasons: [], todos: [] });
+  assert.equal(demo.stripDemoSeasonBoard(null), null);
 });
 
 test('demo wallet log only comes with the demo wallet, so a saved wallet has no made-up date', () => {

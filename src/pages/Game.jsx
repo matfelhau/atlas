@@ -35,6 +35,7 @@ import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
 import GameCollections from './GameCollections.jsx';
 import Scanner from './Scanner.jsx';
+import SeasonBoard from './SeasonBoard.jsx';
 import RosterGaps from './RosterGaps.jsx';
 import CharacterNotes from './CharacterNotes.jsx';
 import PatchChanges from './PatchChanges.jsx';
@@ -48,7 +49,7 @@ import { listIsDemo, wishlistReal } from '../wishlistSync.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -98,7 +99,9 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
             </div>
           )}
 
-      {current === 'gallery' ? (
+      {current === 'board' ? (
+        <SeasonBoard game={game} value={state.seasonBoard?.[game.id]} setValue={(v) => setSeasonBoard(game.id, v)} />
+      ) : current === 'gallery' ? (
         <Gallery key={game.id} gameId={game.id} mod={mod} state={state} />
       ) : current === 'characters' && view === 'ranks' ? (
         <Ranks key={game.id} game={game} state={state} mod={mod} setRank={setRank} />
