@@ -63,11 +63,12 @@ export function pageIssues(requested, info) {
 }
 
 // Oppsettsfunn i en annen vindusbredde enn standard. Bare funn som handler om plass, og ikke de som alt er meldt for siden.
-export const LAYOUT_KINDS = ['squeezed', 'overflow', 'overlap', 'clipped'];
+// En side som krasjer eller blir tom i denne bredden kan ikke måles: det meldes også (crash/blank), ellers ville den passert.
+export const LAYOUT_KINDS = ['crash', 'blank', 'squeezed', 'overflow', 'overlap', 'clipped'];
 export function layoutIssues(requested, info, width, known = []) {
   const seen = new Set(known.map((i) => `${i.kind} ${String(i.detail).replace(/ \(at \d+ px wide\)$/, '').replace(/by \d+px/, '')}`));
   const out = [];
-  for (const i of pageIssues(requested, { ...info, hash: requested, crashed: false, textLength: 999, text: '', brokenImages: [], errors: [] })) {
+  for (const i of pageIssues(requested, { ...info, hash: requested, text: '', brokenImages: [], errors: [] })) {
     if (!LAYOUT_KINDS.includes(i.kind)) continue;
     const key = `${i.kind} ${i.detail.replace(/by \d+px/, '')}`;
     if (seen.has(key)) continue;
