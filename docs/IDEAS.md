@@ -410,6 +410,23 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 165 | Bosses and suggested teams | Picked |  | From Claude. Requested by Mathias 2026-12-19: every boss with a suggested team from your owned characters, plus a toggle for strong future pulls that one click adds to the wishlist. Builds on Next cycle readiness (132) and Weekly bosses (117). Lives in D: The game's Endgame page. Picked 2026-12-19 (his own idea). |
 
+## Runde 16 · Seks idé-agenter, ett tema hver
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 172 | Region mastery (Genshin Impact) | Not picked |  | From Claude. Oculi, Statue of the Seven and Reputation per nation, with the primogems still unclaimed. Lives in D: Genshin Impact › Exploration. |
+| 173 | Weapon banner and guarantees (Genshin Impact) | Not picked |  | From Claude. Epitomized Path, Capturing Radiance and worst-case cost to a guaranteed target weapon. Lives in D: Genshin Impact › Pulls. |
+| 174 | Speed tuning (Star Rail) | Not picked |  | From Claude. Checks a team's scanned SPD against its breakpoints and shows the turn order, so you see exactly how much speed is missing. Lives in D: Honkai: Star Rail › Teams. |
+| 175 | Light cones (Star Rail) | Not picked |  | From Claude. Lists every owned light cone with superimposition and wearer, flags unused 5★ ones and suggests better fits from what you own. Lives in D: Honkai: Star Rail › Gear. |
+| 176 | Disc swap check (ZZZ) | Not picked |  | From Claude. Compares each newly scanned Drive Disc with what every agent wears and shows who gains most, or whether it is fodder. Lives in D: Zenless Zone Zero › Gear. |
+| 177 | Squads with role check (ZZZ) | Not picked |  | From Claude. A ZZZ squad builder that checks roles, attribute and faction bonuses and disc readiness for each three-agent team. Lives in D: Zenless Zone Zero › Teams. |
+| 178 | Echo loadouts (Wuthering Waves) | Not picked |  | From Claude. Echo loadouts: fill the 12-cost budget from your scanned echoes and see which swap raises crit value or completes a set bonus. Lives in D: Wuthering Waves › Gear. |
+| 179 | Forte board (Wuthering Waves) | Not picked |  | From Claude. Forte board: skill levels, Inherent skills and stat nodes per resonator, plus the materials still missing to finish. Lives in D: Wuthering Waves › Characters. |
+| 180 | Coin ledger (Petit Planet) | Not picked |  | From Claude. Track Petit Planet coins earned and spent per day, and see when you can afford each item you're saving for. Lives in D: Petit Planet › Plan. |
+| 181 | Quest trail (NTE) | Not picked |  | From Claude. See which NTE quests you left unfinished, with the last objective and a screenshot of where to go next. Lives in D: Neverness to Everness › Exploration. |
+| 182 | Week load | Not picked |  | From Claude. Estimates whether you can finish every weekly chore across all games before the reset, based on how long they really took you. Lives in D: Home › Week. |
+| 183 | Habits | Not picked |  | From Claude. A year-long heatmap and per-game stats showing how consistently you finish daily routines and which chores you skip most. Lives in D: Home › Habits. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
