@@ -189,3 +189,39 @@ test('deleteBackup: with one readable backup it has no way to delete it', () => 
   const dir = tmp(); const n = backupAt(dir, 5);
   assert.deepEqual(Storage.deleteBackup(dir, n), { ok: false, reason: 'kept' });
 });
+
+// ---- Review: uncertain reads and "readable means restorable" ----
+const failRead = (match, fn) => {
+  const real = fs.readFileSync;
+  fs.readFileSync = function (p, ...a) { if (typeof p === 'string' && match(p)) { const e = new Error('EIO'); e.code = 'EIO'; throw e; } return real.call(this, p, ...a); };
+  try { return fn(); } finally { fs.readFileSync = real; }
+};
+
+test('deleteBackup: an EIO on the newest copy never lets the last restorable copy be deleted', () => {
+  const dir = tmp();
+  const oldOne = backupAt(dir, 5); const newest = backupAt(dir, 12);
+  // the newest copy cannot be read right now (EIO): it is the one protected, so it must not be deletable
+  const r = failRead((p) => p.endsWith(newest), () => Storage.deleteBackup(dir, newest));
+  assert.deepEqual(r, { ok: false, reason: 'kept' });
+  assert.ok(fs.existsSync(path.join(dir, 'backups', newest)));
+  // and no other copy goes while protection cannot be proven
+  assert.equal(failRead((p) => p.endsWith(newest), () => Storage.deleteBackup(dir, oldOne)).ok, false);
+  assert.ok(fs.existsSync(path.join(dir, 'backups', oldOne)));
+  // the folder itself being unreadable is just as uncertain
+  const realDir = fs.readdirSync;
+  fs.readdirSync = function (p, ...a) { if (String(p).endsWith('backups') && !a.length) { const e = new Error('EIO'); e.code = 'EIO'; throw e; } return realDir.call(this, p, ...a); };
+  try { assert.equal(Storage.deleteBackup(dir, oldOne).ok, false); } finally { fs.readdirSync = realDir; }
+  assert.deepEqual(Storage.deleteBackup(dir, oldOne), { ok: true });
+});
+
+test('usage: a copy that parses but fails inspect() (version: {}) is Unreadable', async () => {
+  const dir = tmp();
+  const good = backupAt(dir, 5);
+  const bad = Backup.fileName('daily', new Date(2026, 11, 12, 12).getTime());
+  fs.writeFileSync(path.join(dir, 'backups', bad), JSON.stringify({ format: 1, at: 1, version: '', files: { 'atlas-data.json': { ...DATA, version: {} } } }));
+  const r = await Storage.usage(dir, { now: NOW });
+  const row = (n) => r.backups.find((b) => b.name === n);
+  assert.equal(row(bad).readable, false);
+  assert.equal(row(good).readable, true);
+  assert.equal(row(good).kept, true);
+});

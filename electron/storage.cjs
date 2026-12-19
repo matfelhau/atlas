@@ -87,8 +87,10 @@ async function backupRows(dir, io) {
     let st;
     try { st = await io.lstat(path.join(folder, name)); } catch { continue; }
     if (!st.isFile()) continue; // symlinks and folders are never listed or deleted
-    const pack = Backup.load(dir, name);
-    rows.push({ name, kind: p.kind, day: p.day, at: pack ? Number(pack.at) || 0 : 0, bytes: st.size, readable: !!pack, kept: kept.has(name) });
+    // Readable means restorable: the same inspect() test as protectedNames and prune.
+    const { state, pack } = Backup.probe(dir, name);
+    const readable = state === 'ok';
+    rows.push({ name, kind: p.kind, day: p.day, at: readable ? Number(pack.at) || 0 : 0, bytes: st.size, readable, kept: kept.has(name) });
   }
   return rows.sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
 }
@@ -143,7 +145,9 @@ function deleteBackup(dir, name) {
   const file = path.join(folder, name);
   if (path.dirname(path.resolve(file)) !== folder) return { ok: false, reason: 'path' };
   try { if (!fs.lstatSync(file).isFile()) return { ok: false, reason: 'path' }; } catch { return { ok: false, reason: 'missing' }; }
-  if (Backup.protectedNames(dir).includes(name)) return { ok: false, reason: 'kept' };
+  // One uncertain read (EIO) means the protected copy may be unknown: refuse rather than guess.
+  const prot = Backup.protectedState(dir);
+  if (prot.uncertain || prot.names.includes(name)) return { ok: false, reason: 'kept' };
   try { fs.rmSync(file); } catch { return { ok: false, reason: 'missing' }; }
   return { ok: true };
 }

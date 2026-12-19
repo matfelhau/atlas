@@ -910,3 +910,31 @@ test('mode logs count as game data even without any recorded sessions', () => {
   assert.equal(Backup.compare(pack({ modeRuns }), cur({})).groups.added.games.count, 1);
   assert.equal(Backup.compare(pack({}), cur({ modeRuns })).groups.removed.games.count, 1);
 });
+
+// ---- Review: one validated read for protection and retention ----
+test('prune postpones deletion under alternating read errors (oldest name, newest timestamp)', () => {
+  const dir = tmp();
+  const oldName = Backup.fileName('daily', at(1));
+  putB(dir, oldName, at(28)); // oldest filename, newest internal time: protected
+  for (let d = 2; d <= 15; d++) putB(dir, Backup.fileName('daily', at(d)), at(d));
+  assert.equal(files(dir).length, 15);
+  // every second read of the protected copy fails, like an alternating EIO
+  const real = fs.readFileSync; let n = 0;
+  fs.readFileSync = function (p, ...a) { if (typeof p === 'string' && p.endsWith(oldName) && n++ % 2 === 0) { const e = new Error('EIO'); e.code = 'EIO'; throw e; } return real.call(this, p, ...a); };
+  try { assert.equal(Backup.prune(dir), 0); } finally { fs.readFileSync = real; }
+  assert.equal(files(dir).length, 15);
+  assert.equal(Backup.prune(dir), 1); // reads fine again: one over quota goes, never the protected one
+  assert.ok(files(dir).includes(oldName));
+  assert.equal(files(dir).length, 14);
+});
+
+test('protectedState is uncertain on a read error but not on missing or broken JSON', () => {
+  const dir = tmp();
+  const n = Backup.fileName('daily', at(3));
+  putB(dir, n, at(3));
+  fs.writeFileSync(path.join(dir, Backup.DIR, Backup.fileName('daily', at(4))), '{broken');
+  assert.equal(Backup.protectedState(dir).uncertain, false);
+  const real = fs.readFileSync;
+  fs.readFileSync = function (p, ...a) { if (typeof p === 'string' && p.endsWith(n)) { const e = new Error('EIO'); e.code = 'EIO'; throw e; } return real.call(this, p, ...a); };
+  try { assert.equal(Backup.protectedState(dir).uncertain, true); } finally { fs.readFileSync = real; }
+});

@@ -106,30 +106,57 @@ function list(dir) {
   return out.sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
 }
 
-// Idé 163: the newest readable backup of any kind and the newest readable "Before restore" copy.
-// The storage panel cannot delete them and prune never removes them.
-function protectedNames(dir) {
-  // Same test as prune and restore: only copies inspect() accepts can be restored, so only they count.
-  const all = list(dir).filter((b) => inspect(raw(dir, b.name)).ok);
-  const out = [];
-  if (all[0]) out.push(all[0].name);
-  const r = all.find((b) => b.kind === 'restore');
-  if (r && !out.includes(r.name)) out.push(r.name);
-  return out;
+// Idé 163: one validated read per backup file. state is 'ok' (restorable: inspect() accepts it),
+// 'bad' (missing, not JSON or not restorable) or 'unknown' (the read itself failed, for example EIO).
+// 'unknown' is never treated as "not restorable": nothing is deleted while any copy is unknown.
+function probe(dir, name) {
+  let pack;
+  try { pack = readJson(path.join(dir, DIR, name)); } catch (err) {
+    return { name, state: err.code === 'ENOENT' || err instanceof SyntaxError ? 'bad' : 'unknown', pack: null };
+  }
+  return { name, state: valid(pack) && inspect(pack).ok ? 'ok' : 'bad', pack };
 }
 
+function snapshot(dir) {
+  let names;
+  try { names = fs.readdirSync(path.join(dir, DIR)); } catch (err) {
+    return { entries: [], uncertain: err.code !== 'ENOENT' };
+  }
+  return { entries: names.filter((n) => parseName(n)).map((n) => probe(dir, n)), uncertain: false };
+}
+
+// The newest restorable backup of any kind and the newest restorable "Before restore" copy.
+// The storage panel cannot delete them and prune never removes them. uncertain: a read failed
+// or the folder could not be listed, so the names may be wrong and nothing may be deleted.
+function protectionOf(snap) {
+  const ok = snap.entries.filter((e) => e.state === 'ok')
+    .map((e) => ({ name: e.name, kind: parseName(e.name).kind, at: Number(e.pack.at) || 0 }))
+    .sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
+  const names = [];
+  if (ok[0]) names.push(ok[0].name);
+  const r = ok.find((b) => b.kind === 'restore');
+  if (r && !names.includes(r.name)) names.push(r.name);
+  return { names, uncertain: snap.uncertain || snap.entries.some((e) => e.state === 'unknown') };
+}
+
+const protectedState = (dir) => protectionOf(snapshot(dir));
+const protectedNames = (dir) => protectedState(dir).names;
+
 // Den nye kopien teller innenfor kvoten også når klokka er stilt tilbake.
+// One snapshot decides protection and retention. With any uncertain read nothing is deleted.
 function prune(dir, protectedName = null, dailyName = null) {
-  let names = [];
-  try { names = fs.readdirSync(path.join(dir, DIR)); } catch { return 0; }
+  const snap = snapshot(dir);
+  const prot = protectionOf(snap);
+  if (prot.uncertain) return 0;
+  const state = new Map(snap.entries.map((e) => [e.name, e.state]));
   let removed = 0;
-  const kept = protectedNames(dir); // never removed, not even by retention
+  const kept = prot.names; // never removed, not even by retention
   for (const kind of KINDS) {
     // Navnene sorterer kronologisk (dato, så klokkeslett).
-    const mine = names.filter((n) => parseName(n)?.kind === kind).sort().reverse();
+    const mine = snap.entries.map((e) => e.name).filter((n) => parseName(n).kind === kind).sort().reverse();
     if (mine.length <= KEEP[kind]) continue;
     // Only restorable copies count against the quota. Leave damaged ones for recovery.
-    const restorable = (name) => inspect(load(dir, name)).ok;
+    const restorable = (name) => state.get(name) === 'ok';
     // An update may prune before auto() has checked today's daily copy.
     const keep = kind === 'daily' && dailyName ? dailyName : protectedName;
     const pinned = new Set(kept.filter((n) => mine.includes(n)));
@@ -438,4 +465,4 @@ function latest(dir, file = 'atlas-data.json') {
   return null;
 }
 
-module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, protectedNames, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };
+module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, protectedNames, protectedState, probe, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };
