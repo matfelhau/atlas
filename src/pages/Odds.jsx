@@ -40,9 +40,9 @@ export default function Odds({ game, mod, value, settings, wish = [], track, now
   const banners = game.pulls?.banners || [];
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
   const first = wish[0];
-  // Spill med karakterliste (Genshin): målet er første på ønskelisten (bare karakterbanneret). Spill uten (HSR): et
+  // Spill med karakterliste (Genshin): målet er første på ønskelisten (bare karakterbanneret). Spill med trackSwitch (HSR): et
   // .seg.small bytter mellom karakter- og Light Cone-sporet på samme side.
-  const targets = mod?.characters
+  const targets = (mod?.characters && !mod.trackSwitch)
     ? (first ? [{ id: first, name: names[first] || first, track: banners[0]?.id, label: 'Character' }] : [])
     : banners.slice(0, 2).map((b, i) => ({ id: b.id, name: i === 0 ? 'the featured character' : `the featured ${b.name.replace(/ banner$/i, '').toLowerCase()}`, track: b.id, label: b.name.replace(/ banner$/i, '').replace(/\b\w/g, (c) => c.toUpperCase()) }));
   const [pick, setPick] = useState(Math.max(0, targets.findIndex((x) => x.track === track)));

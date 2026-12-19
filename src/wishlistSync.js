@@ -8,3 +8,16 @@ export function wishlistDelta(before = [], after = [], picked = []) {
   for (const id of picked) if (now.has(id) && !add.includes(id)) add.push(id);
   return { add, remove: before.filter((id) => !now.has(id)) };
 }
+
+// The window's state after a wishlist pick, built the way main builds it (electron/wishlist.cjs applyWishDelta on the STORED
+// list, which is empty while the window only shows the sample list). So a sample character is gone at once, before the reply.
+export function wishlistAfterEdit(state, gameId, ids) {
+  const shown = state.wishlist?.[gameId] || [];
+  const isDemo = (state.wishlistDemo || []).includes(gameId);
+  const delta = wishlistDelta(shown, ids);
+  const gone = new Set(delta.remove);
+  const out = (isDemo ? [] : shown).filter((id) => !gone.has(id));
+  for (const id of delta.add) if (!gone.has(id) && !out.includes(id)) out.push(id);
+  const list = out.slice(0, 50);
+  return { delta, state: { ...state, wishlist: { ...state.wishlist, [gameId]: list }, wishlistDemo: (state.wishlistDemo || []).filter((g) => g !== gameId) } };
+}

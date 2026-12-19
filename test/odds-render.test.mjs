@@ -11,6 +11,8 @@ const hsr = games.find((g) => g.id === 'hsr');
 const page = '../../src/pages/Odds.jsx';
 const now = Date.parse('2026-12-18T12:00:00Z');
 const mod = { characters: [{ id: 'furina', name: 'Furina' }] };
+const { gameModule } = await import('../src/games/index.js');
+const hsrMod = gameModule('hsr'); // the real module: it has a roster, and Odds must still show Light Cone
 
 test('Genshin: Now and By patch are one .kpis row with .big and sentence-case labels, lines sit in a widget', async () => {
   const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 20 }, guaranteed: { character: false }, wallet: { currency: 1600, items: 0 } } });
@@ -34,7 +36,7 @@ test('unknown guarantee uses the spec sentence with no dash', async () => {
 });
 
 test('HSR: Character and Light Cone are a .seg.small switch on one page, not two widgets', async () => {
-  const html = await render(page, { game: hsr, mod: null, now });
+  const html = await render(page, { game: hsr, mod: hsrMod, now });
   assert.match(html, /<div class="seg small" role="group" aria-label="Banner"><button class="on">Character<\/button><button class="">Light Cone<\/button><\/div>/);
   assert.equal((html.match(/class="statbar kpis"/g) || []).length, 1);
   assert.equal((html.match(/class="widget"/g) || []).length, 1);
@@ -42,7 +44,7 @@ test('HSR: Character and Light Cone are a .seg.small switch on one page, not two
 
 test('Q35: HSR labels the upcoming patch even without a savings model', async () => {
   const game = { ...hsr, savings: undefined, patches: { cycle: 42, known: [['4.8', '2026-12-23']] } };
-  const html = await render(page, { game, now, value: { wallet: { items: 12, currency: 0 } } });
+  const html = await render(page, { game, mod: hsrMod, now, value: { wallet: { items: 12, currency: 0 } } });
   assert.match(html, /By 4\.8 if 50\/50<\/div>/); // no pull log: guarantee unknown, so the label says which case
   assert.match(html, /12 pulls projected/);
   assert.doesNotMatch(html, /No patch date known/);
@@ -95,10 +97,19 @@ test('unknown guarantee: the main estimate is labelled as the 50/50 case, a know
 });
 
 test('HSR Light Cone banner with unknown guarantee is labelled with its own 75/25 split, never 50/50', async () => {
-  const html = await render(page, { game: hsr, mod: null, now, track: 'weapon', value: { pity: { weapon: 79 }, wallet: { currency: 160, items: 0 } } });
+  const html = await render(page, { game: hsr, mod: hsrMod, now, track: 'weapon', value: { pity: { weapon: 79 }, wallet: { currency: 160, items: 0 } } });
   assert.match(html, /<div class="label">Now if 75\/25<\/div>/);
   assert.match(html, /featured and 75\/25: [^<]+ with 1 pulls/);
   assert.doesNotMatch(html, /50\/50/);
-  const ch = await render(page, { game: hsr, mod: null, now, value: { pity: { character: 79 }, wallet: { currency: 160, items: 0 } } });
+  const ch = await render(page, { game: hsr, mod: hsrMod, now, value: { pity: { character: 79 }, wallet: { currency: 160, items: 0 } } });
   assert.match(ch, /Now if 50\/50/);
+});
+
+test('Codex (PR 281): the real HSR module (it has a roster) still shows the Light Cone switch, with or without a wishlist', async () => {
+  assert.ok(hsrMod.characters.length > 0, 'the real module has characters');
+  for (const wish of [[], [hsrMod.characters[0].id]]) {
+    const html = await render(page, { game: hsr, mod: hsrMod, wish, now });
+    assert.match(html, /<button class="">Light Cone<\/button>/);
+    assert.doesNotMatch(html, /Pick a target on your wishlist/);
+  }
 });
