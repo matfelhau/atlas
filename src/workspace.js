@@ -1,7 +1,7 @@
 // Ren logikk for spillets arbeidsflate: sidemenyen og rutene (testes i test/workspace.test.mjs).
 // Menyen kommer fra en mal per sjanger (game.genre). Bare sider hvis feature spillet har, vises.
 
-export const GENRES = ['gacha', 'life-sim'];
+export const GENRES = ['gacha', 'life-sim', 'playtime'];
 
 // Krav: et feature-navn fra features(game), eller 'pulls' (spillet har et pulls-oppsett). Uten krav: alltid med.
 // href: ekstern side (ikke en del av spillets egne ruter). views: undersider som vises som understrekede faner.
@@ -52,6 +52,7 @@ const TEMPLATES = {
         { key: 'waste', label: 'Wasted resin', needs: 'waste' },
       ] },
       { key: 'endgame', label: 'Endgame', needs: 'endgame' },
+      { key: 'mode-runs', label: 'Runs', labelFrom: 'modeRuns', needs: 'mode-runs' },
       { key: 'achievements', label: 'Achievements', needs: 'achievements' },
       { key: 'exploration', label: 'Exploration', needs: 'exploration' },
       { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
@@ -84,6 +85,14 @@ const TEMPLATES = {
       { key: 'codex', label: 'Codex', needs: 'codex' },
     ] },
   ],
+  // Spill du har lagt til selv uten spilldata (src/customGames.js): bare sider som virker for alle spill.
+  playtime: [
+    { key: 'play', label: 'Play', pages: [
+      { key: 'overview', label: 'Overview', views: [{ key: 'now', label: 'Now' }, { key: 'week', label: 'This week' }] },
+      { key: 'journal', label: 'Sessions', views: [{ key: 'journal', label: 'Journal', needs: 'journal' }, { key: 'plan', label: 'Plan', needs: 'journal' }] },
+      { key: 'gallery', label: 'Gallery', needs: 'gallery' },
+    ] },
+  ],
 };
 
 export const templateFor = (game) => TEMPLATES[game?.genre] || TEMPLATES.gacha;
@@ -91,6 +100,12 @@ export const templateFor = (game) => TEMPLATES[game?.genre] || TEMPLATES.gacha;
 // need: ett feature-navn, 'pulls', eller en liste (siden vises når minst ett av dem finnes).
 const has = (game, features, need) => !need || (Array.isArray(need) ? need.some((n) => has(game, features, n)) : need === 'pulls' ? !!game?.pulls : (features || []).includes(need));
 const base = (game) => `#/game/${game.id}`;
+
+function menuLabel(game, entry) {
+  if (entry.labelFrom === 'ranks') return game.ranks?.plural ?? entry.label;
+  if (entry.labelFrom === 'modeRuns') return game.modeRuns?.label ?? entry.label;
+  return entry.label;
+}
 
 // Sidemenyen: [{ key, label, items: [{ key, label, href, external?, count?, views: [{ key, label, href }] }] }].
 // features: features(game) fra src/games/. counts: valgfritt { <sidenøkkel>: tall } for merkene i menyen.
@@ -106,12 +121,12 @@ export function menuFor(game, features, counts = {}) {
       if (p.views) {
         views = p.views.filter((v) => has(game, features, v.needs)).map((v) => ({
           key: v.key,
-          label: v.labelFrom === 'ranks' ? game.ranks?.plural ?? v.label : v.label,
+          label: menuLabel(game, v),
           href: `${base(game)}/${p.key}/${v.key}`,
         }));
         if (!views.length) continue;
       }
-      const item = { key: p.key, label: p.label, href: p.href || (p.key === 'overview' ? base(game) : `${base(game)}/${p.key}`), views: views.length > 1 ? views : [] };
+      const item = { key: p.key, label: menuLabel(game, p), href: p.href || (p.key === 'overview' ? base(game) : `${base(game)}/${p.key}`), views: views.length > 1 ? views : [] };
       if (p.href) item.external = true;
       if (p.views) item.view = views[0].key;
       if (Number.isFinite(counts[p.key]) && counts[p.key] > 0) item.count = counts[p.key];

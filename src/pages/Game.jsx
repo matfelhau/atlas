@@ -23,6 +23,7 @@ import Goals from './Goals.jsx';
 import GameAchievements from './GameAchievements.jsx';
 import Exploration from './Exploration.jsx';
 import Endgame from './Endgame.jsx';
+import ModeRuns from './ModeRuns.jsx';
 import GearWeapons from './GearWeapons.jsx';
 import GearArtifacts from './GearArtifacts.jsx';
 import GearRolls from './GearRolls.jsx';
@@ -109,7 +110,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'characters' && view === 'patch-changes' ? (
         <PatchChanges game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} demoRows={state.settings?.demo ? state.patchChangesDemo : null} />
       ) : current === 'characters' ? (
-        <Characters view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : char?.name ?? route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
+        <Characters gameName={game.short || game.name} view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : char?.name ?? route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
       ) : current === 'plan' && view === 'goals' ? (
         <Goals breaks={state.breaks} game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
@@ -120,6 +121,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
         <Exploration game={game} progress={state.progress?.[game.id]} demo={(state.areasDemo || []).includes(game.id)} />
       ) : current === 'endgame' ? (
         <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} />
+      ) : current === 'mode-runs' ? (
+        <ModeRuns game={game} state={state} setModeRuns={window.atlas.setModeRuns} />
       ) : current === 'pulls' && view === 'savings' ? (
         <Savings game={game} walletLog={state.walletLog?.[game.id]} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'plan' ? (

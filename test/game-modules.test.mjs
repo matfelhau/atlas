@@ -9,6 +9,15 @@ const modules = { genshin: { characters: [furina], find: () => furina, label: (n
 const genshin = { id: 'genshin', name: 'Genshin Impact', features: ['characters', 'banners'] };
 const nte = { id: 'nte', name: 'Neverness to Everness', features: [] };
 
+test('mode runs require a configured mode but no character module', () => {
+  const game = { id: 'sample', features: ['mode-runs'] };
+  assert.deepEqual(features(game, {}), []);
+  assert.deepEqual(features({ ...game, modeRuns: { modes: [] } }, {}), []);
+  const modeRuns = { modes: [{ id: 'alpha' }] };
+  assert.deepEqual(features({ ...game, modeRuns }, {}), ['mode-runs']);
+  assert.deepEqual(features({ ...game, features: [], modeRuns }, {}), []);
+});
+
 test('rolls requires characters and lookup but no build details', () => {
   const game = { ...genshin, features: ['gear', 'rolls'] };
   assert.deepEqual(features(game, modules), ['rolls']);
@@ -137,6 +146,17 @@ test('prep tab needs characters, loadDetails and a plan config, like plan', () =
   assert.deepEqual(features(g, {}), []);
 });
 
+test('endgame also shows for a game with weeklyBosses and no module (#151)', async () => {
+  const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
+  const g = { id: 'hsr', features: ['endgame'], weeklyBosses: { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] } };
+  assert.deepEqual(features(g, {}), ['endgame']);
+  assert.deepEqual(features({ id: 'hsr', features: ['endgame'] }, {}), [], 'no weeklyBosses and no module');
+  assert.deepEqual(features({ ...g, features: [] }, {}), [], 'a game must list the feature');
+  assert.ok(features(games.find((x) => x.id === 'hsr'), {}).includes('endgame'));
+  assert.equal(features(games.find((x) => x.id === 'zzz'), {}).includes('endgame'), false);
+  assert.equal(features(games.find((x) => x.id === 'nte'), {}).includes('endgame'), false);
+});
+
 test('endgame needs characters and loadDetails, and every ENDGAME mode is a reset in the game file', async () => {
   await import('./helpers/render.mjs'); // registers the JSON loader used by the game modules
   const { ENDGAME } = await import('../src/games/genshin-endgame.js');
@@ -225,4 +245,19 @@ test('Gaps uses verified role keys and roster ids, including a populated demo', 
   const m = matrix(chars, demo.OWNED, builds, ROLES, elements);
   assert.ok(gapKpis(m).filled >= 6);
   assert.ok(biggestGaps(m, ROLES, elements, [], {}, Date.now()).length >= 3);
+});
+
+test('every module bond has a name, level, tab, max 1-99 and close 1 to max - 1', async () => {
+  await import('./helpers/render.mjs');
+  const { gameModule } = await import('../src/games/index.js');
+  const ids = ['genshin', 'hsr', 'zzz'];
+  const withBond = ids.map(gameModule).filter((m) => m?.bond);
+  assert.ok(withBond.length >= 1);
+  for (const m of withBond) assert.equal(typeof m.loadDetails, 'function', 'bond needs loadDetails');
+  assert.equal(gameModule('genshin').bond.name, 'Friendship');
+  for (const { bond } of withBond) {
+    for (const k of ['name', 'level', 'tab']) assert.ok(typeof bond[k] === 'string' && bond[k].trim(), k);
+    assert.ok(Number.isInteger(bond.max) && bond.max >= 1 && bond.max <= 99);
+    assert.ok(Number.isInteger(bond.close) && bond.close >= 1 && bond.close <= bond.max - 1);
+  }
 });

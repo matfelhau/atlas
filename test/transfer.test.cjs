@@ -314,3 +314,14 @@ test('home journal: merge keeps my projects and adds games I do not have', () =>
   const rep = T.merge(file, mine, { mode: 'replace' });
   assert.equal(rep.data.homeJournal.genshin[0].name, 'From file');
 });
+
+test('merge keeps every stored period, also for a hidden game, and the cap only limits rest days', () => {
+  const trip = (id, game) => ({ id, name: 'T' + id, game, from: '2026-12-20', to: '2026-12-21' });
+  const trips = [...Array.from({ length: 60 }, (_, i) => trip('g' + i, 'genshin')), trip('h', 'custom-gone'), trip('all', null)];
+  const current = { data: { breaks: { rest: [], trips } } };
+  const file = parsed(exported({ data: { breaks: { rest: ['2026-12-18'], trips: [] } } }));
+  const merged = T.merge(file, current, {}).data.breaks;
+  assert.deepEqual(merged.rest, ['2026-12-18']);
+  assert.deepEqual(merged.trips, trips);
+  assert.equal(T.preview(file, current).sections.find(x => x.key === 'breaks').add, 1);
+});

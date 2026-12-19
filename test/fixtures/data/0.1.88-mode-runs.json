@@ -1,0 +1,24 @@
+{
+  "modeRuns": {
+    "hsr": {
+      "weekly": {
+        "simulated": {
+          "week": "2026-12-14",
+          "points": 0
+        }
+      },
+      "log": [
+        {
+          "id": "test-run",
+          "at": 1797681600000,
+          "mode": "simulated",
+          "level": 1,
+          "path": null,
+          "stage": null,
+          "score": 0,
+          "cleared": false
+        }
+      ]
+    }
+  }
+}

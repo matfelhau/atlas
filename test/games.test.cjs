@@ -5,6 +5,42 @@ const { validate, withDefaults, initials, load } = games;
 
 const base = () => ({ id: 'x-game', name: 'X Game', processes: ['X.exe'], accent: '#112233', features: [] });
 
+test('mode-runs requires a config and validates it even without the feature', () => {
+  const mode = { id: 'one', name: 'One', pointsLabel: 'Points', pointsMax: null, levels: [], stages: [] };
+  const config = { label: 'Runs', pathWord: 'Route', modes: [mode], paths: [] };
+  const game = { ...base(), features: ['mode-runs'] };
+  assert.throws(() => validate(game), /modeRuns/);
+  assert.doesNotThrow(() => validate({ ...game, modeRuns: config }));
+  const modes = Array.from({ length: 6 }, (_, i) => ({
+    ...mode, id: 'm' + i, pointsLabel: i ? 'Score' : null, pointsMax: i ? 999999 : 1,
+    levels: ['a'.repeat(60)], stages: [{ id: 'stage', name: 'Stage' }],
+  }));
+  assert.doesNotThrow(() => validate({ ...base(), modeRuns: { ...config, modes, paths: ['b'.repeat(60)] } }));
+  for (const patch of [
+    { label: ' ' }, { pathWord: '' }, { modes: null }, { modes: [] }, { modes: [mode, mode] },
+    { modes: [...modes, mode] }, { paths: null }, { paths: ['x'.repeat(61)] }, { paths: [''] },
+  ]) assert.throws(() => validate({ ...base(), modeRuns: { ...config, ...patch } }), /modeRuns/);
+  for (const patch of [
+    { id: '' }, { name: ' ' }, { pointsLabel: 3 }, { pointsLabel: '' }, { levels: {} },
+    { levels: [1] }, { levels: ['x'.repeat(61)] }, { stages: null }, { stages: ['stage'] },
+    { stages: [{ id: 'stage', name: ' ' }] }, { stages: [{ id: '', name: 'Stage' }] },
+    ...[0, -1, 1.5, 1000000, '5', undefined].map(pointsMax => ({ pointsMax })),
+  ]) assert.throws(() => validate({ ...game, modeRuns: { ...config, modes: [{ ...mode, ...patch }] } }), /modeRuns/);
+});
+
+test('Star Rail enables Universe with the D4 defaults until game data is verified', () => {
+  const hsr = games.find(g => g.id === 'hsr');
+  assert.ok(hsr.features.includes('mode-runs'));
+  const defaults = { pointsLabel: 'Weekly points', pointsMax: null, levels: [], stages: [] };
+  assert.deepEqual(hsr.modeRuns, {
+    label: 'Universe', pathWord: 'Path', paths: [],
+    modes: [
+      { id: 'simulated', name: 'Simulated Universe', ...defaults },
+      { id: 'divergent', name: 'Divergent Universe', ...defaults },
+    ],
+  });
+});
+
 test('rolls requires a gear schema and validates optional schemas without the feature', () => {
   const slot = { id: 'a', label: 'Alpha' };
   const prop = { id: 'z', label: 'Zed', percent: true, crit: false, sub: true };
@@ -137,6 +173,7 @@ test('generated images escape the name', () => {
 test('validate accepts a minimal game and the optional fields', () => {
   assert.doesNotThrow(() => validate(base()));
   assert.doesNotThrow(() => validate({ ...base(), patches: { open: '09:00 UTC+8', known: [['1.0', '2026-12-04']] } }));
+  assert.doesNotThrow(() => validate({ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: '2026-12-18', at: '04:00 UTC+1' }, { name: 'B', every: 14, from: '2026-12-18', until: '2027-03-01', at: '04:00 UTC+1' }] }));
   assert.doesNotThrow(() => validate({ ...base(), resets: [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }, { name: 'B', every: 14, from: '2026-12-18', at: '04:00 UTC-5' }] }));
 });
 
@@ -164,6 +201,10 @@ test('validate rejects broken game files with a clear message', () => {
     [{ ...base(), resets: [{ name: 'A', monthly: 31, at: '04:00 UTC+1' }] }, /monthly/],
     [{ ...base(), resets: [{ name: 'A', monthly: 1, every: 7, from: '2026-01-01', at: '04:00 UTC+1' }] }, /either/],
     [{ ...base(), resets: [{ name: 'A', monthly: 1 }] }, /at/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: '2026-12-17', at: '04:00 UTC+1' }] }, /until.*before/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: '2027-02-30', at: '04:00 UTC+1' }] }, /until.*real date/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: 'soon', at: '04:00 UTC+1' }] }, /until.*real date/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: 20270101, at: '04:00 UTC+1' }] }, /until.*real date/],
     [null, /not an object/],
   ];
   for (const [g, why] of bad) assert.throws(() => validate(g), why, JSON.stringify(g));
@@ -308,4 +349,43 @@ test('sources: every present block has an entry with from and read', () => {
   assert.throws(() => validate(g({ sources: [] })), /must be an object/);
   const w = require('../electron/games/wuwa.cjs');
   for (const k of ['processes', 'patches', 'checklist', 'stamina', 'pulls', 'resets']) if (w[k] !== undefined) assert.ok(w.sources[k], k);
+});
+
+test('weeklyBosses config is validated (#151)', () => {
+  const wb = (o) => ({ ...base(), weeklyBosses: { name: 'Echo of War', runs: 3, cost: 30, after: 0, unit: 'power', bosses: [{ id: 'a-b', name: 'A B' }], ...o } });
+  assert.doesNotThrow(() => validate(wb({})));
+  assert.doesNotThrow(() => validate(wb({ runs: null, cost: null, after: null, bosses: null })));
+  assert.doesNotThrow(() => validate(wb({ bosses: [] })));
+  assert.doesNotThrow(() => validate({ ...base() }));
+  for (const g of games.filter((x) => x.weeklyBosses)) assert.doesNotThrow(() => validate(g), g.id);
+  assert.throws(() => validate(wb({ runs: 0 })), /runs/);
+  assert.throws(() => validate(wb({ runs: 11 })), /runs/);
+  assert.throws(() => validate(wb({ runs: 1.5 })), /runs/);
+  assert.throws(() => validate(wb({ cost: 0 })), /cost/);
+  assert.throws(() => validate(wb({ after: -1 })), /after/);
+  assert.throws(() => validate(wb({ after: 1000 })), /after/);
+  assert.throws(() => validate(wb({ unit: undefined })), /unit/);
+  assert.throws(() => validate(wb({ unit: 'x'.repeat(21) })), /unit/);
+  assert.throws(() => validate(wb({ name: '' })), /name/);
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a', name: 'A' }, { id: 'a', name: 'B' }] })), /bosses/);
+  assert.throws(() => validate(wb({ bosses: [{ id: 'Abc', name: 'A' }] })), /bosses/);
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a', name: '' }] })), /bosses/);
+  assert.throws(() => validate(wb({ bosses: Array.from({ length: 41 }, (_, i) => ({ id: `b${i}`, name: 'B' })) })), /bosses/);
+  assert.doesNotThrow(() => validate(wb({ bosses: Array.from({ length: 40 }, (_, i) => ({ id: `b${i}`, name: 'B' })) })));
+  assert.throws(() => validate(wb({ bosses: 'x' })), /bosses/);
+  // Same id rule as the stored ticks (electron/weeklybosses.cjs validBoss): a string of 1 to 80 characters.
+  assert.throws(() => validate(wb({ bosses: [{ id: 5, name: 'Five' }] })), /bosses/, 'numeric id');
+  assert.throws(() => validate(wb({ bosses: [{ id: ['a'], name: 'A' }] })), /bosses/, 'array id coerced to a string');
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a'.repeat(81), name: 'A' }] })), /bosses/, 'id over 80 characters');
+  assert.doesNotThrow(() => validate(wb({ bosses: [{ id: 'a'.repeat(80), name: 'A' }] })));
+  assert.throws(() => validate({ ...base(), weeklyBosses: 'x' }), /object/);
+});
+
+test('Genshin and Star Rail carry their weeklyBosses config (#151)', () => {
+  const by = Object.fromEntries(games.map((g) => [g.id, g]));
+  assert.deepEqual(by.genshin.weeklyBosses, { name: 'Weekly bosses', runs: 3, cost: 30, after: 60, unit: 'resin', bosses: null });
+  assert.deepEqual(by.hsr.weeklyBosses, { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] });
+  assert.ok(by.hsr.features.includes('endgame'));
+  assert.equal(by.zzz.features.includes('endgame'), false);
+  assert.equal(by.nte.features.includes('endgame'), false);
 });

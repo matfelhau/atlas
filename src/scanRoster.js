@@ -15,15 +15,16 @@ export const FRIENDSHIP_STEP = { key: 'friendship', tab: 'Profile' };
 const RANK = { partial: 0, none: 1, complete: 2 };
 
 // builds: state.builds[game] ({ chars: { [enka]: build }, demo? }). Demo-builds har ingen dekning: ingen rader.
+// Uten builds er eide karakterer likevel eid, men ikke skannet (state 'none').
 // Rekkefølge: Partial (færrest manglende først), Not scanned, Complete; likt: sjeldenhet, så navn.
-export function rosterStatus(characters, owned, builds, { now = Date.now(), enkaOf = (c) => c.enka, withFriendship = false } = {}) {
-  if (!builds || builds.demo === true) return [];
-  const have = new Set(owned || []);
-  const steps = withFriendship ? [...STEPS, FRIENDSHIP_STEP] : STEPS;
+export function rosterStatus(characters, owned, builds, { now = Date.now(), enkaOf = (c) => c.enka, withFriendship = false, bondTab = FRIENDSHIP_STEP.tab } = {}) {
+  if (builds?.demo === true) return [];
+  const have = new Set((owned || []).map(String));
+  const steps = withFriendship ? [...STEPS, { ...FRIENDSHIP_STEP, tab: bondTab }] : STEPS;
   const rows = [];
   for (const c of characters || []) {
-    if (!have.has(c.id)) continue;
-    const b = builds.chars?.[enkaOf(c)];
+    if (!have.has(String(c.id))) continue;
+    const b = builds?.chars?.[enkaOf(c)];
     const cover = b?.cover || {};
     const done = steps.filter((s) => cover[s.key] === true).map((s) => s.key);
     const missing = steps.filter((s) => cover[s.key] !== true).map((s) => s.key);
@@ -46,12 +47,12 @@ export function rosterStatus(characters, owned, builds, { now = Date.now(), enka
   return rows.map(({ rarity, ...r }) => r);
 }
 
-const tabOf = (key) => [...STEPS, FRIENDSHIP_STEP].find((s) => s.key === key).tab;
+const tabOf = (key, bondTab) => (key === FRIENDSHIP_STEP.key ? bondTab : STEPS.find((s) => s.key === key).tab);
 
 // Første karakter som ikke er ferdig, med fanene som mangler. null når alt er skannet (eller listen er tom).
-export function nextUp(rows) {
+export function nextUp(rows, bondTab = FRIENDSHIP_STEP.tab) {
   const r = (rows || []).find((x) => x.state !== 'complete');
-  return r ? { id: r.id, name: r.name, tabs: r.missing.map(tabOf) } : null;
+  return r ? { id: r.id, name: r.name, tabs: r.missing.map((k) => tabOf(k, bondTab)) } : null;
 }
 
 export function tally(rows) {

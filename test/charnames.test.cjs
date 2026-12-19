@@ -5,12 +5,14 @@ const os = require('os');
 const path = require('path');
 const CharNames = require('../electron/charnames.cjs');
 const Scanner = require('../electron/scanner.cjs');
+const genshin = require('../electron/scan/genshin.cjs');
+const game = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
 const Backup = require('../electron/backup.cjs');
 
 const root = path.join(__dirname, '..', 'src', 'data');
 const characters = JSON.parse(fs.readFileSync(path.join(root, 'genshin-characters.json'), 'utf8'));
 const details = JSON.parse(fs.readFileSync(path.join(root, 'genshin-details.json'), 'utf8'));
-const data = Scanner.namesFrom(characters, details); // samme data som main.cjs gir skanneren
+const data = genshin.namesFrom(characters, details); // samme data som main.cjs gir skanneren
 const nameOf = CharNames.makeNameOf(() => data);
 
 test('known scanner slug resolves to the display name', () => {
@@ -31,7 +33,7 @@ test('unknown id falls back to the id itself, also before the scanner is ready',
 test('compare → rendered text shows the name for a build saved through Scanner.save()', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-names-'));
   const ayaka = data.characters.find((c) => c.id === 'kamisato-ayaka');
-  const scanner = new Scanner(dir, { data });
+  const scanner = new Scanner(dir, { layout: genshin, game, data });
   scanner.chars = { 'kamisato-ayaka': { enka: ayaka.enka, level: 90, ascension: 6, cons: 0 } };
   scanner.save();
   const written = JSON.parse(fs.readFileSync(path.join(dir, 'scans.json'), 'utf8'));
