@@ -305,3 +305,28 @@ test('usage: one uncertain read removes every delete option', async () => {
   assert.ok(r.backups.every((b) => b.canDelete === false));
   assert.ok(r.backups.find((b) => b.name === oldOne));
 });
+
+// Codex 8e2cdb10: the data folder itself is checked before any cache is emptied.
+test('clean: a linked data folder deletes nothing, not even in an ordinary cache folder behind it', async (t) => {
+  const real = tmp(); const parent = tmp();
+  put(path.join(real, 'Cache', 'external.txt'), 7);
+  put(path.join(real, 'GPUCache', 'external2.txt'), 7);
+  const link = path.join(parent, 'data');
+  try { fs.symlinkSync(real, link, 'junction'); } catch (err) { if (process.platform === 'win32') return t.skip('cannot link'); throw err; }
+  const r = await Storage.clean(link, { now: NOW });
+  assert.equal(r.ok, true);
+  assert.equal(r.freed, 0);
+  assert.ok(fs.existsSync(path.join(real, 'Cache', 'external.txt')));
+  assert.ok(fs.existsSync(path.join(real, 'GPUCache', 'external2.txt')));
+});
+
+test('clean: a linked cache folder keeps the external files, ordinary siblings are still emptied', async (t) => {
+  const dir = tmp(); const outside = tmp();
+  put(path.join(outside, 'external.txt'), 7);
+  try { fs.symlinkSync(outside, path.join(dir, 'Code Cache'), 'junction'); } catch (err) { if (process.platform === 'win32') return t.skip('cannot link'); throw err; }
+  put(path.join(dir, 'Cache', 'x'), 5);
+  const r = await Storage.clean(dir, { now: NOW });
+  assert.equal(r.freed, 5);
+  assert.ok(fs.existsSync(path.join(outside, 'external.txt')));
+  assert.ok(!fs.existsSync(path.join(dir, 'Cache', 'x')));
+});

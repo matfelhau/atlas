@@ -64,6 +64,7 @@ function writeAtomic(file, text) {
 
 // Lager en backup av gitt type. Gir filnavnet, eller null hvis det ikke finnes data å ta vare på.
 function create(dir, kind, { at = Date.now(), version = '', preserve = [] } = {}) {
+  if (folderState(dir) === 'unsafe') return null; // a link would lead outside Atlas' folder: write nothing
   const b = bundle(dir, { at, version, daily: kind === 'daily' });
   if (!valid(b)) return null;
   // Ikke erstatt dagens fil eller bruk en plass i kvoten med en kopi som ikke kan gjenopprettes.
@@ -228,6 +229,7 @@ function dailyRequirements(dir, at) {
 // Gir navnene på backupene som ble laget.
 function auto(dir, { at = Date.now(), version = '' } = {}) {
   const made = [];
+  if (folderState(dir) === 'unsafe') return made; // checked before any read or write
   const all = list(dir);
   const last = all[0];
   // Versjonen i pakken er den som tok backupen, så neste oppstart på samme versjon ikke lager en ny.
@@ -258,6 +260,7 @@ function load(dir, name) {
 // kan angres), og skriver så filene fra pakken. Filer som ikke var med i pakken, røres ikke.
 // pack: en pakke som allerede er lest og sjekket; da leses ikke filen på nytt.
 function restore(dir, name, { at = Date.now(), version = '', pack } = {}) {
+  if (folderState(dir) === 'unsafe') return false; // no safety backup possible: overwrite nothing
   const b = pack || load(dir, name);
   if (!b || !valid(b)) return false;
   create(dir, 'restore', { at, version });

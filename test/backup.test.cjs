@@ -978,3 +978,64 @@ test('prune: a symlink does not use a retention slot, so the oldest regular copy
   assert.deepEqual(files(dir), [...regular, link].sort());
   assert.ok(fs.lstatSync(path.join(dir, Backup.DIR, link)).isSymbolicLink());
 });
+
+// Codex 8e2cdb10: an unsafe backups folder (a link) is rejected before anything is read or written.
+const snapshotTree = (root) => {
+  const out = {};
+  const walk = (p) => {
+    for (const n of fs.readdirSync(p).sort()) {
+      const f = path.join(p, n); const st = fs.lstatSync(f);
+      if (st.isDirectory()) walk(f); else out[path.relative(root, f)] = { text: fs.readFileSync(f, 'utf8'), mtime: st.mtimeMs };
+    }
+  };
+  walk(root);
+  return out;
+};
+
+for (const kind of ['valid', 'invalid']) {
+  test(`auto and create leave a linked backups folder untouched (${kind} daily file)`, (t) => {
+    const dir = tmp(); const outside = tmp();
+    write(dir, 'atlas-data.json', DATA);
+    const daily = Backup.fileName('daily', at(10));
+    fs.writeFileSync(path.join(outside, daily), kind === 'valid' ? packText(at(10)) : '{"format":1,"files":{"atlas-data.json":[]}}');
+    if (!symlinkOrSkip(t, outside, path.join(dir, Backup.DIR))) return;
+    const before = snapshotTree(outside);
+    assert.equal(Backup.folderState(dir), 'unsafe');
+    assert.deepEqual(Backup.auto(dir, { at: at(10), version: '2' }), []);
+    assert.equal(Backup.create(dir, 'daily', { at: at(10) }), null);
+    assert.equal(Backup.create(dir, 'update', { at: at(10) }), null);
+    assert.equal(Backup.create(dir, 'restore', { at: at(10) }), null);
+    assert.deepEqual(snapshotTree(outside), before);
+  });
+}
+
+test('auto creates a missing backups folder as a real directory', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  assert.equal(Backup.auto(dir, { at: at(10) }).length, 1);
+  assert.equal(fs.lstatSync(path.join(dir, Backup.DIR)).isDirectory(), true);
+});
+
+test('restore writes nothing when the safety backup cannot be made (linked backups folder)', (t) => {
+  const dir = tmp(); const outside = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const before = fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8');
+  const other = { format: 1, at: at(1), version: '', files: { 'atlas-data.json': { version: 1, sessions: [], owned: {} } } };
+  if (!symlinkOrSkip(t, outside, path.join(dir, Backup.DIR))) return;
+  const outBefore = snapshotTree(outside);
+  assert.equal(Backup.restore(dir, 'x', { pack: other, at: at(2) }), false);
+  assert.equal(Backup.restoreSafely(dir, Backup.fileName('daily', at(1)), { pack: other, at: at(2) }), false);
+  assert.equal(fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8'), before);
+  assert.deepEqual(snapshotTree(outside), outBefore);
+});
+
+test('restore writes nothing when the safety backup fails to write', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const before = fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8');
+  const other = { format: 1, at: at(1), version: '', files: { 'atlas-data.json': { version: 1, sessions: [], owned: {} } } };
+  const real = fs.writeFileSync;
+  fs.writeFileSync = function (p, ...a) { if (String(p).includes(Backup.DIR)) throw new Error('disk full'); return real.call(this, p, ...a); };
+  try { assert.equal(Backup.restoreSafely(dir, Backup.fileName('daily', at(1)), { pack: other, at: at(2) }), false); } finally { fs.writeFileSync = real; }
+  assert.equal(fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8'), before);
+});

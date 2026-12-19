@@ -115,6 +115,11 @@ async function usage(dir, { pictures = '', gameIds = [], now = Date.now(), io = 
 async function clean(dir, { now = Date.now(), clearSession = async () => {}, io = fs.promises } = {}) {
   const before = await cacheUsage(dir, io);
   try { await clearSession(); } catch { /* the session cache is only a bonus */ }
+  // The data folder itself must be a real directory first: behind a link every cache folder is someone else's.
+  try {
+    const root = await io.lstat(dir);
+    if (root.isSymbolicLink() || !root.isDirectory()) return { ok: true, freed: 0 };
+  } catch { return { ok: true, freed: 0 }; }
   for (const d of CACHE_DIRS) {
     const folder = path.join(dir, d);
     try {
