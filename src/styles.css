@@ -1807,6 +1807,15 @@ button.chip { margin-top: 0; }
   .wn-highlights { grid-template-columns: 1fr; }
 }
 
+/* Your games (Settings › Games): bare plassering */
+.cg-side { display: flex; align-items: center; gap: 12px; }
+.cg-tag { display: inline-flex; margin-top: -8px; }
+.cg-form { display: grid; gap: 16px; padding: 16px 0 4px; border-top: 1px solid var(--line); }
+.cg-field { display: grid; gap: 6px; justify-items: start; }
+.cg-form .search { width: 100%; max-width: 320px; }
+.cg-templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: start; width: 100%; }
+.cg-colours { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.your-games + .widget { margin-top: 16px; }
 /* Busy day (spec 144): layout only */
 .busy-switch { margin-left: auto; display: flex; align-items: center; gap: 8px; align-self: center; }
 .busy-switch + .head-actions { margin-left: 0; }

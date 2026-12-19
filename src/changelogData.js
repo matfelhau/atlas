@@ -42,6 +42,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Do now names the book series to farm' },
 
       // Games
+      { type: 'new', area: 'Games', text: 'Add your own game from a template and track its play time' },
       { type: 'new', area: 'Games', text: 'Bag shows which spare talent books you can craft into higher tiers after covering your plan' },
       { type: 'new', area: 'Games', text: 'Home journal in Petit Planet: track house and garden projects step by step' },
       { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },

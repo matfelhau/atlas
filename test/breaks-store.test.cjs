@@ -38,3 +38,43 @@ test('allowance, undo and trip boundaries', () => {
   assert.equal(apply({ removeTrip: 'x' }, saved), null);
   assert.deepEqual(apply({ removeTrip: saved.trips[0].id }, saved).trips, []);
 });
+
+test('periods for a removed game survive unrelated saves and return when the game is re-added', () => {
+  const ids = ['g', 'custom'];
+  let b = applyBreaks(null, ids, { trip: { ...trip, game: 'custom', name: 'Custom trip' } }, today);
+  assert.equal(b.trips.length, 1);
+  // game removed: only 'g' is active; an unrelated all-games period is saved
+  b = applyBreaks(b, ['g'], { trip: { ...trip, game: null, name: 'All games' } }, today);
+  assert.deepEqual(b.trips.map(t => t.name).sort(), ['All games', 'Custom trip']);
+  assert.equal(restSet(cleanBreaks(b, ['g']), 'custom').size, 2); // hidden view for inactive game still counts only all-games
+  assert.deepEqual(cleanBreaks(b, ['g']).trips.map(t => t.name), ['All games']);
+  // survives a store reload and another save
+  b = applyBreaks(JSON.parse(JSON.stringify(b)), ['g'], { removeTrip: b.trips.find(t => t.game === null).id }, today);
+  assert.deepEqual(b.trips.map(t => t.name), ['Custom trip']);
+  // game re-added with the same id
+  assert.deepEqual(cleanBreaks(b, ids).trips.map(t => t.name).sort(), ['Custom trip']);
+  assert.equal(b.trips.find(t => t.name === 'Custom trip').game, 'custom');
+});
+
+test('a new period for an unknown or inactive game is still rejected', () => {
+  const b = applyBreaks(null, ['g'], { trip: { ...trip, game: 'custom' } }, today);
+  assert.equal(b, null);
+  assert.equal(applyBreaks(null, ['g'], { trip: { ...trip, game: 'nope' } }, today), null);
+});
+
+test('hidden periods of a removed game do not count against the limit the UI shows (spec 67)', () => {
+  const { MAX_TRIPS } = require('../electron/breaks.cjs');
+  const hiddenTrips = Array.from({ length: MAX_TRIPS }, (_, i) => ({ ...trip, id: 'h' + i, name: 'Old ' + i, game: 'u-gone' }));
+  const stored = { rest: [], trips: hiddenTrips };
+  assert.equal(cleanBreaks(stored, ['g']).trips.length, 0, 'the UI shows zero');
+  const next = applyBreaks(stored, ['g'], { trip: { ...trip, game: null } }, today);
+  assert.ok(next, 'a new global period is accepted');
+  assert.equal(next.trips.filter(t => t.game === 'u-gone').length, MAX_TRIPS, 'hidden periods are kept');
+  assert.equal(cleanBreaks(next, ['g']).trips.length, 1);
+  // visible periods still hit the limit
+  const visible = { rest: [], trips: Array.from({ length: MAX_TRIPS }, (_, i) => ({ ...trip, id: 'v' + i })) };
+  assert.equal(applyBreaks(visible, ['g'], { trip: { ...trip, game: null } }, today), null);
+  // visible and hidden periods are both kept when saving at the limit
+  const both = applyBreaks({ rest: [], trips: [...hiddenTrips, ...visible.trips.slice(0, MAX_TRIPS - 1)] }, ['g'], { trip: { ...trip, game: null } }, today);
+  assert.equal(both.trips.length, MAX_TRIPS * 2);
+});

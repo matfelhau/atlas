@@ -11,17 +11,21 @@ function localDay(now) {
   return [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n => String(n).padStart(2,'0')).join('-');
 }
 
-function cleanBreaks(value, gameIds) {
+// keepInactive: ved skriving beholdes lagrede perioder for fjernede spill (de kommer tilbake når spillet legges til igjen).
+function cleanBreaks(value, gameIds, keepInactive = false) {
   const rest = [...new Set(list(value?.rest).filter(valid))].sort().slice(-MAX_REST);
   const ids = new Set(gameIds);
   const trips = [];
+  let active = 0, hidden = 0; // taket gjelder hver gruppe for seg: skjulte perioder for fjernede spill teller ikke mot det brukeren ser
   for (const t of list(value?.trips)) {
     if (typeof t?.id !== 'string' || !t.id.trim() || trips.some(x => x.id === t.id)) continue;
-    if (t.game !== null && !ids.has(t.game)) continue;
+    const isHidden = t.game !== null && !ids.has(t.game);
+    if (isHidden && !(keepInactive && typeof t.game === 'string')) continue;
+    if ((isHidden ? hidden : active) >= MAX_TRIPS) continue;
     const name = typeof t.name === 'string' ? t.name.trim() : '';
     if (!name || name.length > 40 || !range(t.from, t.to)) continue;
     trips.push({ id: t.id, name, from: t.from, to: t.to, game: t.game });
-    if (trips.length === MAX_TRIPS) break;
+    if (isHidden) hidden++; else active++;
   }
   return { rest, trips };
 }
@@ -55,13 +59,13 @@ function rangeError({ from, to }, today) {
 
 function applyBreaks(breaks, gameIds, action, today, playedToday = false) {
   if (!valid(today) || !action || Object.keys(action).length !== 1) return null;
-  const b = cleanBreaks(breaks, gameIds);
+  const b = cleanBreaks(breaks, gameIds, true);
   if (action.rest === 'today' && canRestToday(b, today, playedToday).ok && b.rest.length < MAX_REST) {
     b.rest.push(today);
     b.rest.sort();
   } else if (b.rest.includes(action.unrest)) {
     b.rest.splice(b.rest.indexOf(action.unrest), 1);
-  } else if (action.trip && !rangeError(action.trip, today) && b.trips.length < MAX_TRIPS) {
+  } else if (action.trip && !rangeError(action.trip, today) && cleanBreaks(b, gameIds).trips.length < MAX_TRIPS) {
     let n = 1;
     while (b.trips.some(t => t.id === today + '-' + n)) n++;
     const [trip] = cleanBreaks({ trips: [{ ...action.trip, id: today + '-' + n }] }, gameIds).trips;
