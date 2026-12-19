@@ -240,3 +240,16 @@ for (const cat of SIX) {
     assert.deepEqual(parseDexHome(`${cat.label} 9|/160`, [], SIX), [], 'a pipe inside the count is refused');
   });
 }
+
+// Codex on #308 (5fbfcc2f): a count fragmented by '|' or other noise is rejected, never truncated.
+for (const cat of SIX) {
+  test(`parseDexHome ${cat.id}: fragmented counts are rejected, clean shapes still read`, () => {
+    for (const bad of ['4|4/50', '44/5|0', '4 4/50', '4 | 4/50', '44/5 | 0', '4|4 / 50']) {
+      assert.deepEqual(parseDexHome(`${cat.label} ${bad}`, [], SIX), [], `"${bad}" same line`);
+      assert.deepEqual(parseDexHome(`${cat.label}\n${bad}`, [], SIX), [], `"${bad}" next line`);
+    }
+    for (const ok of [`${cat.label} 44/50`, `${cat.label}:44/50`, `${cat.label} |44/50|`, `${cat.label}\n44 / 50`]) {
+      assert.deepEqual(parseDexHome(ok, [], SIX).map((x) => [x.have, x.total]), [[44, 50]], ok);
+    }
+  });
+}
