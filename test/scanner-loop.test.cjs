@@ -724,6 +724,7 @@ test('daily: tick runs the daily reader without a character screen, and skips it
   const noCb = dailyScanner([]);
   await noCb.tick(1);
   assert.equal(noCb.areaSig.commissions, undefined, 'without a daily handler nothing is read');
+});
 
 // ---- Layouts other than the first: a fake layout with sink 'emit' ----
 const fakeLayout = (over = {}) => ({
