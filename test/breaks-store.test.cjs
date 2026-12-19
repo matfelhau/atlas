@@ -100,3 +100,16 @@ test('the 60-period limit only refuses new additions and never cuts stored perio
   assert.equal(applyBreaks(after, ids, { removeTrip: 'p1' }, today).trips.length, MAX_TRIPS - 1);
   assert.equal(cleanBreaks(after, ids).trips.length, MAX_TRIPS);
 });
+
+test('playedToday counts any session today, also for a hidden game, and anything running', () => {
+  const { playedToday } = require('../electron/breaks.cjs');
+  const now = new Date(2026, 11, 18, 15).getTime();
+  const hidden = [{ game: 'removed-game', start: now - 3600000, end: now - 1800000 }];
+  assert.equal(playedToday(hidden, 0, now), true);
+  assert.equal(playedToday([{ game: 'g', start: now - 86400000 * 2, end: now - 86400000 }], 0, now), false);
+  assert.equal(playedToday([], 1, now), true);
+  assert.equal(playedToday(null, 0, now), false);
+  // the UI hint and main's rejection use the same answer
+  assert.equal(canRestToday(null, '2026-12-18', playedToday(hidden, 0, now)).reason, 'played');
+  assert.equal(applyBreaks(null, ['g'], { rest: 'today' }, '2026-12-18', playedToday(hidden, 0, now)), null);
+});

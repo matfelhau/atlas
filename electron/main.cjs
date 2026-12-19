@@ -224,6 +224,7 @@ function state() {
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
     breaks: Breaks.cleanBreaks(dd.breaks || store.data.breaks, breakIds()),
+    playedToday: Breaks.playedToday(store.data.sessions, Object.keys(store.data.active).length, Date.now()), // også for skjulte spill; samme regel som set-breaks
     played: Played.cleanPlayed(dd.played || store.data.played, games), // Records › Played log (electron/played.cjs); demo-rader bare i minnet
     patchChangesDemo: useDemo ? demo.PATCH_CHANGES : [], // Patch changes: prøverader, bare i minnet i demo-modus (docs/specs/98.md)
     shelf: Shelf.cleanShelf(dd.shelf || store.data.shelf, games), // Game shelf: status per spill (electron/shelf.cjs), demo-status bare i minnet
@@ -825,9 +826,7 @@ ipcMain.handle('set-char-note', (_e, gameId, value) => {
 ipcMain.handle('set-breaks', (_e, action) => {
   if (settings.read(store.data).demo) return false;
   const now = Date.now();
-  const start = new Date(now).setHours(0, 0, 0, 0);
-  const played = Object.keys(store.data.active).length > 0 ||
-    store.data.sessions.some(s => s.start <= now && s.end > start && s.end > s.start);
+  const played = Breaks.playedToday(store.data.sessions, Object.keys(store.data.active).length, now);
   const next = Breaks.applyBreaks(store.data.breaks, breakIds(), action, Breaks.localDay(now), played);
   if (!next) return false;
   store.data.breaks = next;

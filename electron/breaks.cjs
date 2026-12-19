@@ -47,6 +47,13 @@ function canRestToday(breaks, today, playedToday) {
   return { ok: !reason, reason };
 }
 
+// Same rule for main (which rejects) and the UI (which must not offer): any real session today counts,
+// also one for a hidden game, and so does anything running now.
+function playedToday(sessions, running, now) {
+  const start = new Date(now).setHours(0, 0, 0, 0);
+  return running > 0 || list(sessions).some(s => s.start <= now && s.end > start && s.end > s.start);
+}
+
 function rangeError({ from, to }, today) {
   if (!valid(from) || !valid(to) || to < today) return 'Pick an end date that is today or later.';
   if (to < from) return 'Pick an end date on or after the start.';
@@ -77,5 +84,5 @@ function applyBreaks(breaks, gameIds, action, today, playedToday = false) {
   return b;
 }
 
-module.exports = { cleanBreaks, restSet, usedInMonth, canRestToday, applyBreaks, localDay, rangeError, span,
+module.exports = { cleanBreaks, restSet, usedInMonth, canRestToday, applyBreaks, playedToday, localDay, rangeError, span,
   PER_MONTH, MAX_RANGE_DAYS, BACK_DAYS, MAX_TRIPS, MAX_REST };
