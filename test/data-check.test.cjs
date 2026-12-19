@@ -216,3 +216,10 @@ test('checkBosses: duplicate weekly ids (many materials per boss) count each bos
   const some = checkBosses({ bosses: [{ id: 'a', kind: 'weekly', elements: ['Pyro'] }] }, ids);
   assert.deepEqual(some.map((f) => f.text), ['2 bosses have no element advice']);
 });
+
+test('checkBosses: an unknown element is a warning and does not count as advice', () => {
+  const { checkBosses } = require('../electron/data-check.cjs');
+  const out = checkBosses({ bosses: [{ id: 'a', kind: 'weekly', elements: ['Imaginary'] }, { id: 'w', kind: 'world', avoid: ['Quantum', 'Pyro'] }] }, ['a'], 'genshin', ['Pyro', 'Hydro']);
+  assert.deepEqual(out.map((f) => [f.level, f.text]), [['warn', 'Unknown element Imaginary for boss a'], ['warn', 'Unknown element Quantum for boss w'], ['info', '1 bosses have no element advice']]);
+  assert.equal(out.some((f) => f.level === 'ok'), false);
+});

@@ -14,7 +14,7 @@ const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const validDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parseDay(s)) && new Date(parseDay(s)).getDate() === Number(s.slice(8, 10));
 
 // Gyldige sykluser: ukjent modus, ugyldig dato, ukjent plass og fiender uten navn fjernes.
-export function cleanCycles(raw, modes) {
+export function cleanCycles(raw, modes, elementNames) {
   if (!Array.isArray(raw)) return [];
   const out = [];
   for (const c of raw) {
@@ -24,7 +24,7 @@ export function cleanCycles(raw, modes) {
     for (const h of c.halves) {
       if (!mode.halves.some((x) => x.slot === h?.slot)) continue;
       const enemies = (Array.isArray(h.enemies) ? h.enemies : []).filter((e) => str(e?.name)).map((e) => ({ name: str(e.name), boss: e.boss === true }));
-      const elements = (Array.isArray(h.elements) ? h.elements : []).map(str).filter(Boolean);
+      const elements = (Array.isArray(h.elements) ? h.elements : []).map(str).filter((e) => e && (!elementNames || elementNames.includes(e)));
       halves.push({ slot: h.slot, enemies, ...(elements.length ? { elements } : {}) });
     }
     if (halves.length) out.push({ mode: mode.name, start: str(c.start), source: str(c.source), halves });

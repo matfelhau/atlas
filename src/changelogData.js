@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'Bosses and suggested teams in Genshin Endgame: a team from your owned characters for every boss' },
+      { type: 'new', area: 'Games', text: 'Echo of War for Honkai: Star Rail: tick off your weekly boss runs on the Endgame page' },
       { type: 'new', area: 'Games', text: 'Log Star Rail Universe runs and track weekly points and best clears' },
       { type: 'new', area: 'Games', text: 'Enter Star Rail relics and compare substat rolls across equipped pieces in Gear' },
       { type: 'new', area: 'Games', text: 'Track Eidolons in Star Rail and Constellations in Genshin for characters you own' },

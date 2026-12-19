@@ -3,7 +3,7 @@ import { Toggle } from '../settingsParts.jsx';
 import { Avatars } from './Readiness.jsx';
 import { buildsByChar } from '../roster.js';
 import { buildContext, evaluate, addWish, share } from '../endgame.js';
-import { allBosses } from '../weeklyBosses.js';
+import { bossesFor } from '../weeklyBosses.js';
 import { bossRows, bossTeam, bannerFits, dateText, NO_MATCH } from '../bosses.js';
 
 const EMPTY = {
@@ -26,8 +26,9 @@ export default function BossTeams({ game, mod, details, state, wish, setWish }) 
       characters: mod.characters, owned: state.owned?.[game.id], builds: state.builds?.[game.id], details,
       targets: state.targets?.[game.id], presets: mod.targetPresets, buildsByChar,
     });
+    const known = (mod.elements || []).map(([name]) => name);
     const modes = evaluate({ game, endgame: mod.endgame, teams: state.teams?.[game.id], ctx, now });
-    const rows = bossRows(allBosses(details), mod.bosses.list, modes).map((r) => ({ ...r, ...bossTeam(r, ctx) }));
+    const rows = bossRows(bossesFor(game, details), mod.bosses.list, modes, known).map((r) => ({ ...r, ...bossTeam(r, ctx, known) }));
     const fits = Object.fromEntries(rows.map((r) => [r.key, bannerFits(r, ctx, banners, now)]));
     const shares = Object.fromEntries(Object.entries(ctx.rows).map(([id, list]) => [id, share(list)]));
     return { rows, fits, shares };

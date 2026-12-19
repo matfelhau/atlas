@@ -244,3 +244,10 @@ test('suggestTeam leaves out avoid elements, and without avoid gives the same te
   assert.deepEqual(suggestTeam({ avoid: ['Pyro'] }, ctx), ['b', 'c', 'd', 'e']);
   assert.deepEqual(suggestTeam({ elements: ['Electro'], avoid: ['Hydro'] }, ctx), ['d', 'e', 'a', 'f']);
 });
+
+test('cleanCycles removes elements the game does not have when given the element names', () => {
+  const [c] = cleanCycles([cyc('Spiral Abyss', '2026-12-16', [half({ elements: ['Imaginary', 'Pyro'] })])], MODES, ['Pyro', 'Hydro']);
+  assert.deepEqual(c.halves[0].elements, ['Pyro']);
+  const [d] = cleanCycles([cyc('Spiral Abyss', '2026-12-16', [half({ elements: ['Imaginary'] })])], MODES, ['Pyro', 'Hydro']);
+  assert.equal('elements' in d.halves[0], false);
+});

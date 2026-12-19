@@ -7,12 +7,14 @@ const os = require('os');
 const path = require('path');
 const Builds = require('../electron/builds.cjs');
 const Scanner = require('../electron/scanner.cjs');
+const genshin = require('../electron/scan/genshin.cjs');
+const game = require('../electron/games/index.cjs').find((g) => g.id === 'genshin');
 const settings = require('../electron/settings.cjs');
 const demo = require('../electron/demo.cjs');
 
-const data = Scanner.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
+const data = genshin.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-builds-'));
-const make = (dir = tmp()) => new Scanner(dir, { data, capture: async () => [], encode: (b) => b, ocr: async () => '' });
+const make = (dir = tmp()) => new Scanner(dir, { layout: genshin, game, data, capture: async () => [], encode: (b) => b, ocr: async () => '' });
 const on = { demo: true, scanner: true };
 const off = { demo: false, scanner: true };
 
@@ -20,7 +22,7 @@ test('demo on and nothing scanned shows the demo builds', () => {
   for (const scanner of [null, make()]) {
     const b = Builds.builds(on, scanner);
     assert.equal(b.demo, true);
-    assert.deepEqual(b.chars, Scanner.mergeBuilds(demo.BUILDS, demo.SCANS));
+    assert.deepEqual(b.chars, genshin.mergeBuilds(demo.BUILDS, demo.SCANS));
     assert.equal(b.chars[10000052].level, 90);
     assert.ok(b.chars[10000102].scanned);
     assert.equal(b.scan.count, 0);

@@ -106,3 +106,23 @@ test('bannerFits: now before next, earlier date first, rarity, name, limit', () 
 });
 
 test('dateText is a fixed date', () => assert.match(dateText(NOW), /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}$/));
+
+// Codex finding: an element the game does not have ("Imaginary") must never produce a team.
+test('unknown elements: bossRows drops them so no team is suggested and the row has no advice', () => {
+  const known = ['Pyro', 'Hydro'];
+  const unknownOnly = bossRows(weekly, [{ id: 'w1', kind: 'weekly', elements: ['Imaginary'], avoid: ['Quantum'] }], [], known);
+  assert.deepEqual(unknownOnly[0].elements, []);
+  assert.deepEqual(unknownOnly[0].avoid, []);
+  const ctx = { owned: new Set(['a', 'b', 'c', 'd']), chars: Object.fromEntries(['a', 'b', 'c', 'd'].map((id) => [id, { name: id, element: 'Pyro', rarity: 5 }])), rows: {} };
+  assert.deepEqual(bossTeam(unknownOnly[0], ctx), { team: null, reason: NO_WEAKNESS });
+  const eg = bossRows([], [], [{ mode: 'Spiral Abyss', picked: {}, halves: [half({ elements: ['Imaginary'] })] }], known);
+  assert.deepEqual(bossTeam(eg[0], ctx), { team: null, reason: NO_HALF_ELEMENT });
+  const mixed = bossRows([], [], [{ mode: 'Spiral Abyss', picked: {}, halves: [half({ elements: ['Imaginary', 'Pyro'] })] }], known);
+  assert.deepEqual(mixed[0].elements, ['Pyro']);
+});
+
+test('bossTeam rejects a raw unknown element when given the known list', () => {
+  const ctx = { owned: new Set(['a', 'b', 'c', 'd']), chars: Object.fromEntries(['a', 'b', 'c', 'd'].map((id) => [id, { name: id, element: 'Pyro', rarity: 5 }])), rows: {} };
+  const r = { kind: 'weekly', elements: ['Imaginary'], avoid: [] };
+  assert.deepEqual(bossTeam(r, ctx, ['Pyro']), { team: null, reason: NO_WEAKNESS });
+});

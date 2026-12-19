@@ -33,9 +33,11 @@ export function cleanBosses(raw, elementNames) {
 
 // One row per boss: weekly (name order, advice added by id), world (by name), then endgame (mode, half, name).
 // weekly = [{ id, name }], list = cleaned boss file, modes = evaluate() result.
-export function bossRows(weekly, list, modes) {
+// known = the game's element names: unknown elements are dropped from every row, so a typo or a foreign element never makes a team.
+export function bossRows(weekly, list, modes, known) {
+  const keep = (l) => (known ? (l || []).filter((e) => known.includes(e)) : l || []);
   const entries = Array.isArray(list) ? list : [];
-  const advice = (b) => ({ elements: b?.elements || [], avoid: b?.avoid || [] });
+  const advice = (b) => ({ elements: keep(b?.elements), avoid: keep(b?.avoid) });
   const rows = (Array.isArray(weekly) ? weekly : []).map((w) => ({
     key: `weekly:${w.id}`, id: w.id, name: w.name, kind: 'weekly', where: '', ...advice(entries.find((b) => b.kind === 'weekly' && b.id === w.id)), team: undefined,
   }));
@@ -47,7 +49,7 @@ export function bossRows(weekly, list, modes) {
     for (const h of m.halves || []) {
       const bosses = (h.enemies || []).filter((e) => e.boss).map((e) => e.name).sort((a, b) => a.localeCompare(b));
       for (const name of bosses) {
-        endgame.push({ key: `endgame:${m.mode}:${h.slot}:${name}`, id: name, name, kind: 'endgame', where: `${m.mode} · ${h.title}`, elements: h.elements || [], avoid: [], team: h.suggestion });
+        endgame.push({ key: `endgame:${m.mode}:${h.slot}:${name}`, id: name, name, kind: 'endgame', where: `${m.mode} · ${h.title}`, elements: keep(h.elements), avoid: [], team: h.suggestion });
       }
     }
   }
@@ -58,8 +60,9 @@ export function bossRows(weekly, list, modes) {
 const withMatch = (team, elements, ctx) => ({ team, match: !elements.length || team.some((id) => elements.includes(ctx.chars?.[id]?.element)) });
 
 // { team: [id], match } or { team: null, reason }. First matching reason wins.
-export function bossTeam(row, ctx) {
-  const elements = row?.elements || [], avoid = row?.avoid || [];
+export function bossTeam(row, ctx, known) {
+  const keep = (l) => (known ? (l || []).filter((e) => known.includes(e)) : l || []);
+  const elements = keep(row?.elements), avoid = keep(row?.avoid);
   if (row?.kind === 'endgame') {
     if (!elements.length) return { team: null, reason: NO_HALF_ELEMENT };
     return row.team ? withMatch(row.team, elements, ctx) : { team: null, reason: TOO_FEW };

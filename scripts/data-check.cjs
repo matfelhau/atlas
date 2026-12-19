@@ -93,7 +93,7 @@ async function main() {
   checkQuests(require('../src/data/genshin-story.json').quests, require('../src/data/genshin-characters.json'));
   const args = process.argv.slice(2);
   if (args.includes('--refresh')) await refresh();
-  const findings = checkData({ games, banners: read(BANNERS), events: read(EVENTS), endgame: read(ENDGAME), bosses: require('../src/data/genshin-bosses.json'), weeklyIds: Object.values(require('../src/data/genshin-details.json').materials || {}).map((m) => m?.boss?.id).filter(Boolean), patchChanges: Object.fromEntries(games.filter((g) => g.features?.includes('patch-changes')).map((g) => [g.id, read(patchChangesFile(g.id))])) });
+  const findings = checkData({ games, banners: read(BANNERS), events: read(EVENTS), endgame: read(ENDGAME), bosses: require('../src/data/genshin-bosses.json'), elementNames: (await import('../src/games/genshin.js')).ELEMENTS.map(([n]) => n), weeklyIds: Object.values(require('../src/data/genshin-details.json').materials || {}).map((m) => m?.boss?.id).filter(Boolean), patchChanges: Object.fromEntries(games.filter((g) => g.features?.includes('patch-changes')).map((g) => [g.id, read(patchChangesFile(g.id))])) });
   process.stdout.write(report(findings) + '\n');
   const { characters } = require('../src/data/hsr-characters.json');
   const issues = await checkHsr(characters).catch(e => ['HoYoWiki check failed: ' + e.message]);
