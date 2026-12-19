@@ -160,3 +160,24 @@ test('parseDexHome skips impossible counts and returns [] for empty text', () =>
   assert.deepEqual(parseDexHome(null, null, DEX_CATS), []);
   assert.deepEqual(parseDexHome('Creatures 1/2', [], undefined), []);
 });
+
+// Codex on #308: one OCR line that holds two labels must not give either category the other's count.
+for (const sep of [':', '/', ' | ', '|', ',', '', ' ']) {
+  test(`parseDexHome rejects a count after two labels joined by ${JSON.stringify(sep)}`, () => {
+    const words = [{ text: '44/50', conf: 98 }];
+    const r = parseDexHome(`Creatures${sep}Plants 44/50`, words, DEX_CATS);
+    assert.deepEqual(r, [], 'neither Creatures nor Plants takes 44/50');
+    const two = parseDexHome(`Creatures 3/160\nCreatures${sep}Plants 44/50`, words, DEX_CATS);
+    assert.deepEqual(two.map((x) => [x.id, x.have, x.total]), [['creatures', 3, 160]], 'Creatures keeps 3/160');
+  });
+}
+
+test('parseDexHome rejects a next-line count when the label line also names another category', () => {
+  assert.deepEqual(parseDexHome('Creatures:Plants\n44/50', [], DEX_CATS), []);
+});
+
+test('parseDexHome still reads a label that contains another label as a word', () => {
+  const cats = [{ id: 'fish', label: 'Fish' }, { id: 'rare', label: 'Rare fish' }];
+  assert.deepEqual(parseDexHome('Rare fish 4/20', [], cats).map((x) => [x.id, x.have]), [['rare', 4]]);
+  assert.deepEqual(parseDexHome('Rare fish 4/20\nFish 9/30', [], cats).map((x) => [x.id, x.have]), [['fish', 9], ['rare', 4]]);
+});

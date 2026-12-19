@@ -121,8 +121,14 @@ function parseDexHome(text, words, categories) {
     if (at < 0) continue;
     // A count never crosses another category label: text between this label and its n/m must not name another category.
     const others = (Array.isArray(categories) ? categories : []).filter((c) => c !== cat).map((c) => ({ name: c.label }));
+    // Labels may be joined ("CreaturesPlants") or split by ':', '/', '|' or ',' on one OCR line, so check both
+    // the letters run together (with this category's own label taken out) and each word on its own.
+    const flat = (t) => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
     const names = (t) => {
-      const w = t.split(/\s+/).filter(Boolean);
+      const rest = flat(t).split(flat(cat.label)).join(' ');
+      if (others.some((o) => flat(o.name) && rest.includes(flat(o.name)))) return true;
+      const own = String(cat.label).split(/[^A-Za-z0-9']+/).filter(Boolean).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^A-Za-z0-9]*');
+      const w = (own ? String(t).replace(new RegExp(own, 'ig'), ' ') : String(t)).split(/[^A-Za-z0-9']+/).filter(Boolean);
       return others.some((o) => {
         const n = String(o.name).split(/\s+/).filter(Boolean).length || 1;
         for (let i = 0; i + n <= w.length; i++) if (findName([w.slice(i, i + n).join(' ')], [o])) return true;
