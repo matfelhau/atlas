@@ -13,10 +13,12 @@ export function capRows(game, stored, checks, now) {
   const week = gameWeek(now, reset, 1);
   if (!caps.length || week === null) return [];
   const entry = WeeklyCaps.read(stored)[game.id];
-  const reads = entry && entry.week === week ? entry.reads : {};
+  const all = entry ? entry.reads : {};
   const resetAt = nextReset(now, reset, 1);
   const rows = caps.map((cap) => {
-    const r = reads[cap.id] || null;
+    // A read counts only if it was made in this game week; the stored week label is ignored when it disagrees.
+    const raw = all[cap.id] || null;
+    const r = raw && gameWeek(raw.at, reset, 1) === week ? raw : null;
     const value = r ? r.value : null;
     const limit = r?.max ?? cap.max ?? null;
     const item = cap.checklist ? items(game).find((i) => i.id === cap.checklist) : null;

@@ -109,3 +109,14 @@ test('lane() returns caps, and a lane with only caps is not empty', () => {
   assert.equal(lane({ id: 'z', name: 'Z' }, {}, NOW).empty, true);
   assert.equal(lane(bare, {}, NOW).caps.length, 0);
 });
+
+test('boundary: a read 1 ms before reset is last week even when its stored week says the new week', () => {
+  const RESET = at(2026, 12, 21, 4);
+  const wrong = store({ b: rd(3, 3, RESET - 1), a: rd(5, null, RESET) }, '2026-12-21');
+  const checks = {};
+  const rows = capRows(game, wrong, checks, RESET);
+  assert.equal(by(rows, 'b').state, 'unknown', 'Hunt-style 3/3 from 1 ms before reset is not Done');
+  assert.equal(by(rows, 'b').value, null);
+  assert.equal(by(rows, 'a').state, 'part', 'a read at the reset moment counts');
+  assert.equal(by(capRows(game, store({ b: rd(3, 3, RESET - 1) }, WEEK), {}, RESET - 1), 'b').state, 'done', 'still done inside its own week');
+});
