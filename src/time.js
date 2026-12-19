@@ -114,8 +114,11 @@ export function summary(list, period, bars) {
   const days = Math.max(1, Math.round((Math.min(to, Date.now()) - from) / DAY));
   let previous = null;
   if (period !== 'all') {
-    const len = to - from;
-    previous = list.reduce((n, s) => n + overlap(s, from - len, from), 0);
+    // Forrige periode i kalenderdager/-måneder (ikke faste ms), så sommertid og skuddår ikke flytter grensen.
+    const f = new Date(from);
+    if (period === '1y') f.setMonth(f.getMonth() - bars.length);
+    else f.setDate(f.getDate() - (period === '90d' ? 7 : 1) * bars.length);
+    previous = list.reduce((n, s) => n + overlap(s, +f, from), 0);
   }
   const inside = list.filter((s) => overlap(s, from, to) > 0);
   return { total, perDay: total / days, previous, sessions: inside.length, from };
@@ -128,8 +131,9 @@ export function rhythm(list, from = 0) {
     let t = Math.max(s.start, from);
     while (t < s.end) {
       const d = new Date(t);
-      const next = new Date(d); next.setMinutes(0, 0, 0); next.setHours(next.getHours() + 1);
-      const end = Math.min(s.end, +next);
+      // Neste hele klokketime etter lokal veggklokke (minutt/sekund), så 30-minutters sommertid (Lord Howe) havner i riktig time.
+      const toNext = HOUR - (d.getMinutes() * 60_000 + d.getSeconds() * 1000 + d.getMilliseconds());
+      const end = Math.min(s.end, t + toNext);
       grid[(d.getDay() + 6) % 7][d.getHours()] += end - t;
       t = end;
     }

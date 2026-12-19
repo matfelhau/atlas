@@ -221,6 +221,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .w-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px;
   font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--head); }
 .w-head.link:hover { color: var(--head-hover); }
+/* Knapper i en widget-overskrift er vanlige knapper (DESIGN.md §4.1), ikke små versaler som overskriften. */
+.w-head .btn { letter-spacing: 0; text-transform: none; }
 .w-note { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .big { font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .small { font-size: 12px; }
@@ -1284,6 +1286,9 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ov-cards > .widget > .btn { align-self: flex-start; }
 .acct-stamina { display: grid; gap: 4px; margin-bottom: 8px; }
 .acct-pulls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+/* Lange målnavn eller chiper brytes til neste linje i stedet for å skyve siden sideveis. */
+.acct-pulls .kv-row { flex-wrap: wrap; justify-content: space-between; }
+.acct-pulls .kv-row > span:last-child { margin-left: auto; text-align: right; }
 .acct-pity { display: grid; gap: 4px; }
 .acct-show { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .ov-cards .empty { padding: 16px 0; }

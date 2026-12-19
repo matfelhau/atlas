@@ -6,6 +6,20 @@ const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
 const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds'];
 const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
 
+test('ranks follows Roster with the game label and falls back to Roster without the feature', () => {
+  const game = { id: 'example', genre: 'gacha', ranks: { plural: 'Stars' } };
+  const route = resolve(['characters', 'ranks'], game);
+  assert.equal(route.item, '');
+  assert.equal(route.view, 'ranks');
+  const visible = pick(menuFor(game, ['characters', 'ranks']), route);
+  assert.equal(visible.view, 'ranks');
+  assert.equal(visible.item.views[0].key, 'roster');
+  assert.deepEqual(visible.item.views[1], { key: 'ranks', label: 'Stars', href: '#/game/example/characters/ranks' });
+  const hidden = pick(menuFor(game, ['characters']), route);
+  assert.equal(hidden.view, 'roster');
+  assert.ok(!hidden.item.views.some((v) => v.key === 'ranks'));
+});
+
 test('gacha with every feature has the four sections', () => {
   const m = menuFor(gacha, ALL);
   assert.deepEqual(keys(m), [
@@ -272,6 +286,36 @@ test('resolve: the views of Characters are not character ids (idea 98)', () => {
   assert.equal(pick(menu, resolve(['characters'], gacha)).view, 'roster');
   assert.equal(pick(menu, resolve(['characters', 'furina'], gacha)).view, 'roster');
   assert.equal(pick(menu, resolve(['characters', 'patch-changes'], gacha)).view, 'patch-changes');
+});
+
+test('rolls alone opens Gear without tabs, including on the direct route', () => {
+  const menu = menuFor(gacha, ['rolls']);
+  for (const path of [['gear'], ['gear', 'rolls'], ['gear', 'artifacts']]) {
+    const { section, item, view } = pick(menu, resolve(path, gacha));
+    assert.equal(section.key, 'account');
+    assert.equal(item.key, 'gear');
+    assert.deepEqual(item.views, []);
+    assert.equal(view, 'rolls');
+  }
+});
+
+test('Substat rolls follows Artifacts without changing the Gear default', () => {
+  const menu = menuFor(gacha, ['gear', 'rolls']);
+  const { item, view } = pick(menu, resolve(['gear'], gacha));
+  assert.equal(view, 'weapons');
+  assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts', 'rolls']);
+  assert.deepEqual(item.views[2], { key: 'rolls', label: 'Substat rolls', href: '#/game/genshin/gear/rolls' });
+  assert.equal(pick(menu, resolve(['gear', 'rolls'], gacha)).view, 'rolls');
+  assert.equal(pick(menuFor(gacha, ['gear']), resolve(['gear', 'rolls'], gacha)).view, 'weapons');
+});
+
+test('the Gear route renders the rolls page for a manual game with no characters selected', async () => {
+  const { render } = await import('./helpers/render.mjs');
+  const game = { id: 'hsr', genre: 'gacha', features: ['rolls'], gear: { source: 'manual', slots: [], props: [] } };
+  const state = { sessions: [], owned: {} };
+  const html = await render('../../src/pages/Game.jsx', { game, state, tab: 'gear', item: 'rolls' });
+  assert.match(html, /href="#\/game\/hsr\/characters\/roster">Open characters/);
+  assert.doesNotMatch(html, /href="#\/game\/hsr\/gear\//);
 });
 
 test('gear defaults to weapons', () => {

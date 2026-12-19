@@ -1,6 +1,6 @@
 // Gear (Genshin › Account › Gear › Artifacts): siste skannede artefakt og hvem den er sett på. Delt mellom main
 // (skanneren og set-gear) og renderer (src/gear.js), så validering og signatur finnes ett sted. Testes i test/gear-store.test.cjs.
-// Lagret form (store-nøkkel "gear"): { [spillId]: { last: { relic, char, at, owner } | null, weapons: [] } }
+// Lagret form: { [spillId]: { last, weapons, worn: { [char]: { [slot]: piece } } } }
 // relic er slik scan-parse.cjs gir den: { slot, set, setName, level, rarity, main: {prop, value}, subs: [{prop, value}] }.
 // owner er bare et merke brukeren har satt ("Mark as"); uten merke utledes eieren fra den siste skanningen.
 const SLOTS = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
@@ -78,8 +78,8 @@ function upsertWeapon(list, read, now) {
 
 function recordWeapon(all, gameIds, gameId, read, now) {
   if (!gameIds?.includes(gameId)) return null;
-  const base = cleanGear(all);
-  const entry = base[gameId] || { last: null, weapons: [] };
+  const base = gearForWrite(all);
+  const entry = base[gameId] || { last: null, weapons: [], worn: {} };
   const weapons = upsertWeapon(entry.weapons, read, now);
   return weapons && { ...base, [gameId]: { ...entry, weapons } };
 }
@@ -100,13 +100,69 @@ function manualWeapons(list, value, at) {
   return edit ? list.map(x => x === prev ? w : x) : capped([...list, w]);
 }
 
+// Storage is shared across games. A scanner update has no schemas for the other
+// games, so check the structure on reload and the game's rules on every edit.
+function cleanWorn(piece, schema) {
+  if (!plain(piece) || !num(piece.at) || piece.at < 0 || !['manual', 'scan'].includes(piece.src)) return null;
+  const { level = null, rarity = null, main, subs, at, src } = piece;
+  if (piece.slot != null && (!id(piece.slot) || (schema && !schema.slots?.some(s => s.id === piece.slot)))) return null;
+  if (level !== null && !(Number.isInteger(level) && level >= 0 && (!schema || level <= schema.maxLevel))) return null;
+  if (rarity !== null && !(Number.isInteger(rarity) && rarity > 0)) return null;
+  const set = typeof piece.set === 'string' ? piece.set.trim() : piece.set ?? null;
+  if (set !== null && (typeof set !== 'string' || !set || set.length > 60)) return null;
+  if (!Array.isArray(subs) || subs.length > MAX_SUBS) return null;
+  const seen = new Set();
+  const validStat = (s, sub) => {
+    if (!plain(s) || !id(s.prop) || seen.has(s.prop)) return false;
+    if (s.value != null && (!num(s.value) || s.value < 0)) return false;
+    seen.add(s.prop);
+    return !schema || schema.props?.some(p => p.id === s.prop && (!sub || p.sub === true));
+  };
+  if (!validStat(main, false)) return null;
+  const cleaned = [];
+  let total = 0;
+  for (const sub of subs) {
+    if (!validStat(sub, true)) return null;
+    const { prop, value = null, rolls = null } = sub;
+    if (rolls !== null && !within(rolls, 6)) return null;
+    total += rolls ?? 0;
+    if (total > 9) return null;
+    cleaned.push({ prop, value, rolls });
+  }
+  return { set, level, rarity, main: { prop: main.prop, value: main.value ?? null }, subs: cleaned, at, src };
+}
+
+function cleanSlots(value) {
+  const worn = {};
+  if (!plain(value)) return worn;
+  for (const [char, slots] of Object.entries(value)) {
+    if (!id(char) || char === '__proto__' || !plain(slots)) continue;
+    const pieces = {};
+    for (const [slot, piece] of Object.entries(slots)) {
+      if (!id(slot) || slot === '__proto__') continue;
+      const clean = cleanWorn(piece);
+      if (clean) pieces[slot] = clean;
+    }
+    if (Object.keys(pieces).length) worn[char] = pieces;
+  }
+  return worn;
+}
+
+// A save must not discard sibling collections owned by other gear features.
+// Only cleanGear's validated projection is returned to the renderer.
+function gearForWrite(all) {
+  const clean = cleanGear(all);
+  for (const id of Object.keys(clean)) clean[id] = { ...all[id], ...clean[id] };
+  return clean;
+}
+
 function cleanGear(value) {
   const out = {};
   if (!plain(value)) return out;
   for (const [gameId, e] of Object.entries(value)) {
     if (!id(gameId) || !plain(e)) continue;
     const weapons = Array.isArray(e.weapons) ? e.weapons.map(cleanWeapon).filter(Boolean) : [];
-    out[gameId] = { last: cleanLast(e.last), weapons: capped([...new Map(weapons.map(w => [w.id, w])).values()]) };
+    out[gameId] = { last: cleanLast(e.last), weapons: capped([...new Map(weapons.map(w => [w.id, w])).values()]), worn: cleanSlots(e.worn) };
   }
   return out;
 }
@@ -114,13 +170,31 @@ function cleanGear(value) {
 // Samme artefakt (sett, slot, hovedstat, substats, nivå)? Brukes for å se om en karakter fortsatt har den på seg.
 const signature = (r) => (r ? JSON.stringify([r.set ?? null, r.slot, r.main?.prop, r.main?.value, (r.subs || []).map((s) => [s.prop, s.value]), r.level ?? null]) : null);
 
-// Apply one artifact or weapon change without overwriting the other collection.
+// Apply one change without overwriting the other collections.
 // Gir hele det nye objektet, eller null ved ukjent spill, ugyldig artefakt eller eier som ikke er eid.
-function applyGear(all, gameIds, gameId, value, owned = []) {
+function applyGear(all, gameIds, gameId, value, owned = [], schema) {
   if (!Array.isArray(gameIds) || !gameIds.includes(gameId) || !plain(value)) return null;
   if (Object.keys(value).length !== 1) return null;
-  const base = cleanGear(all);
-  const entry = base[gameId] || { last: null, weapons: [] };
+  const base = gearForWrite(all);
+  const entry = base[gameId] || { last: null, weapons: [], worn: {} };
+  if ('worn' in value) {
+    if (schema?.source !== 'manual' || !plain(value.worn)) return null;
+    const { char, slot, piece } = value.worn;
+    if (!id(char) || char === '__proto__' || !Array.isArray(owned) || !owned.includes(char) ||
+        !id(slot) || slot === '__proto__' || !schema.slots?.some(s => s.id === slot)) return null;
+    const worn = entry.worn;
+    if (piece === null) {
+      if (!Object.hasOwn(worn, char) || !Object.hasOwn(worn[char], slot)) return null;
+      delete worn[char][slot];
+      if (!Object.keys(worn[char]).length) delete worn[char];
+    } else {
+      if (!plain(piece) || (piece.slot != null && piece.slot !== slot)) return null;
+      const clean = cleanWorn({ ...piece, at: Date.now(), src: 'manual' }, schema);
+      if (!clean) return null;
+      worn[char] = { ...worn[char], [slot]: clean };
+    }
+    return { ...base, [gameId]: entry };
+  }
   if ('last' in value) {
     const last = cleanLast(value.last);
     if (!last) return null;
@@ -148,9 +222,11 @@ function recordScan(all, gameIds, gameId, result, now) {
 
 // The scanner alone can write last. Never trust IDs or sources supplied for new copies.
 function rendererAction(games, gameId, value) {
-  if (!plain(value) || Object.keys(value).length !== 1 || !Array.isArray(games) ||
-      !games.some(g => g?.id === gameId && g.features?.includes('gear'))) return null;
+  if (!plain(value) || Object.keys(value).length !== 1 || !Array.isArray(games)) return null;
+  const game = games.find(g => g?.id === gameId);
   const key = Object.keys(value)[0];
+  if (key === 'worn') return game?.features?.includes('rolls') && game.gear?.source === 'manual' && plain(value.worn) ? key : null;
+  if (!game?.features?.includes('gear')) return null;
   if (key === 'owner' || key === 'removeWeapon') return id(value[key]) ? key : null;
   if (key !== 'addWeapon' && key !== 'editWeapon') return null;
   const w = value[key];
@@ -160,9 +236,11 @@ function rendererAction(games, gameId, value) {
 }
 
 function rendererChange(all, games, gameId, value, owned) {
-  if (!rendererAction(games, gameId, value)) return null;
-  const gear = applyGear(all, [gameId], gameId, value, owned);
-  return gear && { gear, reply: gear[gameId].weapons };
+  const action = rendererAction(games, gameId, value);
+  if (!action) return null;
+  const schema = games.find(g => g?.id === gameId).gear;
+  const gear = applyGear(all, [gameId], gameId, value, owned, schema);
+  return gear && { gear, reply: action === 'worn' ? gear[gameId].worn : gear[gameId].weapons };
 }
 
-module.exports = { rendererAction, rendererChange, MAX_WEAPONS, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, applyGear, recordScan, signature };
+module.exports = { rendererAction, rendererChange, MAX_WEAPONS, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanWorn, cleanGear, applyGear, recordScan, signature };
