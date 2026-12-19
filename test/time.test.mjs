@@ -158,11 +158,47 @@ test('resetEvents: monthly resets land on that day every month, at the server ti
   assert.equal(ev[0].at, serverTime(new Date(2026, 11, 16).getTime(), '04:00 UTC+1'));
 });
 
+test('resetEvents includes the server month at the exact boundary and respects retirement', async () => {
+  const { resetEvents } = await import('../src/time.js');
+  const rule = { monthly: 1, at: '04:00 UTC+8' };
+  const game = { id: 'test', resets: [
+    { ...rule, name: 'A', until: '2027-02-01' },
+    { ...rule, name: 'B' },
+  ] };
+  const jan = Date.UTC(2026, 11, 31, 20);
+  const feb = Date.UTC(2027, 0, 31, 20);
+  const zone = process.env.TZ;
+  try {
+    for (const tz of ['UTC', 'America/Los_Angeles', 'Asia/Shanghai', 'Pacific/Honolulu']) {
+      process.env.TZ = tz;
+      assert.deepEqual(resetEvents(game, jan - HOUR, jan - 1), [], tz);
+      assert.deepEqual(resetEvents(game, jan, jan).map(e => [e.name, e.at]), [['A', jan], ['B', jan]], tz);
+      assert.deepEqual(resetEvents(game, jan + 1, feb).map(e => [e.name, e.at]), [['B', feb]], tz);
+    }
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});
+
 test('resetEvents: cycles count forward from a known reset, never backwards', async () => {
   const { resetEvents } = await import('../src/time.js');
   const g = { id: 'zzz', resets: [{ name: 'Shiyu Defense', every: 14, from: '2026-12-25', at: '04:00 UTC+1' }] };
   const ev = resetEvents(g, new Date(2026, 11, 1).getTime(), new Date(2027, 0, 31).getTime());
   assert.deepEqual(ev.map((e) => new Date(e.at).toISOString().slice(0, 10)), ['2026-12-25', '2027-01-08', '2027-01-22']);
+});
+
+test('resetEvents: until stops new cycles from that date, no until is unchanged', async () => {
+  const { resetEvents } = await import('../src/time.js');
+  const r = { name: 'Shiyu Defense', every: 14, from: '2026-12-25', at: '04:00 UTC+1' };
+  const from = new Date(2026, 11, 1).getTime(), to = new Date(2027, 0, 31).getTime();
+  const days = (g) => resetEvents(g, from, to).map((e) => new Date(e.at).toISOString().slice(0, 10));
+  assert.deepEqual(days({ id: 'zzz', resets: [{ ...r, until: '2027-01-22' }] }), ['2026-12-25', '2027-01-08']);
+  assert.deepEqual(days({ id: 'zzz', resets: [{ ...r, until: '2027-01-23' }] }), ['2026-12-25', '2027-01-08', '2027-01-22']);
+  assert.deepEqual(days({ id: 'zzz', resets: [{ ...r, until: '2026-12-25' }] }), []);
+  assert.deepEqual(days({ id: 'zzz', resets: [r] }), ['2026-12-25', '2027-01-08', '2027-01-22']);
+  const m = resetEvents({ id: 'g', resets: [{ name: 'A', monthly: 16, at: '04:00 UTC+1', until: '2027-01-16' }] }, from, to);
+  assert.equal(m.length, 1);
 });
 
 test('resetEvents: nothing for games without resets or with a broken rule', async () => {
@@ -234,4 +270,45 @@ test('rest bridges only covered gaps, never adds played days', () => {
   assert.equal(streak(list.slice(0, 1), d(3), rest).current, 0);
   assert.equal(streak(list, d(8), rest).rested, 0);
   assert.equal(streak(list, d(5), rest).current, 3);
+});
+
+test('PERIODS has five choices in order, 1Y between 90D and All', async () => {
+  const { PERIODS } = await import('../src/time.js');
+  assert.deepEqual(PERIODS, [['7d', '7D'], ['30d', '30D'], ['90d', '90D'], ['1y', '1Y'], ['all', 'All']]);
+});
+
+test('periodFrom equals the first bucket for every period but all', async () => {
+  const { periodFrom, PERIODS } = await import('../src/time.js');
+  for (const [k] of PERIODS) {
+    if (k === 'all') assert.equal(periodFrom(k), 0);
+    else assert.equal(periodFrom(k), buckets([], k)[0].from, k);
+  }
+  assert.equal(periodFrom('nope'), 0);
+});
+
+test('periodFrom with a fixed now: 7D, 30D, 90D and 1Y', async () => {
+  const { periodFrom } = await import('../src/time.js');
+  const now = new Date(2026, 2, 31, 15).getTime(); // tirsdag 31. mars
+  assert.equal(periodFrom('7d', now), new Date(2026, 2, 25).getTime());
+  assert.equal(periodFrom('30d', now), new Date(2026, 1, 30).getTime());
+  assert.equal(periodFrom('90d', now), new Date(2026, 0, 5).getTime()); // mandag 12 uker før 30. mars
+  assert.equal(periodFrom('1y', now), new Date(2025, 3, 1).getTime());
+  assert.equal(buckets([], '1y', now)[0].from, new Date(2025, 3, 1).getTime());
+});
+
+test('buckets 1y gives 12 month buckets, the last one now', () => {
+  const b = buckets([], '1y');
+  assert.equal(b.length, 12);
+  assert.equal(b.filter((x) => x.now).length, 1);
+  assert.equal(b[11].now, true);
+  assert.ok(b.every((x, i) => i === 0 || x.from === b[i - 1].to));
+  assert.ok(b.every((x) => x.title && x.tick !== undefined && Number.isFinite(x.ms)));
+});
+
+test('buckets 1y sums play into months and leaves out older play', () => {
+  const now = new Date(2026, 5, 15, 12).getTime();
+  const inside = s('g', new Date(2025, 7, 10, 20).getTime(), HOUR);
+  const older = s('g', new Date(2025, 4, 10, 20).getTime(), HOUR);
+  const b = buckets([inside, older], '1y', now);
+  assert.equal(b.reduce((n, x) => n + x.ms, 0), HOUR);
 });

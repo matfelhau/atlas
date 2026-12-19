@@ -253,15 +253,19 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .kv { display: flex; justify-content: space-between; font-size: 13px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 .heat { display: grid; gap: 3px; }
-.heat-row { display: grid; grid-template-columns: 14px repeat(24, 1fr); gap: 2px; align-items: center; }
+.heat-row { display: grid; grid-template-columns: 28px repeat(24, 1fr); gap: 2px; align-items: center; }
 .heat-row i { aspect-ratio: 1; border-radius: 2px; background: var(--raised); }
 .heat-row i.on { background: var(--accent); }
 .heat-row i.cross:not(.on) { background: var(--line); }
 .heat-row i.at { outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
 .heat-day { font-size: 10px; color: var(--dim); }
 .heat-day.hl { color: var(--text); font-weight: 700; }
-.heat-axis { grid-template-columns: 14px repeat(4, 1fr); margin-top: 2px; }
+.heat-axis { grid-template-columns: 28px repeat(4, 1fr); margin-top: 2px; }
 .heat-axis span { font-size: 10px; color: var(--dim); }
+.when .statbar { grid-template-columns: repeat(2, 1fr); margin-top: 12px; }
+.when .big.unknown { color: var(--dim); }
+.when .w-head .w-note { margin-left: auto; }
+.when p.muted { margin: 8px 0 0; }
 
 .roster { display: grid; gap: 7px; }
 .roster-row { display: grid; grid-template-columns: 20px 64px 1fr 44px; align-items: center; gap: 8px; font-size: 13px; }

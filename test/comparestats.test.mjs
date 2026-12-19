@@ -67,3 +67,13 @@ test('periodRange covers n calendar days incl. today, all is unbounded', async (
   assert.equal(periodRange('7d', now).from, at(2026, 5, 4));
   assert.equal(periodRange('all', now).from, undefined);
 });
+
+test('periodRange 1y starts at periodFrom and ends just after now', async () => {
+  const { periodRange } = await import('../src/comparestats.js');
+  const { periodFrom } = await import('../src/time.js');
+  const now = at(2026, 2, 31, 15);
+  const r = periodRange('1y', now);
+  assert.equal(r.from, periodFrom('1y', now));
+  assert.equal(r.from, at(2025, 3, 1));
+  assert.equal(r.to, now + 1);
+});
