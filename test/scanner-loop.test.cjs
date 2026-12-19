@@ -752,6 +752,141 @@ test('rewards: no tiles, no onRun and the domain name never reach the disk', asy
   assert.deepEqual(fs.readdirSync(dir), [], 'nothing is written: no image, no scans.json');
 });
 
+// ---- Layouts other than the first: a fake layout with sink 'emit' ----
+const fakeLayout = (over = {}) => ({
+  id: 'fake', measured: { size: [2560, 1440], version: null, date: null }, confirmed: ['one'], unmeasured: [],
+  regions: { head: [0, 0, 0.5, 0.1], panel: [0.5, 0.1, 1, 1] }, ocr: { head: ['warm', '6'], panel: [['bright', '6']] },
+  screens: ['one', 'two'], sink: 'emit', WORDS: [], words: null,
+  anchor: (h) => (/hero/i.test(h) ? { id: 'h', name: 'Hero' } : null),
+  detect: (t) => (t.includes('two') ? 'two' : t.includes('one') ? 'one' : null),
+  parse: (s) => ({ rank: s === 'one' ? 3 : 4 }),
+  summary: () => 'ok', idle: [],
+  ...over,
+});
+const FAKE = { id: 'fake', short: 'Fake' };
+const emitScanner = (replies, over = {}, layout = fakeLayout()) => {
+  const calls = { capture: 0, ocr: 0 };
+  const logs = [];
+  const s = new Scanner(null, {
+    layout, game: FAKE, data: { characters: [{ id: 'h', name: 'Hero' }] },
+    capture: async () => { calls.capture += 1; return [frame()]; }, encode: (b) => b,
+    ocr: async () => { calls.ocr += 1; const r = replies.shift(); if (r instanceof Error) throw r; return r ?? ''; },
+    onRead: (e) => logs.push(e), ...over,
+  });
+  return { s, calls, logs };
+};
+const still = async (s, n = 1) => { await s.tick(n); return s.tick(n + 1); }; // the first look waits, the second reads
+
+test('a layout with no active reader never captures, even when it is enabled', async () => {
+  const { s, calls } = emitScanner(['Hero'], {}, fakeLayout({ confirmed: [], unmeasured: [] }));
+  assert.equal(await s.tick(1), null);
+  assert.equal(calls.capture, 0);
+  assert.equal(calls.ocr, 0);
+});
+
+test('an emit layout hands each still picture to handlers.result once, with the game id, the patch and the confidence', async () => {
+  const got = [];
+  const { s, logs } = emitScanner(['Hero', 'Hero', 'one 3', 'Hero'], { handlers: { result: (...a) => { got.push(a); return 'saved'; } } });
+  assert.equal(await s.tick(1), null, 'the first look only waits for the picture to stand still');
+  const out = await s.tick(2);
+  assert.deepEqual(out.patch, { rank: 3 });
+  assert.equal(await s.tick(3), null, 'the same picture is not read twice');
+  assert.deepEqual(got, [['fake', { char: 'h', screen: 'one', patch: { rank: 3 }, conf: null }, 2]]);
+  assert.equal(logs.length, 1);
+  assert.deepEqual(logs[0], { at: 2, game: 'fake', char: 'h', screen: 'one', status: 'saved', changed: 1, fields: ['one'], ms: logs[0].ms, size: [W, H], error: '' });
+  assert.deepEqual(s.last, { at: 2, char: 'h', text: 'ok' });
+});
+
+test('the confidence is the lowest among the words that hold the read digits', async () => {
+  const got = [];
+  let n = 0;
+  const ocr = async () => { n += 1; ocr.words = n === 3 ? [{ text: '3', conf: 64.4 }, { text: 'x', conf: 5 }, { text: '13', conf: 20 }] : []; return ['Hero', 'Hero', 'one'][n - 1] ?? 'Hero'; };
+  const s = new Scanner(null, { layout: fakeLayout(), game: FAKE, data: { characters: [{ id: 'h', name: 'Hero' }] }, capture: async () => [frame()], encode: (b) => b, ocr, handlers: { result: (g, r) => { got.push(r.conf); return 'unchanged'; } } });
+  await still(s);
+  assert.deepEqual(got, [64]);
+});
+
+test('each handler status is logged with the game, and null logs nothing', async () => {
+  for (const status of ['saved', 'unchanged', 'unsure']) {
+    const { s, logs } = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => status } });
+    await still(s);
+    assert.deepEqual(logs.map((l) => [l.game, l.status, l.changed]), [['fake', status, status === 'saved' ? 1 : 0]]);
+  }
+  const none = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => null } });
+  await still(none.s);
+  assert.deepEqual(none.logs, []);
+  const missing = emitScanner(['Hero', 'Hero', 'one'], {});
+  assert.ok((await still(missing.s)).patch, 'without a result handler the read still goes through');
+  assert.deepEqual(missing.logs, []);
+});
+
+test('a detected reader that is not active is skipped silently: no handler call, no log', async () => {
+  let called = 0;
+  const { s, logs } = emitScanner(['Hero', 'Hero', 'two'], { handlers: { result: () => { called += 1; return 'saved'; } } });
+  assert.equal(await still(s), null);
+  assert.deepEqual([called, logs], [0, []]);
+});
+
+test('an emit read that fails to parse is logged as failed and never reaches the handler', async () => {
+  let called = 0;
+  const { s, logs } = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => { called += 1; return 'saved'; } } }, fakeLayout({ parse: () => null }));
+  await still(s);
+  assert.equal(called, 0);
+  assert.deepEqual(logs.map((l) => [l.game, l.status, l.screen, l.error]), [['fake', 'failed', 'one', 'Could not read this screen']]);
+  const nothing = emitScanner(['Hero', 'Hero', 'text'], {});
+  await still(nothing.s);
+  assert.equal(nothing.logs[0].error, 'Nothing to read on this screen');
+});
+
+test('an idle reader runs only when its handler exists, and only without a character screen', async () => {
+  let ran = 0;
+  const idle = [{ id: 'extra', handler: 'extra', run: async (sc, frames) => { ran += frames.length; } }];
+  const without = emitScanner(['x', 'x'], {}, fakeLayout({ idle }));
+  await without.s.tick(1);
+  assert.equal(ran, 0);
+  const withIt = emitScanner(['x', 'x'], { handlers: { extra: () => {} } }, fakeLayout({ idle }));
+  await withIt.s.tick(1);
+  assert.equal(ran, 1);
+  const onScreen = emitScanner(['Hero', 'Hero', 'one'], { handlers: { extra: () => {}, result: () => 'saved' } }, fakeLayout({ idle }));
+  await still(onScreen.s);
+  assert.equal(ran, 1, 'a character screen is open, so the idle reader is left alone');
+  assert.equal(without.s.has('extra'), false);
+  assert.equal(withIt.s.has('extra'), true);
+  assert.equal(withIt.s.emit('nothing'), undefined);
+});
+
+test('dir null reads and writes no file', async () => {
+  const before = fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('atlas-'));
+  const { s } = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => 'saved' } });
+  assert.equal(s.file, null);
+  assert.deepEqual(s.chars, {});
+  await still(s);
+  assert.doesNotThrow(() => s.save());
+  assert.deepEqual(Scanner.read(null), {});
+  assert.deepEqual(fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('atlas-')), before);
+});
+
+test('every log entry of a scanner carries its game, also for the first layout', async () => {
+  const logs = [];
+  const f = frame();
+  const head = fixtures.attributes.head;
+  const { s } = fake(tmp(), [head, head, ...fixtures.attributes.passes], { onRead: (e) => logs.push(e), capture: async () => [f] });
+  await s.tick(1);
+  await s.tick(2);
+  assert.deepEqual(logs.map((l) => l.game), ['genshin']);
+});
+
+test('probe never captures a layout whose readers are all off, and skips a screen whose reader is off', async () => {
+  const off = emitScanner(['Hero', 'one'], {}, fakeLayout({ confirmed: [], unmeasured: [] }));
+  const r = await off.s.probe();
+  assert.deepEqual([r.ok, r.fields, off.calls.capture, off.calls.ocr], [false, [], 0, 0]);
+  assert.match(r.error, /Fake readers are off/);
+  const part = emitScanner(['Hero', 'two'], {}, fakeLayout({ confirmed: ['one'] }));
+  const p = await part.s.probe();
+  assert.equal(p.ok, false, 'the detected screen is not an active reader');
+  assert.deepEqual(p.fields, []);
+});
+
 // --- Collections (idea 70): once() reads one area one time ---
 test('once returns text and words, with no stand-still check and no onRead', async () => {
   const reads = [];

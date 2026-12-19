@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Logo from '../Logo.jsx';
-import { scanText } from '../character.js';
+import { scanRow } from './ScanSettingsRow.jsx';
 import { shortGame } from '../labels.js';
 import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
 import settingsLib from '../../electron/settings.cjs';
@@ -120,12 +120,7 @@ export default function Settings({ state, section = 'general', restore = false, 
         <button className="btn small" onClick={async () => setPathError({ id: g.id, text: (await window.atlas.pickGamePath(g.id))?.error || '' })}>Set game file</button>
         {s.gamePaths[g.id] && <button className="btn ghost small" onClick={() => set('gamePaths', Object.fromEntries(Object.entries(s.gamePaths).filter(([k]) => k !== g.id)))}>Clear</button>}
       </span>) })),
-    { id: 'scan', section: 'games', title: 'Read character screens', text: `Genshin builds. ${scanText(s.scanner, state.builds?.genshin?.scan)}`, detail: scanText(s.scanner, state.builds?.genshin?.scan), control: (
-      <span className="set-buttons">
-        <a className="text-btn" href="#/game/genshin/characters/scan-status">See what is scanned</a>
-        <a className="text-btn" href="#/game/genshin/scanner/health">Scanner health</a>
-        <Toggle label="Read character screens" on={s.scanner} onChange={(v) => set('scanner', v)} />
-      </span>) },
+    scanRow(state, (v) => set('scanner', v)),
 
     { ...GALLERY_ROW, text: 'Not available yet. ' + GALLERY_ROW.text, control: (
       <Toggle label={GALLERY_ROW.title} on={s.autoShots} disabled={!s.autoShots} onChange={v => set('autoShots', v)} />) },

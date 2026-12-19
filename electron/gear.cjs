@@ -4,6 +4,8 @@
 // runs: [{ at, domain, five, four }], worn: { [char]: { [slot]: piece } } } }. Uten pieces, runs eller worn (eldre filer) leses de som tomme.
 // relic er slik scan-parse.cjs gir den: { slot, set, setName, level, rarity, main: {prop, value}, subs: [{prop, value}] }.
 // owner er bare et merke brukeren har satt ("Mark as"); uten merke utledes eieren fra den siste skanningen.
+const { UNSURE } = require('./scan-confidence.cjs');
+const { rosterOf } = require('./scanned.cjs');
 const SLOTS = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
 const MAX_ID = 80;
 const MAX_SUBS = 4;
@@ -335,6 +337,30 @@ function recordScan(all, gameIds, gameId, result, now) {
   return pieces && { ...next, [gameId]: { ...next[gameId], pieces } };
 }
 
+// Skanneren har lest en utstyrt del (relikvie, disk) på en karakter (patch.piece fra et spill med sink 'emit').
+// games: spillfilene med `characters` (se electron/scanned.cjs). Gir { all, status } (saved, unchanged eller unsure) eller null for
+// ukjent spill, ukjent karakter, ukjent plass eller en del som ikke består cleanWorn. Samme hovedstat og substats som den lagrede:
+// rolls og src beholdes, level og at oppdateres. En annen del erstatter den lagrede med src 'scan'. Usikker lesing (conf under UNSURE)
+// som er ulik den lagrede, eller første lesing uten lagret del, lagres ikke.
+function recordWorn(all, games, gameId, { char, slot, piece }, conf, now) {
+  const game = Array.isArray(games) ? games.find(g => g?.id === gameId) : null;
+  const schema = game?.gear;
+  const roster = rosterOf(game);
+  if (!schema?.slots?.some(s => s.id === slot) || !roster || !id(char) || !roster.has(char) || char === '__proto__' || !num(now) || now < 0) return null;
+  const read = cleanWorn({ ...piece, slot, at: now, src: 'scan' }, schema);
+  if (!read) return null;
+  const base = gearForWrite(all);
+  const entry = base[gameId] || { last: null, weapons: [], worn: {} };
+  const stored = Object.hasOwn(entry.worn, char) ? entry.worn[char][slot] : undefined;
+  const key = (p) => JSON.stringify([p.main, p.subs.map(s => [s.prop, s.value])]);
+  const sameParts = !!stored && key(stored) === key(read);
+  if (sameParts && stored.level === read.level && stored.set === read.set && stored.rarity === read.rarity) return { all, status: 'unchanged' };
+  if (Number.isFinite(conf) && conf < UNSURE) return { all, status: 'unsure' };
+  const next = sameParts ? { ...stored, level: read.level, at: now } : read;
+  const worn = { ...entry.worn, [char]: { ...entry.worn[char], [slot]: next } };
+  return { all: { ...base, [gameId]: { ...entry, worn } }, status: 'saved' };
+}
+
 // The scanner alone can write last. Never trust IDs or sources supplied for new copies.
 function rendererAction(games, gameId, value) {
   if (!plain(value) || Object.keys(value).length !== 1 || !Array.isArray(games)) return null;
@@ -359,4 +385,4 @@ function rendererChange(all, games, gameId, value, owned) {
   return gear && { gear, reply: action === 'worn' ? gear[gameId].worn : gear[gameId].weapons };
 }
 
-module.exports = { rendererAction, rendererChange, MAX_WEAPONS, MAX_PIECES, MAX_RUNS, RUN_REPEAT, cleanPiece, cleanRun, cleanWorn, upsertPiece, recordRun, pieceId, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, gearForWrite, applyGear, recordScan, signature };
+module.exports = { rendererAction, rendererChange, MAX_WEAPONS, MAX_PIECES, MAX_RUNS, RUN_REPEAT, cleanPiece, cleanRun, cleanWorn, upsertPiece, recordRun, pieceId, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, gearForWrite, applyGear, recordScan, recordWorn, signature };

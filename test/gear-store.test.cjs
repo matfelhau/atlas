@@ -357,3 +357,90 @@ test('no Equipped line is confirmed unused and clears an earlier unknown or owne
   assert.equal(plain.genshin.pieces[0].unknown, undefined);
   assert.equal(plain.genshin.last.unknown, undefined);
 });
+
+// ---- recordWorn: the scanner wrote a piece worn by a character (games with sink 'emit') ----
+const WORN_GAME = {
+  id: 'rpg', characters: ['ann', 'bob'],
+  gear: {
+    maxLevel: 15, source: 'manual', slots: [{ id: 'head', label: 'Head' }, { id: 'body', label: 'Body' }],
+    props: [{ id: 'hp', label: 'HP', percent: false, sub: true }, { id: 'spd', label: 'SPD', percent: false, sub: true }, { id: 'crit', label: 'CRIT', percent: true, sub: true }],
+  },
+};
+const GAMES = [WORN_GAME];
+const read = (o = {}) => ({ slot: 'head', set: null, level: 12, rarity: null, main: { prop: 'hp', value: 700 }, subs: [{ prop: 'spd', value: 4, rolls: null }, { prop: 'crit', value: 5.8, rolls: null }], ...o });
+const rec = (all, piece = read(), conf = 90, now = 100, char = 'ann', slot = piece.slot) => G.recordWorn(all, GAMES, 'rpg', { char, slot, piece }, conf, now);
+
+test('recordWorn stores a new piece with src scan and leaves the input alone', () => {
+  const all = {};
+  const r = rec(all);
+  assert.equal(r.status, 'saved');
+  assert.deepEqual(r.all.rpg.worn.ann.head, { set: null, level: 12, rarity: null, main: { prop: 'hp', value: 700 }, subs: [{ prop: 'spd', value: 4, rolls: null }, { prop: 'crit', value: 5.8, rolls: null }], at: 100, src: 'scan' });
+  assert.deepEqual(all, {});
+  assert.ok(G.cleanGear(r.all).rpg.worn.ann.head, 'it survives a reload');
+});
+
+test('recordWorn on the same piece keeps the typed rolls and the source, and updates level and time', () => {
+  const stored = { rpg: { last: null, weapons: [], worn: { ann: { head: { set: null, level: 5, rarity: null, main: { prop: 'hp', value: 700 }, subs: [{ prop: 'spd', value: 4, rolls: 2 }, { prop: 'crit', value: 5.8, rolls: 1 }], at: 50, src: 'manual' } } } } };
+  const r = rec(stored, read({ level: 12 }), 90, 200);
+  assert.equal(r.status, 'saved');
+  assert.deepEqual(r.all.rpg.worn.ann.head, { ...stored.rpg.worn.ann.head, level: 12, at: 200 });
+  assert.equal(r.all.rpg.worn.ann.head.src, 'manual');
+  assert.deepEqual(r.all.rpg.worn.ann.head.subs.map((s) => s.rolls), [2, 1]);
+});
+
+test('recordWorn: an identical piece is unchanged and nothing is written', () => {
+  const first = rec({}).all;
+  const again = rec(first, read(), 90, 999);
+  assert.deepEqual([again.status, again.all === first], ['unchanged', true]);
+  assert.equal(rec(first, read(), 5, 999).status, 'unchanged', 'unsure but equal is unchanged');
+});
+
+test('recordWorn: a different piece replaces the stored one with src scan', () => {
+  const stored = rec({}, read(), 90, 50).all;
+  const r = rec(stored, read({ main: { prop: 'hp', value: 800 } }), 90, 300);
+  assert.equal(r.status, 'saved');
+  assert.deepEqual([r.all.rpg.worn.ann.head.main.value, r.all.rpg.worn.ann.head.at, r.all.rpg.worn.ann.head.src], [800, 300, 'scan']);
+  const other = rec(stored, read({ subs: [{ prop: 'spd', value: 5, rolls: null }] }), 90, 300);
+  assert.equal(other.all.rpg.worn.ann.head.subs.length, 1);
+});
+
+test('recordWorn: an unsure read that differs from the stored piece stores nothing', () => {
+  const stored = rec({}).all;
+  const r = rec(stored, read({ main: { prop: 'hp', value: 800 } }), 69, 300);
+  assert.deepEqual([r.status, r.all === stored], ['unsure', true]);
+  assert.equal(rec({}, read(), 10).status, 'unsure', 'a first reading is a difference from nothing, so it is held too');
+  assert.equal(rec(stored, read({ level: 13 }), 69, 300).status, 'unsure', 'a changed level is a difference too');
+});
+
+test('recordWorn refuses an unknown slot, character, game or a piece that fails cleanWorn', () => {
+  assert.equal(rec({}, read(), 90, 1, 'ann', 'feet'), null, 'unknown slot');
+  assert.equal(rec({}, read(), 90, 1, 'zed'), null, 'unknown character');
+  assert.equal(rec({}, read(), 90, 1, '__proto__'), null);
+  assert.equal(G.recordWorn({}, GAMES, 'nope', { char: 'ann', slot: 'head', piece: read() }, 90, 1), null);
+  assert.equal(G.recordWorn({}, [{ id: 'rpg', characters: ['ann'] }], 'rpg', { char: 'ann', slot: 'head', piece: read() }, 90, 1), null, 'no schema');
+  assert.equal(G.recordWorn({}, [{ ...WORN_GAME, characters: undefined }], 'rpg', { char: 'ann', slot: 'head', piece: read() }, 90, 1), null, 'no character list');
+  assert.equal(rec({}, read({ main: { prop: 'nope', value: 1 } })), null);
+  assert.equal(rec({}, read({ level: 16 })), null, 'over the schema maximum');
+  assert.equal(rec({}, read({ subs: [{ prop: 'hp', value: 1, rolls: null }] })), null, 'the main stat again as a substat');
+  assert.equal(rec({}, null, 90, 1, 'ann', 'head'), null);
+  assert.equal(rec({}, read(), 90, -1), null);
+  assert.equal(G.recordWorn({}, null, 'rpg', { char: 'ann', slot: 'head', piece: read() }, 90, 1), null);
+});
+
+test('recordWorn keeps other characters, slots and the other collections', () => {
+  const all = { rpg: { last: null, weapons: [{ id: 'w-1-0', weapon: 5, refinement: 1, level: 1, at: 1, src: 'manual' }], worn: {} } };
+  const a = rec(all, read(), 90, 10, 'ann');
+  const b = rec(a.all, read({ slot: 'body' }), 90, 20, 'ann');
+  const c = rec(b.all, read(), 90, 30, 'bob');
+  assert.deepEqual(Object.keys(c.all.rpg.worn).sort(), ['ann', 'bob']);
+  assert.deepEqual(Object.keys(c.all.rpg.worn.ann).sort(), ['body', 'head']);
+  assert.equal(c.all.rpg.weapons.length, 1);
+});
+
+test('recordWorn: a first reading under UNSURE is not saved, at or above it is', () => {
+  const low = rec({}, read(), 10);
+  assert.deepEqual([low.status, low.all], ['unsure', {}]);
+  assert.equal(rec({}, read(), 69).status, 'unsure');
+  assert.equal(rec({}, read(), 70).status, 'saved');
+  assert.equal(rec({}, read(), null).status, 'saved', 'no confidence known');
+});
