@@ -100,11 +100,23 @@ function list(dir) {
   return out.sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
 }
 
+// Idé 163: the newest readable backup of any kind and the newest readable "Before restore" copy.
+// The storage panel cannot delete them and prune never removes them.
+function protectedNames(dir) {
+  const all = list(dir);
+  const out = [];
+  if (all[0]) out.push(all[0].name);
+  const r = all.find((b) => b.kind === 'restore');
+  if (r && !out.includes(r.name)) out.push(r.name);
+  return out;
+}
+
 // Den nye kopien teller innenfor kvoten også når klokka er stilt tilbake.
 function prune(dir, protectedName = null, dailyName = null) {
   let names = [];
   try { names = fs.readdirSync(path.join(dir, DIR)); } catch { return 0; }
   let removed = 0;
+  const kept = protectedNames(dir); // never removed, not even by retention
   for (const kind of KINDS) {
     // Navnene sorterer kronologisk (dato, så klokkeslett).
     const mine = names.filter((n) => parseName(n)?.kind === kind).sort().reverse();
@@ -112,9 +124,11 @@ function prune(dir, protectedName = null, dailyName = null) {
     // Unreadable copies must not evict a usable backup. Leave them for recovery.
     // An update may prune before auto() has checked today's daily copy.
     const keep = kind === 'daily' && dailyName ? dailyName : protectedName;
-    let remaining = KEEP[kind] - (mine.includes(keep) && load(dir, keep) ? 1 : 0);
+    const pinned = new Set(kept.filter((n) => mine.includes(n)));
+    if (mine.includes(keep) && load(dir, keep)) pinned.add(keep);
+    let remaining = Math.max(0, KEEP[kind] - pinned.size);
     for (const n of mine) {
-      if (n === keep || !load(dir, n)) continue;
+      if (n === keep || pinned.has(n) || !load(dir, n)) continue;
       if (remaining > 0) {
         remaining--;
         continue;
@@ -400,4 +414,4 @@ function latest(dir, file = 'atlas-data.json') {
   return null;
 }
 
-module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };
+module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, protectedNames, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };
