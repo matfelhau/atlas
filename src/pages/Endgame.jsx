@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Readiness from './Readiness.jsx';
+import BossTeams from './BossTeams.jsx';
 import { bossNeeds, bossList, allBosses, discountLeft, weekKey, DISCOUNTED_RUNS, UNKNOWN } from '../weeklyBosses.js';
 
 const CHIP = { needed: 'Needed', skip: 'Skip', done: 'Done' };
@@ -23,6 +24,7 @@ export default function Endgame({ game, mod, plan, weekly, toggle, state, wish, 
   return (
     <>
       <WeeklyBosses game={game} rows={rows} empty={needs.length === 0} left={left} name={name} who={who} toggle={toggle} />
+      {mod.bosses && mod.endgame && state && details && <BossTeams game={game} mod={mod} details={details} state={state} wish={wish} setWish={setWish} />}
       {mod.endgame && state && details && <Readiness game={game} mod={mod} details={details} state={state} wish={wish} setWish={setWish} />}
     </>
   );

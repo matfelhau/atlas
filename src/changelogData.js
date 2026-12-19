@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Bosses and suggested teams in Genshin Endgame: a team from your owned characters for every boss' },
       { type: 'new', area: 'Games', text: 'Exploration page for Neverness to Everness: type found and total counts per district' },
       { type: 'new', area: 'Games', text: 'Set your own timers for crops, the workshop and visitors in Petit Planet' },
       { type: 'fixed', area: 'Settings and data', text: 'Daily backups are kept when Atlas temporarily cannot read them' },

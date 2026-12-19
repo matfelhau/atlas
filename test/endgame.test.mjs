@@ -234,3 +234,13 @@ test('helpers: share, enemy order and fixed clock texts', () => {
   assert.equal(homeResetText(t), 'Wed 04:00');
   assert.equal(/[+▲]|\s[–—-]\s/.test(resetText(t) + homeResetText(t)), false);
 });
+
+test('suggestTeam leaves out avoid elements, and without avoid gives the same team as before', () => {
+  const all = Object.fromEntries([['a', 'Pyro'], ['b', 'Hydro'], ['c', 'Hydro'], ['d', 'Electro'], ['e', 'Electro'], ['f', 'Cryo']].map(([id, element]) => [id, { name: id, element, rarity: 5 }]));
+  const ctx = { owned: new Set(Object.keys(all)), chars: all, rows: {} };
+  assert.deepEqual(suggestTeam({ elements: [] }, ctx), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(suggestTeam({ elements: [], avoid: [] }, ctx), ['a', 'b', 'c', 'd']);
+  assert.equal(suggestTeam({ avoid: ['Pyro', 'Hydro'] }, ctx), null, 'only three left');
+  assert.deepEqual(suggestTeam({ avoid: ['Pyro'] }, ctx), ['b', 'c', 'd', 'e']);
+  assert.deepEqual(suggestTeam({ elements: ['Electro'], avoid: ['Hydro'] }, ctx), ['d', 'e', 'a', 'f']);
+});

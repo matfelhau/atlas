@@ -127,6 +127,19 @@ function checkEndgame(endgame, games, today) {
   return out;
 }
 
+// Bosses (spec 165, src/data/<game>-bosses.json): how many bosses have no element advice, and advice for a weekly boss the game does not list.
+// file = { bosses: [{ id, kind, elements?, avoid? }] }, weeklyIds = ids from the weekly boss list.
+function checkBosses(file, weeklyIds, game = 'genshin') {
+  const list = Array.isArray(file?.bosses) ? file.bosses : [];
+  const weekly = Array.isArray(weeklyIds) ? weeklyIds : [];
+  const has = (b) => (b.elements?.length || 0) + (b.avoid?.length || 0) > 0;
+  const out = list.filter((b) => b.kind === 'weekly' && !weekly.includes(b.id))
+    .map((b) => ({ level: 'warn', game, what: 'bosses', text: `Advice for unknown weekly boss ${b.id}` }));
+  const none = weekly.filter((id) => !list.some((b) => b.kind === 'weekly' && b.id === id && has(b))).length + list.filter((b) => b.kind === 'world' && !has(b)).length;
+  out.push(none ? { level: 'info', game, what: 'bosses', text: `${none} bosses have no element advice` } : { level: 'ok', game, what: 'bosses', text: 'Every boss has element advice.' });
+  return out;
+}
+
 // Patch changes (src/data/<spill>-patch-changes.json): nyeste versjon som har startet må være lest i de offisielle notatene.
 function checkPatchChanges(g, data, today) {
   const started = (g.patches?.known || []).filter(([, d]) => dayMs(d) <= today).map(([v]) => v).sort(cmp);
@@ -153,7 +166,7 @@ function checkSnapshot(name, snap, now, gameIds) {
 }
 
 // games: liste fra electron/games; banners/events: innholdet i *-snapshot.json; now: ms.
-function checkData({ games, banners, events, endgame, patchChanges, now = Date.now() }) {
+function checkData({ games, banners, events, endgame, patchChanges, bosses, weeklyIds, now = Date.now() }) {
   const today = dayMs(isoDay(now));
   const out = [];
   for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today), ...checkCheckin(g), ...checkLivestream(g, today));
@@ -163,6 +176,7 @@ function checkData({ games, banners, events, endgame, patchChanges, now = Date.n
     }
   }
   out.push(...checkEndgame(endgame, games, today));
+  if (bosses) out.push(...checkBosses(bosses, weeklyIds));
   for (const g of games || []) out.push(...checkPatchChanges(g, patchChanges?.[g.id], today));
   const has = (f) => (games || []).filter((g) => g.features?.includes(f)).map((g) => g.id);
   if (has('banners').length) out.push(...checkSnapshot('banners', banners, now, has('banners')));
@@ -190,4 +204,4 @@ function report(findings, now = Date.now()) {
 
 const needsWork = (findings) => findings.some((f) => f.level === 'stale' || f.level === 'warn');
 
-module.exports = { checkCheckin, SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, checkPatchChanges, report, needsWork };
+module.exports = { checkCheckin, SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, checkBosses, checkPatchChanges, report, needsWork };

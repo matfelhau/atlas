@@ -195,3 +195,16 @@ test('livestream: warns within 21 days with no entry, quiet beyond, info for an 
   // no patches: nothing to check
   assert.deepEqual(ls([game({})]), []);
 });
+
+test('checkBosses: info for missing advice, warn for an unknown weekly boss, ok when all have advice', () => {
+  const { checkBosses } = require('../electron/data-check.cjs');
+  const none = checkBosses({ bosses: [] }, ['a', 'b']);
+  assert.deepEqual(none.map((f) => [f.level, f.text]), [['info', '2 bosses have no element advice']]);
+  const mixed = checkBosses({ bosses: [{ id: 'a', kind: 'weekly', elements: ['Pyro'] }, { id: 'gone', kind: 'weekly', elements: ['Pyro'] }, { id: 'w', kind: 'world' }] }, ['a', 'b']);
+  assert.deepEqual(mixed.map((f) => [f.level, f.text]), [['warn', 'Advice for unknown weekly boss gone'], ['info', '2 bosses have no element advice']]);
+  const ok = checkBosses({ bosses: [{ id: 'a', kind: 'weekly', avoid: ['Pyro'] }, { id: 'w', kind: 'world', elements: ['Hydro'] }] }, ['a']);
+  assert.deepEqual(ok.map((f) => f.level), ['ok']);
+  assert.deepEqual(checkBosses(null, null).map((f) => f.level), ['ok']);
+  const all = checkData({ games: [], bosses: { bosses: [] }, weeklyIds: ['a'], now: NOW });
+  assert.equal(all.filter((f) => f.what === 'bosses').length, 1);
+});

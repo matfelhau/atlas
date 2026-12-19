@@ -87,10 +87,11 @@ export function share(rows) {
   return rows?.length ? rows.filter((r) => r.status === 'met').length / rows.length : 0;
 }
 
-// Fire eide figurer til en halvdel: element i `elements`, så andel mål nådd, så sjeldenhet, så navn. null med færre enn fire.
+// Fire eide figurer til en halvdel eller boss: element i `elements` (ikke i `avoid`), så andel mål nådd, så sjeldenhet, så navn. null med færre enn fire.
 export function suggestTeam(half, ctx, used = new Set()) {
   const want = half?.elements || [];
-  const pool = [...(ctx.owned || [])].filter((id) => ctx.chars?.[id] && !used.has(id));
+  const skip = half?.avoid || [];
+  const pool = [...(ctx.owned || [])].filter((id) => ctx.chars?.[id] && !used.has(id) && !skip.includes(ctx.chars[id].element));
   const key = (id) => [want.includes(ctx.chars[id].element) ? 1 : 0, share(ctx.rows?.[id]), ctx.chars[id].rarity || 0];
   pool.sort((a, b) => {
     const ka = key(a), kb = key(b);
