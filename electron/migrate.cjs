@@ -30,6 +30,7 @@ const EMPTY = {
   inbox: { items: [], read: [] },
   journal: {},
   livestream: {},
+  modeRuns: {},
   notes: {},
   notified: {},
   obtained: {},

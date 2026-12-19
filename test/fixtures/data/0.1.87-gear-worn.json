@@ -1,0 +1,33 @@
+{
+  "gear": {
+    "hsr": {
+      "worn": {
+        "asta": {
+          "head": {
+            "set": "Example",
+            "level": 0,
+            "rarity": 5,
+            "main": {
+              "prop": "hp",
+              "value": 112
+            },
+            "subs": [
+              {
+                "prop": "crit-rate",
+                "value": 3.2,
+                "rolls": 1
+              },
+              {
+                "prop": "spd",
+                "value": 2,
+                "rolls": null
+              }
+            ],
+            "at": 1797681600000,
+            "src": "manual"
+          }
+        }
+      }
+    }
+  }
+}
