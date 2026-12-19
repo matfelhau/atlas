@@ -155,6 +155,8 @@ export default function App() {
     setState({ ...state, pulls });
     window.atlas.setPulls(gameId, value);
   };
+  // Korrigert spilletid: main lagrer og sender ny state (øktene er kuttet der), så ingen lokal oppdatering her.
+  const setAway = (gameId, start, ranges) => window.atlas.setAway(gameId, start, ranges);
   const setJournal = (gameId, start, value) => {
     const journal = applyJournal(state.journal, state.games, state.sessions, gameId, start, value);
     if (!journal) return;
@@ -362,7 +364,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} />
         ) : page === 'records' ? (
