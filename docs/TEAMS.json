@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-18T21:55:00Z",
+  "updated": "2026-12-19T08:35:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M18–M22 og M7 venter på svar fra Mathias.",
+          "now": "M18–M22, M28 og M7 venter på svar fra Mathias.",
           "last": {
-            "text": "M16–M25 ført inn. M23–M25 tas med, M18–M22 venter",
-            "pr": 260,
-            "at": "2026-12-18T21:55:00Z"
+            "text": "M26–M28 ført inn. M26 og M27 tas med, M28 venter",
+            "pr": null,
+            "at": "2026-12-19T08:35:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-18T21:55:00Z"
+          "updated": "2026-12-19T08:35:00Z"
         }
       ],
-      "now": "Har ført inn Mayas funn om «100 % utforsket» i NTE-oversikten (M25) og gitt det til byggingen.",
-      "waiting": "Si ja eller nei til seks av Mayas forslag: M18–M22 og M7."
+      "now": "Har ført inn tre nye innspill fra Maya (M26–M28). To QA-funn er gitt til byggingen.",
+      "waiting": "Si ja eller nei til sju av Mayas forslag: M18–M22, M28 og M7."
     },
     {
       "id": "test",
@@ -346,18 +346,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M25",
-        "text": "Skill «med kjent total» fra «uten kjent total» i utforskingsoversikten (#71)",
-        "at": "2026-12-18T21:50:23Z"
+        "id": "M28",
+        "text": "Skill Hazard Zone-fristen fra Overdrive i Tower of Adversity (#161)",
+        "at": "2026-12-19T08:22:41Z"
       },
       "inputs": {
-        "total": 25,
-        "taken": 17,
+        "total": 28,
+        "taken": 19,
         "covered": 1,
-        "waiting": 6,
+        "waiting": 7,
         "dropped": 1
       },
-      "updated": "2026-12-18T21:55:00Z"
+      "updated": "2026-12-19T08:35:00Z"
     }
   ]
 }
