@@ -1,6 +1,6 @@
 {
   "name": "atlas",
-  "version": "0.1.2",
+  "version": "0.1.6",
   "description": "Atlas – game library and play time",
   "main": "electron/main.cjs",
   "scripts": {

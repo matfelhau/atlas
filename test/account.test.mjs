@@ -269,3 +269,20 @@ test('wishlist target chip: red only when pulls are really missing', async () =>
   assert.deepEqual(targetChip({ status: 'something-new' }), ['', 'Unknown']);
   assert.deepEqual(targetChip(null), []);
 });
+
+test('showcase: unread level/cons give null, no NaN, and sort stably (unread level last, then name)', () => {
+  const cs = [
+    { id: 'a', name: 'Zed', enka: 1 }, { id: 'b', name: 'Amy', enka: 2 }, { id: 'c', name: 'Bob', enka: 3 }, { id: 'd', name: 'Cat', enka: 4 },
+  ];
+  const bs = {
+    1: { level: 1, cons: 0, cover: { attributes: false, cons: false } },
+    2: { level: 1, cons: 0, cover: { attributes: false, cons: false } },
+    3: { level: 50, cons: 0, cover: { cons: false } },
+    4: { level: 50, cons: 2 },
+  };
+  const rows = showcase(cs, bs, ['a', 'b', 'c', 'd']);
+  assert.deepEqual(rows.map((r) => r.id), ['c', 'd', 'b', 'a']);
+  assert.deepEqual(rows.map((r) => r.level), [50, 50, null, null]);
+  assert.deepEqual(rows.map((r) => r.cons), [null, 2, null, null]);
+  assert.equal(JSON.stringify(rows).includes('NaN'), false);
+});

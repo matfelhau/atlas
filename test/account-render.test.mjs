@@ -197,3 +197,17 @@ test('Overview Resources: a stored 9999 current value reads 9,999 / 300 and neve
   assert.match(html, /<span>Trailblaze Power<\/span><b>9,999 \/ 300<\/b>/);
   assert.doesNotMatch(html, /9999/);
 });
+
+test('Showcase shows a dash, not "Cnull", for builds where constellation was not read', async () => {
+  const state = { ...full, builds: { genshin: { 1: { level: 90, cons: 0, cover: { cons: false } }, 2: { level: 1, cons: 0, cover: { attributes: false, cons: false }, stats: {} } } } };
+  const html = await view(state);
+  assert.equal(/null|undefined|NaN/.test(html), false, 'no null/undefined/NaN text');
+  assert.match(html, /Lv\. 90 · —/);
+  assert.match(html, /Lv\. Unknown · —/);
+  assert.equal(/C0/.test(html), false);
+});
+
+test('Showcase still shows C0 when constellation was read as zero', async () => {
+  const html = await view({ ...full, builds: { genshin: { 1: { level: 90, cons: 0 } } } });
+  assert.match(html, /Lv\. 90 · C0/);
+});

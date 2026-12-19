@@ -4,6 +4,8 @@ import { CHANGELOG } from './changelogData.js';
 export const AREAS = ['Home', 'Games', 'Characters', 'Planning', 'Stats and records', 'Scanner', 'Notifications', 'Settings and data', 'Look and feel'];
 export const TYPES = [['new', 'New'], ['improved', 'Improved'], ['fixed', 'Fixed']];
 export const HREF = '#/whats-new';
+// Når en versjon er full, starter neste versjon (bump patch i package.json), så loggen får struktur.
+export const MAX_ITEMS = 40;
 
 // "0.1.3-preview.186" -> "0.1.3". Tom eller rar tekst -> ''.
 export const baseVersion = (v) => (/^\d+\.\d+\.\d+/.exec(String(v ?? '').trim()) || [''])[0];
@@ -89,9 +91,10 @@ export function problems(log = CHANGELOG) {
     seen.add(e?.version);
     if (!['preview', 'released'].includes(e?.status)) out.push(`${at}: status must be preview or released`);
     if (!dateText(e?.date)) out.push(`${at}: date must be YYYY-MM-DD`);
-    if (n > 0 && e?.status === 'preview') out.push(`${at}: only the newest version can be in preview`);
+    if (n > 0 && e?.status === 'preview' && log[n - 1]?.status !== 'preview') out.push(`${at}: preview versions must come before released ones`);
     if (n > 0 && log[n - 1]?.date < e?.date) out.push(`${at}: newest version must come first`);
     if (!Array.isArray(e?.items) || !e.items.length) out.push(`${at}: needs at least one item`);
+    else if (e.items.length > MAX_ITEMS) out.push(`${at}: at most ${MAX_ITEMS} lines per version, start the next version`);
     if (!Array.isArray(e?.highlights) || e.highlights.length > 3) out.push(`${at}: highlights must be a list of at most 3`);
     for (const h of e?.highlights || []) if (!h?.title || !h?.text) out.push(`${at}: highlight needs title and text`);
     const texts = new Set();
