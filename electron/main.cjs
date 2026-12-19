@@ -21,6 +21,7 @@ const Banners = require('./banners.cjs');
 const EventFeed = require('./event-feed.cjs');
 const Events = require('./events.cjs');
 const EventLog = require('./eventlog.cjs');
+const { registerEvents } = require('./events-ipc.cjs');
 const Scanner = require('./scanner.cjs');
 const Scan = require('./scan/index.cjs');
 const Genshin = require('./scan/genshin.cjs');
@@ -133,10 +134,11 @@ const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
 function archiveEvents() {
   if (SHOT) return;
   const ids = games.map((g) => g.id);
+  const now = Date.now();
   for (const g of games) {
     if (!(g.features || []).includes('events')) continue;
     const feed = g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [];
-    const next = EventLog.archiveEnded(store.data.eventLog, ids, g.id, feed, store.data.events?.[g.id], Date.now());
+    const next = EventLog.archiveEnded(store.data.eventLog, ids, g.id, feed, store.data.events?.[g.id], now);
     if (next) { store.data.eventLog = next; store.save(); }
   }
 }
@@ -201,7 +203,7 @@ function state() {
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     versionNotes: store.data.versionNotes || {}, // Version diary: { spill: { versjon: notat } } (electron/versionNotes.cjs)
-    events: store.data.events || {}, // manuelle events, belønninger og avhaking per spill (electron/events.cjs)
+    events: dd.events || store.data.events || {}, // demo-events bare i minnet (set-events fjerner dem); manuelle events, belønninger og avhaking per spill (electron/events.cjs)
     eventLog: store.data.eventLog || {}, // arkiv over ferdige events per spill (electron/eventlog.cjs), brukes av Version recap
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     sampleTeams: demo.sampleTeamGames(dd),
@@ -671,14 +673,7 @@ ipcMain.handle('set-teams', (_e, gameId, teams) => {
   if (demo.replacedSampleTeams(teams, submitted, clean)) push();
 });
 // Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
-ipcMain.handle('set-events', (_e, gameId, value) => {
-  const next = Events.applyEvents(store.data.events, games.map((g) => g.id), gameId, value);
-  if (!next) return false;
-  store.data.events = next;
-  archiveEvents();
-  store.save();
-  return true;
-});
+registerEvents({ ipcMain, gameIds: games.map((g) => g.id), data: () => store.data, save: () => store.save(), strip: demo.stripDemoEvents, archive: archiveEvents, push });
 // Home journal: hele prosjektlisten for ett spill (demo-prosjekter strippes først). Rensingen ligger i electron/homejournal.cjs.
 ipcMain.handle('set-home-journal', (_e, gameId, list) => {
   const next = HomeJournal.applyHomeJournal(store.data.homeJournal, games, gameId, demo.stripDemoHomeJournal(list));
@@ -1292,7 +1287,7 @@ async function screenshots() {
   app.exit(0);
 }
 
-app.on('second-instance', () => createWindow());
+app.on('second-instance', () => { if (store) createWindow(); });
 app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('before-quit', () => { clearInterval(notifyTimer); clearInterval(backupTimer); tracker?.stop(); banners?.stop(); eventFeed?.stop(); scanner?.stop(); });
@@ -1305,7 +1300,14 @@ app.whenReady().then(() => {
   if (!SHOT) { try { Backup.auto(app.getPath('userData'), { version: app.getVersion() }); } catch (e) { console.error('backup', e); } }
   errors = new ErrorLog.ErrorLog(app.getPath('userData'), app.getVersion());
   app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') logError('crash', `${d.type} process ${d.reason} (exit code ${d.exitCode})`, d.type); });
-  store = new Store(app.getPath('userData'));
+  try {
+    store = new Store(app.getPath('userData'));
+  } catch (err) {
+    console.error('Could not open profile', err);
+    dialog.showErrorBox('Atlas could not open your profile',
+      'Atlas stopped to protect your data. Check that your profile folder is accessible, then reopen Atlas.');
+    return app.exit(1);
+  }
   rebuildGames();
   registerGallery({
     ipcMain, games: () => games, fs: fs.promises, dialog, nativeImage, shell, pictures: app.getPath('pictures'),

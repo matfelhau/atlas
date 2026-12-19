@@ -15,6 +15,8 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'Track your reserved Trailblaze Power in the Stamina widget and the Star Rail Resources card' },
+      { type: 'fixed', area: 'Settings and data', text: 'Atlas retries a save if another app briefly locks your profile' },
+      { type: 'fixed', area: 'Settings and data', text: 'Atlas stops safely if your profile is locked at startup' },
       { type: 'new', area: 'Settings and data', text: 'See how much disk space Atlas uses and clear its cache without touching backups' },
       { type: 'improved', area: 'Games', text: 'The bond level page now takes its words and top level from each game, so other games can show it too' },
       { type: 'new', area: 'Stats and records', text: 'See which weekdays and hours you play, with a 1Y range for the last twelve months' },
@@ -33,6 +35,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
+      { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Do now shows the next one' },
       { type: 'new', area: 'Home', text: 'Pull savings on the Week tab: every game\'s saved pulls side by side' },
       { type: 'new', area: 'Home', text: 'Daily round on Today: open your games one by one and see what is left in each' },
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },

@@ -45,3 +45,21 @@ test('hidden line: plural, singular and none', async () => {
   assert.match(await html(data([], { optional: 1 })), /Hidden today: 1 optional task\. It comes back tomorrow\./);
   assert.equal((await html(data([], { optional: 0 }))).includes('Hidden today'), false);
 });
+
+test('M26: a shop deadline row renders Spent, a claim row Claimed', async () => {
+  const h = await html(data([
+    row({ title: 'Spend event currency', kind: 'event', minutes: null, act: { type: 'spent', gameId: 'genshin', eventId: 'm2', name: 'Test run', end: 1 } }),
+    row({ title: 'Claim Test run rewards', kind: 'event', minutes: null, act: { type: 'claim', gameId: 'genshin', eventId: 'm1' } }),
+  ]));
+  assert.match(h, /Spend event currency[\s\S]*?>Spent<\/button>/);
+  assert.match(h, /Claim Test run rewards[\s\S]*?>Claimed<\/button>/);
+  assert.equal((h.match(/>Claimed</g) || []).length, 1);
+});
+
+test('M30: a Spend row from a shop closing before play (a) or claim (b) renders the Spent button, never Claimed', async () => {
+  for (const eventId of ['a1', 'b1']) {
+    const h = await html(data([row({ title: 'Spend event currency', kind: 'event', act: { type: 'spent', gameId: 'genshin', eventId, name: 'Test run', end: 1 } })]));
+    assert.match(h, /Spend event currency[\s\S]*?>Spent<\/button>/);
+    assert.equal(h.includes('>Claimed<'), false);
+  }
+});
