@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Tray, globalShortcut, Menu, ipcMain, nativeImage, shell, Notification, dialog, net, desktopCapturer, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { registerGallery } = require('./gallery-ipc.cjs');
 const os = require('os');
 const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
@@ -23,6 +24,7 @@ const { applyPlan } = require('./plan.cjs');
 const { applyObtained } = require('./obtained.cjs');
 const { applyPulls } = require('./pulls.cjs');
 const { applyJournal } = require('./journal.cjs');
+const Away = require('./away.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
@@ -30,6 +32,7 @@ const GameProgress = require('./gameprogress.cjs');
 const progressRegions = require('../src/games/genshin-codex.json').regions;
 const progressGames = games.filter(g => g.features.includes('achievements')).map(g => g.id);
 const SessionPlan = require('./sessionplan.cjs');
+const HomeJournal = require('./homejournal.cjs');
 const UpdateDay = require('./updateday.cjs');
 const Livestream = require('./livestream.cjs');
 const Targets = require('./targets.cjs');
@@ -137,12 +140,16 @@ function state() {
   if (!dd.passes) samplePasses = null;
   const passes = Passes.read(samplePasses ?? dd.passes ?? store.data.passes, games, Date.now());
   const storyDemo = !storyEdited && !!dd.story;
+  const away = Away.cleanAway(store.data.away, store.data.sessions);
   return {
     games,
     // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
-    sessions: SessionMerge.mergeSessions(sessions, SessionMerge.gapMs(s.mergeGap)),
+    // Korrigert spilletid (away.cjs) kuttes ut først, så dag, uke, rekorder og Wrapped følger med.
+    sessions: SessionMerge.mergeSessions(Away.cutSessions(sessions, away), SessionMerge.gapMs(s.mergeGap)),
+    away, // korrigert spilletid: { 'spill:start': [{ from, to }] }, bare ekte økter
     owned,
     ...seasons.read(store.data, useDemo),
+    gallery: store.data.gallery,
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
@@ -158,6 +165,7 @@ function state() {
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     sampleTeams: demo.sampleTeamGames(dd),
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
+    homeJournal: dd.homeJournal || store.data.homeJournal || {}, // Home journal: prosjekter per spill (electron/homejournal.cjs), demo-prosjekter bare i minnet
     progress: { genshin: GameProgress.cleanProgress(dd.progress ? progressPreview || dd.progress.genshin : store.data.progress.genshin) },
     progressDemo: !!dd.progress,
     sessionPlan: store.data.sessionPlan || {}, // Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
@@ -509,6 +517,17 @@ ipcMain.handle('set-journal', (_e, gameId, start, value) => {
   store.save();
 });
 
+// Korrigert spilletid: strekk der spillet sto på mens brukeren var borte, for én ekte økt. Validering i electron/away.cjs
+// (delt med src/away.js); demo-økter og ugyldige strekk avvises. Lagrede økter endres ikke.
+ipcMain.handle('set-away', (_e, gameId, start, ranges) => {
+  const next = Away.applyAway(store.data.away, games, store.data.sessions, gameId, start, ranges);
+  if (!next) return false;
+  store.data.away = next;
+  store.save();
+  push();
+  return true;
+});
+
 // Version diary: notat for én versjon. Validering i electron/versionNotes.cjs (delt med src/versionDiary.js).
 ipcMain.handle('set-version-note', (_e, gameId, version, value) => {
   const next = applyVersionNote(store.data.versionNotes, games, gameId, version, value);
@@ -574,6 +593,28 @@ ipcMain.handle('set-events', (_e, gameId, value) => {
   store.save();
   return true;
 });
+// Home journal: hele prosjektlisten for ett spill (demo-prosjekter strippes først). Rensingen ligger i electron/homejournal.cjs.
+ipcMain.handle('set-home-journal', (_e, gameId, list) => {
+  const next = HomeJournal.applyHomeJournal(store.data.homeJournal, games, gameId, demo.stripDemoHomeJournal(list));
+  if (!next) return;
+  store.data.homeJournal = next;
+  store.save();
+});
+// Velg et skjermbilde med systemdialogen. Bare stien og filens dato returneres, bildet lagres aldri. Dialogen åpner i sist brukte mappe.
+ipcMain.handle('home-shot-pick', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Images', extensions: HomeJournal.SHOT_EXT }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const f = r.filePaths[0];
+  try {
+    const st = fs.statSync(f);
+    if (!st.isFile() || st.size > HomeJournal.MAX_SHOT_BYTES || !HomeJournal.validShotPath(f)) return null;
+    return { path: f, day: HomeJournal.dayOf(st.mtimeMs) };
+  } catch {
+    return null;
+  }
+});
+// Les et lagret skjermbilde som data:-URL. Bare stier som ligger i et prosjekt for dette spillet leses.
+ipcMain.handle('home-shot-read', (_e, gameId, p) => HomeJournal.readShot(store.data.homeJournal, gameId, p));
 // Delete sample rows in memory. A typed value always starts from the real store.
 ipcMain.handle('set-progress', (_e, gameId, value) => {
   const now = Date.now();
@@ -1016,6 +1057,7 @@ ipcMain.handle('clear-history', async () => {
   });
   if (r.response !== 1) return false;
   store.data.sessions = [];
+  store.data.away = {};
   store.flush();
   push();
   return true;
@@ -1034,7 +1076,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/']];
+  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal']];
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['game-week', '#/game/genshin/overview/week']);
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
@@ -1089,6 +1131,12 @@ app.whenReady().then(() => {
   errors = new ErrorLog.ErrorLog(app.getPath('userData'), app.getVersion());
   app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') logError('crash', `${d.type} process ${d.reason} (exit code ${d.exitCode})`, d.type); });
   store = new Store(app.getPath('userData'));
+  registerGallery({
+    ipcMain, games, fs: fs.promises, dialog, nativeImage, shell, pictures: app.getPath('pictures'),
+    data: () => store.data,
+    save: () => { store.save(); push(); },
+    demo: id => settings.read(store.data).demo && id === 'genshin' ? demo.gallery(Date.now(), demoSessions) : [],
+  });
   if (!SHOT) backups = Backup.list(app.getPath('userData'));
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.

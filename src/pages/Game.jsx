@@ -9,7 +9,9 @@ import Teams from './Teams.jsx';
 import Versions from './Versions.jsx';
 import Recap from './Recap.jsx';
 import Journal from './Journal.jsx';
+import Gallery from './Gallery.jsx';
 import SessionPlan from './SessionPlan.jsx';
+import HomeJournal from './HomeJournal.jsx';
 import Savings from './Savings.jsx';
 import { build as buildEvents } from '../events.js';
 import Spending from './Spending.jsx';
@@ -27,6 +29,7 @@ import Codex from './Codex.jsx';
 import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
 import Scanner from './Scanner.jsx';
+import RosterGaps from './RosterGaps.jsx';
 import CharacterNotes from './CharacterNotes.jsx';
 import PatchChanges from './PatchChanges.jsx';
 import Character from './Character.jsx';
@@ -38,7 +41,7 @@ import { isPinned } from '../pins.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setPulls, setUpdateDay, setLivestream, setSessionPlan, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -100,7 +103,12 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
             </div>
           )}
 
-      {current === 'characters' && view === 'notes' ? (
+      {current === 'gallery' ? (
+        <Gallery key={game.id} gameId={game.id} mod={mod} state={state} />
+      ) : current === 'characters' && view === 'gaps' ? (
+        <RosterGaps gameId={game.id} mod={mod} owned={owned} builds={state.builds?.[game.id]}
+          banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} />
+      ) : current === 'characters' && view === 'notes' ? (
         <CharacterNotes key={state.charNotesDemo === game.id ? 'sample' : 'owned'} sample={state.charNotesDemo === game.id} gameId={game.id} mod={mod} owned={owned} data={state.charNotes?.[game.id]} setCharNote={setCharNote} />
       ) : current === 'characters' && view === 'most-used' ? (
         <MostUsed key={game.id} gameId={game.id} mod={mod} owned={owned} teams={state.teams?.[game.id]} builds={state.builds?.[game.id]} sampleTeams={state.sampleTeams?.[game.id]} />
@@ -138,12 +146,14 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
         <Codex gameId={game.id} mod={mod} owned={owned} region={route.view} />
       ) : current === 'hall-of-fame' ? (
         <HallOfFame state={state} gameId={game.id} />
+      ) : current === 'home-journal' ? (
+        <HomeJournal game={game} projects={state.homeJournal?.[game.id] || []} sessions={s.list} journal={state.journal} setProjects={(l) => setHomeJournal(game.id, l)} />
       ) : current === 'journal' && view === 'plan' ? (
         <SessionPlan game={game} value={state.sessionPlan?.[game.id]} sessions={s.list} checks={state.checklist?.checks} setPlan={(v) => setSessionPlan(game.id, v)} setCheck={setCheck} />
       ) : current === 'today' ? (
         <GameToday game={game} realm={state.realm} cooldowns={state.cooldowns} checks={state.checklist?.checks} setCooldown={setCooldown} demo={!!state.settings?.demo} scannerOn={!!state.settings?.scanner} />
       ) : current === 'journal' ? (
-        <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} />
+        <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} away={state.away} setAway={setAway} />
       ) : current === 'pulls' && view === 'spending' ? (
         <Spending game={game} games={state.games} all={state.spending} currency={state.settings?.currency} setValue={(v) => setSpending(game.id, v)} />
       ) : current === 'pulls' && view === 'luck' ? (
