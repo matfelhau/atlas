@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dex', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dex', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -57,6 +57,7 @@ test('demo data never replaces what the user has', () => {
     seasonBoard: { 'petit-planet': { seasons: [{ id: 'mine', name: 'Mine', start: '2026-12-01', end: '2026-12-30' }], todos: [] } },
     passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
+    savings: { genshin: { welkin: true } },
     events: { genshin: { manual: [], claimed: ['g-x'], rewards: {}, deadlines: {} } },
     sessionPlan: { hsr: { plans: [] } },
     homeJournal: { 'petit-planet': [{ id: 'p-1' }] },
@@ -374,6 +375,39 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
 });
 
+test('demo savings: the reserve of 10 is added only when nothing is stored, marked as demo, and stripDemoSavings removes it', () => {
+  assert.deepEqual(demo.withDemoData({}, true, NOW).savings.genshin, { reserve: 10, demoReserve: true });
+  assert.equal(demo.withDemoData({ savings: { genshin: { welkin: true } } }, true, NOW).savings, undefined);
+  assert.equal(demo.withDemoData({}, false, NOW).savings, undefined);
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, demoReserve: true }), {});
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, demoReserve: true, welkin: true }), { welkin: true });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 40 }), { reserve: 40 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }), { reserve: 10 }, 'unmarked 10 is the user\'s own');
+  assert.deepEqual(demo.stripDemoSavings({ extra: 3 }), { extra: 3 });
+});
+
+test('demo reserve: two edits in a row never store the demo 10', () => {
+  let stored;
+  const save = (value) => { stored = demo.stripDemoSavings(value); return stored; };
+  assert.deepEqual(save({ extra: 1, reserve: 10, demoReserve: true }), { extra: 1 });
+  assert.deepEqual(save({ extra: 12, reserve: 10, demoReserve: true }), { extra: 12 });
+  assert.equal(demo.withDemoData({ savings: { genshin: stored } }, true, NOW).savings, undefined);
+});
+
+test('demo reserve: a personal wallet entered in the same session, then only Welkin changed, stores no reserve', () => {
+  // Demo on, page holds the marked demo reserve; the user enters 120 pulls (wallet stored), then toggles Welkin.
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, demoReserve: true, welkin: true }), { welkin: true });
+});
+
+test('demo reserve: an explicit 10 typed over the demo reserve (or with saved Extra) is kept', () => {
+  // Saved Extra, no wallet, demo on: the page still shows the demo reserve; the UI clears the marker when the user types 10.
+  const typed = { extra: 5, reserve: 10 }; // what Reserve.change sends: marker dropped
+  assert.deepEqual(demo.stripDemoSavings(typed), { extra: 5, reserve: 10 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }), { reserve: 10 });
+  // Same number as the demo value but the marker still present (user edited another field): demo, removed.
+  assert.deepEqual(demo.stripDemoSavings({ extra: 5, reserve: 10, demoReserve: true }), { extra: 5 });
+});
+
 // Idea 70: demo collections
 test('demo.dex passes cleanDex and matches the mockup numbers', async () => {
   const Dex = require('../electron/dex.cjs');
@@ -545,6 +579,13 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldowns[id], real[id]);
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
+});
+
+test('demoWishlistGames marks the sample wishlist so the window can tell it from the user\'s own', () => {
+  assert.deepEqual(demo.demoWishlistGames({}, true), ['genshin']);
+  assert.deepEqual(demo.demoWishlistGames({}, false), []);
+  assert.deepEqual(demo.demoWishlistGames({ wishlist: { genshin: ['furina'] } }, true), []);
+  assert.deepEqual(demo.withDemoLists({ wishlist: { genshin: ['furina'] } }, true).wishlist.genshin, ['furina']);
 });
 
 test('demo has 6 Wuthering Waves sessions and adds no pulls, stamina or endgame for it', () => {
