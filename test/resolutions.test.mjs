@@ -85,6 +85,19 @@ for (const kind of ['min-days-week', 'min-hours-week']) {
   });
 }
 
+test('both occurrences of 02:30 count on the Oslo clock rollback, but 05:00 does not', t => {
+  const original = process.env.TZ;
+  t.after(() => {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  });
+  process.env.TZ = 'Europe/Oslo';
+  for (const [time, expected] of [['00:30', 'missed'], ['01:30', 'missed'], ['04:00', 'kept']]) {
+    const start = Date.parse('2026-10-25T' + time + 'Z');
+    assert.equal(monthState(rule('no-late', 2), [session(start, start + 60000)], 2026, 9, at(10, 2)), expected);
+  }
+});
+
 test('late windows are half open, including nights that span months', () => {
   const r = rule('no-late', 1);
   assert.equal(state(r, [session(at(0, 2, 0, 30), at(0, 2, 1))]), 'kept');
