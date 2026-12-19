@@ -4,7 +4,7 @@ import { Avatars } from './Readiness.jsx';
 import { buildsByChar } from '../roster.js';
 import { buildContext, evaluate, addWish, share } from '../endgame.js';
 import { allBosses } from '../weeklyBosses.js';
-import { bossRows, bossTeam, bannerFits, dateText } from '../bosses.js';
+import { bossRows, bossTeam, bannerFits, dateText, NO_MATCH } from '../bosses.js';
 
 const EMPTY = {
   weekly: 'Boss list unknown',
@@ -77,9 +77,9 @@ export function BossTeamsView({ rows, filter, setFilter, kinds, show, setShow, f
             <div className="kv-row">
               <span><b>{r.name}</b>{r.where && <> <span className="muted">{r.where}</span></>}</span>
               {!r.team && <span><span className="chip">No suggestion</span> <span className="muted">{r.reason}</span></span>}
+              {r.team && r.match === false && <span><span className="chip">No owned match</span> <span className="muted">{NO_MATCH}</span></span>}
             </div>
             {r.team && <Avatars ids={r.team} {...avatars} meter />}
-            {r.note && <p className="muted">{r.note}</p>}
             {r.elements.length > 0 && <p className="muted">Source names {join(r.elements)}</p>}
             {r.avoid.length > 0 && <p className="muted">Immune to {join(r.avoid)}</p>}
             {show && (fits[r.key] || []).length > 0 && (

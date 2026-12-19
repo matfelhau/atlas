@@ -42,13 +42,13 @@ test('a team row has team-slots and meters, the advice lines, and no chip', asyn
   assert.match(eg, /Spiral Abyss · First half/);
 });
 
-test('a fallback team shows the no-match note as muted text', async () => {
-  const note = 'No owned match for the recommended element';
-  const r = row({ team: ['a', 'b', 'c', 'd'], reason: undefined, elements: ['Electro'], note });
+test('a fallback team shows a plain No owned match chip and the muted text', async () => {
+  const r = row({ team: ['a', 'b', 'c', 'd'], reason: undefined, elements: ['Electro'], match: false });
   const html = await render(page, { ...base, rows: [r] }, 'BossTeamsView');
-  assert.match(html, /<p class="muted">No owned match for the recommended element<\/p>/);
+  assert.match(html, /<span class="chip">No owned match<\/span> <span class="muted">No owned match for the recommended element<\/span>/);
   assert.equal(html.includes('No suggestion'), false);
-  const plain = await render(page, { ...base, rows: [{ ...r, note: undefined }] }, 'BossTeamsView');
+  assert.match(html, /Source names Electro/);
+  const plain = await render(page, { ...base, rows: [{ ...r, match: true }] }, 'BossTeamsView');
   assert.equal(plain.includes('No owned match'), false);
 });
 

@@ -54,19 +54,19 @@ export function bossRows(weekly, list, modes) {
   return [...rows, ...world, ...endgame];
 }
 
-// The fallback team is still shown, but with `note` when nobody in it has an element the source names.
-const withNote = (team, elements, ctx) => (elements.length && !team.some((id) => elements.includes(ctx.chars?.[id]?.element)) ? { team, note: NO_MATCH } : { team });
+// `match` is false when the source names elements and nobody in the (still shown) fallback team has one of them.
+const withMatch = (team, elements, ctx) => ({ team, match: !elements.length || team.some((id) => elements.includes(ctx.chars?.[id]?.element)) });
 
-// { team: [id], note? } or { team: null, reason }. First matching reason wins.
+// { team: [id], match } or { team: null, reason }. First matching reason wins.
 export function bossTeam(row, ctx) {
   const elements = row?.elements || [], avoid = row?.avoid || [];
   if (row?.kind === 'endgame') {
     if (!elements.length) return { team: null, reason: NO_HALF_ELEMENT };
-    return row.team ? withNote(row.team, elements, ctx) : { team: null, reason: TOO_FEW };
+    return row.team ? withMatch(row.team, elements, ctx) : { team: null, reason: TOO_FEW };
   }
   if (!elements.length && !avoid.length) return { team: null, reason: NO_WEAKNESS };
   const team = suggestTeam({ elements, avoid }, ctx);
-  return team ? withNote(team, elements, ctx) : { team: null, reason: TOO_FEW };
+  return team ? withMatch(team, elements, ctx) : { team: null, reason: TOO_FEW };
 }
 
 // Unowned characters of a named element on a banner that is up now or known to come: [{ id, kind, at }].

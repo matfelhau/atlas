@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanBosses, bossRows, bossTeam, bannerFits, dateText, NO_WEAKNESS, NO_HALF_ELEMENT, TOO_FEW, NO_MATCH } from '../src/bosses.js';
+import { cleanBosses, bossRows, bossTeam, bannerFits, dateText, NO_WEAKNESS, NO_HALF_ELEMENT, TOO_FEW } from '../src/bosses.js';
 
 const EL = ['Pyro', 'Hydro', 'Electro'];
 const src = 'https://wiki.hoyolab.com/x';
@@ -60,9 +60,9 @@ test('bossTeam reasons and teams', () => {
   assert.deepEqual(bossTeam({ kind: 'weekly', elements: [], avoid: [] }, ctx), { team: null, reason: NO_WEAKNESS });
   assert.deepEqual(bossTeam({ kind: 'world' }, ctx), { team: null, reason: NO_WEAKNESS });
   assert.deepEqual(bossTeam({ kind: 'endgame', elements: [], avoid: [], team: ['a', 'b', 'c', 'd'] }, ctx), { team: null, reason: NO_HALF_ELEMENT });
-  assert.deepEqual(bossTeam({ kind: 'endgame', elements: ['Pyro'], avoid: [], team: ['e', 'd', 'c', 'b'] }, ctx), { team: ['e', 'd', 'c', 'b'] });
+  assert.deepEqual(bossTeam({ kind: 'endgame', elements: ['Pyro'], avoid: [], team: ['e', 'd', 'c', 'b'] }, ctx), { team: ['e', 'd', 'c', 'b'], match: true });
   assert.deepEqual(bossTeam({ kind: 'endgame', elements: ['Pyro'], avoid: [], team: null }, ctx), { team: null, reason: TOO_FEW });
-  assert.deepEqual(bossTeam({ kind: 'weekly', elements: ['Pyro'], avoid: [] }, ctx), { team: ['a', 'b', 'c', 'e'] });
+  assert.deepEqual(bossTeam({ kind: 'weekly', elements: ['Pyro'], avoid: [] }, ctx), { team: ['a', 'b', 'c', 'e'], match: true });
   assert.deepEqual(bossTeam({ kind: 'weekly', elements: ['Pyro'], avoid: [] }, { ...ctx, owned: new Set(['a', 'b', 'c']) }), { team: null, reason: TOO_FEW });
   const only = bossTeam({ kind: 'world', elements: [], avoid: ['Electro'] }, ctx);
   assert.equal(only.team.length, 4);
@@ -70,12 +70,14 @@ test('bossTeam reasons and teams', () => {
   assert.deepEqual(bossTeam({ kind: 'world', elements: [], avoid: ['Hydro'] }, ctx), { team: null, reason: TOO_FEW }, 'avoid can leave fewer than four');
 });
 
-test('bossTeam notes a fallback team with no owned match for the source element', () => {
+test('bossTeam sets match false for a fallback team with no owned character of a named element', () => {
   const own = { ...ctx, owned: new Set(['a', 'b', 'c', 'd']) };
-  assert.deepEqual(bossTeam({ kind: 'weekly', elements: ['Electro'], avoid: [] }, own), { team: ['a', 'c', 'b', 'd'], note: NO_MATCH });
-  assert.deepEqual(bossTeam({ kind: 'endgame', elements: ['Electro'], avoid: [], team: ['a', 'b', 'c', 'd'] }, own), { team: ['a', 'b', 'c', 'd'], note: NO_MATCH });
-  assert.deepEqual(bossTeam({ kind: 'weekly', elements: ['Electro', 'Hydro'], avoid: [] }, own).note, undefined, 'any listed element counts');
-  assert.deepEqual(bossTeam({ kind: 'world', elements: [], avoid: ['Electro'] }, own).note, undefined, 'no elements, no note');
+  assert.deepEqual(bossTeam({ kind: 'weekly', elements: ['Electro'], avoid: [] }, own), { team: ['a', 'c', 'b', 'd'], match: false });
+  assert.deepEqual(bossTeam({ kind: 'endgame', elements: ['Electro'], avoid: [], team: ['a', 'b', 'c', 'd'] }, own), { team: ['a', 'b', 'c', 'd'], match: false });
+  assert.equal(bossTeam({ kind: 'weekly', elements: ['Electro', 'Hydro'], avoid: [] }, own).match, true, 'any listed element counts');
+  assert.equal(bossTeam({ kind: 'weekly', elements: ['Pyro'], avoid: [] }, ctx).match, true, 'one owned Pyro');
+  assert.equal(bossTeam({ kind: 'world', elements: [], avoid: ['Electro'] }, own).match, true, 'no elements, nothing to miss');
+  assert.equal('match' in bossTeam({ kind: 'weekly' }, own), false, 'absent on a No suggestion row');
 });
 
 const NOW = Date.UTC(2026, 11, 19, 12);
