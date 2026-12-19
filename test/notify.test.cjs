@@ -681,3 +681,21 @@ test('own timers with a common deadline each get a distinct cooldown notificatio
   assert.deepEqual(events(t).map(e => e.key), list.map(i => 'cooldown:p:c:' + t + ':' + i.at));
   assert.deepEqual(events(t + 86400000), []);
 });
+
+test('identical garden timers survive reload and deleting one only notifies the survivor once', () => {
+  const C = require('../electron/cooldowns.cjs');
+  const games = [{ id: 'p', cooldowns: [{ id: 'c', name: 'Crops', own: true }] }];
+  const add = { add: { label: 'Plot', readyAt: at(12) } };
+  const apply = (data, action, now) => C.applyCooldown(data, games, 'p', 'c', action, now);
+  const first = apply({}, add, at(11));
+  const both = apply(first, add, at(11, 5));
+  const reopened = C.read(JSON.parse(JSON.stringify(both)), games, at(11, 10));
+  assert.equal(N.cooldownEvents(games, reopened, at(12)).length, 2);
+  const remaining = apply(reopened, { remove: at(11) }, at(11, 10));
+  const events = N.cooldownEvents(games, remaining, at(12));
+  const result = N.schedule(events, st(), at(12));
+  assert.deepEqual(keys(result.bell.sent), ['cooldown:p:c:' + at(12) + ':' + at(11, 5)]);
+  const notified = N.markSent({}, result.done, at(12));
+  const state = JSON.parse(JSON.stringify(st({}, { notified })));
+  assert.deepEqual(N.schedule(events, state, at(12, 1)), N.schedule([], state, at(12, 1)));
+});
