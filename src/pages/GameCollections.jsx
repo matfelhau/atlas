@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { shouldCloseForm } from '../dexForm.js';
 import { rows as dexRows, kpis as dexKpis, changes as dexChanges, hasValues, MAX_COUNT } from '../dex.js';
 import { uiDate } from '../labels.js';
 import { clock } from '../time.js';
@@ -21,6 +22,8 @@ export default function GameCollections({ game, dex, sample = false, setDex, rea
 // result: { ok, status, saved, error } from readDex, or null. Presentational, so the render test can check the classes.
 export function GameCollectionsView({ config, dex, sample = false, result, busy = false, onRead, onSave }) {
   const [editing, setEditing] = useState(null);
+  const openRef = useRef(null);
+  openRef.current = editing;
   const [refused, setRefused] = useState('');
   const [have, setHave] = useState('');
   const [total, setTotal] = useState('');
@@ -36,11 +39,13 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
   // Sample numbers are read-only: Edit starts blank, and what is typed is the user's own first count.
   const edit = (r) => { setEditing(r.id); setRefused(''); setHave(r.have === null || sample ? '' : String(r.have)); setTotal(r.total === null || sample ? '' : String(r.total)); };
   // The page only reports success once the main process has accepted the count.
-  const send = (value, done) => Promise.resolve(onSave(value)).then((saved) => {
+  // A late reply only closes the form it was sent from, never one opened since.
+  const send = (value, formId = null) => Promise.resolve(onSave(value)).then((saved) => {
     if (saved === false) { setRefused('Could not save that count.'); return; }
-    setRefused(''); done?.();
+    setRefused('');
+    if (shouldCloseForm(openRef.current, formId)) setEditing(null);
   });
-  const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, () => setEditing(null)); };
+  const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, editing); };
   // Main takes the step from the stored count, so two quick clicks add two.
   const step = (r, by) => send({ cat: r.id, by });
 
