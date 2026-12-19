@@ -59,6 +59,12 @@ export function seenKey(appVersion, log = CHANGELOG) {
   const e = pickVersion(log, '', appVersion);
   return e ? `${e.version}:${e.items.length}` : '';
 }
+// Nøkkelen som skal lagres når en versjon vises: bare når det er versjonen brukeren har (eller den nyeste),
+// ellers null. Åpner man en eldre versjon via lenke, blir prikken for den installerte versjonen stående.
+export function seenOnShow(entry, appVersion, log = CHANGELOG) {
+  const mine = pickVersion(log, '', appVersion);
+  return entry && mine && entry.version === mine.version ? seenKey(appVersion, log) : null;
+}
 export const hasUnseen = (seen, appVersion, log = CHANGELOG) => !!seenKey(appVersion, log) && seen !== seenKey(appVersion, log);
 
 // Teksten nederst til venstre i footeren.
