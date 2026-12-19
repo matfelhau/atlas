@@ -144,3 +144,44 @@ test('personal wishlist with the demo wallet: Savings and Home both say Unknown,
   const both = await render(page, { ...props, wishlistDemo: true }, 'default');
   assert.doesNotMatch(both, /<span class="muted">Unknown<\/span><\/div><div class="label">Pulls now/);
 });
+
+// Codex (PR 281, c974dbdc) + spec 135: pity and guarantee are their own facts. They show with a reserve even when no character
+// is picked, and never depend on the chance calculation. The rows use the game's own split.
+test('empty wishlist with known pity and guarantee: pity and guarantee rows without a chance row', async () => {
+  const html = await show(wallet(120), { reserve: 90 }, []);
+  assert.match(html, /Add a character to your wishlist to see the chance\./);
+  assert.doesNotMatch(html, /is featured|% with/);
+  assert.match(html, /Character banner pity<\/span><b>20<\/b>/);
+  assert.match(html, /Guarantee<\/span><b>50\/50<\/b>/);
+  assert.equal((html.match(/class="kv-row"/g) || []).length, 2);
+  const guaranteed = await show({ ...wallet(120), guaranteed: { character: true } }, { reserve: 90 }, []);
+  assert.match(guaranteed, /Guarantee<\/span><b>Guaranteed<\/b>/);
+});
+
+test('empty wishlist without stored pity or guarantee flag: both rows read Unknown, never 0', async () => {
+  const html = await show({ wallet: { currency: 120 * 160, items: 0 } }, { reserve: 90 }, []);
+  assert.match(html, /pity<\/span><b>Unknown<\/b>/);
+  assert.match(html, /Guarantee<\/span><b>Unknown<\/b>/);
+  assert.doesNotMatch(html, /<b>0<\/b>/);
+});
+
+test('no wallet but known pity: the rows still show, the free pulls read Unknown', async () => {
+  const html = await show({ pity: { character: 33 }, guaranteed: { character: true } }, { reserve: 90 }, []);
+  assert.match(html, /<div class="big"><span class="muted">Unknown<\/span><\/div><div class="label">Before your reserve/);
+  assert.match(html, /Character banner pity<\/span><b>33<\/b>/);
+  assert.match(html, /Guarantee<\/span><b>Guaranteed<\/b>/);
+});
+
+test('no reserve: no pity or guarantee rows (the empty state shows no numbers)', async () => {
+  const html = await show(wallet(120), {}, []);
+  assert.doesNotMatch(html, /kv-row/);
+});
+
+test('sample wallet with a personal reserve: pity and guarantee are not taken from the sample', async () => {
+  const demo = require('../electron/demo.cjs').pulls();
+  const s = summary(genshin, demo, { reserve: 15 }, [], {}, now, undefined, [], true);
+  const html = await render(page, { game: genshin, mod, value: demo, settings: { reserve: 15 }, setSettings() {}, wishlist: [], s }, 'Reserve');
+  assert.match(html, /pity<\/span><b>Unknown<\/b>/);
+  assert.match(html, /Guarantee<\/span><b>Unknown<\/b>/);
+  assert.doesNotMatch(html, /<b>47<\/b>/);
+});

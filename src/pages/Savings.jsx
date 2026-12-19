@@ -79,7 +79,12 @@ export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist
   const name = first ? (mod?.characters || []).find((c) => c.id === first)?.name || first : null;
   const showOdds = r.set && s.reserveHave !== null && !!mod?.characters && !!cfg;
   const odds = showOdds && first ? reserveOdds({ ...game, rates }, value, { id: first, name, track: banner.id }, r.free, rates) : null;
-  const known = guaranteeKnown(value, banner.id, cfg);
+  // Pity and guarantee are the player's own facts, shown with any reserve whether or not a character is picked. A sample
+  // wallet next to a personal reserve (reserveHave null while have is set) is not theirs: Unknown, never the sample's values.
+  const own = s.have !== null && s.reserveHave === null ? undefined : value;
+  const pityNow = Number.isFinite(own?.pity?.[banner.id]) ? own.pity[banner.id] : null;
+  const known = !!cfg && guaranteeKnown(own, banner.id, cfg);
+  const guaranteed = !!banner.guarantee && !!own?.guaranteed?.[banner.id];
   const change = (e) => {
     const { reserve, demoReserve, ...rest } = settings || {}; // editing the reserve makes it the user's own
     const v = e.target.value === '' ? 0 : Number(e.target.value);
@@ -110,8 +115,12 @@ export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist
             <span>{odds.known ? `${featuredLine(odds.name, odds.chance, r.free)}.` : featuredBranches(odds.name, odds.branches, r.free, splitLabel(cfg))}</span>
             <span className="muted">Estimate if featured</span>
           </div>
-          <div className="kv-row"><span>{banner.name} pity</span><b>{s.pityKnown ? s.pity : 'Unknown'}</b></div>
-          <div className="kv-row"><span>Guarantee</span><b>{known ? (s.guaranteed ? 'Guaranteed' : splitLabel(cfg)) : 'Unknown'}</b></div>
+        </>
+      )}
+      {r.set && (
+        <>
+          <div className="kv-row"><span>{banner.name} pity</span><b>{pityNow === null ? 'Unknown' : pityNow}</b></div>
+          <div className="kv-row"><span>Guarantee</span><b>{known ? (guaranteed ? 'Guaranteed' : splitLabel(cfg)) : 'Unknown'}</b></div>
         </>
       )}
       <label className="muted savings-extra">Pulls to keep in reserve<input className="search" type="number" min="0" max={MAX_RESERVE} value={settings?.reserve ?? ''} onChange={change} /></label>

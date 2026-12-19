@@ -88,7 +88,8 @@ test('personal reserve of 15 without a personal wallet: Unknown and no chance, l
     assert.equal(s.reserve.short, null);
     assert.equal(s.reserveByPatch, null);
     assert.match(html, /<span class="muted">Unknown<\/span><\/div><div class="label">Before your reserve/);
-    assert.doesNotMatch(html, /\b9\b|24 pulls now|is featured|Guarantee/);
+    assert.doesNotMatch(html, /\b9\b|24 pulls now|is featured|Guaranteed|50\/50|<b>47<\/b>/);
+    assert.match(html, /Guarantee<\/span><b>Unknown<\/b>/); // the row is there, with no sample value
   }
   // The demo reserve with the demo wallet still reads 14, as the spec says.
   const demoView = await view(before);
