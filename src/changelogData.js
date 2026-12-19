@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'Echo of War for Honkai: Star Rail: tick off your weekly boss runs on the Endgame page' },
+      { type: 'new', area: 'Games', text: 'Track Eidolons in Star Rail and Constellations in Genshin for characters you own' },
       { type: 'new', area: 'Games', text: 'Exploration page for Neverness to Everness: type found and total counts per district' },
       { type: 'new', area: 'Games', text: 'Set your own timers for crops, the workshop and visitors in Petit Planet' },
       { type: 'fixed', area: 'Settings and data', text: 'Daily backups are kept when Atlas temporarily cannot read them' },

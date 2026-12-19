@@ -11,7 +11,8 @@ module.exports = {
   genre: 'gacha',
   // Feature 'bag' (idea 99) is built but stays off until Mathias has supplied real inventory screenshots and the regions are checked (docs/specs/99.md, open question 2).
   achievements: { reader: false }, // Leave minReward unset pending confirmation (spec 102).
-  features: ['characters', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'gallery'],
+  features: ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'gallery'],
+  ranks: { word: 'Constellation', plural: 'Constellations', short: 'C', max: 6 },
   // Weekly bosses (#117, #151): values from before the config existed. The boss list comes from the details file.
   weeklyBosses: { name: 'Weekly bosses', runs: 3, cost: 30, after: 60, unit: 'resin', bosses: null },
   windowTitles: ['Genshin Impact'],

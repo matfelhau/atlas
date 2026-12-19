@@ -18,11 +18,6 @@ const WeeklyBosses = require('../electron/weeklybosses.cjs');
 const DIR = path.join(__dirname, 'fixtures', 'data');
 const FIXTURES = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort();
 const VERSIONED = FIXTURES.filter((f) => /^\d+\.\d+\.\d+-/.test(f));
-const semver = (f) => f.split('-')[0].split('.').map(Number);
-const newest = [...VERSIONED].sort((a, b) => {
-  const x = semver(a), y = semver(b);
-  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
-}).at(-1);
 const kind = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
 const raw = (f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
 const load = (f) => {
@@ -103,10 +98,12 @@ test('story is empty on old profiles and preserved after restart', () => {
   assert.equal(migrate(raw('0.1.32-story.json')).story.genshin['imperatrix-umbrosa'].done, 1);
 });
 
-test('the newest fixture has every key the store knows (add a fixture when the data shape changes)', () => {
-  const r = raw(newest);
-  const missing = Object.keys(EMPTY).filter((k) => !(k in r));
-  assert.deepEqual(missing, [], `${newest} misses ${missing.join(', ')}: add test/fixtures/data/<version>-<what>.json`);
+test('every key the store knows is covered by at least one fixture (add a fixture when the data shape changes)', () => {
+  // Each PR that adds a store key adds its own fixture with that key, so parallel PRs never have to
+  // fight over one "newest" file that holds everything.
+  const seen = new Set(FIXTURES.flatMap((f) => Object.keys(raw(f) || {})));
+  const missing = Object.keys(EMPTY).filter((k) => !seen.has(k));
+  assert.deepEqual(missing, [], `no fixture has ${missing.join(', ')}: add test/fixtures/data/<version>-<what>.json with it`);
 });
 
 test('the oldest fixture keeps its user data', () => {
@@ -351,4 +348,12 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.equal(rows['petit-planet'].crops.list[0].label, 'Plot 1');
   assert.deepEqual(rows.genshin, previous.cooldowns.genshin);
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
+});
+
+test('ranks default to empty and survive a profile round trip', () => {
+  assert.deepEqual(migrate({}).ranks, {});
+  assert.deepEqual(migrate({ ranks: [] }).ranks, {});
+  const { dir, store } = load('0.1.86-ranks.json');
+  store.flush();
+  assert.equal(new Store(dir).data.ranks.hsr['march-7th'].rank, 0);
 });

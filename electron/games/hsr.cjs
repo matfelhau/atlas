@@ -8,7 +8,8 @@ module.exports = {
   art: 'hkrpg-hero.jpg',
   accent: '#A6B0F2',
   genre: 'gacha',
-  features: ['journal', 'versions', 'goals', 'odds', 'endgame'],
+  features: ['characters', 'ranks', 'journal', 'versions', 'goals', 'odds', 'endgame'],
+  ranks: { word: 'Eidolon', plural: 'Eidolons', short: 'E', max: 6 },
   // Echo of War (spec 151). runs, cost, after and bosses stay unknown until the Drift data task fills them from the in-game
   // Interastral Guide and the official HoYoLAB account. Nothing is typed from memory.
   weeklyBosses: { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] },
