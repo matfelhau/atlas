@@ -422,7 +422,10 @@ export function resetEvents(game, from, until) {
       const d = new Date(base);
       for (; d.getTime() <= until + DAY; d.setDate(d.getDate() + r.every)) days.push(d.getTime());
     }
+    // until: ingen syklus som starter på eller etter datoen. Gamle sykluser finnes fortsatt (cycleOf).
+    const stop = r.until ? parseDay(r.until) : null;
     for (const day of days) {
+      if (stop != null && day >= stop) continue;
       const at = serverTime(day, r.at);
       const t = at ?? day;
       if (t < from || t > until) continue;
