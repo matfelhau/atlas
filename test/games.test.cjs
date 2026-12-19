@@ -180,7 +180,33 @@ test('cooldowns config is validated (spec 126)', () => {
   assert.ok(games.find((x) => x.id === 'genshin').cooldowns.length === 3, 'Genshin declares its cooldowns');
 });
 
+test('stamina.checklist must be a daily checklist item of the game (spec 144)', () => {
+  const g = (checklist) => ({ ...base(), stamina: { name: 'Resin', max: 200, minutes: 8, checklist }, checklist: { reset: { hour: 4, utcOffset: 1 }, daily: [{ id: 'resin', label: 'Spend resin' }], weekly: [{ id: 'boss', label: 'Boss' }] } });
+  assert.doesNotThrow(() => validate(g('resin')));
+  assert.throws(() => validate(g('missing')), /stamina\.checklist/);
+  assert.throws(() => validate(g('boss')), /stamina\.checklist/);
+  assert.throws(() => validate({ ...base(), stamina: { name: 'Resin', max: 200, minutes: 8, checklist: 'resin' } }), /stamina\.checklist/);
+  assert.doesNotThrow(() => validate({ ...base(), stamina: { name: 'Resin', max: 200, minutes: 8 } }));
+  assert.equal(games.find((x) => x.id === 'genshin').stamina.checklist, 'resin');
+});
+
 test('monthly passes use game-specific config and require a checklist', () => {
   assert.deepEqual(games.flatMap(g => g.passes || []).map(p => p.id), ['welkin','supply-pass','membership']);
   assert.throws(() => validate({ ...base(), passes: [{ id: 'p', name: 'Pass' }] }), /pass/i);
+});
+
+test('a double drop notice requires a valid reset and is not shipped as sample data', () => {
+  const doubleDrops = [{ id: 'xp', name: 'Bonus', source: 'leyline', start: '2026-12-17', end: '2026-12-19', at: '04:00 UTC+1', dailyCap: 3 }];
+  assert.throws(() => validate({ ...base(), doubleDrops }), /reset/);
+  assert.throws(() => validate({ ...games[0], doubleDrops: [...doubleDrops, ...doubleDrops] }), /doubleDrops/);
+  assert.deepEqual(games[0].doubleDrops, []);
+});
+
+test('Petit Planet enables named groups and cooldownsText requires both strings', () => {
+  const p = games.find(g => g.id === 'petit-planet');
+  assert.ok(p.features.includes('cooldowns'));
+  assert.deepEqual(p.cooldowns.map(c => c.name), ['Crops', 'Workshop', 'Visitors']);
+  for (const cooldownsText of [null, {}, { title: ' ', sub: 'sub' }, { title: 'Title', sub: 2 }]) {
+    assert.throws(() => validate({ ...base(), cooldownsText }), /cooldownsText/);
+  }
 });

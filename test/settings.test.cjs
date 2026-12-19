@@ -87,3 +87,22 @@ test('accessibility settings: defaults, validation and store round trip', () => 
   const r = settings.read(new Store(dir).data);
   assert.deepEqual([r.textSize, r.highContrast, r.colourBlind], ['large', true, 'tritanopia']);
 });
+
+test('busyDay defaults to off and accepts only a day string or empty text (spec 144)', () => {
+  assert.equal(settings.read({}).busyDay, '');
+  assert.equal(settings.read({ settings: { busyDay: '2026-12-18' } }).busyDay, '2026-12-18');
+  assert.equal(settings.read({ settings: { busyDay: 'tomorrow' } }).busyDay, '');
+  assert.equal(settings.read({ settings: { busyDay: 5 } }).busyDay, '');
+  const data = {};
+  assert.equal(settings.write(data, 'busyDay', '2026-12-18'), true);
+  assert.equal(settings.write(data, 'busyDay', ''), true);
+  assert.equal(settings.write(data, 'busyDay', 'tomorrow'), false);
+  assert.equal(settings.write(data, 'busyDay', 5), false);
+  assert.equal(settings.valid('busyDay', '2026-1-8'), false);
+});
+
+test('gallery capture is opt-in and only accepts booleans', () => {
+  assert.equal(settings.read({}).autoShots, false);
+  assert.equal(settings.valid('autoShots', true), true);
+  assert.equal(settings.valid('autoShots', 1), false);
+});

@@ -96,3 +96,15 @@ test('confirmedText is the Last confirmed note, empty when unknown and for bount
 test('166 hours after 14:20 is Fri 25 Dec 12:20 and the zone change is not guessed', () => {
   assert.equal(stamp(NOW + 166 * H), 'Fri 25 Dec 12:20');
 });
+
+test('own cards use local clock times and the latest confirmation', async () => {
+  const { parseReady } = await import('../src/cooldowns.js');
+  assert.equal(parseReady('2026-12-19', '18:20'), at(19, 18, 20));
+  for (const [date, time] of [['2026-02-29', '10:00'], ['2026-03-29', '02:30'], ['2026-12-18', '24:00'], ['', '']]) assert.equal(parseReady(date, time), null);
+  const own = list => cards({ cooldowns: [{ id: 'c', own: true, name: 'Crops' }] }, { c: { list } }, {}, NOW)[0];
+  const list = [NOW + H, NOW, NOW - STALE].map((readyAt, i) => ({ at: readyAt - H - i, readyAt, label: '', src: 'manual' }));
+  assert.deepEqual(own(list).items.map(i => i.state), ['stale', 'ready', 'running']);
+  assert.equal(confirmedText(own(list)), 'Last confirmed ' + stamp(NOW));
+  assert.equal(confirmedText(own([])), '');
+  assert.equal(own(Array.from({ length: 12 }, (_, i) => ({ ...list[0], at: NOW - i }))).full, true);
+});

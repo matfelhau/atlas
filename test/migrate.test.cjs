@@ -31,6 +31,32 @@ const load = (f) => {
   return { dir, store: new Store(dir) };
 };
 
+test('resolutions default to an empty table and preserve earlier data alongside yearly lists', () => {
+  const before = load('0.1.74-double-drops.json').store.data;
+  assert.deepEqual(before.resolutions, {});
+  const after = load('0.1.75-resolutions.json').store.data;
+  assert.equal(after.resolutions[2026][0].rule, 'max-hours-month');
+  assert.deepEqual({ ...after, resolutions: {} }, before);
+});
+
+test('resolutions survive restart and partial imports without saving samples or deleting other years', () => {
+  const { applyResolutions } = require('../electron/goals.cjs');
+  const demo = require('../electron/demo.cjs');
+  const { store, dir } = load('0.1.75-resolutions.json');
+  const original = structuredClone(store.data);
+  const now = +new Date(2027, 0, 1);
+  const rule = { id: 'limit', kind: 'rule', rule: 'max-hours-month', n: 20, game: null, created: now };
+  const list = [...demo.resolutions(now)[2027], rule];
+  store.data.resolutions = applyResolutions(store.data.resolutions, [], 2027, demo.stripDemoResolutions(list), 2027);
+  store.applyImport({ sessions: original.sessions });
+  store.flush();
+  const restarted = new Store(dir);
+  assert.deepEqual(restarted.data.resolutions, { ...original.resolutions, 2027: [rule] });
+  restarted.data.resolutions = applyResolutions(restarted.data.resolutions, [], 2027, []);
+  restarted.flush();
+  assert.deepEqual(new Store(dir).data, original);
+});
+
 test('there are old data files to test against', () => {
   assert.ok(VERSIONED.length >= 3);
   assert.ok(FIXTURES.includes('odd-shapes.json'));
@@ -104,6 +130,8 @@ test('odd shapes: wrong types fall back to defaults, unknown keys are kept', () 
   assert.equal(d.sessions.length, 1);
   const s = settings.read(d);
   assert.equal(s.density, 'comfortable');
+  assert.deepEqual(s.roundOrder, []); // Daily round (idé 147): settings keys, so old files load unchanged
+  assert.deepEqual(s.gamePaths, {});
 });
 
 test('migrate: non-objects give empty data, and EMPTY is never shared', () => {
@@ -240,14 +268,87 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
 
+test('away: the 0.1.60 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
+  const d = load('0.1.66-away.json').store.data;
+  const [key, ranges] = Object.entries(d.away)[0];
+  assert.match(key, /^genshin:\d+$/);
+  assert.equal(ranges.length, 1);
+  assert.deepEqual(load('0.1.40-char-notes.json').store.data.away, {});
+  assert.deepEqual(migrate({ away: [1, 2] }).away, {});
+  assert.deepEqual(migrate({ away: 'x' }).away, {});
+});
+
 test('missing breaks start empty and stored dates survive migration', () => {
   const file = '0.1.51-breaks.json';
   assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
   assert.deepEqual(migrate({}).breaks, { rest: [], trips: [] });
 });
 
+test('older profiles start without gallery folders and saved folders survive', () => {
+  assert.deepEqual(migrate(raw('0.1.52-progress.json')).gallery, {});
+  assert.deepEqual(load('0.1.53-gallery.json').store.data.gallery.genshin.folders, ['C:\\Example\\Shots']);
+});
+
 test('old installs have no passes and the new fixture preserves pass days', () => {
   assert.deepEqual(migrate({}).passes, {});
   const f = '0.1.59-passes.json';
   assert.deepEqual(load(f).store.data.passes, raw(f).passes);
+});
+
+test('exploration districts survive migration, with an unknown total kept as null', () => {
+  const { cleanProgress } = require('../electron/gameprogress.cjs');
+  const { progress } = migrate(raw('0.1.80-exploration.json'));
+  const nte = cleanProgress(progress.nte, ['chests', 'landmarks', 'stories']);
+  assert.equal(nte.areas['harbor-quarter'].counts.chests.done, 31);
+  assert.equal(nte.areas['harbor-quarter'].counts.stories.total, null);
+  assert.deepEqual(nte.areaLog, [{ day: '2025-12-06', done: 42 }]);
+  assert.equal(migrate(raw('0.1.52-progress.json')).progress.genshin.map.inazuma.pct, 84);
+});
+
+test('Gallery and monthly passes survive together without copying demo rows into old profiles', () => {
+  const oldGallery = raw('0.1.53-gallery.json');
+  const oldPasses = raw('0.1.59-passes.json');
+  assert.deepEqual(migrate(oldGallery).passes, {});
+  assert.deepEqual(migrate(oldPasses).gallery, {});
+  const combined = load('0.1.60-gallery-passes.json').store.data;
+  assert.deepEqual(combined.gallery, oldGallery.gallery);
+  assert.deepEqual(combined.passes, oldPasses.passes);
+});
+
+test('Gallery, Home journal and passes survive migration and reopening together', () => {
+  const gallery = raw('0.1.60-gallery-passes.json');
+  const journal = raw('0.1.62-home-journal.json');
+  assert.deepEqual(migrate(gallery).homeJournal, {});
+  assert.deepEqual(migrate(journal).gallery, {});
+  const file = '0.1.63-gallery-home-journal.json';
+  assert.deepEqual(raw(file), { ...journal, gallery: gallery.gallery });
+  const { dir, store } = load(file);
+  store.flush();
+  const reopened = new Store(dir).data;
+  assert.deepEqual(reopened.gallery, gallery.gallery);
+  assert.deepEqual(reopened.homeJournal, journal.homeJournal);
+  assert.deepEqual(reopened.passes, gallery.passes);
+});
+
+test('older profiles start with unknown double drops, recorded zero survives migration', () => {
+  assert.deepEqual(migrate({}).doubleDrops, {});
+  const previous = raw('0.1.67-gallery-away.json');
+  assert.deepEqual(migrate(previous).doubleDrops, {});
+  const data = migrate(raw('0.1.74-double-drops.json'));
+  assert.deepEqual(data.gallery, previous.gallery);
+  assert.deepEqual(data.away, previous.away);
+  assert.deepEqual(data.passes, previous.passes);
+  assert.deepEqual(data.homeJournal, previous.homeJournal);
+  assert.equal(data.doubleDrops.genshin.books.used, 0);
+});
+
+test('own timers survive reopen alongside every previously stored field', () => {
+  const file = '0.1.76-own-timers.json';
+  const previous = raw('0.1.75-resolutions.json');
+  const { dir, store } = load(file);
+  store.flush();
+  const rows = new Store(dir).data.cooldowns;
+  assert.equal(rows['petit-planet'].crops.list[0].label, 'Plot 1');
+  assert.deepEqual(rows.genshin, previous.cooldowns.genshin);
+  assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
 });

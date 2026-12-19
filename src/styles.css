@@ -309,6 +309,18 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .tl-axis { padding: 2px 0 0; }
 .tl-ticks { position: relative; height: 14px; }
 .tl-ticks span { position: absolute; font-size: 10px; color: var(--dim); transform: translateX(-50%); }
+
+.roadmap-lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.roadmap-lanes .roadmap-lanes { gap: 10px; }
+.roadmap-lanes .tl-track { margin-top: 4px; }
+.roadmap-lanes .tl-grid { pointer-events: none; }
+.roadmap-lanes .tl-grid[aria-label] { background: var(--text); }
+.roadmap-lanes .chip + .tl-grid { background: var(--accent); }
+.roadmap-lanes .kv-row .chip { max-width: 100%; white-space: normal; }
+.roadmap-lanes .pill { position: absolute; inset-block: 0; line-height: 18px; padding-inline: 0; text-indent: 4px; }
+.roadmap-lanes .pill:hover { outline: 1px solid var(--accent); }
+.roadmap-lanes .tl-track .chip { position: absolute; margin: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
+.roadmap-lanes .kv-row { flex-wrap: wrap; overflow-wrap: anywhere; }
 .btn.more { margin-top: 12px; }
 
 @media (max-width: 1100px) {
@@ -455,9 +467,20 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .strip i.run { background: var(--accent); }
 .strip i.rest { background: repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px); }
 /* Siste celle er i dag: omriss så du ser at rekken trenger en økt i dag. */
-.strip i:last-child:not(.run) { box-shadow: inset 0 0 0 1px var(--line-focus); }
+.strip:not(.months) i:last-child:not(.run) { box-shadow: inset 0 0 0 1px var(--line-focus); }
+.strip i.none { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .strip-row b { text-align: right; font-variant-numeric: tabular-nums; }
 .strip-axis { display: flex; justify-content: space-between; margin: 4px 44px 0 38px; font-size: 10px; color: var(--dim); }
+.strip.months, .strip-axis.months { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.strip-axis.months { display: grid; gap: 2px; margin: 4px 0 0; text-align: center; }
+.resolutions { --accent: var(--select); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.resolutions .toolbar, .resolutions .kpis { margin: 0; }
+.resolutions .toolbar + .toolbar { margin-top: 12px; }
+.resolutions .toolbar label, .resolutions .toolbar select { max-width: 100%; }
+.resolutions .kpis { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+.resolutions .resolution-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; overflow-wrap: anywhere; }
+.resolution-row .btn { grid-column: 3; grid-row: 1; }
+.resolution-row .strip, .resolution-row .meter { grid-column: 1 / -1; grid-row: 2; }
 .streak-best { margin-top: 10px; }
 .thumb { width: 28px; height: 28px; border-radius: 8px; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -577,6 +600,14 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .stars { color: var(--gold); letter-spacing: 1px; }
 .char-tabs { align-items: center; margin-top: 0; }
 .tabs-fill { flex: 1; }
+
+/* Shared picture button and responsive Gallery grid */
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.tile-btn { display: block; min-width: 0; overflow: hidden; border-radius: 8px; background: var(--raised); color: var(--muted); font-size: 12px; text-align: left; padding-bottom: 8px; }
+.tile-btn > :first-child { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--sunken); margin-bottom: 8px; }
+.tile-btn > span:not(:first-child) { margin: 0 8px; }
+.tile-btn:hover { outline: 1px solid var(--line-hover); }
+.tile-btn:focus-visible, .tile-btn[aria-expanded="true"] { outline: 2px solid var(--select); outline-offset: 2px; }
 .char-tabs .btn, .char-sync { margin-bottom: 6px; }
 .char-sync { display: flex; align-items: center; gap: 10px; }
 .char-grid { display: grid; gap: 16px; }
@@ -1699,6 +1730,26 @@ button.chip { margin-top: 0; }
 @media (max-width: 1100px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .shelf { grid-template-columns: minmax(0, 1fr); } }
 
+/* ---------- Home journal (idé 72): bare oppsett ---------- */
+.hj { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.hj > .empty { grid-column: 1 / -1; }
+.hj-main, .hj-side { display: grid; gap: 16px; min-width: 0; }
+.hj-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hj-section { margin-top: 18px; }
+.hj-section .w-head { margin-bottom: 6px; }
+.hj-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hj-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.hj-tile { position: relative; margin: 0; display: grid; gap: 4px; min-width: 0; }
+.hj-tile img, .hj-tile .ph { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--raised); display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+.hj-tile.small { width: 120px; }
+.hj-tile figcaption { font-size: 12px; }
+.hj-needs { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.hj-need { display: inline-flex; align-items: center; gap: 2px; }
+.hj .plan-row { grid-template-columns: 22px minmax(0, 1fr) auto 26px; }
+.hj .w-head { white-space: normal; flex-wrap: wrap; }
+.hj .row-btn { margin-top: 2px; }
+@media (max-width: 1100px) { .hj { grid-template-columns: 1fr; } }
+
 /* Home › Today › Welcome back */
 .welcome-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 12px 0; }
 .welcome-back .w-actions { display: flex; gap: 8px; }
@@ -1755,3 +1806,19 @@ button.chip { margin-top: 0; }
   .wn-versions { position: static; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .wn-highlights { grid-template-columns: 1fr; }
 }
+
+/* Busy day (spec 144): layout only */
+.busy-switch { margin-left: auto; display: flex; align-items: center; gap: 8px; align-self: center; }
+.busy-switch + .head-actions { margin-left: 0; }
+.busy-day .busy-what { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.busy-day .busy-what img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; flex: none; }
+/* Korrigert spilletid (idé 154): panelet ligger i øktraden; "borte"-strekk er skravert (DESIGN.md §4.2 regel 16) */
+.jr-correct { display: grid; gap: 10px; margin: 8px 0 0; }
+.jr-correct .w-head { margin: 0; }
+.jr-away { position: relative; height: 8px; }
+.jr-away i.away { position: absolute; top: 0; background: repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px); border-radius: 0; }
+.jr-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+.jr-fields label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.jr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.jr-correct .kpis { margin: 0; grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1100px) { .jr-correct .kpis { grid-template-columns: 1fr; } .jr-correct .kpis .stat:nth-child(n+2) { border-left: 0; border-top: 1px solid var(--line); } }

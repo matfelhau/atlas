@@ -11,7 +11,9 @@ module.exports = {
   genre: 'gacha',
   // Feature 'bag' (idea 99) is built but stays off until Mathias has supplied real inventory screenshots and the regions are checked (docs/specs/99.md, open question 2).
   achievements: { reader: false }, // Leave minReward unset pending confirmation (spec 102).
-  features: ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story'],
+  features: ['characters', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'gallery'],
+  windowTitles: ['Genshin Impact'],
+  gallery: { wishReader: false },
   story: { reader: false },
   tags: ['Story', 'Exploration', 'Dailies', 'Abyss', 'Event', 'Farming', 'Wishes'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).
@@ -38,12 +40,13 @@ module.exports = {
   // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
   passes: [{ id: 'welkin', name: 'Blessing of the Welkin Moon' }],
   checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
-  stamina: { name: 'Original Resin', max: 200, minutes: 8 },
+  stamina: { name: 'Original Resin', max: 200, minutes: 8, checklist: 'resin' },
   // Serenitea Pot: coins per time per trust rank. Bare tall bekreftet i spillet (skjermbilde som fixture) fylles inn; resten er null,
   // og da vises bare det skanneren leste. Taket leses fra skjermen, aldri fra en tabell.
   realm: { ranks: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) => [r, { perHour: null }])) },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 20, phase2At: '18:00 UTC+1', known: [['7.0', '2026-08-12'], ['7.1', '2026-09-23'], ['7.2', '2026-11-04'], ['7.3', '2026-12-16']] },
   // Nullstilles 04:00 servertid; Europa-serveren er UTC+1 (sommertid er ikke regnet med). Ukentlig nullstilling er mandag.
+  doubleDrops: [],
   checklist: {
     reset: { hour: 4, utcOffset: 1 },
     daily: [{ id: 'commissions', label: 'Daily commissions' }, { id: 'resin', label: 'Spend resin' }],

@@ -212,6 +212,19 @@ test('Scanner has Health, Activity and Review, and the Scanner item shows the op
   assert.equal(menuFor(gacha, ['scanner'], { scanner: undefined }).find((s) => s.key === 'account').items[0].count, undefined);
 });
 
+test('Home journal (idea 72) is under Season after Plan, only with the homes feature, life-sim only', () => {
+  const pp = { id: 'petit-planet', genre: 'life-sim' };
+  const season = (f, g = pp) => menuFor(g, f).find((s) => s.key === 'season');
+  assert.deepEqual(season([...ALL, 'homes']).items.map((i) => i.key), ['plan', 'home-journal']);
+  const item = season(['homes']).items[0];
+  assert.deepEqual([item.key, item.label, item.href, item.views], ['home-journal', 'Home journal', '#/game/petit-planet/home-journal', []]);
+  assert.equal(menuFor(pp, ALL).flatMap((s) => s.items).some((i) => i.key === 'home-journal'), false, 'no homes feature, no page');
+  assert.equal(menuFor({ id: 'genshin', genre: 'gacha' }, [...ALL, 'homes']).flatMap((s) => s.items).some((i) => i.key === 'home-journal'), false);
+  const m = menuFor(pp, ['homes']);
+  assert.equal(pick(m, resolve(['home-journal'], pp)).item.key, 'home-journal');
+  assert.equal(pick(menuFor(pp, ALL), resolve(['home-journal'], pp)).item.key, 'overview', 'a hidden page falls back to the overview');
+});
+
 test('Bag (idea 99) is a Plan view after Goals, and only for a game with the bag feature', () => {
   const views = (feats) => menuFor(gacha, feats).find((s) => s.key === 'progress').items[0].views.map((v) => v.key);
   assert.deepEqual(views(['plan', 'goals', 'bag']), ['upgrades', 'sources', 'goals', 'bag']);
@@ -279,4 +292,35 @@ test('Versions has a Livestream view after Update day for every game with patche
     assert.equal(pick(m, { page: 'versions', view: 'livestream' }).view, 'livestream');
     assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
   }
+});
+
+test('Exploration follows Achievements in Progress and needs the exploration feature', () => {
+  const pages = feats => menuFor({ id: 'nte', genre: 'gacha' }, feats).find(s => s.key === 'progress').items;
+  const items = pages(['achievements', 'exploration']);
+  assert.deepEqual(items.map(i => i.key), ['achievements', 'exploration']);
+  assert.equal(items[1].href, '#/game/nte/exploration');
+  assert.deepEqual(pages(['achievements']).map(i => i.key), ['achievements']);
+});
+
+test('Gallery follows Sessions only when enabled in either game template', () => {
+  for (const genre of GENRES) {
+    const game = { id: 'example', genre };
+    const pages = features => menuFor(game, features)[0].items.map(p => p.key);
+    assert.ok(!pages(['journal']).includes('gallery'));
+    const keys = pages(['journal', 'gallery']);
+    assert.equal(keys[keys.indexOf('journal') + 1], 'gallery');
+  }
+});
+
+test('Gaps follows Roster only when enabled and never resolves as a character', () => {
+  const views = feats => menuFor(gacha, feats).find(s => s.key === 'account').items.find(i => i.key === 'characters').views.map(v => v.key);
+  assert.deepEqual(views(['characters','gaps']).slice(0,2), ['roster','gaps']);
+  assert.ok(!views(['characters']).includes('gaps'));
+  assert.deepEqual(resolve(['characters','gaps'], gacha), { page:'characters', view:'gaps', item:'', sub:'', redirect:null });
+});
+
+test('life-sim Today follows Overview only with cooldowns', () => {
+  const pages = features => menuFor({ id: 'p', genre: 'life-sim' }, features)[0].items;
+  assert.equal(pages([]).some(i => i.key === 'today'), false);
+  assert.equal(pages(['cooldowns'])[1].href, '#/game/p/today');
 });

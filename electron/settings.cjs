@@ -3,12 +3,15 @@
 const { SETTINGS: NOTIFY, migrate } = require('./notify.cjs');
 const { SETTINGS: OVERVIEW } = require('./overview.cjs');
 const { SETTINGS: LAYOUT } = require('./layout.cjs');
+const { SETTINGS: ROUND } = require('./round.cjs');
 const { SETTINGS: PRIVACY } = require('./privacy.cjs');
 const { SETTINGS: A11Y } = require('./a11y.cjs');
+const { SETTINGS: GALLERY } = require('./gallery.cjs');
 const { SETTINGS: STARTUP, LOGIN_KEY } = require('./startup.cjs');
 const { GAP_CHOICES, DEFAULT_GAP } = require('./sessionmerge.cjs');
 
 const DEFAULTS = {
+  ...GALLERY.defaults,
   keepRunning: true,      // lukk vindu = fortsett i systemstatusfeltet
   paused: false,          // pause all tidsmåling
   disabledGames: [],      // spill som ikke skal måles
@@ -19,9 +22,11 @@ const DEFAULTS = {
   currency: 'NOK',        // valuta for Spending-sidene (bare visning, ingenting regnes om)
   mergeGap: DEFAULT_GAP,  // minutter: økter i samme spill med kortere pause enn dette blir én økt (0 = av)
   dayRollover: 4,         // timen (0-23) da "i dag" starter; lagres nå, brukes av dagsvelgere etter hvert
+  busyDay: '',            // Busy day: '' (av) eller lokal dag 'YYYY-MM-DD' bryteren ble slått på; er av igjen neste dag
   whatsNewSeen: '',       // What's new: siste endringslogg brukeren har åpnet ("versjon:antall"), styrer prikken i footeren
   ...OVERVIEW.defaults,   // spilloversikt: Compact/Rich og siste side per spill
   ...LAYOUT.defaults,     // Home: rekkefølge, størrelse og skjulte widgets per fane
+  ...ROUND.defaults,      // Daily round: rekkefølge og spillfiler (idé 147)
   ...PRIVACY.defaults,    // personvern: hvem som kan se status, spilletid, figurer og UID (nobody som standard; ingenting sendes)
   ...A11Y.defaults,       // tilgjengelighet: tekststørrelse, høy kontrast, fargeblind-trygge diagrammer
   ...STARTUP.defaults,    // oppstart: start minimert i systemstatusfeltet
@@ -32,6 +37,7 @@ const DENSITIES = ['comfortable', 'compact'];
 const CURRENCIES = ['NOK', 'SEK', 'DKK', 'EUR', 'USD', 'GBP'];
 
 const VALID = {
+  ...GALLERY.valid,
   density: (v) => DENSITIES.includes(v),
   startPage: (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,40}$/.test(v),
   currency: (v) => CURRENCIES.includes(v),
@@ -40,10 +46,12 @@ const VALID = {
   keepRunning: (v) => typeof v === 'boolean',
   paused: (v) => typeof v === 'boolean',
   demo: (v) => typeof v === 'boolean',
+  busyDay: (v) => v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)),
   whatsNewSeen: (v) => typeof v === 'string' && v.length <= 40,
   scanner: (v) => typeof v === 'boolean',
   ...OVERVIEW.valid,
   ...LAYOUT.valid,
+  ...ROUND.valid,
   ...PRIVACY.valid,
   ...A11Y.valid,
   ...STARTUP.valid,

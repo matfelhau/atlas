@@ -72,8 +72,12 @@ const usesSampleRoster = (data, builds) => !data?.owned?.genshin && !builds?.sca
 // Én kilde per visning. En eksplisitt tom samling ([]) betyr at brukeren har valgt selv.
 module.exports.activity = function activity(data, demoOn, samples, builds) {
   const owned = { ...data.owned };
-  if (demoOn && usesSampleRoster(data, builds)) owned.genshin = module.exports.OWNED;
-  return { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
+  const activity = { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
+  if (demoOn && usesSampleRoster(data, builds)) {
+    owned.genshin = module.exports.OWNED;
+    activity.sampleOwned = ['genshin'];
+  }
+  return activity;
 };
 
 // Bruk kun det ene valget fra vinduet, aldri hele listen det viser.
@@ -83,6 +87,26 @@ module.exports.changeOwned = function changeOwned(stored, id, selected) {
   if (selected) ids.add(id);
   else ids.delete(id);
   return [...ids];
+};
+
+module.exports.gallery = function gallery(now = Date.now(), samples = module.exports()) {
+  const days = new Map();
+  for (const s of samples || []) {
+    if (s.game !== 'genshin' || !s.demo || s.start > now) continue;
+    days.set(new Date(s.start).toDateString(), s.start);
+    if (days.size === 2) break;
+  }
+  const starts = days.size === 2 ? [...days.values()] : [1, 2].map(daysAgo => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - daysAgo);
+    return d.setHours(18, 0, 0, 0);
+  });
+  return starts.flatMap((start, i) => [0, 1, 2].map(j => {
+    const kind = j === 2 ? (i ? 'pull' : 'endgame') : null;
+    const key = 'demo-' + i + '-' + j;
+    return { key, name: key + '.png', demo: true, at: start + j * 60000, auto: !!kind, kind,
+      thumb: (i + j) % 2 ? './genshin/banner.webp' : './genshin/splash.png' };
+  })).sort((a, b) => b.at - a.at);
 };
 
 module.exports.story = function story(now = Date.now()) {
@@ -109,6 +133,12 @@ module.exports.OWNED = ['raiden-shogun', 'kamisato-ayaka', 'bennett', 'xiangling
 const sub = (prop, value) => ({ prop: `FIGHT_PROP_${prop}`, value });
 const relic = (slot, n, main, value, subs, set = 15020) => ({ slot, set, icon: `UI_RelicIcon_${set}_${n}`, rarity: 5, level: 20, main: { prop: `FIGHT_PROP_${main}`, value }, subs });
 module.exports.BUILDS = {
+  // Level-only examples for the roster, with no invented equipment or talents.
+  10000002: { id: 10000002, level: 80 }, // Ayaka
+  10000032: { id: 10000032, level: 80 }, // Bennett
+  10000089: { id: 10000089, level: 90 }, // Furina
+  10000073: { id: 10000073, level: 90 }, // Nahida
+  10000047: { id: 10000047, level: 80 }, // Kazuha
   10000052: {
     id: 10000052, level: 90, ascension: 6, cons: 2, friendship: 10,
     skills: { 10521: 9, 10522: 10, 10525: 10 }, extra: {},
@@ -144,19 +174,36 @@ module.exports.SCANS = {
 
 // Demo-plan og ønskeliste (Test-teamets forslag), så Plan, By source, Endgame og Odds viser fylte sider i demo-modus.
 // Legges bare på i minnet når brukeren ikke har egen plan eller ønskeliste, og lagres aldri.
+// All weekdays have one matching open domain in the sample plan.
+module.exports.doubleDrops = function doubleDrops(now) {
+  const { dayNum, weekday, keyOf } = require('./checklist.cjs');
+  const day = dayNum(now, { hour: 4, utcOffset: 1 });
+  const series = ['light', 'freedom', 'justice', 'light', 'freedom', 'justice', 'light'][weekday(day)];
+  return {
+    gameId: 'genshin', id: 'demo-double', name: 'Demo double drops', source: 'domain',
+    sourceIds: ['books-' + series], dailyCap: 3, start: keyOf(day - 1), end: keyOf(day + 3), at: '04:00 UTC+1',
+  };
+};
+
 module.exports.PLAN = [
   { id: 'demo-1', char: 'raiden-shogun', kind: 'talent', slot: 2, from: 6, to: 9 },
   { id: 'demo-2', char: 'furina', kind: 'talent', slot: 1, from: 6, to: 8 },
   { id: 'demo-3', char: 'nahida', kind: 'talent', slot: 1, from: 6, to: 9 },
   { id: 'demo-4', char: 'kamisato-ayaka', kind: 'level', from: 80, to: 90 },
+  { id: 'demo-5', char: 'sucrose', kind: 'talent', slot: 1, from: 6, to: 8 },
 ];
 module.exports.WISHLIST = ['neuvillette', 'mavuika'];
 
 // Demo-plan og -ønskeliste i det vinduet ser: bare når demo er på og brukeren ikke har egne for spillet. Endrer aldri data.
+function sampleBagAndPlan(data) {
+  const bag = data?.bag?.genshin;
+  return !data?.plan?.genshin?.length && empty(bag?.items) && empty(bag?.held);
+}
+
 module.exports.withDemoLists = function withDemoLists(data, demoOn) {
   const plan = { ...(data?.plan || {}) };
   const wishlist = { ...(data?.wishlist || {}) };
-  if (demoOn && !plan.genshin?.length) plan.genshin = module.exports.PLAN;
+  if (demoOn && sampleBagAndPlan(data)) plan.genshin = module.exports.PLAN;
   if (demoOn && !wishlist.genshin?.length) wishlist.genshin = module.exports.WISHLIST;
   return { plan, wishlist };
 };
@@ -246,10 +293,16 @@ module.exports.bag = (now = Date.now()) => {
     for (let l = it.from + 1; l <= it.to; l++) for (const [id, n] of costs[`lvl${l}`] || []) if (id !== 202) need[id] = (need[id] || 0) + n;
   }
   const ids = Object.keys(need).sort((a, b) => need[b] - need[a] || a.localeCompare(b));
-  const [short1, short2, enough, held, typed] = ids;
+  // Keep Justice covered so its spare guides stay optional when the plan grows.
+  const typed = '104343'; // Philosophies of Justice
+  const [short1, short2, enough, held] = ids.filter(id => id !== typed);
   const item = (count, ago, conf, src = 'scan') => ({ count, at: now - ago * H, conf, src });
   return {
     items: {
+      // Guide to Light is needed, Justice is optional, Ingenuity needs a fresh scan.
+      104327: item(45, 3, 98),
+      104342: item(20, 6, 95),
+      104333: item(27, 20 * 24, 93),
       [short1]: item(Math.max(0, need[short1] - 15), 3, 96),
       [short2]: item(Math.max(0, need[short2] - 9), 3, 88),
       [enough]: item(need[enough] + 24, 26, 78),
@@ -294,6 +347,29 @@ module.exports.progress = (now = Date.now()) => {
   const map = Object.fromEntries(Object.entries(regions).map(([id, pct]) => [id, { pct, ...stamp }]));
   const done = categories.reduce((sum, [, count]) => sum + count, 0);
   return { ach, map, log: [{ day: dayStr(now - 14 * DAY), done: done - 9 }, { day: dayStr(now), done }] };
+};
+
+// Distrikter for Progress › Exploration (NTE, #71): tallene i mockupen, bare i minnet. Ligger under egen nøkkel (areas),
+// så Genshin-progress over ikke blir et "sample" av ekte data.
+module.exports.areas = (now = Date.now()) => {
+  const { slug } = require('./gameprogress.cjs');
+  const rows = [['Central Plaza', [24, 24], [9, 9], [6, 6]], ['Harbor Quarter', [31, 40], [8, 12], [3, 7]],
+    ['Old Town', [18, 36], [5, 14], [2, 9]], ['Greenway Park', [9, 28], [4, 8], [1, 5]]];
+  const kinds = ['chests', 'landmarks', 'stories'];
+  const areas = Object.fromEntries(rows.map(([name, ...c]) => [slug(name), { name, at: now,
+    counts: Object.fromEntries(c.map(([done, total], i) => [kinds[i], { done, total }])), src: 'manual' }]));
+  return { ach: {}, map: {}, log: [], areas, areaLog: [{ day: dayStr(now - 14 * DAY), done: 100 }, { day: dayStr(now), done: 120 }] };
+};
+
+module.exports.resolutions = (now = Date.now()) => {
+  const year = new Date(now).getFullYear();
+  const created = +new Date(year, 0, 1);
+  return { [year]: [
+    { id: 'demo-late', created, kind: 'rule', rule: 'no-late', game: null, n: 1 },
+    { id: 'demo-max', created, kind: 'rule', rule: 'max-hours-month', game: 'genshin', n: 40 },
+    { id: 'demo-days', created, kind: 'rule', rule: 'min-days-week', game: null, n: 3 },
+    { id: 'demo-link', created, kind: 'goal', game: 'petit-planet', goal: 'demo-days' },
+  ] };
 };
 
 module.exports.goals = (now = Date.now()) => {
@@ -354,6 +430,13 @@ module.exports.cooldowns = (now = Date.now()) => ({
     expeditions: { readyAt: now + 5 * H, at: now - 3 * H, src: 'manual' },
     transformer: { readyAt: now - 2 * H, at: now - 168 * H, src: 'manual' },
   },
+  'petit-planet': {
+    crops: { list: [
+      { at: now - H, label: 'Plot 1', readyAt: now + 3 * H, src: 'manual' },
+      { at: now - 2 * H, label: 'Plot 2', readyAt: now + 9 * H, src: 'manual' },
+    ] },
+    workshop: { list: [{ at: now - 3 * H, label: 'Order 1', readyAt: now - H, src: 'manual' }] },
+  },
 });
 
 module.exports.passes = (now = Date.now()) => {
@@ -382,6 +465,12 @@ module.exports.checkin = (now = Date.now()) => {
   if (days.length) out.genshin = { since: days[0], days };
   return out;
 };
+
+// Busy day (spec 144): a Genshin Session plan template with typed minutes, so the demo list shows a total. In memory only, never saved.
+module.exports.sessionPlan = () => ({ genshin: { template: [
+  { id: 'commissions', label: 'Daily commissions', minutes: 8, check: 'commissions' },
+  { id: 'resin', label: 'Spend resin', minutes: 4, check: 'resin' },
+], plans: [] } });
 
 module.exports.breaks = function breaks(now = Date.now()) {
   const { localDay } = require('./breaks.cjs');
@@ -415,7 +504,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   // Replace can remove ownership without removing private rankings. Always pair samples.
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
-  if (empty(data?.bag?.genshin?.items)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};
@@ -429,18 +518,65 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
+  if (empty(data?.progress?.nte?.areas)) out.areas = { nte: module.exports.areas(now) };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
-  if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
+  // Sample resolutions need both the sample sessions and their linked sample goal.
+  if (empty(data?.resolutions) && empty(data?.sessions) && out.goals) out.resolutions = module.exports.resolutions(now);
+  for (const [id, rows] of Object.entries(module.exports.cooldowns(now))) {
+    if (!empty(data?.cooldowns?.[id])) continue;
+    out.cooldowns ??= { ...data?.cooldowns };
+    out.cooldowns[id] = rows;
+    (out.cooldownsDemo ??= []).push(id);
+  }
   if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };
+  if (empty(data?.sessionPlan)) out.sessionPlan = module.exports.sessionPlan();
+  if (empty(data?.homeJournal?.['petit-planet'])) out.homeJournal = { ...(data?.homeJournal || {}), 'petit-planet': module.exports.homeJournal(now) };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };
 
+// Tre demo-prosjekter for Home journal (id "demo-*", ingen skjermbilder), i samme form som electron/homejournal.cjs lagrer.
+module.exports.homeJournal = (now = Date.now()) => {
+  const d = (n) => dayStr(now - n * DAY);
+  const step = (id, label, done) => ({ id, label, done });
+  return [
+    { id: 'demo-1', name: 'Living room makeover', started: d(12), finished: null,
+      steps: [step('demo-s1', 'Pick a colour theme', d(11)), step('demo-s2', 'Replace the floor', d(8)), step('demo-s3', 'Place the big furniture', d(4)), step('demo-s4', 'Add lighting', null), step('demo-s5', 'Decorate the shelves', null)],
+      need: [{ name: 'Cozy lamp', count: 2 }, { name: 'Round rug', count: 1 }, { name: 'Wall shelf', count: 3 }, { name: 'Potted fern', count: 4 }], shots: [] },
+    { id: 'demo-2', name: 'Herb garden', started: d(3), finished: null,
+      steps: [step('demo-s6', 'Clear the plot', null), step('demo-s7', 'Build the fence', null)], need: [{ name: 'Wooden fence', count: 6 }], shots: [] },
+    { id: 'demo-3', name: 'Bedroom corner', started: d(30), finished: d(20),
+      steps: [step('demo-s8', 'Move the bed', d(24)), step('demo-s9', 'Hang the curtains', d(20))], need: [], shots: [] },
+  ];
+};
+
+// Fjerner demo-prosjekter (id "demo-*") fra Home journal før lagring.
+module.exports.stripDemoHomeJournal = (list) => (Array.isArray(list) ? list.filter((p) => !(typeof p?.id === 'string' && p.id.startsWith('demo-'))) : list);
+
 // Fjerner demo-mål (id "demo-*") før lagring.
 module.exports.stripDemoGoals = (list) => (Array.isArray(list) ? list.filter((g) => !(typeof g?.id === 'string' && g.id.startsWith('demo-'))) : list);
+module.exports.stripDemoResolutions = list => Array.isArray(list)
+  ? list.filter(r => !/^demo-/.test(r?.id) && !(r?.kind === 'goal' && /^demo-/.test(r.goal))) : list;
+
+// Removes the demo Session plan template before saving: only when demo is on, the user has no stored plan for the game and the value
+// still holds the demo template. Plans the user made stay. Returns the value to save (null when nothing is left).
+module.exports.stripDemoSessionPlan = function stripDemoSessionPlan(value, stored, gameId, demoOn) {
+  // Per game: a plan stored for another game (e.g. HSR) must not make the Genshin sample template count as the user's own.
+  if (!demoOn || !value || typeof value !== 'object' || !empty(stored?.[gameId])) return value;
+  const demo = module.exports.sessionPlan()[gameId]?.template;
+  if (!demo || JSON.stringify(value.template) !== JSON.stringify(demo)) return value;
+  const { template, ...rest } = value;
+  if (!Array.isArray(rest.plans) || !rest.plans.length) return null;
+  // A plan started from the sample copies its items: keep the tasks, drop the sample minutes (Codex on #280).
+  const sample = new Set(demo.map((i) => JSON.stringify(i)));
+  const plain = (i) => { const { minutes, ...item } = i; return item; };
+  const plans = rest.plans.map((p) => (Array.isArray(p?.items) && p.items.some((i) => sample.has(JSON.stringify(i)))
+    ? { ...p, items: p.items.map((i) => (sample.has(JSON.stringify(i)) ? plain(i) : i)) } : p));
+  return { ...rest, plans };
+};
 
 // Fjerner demo-resin før lagring: bare når demo er på, brukeren ikke har egen verdi, og verdien er den som ble vist (denne eller forrige time).
 module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameId, demoOn, now = Date.now()) {
@@ -493,3 +629,15 @@ module.exports.stripDemoLivestream = (board) => {
   if (Array.isArray(board.reveals)) out.reveals = board.reveals.filter((r) => !(typeof r?.id === 'string' && r.id.startsWith('demo-')));
   return out;
 };
+
+// Daily round for the screenshot of a running round (idé 147): Genshin done after 18 minutes, Star Rail running,
+// Zenless next. Seeded in SHOT mode only and never stored.
+module.exports.round = (now = Date.now()) => ({
+  startedAt: now - 50 * 60e3,
+  day: require('./round.cjs').dayKey(now),
+  games: [
+    { id: 'genshin', status: 'done', seenAt: now - 48 * 60e3, lastSeen: now - 30 * 60e3, misses: 2 },
+    { id: 'hsr', status: 'running', seenAt: now - 27 * 60e3, lastSeen: now, misses: 0 },
+    { id: 'zzz', status: 'pending', seenAt: null, lastSeen: null, misses: 0 },
+  ],
+});

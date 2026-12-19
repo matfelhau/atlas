@@ -14,6 +14,10 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Exploration page for Neverness to Everness: type found and total counts per district' },
+      { type: 'new', area: 'Games', text: 'Set your own timers for crops, the workshop and visitors in Petit Planet' },
+      { type: 'fixed', area: 'Settings and data', text: 'Daily backups are kept when Atlas temporarily cannot read them' },
+      { type: 'new', area: 'Games', text: 'Browse and tag Genshin screenshots by day and play session' },
       { type: 'new', area: 'Games', text: 'Track achievement counts and map exploration in Genshin Impact' },
       { type: 'new', area: 'Characters', text: 'Rank your characters and add a personal note for each one' },
       { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
@@ -21,6 +25,8 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
+      { type: 'new', area: 'Home', text: 'Daily round on Today: open your games one by one and see what is left in each' },
+      { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },
       { type: 'new', area: 'Home', text: 'Version diary on the Week tab' },
       { type: 'new', area: 'Home', text: 'Today and Week tabs, with one status line per game' },
@@ -36,6 +42,8 @@ export const CHANGELOG = [
 
       // Games
       { type: 'new', area: 'Games', text: 'Genshin: track story quests and hangout endings' },
+      { type: 'new', area: 'Games', text: 'Bag shows which spare talent books you can craft into higher tiers after covering your plan' },
+      { type: 'new', area: 'Games', text: 'Home journal in Petit Planet: track house and garden projects step by step' },
       { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },
       { type: 'new', area: 'Games', text: 'See equipped and unused weapons in Genshin Gear' },
       { type: 'new', area: 'Games', text: 'This week in each game\'s overview' },
@@ -64,6 +72,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Games', text: 'Zenless Zone Zero pulls use S-Rank labels' },
 
       // Characters
+      { type: 'new', area: 'Characters', text: 'See gaps in your built roster by element and role' },
       { type: 'fixed', area: 'Characters', text: 'Keep personal notes and rankings separate from demo characters after an import' },
       { type: 'new', area: 'Characters', text: 'Character page for Genshin characters, with art behind every tab' },
       { type: 'new', area: 'Characters', text: 'Constellation tab drawn like the in-game screen' },
@@ -80,6 +89,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Characters', text: 'Bold text in character descriptions' },
 
       // Planning
+      { type: 'improved', area: 'Planning', text: 'See double drops that help your upgrade plan and count remaining runs in finish dates' },
       { type: 'new', area: 'Planning', text: 'Pulls page with pity, wallet and 5-star log per gacha game' },
       { type: 'new', area: 'Planning', text: 'Savings: projected pulls by the next patch and wishlist coverage' },
       { type: 'new', area: 'Planning', text: 'See your real primogem change per version on Savings' },
@@ -93,6 +103,10 @@ export const CHANGELOG = [
 
       // Stats and records
       { type: 'new', area: 'Stats and records', text: 'Your gaming year in chapters you can rename, split and merge' },
+      { type: 'new', area: 'Stats and records', text: 'Mark time away from a session in the Journal to correct your play time' },
+      { type: 'improved', area: 'Stats and records', text: 'Find Insights views in a side menu grouped by Reports, Play and Ahead' },
+      { type: 'new', area: 'Stats and records', text: 'See six months of updates, goal deadlines and quiet weeks in Roadmap' },
+      { type: 'new', area: 'Stats and records', text: 'Track yearly resolutions month by month and carry habits into next year' },
       { type: 'new', area: 'Stats and records', text: 'First 30 days in Insights: how a new game went, with day-by-day play and milestones' },
       { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },

@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'gear', 'goals', 'livestream', 'passes', 'played', 'progress', 'pulls', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -42,17 +42,20 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
-    progress: { genshin: { ach: { example: {} } } },
+    progress: { genshin: { ach: { example: {} } }, nte: { areas: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
     pulls: { genshin: { pity: { character: 3 } } },
     goals: { 'petit-planet': [{ id: 'mine' }] },
-    cooldowns: { genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
+    resolutions: { 2026: [{ id: 'mine', created: NOW, kind: 'goal', game: 'petit-planet', goal: 'mine' }] },
+    cooldowns: { 'petit-planet': demo.cooldowns(NOW)['petit-planet'], genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
     passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
+    sessionPlan: { hsr: { plans: [] } },
+    homeJournal: { 'petit-planet': [{ id: 'p-1' }] },
   };
   assert.deepEqual(demo.withDemoData(data, true, NOW), {});
 });
@@ -60,7 +63,7 @@ test('demo data never replaces what the user has', () => {
 test('sample progress is clean and real entries replace the sample as a whole', () => {
   const { cleanProgress } = require('../electron/gameprogress.cjs');
   const sample = demo.progress(NOW);
-  assert.deepEqual(cleanProgress(sample), sample);
+  assert.deepEqual(cleanProgress(sample), { ...sample, areas: {}, areaLog: [] });
   assert.equal(Object.keys(sample.ach).length, 7);
   assert.deepEqual(Object.values(sample.map).map(r => r.pct), [100, 98, 84, 71]);
   assert.equal(sample.log.length, 2);
@@ -147,7 +150,7 @@ test('demo.bag passes cleanBag and has two short, one enough, one held and one t
   assert.equal(list.filter((r) => r.state === 'enough').length, 2, 'one scanned and one typed count are enough');
   assert.equal(list.filter((r) => r.held).length, 1);
   assert.equal(list.filter((r) => r.level === 'typed').length, 1);
-  assert.deepEqual(kpis(list), { items: 4, short: 2, check: 1 });
+  assert.deepEqual(kpis(list), { items: 7, short: 2, check: 1 });
 });
 
 test('demo bag is added only with demo on and no stored counts, and never replaces them', () => {
@@ -210,7 +213,7 @@ test('demo sessions include Petit Planet', () => {
 
 test('demo cooldowns: one running timer and one ready two hours ago, valid for the shared cleaner', () => {
   const C = require('../electron/cooldowns.cjs');
-  const g = [{ id: 'genshin', cooldowns: require('../electron/games/genshin.cjs').cooldowns }];
+  const g = [require('../electron/games/genshin.cjs'), require('../electron/games/petit-planet.cjs')];
   const d = demo.withDemoData({}, true, NOW).cooldowns;
   assert.deepEqual(C.read(d, g, NOW), d, 'nothing is dropped by the validator');
   assert.equal(d.genshin.expeditions.readyAt, NOW + 5 * 3600e3);
@@ -254,6 +257,39 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
 });
 
+test('demo Session plan template shows only without a stored plan and is stripped before saving (spec 144)', () => {
+  const dd = demo.withDemoData({}, true, NOW);
+  assert.deepEqual(dd.sessionPlan.genshin.template.map((i) => [i.check, i.minutes]), [['commissions', 8], ['resin', 4]]);
+  assert.equal(demo.withDemoData({}, false, NOW).sessionPlan, undefined);
+  assert.equal(demo.withDemoData({ sessionPlan: { hsr: { plans: [] } } }, true, NOW).sessionPlan, undefined);
+  const shown = dd.sessionPlan.genshin;
+  assert.equal(demo.stripDemoSessionPlan(shown, {}, 'genshin', true), null, 'only the demo template: nothing to save');
+  const plan = { day: '2026-12-18', startedAt: 1, items: [{ id: 'resin', label: 'Spend resin' }], done: {} };
+  assert.deepEqual(demo.stripDemoSessionPlan({ ...shown, plans: [plan] }, {}, 'genshin', true), { plans: [plan] }, 'plans the user made stay');
+  const mine = { template: [{ id: 'map', label: 'Clear the map', minutes: 20 }], plans: [] };
+  assert.deepEqual(demo.stripDemoSessionPlan(mine, {}, 'genshin', true), mine, 'own template stays');
+  assert.deepEqual(demo.stripDemoSessionPlan(shown, { genshin: mine }, 'genshin', true), shown, 'user has a stored plan: nothing is demo');
+  assert.deepEqual(demo.stripDemoSessionPlan(shown, {}, 'genshin', false), shown, 'demo off');
+});
+
+test('another game\'s stored plan does not make the Genshin sample template the user\'s own (spec 144)', () => {
+  const SessionPlan = require('../electron/sessionplan.cjs');
+  const gs = [{ id: 'genshin', features: ['sessions'] }, { id: 'hsr', features: ['sessions'] }];
+  const shown = demo.withDemoData({}, true, NOW).sessionPlan.genshin;
+  const hsrPlan = { day: '2026-12-18', startedAt: 1, items: [{ id: 'x', label: 'X' }], done: {} };
+  // HSR plan started first, then the suggested Genshin plan is started while the sample template is still rendered.
+  let stored = SessionPlan.applySessionPlan({}, gs, 'hsr', demo.stripDemoSessionPlan({ plans: [hsrPlan] }, {}, 'hsr', true));
+  assert.ok(stored?.hsr, 'HSR plan saved');
+  const genshinPlan = { day: '2026-12-18', startedAt: 2, items: [{ id: 'resin', label: 'Spend resin' }], done: {} };
+  const out = demo.stripDemoSessionPlan({ ...shown, plans: [genshinPlan] }, stored, 'genshin', true);
+  assert.deepEqual(out, { plans: [genshinPlan] }, 'sample template is not saved');
+  const saved = SessionPlan.applySessionPlan(stored, gs, 'genshin', out);
+  assert.equal(JSON.stringify(saved).includes('"minutes":8'), false);
+  assert.deepEqual(demo.stripDemoSessionPlan(shown, { hsr: { plans: [hsrPlan] } }, 'genshin', true), null);
+  // A genuine stored Genshin template identical to the sample is kept.
+  assert.deepEqual(demo.stripDemoSessionPlan(shown, { genshin: { template: shown.template } }, 'genshin', true), shown);
+});
+
 test('demo breaks stay separate', () => {
   const b = demo.breaks(NOW);
   assert.equal(b.rest.length, 2);
@@ -264,6 +300,37 @@ test('demo breaks stay separate', () => {
   assert.deepEqual(demo.withDemoData({ breaks: real }, true, NOW).breaks, undefined);
 });
 
+test('six sample screenshots use bundled art inside demo sessions on two local days', () => {
+  const samples = demo.gallery(NOW);
+  assert.equal(samples.length, 6);
+  assert.equal(new Set(samples.map(f => new Date(f.at).toDateString())).size, 2);
+  assert.deepEqual(samples.filter(f => f.kind).map(f => f.kind).sort(), ['endgame', 'pull']);
+  const sessions = demo().filter(s => s.game === 'genshin');
+  for (const f of demo.gallery(Date.now(), sessions)) {
+    assert.ok(f.demo && f.thumb.startsWith('./genshin/'));
+    assert.ok(sessions.some(s => s.start <= f.at && s.end >= f.at));
+  }
+});
+
+test('demo bag has a needed, optional and stale book after all plan costs', async () => {
+  const { PLAN } = await import('../src/games/genshin-plan.js');
+  const { needByMaterial } = await import('../src/bag.js');
+  const { surplusFor } = await import('../src/surplus.js');
+  const details = require('../src/data/genshin-details.json');
+  const { rows } = surplusFor(PLAN, demo.bag(NOW), needByMaterial(demo.PLAN, details), demo.PLAN, details, NOW);
+  assert.deepEqual(rows.map(r => r.state), ['needed', 'optional', 'rescan']);
+  assert.equal(rows[2].reason, 'old');
+});
+
+test('do not calculate sample surplus against a stored plan or stored bag', () => {
+  assert.equal(demo.withDemoData({ plan: { genshin: [{ id: 'mine' }] } }, true, NOW).bag, undefined);
+  for (const bag of [{ items: { 1: { count: 3 } } }, { held: { 1: { value: 8 } } }]) {
+    const data = { bag: { genshin: bag } };
+    assert.equal(demo.withDemoLists(data, true).plan.genshin, undefined);
+    assert.equal(demo.withDemoData(data, true, NOW).bag, undefined);
+  }
+});
+
 test('sample passes only appear for an empty store in demo', () => {
   const stored = { passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } } };
   assert.equal(demo.withDemoData({}, false, NOW).passes, undefined);
@@ -271,4 +338,31 @@ test('sample passes only appear for an empty store in demo', () => {
   const sample = demo.withDemoData({}, true, NOW).passes;
   assert.equal(sample.genshin.welkin.days.length, 5);
   assert.deepEqual(sample, demo.passes(NOW));
+});
+
+test('sample districts are clean, in a separate key and never replace typed districts', () => {
+  const { cleanProgress } = require('../electron/gameprogress.cjs');
+  const kinds = ['chests', 'landmarks', 'stories'];
+  const sample = demo.areas(NOW);
+  assert.deepEqual(cleanProgress(sample, kinds), sample);
+  assert.equal(Object.keys(sample.areas).length, 4);
+  assert.deepEqual(sample.areaLog.map(r => r.done), [100, 120]);
+  assert.deepEqual(demo.withDemoData({}, true, NOW).areas.nte, sample);
+  assert.equal(demo.withDemoData({}, true, NOW).progress.nte, undefined);
+  const real = { progress: { nte: { areas: { a: { name: 'A' } } } } };
+  assert.equal(demo.withDemoData(real, true, NOW).areas, undefined);
+  assert.equal(demo.withDemoData({}, false, NOW).areas, undefined);
+});
+
+test('sample cooldowns fill empty games independently of stored timers', () => {
+  const sample = demo.cooldowns(NOW);
+  const planet = sample['petit-planet'];
+  assert.equal(planet.crops.list.length, 2);
+  assert.equal(planet.workshop.list[0].readyAt, NOW - 3600e3);
+  for (const id of ['genshin', 'petit-planet']) {
+    const real = { [id]: { mine: {} } };
+    const d = demo.withDemoData({ cooldowns: real }, true, NOW);
+    assert.deepEqual(d.cooldowns[id], real[id]);
+    assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
+  }
 });
