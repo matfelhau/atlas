@@ -223,3 +223,20 @@ test('checkBosses: an unknown element is a warning and does not count as advice'
   assert.deepEqual(out.map((f) => [f.level, f.text]), [['warn', 'Unknown element Imaginary for boss a'], ['warn', 'Unknown element Quantum for boss w'], ['info', '1 bosses have no element advice']]);
   assert.equal(out.some((f) => f.level === 'ok'), false);
 });
+
+test('scripts/data-check.cjs runs in a plain Node process without crashing on import (offline)', () => {
+  const { spawnSync } = require('node:child_process');
+  const path = require('node:path');
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'data-check.cjs'), '--offline'], {
+    encoding: 'utf8', timeout: 60000, env: { ...process.env, NODE_OPTIONS: '' },
+  });
+  assert.doesNotMatch(r.stderr, /ERR_IMPORT_ATTRIBUTE_MISSING|ERR_MODULE_NOT_FOUND|SyntaxError/);
+  assert.match(r.stdout, /Star Rail characters: HoYoWiki check skipped/, r.stderr);
+});
+
+test('genshin element names in the CommonJS data file match the UI list', async () => {
+  const names = require('../src/data/genshin-elements.json');
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'games', 'genshin.js'), 'utf8');
+  const ui = [...src.slice(src.indexOf('export const ELEMENTS'), src.indexOf('const ICON')).matchAll(/\['(\w+)', '\w+'\]/g)].map((m) => m[1]);
+  assert.deepEqual(names, ui);
+});

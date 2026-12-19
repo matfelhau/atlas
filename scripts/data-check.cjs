@@ -3,6 +3,7 @@
 //
 //   npm run data:check                 rapport: patchdatoer, endgame-nullstillinger, bannere, events og HoYoWiki (HSR)
 //   npm run data:check -- --refresh    hent bannere og events fra paimon.moe og skriv nye *-snapshot.json først
+//   npm run data:check -- --offline    hopp over HoYoWiki-sjekken (ingen nettverk)
 //   npm run data:check -- --strict     avslutt med kode 1 hvis noe må oppdateres (til CI eller skript)
 //
 // Patchdatoer og nullstillinger kan ikke hentes automatisk; dem oppdaterer rutinen for hånd i
@@ -93,11 +94,11 @@ async function main() {
   checkQuests(require('../src/data/genshin-story.json').quests, require('../src/data/genshin-characters.json'));
   const args = process.argv.slice(2);
   if (args.includes('--refresh')) await refresh();
-  const findings = checkData({ games, banners: read(BANNERS), events: read(EVENTS), endgame: read(ENDGAME), bosses: require('../src/data/genshin-bosses.json'), elementNames: (await import('../src/games/genshin.js')).ELEMENTS.map(([n]) => n), weeklyIds: Object.values(require('../src/data/genshin-details.json').materials || {}).map((m) => m?.boss?.id).filter(Boolean), patchChanges: Object.fromEntries(games.filter((g) => g.features?.includes('patch-changes')).map((g) => [g.id, read(patchChangesFile(g.id))])) });
+  const findings = checkData({ games, banners: read(BANNERS), events: read(EVENTS), endgame: read(ENDGAME), bosses: require('../src/data/genshin-bosses.json'), elementNames: require('../src/data/genshin-elements.json'), weeklyIds: Object.values(require('../src/data/genshin-details.json').materials || {}).map((m) => m?.boss?.id).filter(Boolean), patchChanges: Object.fromEntries(games.filter((g) => g.features?.includes('patch-changes')).map((g) => [g.id, read(patchChangesFile(g.id))])) });
   process.stdout.write(report(findings) + '\n');
   const { characters } = require('../src/data/hsr-characters.json');
-  const issues = await checkHsr(characters).catch(e => ['HoYoWiki check failed: ' + e.message]);
-  console.log('Star Rail characters: ' + (issues.length ? issues.join('\n') : characters.length + ' match HoYoWiki.'));
+  const issues = args.includes('--offline') ? [] : await checkHsr(characters).catch(e => ['HoYoWiki check failed: ' + e.message]);
+  console.log('Star Rail characters: ' + (args.includes('--offline') ? 'HoYoWiki check skipped (offline).' : issues.length ? issues.join('\n') : characters.length + ' match HoYoWiki.'));
   if (args.includes('--strict') && (needsWork(findings) || issues.length)) process.exitCode = 1;
 }
 
