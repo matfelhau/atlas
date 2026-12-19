@@ -38,6 +38,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
       { type: 'new', area: 'Games', text: 'Add your own game from a template and track its play time' },
       { type: 'new', area: 'Games', text: 'Track your reserved Trailblaze Power in the Stamina widget and the Star Rail Resources card' },
+      { type: 'new', area: 'Games', text: 'See your artifacts with Keep, Maybe or Fodder verdicts and log domain drops in Genshin Gear' },
       { type: 'new', area: 'Games', text: 'Find games installed from Steam, Epic and HoYoPlay and add them to Atlas in one step' },
       { type: 'improved', area: 'Planning', text: 'See double drops that help your upgrade plan and count remaining runs in finish dates' },
       { type: 'new', area: 'Planning', text: 'Pick a pull reserve in Savings and see the chance with the pulls left, shown only if the character is featured' },

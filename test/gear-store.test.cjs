@@ -37,7 +37,7 @@ test('unknown game returns null', () => {
 test('cleanGear drops bad entries', () => {
   assert.deepEqual(G.cleanGear(null), {});
   assert.deepEqual(G.cleanGear([]), {});
-  assert.deepEqual(G.cleanGear({ genshin: { last: { relic: {} } }, hsr: 3 }), { genshin: { last: null, weapons: [], worn: {} } });
+  assert.deepEqual(G.cleanGear({ genshin: { last: { relic: {} } }, hsr: 3 }), { genshin: { last: null, weapons: [], pieces: [], runs: [], worn: {} } });
   assert.deepEqual(G.cleanGear({ genshin: { last: last() } }).genshin.last, last());
 });
 
@@ -46,7 +46,7 @@ const schema = {
   props: ['main', 'a', 'b', 'c', 'd', 'e', 'fixed'].map(id => ({ id, sub: id !== 'fixed' })),
 };
 const games = [{ id: 'test', features: ['rolls'], gear: schema }];
-const piece = {
+const wornPiece = {
   set: 'One', level: 15, rarity: 5, main: { prop: 'main', value: null },
   subs: [{ prop: 'a', value: 1.5, rolls: 6 }, { prop: 'b', value: null, rolls: 3 }],
   at: 1, src: 'scan',
@@ -55,8 +55,8 @@ const change = (item, char = 'owned', slot = 'alpha') => ({ worn: { char, slot, 
 const apply = (all, value, owned = ['owned'], gear = schema) => G.applyGear(all, ['test'], 'test', value, owned, gear);
 
 test('cleanWorn checks schema, stats, levels and roll limits without inventing unknown counts', () => {
-  assert.deepEqual(G.cleanWorn(piece, schema), piece);
-  const unknown = { ...piece, set: null, level: 0, rarity: null, subs: [{ prop: 'a', value: null, rolls: null }] };
+  assert.deepEqual(G.cleanWorn(wornPiece, schema), wornPiece);
+  const unknown = { ...wornPiece, set: null, level: 0, rarity: null, subs: [{ prop: 'a', value: null, rolls: null }] };
   assert.deepEqual(G.cleanWorn(unknown, schema), unknown);
   for (const bad of [
     { slot: 'other' }, { main: null }, { main: { prop: 'other' } }, { level: 16 }, { level: -1 },
@@ -66,17 +66,17 @@ test('cleanWorn checks schema, stats, levels and roll limits without inventing u
     { subs: [{ prop: 'a' }, { prop: 'a' }] }, { subs: [...'abcde'].map(prop => ({ prop })) },
     ...[0, 7, 1.5].map(rolls => ({ subs: [{ prop: 'a', rolls }] })),
     { subs: [{ prop: 'a', rolls: 5 }, { prop: 'b', rolls: 5 }] },
-  ]) assert.equal(G.cleanWorn({ ...piece, ...bad }, schema), null, JSON.stringify(bad));
+  ]) assert.equal(G.cleanWorn({ ...wornPiece, ...bad }, schema), null, JSON.stringify(bad));
 });
 
 test('worn survives reload, artifact and weapon changes and removes one slot at a time', () => {
   const old = require('./fixtures/data/0.1.9-gear.json').gear;
   assert.deepEqual(G.cleanGear(old).genshin.worn, {});
-  const saved = apply(old, change(piece));
+  const saved = apply(old, change(wornPiece));
   const first = saved.test.worn.owned.alpha;
   assert.equal(first.src, 'manual');
-  assert.ok(first.at > piece.at);
-  const both = apply(saved, change(piece, 'owned', 'beta'));
+  assert.ok(first.at > wornPiece.at);
+  const both = apply(saved, change(wornPiece, 'owned', 'beta'));
   const scanned = G.recordScan(both, IDS, 'genshin', { patch: { relic: relic() } }, 8);
   const armed = G.recordWeapon(scanned, IDS, 'genshin', { weapon: 1 }, 9);
   const reload = G.cleanGear(JSON.parse(JSON.stringify(armed)));
@@ -90,14 +90,14 @@ test('worn survives reload, artifact and weapon changes and removes one slot at 
 });
 
 test('worn accepts only one valid manual edit for a stored owner, never demo ownership', () => {
-  const action = change(piece);
+  const action = change(wornPiece);
   const saved = G.rendererChange({}, games, 'test', action, ['owned']);
   assert.deepEqual(saved.reply, saved.gear.test.worn);
   assert.ok(saved.reply.owned.alpha);
   for (const owned of [undefined, [], ['other'], 'owned']) {
-    for (const item of [piece, null]) assert.equal(G.rendererChange(saved.gear, games, 'test', change(item), owned), null);
+    for (const item of [wornPiece, null]) assert.equal(G.rendererChange(saved.gear, games, 'test', change(item), owned), null);
   }
-  for (const bad of [change(piece, 'demo'), change(piece, 'owned', 'other'), change({}), change(undefined),
+  for (const bad of [change(wornPiece, 'demo'), change(wornPiece, 'owned', 'other'), change({}), change(undefined),
     { ...action, owner: 'owned' }, { worn: null }]) assert.equal(apply(saved.gear, bad), null);
   assert.equal(apply({}, action, ['owned'], { ...schema, source: 'builds' }), null);
   assert.equal(G.rendererAction(games, 'test', { owner: 'owned' }), null);
@@ -105,7 +105,7 @@ test('worn accepts only one valid manual edit for a stored owner, never demo own
   assert.equal(G.rendererAction([{ ...games[0], gear: { ...schema, source: 'builds' } }], 'test', action), null);
 });
 
-test('recordScan keeps the owner mark for the same piece and clears it for a new one', () => {
+test('recordScan keeps the owner mark for the same wornPiece and clears it for a new one', () => {
   const result = { char: 'yelan', patch: { relic: relic() } };
   const marked = { genshin: { last: last({ owner: 'furina' }) } };
   assert.equal(G.recordScan(marked, IDS, 'genshin', result, 9).genshin.last.owner, 'furina');
@@ -116,19 +116,246 @@ test('recordScan keeps the owner mark for the same piece and clears it for a new
   assert.equal(G.recordScan({}, IDS, 'genshin', { patch: { relic: relic() } }, 9).genshin.last.char, null);
 });
 
+// --- Artifact inventory and domain runs (idea 96 and 123, docs/specs/96.md) ---
+const rel = (o = {}) => ({ ...relic(), ...o });
+const sub = (prop, value) => ({ prop: 'FIGHT_PROP_' + prop, value });
+const piece = (o = {}) => ({ id: 'p-1', relic: relic(), char: null, at: 5, ...o });
+const scan = (r, char = null) => ({ char, patch: { relic: r } });
+
+test('cleanPiece keeps a valid piece and drops bad ones', () => {
+  assert.deepEqual(G.cleanPiece(piece()), piece());
+  assert.deepEqual(G.cleanPiece(piece({ char: 'yelan' })).char, 'yelan');
+  assert.equal(G.cleanPiece(piece({ char: 7 })).char, null);
+  for (const bad of [null, [], piece({ id: '' }), piece({ id: 'x'.repeat(81) }), piece({ at: -1 }), piece({ at: 'now' }), piece({ relic: { ...relic(), slot: 'boots' } }), piece({ relic: null })]) assert.equal(G.cleanPiece(bad), null);
+});
+
+test('cleanRun validates domain, tiles and time', () => {
+  assert.deepEqual(G.cleanRun({ at: 5, domain: ' Ridge Watch ', five: 2, four: 1 }), { at: 5, domain: 'Ridge Watch', five: 2, four: 1 });
+  assert.equal(G.cleanRun({ at: 5, domain: null, five: 0, four: 0 }).domain, null);
+  assert.equal(G.cleanRun({ at: 5, five: 0, four: 0 }).domain, null);
+  assert.equal(G.cleanRun({ at: 5, domain: 'x'.repeat(60), five: 20, four: 20 }).five, 20);
+  for (const bad of [null, [], { at: 5, domain: '', five: 1, four: 0 }, { at: 5, domain: '  ', five: 1, four: 0 }, { at: 5, domain: 'x'.repeat(61), five: 1, four: 0 }, { at: 5, domain: 3, five: 1, four: 0 },
+    { at: 5, five: 21, four: 0 }, { at: 5, five: 1, four: -1 }, { at: 5, five: 1.5, four: 0 }, { at: 5, five: '1', four: 0 }, { at: -1, five: 1, four: 0 }, { at: 'x', five: 1, four: 0 }]) assert.equal(G.cleanRun(bad), null);
+});
+
+test('cleanGear keeps valid pieces and runs, drops invalid ones and duplicate ids, sorts runs oldest first', () => {
+  const g = G.cleanGear({ genshin: { last: null, pieces: [piece(), piece({ at: 9 }), { id: 'bad' }, piece({ id: 'p-2' })], runs: [{ at: 9, domain: null, five: 1, four: 0 }, { at: 3, domain: 'A domain', five: 0, four: 2 }, { at: 1, five: 99, four: 0 }] } }).genshin;
+  assert.deepEqual(g.pieces.map((p) => [p.id, p.at]), [['p-1', 9], ['p-2', 5]]);
+  assert.deepEqual(g.runs.map((r) => r.at), [3, 9]);
+});
+
+test('the old shape without pieces or runs loads as empty lists', () => {
+  const g = G.cleanGear({ genshin: { last: last(), weapons: [] }, hsr: { last: null } });
+  assert.deepEqual([g.genshin.pieces, g.genshin.runs, g.hsr.pieces, g.hsr.runs], [[], [], [], []]);
+  assert.deepEqual(G.cleanGear({ genshin: { pieces: 'x', runs: {} } }).genshin.runs, []);
+});
+
+test('pieceId is stable per signature and differs between pieces and levels', () => {
+  assert.equal(G.pieceId(relic()), G.pieceId(relic()));
+  assert.notEqual(G.pieceId(relic()), G.pieceId(rel({ level: 16 })));
+  assert.match(G.pieceId(relic()), /^p-[0-9a-f]{16}$/);
+});
+
+test('upsertPiece: the same piece twice gives one row with a new time and wearer', () => {
+  const one = G.upsertPiece([], relic(), 'yelan', 5);
+  assert.equal(one.length, 1);
+  assert.deepEqual([one[0].char, one[0].at, one[0].id], ['yelan', 5, G.pieceId(relic())]);
+  const two = G.upsertPiece(one, relic(), null, 9);
+  assert.equal(two.length, 1);
+  assert.deepEqual([two[0].char, two[0].at], [null, 9]);
+});
+
+test('upsertPiece: a levelled piece replaces the old one', () => {
+  const old = rel({ level: 12, main: { prop: 'FIGHT_PROP_CRITICAL', value: 25.7 }, subs: [sub('ATTACK', 37), sub('HP', 100)] });
+  const up = rel({ level: 16, main: { prop: 'FIGHT_PROP_CRITICAL', value: 28.8 }, subs: [sub('ATTACK', 45), sub('HP', 100), sub('CRITICAL_HURT', 7)] });
+  const list = G.upsertPiece(G.upsertPiece([], old, null, 1), up, 'yelan', 2);
+  assert.equal(list.length, 1);
+  assert.deepEqual([list[0].relic.level, list[0].char, list[0].at, list[0].id], [16, 'yelan', 2, G.pieceId(up)]);
+});
+
+test('upsertPiece: not a level-up when the set, slot, main stat or rarity differs, the level is not higher, or a substat fell', () => {
+  const old = rel({ level: 12, subs: [sub('ATTACK', 37)] });
+  const base = G.upsertPiece([], old, null, 1);
+  const cases = [rel({ level: 16, set: 15021, subs: [sub('ATTACK', 40)] }), rel({ level: 16, slot: 'sands', subs: [sub('ATTACK', 40)] }),
+    rel({ level: 16, main: { prop: 'FIGHT_PROP_HP', value: 1 }, subs: [sub('ATTACK', 40)] }), rel({ level: 16, rarity: 4, subs: [sub('ATTACK', 40)] }),
+    rel({ level: 12, subs: [sub('ATTACK', 40)] }), rel({ level: 8, subs: [sub('ATTACK', 40)] }), rel({ level: 16, subs: [sub('ATTACK', 30)] }), rel({ level: 16, subs: [sub('HP', 40)] }), rel({ level: null, subs: [sub('ATTACK', 40)] })];
+  for (const c of cases) assert.equal(G.upsertPiece(base, c, null, 2).length, 2, JSON.stringify(c));
+});
+
+test('upsertPiece: two possible old copies are not guessed, a different piece adds, a bad relic gives null', () => {
+  const a = rel({ level: 4, subs: [sub('ATTACK', 10), sub('HP', 5)] });
+  const b = rel({ level: 4, subs: [sub('ATTACK', 10), sub('HP', 6)] });
+  const list = G.upsertPiece(G.upsertPiece([], a, null, 1), b, null, 2);
+  assert.equal(list.length, 2);
+  assert.equal(G.upsertPiece(list, rel({ level: 8, subs: [sub('ATTACK', 12), sub('HP', 7)] }), null, 3).length, 3);
+  assert.equal(G.upsertPiece(list, { slot: 'boots' }, null, 3), null);
+  assert.equal(G.upsertPiece(list, relic(), null, -1), null);
+});
+
+test('the cap drops the oldest unused pieces first, then the oldest worn ones', () => {
+  const mk = (n, char, at) => ({ id: 'p-' + n, relic: rel({ level: n % 21 }), char, at });
+  const list = [mk(1, 'yelan', 1), mk(2, null, 5), mk(3, null, 3), ...Array.from({ length: G.MAX_PIECES - 3 }, (_, i) => ({ id: 'q-' + i, relic: relic(), char: 'furina', at: 100 + i }))];
+  assert.equal(list.length, G.MAX_PIECES);
+  const cleaned = G.cleanGear({ genshin: { pieces: [...list, mk(9, null, 50)] } }).genshin.pieces;
+  assert.equal(cleaned.length, G.MAX_PIECES);
+  assert.ok(!cleaned.some((p) => p.id === 'p-3'), 'oldest unused is gone');
+  assert.ok(cleaned.some((p) => p.id === 'p-1'), 'worn piece stays');
+  const worn = G.cleanGear({ genshin: { pieces: Array.from({ length: G.MAX_PIECES + 2 }, (_, i) => ({ id: 'w-' + i, relic: relic(), char: 'furina', at: i })) } }).genshin.pieces;
+  assert.deepEqual([worn.length, worn[0].id], [G.MAX_PIECES, 'w-2']);
+  const added = G.upsertPiece(list, rel({ level: 3, main: { prop: 'FIGHT_PROP_HP', value: 7 } }), null, 200);
+  assert.equal(added.length, G.MAX_PIECES);
+  assert.ok(!added.some((p) => p.id === 'p-3'));
+});
+
+test('recordScan fills last and pieces, and a second read of the same piece keeps one row', () => {
+  const first = G.recordScan({}, IDS, 'genshin', scan(relic(), 'yelan'), 5);
+  assert.deepEqual([first.genshin.last.char, first.genshin.pieces.length, first.genshin.pieces[0].char], ['yelan', 1, 'yelan']);
+  const again = G.recordScan(first, IDS, 'genshin', { ...scan(relic()), screen: 'inventory' }, 9);
+  assert.equal(again.genshin.pieces.length, 1);
+  assert.deepEqual([again.genshin.pieces[0].at, again.genshin.pieces[0].char, again.genshin.last.at], [9, null, 9]);
+  const other = G.recordScan(again, IDS, 'genshin', scan(rel({ slot: 'sands' })), 10);
+  assert.equal(other.genshin.pieces.length, 2);
+  assert.equal(G.recordScan({}, IDS, 'genshin', scan({ slot: 'boots' }), 5), null);
+  assert.equal(G.recordScan({}, IDS, 'hsr', scan(relic()), 5), null);
+});
+
+test('recordRun adds a valid run and keeps other fields', () => {
+  const all = { genshin: { last: last(), pieces: [piece()] } };
+  const next = G.recordRun(all, IDS, 'genshin', { domain: 'Ridge Watch', five: 2, four: 1 }, 1000);
+  assert.deepEqual(next.genshin.runs, [{ at: 1000, domain: 'Ridge Watch', five: 2, four: 1 }]);
+  assert.deepEqual([next.genshin.last, next.genshin.pieces.length], [last(), 1]);
+  assert.equal(all.genshin.runs, undefined);
+  assert.equal(G.recordRun({}, IDS, 'genshin', { domain: null, five: 1, four: 0 }, 1).genshin.runs[0].domain, null);
+});
+
+test('recordRun ignores a read with no tiles, a bad run and an unknown game', () => {
+  assert.equal(G.recordRun({}, IDS, 'genshin', { domain: 'A domain', five: 0, four: 0 }, 1), null);
+  assert.equal(G.recordRun({}, IDS, 'genshin', { five: 21, four: 0 }, 1), null);
+  assert.equal(G.recordRun({}, IDS, 'genshin', null, 1), null);
+  assert.equal(G.recordRun({}, IDS, 'hsr', { five: 1, four: 0 }, 1), null);
+  assert.equal(G.recordRun({}, IDS, 'genshin', { five: 1, four: 0 }, 'now'), null);
+});
+
+test('recordRun ignores an identical read within 15 seconds and keeps one after that or with other counts', () => {
+  const t = 1_000_000;
+  const one = G.recordRun({}, IDS, 'genshin', { five: 2, four: 1 }, t);
+  assert.equal(G.recordRun(one, IDS, 'genshin', { five: 2, four: 1 }, t + 14_999), null);
+  assert.equal(G.recordRun(one, IDS, 'genshin', { five: 2, four: 1 }, t + 15_000).genshin.runs.length, 2);
+  assert.equal(G.recordRun(one, IDS, 'genshin', { five: 1, four: 1 }, t + 1000).genshin.runs.length, 2);
+  assert.equal(G.recordRun(one, IDS, 'genshin', { five: 2, four: 2 }, t + 1000).genshin.runs.length, 2);
+});
+
+test('the run cap keeps the newest 1,000', () => {
+  const runs = Array.from({ length: G.MAX_RUNS }, (_, i) => ({ at: i + 1, domain: null, five: 1, four: 0 }));
+  const next = G.recordRun({ genshin: { runs } }, IDS, 'genshin', { five: 2, four: 0 }, 10_000_000);
+  assert.equal(next.genshin.runs.length, G.MAX_RUNS);
+  assert.deepEqual([next.genshin.runs[0].at, next.genshin.runs.at(-1).five], [2, 2]);
+  assert.equal(G.cleanGear({ genshin: { runs: [...runs, { at: 99, five: 1, four: 0 }] } }).genshin.runs.length, G.MAX_RUNS);
+});
+
+test('removePiece deletes one piece, removeRun deletes the run with that time, both give null when nothing matches', () => {
+  const all = { genshin: { last: last(), pieces: [piece(), piece({ id: 'p-2' })], runs: [{ at: 1, domain: null, five: 1, four: 0 }, { at: 2, domain: null, five: 0, four: 1 }] } };
+  assert.deepEqual(G.applyGear(all, IDS, 'genshin', { removePiece: 'p-1' }).genshin.pieces.map((p) => p.id), ['p-2']);
+  assert.equal(G.applyGear(all, IDS, 'genshin', { removePiece: 'nope' }), null);
+  assert.deepEqual(G.applyGear(all, IDS, 'genshin', { removeRun: 2 }).genshin.runs.map((r) => r.at), [1]);
+  assert.equal(G.applyGear(all, IDS, 'genshin', { removeRun: 3 }), null);
+  assert.equal(G.applyGear(all, IDS, 'genshin', { removeRun: 2 }).genshin.pieces.length, 2);
+  assert.equal(all.genshin.runs.length, 2);
+});
+
+test('set-gear takes one key: two keys in one value are rejected', () => {
+  const all = { genshin: { last: last(), pieces: [piece()], runs: [{ at: 1, domain: null, five: 1, four: 0 }] } };
+  assert.equal(G.applyGear(all, IDS, 'genshin', { removePiece: 'p-1', removeRun: 1 }), null);
+  const games = [{ id: 'genshin', features: ['gear'] }];
+  assert.equal(G.rendererChange(all, games, 'genshin', { removePiece: 'p-1', removeRun: 1 }, []), null);
+  assert.ok(G.rendererChange(all, games, 'genshin', { removePiece: 'p-1' }, []).gear.genshin.pieces.length === 0);
+  assert.ok(G.rendererChange(all, games, 'genshin', { removeRun: 1 }, []).gear.genshin.runs.length === 0);
+  for (const bad of [{ removePiece: 5 }, { removePiece: '' }, { removeRun: '1' }, { removeRun: -1 }, { removeRun: null }]) assert.equal(G.rendererChange(all, games, 'genshin', bad, []), null);
+  // The renderer cannot write pieces, runs or last directly.
+  for (const key of ['pieces', 'runs', 'last', 'addPiece', 'addRun']) assert.equal(G.rendererChange(all, games, 'genshin', { [key]: [] }, []), null);
+});
+
+// Integration with #371 (worn gear): every write keeps the sibling collections it does not touch.
+const WORN = { yelan: { flower: { set: 'Golden Troupe', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_HP', value: 4780 }, subs: [], at: 3, src: 'manual' } } };
+const stored = () => ({ genshin: { last: last(), weapons: [], pieces: [], runs: [], worn: structuredClone(WORN) },
+  hsr: { last: null, weapons: [], pieces: [{ id: 'p-x', relic: relic(), char: null, at: 1 }], runs: [{ at: 2, domain: null, five: 1, four: 0 }], worn: structuredClone(WORN) } });
+
+test('every gear write keeps worn and the other collections it does not touch', () => {
+  const all = stored();
+  const ids = ['genshin', 'hsr'];
+  const keep = (next, id) => assert.deepEqual(next[id].worn, WORN, 'worn kept after ' + id);
+  const scan = G.recordScan(all, ids, 'genshin', { char: 'yelan', patch: { relic: relic() } }, 50);
+  keep(scan, 'genshin');
+  assert.equal(scan.genshin.pieces.length, 1);
+  assert.deepEqual(scan.hsr, all.hsr, 'the other game is untouched');
+  keep(G.recordRun(all, ids, 'genshin', { domain: 'Cinder', five: 1, four: 2 }, 60), 'genshin');
+  keep(G.applyGear(all, ids, 'genshin', { addWeapon: { weapon: 11501, level: 90, refinement: 1 } }), 'genshin');
+  keep(G.applyGear(all, ids, 'genshin', { owner: 'yelan' }, ['yelan']), 'genshin');
+  keep(G.recordWeapon(all, ids, 'genshin', { weapon: 11501, level: 90, refinement: 1 }, 5), 'genshin');
+  const hsr = G.applyGear(all, ids, 'hsr', { removePiece: 'p-x' });
+  keep(hsr, 'hsr');
+  assert.equal(hsr.hsr.runs.length, 1);
+  const run = G.applyGear(all, ids, 'hsr', { removeRun: 2 });
+  keep(run, 'hsr');
+  assert.equal(run.hsr.pieces.length, 1);
+  // The renderer projection stays validated: unknown keys are not handed out.
+  assert.deepEqual(Object.keys(G.cleanGear(all).genshin).sort(), ['last', 'pieces', 'runs', 'weapons', 'worn']);
+});
+
+test('a write that edits only worn (as #371 does through gearForWrite) keeps pieces, runs and weapons', () => {
+  const all = stored();
+  all.hsr.weapons = [{ id: 'w-1', weapon: 20001, refinement: 1, level: 80, at: 1, src: 'manual' }];
+  const base = G.gearForWrite(all);
+  base.hsr.worn = {};
+  assert.equal(base.hsr.pieces.length, 1);
+  assert.equal(base.hsr.runs.length, 1);
+  assert.equal(base.hsr.weapons.length, 1);
+  assert.equal(base.genshin.worn.yelan.flower.at, 3);
+  assert.deepEqual(all.hsr.worn, WORN, 'the stored data is not mutated');
+  // A bad value in a known collection is still cleaned; a game with no entry gets the full default shape.
+  assert.deepEqual(G.gearForWrite({ genshin: { weapons: 'x', pieces: [1] } }).genshin.pieces, []);
+  assert.deepEqual(G.gearForWrite(null), {});
+});
+
 test('gear writes keep other collections on disk without exposing unvalidated fields', () => {
-  const sibling = { pieces: [{ id: 'kept' }], runs: [{ at: 1 }] };
+  // pieces and runs are validated collections now (idea 96); only keys this build does not know are carried over unvalidated.
+  const sibling = { futureList: [{ id: 'kept' }], extras: [{ at: 1 }] };
   const data = { genshin: structuredClone(sibling), test: structuredClone(sibling) };
-  const saved = apply(data, change(piece));
+  const saved = apply(data, change(wornPiece));
   for (const key of ['genshin', 'test']) {
-    assert.deepEqual(saved[key].pieces, sibling.pieces);
-    assert.deepEqual(saved[key].runs, sibling.runs);
-    assert.equal(G.cleanGear(saved)[key].pieces, undefined);
+    assert.deepEqual(saved[key].futureList, sibling.futureList);
+    assert.deepEqual(saved[key].extras, sibling.extras);
+    assert.equal(G.cleanGear(saved)[key].futureList, undefined);
   }
   const updated = G.applyGear(saved, ['genshin'], 'genshin', { last: last() });
   assert.deepEqual(updated.test.worn, saved.test.worn);
-  assert.deepEqual(updated.genshin.runs, sibling.runs);
+  assert.deepEqual(updated.genshin.extras, sibling.extras);
   assert.deepEqual(data.test, sibling);
+});
+
+test('unlisted Equipped name keeps a known owner and never turns the piece into confirmed unused', () => {
+  const known = G.recordScan({}, IDS, 'genshin', { char: 'yelan', patch: { relic: relic() } }, 1);
+  const after = G.recordScan(known, IDS, 'genshin', { char: null, unknownOwner: true, patch: { relic: relic() } }, 2);
+  assert.equal(after.genshin.pieces.length, 1);
+  assert.equal(after.genshin.pieces[0].char, 'yelan');
+  assert.equal(after.genshin.pieces[0].at, 2);
+  assert.equal(after.genshin.last.char, 'yelan');
+});
+
+test('unlisted Equipped name with no prior owner is stored as unknown owner', () => {
+  const r = G.recordScan({}, IDS, 'genshin', { char: null, unknownOwner: true, patch: { relic: relic() } }, 1);
+  assert.equal(r.genshin.pieces[0].char, null);
+  assert.equal(r.genshin.pieces[0].unknown, true);
+  assert.equal(r.genshin.last.unknown, true);
+  assert.equal(G.cleanGear(r).genshin.pieces[0].unknown, true, 'survives a reload');
+});
+
+test('no Equipped line is confirmed unused and clears an earlier unknown or owner', () => {
+  const unknown = G.recordScan({}, IDS, 'genshin', { char: null, unknownOwner: true, patch: { relic: relic() } }, 1);
+  const plain = G.recordScan(unknown, IDS, 'genshin', { char: null, unknownOwner: false, patch: { relic: relic() } }, 2);
+  assert.equal(plain.genshin.pieces[0].char, null);
+  assert.equal(plain.genshin.pieces[0].unknown, undefined);
+  assert.equal(plain.genshin.last.unknown, undefined);
 });
 
 // ---- recordWorn: the scanner wrote a piece worn by a character (games with sink 'emit') ----

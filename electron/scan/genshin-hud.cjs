@@ -97,9 +97,23 @@ function parseBag(text, words, cell, materials) {
   return { id: String(mat.id), count: hits[0].count, conf: hits[0].conf };
 }
 
+// Domeneskjermen før runden: en linje "Domain" (eller "Artifact Domain", "Domain: Navn") og navnet etter den. Uten ledetekst: null.
+// Navnet er 1 til 60 tegn med minst tre bokstaver. Ordlyden må kontrolleres mot ekte skjermbilder.
+const DOMAIN_LABEL = /^(?:artifact\s+)?domain\s*(?:[:\-\u2013]\s*(.*))?$/i;
+function parseDomainEntry(text) {
+  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (let i = 0; i < lines.length; i++) {
+    const m = DOMAIN_LABEL.exec(lines[i]);
+    if (!m) continue;
+    const name = (m[1] || lines[i + 1] || '').trim();
+    if (name.length <= 60 && (name.match(/[A-Za-z]/g) || []).length >= 3 && !DOMAIN_LABEL.test(name)) return { name };
+  }
+  return null;
+}
+
 const { parseAchievements, parseMapProgress } = require('../progress-text.cjs');
 
-module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
+module.exports = { parseDomainEntry, parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
 
 // --- Collections (idea 70): the collection book's home screen, e.g. "Creatures 96/160" ---
 // Only the numbers are read. The label format and the count position are guesses until real screenshots exist (docs/specs/70.md).

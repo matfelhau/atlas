@@ -356,6 +356,39 @@ module.exports.gearLast = (now = Date.now()) => ({
   char: 'mualani', at: now - 2 * H, owner: null,
 });
 
+// Sample artifacts and domain runs for Gear › Artifacts (idea 96). In memory only: ids start with demo-, and withDemoData adds them
+// only while the user has no real pieces and no runs. Eight unused pieces, mixed sets, rarities and substats, so every verdict can show
+// with the demo targets (docs/specs/96.md).
+module.exports.gearPieces = (now = Date.now()) => {
+  const rows = [
+    ['circlet', 15038, 'Nymph\u2019s Dream', 5, 20, ['CRITICAL_HURT', 62.2], [['CRITICAL', 10.5], ['ATTACK_PERCENT', 9.9], ['CHARGE_EFFICIENCY', 6.5]]],
+    ['sands', 15038, 'Nymph\u2019s Dream', 5, 20, ['ELEMENT_MASTERY', 187], [['CRITICAL', 7.8], ['CRITICAL_HURT', 14], ['ATTACK', 33]]],
+    ['sands', 15020, 'Golden Troupe', 5, 20, ['CHARGE_EFFICIENCY', 51.8], [['CRITICAL', 10.1], ['CRITICAL_HURT', 21.8], ['ATTACK', 47]]],
+    ['plume', 15020, 'Golden Troupe', 5, 20, ['ATTACK', 311], [['CRITICAL', 3.9], ['HP', 508], ['DEFENSE_PERCENT', 5.8], ['CHARGE_EFFICIENCY', 11.7]]],
+    ['flower', 15020, 'Golden Troupe', 4, 12, ['HP', 3571], [['CRITICAL_HURT', 7], ['ATTACK', 19]]],
+    ['sands', 15038, 'Nymph\u2019s Dream', 5, 12, ['DEFENSE_PERCENT', 58.3], [['HP_PERCENT', 5.8], ['ATTACK', 14], ['DEFENSE', 23]]],
+    ['circlet', 15020, 'Golden Troupe', 4, 8, ['CRITICAL', 18.6], [['HP', 299], ['ATTACK', 16]]],
+    ['goblet', 15038, 'Nymph\u2019s Dream', 5, 20, ['HYDRO_ADD_HURT', 46.6], [['CRITICAL', 7], ['CRITICAL_HURT', 21], ['ELEMENT_MASTERY', 16]]],
+  ];
+  return rows.map(([slot, set, setName, rarity, level, [mainProp, mainValue], subs], i) => ({
+    id: 'demo-p' + i,
+    relic: { slot, set, setName, level, rarity, main: sub(mainProp, mainValue), subs: subs.map(([p, v]) => sub(p, v)) },
+    char: null, at: now - (i + 1) * 3 * H,
+  }));
+};
+
+// About 40 runs over the last 8 game weeks in three domains; one has no domain read ("Unknown"). Same shape as electron/gear.cjs stores.
+module.exports.gearRuns = (now = Date.now()) => {
+  const domains = ['Midsummer Courtyard', 'Domain of Guyun', 'Ridge Watch', null];
+  const out = [];
+  for (let i = 0; i < 40; i++) {
+    const day = Math.floor((i * 49) / 40);
+    const domain = i === 17 ? null : domains[i % 3];
+    out.push({ at: at(day, now) + (i % 5) * 20 * 60 * 1000, domain, five: i % 4 === 0 ? 2 : i % 3 === 0 ? 0 : 1, four: 1 + (i % 3) });
+  }
+  return out.filter((r) => r.at <= now && r.five + r.four > 0).sort((a, b) => a.at - b.at);
+};
+
 // Bag-tall for Progress › Plan › Bag, slik electron/bag.cjs lagrer dem: materialer fra talentkostnadene til karakterene i PLAN,
 // to for lite, ett nok, ett med en holdt verdi og ett skrevet inn for hånd.
 module.exports.bag = (now = Date.now()) => {
@@ -686,9 +719,11 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};
-  if (!gear.last || !gear.weapons?.length) {
+  const sampleInventory = !gear.pieces?.length && !gear.runs?.length;
+  if (!gear.last || !gear.weapons?.length || sampleInventory) {
     out.gear = { ...data?.gear, genshin: { ...gear, last: gear.last || module.exports.gearLast(now),
-      weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now) } };
+      weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now),
+      ...(sampleInventory ? { pieces: module.exports.gearPieces(now), runs: module.exports.gearRuns(now) } : {}) } };
   }
   if (sampleHsr(data)) {
     const worn = module.exports.gearWorn(now);
