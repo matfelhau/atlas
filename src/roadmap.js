@@ -1,4 +1,4 @@
-import { gameEvents, parseDay, patches, startOfDay } from './time.js';
+import { gameEvents, parseDay, startOfDay } from './time.js';
 import { dayDiff, measure, pace, paceLabel, series, validDay } from './goals.js';
 import { effective } from './shelf.js';
 import { MONTHS } from './labels.js';
@@ -25,9 +25,9 @@ function shown(games, shelf, sessions, now) {
     effective(shelf?.[game.id], game, sessions, now) !== 'dropped');
 }
 
-function versionsFor(game, win, now) {
+function versionsFor(game, win, now, events = gameEvents(game, win.to)) {
   const today = startOfDay(now);
-  const list = patches(game, win.to);
+  const list = events.filter(event => event.kind === 'update');
   return list.map(({ version, day, expected }, i) => {
     // No cycle means no projection. Show the last known version through today or its announced day.
     const next = list[i + 1]?.day ?? (game.patches.cycle ? win.to : shift(Math.max(day, today), 1));
@@ -48,8 +48,8 @@ export function goalMarks(goalsByGame, games, ctxFor, win, now) {
   for (const game of games) {
     const goals = goalsByGame?.[game.id];
     if (!Array.isArray(goals) || !goals.length) continue;
-    const versions = versionsFor(game, win, now);
     const events = gameEvents(game, win.to);
+    const versions = versionsFor(game, win, now, events);
     for (const goal of goals) {
       if (goal?.status !== 'active' || !validDay(goal.deadline)) continue;
       const day = parseDay(goal.deadline);

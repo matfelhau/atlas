@@ -42,6 +42,15 @@ test('lanes clip ongoing versions, retain game order and stop projecting without
   assert.deepEqual(lanes([noDates, hidden], shelf, [], win, now), []);
 });
 
+test('lanes and deadlines agree with the local opening day shown in upcoming updates', () => {
+  const games = [game('x', [['1', '2026-12-01'], ['2', '2026-12-23']], { open: '11:00 UTC+8' })];
+  const [{ day }] = nextVersions(games, {}, [], win, now);
+  const deadline = '2026-12-' + new Date(day).getDate();
+  const goal = { deadline, status: 'active', created: dec(1), baseline: 0, target: 8, metric: { kind: 'owned' } };
+  assert.equal(lanes(games, {}, [], win, now)[0].versions.at(-1).start, day);
+  assert.equal(goalMarks({ x: [goal] }, games, () => ({}), win, now)[0].version, '2');
+});
+
 test('active deadlines use the shared pace and distinguish phase two, expected and missing dates', () => {
   const goal = (deadline, status = 'active') => ({
     id: deadline, deadline, status, created: dec(1), baseline: 0, target: 8, metric: { kind: 'owned' },
