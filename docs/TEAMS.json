@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-19T12:00:00Z",
+  "updated": "2026-12-19T13:58:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -93,18 +93,18 @@
           "status": "venter",
           "now": "M18–M22, M28 og M7 venter på svar fra Mathias.",
           "last": {
-            "text": "M29 ført inn og tatt med",
-            "pr": 338,
-            "at": "2026-12-19T12:00:00Z"
+            "text": "M30 ført inn og tatt med",
+            "pr": 341,
+            "at": "2026-12-19T13:58:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-19T12:00:00Z"
+          "updated": "2026-12-19T13:58:00Z"
         }
       ],
-      "now": "Har ført inn Mayas funn om skjulte valgte kort i flervalg (M29) og gitt det til byggingen.",
+      "now": "Har ført inn Mayas funn om butikkfrister som skjules av spillefristen (M30) og gitt det til byggingen.",
       "waiting": "Si ja eller nei til sju av Mayas forslag: M18–M22, M28 og M7."
     },
     {
@@ -346,18 +346,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M29",
-        "text": "Vis hvor mange valgte kort som er skjult av søk eller filter i flervalg (#88)",
-        "at": "2026-12-19T11:52:54Z"
+        "id": "M30",
+        "text": "Vis butikkfristen når den er den tidligste mulige handlingen (#136, #144)",
+        "at": "2026-12-19T13:50:24Z"
       },
       "inputs": {
-        "total": 29,
-        "taken": 20,
+        "total": 30,
+        "taken": 21,
         "covered": 1,
         "waiting": 7,
         "dropped": 1
       },
-      "updated": "2026-12-19T12:00:00Z"
+      "updated": "2026-12-19T13:58:00Z"
     }
   ]
 }
