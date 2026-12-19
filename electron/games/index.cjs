@@ -16,6 +16,7 @@
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
+//   collections               { source, window, reader, categories: [{ id, label }] }: samlingsboken i spillet (Collections-siden). reader er false til lesingen er målt mot ekte skjermbilder. Valgfri. Se electron/dex.cjs.
 //   cooldowns                 [{ id, name, own: true }], [{ id, name, hours: [lengder] }] eller [{ id, name, checklist: id til et ukentlig sjekklisteelement }]: ting med egen ventetid (Today-siden). Valgfri. Se electron/cooldowns.cjs.
 //   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
@@ -48,7 +49,7 @@ const { validateConfig: validateLivestream } = require('../livestream.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim', 'playtime'];
-const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery', 'season-board'];
+const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery', 'collections', 'season-board'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -211,6 +212,18 @@ function validate(g) {
   if (g.expiring !== undefined) validateExpiring(g.expiring, bad);
   if (g.cooldownsText !== undefined && !['title', 'sub'].every(k => typeof g.cooldownsText?.[k] === 'string' && g.cooldownsText[k].trim())) bad('cooldownsText needs a title and sub');
   if (g.cooldowns !== undefined) validateCooldowns(g.cooldowns, (g.checklist?.weekly || []).map((i) => i.id), bad);
+  if (g.collections !== undefined) {
+    const c = g.collections;
+    const okText = (v) => typeof v === 'string' && v.length > 0 && v.length <= 60;
+    if (!c || typeof c !== 'object' || !okText(c.source) || !okText(c.window) || typeof c.reader !== 'boolean') bad('collections needs source, window and reader');
+    if (!Array.isArray(c.categories) || !c.categories.length || c.categories.length > 12) bad('collections.categories must be a list of 1 to 12');
+    const seen = new Set();
+    for (const k of c.categories) {
+      if (!k || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(k.id || '') || !okText(k.label) || seen.has(k.id)) bad('collections.categories need a unique id and a label');
+      seen.add(k.id);
+    }
+  }
+  if (g.features.includes('collections') && !g.collections) bad("feature 'collections' needs collections");
   if (g.features.includes('cooldowns') && !g.cooldowns) bad("feature 'cooldowns' needs cooldowns");
   for (const r of g.resets || []) {
     if (!r.name || !TIME.test(r.at || '')) bad(`reset ${JSON.stringify(r)} needs a name and "at"`);

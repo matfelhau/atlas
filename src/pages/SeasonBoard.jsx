@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { dayKey, parseDay } from '../time.js';
 import { uiDate } from '../labels.js';
 import { shownTodoIds } from '../seasonSync.js';
+import { shouldClearTodoForm } from '../seasonForm.js';
 import { seasonList, defaultSeason, todoRows, kpis, seasonError, addSeason, editSeason, addTodo, keepConfirm, newId, MAX_SEASONS, MAX_TODOS, MAX_NAME, MAX_TEXT } from '../seasonBoard.js';
 
 const dm = (day) => uiDate(parseDay(day), { day: 'numeric', month: 'short' });
@@ -22,6 +23,9 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
   const [confirmFor, setConfirm] = useState(null); // the season id the Remove confirmation was opened for
   const [text, setText] = useState('');
   const [missable, setMissable] = useState(false);
+  const draft = useRef({ text: '', missable: false }); // what the fields hold now, read by a delayed save reply
+  draft.current = { text, missable };
+  const todoSave = useRef(0); // id of the latest add; an older reply must not touch the form
 
   const list = seasonList(value, today);
   const id = list.some((s) => s.id === selected) ? selected : defaultSeason(value, today);
@@ -63,7 +67,11 @@ export function SeasonBoardView({ value, today, selected, onSelect, onChange }) 
   const addTodoNow = () => {
     if (!text.trim() || !season || sample || todoLimit) return;
     if (!addTodo(value, season.id, { text, missable })) return;
-    commit({ op: 'addTodo', id: newId(), season: season.id, text, missable }, () => { setText(''); setMissable(false); });
+    const saveId = ++todoSave.current;
+    const sent = { text, missable };
+    commit({ op: 'addTodo', id: newId(), season: season.id, text, missable }, () => {
+      if (shouldClearTodoForm(todoSave.current, saveId, draft.current, sent)) { setText(''); setMissable(false); }
+    });
   };
   // Always the season the button was shown for (the confirmation's own id), never whatever is selected when it is pressed.
   const removeNow = (seasonId, ids) => { commit({ op: 'removeSeason', id: seasonId, seen: ids }, () => { setConfirm(null); onSelect(null); }); };
