@@ -547,6 +547,14 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
   }
 });
 
+test('demo has 6 Wuthering Waves sessions and adds no pulls, stamina or endgame for it', () => {
+  const w = demo().filter((s) => s.game === 'wuwa');
+  assert.equal(w.length, require('../electron/games/index.cjs').some((g) => g.id === 'wuwa') ? 6 : 0, '6 once the game ships, none while it is unconfirmed');
+  assert.ok(w.every((s) => s.demo === true && s.end <= Date.now() && s.end - s.start >= 3_600_000 && s.end - s.start <= 2 * 3_600_000 && Date.now() - s.start < 15 * 24 * 3_600_000));
+  const d = demo.withDemoData({}, true, NOW);
+  for (const k of ['pulls', 'stamina', 'endgameLog']) assert.equal(d[k]?.wuwa, undefined, k);
+});
+
 test('demo.storage has the five kinds and a kept backup', () => {
   const r = demo.storage(Date.now());
   assert.deepEqual(r.kinds.map((k) => k.key), ['data', 'backups', 'cache', 'shots', 'other']);

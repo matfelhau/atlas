@@ -51,6 +51,18 @@ function nteStart() {
   return out;
 }
 
+// Wuthering Waves: 6 sessions of 1 to 2 hours in the last 14 days, none in the future. No pulls, stamina or dates.
+function wuwaStart() {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  return [13, 11, 8, 6, 3, 1].map((d) => {
+    const day = new Date(+midnight);
+    day.setDate(day.getDate() - d);
+    const start = +day + 20 * H;
+    return { game: 'wuwa', start, end: start + (1 + (d % 2)) * H, demo: true };
+  });
+}
+
 module.exports = function demo() {
   // A few Star Rail weeks between Genshin stretches, without adding more play time.
   const now = Date.now();
@@ -58,6 +70,7 @@ module.exports = function demo() {
   return [
     ...petitPlanet(),
     ...nteStart(),
+    ...(require('./games/index.cjs').some((g) => g.id === 'wuwa') ? wuwaStart() : []), // only once the game ships
     ...history.map(s => {
       const age = (now - s.start) / (24 * H);
       return age >= 21 && age < 49 ? { ...s, game: 'hsr' } : s;
