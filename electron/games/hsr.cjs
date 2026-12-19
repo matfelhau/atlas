@@ -8,7 +8,15 @@ module.exports = {
   art: 'hkrpg-hero.jpg',
   accent: '#A6B0F2',
   genre: 'gacha',
-  features: ['characters', 'ranks', 'rolls', 'journal', 'versions', 'goals', 'odds'],
+  features: ['characters', 'ranks', 'rolls', 'journal', 'versions', 'goals', 'odds', 'mode-runs'],
+  // Spec 63, D4: keep the fallback label and empty lists until the in-game values are verified.
+  modeRuns: {
+    label: 'Universe', pathWord: 'Path', paths: [],
+    modes: [
+      { id: 'simulated', name: 'Simulated Universe', pointsLabel: 'Weekly points', pointsMax: null, levels: [], stages: [] },
+      { id: 'divergent', name: 'Divergent Universe', pointsLabel: 'Weekly points', pointsMax: null, levels: [], stages: [] },
+    ],
+  },
   ranks: { word: 'Eidolon', plural: 'Eidolons', short: 'E', max: 6 },
   // HoYoWiki Relics (slots) https://wiki.hoyolab.com/pc/hsr/aggregate/108
   // Relic Switch and synthesis screens https://www.hoyolab.com/article/39320923
