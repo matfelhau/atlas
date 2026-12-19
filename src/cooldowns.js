@@ -4,7 +4,7 @@ import cooldowns from '../electron/cooldowns.cjs';
 import { items, isDone, nextReset } from './checklist.js';
 import { MONTHS } from './labels.js';
 
-export const { applyCooldown, cleanEntry } = cooldowns;
+export const { applyCooldown, cleanEntry, flat, OWN_MAX, LABEL_MAX, MAX_LENGTH } = cooldowns;
 export const read = cooldowns.read;
 
 const HOUR = 3600e3;
@@ -21,6 +21,14 @@ export function stamp(ms) {
   return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
+// Reject impossible dates and local times skipped by a daylight saving change.
+export function parseReady(date, time) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
+  const d = new Date(date + 'T' + time);
+  const local = [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())].join('-');
+  return local === date && two(d.getHours()) + ':' + two(d.getMinutes()) === time ? d.getTime() : null;
+}
+
 // unknown (ingen avlesning), running (klar senere), ready (klar for under en uke siden), stale (eldre), idle (hentet, ikke startet igjen).
 export function cooldownState(entry, now) {
   if (!entry || !num(now)) return 'unknown';
@@ -34,7 +42,12 @@ export function cooldownState(entry, now) {
 export function cards(game, entries, checks, now) {
   const out = [];
   for (const c of Array.isArray(game?.cooldowns) ? game.cooldowns : []) {
-    if (Array.isArray(c.hours)) {
+    if (c.own) {
+      const list = cooldowns.cleanOwn(entries?.[c.id], now)?.list || [];
+      const timers = list.map(({ at, label, readyAt }) => ({ at, label, readyAt, state: cooldownState({ readyAt }, now) }));
+      out.push({ id: c.id, name: c.name, kind: 'own', items: timers, full: timers.length >= OWN_MAX,
+        at: timers.length ? Math.max(...timers.map(i => i.at)) : null });
+    } else if (Array.isArray(c.hours)) {
       const e = entries?.[c.id];
       out.push({ id: c.id, name: c.name, kind: 'timer', state: cooldownState(e, now), readyAt: e?.readyAt ?? null, at: e?.at ?? null, hours: c.hours });
     } else if (c.checklist) {
@@ -48,7 +61,7 @@ export function cards(game, entries, checks, now) {
 }
 
 // "Last confirmed Thu 18 Dec 14:20", eller '' når det ikke finnes noen avlesning.
-export const confirmedText = (card) => (card?.kind === 'timer' && num(card.at) ? `Last confirmed ${stamp(card.at)}` : '');
+export const confirmedText = (card) => (['timer', 'own'].includes(card?.kind) && num(card.at) ? `Last confirmed ${stamp(card.at)}` : '');
 
 // Statuslinjen i kortet. Faste klokkeslett, aldri relativ tid.
 export function readyText(card, now) {

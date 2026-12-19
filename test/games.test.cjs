@@ -201,3 +201,12 @@ test('a double drop notice requires a valid reset and is not shipped as sample d
   assert.throws(() => validate({ ...games[0], doubleDrops: [...doubleDrops, ...doubleDrops] }), /doubleDrops/);
   assert.deepEqual(games[0].doubleDrops, []);
 });
+
+test('Petit Planet enables named groups and cooldownsText requires both strings', () => {
+  const p = games.find(g => g.id === 'petit-planet');
+  assert.ok(p.features.includes('cooldowns'));
+  assert.deepEqual(p.cooldowns.map(c => c.name), ['Crops', 'Workshop', 'Visitors']);
+  for (const cooldownsText of [null, {}, { title: ' ', sub: 'sub' }, { title: 'Title', sub: 2 }]) {
+    assert.throws(() => validate({ ...base(), cooldownsText }), /cooldownsText/);
+  }
+});
