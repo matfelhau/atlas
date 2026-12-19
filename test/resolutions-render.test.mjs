@@ -39,6 +39,12 @@ test('review uses shared components and distinguishes missing months and goals',
   assert.match(html, /Carry over to 2027/);
   assert.equal(html.match(/btn primary/g).length, 1);
 });
+test('review keeps the carry box read-only when its destination is past', async () => {
+  const html = await page({ rows, past: true, pastDestination: true, review: { show: true } });
+  assert.match(html, /Carry over to 2027/);
+  assert.match(html, /disabled[^>]*>Add</);
+});
+
 test('empty, before December and read-only years', async () => {
   const empty = await page({ rows: [], review: { show: false } });
   assert.match(empty, /class="empty".*No resolutions for 2026/);

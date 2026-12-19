@@ -32,9 +32,16 @@ test('clean both resolution shapes and enforce exact integer boundaries', () => 
   }
 });
 
+test('completed years allow removal only, including after a stale page submits', () => {
+  const initial = { 2025: [goal, rule] };
+  assert.equal(applyResolutions({}, games, 2025, [rule], 2026), null);
+  assert.equal(applyResolutions(initial, games, 2025, [{ ...rule, n: 1 }], 2026), null);
+  assert.deepEqual(applyResolutions(initial, games, 2025, [rule], 2026), { 2025: [rule] });
+});
+
 test('year replacement is immutable and rejects invalid lists, games and years', () => {
   const original = { 2025: [goal] };
-  const apply = (year, list) => applyResolutions(original, games, year, list);
+  const apply = (year, list) => applyResolutions(original, games, year, list, 2026);
   assert.deepEqual(apply(2025, []), {});
   assert.deepEqual(apply('2026', [goal, rule]), { ...original, 2026: [goal, rule] });
   assert.deepEqual(original, { 2025: [goal] });

@@ -162,6 +162,17 @@ test('titles with and without game', () => {
   }
 });
 
+test('carry over can reach the current year but cannot rewrite a completed year', () => {
+  const old = { ...max, created: +new Date(2024, 0, 1) };
+  const writes = [];
+  for (const year of [2024, 2025]) {
+    const state = { resolutions: { [year]: [old] } };
+    const model = resolutionModel(state, year, y => writes.push(y), at(11));
+    model.carry(old);
+  }
+  assert.deepEqual(writes, [2026]);
+});
+
 test('carry over creates a fresh January rule and disables it once added', () => {
   const first = { ...max, created: at(0, 2) };
   const state = { sessions: [], games: [], resolutions: { 2026: [first] } };

@@ -65,7 +65,7 @@ function Stats({ review: r }) {
 
 function CarryOver({ model, rules }) {
   const { nextList = [], year } = model;
-  const available = carryOver(rules.map(row => row.res), nextList);
+  const available = model.pastDestination ? [] : carryOver(rules.map(row => row.res), nextList);
   return <div className="widget">
     <div className="w-head">Carry over to {year + 1}</div>
     {rules.map(({ res, title }) => {

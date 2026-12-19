@@ -108,10 +108,17 @@ function cleanResolutions(list) {
   return out;
 }
 
-function applyResolutions(all, games, year, list) {
+function applyResolutions(all, games, year, list, currentYear = new Date().getFullYear()) {
   if (!['string', 'number'].includes(typeof year) || !/^[1-9]\d{3}$/.test(year) || !Array.isArray(games)) return null;
   const clean = cleanResolutions(list);
   if (!clean || clean.some(r => r.game !== null && !games.some(g => g?.id === r.game))) return null;
+  // Only deletions are allowed after year end, including saves from a stale review.
+  if (Number(year) < currentYear && clean.length) {
+    const previous = cleanResolutions(all?.[year]);
+    if (!previous) return null;
+    const retained = previous.filter(row => clean.some(item => item.id === row.id));
+    if (JSON.stringify(retained) !== JSON.stringify(clean)) return null;
+  }
   const next = { ...all };
   if (clean.length) next[year] = clean;
   else delete next[year];

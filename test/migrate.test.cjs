@@ -47,7 +47,7 @@ test('resolutions survive restart and partial imports without saving samples or 
   const now = +new Date(2027, 0, 1);
   const rule = { id: 'limit', kind: 'rule', rule: 'max-hours-month', n: 20, game: null, created: now };
   const list = [...demo.resolutions(now)[2027], rule];
-  store.data.resolutions = applyResolutions(store.data.resolutions, [], 2027, demo.stripDemoResolutions(list));
+  store.data.resolutions = applyResolutions(store.data.resolutions, [], 2027, demo.stripDemoResolutions(list), 2027);
   store.applyImport({ sessions: original.sessions });
   store.flush();
   const restarted = new Store(dir);

@@ -104,6 +104,7 @@ export const linkGoal = (list, game, goal, now = Date.now()) =>
 // State and save are injected. No IPC or mutation of the current snapshot.
 export function resolutionModel(state, year, save, now = Date.now()) {
   const current = new Date(now).getFullYear();
+  const pastDestination = year + 1 < current;
   const { games = [], goals = {}, resolutions = {} } = state;
   const validYears = Object.keys(resolutions).filter(y => /^[1-9]\d{3}$/.test(y) && cleanResolutions(resolutions[y])?.length);
   const entries = validYears.includes(String(year)) ? resolutions[year] : [];
@@ -132,13 +133,13 @@ export function resolutionModel(state, year, save, now = Date.now()) {
     return true;
   }
   return {
-    year, games, rows, links, nextList, past: year < current, review: stats,
+    year, games, rows, links, nextList, past: year < current, pastDestination, review: stats,
     years: [...new Set([current, year, ...validYears.map(Number)])].sort((a, b) => a - b),
     remove: id => save(year, list.filter(r => r.id !== id)),
     add: fields => append(newRule(personal, fields, created)),
     link: item => append(linkGoal(personal, item.game, item.goal, created)),
     carry(res) {
-      if (!stats.show || !carryOver(list, nextList).includes(res)) return;
+      if (pastDestination || !stats.show || !carryOver(list, nextList).includes(res)) return;
       const copy = newRule(nextList, res, date(year + 1, 0));
       if (copy && res.id.startsWith('demo-')) copy.id = 'demo-' + copy.id;
       if (copy) save(year + 1, [...nextList, copy]);
