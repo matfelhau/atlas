@@ -265,7 +265,7 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
       const text = await fsp.readFile(file, 'utf8');
       if (late()) return { skip: true };
       return typeof text === 'string' ? { text } : { skip: true };
-    } catch { return { skip: true }; }
+    } catch { late(); return { skip: true }; } // feil etter budsjettet teller også som delvis
   };
   // Mappe uten lenke på veien.
   const isRealDir = async (root, dir) => { const st = await chain(root, dir); return !!st && st.dir; };
@@ -274,7 +274,7 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
     if (!(await isRealDir(root, dir))) return null;
     if (late()) return null;
     let list;
-    try { list = await fsp.readdir(dir); } catch { return null; }
+    try { list = await fsp.readdir(dir); } catch { late(); return null; }
     if (late() || !Array.isArray(list)) return null;
     const strings = list.filter((n) => typeof n === 'string');
     if (strings.length > limit) state.partial = true;

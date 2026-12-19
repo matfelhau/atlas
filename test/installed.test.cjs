@@ -497,3 +497,30 @@ test('scan: a read that finishes after the 10 s budget is dropped and reports pa
   assert.equal(ok.partial, false);
   assert.equal(ok.found.length, 1);
 });
+test('scan: an error (EIO) after the 10 s budget reports partial, in Epic and HoYoPlay', async () => {
+  const world = () => {
+    const f = fake();
+    f.file('C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests\\a.item', fx('epic-lantern.item'));
+    f.dir('C:\\Program Files\\HoYoPlay\\games\\Zenless').file('C:\\Program Files\\HoYoPlay\\games\\Zenless\\Z.exe', 'x');
+    return f;
+  };
+  const cases = [
+    ['readFile', /a\.item$/, 'epic'],
+    ['readdir', /Manifests$/, 'epic'],
+    ['readdir', /HoYoPlay\\games$/, 'hoyoplay'],
+    ['readdir', /Zenless$/, 'hoyoplay'],
+    ['lstat', /Zenless$/, 'hoyoplay'],
+  ];
+  for (const [op, re, label] of cases) {
+    const f = world();
+    let t = 0;
+    const broken = { ...f.fsp, [op]: async (p) => { if (re.test(p)) { t += 11_000; throw Object.assign(new Error('EIO'), { code: 'EIO' }); } return f.fsp[op](p); } };
+    const r = await I.scan({ fsp: broken, env: ENV, platform: 'win32', now: () => t, games: builtIn });
+    assert.equal(r.partial, true, `${label} ${op} ${re}`);
+    // samme feil innenfor budsjettet er ikke partial
+    const t2 = 0;
+    const quick = { ...f.fsp, [op]: async (p) => { if (re.test(p)) throw Object.assign(new Error('EIO'), { code: 'EIO' }); return f.fsp[op](p); } };
+    const ok = await I.scan({ fsp: quick, env: ENV, platform: 'win32', now: () => t2, games: builtIn });
+    assert.equal(ok.partial, false, `fast ${label} ${op} ${re}`);
+  }
+});
