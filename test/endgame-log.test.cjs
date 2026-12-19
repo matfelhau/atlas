@@ -43,6 +43,16 @@ test('the same values after 10 minutes are saved again; another mode is never a 
   assert.equal(Log.record(first, GAMES, 'genshin', read({ depth: { floor: 12, chamber: 2 } }), NOW + MIN).status, 'saved', 'another depth is a new run');
 });
 
+test('a repeat within 10 minutes across a cycle start is ignored', () => {
+  // The rule looks only at the clock: a cycle start between the two reads changes nothing.
+  const cycleStart = Date.UTC(2027, 0, 15, 4, 0, 0);
+  const first = Log.record({}, GAMES, 'genshin', read(), cycleStart - 3 * MIN).all;
+  const again = Log.record(first, GAMES, 'genshin', read(), cycleStart + 5 * MIN);
+  assert.equal(again.status, 'unchanged');
+  assert.equal(again.all, first, 'the same object');
+  assert.equal(again.all.genshin.runs.length, 1);
+});
+
 test('an unsure repeat within 10 minutes is ignored too', () => {
   const first = Log.record({}, GAMES, 'genshin', read({ conf: 50 }), NOW).all;
   assert.equal(Log.record(first, GAMES, 'genshin', read({ conf: 50 }), NOW + MIN).status, 'unchanged');
