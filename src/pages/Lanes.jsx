@@ -4,7 +4,7 @@ import { clock } from '../time.js';
 import LaneCaps from './LaneCaps.jsx';
 
 const dayText = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
-const KIND = { 'banner-end': 'Banner ends', event: 'Event ends', patch: 'Patch', reset: 'Reset' };
+const KIND = { 'banner-end': 'Banner ends', event: 'Event ends', claim: 'Claim by', shop: 'Shop closes', patch: 'Patch', reset: 'Reset' };
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 
 // Two-week lanes on Home > Week: one lane per game with banners, event ends, patch day and resets on one day axis.
@@ -48,7 +48,7 @@ export default function Lanes({ state, now = Date.now() }) {
               {l.marks.map((m, k) => (
                 <span key={m.index} className="lanes-mark" style={{ gridColumn: `${m.index + 1} / span ${Math.min(3, (l.marks[k + 1]?.index ?? r.days.length) - m.index, r.days.length - m.index)}`, gridRow: markRow }}
                   title={m.items.map((i) => `${KIND[i.kind]}: ${i.label}${i.at ? ` ${clock(i.at)}` : ''}`).join('\n')}>
-                  {m.items.map((i) => i.label).join(' · ')}
+                  {m.items.map((i) => i.text ?? i.label).join(' · ')}
                 </span>
               ))}
             </div>
@@ -59,14 +59,14 @@ export default function Lanes({ state, now = Date.now() }) {
       </div>
       <div className="lanes-key muted small">
         <span><i className="lanes-sw bar" />Banner</span>
-        <span><i className="lanes-sw mark" />Event end, patch or reset</span>
+        <span><i className="lanes-sw mark" />Event end, claim, shop, patch or reset</span>
         <span><i className="lanes-sw busy" />Busy day: 2+ games</span>
       </div>
       {next ? (
         <div className="lanes-note">
           <span className="chip down">Busy day</span>
           <b>{dayText(next.day)}</b>
-          <span className="muted">{list([...new Set(next.items.map((i) => `${name(i.game)} ${i.label}`))])}</span>
+          <span className="muted">{list([...new Set(next.items.map((i) => `${name(i.game)} ${i.text ?? i.label}`))])}</span>
           {r.busy.length > 1 && <span className="muted small">+{r.busy.length - 1} more busy {r.busy.length === 2 ? 'day' : 'days'}</span>}
         </div>
       ) : <div className="lanes-note muted small">No day with deadlines in two games.</div>}
