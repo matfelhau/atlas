@@ -830,3 +830,42 @@ test('restoreFlow: a game polled between preview and confirm still restores', as
   const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, stop: () => {}, at: at(15) });
   assert.notEqual(r?.stale, true);
 });
+
+// ---- protectedNames (idé 163) ----
+const packAt = (atMs) => ({ format: 1, at: atMs, version: '', files: { 'atlas-data.json': DATA } });
+const putB = (dir, name, atMs) => { fs.mkdirSync(path.join(dir, Backup.DIR), { recursive: true }); fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(packAt(atMs))); };
+
+test('protectedNames: none, one, several kinds, unreadable newest', () => {
+  const dir = tmp();
+  assert.deepEqual(Backup.protectedNames(dir), []);
+  putB(dir, Backup.fileName('daily', at(10)), at(10));
+  assert.deepEqual(Backup.protectedNames(dir), [Backup.fileName('daily', at(10))]);
+  putB(dir, Backup.fileName('restore', at(11)), at(11));
+  putB(dir, Backup.fileName('manual', at(12)), at(12));
+  assert.deepEqual(Backup.protectedNames(dir), [Backup.fileName('manual', at(12)), Backup.fileName('restore', at(11))]);
+  // newest file is unreadable: the newest readable one is protected instead
+  fs.writeFileSync(path.join(dir, Backup.DIR, Backup.fileName('manual', at(14))), '{broken');
+  assert.equal(Backup.protectedNames(dir)[0], Backup.fileName('manual', at(12)));
+  // newest backup is a restore copy: one name only
+  putB(dir, Backup.fileName('restore', at(15)), at(15));
+  assert.deepEqual(Backup.protectedNames(dir), [Backup.fileName('restore', at(15))]);
+});
+
+test('prune never removes a protected name, also when the clock is set back', () => {
+  const dir = tmp();
+  // A restore copy whose bundle time is the newest, but whose name sorts oldest (clock set back).
+  const old = Backup.fileName('restore', at(1));
+  putB(dir, old, at(28));
+  for (let d = 2; d <= 8; d++) putB(dir, Backup.fileName('restore', at(d)), at(d));
+  assert.equal(Backup.protectedNames(dir)[0], old);
+  Backup.prune(dir);
+  assert.ok(files(dir).includes(old));
+  assert.equal(files(dir).filter((n) => n.includes('restore')).length, 5);
+  // 20 daily backups: the newest readable and the newest restore copy stay
+  const d2 = tmp();
+  putB(d2, Backup.fileName('restore', at(1)), at(1));
+  for (let d = 1; d <= 20; d++) Backup.create(d2, 'daily', { at: at(d) });
+  const names = Backup.protectedNames(d2);
+  for (const n of names) assert.ok(files(d2).includes(n));
+  assert.ok(files(d2).includes(Backup.fileName('restore', at(1))));
+});
