@@ -43,8 +43,8 @@ function cleanEventLog(value) {
 }
 
 // Hentet liste + brukerens egne, som `build` i src/events.js (samme regler for gyldige rader).
-function joined(feed, user) {
-  const v = cleanEvents(user);
+function joined(feed, user, now) {
+  const v = cleanEvents(user, now);
   const claimed = new Set(v.claimed);
   const seen = new Set();
   const rows = [];
@@ -67,7 +67,7 @@ function archiveEnded(all, gameIds, gameId, feed, user, now) {
   if (!Array.isArray(gameIds) || !gameIds.includes(gameId) || !Number.isFinite(now)) return null;
   const before = cleanEventLog(all);
   const list = new Map((before[gameId] || []).map((e) => [e.id, e]));
-  for (const e of joined(feed, user)) {
+  for (const e of joined(feed, user, now)) {
     if (e.end > now) continue;
     const row = cleanRow(e);
     if (row) list.set(row.id, row);

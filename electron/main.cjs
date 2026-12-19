@@ -19,6 +19,7 @@ const Banners = require('./banners.cjs');
 const EventFeed = require('./event-feed.cjs');
 const Events = require('./events.cjs');
 const EventLog = require('./eventlog.cjs');
+const { registerEvents } = require('./events-ipc.cjs');
 const Scanner = require('./scanner.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
@@ -127,10 +128,11 @@ const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
 function archiveEvents() {
   if (SHOT) return;
   const ids = games.map((g) => g.id);
+  const now = Date.now();
   for (const g of games) {
     if (!(g.features || []).includes('events')) continue;
     const feed = g.id === 'genshin' && eventFeed ? eventFeed.data.genshin : [];
-    const next = EventLog.archiveEnded(store.data.eventLog, ids, g.id, feed, store.data.events?.[g.id], Date.now());
+    const next = EventLog.archiveEnded(store.data.eventLog, ids, g.id, feed, store.data.events?.[g.id], now);
     if (next) { store.data.eventLog = next; store.save(); }
   }
 }
@@ -643,14 +645,7 @@ ipcMain.handle('set-teams', (_e, gameId, teams) => {
   if (demo.replacedSampleTeams(teams, submitted, clean)) push();
 });
 // Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
-ipcMain.handle('set-events', (_e, gameId, value) => {
-  const next = Events.applyEvents(store.data.events, games.map((g) => g.id), gameId, demo.stripDemoEvents(value)); // demo-events lagres aldri
-  if (!next) return false;
-  store.data.events = next;
-  archiveEvents();
-  store.save();
-  return true;
-});
+registerEvents({ ipcMain, gameIds: games.map((g) => g.id), data: () => store.data, save: () => store.save(), strip: demo.stripDemoEvents, archive: archiveEvents, push });
 // Home journal: hele prosjektlisten for ett spill (demo-prosjekter strippes først). Rensingen ligger i electron/homejournal.cjs.
 ipcMain.handle('set-home-journal', (_e, gameId, list) => {
   const next = HomeJournal.applyHomeJournal(store.data.homeJournal, games, gameId, demo.stripDemoHomeJournal(list));
