@@ -1789,3 +1789,13 @@ button.chip { margin-top: 0; }
 .busy-switch + .head-actions { margin-left: 0; }
 .busy-day .busy-what { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 .busy-day .busy-what img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; flex: none; }
+/* Korrigert spilletid (idé 154): panelet ligger i øktraden; "borte"-strekk er skravert (DESIGN.md §4.2 regel 16) */
+.jr-correct { display: grid; gap: 10px; margin: 8px 0 0; }
+.jr-correct .w-head { margin: 0; }
+.jr-away { position: relative; height: 8px; }
+.jr-away i.away { position: absolute; top: 0; background: repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px); border-radius: 0; }
+.jr-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+.jr-fields label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.jr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.jr-correct .kpis { margin: 0; grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1100px) { .jr-correct .kpis { grid-template-columns: 1fr; } .jr-correct .kpis .stat:nth-child(n+2) { border-left: 0; border-top: 1px solid var(--line); } }
