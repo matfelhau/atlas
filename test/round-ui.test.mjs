@@ -105,7 +105,8 @@ test('clock and minutes helpers', () => {
   assert.equal(U.clock(new Date(2026, 11, 18, 7, 3).getTime()), '07:03');
   assert.equal(U.clock(NaN), '');
   assert.equal(U.minutes(18 * 60e3), '18m');
-  assert.equal(U.minutes(0), '1m');
+  assert.equal(U.minutes(0), '0m', 'no play time stays zero (Codex on #301)');
+  assert.equal(U.minutes(20e3), '1m', 'any play time shows at least 1m');
   assert.equal(U.minutes(65 * 60e3), '1h 05m');
 });
 
@@ -117,4 +118,12 @@ test('edit order: move and the list of included games first', () => {
   assert.equal(U.moveId(same, 'x', 1), same);
   const list = U.editList(base(), ['hsr']);
   assert.deepEqual(list.map((e) => `${e.id}:${e.on}`), ['hsr:true', 'genshin:false', 'zzz:false']);
+});
+
+test('Codex on #301: skipping every game reports 0 games, 0m played', () => {
+  let round = R.start(['genshin', 'hsr'], new Set(), NOW);
+  round = R.skip(round, NOW + 30e3);
+  round = R.skip(round, NOW + 60e3);
+  assert.ok(round.endedAt);
+  assert.equal(U.summaryText(round), `Round finished ${U.clock(round.endedAt)}. 0 games, 0m played.`);
 });

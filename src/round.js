@@ -10,8 +10,10 @@ export const MAX_TASKS = 5;
 const pad = (n) => String(n).padStart(2, '0');
 // Fixed clock time in the user's time zone, never a countdown.
 export const clock = (ms) => (Number.isFinite(ms) ? `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}` : '');
+// No play time stays 0m; any play time shows at least 1m.
 export function minutes(ms) {
-  const m = Math.max(1, Math.round((Number.isFinite(ms) ? ms : 0) / 60000));
+  const t = Number.isFinite(ms) && ms > 0 ? ms : 0;
+  const m = t ? Math.max(1, Math.round(t / 60000)) : 0;
   return m >= 60 ? `${Math.floor(m / 60)}h ${pad(m % 60)}m` : `${m}m`;
 }
 

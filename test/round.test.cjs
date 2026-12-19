@@ -211,3 +211,26 @@ test('tick: a failed earlier game goes back to pending when a later game takes o
   assert.equal(status(r), 'a:current b:skipped');
   assert.equal(R.current(r).id, 'a');
 });
+
+// Codex on #301: B seen while A is still closing must not wait as "current" with a Start button.
+test('B seen twice while A closes becomes running, never current', () => {
+  const T = 1765000000000;
+  let r = R.start(['a', 'b'], new Set(['a']), T);
+  r = R.tick(r, new Set(['b']), T + 20e3); // A missed once, B already open
+  assert.deepEqual(r.games.map((g) => g.status), ['running', 'pending']);
+  r = R.tick(r, new Set(['b']), T + 40e3); // A closed: B is promoted and seen in the same check
+  assert.deepEqual(r.games.map((g) => g.status), ['done', 'running']);
+  assert.equal(r.games[1].seenAt, T + 40e3);
+});
+
+test('Skip is bound to its own row when two games run', () => {
+  const T = 1765000000000;
+  let r = R.start(['a', 'b', 'c'], new Set(['a', 'b']), T);
+  assert.deepEqual(r.games.map((g) => g.status), ['running', 'running', 'pending']);
+  const skipB = R.skip(r, T + 1, 'b');
+  assert.deepEqual(skipB.games.map((g) => g.status), ['running', 'skipped', 'pending']);
+  const skipA = R.skip(r, T + 1, 'a');
+  assert.deepEqual(skipA.games.map((g) => g.status), ['skipped', 'running', 'pending']);
+  assert.equal(R.skip(r, T + 1, 'c'), r, 'a pending row has no Skip');
+  assert.equal(R.skip(r, T + 1, 'zzz'), r, 'unknown id changes nothing');
+});

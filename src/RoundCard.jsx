@@ -58,7 +58,7 @@ export function RoundView({ rows, round, editing, edit, onStart, onLaunch, onSki
               {CHIP[r.status] && <span className={r.closed ? 'chip' : CHIP[r.status]}>{r.status === 'done' ? r.text : CHIP_TEXT[r.status]}</span>}
               {r.status !== 'done' && r.status !== 'skipped' && <span className="muted">{r.text}</span>}
               {r.canStart && <button className="btn small" onClick={() => onLaunch(r.game.id)}>Start {shortGame(r.game)}</button>}
-              {ACTIVE.includes(r.status) && active && <button className="btn small" onClick={onSkip}>Skip to next game</button>}
+              {ACTIVE.includes(r.status) && active && <button className="btn small" onClick={() => onSkip(r.game.id)}>Skip to next game</button>}
             </span>
           </div>
           {!r.pathKnown && !['done', 'skipped'].includes(r.status) && (
@@ -95,7 +95,7 @@ export default function RoundCard({ state, setCheck }) {
     <RoundView rows={rows} round={round} editing={editing} edit={edit} pathError={pathError}
       onStart={() => window.atlas.round('start', null, order(state, now))}
       onLaunch={(id) => window.atlas.round('launch', id)}
-      onSkip={() => window.atlas.round('skip')}
+      onSkip={(id) => window.atlas.round('skip', id)}
       onEnd={() => window.atlas.round('end')}
       onSetPath={async (id) => { const r = await window.atlas.pickGamePath(id); setPathError(r?.error || ''); }}
       onEdit={() => { setSaved(current); setEditing(true); }}
