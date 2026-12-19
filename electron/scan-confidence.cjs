@@ -43,15 +43,19 @@ const rawOf = (v) => (Array.isArray(v) ? v.join('/') : String(v));
 
 // Tallene i et ord som tall: "38,041" -> 38041, "90/90" -> [90, 90], "Lv.3" -> [3], "5.0%" -> [5], "45,2" -> [45.2].
 // Desimaltegnet teller med, så "5.0%" er 5 og aldri 50 eller 95.
-function tokens(text) {
-  return [...String(text || '').matchAll(/\d+(?:[.,]\d+)*(%?)/g)].map((m) => parseNumberToken(m[0].replace('%', ''), m[1] === '%')).filter(Number.isFinite);
+// percentAfter: ordet står rett foran et eget "%"-ord ("5.123" + "%"), så siste tall er en prosent, ikke tusenskilletegn.
+function tokens(text, percentAfter = false) {
+  const found = [...String(text || '').matchAll(/\d+(?:[.,]\d+)*(%?)/g)];
+  return found.map((m, i) => parseNumberToken(m[0].replace('%', ''), m[1] === '%' || (percentAfter && i === found.length - 1 && /\d$/.test(String(text).trim())))).filter(Number.isFinite);
 }
 
 // Ordene som viser tallet. Tallet er nøyaktig lik et tall i ordet (så "1" ikke treffer "190", og "5" ikke "5.5").
 function matching(words, value) {
   // Et tall som allerede er lest er tallet selv; bare tekst går gjennom token-parseren (ellers blir 5.123 til 5123).
   const want = typeof value === 'number' ? (Number.isFinite(value) ? value : undefined) : tokens(value)[0];
-  return (Array.isArray(words) ? words : []).filter((w) => isObj(w) && Number.isFinite(w.conf) && want !== undefined && tokens(w.text).includes(want));
+  const list = Array.isArray(words) ? words : [];
+  const lone = (w) => isObj(w) && /^\s*%\s*$/.test(String(w.text ?? ''));
+  return list.filter((w, i) => isObj(w) && Number.isFinite(w.conf) && want !== undefined && tokens(w.text, lone(list[i + 1])).includes(want));
 }
 
 // Laveste sikkerhet blant ordene som viser verdien, og boksen til det ordet. null når ingen ord passer (aldri en gjettet verdi).

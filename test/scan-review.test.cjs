@@ -247,3 +247,26 @@ test('confidence: a separate "5123" word does not lend its confidence to 5.123',
   assert.equal(C.fieldInfo({ stats: { rate: 5123 } }, words)['stat.rate'].conf, 96);
   assert.equal(C.fieldInfo({ stats: { rate: 5.123 } }, [{ text: '5123', conf: 96 }])['stat.rate'], null);
 });
+
+test('confidence: a number followed by a separate "%" word is a percent value and is held at low confidence', () => {
+  for (const num of ['5.123', '5,123']) {
+    const words = [{ text: num, conf: 10 }, { text: '%', conf: 90 }];
+    const patch = { stats: { rate: 5.123 } };
+    assert.equal(C.fieldInfo(patch, words)['stat.rate'].conf, 10, `${num} % shows 5.123`);
+    assert.equal(C.fieldInfo({ stats: { rate: 5123 } }, words)['stat.rate'], null, `${num} % is not 5123`);
+    const r = splitUnsure(patch, C.fieldConfidence(patch, words), {});
+    assert.equal(r.patch.stats?.rate, undefined, `${num} % at 10% is held back`);
+    assert.equal(r.held.length, 1);
+    assert.equal(r.held[0].value, 5.123);
+  }
+});
+
+test('confidence: flat "5.123" and "5,123" stay 5123 and a "%" word elsewhere does not change them', () => {
+  for (const num of ['5.123', '5,123']) {
+    const flat = [{ text: num, conf: 80 }];
+    assert.equal(C.fieldInfo({ stats: { atk: 5123 } }, flat)['stat.atk'].conf, 80);
+    assert.equal(C.fieldInfo({ stats: { atk: 5.123 } }, flat)['stat.atk'], null);
+    const apart = [{ text: num, conf: 80 }, { text: 'ATK', conf: 90 }, { text: '%', conf: 90 }];
+    assert.equal(C.fieldInfo({ stats: { atk: 5123 } }, apart)['stat.atk'].conf, 80);
+  }
+});
