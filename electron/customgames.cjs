@@ -190,9 +190,10 @@ function reservedIds(data) {
 
 // Legger til i data (store.data). Gir { ok: true, id } eller { ok: false, field, error }. games: alle nåværende spill.
 // Et navn som matcher et fjernet spill får tilbake den gamle id-en; ellers hoppes det over id-er som er brukt før.
-function add(data, builtIn, games, input, now) {
+// source: bare Atlas selv setter den (import av installerte spill, spec 68), aldri vinduet via input.
+function add(data, builtIn, games, input, now, source = 'manual') {
   const i = isObj(input) ? input : {};
-  const clean = { name: i.name, process: i.process, template: i.template, accent: i.accent }; // source settes bare av Atlas selv
+  const clean = { name: i.name, process: i.process, template: i.template, accent: i.accent, source };
   const r = checkEntry(clean, games);
   if (!r.ok) return { ok: false, field: r.field, error: r.error };
   const cur = cleanCustomGames(data.customGames, builtIn);

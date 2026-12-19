@@ -9,6 +9,7 @@ const Round = require('./round.cjs');
 const SessionMerge = require('./sessionmerge.cjs');
 const builtIn = require('./games/index.cjs');
 const CustomGames = require('./customgames.cjs');
+const Installed = require('./installed.cjs');
 let games = builtIn; // innebygde spill, så brukerens egne (rebuildGames)
 const settings = require('./settings.cjs');
 const Startup = require('./startup.cjs');
@@ -1062,6 +1063,24 @@ ipcMain.handle('custom-game:remove', async (_e, id) => {
   if (!CustomGames.remove(store.data, builtIn, id, Date.now())) return false;
   saveCustomGames();
   return true;
+});
+// Finn installerte spill (spec 68): skanner bare når brukeren trykker. Stier blir i main; vinduet får nøkler og korte mappetekster.
+let lastScan = null;
+ipcMain.handle('installed:scan', async () => {
+  if (SHOT) { lastScan = null; return demo.INSTALLED; } // skjermbilder bruker aldri den ekte disken
+  lastScan = await Installed.scan({ fsp: fs.promises, env: process.env, platform: process.platform, now: Date.now, games });
+  return lastScan;
+});
+ipcMain.handle('installed:add', (_e, rows) => {
+  if (SHOT) return { added: [], skipped: (Array.isArray(rows) ? rows : []).map((r) => ({ key: String(r?.key), error: 'demo' })) };
+  const r = Installed.addPicked(store.data, builtIn, games, lastScan, rows, Date.now());
+  if (r.added.length) {
+    let disabled = settings.read(store.data).disabledGames;
+    for (const id of r.added) disabled = GameIds.forgetDisabled(disabled, id);
+    store.data.settings = { ...store.data.settings, disabledGames: disabled };
+    saveCustomGames();
+  }
+  return r;
 });
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());

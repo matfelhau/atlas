@@ -160,8 +160,8 @@ export default function Settings({ state, section = 'general', restore = false, 
   const hits = useMemo(() => filterRows(rows, query), [rows.map((r) => r.id + r.text).join('|'), query]);
   const searching = query.trim() !== '';
   const counts = countBySection(searching ? hits : []);
-  const shown = hits.filter((r) => r.section === section && r.id !== 'add-game');
-  const yourGames = section === 'games' && (!searching || hits.some((r) => r.id === 'add-game'));
+  const shown = hits.filter((r) => r.section === section && r.id !== 'add-game' && r.id !== 'find-installed');
+  const yourGames = section === 'games' && (!searching || hits.some((r) => r.id === 'add-game' || r.id === 'find-installed'));
 
   // Søk hopper til første seksjon med treff (blir hvis den nåværende har treff).
   useEffect(() => {
