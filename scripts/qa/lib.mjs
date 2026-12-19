@@ -62,6 +62,7 @@ export function pageIssues(requested, info) {
   return out;
 }
 
+<<<<<<< HEAD
 // Oppsettsfunn i en annen vindusbredde enn standard. Bare funn som handler om plass, og ikke de som alt er meldt for siden.
 export const LAYOUT_KINDS = ['squeezed', 'overflow', 'overlap', 'clipped'];
 export function layoutIssues(requested, info, width, known = []) {
@@ -84,6 +85,8 @@ export function sparseData(now) {
   return { sessions: SPARSE_GAMES.map((game, i) => ({ game, start: start + i * 600_000, end: start + i * 600_000 + 240_000 })), settings: { demo: false } };
 }
 
+=======
+>>>>>>> origin/main
 // Paneler (.widget) som ligger oppå hverandre. panels: [{ name, x, y, w, h, inside: [indekser til panelene det ligger i] }].
 // Et panel inni et annet teller ikke; berøring og kanter på 2 px eller mindre teller ikke (kantutjevning, skygger).
 export const OVERLAP_PX = 2;

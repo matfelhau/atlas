@@ -265,6 +265,12 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
 
+test('the savings reserve fixture loads unchanged and the reserve is kept after restart', () => {
+  const d = load('0.1.81-reserve.json').store.data;
+  assert.deepEqual(d.savings.genshin, { welkin: true, extra: 0, reserve: 90 });
+  assert.deepEqual(migrate(raw('0.1.39-gear-weapons.json')).savings.genshin.reserve, undefined);
+});
+
 test('season board (spec 69): old files load with an empty table, the new fixture keeps its seasons', () => {
   assert.deepEqual(migrate(raw('0.1.40-char-notes.json')).seasonBoard, {});
   const d = migrate(raw('0.1.83-season-board.json')).seasonBoard['petit-planet'];
@@ -395,6 +401,25 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.equal(rows['petit-planet'].crops.list[0].label, 'Plot 1');
   assert.deepEqual(rows.genshin, previous.cooldowns.genshin);
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
+});
+
+test('artifact inventory and domain runs survive migration; older gear loads with empty lists', () => {
+  const Gear = require('../electron/gear.cjs');
+  const file = '0.1.86-artifacts.json';
+  assert.deepEqual(Object.keys(raw(file)), ['gear'], 'sparse fixture: only this PR\'s key');
+  const { dir, store } = load(file);
+  store.flush();
+  const gear = new Store(dir).data.gear.genshin;
+  assert.equal(gear.pieces.length, 2);
+  assert.equal(gear.runs.length, 3);
+  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {} });
+  assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.pieces.length, 2);
+  assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.runs[2].domain, null);
+  // Everything the fixture does not hold loads as its default.
+  assert.deepEqual({ ...new Store(dir).data, gear: null }, { ...migrate({ gear: raw(file).gear }), gear: null });
+  // 0.1.9-gear.json has neither list: they read as empty.
+  const old = Gear.cleanGear(migrate(raw('0.1.9-gear.json')).gear);
+  for (const e of Object.values(old)) assert.deepEqual([e.pieces, e.runs], [[], []]);
 });
 
 test('ranks default to empty and survive a profile round trip', () => {

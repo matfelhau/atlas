@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import PRESETS from '../data/genshin-targets.json';
 import { mergeTargets } from '../targets.js';
 import { buildsByChar } from '../roster.js';
-import { rankFits, ownerStatus, teamConflict, conflictText, abyssTeams, slotName, NOT_SCORED } from '../gear.js';
+import { rankFits, ownerStatus, teamConflict, conflictText, abyssTeams, slotName, NOT_SCORED, inventory, verdict, invStats, usedProps, filterInventory, FILTERS, PAGE, runStats, runsByWeek, runsByDomain } from '../gear.js';
 
 const propLabel = (prop) => {
   const names = { CRITICAL: 'CRIT Rate', CRITICAL_HURT: 'CRIT DMG', CHARGE_EFFICIENCY: 'Energy Recharge', ELEMENT_MASTERY: 'Elemental Mastery', HP: 'HP', ATTACK: 'ATK', DEFENSE: 'DEF', HP_PERCENT: 'HP%', ATTACK_PERCENT: 'ATK%', DEFENSE_PERCENT: 'DEF%', HEAL_ADD: 'Healing Bonus' };
@@ -16,15 +16,15 @@ const date = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const CHIP = { wears: '', 'wrong-set': 'down', upgrade: 'up', none: '', unscanned: '' };
 
 // Account › Gear › Artifacts. Laster karakterdetaljer (build-id) og gir resten til den rene visningen under.
-export default function GearArtifacts({ game, mod, owned, builds, targets, teams, last, scannerOn, setOwner }) {
+export default function GearArtifacts({ game, mod, owned, builds, targets, teams, last, scannerOn, setOwner, pieces, runs, removePiece, removeRun }) {
   const [details, setDetails] = useState(null);
   useEffect(() => { let live = true; mod.loadDetails().then((d) => live && setDetails(d)); return () => { live = false; }; }, [mod]);
   const byChar = useMemo(() => buildsByChar(mod.characters, builds, (c) => details?.characters?.[c.id]), [mod, builds, details]);
-  return <Artifacts game={game} mod={mod} owned={owned} builds={byChar} targets={targets} teams={teams} last={last} scannerOn={scannerOn} setOwner={setOwner} />;
+  return <Artifacts game={game} mod={mod} owned={owned} builds={byChar} targets={targets} teams={teams} last={last} scannerOn={scannerOn} setOwner={setOwner} pieces={pieces} runs={runs} removePiece={removePiece} removeRun={removeRun} />;
 }
 
 // Selve siden, uten datalasting (render-test i test/gear-render.test.mjs).
-export function Artifacts({ game, mod, owned = [], builds, targets, teams, last, scannerOn, setOwner }) {
+export function Artifacts({ game, mod, owned = [], builds, targets, teams, last, scannerOn, setOwner, pieces = [], runs = [], removePiece, removeRun, now = Date.now() }) {
   const name = (id) => mod.find(id)?.name || id;
   const relic = last?.relic || null;
   const fits = useMemo(() => rankFits(relic, builds, owned, (id) => mergeTargets(PRESETS, targets, id).targets, 3, name), [relic, builds, owned, targets]);
@@ -32,10 +32,26 @@ export function Artifacts({ game, mod, owned = [], builds, targets, teams, last,
   const top = fits[0];
   const conflict = top && known ? teamConflict(top.char, owner, teams) : null;
   const rows = abyssTeams(teams);
+  const targetsFor = (id) => mergeTargets(PRESETS, targets, id).targets;
+  const items = useMemo(() => {
+    const rows = inventory(pieces, builds, name, last);
+    return rows.map((row) => ({ row, verdict: verdict(row, builds, owned, targetsFor, name) }));
+  }, [pieces, builds, owned, targets, last]);
+  const stats = invStats(items.map((i) => i.row), items.map((i) => i.verdict));
+  const strong = useMemo(() => usedProps(owned, targetsFor), [owned, targets]);
   const head = (
     <>
       <h3>Who should wear this?</h3>
       <p className="muted">When the scanner reads a new artifact, Atlas lists which of your characters it fits best, from their build targets.</p>
+      <div className="statbar kpis">
+        {[['Artifacts read', stats.read], ['Equipped', stats.equipped], ['Unused', stats.unused], ['Safe fodder', stats.fodder]].map(([label, n]) => <div className="stat" key={label}><div className="big">{n}</div><div className="label">{label}</div></div>)}
+      </div>
+    </>
+  );
+  const lower = (
+    <>
+      <Inventory items={items} strong={strong} name={name} gameId={game?.id} removePiece={removePiece} />
+      <DomainDrops runs={runs} reset={game?.checklist?.reset} now={now} removeRun={removeRun} />
     </>
   );
   if (!relic) {
@@ -47,6 +63,7 @@ export function Artifacts({ game, mod, owned = [], builds, targets, teams, last,
           <span className="muted">{scannerOn ? 'Open an artifact in the game with the scanner on.' : 'Turn on Read character screens in Settings, then open an artifact in the game.'}</span>
           {!scannerOn && <span><a className="btn" href="#/settings">Open settings</a></span>}
         </div>
+        {lower}
       </div>
     );
   }
@@ -101,6 +118,106 @@ export function Artifacts({ game, mod, owned = [], builds, targets, teams, last,
           <div className="kv-row" key={r.team}><b>Team {r.team}</b><span className="muted">{r.ids.length ? r.ids.map(name).join(', ') : 'Empty'} · {r.half} half</span></div>
         ))}
       </section>
+      {lower}
     </div>
+  );
+}
+
+const VERDICT = { keep: ['Keep', 'chip up'], maybe: ['Maybe', 'chip'], fodder: ['Fodder', 'chip'], unknown: ['No targets', 'chip'] };
+
+// "Inventory": every artifact Atlas has read plus the equipped ones, with a verdict from the build targets.
+// items: [{ row, verdict }] from inventory() and verdict(); strong: set of props a target uses.
+export function Inventory({ items = [], strong = new Set(), name = (id) => id, gameId, removePiece }) {
+  const [filter, setFilter] = useState('all');
+  const [shown, setShown] = useState(PAGE);
+  const visible = filterInventory(items, filter);
+  return (
+    <section className="widget">
+      <div className="w-head">Inventory<span className="w-note">Verdict follows your build targets</span></div>
+      {!items.length ? (
+        <div className="empty">
+          <span>No artifacts read yet</span>
+          <span className="muted">Open an artifact in the game with the scanner on.</span>
+        </div>
+      ) : (
+        <>
+          <div className="set-buttons" role="group" aria-label="Filter pieces">
+            {FILTERS.map(([key, label]) => <button key={key} className={filter === key ? 'chip on' : 'chip'} aria-pressed={filter === key} onClick={() => { setFilter(key); setShown(PAGE); }}>{label}</button>)}
+          </div>
+          {!visible.length ? <div className="empty"><span>No pieces match.</span></div> : (
+            <div className="roster-wrap"><table className="roster">
+              <thead><tr><th>Main stat</th><th>Piece</th><th>Substats</th><th>Worn by</th><th>Verdict</th><th aria-label="Actions" /></tr></thead>
+              <tbody>{visible.slice(0, shown).map(({ row, verdict: v }) => {
+                const [label, cls] = VERDICT[v.kind];
+                const { relic } = row;
+                return (
+                  <tr key={row.id}>
+                    <td>{fmt(relic.main)}</td>
+                    <td>{slotName(relic.slot)} · {relic.setName || 'Unknown set'}<span className="muted">{relic.level != null ? ` +${relic.level}` : ''}</span></td>
+                    <td>{relic.subs.map((s, i) => <span key={i} className={strong.has(s.prop) ? 'chip strong' : 'chip'}>{fmt(s)}</span>)}{' '}</td>
+                    <td>{row.wearer ? <a href={`#/game/${gameId}/characters/${row.wearer}`}>{name(row.wearer)}</a> : row.wearerKnown ? <span className="chip">Unused</span> : <span className="chip">Unknown owner</span>}</td>
+                    <td><span className={cls} title={v.reason}>{label}</span></td>
+                    <td>{row.removable && <button className="btn ghost small" onClick={() => removePiece?.(row.id)}>Remove</button>}</td>
+                  </tr>
+                );
+              })}</tbody>
+            </table></div>
+          )}
+          {visible.length > shown && <button className="btn block" onClick={() => setShown(shown + PAGE)}>Show more</button>}
+          <div className="w-note">Atlas suggests. You lock, use or destroy pieces in the game yourself.</div>
+        </>
+      )}
+    </section>
+  );
+}
+
+const per = (n) => (n === null ? 'Unknown' : n.toFixed(2));
+
+// "Domain drops": domain runs read from the reward screen, 5-star pieces per run over the last 8 game weeks and per domain.
+export function DomainDrops({ runs = [], reset, now = Date.now(), removeRun }) {
+  const [hover, setHover] = useState(null);
+  const total = runStats(runs);
+  const weeks = useMemo(() => runsByWeek(runs, reset, now), [runs, reset, now]);
+  const domains = useMemo(() => runsByDomain(runs), [runs]);
+  const newest = runs.reduce((m, r) => (!m || r.at >= m.at ? r : m), null);
+  const top = Math.max(1, ...weeks.map((w) => w.perRun || 0));
+  const h = hover === null ? null : weeks[hover];
+  return (
+    <section className="widget">
+      <div className="w-head">Domain drops<span className="w-note">Read from the reward screen after each run</span></div>
+      {!runs.length ? (
+        <div className="empty">
+          <span>No domain runs read yet</span>
+          <span className="muted">Finish an artifact domain with the scanner on. Atlas reads the reward screen.</span>
+        </div>
+      ) : null}
+      <div className="statbar kpis">
+        <div className="stat"><div className="big">{total.runs}</div><div className="label">Runs logged</div></div>
+        <div className="stat"><div className="big">{per(total.perRun)}</div><div className="label">5-star per run</div></div>
+      </div>
+      {runs.length > 0 && (
+        <>
+          <div className="w-head">5-star per run, last 8 weeks<span className="w-note">{h ? (h.runs ? `${per(h.perRun)} per run, ${h.runs} runs` : 'No runs') : ''}</span></div>
+          <div className="chart2">
+            <div className="y">{[1, 0.5].map((g) => <span key={g} style={{ bottom: `${g * 100}%` }}>{(top * g).toFixed(1)}</span>)}</div>
+            <div className="plot" onMouseLeave={() => setHover(null)}>
+              {[1, 0.5].map((g) => <div key={g} className="gridline" style={{ bottom: `${g * 100}%` }} />)}
+              {weeks.map((w, i) => (
+                <div key={w.week} className={`col${hover === i ? ' hover' : ''}${i === weeks.length - 1 ? ' now' : ''}`} onMouseEnter={() => setHover(i)}>
+                  <div className={w.runs ? 'b' : 'b none'} style={w.runs ? { height: `${Math.max(2, (w.perRun / top) * 100)}%` } : undefined} />
+                  <span className="tick">{date(Date.parse(w.week + 'T12:00:00Z'))}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="w-head">By domain</div>
+          <div className="roster-wrap"><table className="roster">
+            <thead><tr><th>Domain</th><th className="num">Runs</th><th className="num">5-star per run</th></tr></thead>
+            <tbody>{domains.map((d) => <tr key={d.name}><td>{d.name}</td><td className="num">{d.runs}</td><td className="num">{per(d.perRun)}</td></tr>)}</tbody>
+          </table></div>
+          <div><button className="btn ghost small" onClick={() => removeRun?.(newest.at)}>Remove last run</button></div>
+        </>
+      )}
+    </section>
   );
 }

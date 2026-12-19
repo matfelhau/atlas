@@ -575,7 +575,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* ---------- Library-layout: tallrad, kompakte spillkort, rutenett ---------- */
 .kpis { margin: 0 0 16px; }
-.kpis .chip { margin-top: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.kpis .chip { margin-top: 6px; max-width: 100%; white-space: normal; }
 .games.compact { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 16px; }
 .game-row { display: grid; grid-template-columns: 136px 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; transition: border-color .15s, transform .15s; }
 .game-row:hover { border-color: var(--line-hover); transform: translateY(-2px); }
@@ -1172,6 +1172,8 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .tray-game:hover { background: var(--hover); }
 .tray-game img { width: 36px; height: 36px; border-radius: 8px; }
 .tray-game .muted { font-size: 12px; }
+.tray-do-now .kv-row b { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tray-do-now .kv-row .muted { flex: none; }
 .tray-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* ---------- Timeline (#/timeline) ---------- */
@@ -1858,3 +1860,10 @@ button.chip { margin-top: 0; }
 .jr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .jr-correct .kpis { margin: 0; grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 1100px) { .jr-correct .kpis { grid-template-columns: 1fr; } .jr-correct .kpis .stat:nth-child(n+2) { border-left: 0; border-top: 1px solid var(--line); } }
+.import-installed { display: grid; gap: 12px; }
+.import-installed > .w-head, .import-installed > .set-text { margin: 0; }
+.import-installed .seg { justify-self: start; }
+.import-installed table.roster { display: table; width: 100%; font-size: 13px; }
+.import-installed .roster :is(td, th) { white-space: normal; padding: 8px; text-align: left; vertical-align: middle; }
+.import-installed .roster th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.import-installed .roster .search { width: 140px; }

@@ -52,3 +52,18 @@ test('store: gammel datafil uten savings laster, og savings overlever lagre/last
   a.flush();
   assert.deepEqual(new Store(dir).data.savings, { genshin: { welkin: true, extra: 30 } });
 });
+
+test('reserve: whole pulls 1 to MAX_RESERVE are kept, none-values dropped, anything else invalid', () => {
+  assert.equal(S.MAX_RESERVE, 2000);
+  assert.deepEqual(S.cleanSavings({ reserve: 90 }), { reserve: 90 });
+  assert.deepEqual(S.cleanSavings({ reserve: 2000 }), { reserve: 2000 });
+  for (const v of [0, '', null, undefined]) assert.deepEqual(S.cleanSavings({ reserve: v }), {});
+  for (const v of [2001, -1, 1.5, '90', NaN, true]) assert.equal(S.cleanSavings({ reserve: v }), null);
+  assert.deepEqual(S.cleanSavings({ welkin: true, extra: 20, reserve: 5 }), { welkin: true, extra: 20, reserve: 5 });
+});
+
+test('applySavings with reserve 0 on a game with only a reserve removes the game', () => {
+  assert.deepEqual(S.applySavings({ genshin: { reserve: 90 } }, G, 'genshin', { reserve: 0 }), {});
+  assert.deepEqual(S.applySavings({ genshin: { reserve: 90 } }, G, 'genshin', { reserve: 110 }), { genshin: { reserve: 110 } });
+  assert.equal(S.applySavings({ genshin: { reserve: 90 } }, G, 'genshin', { reserve: 2001 }), null);
+});
