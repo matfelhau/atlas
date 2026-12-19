@@ -1,7 +1,7 @@
 // What's new (#/whats-new, idé 86): alle endringer i Atlas, per versjon. Åpnes fra footeren.
 // Versjoner til venstre, høydepunkter øverst, filter New/Improved/Fixed og punktene gruppert per område.
 import { useEffect, useState } from 'react';
-import { CHANGELOG, TYPES, HREF, pickVersion, counts, groupByArea, dateText, versionSub, seenKey } from '../changelog.js';
+import { CHANGELOG, TYPES, HREF, pickVersion, counts, groupByArea, dateText, versionSub, seenOnShow } from '../changelog.js';
 
 const TYPE_LABEL = Object.fromEntries(TYPES);
 
@@ -72,7 +72,10 @@ export function WhatsNewView({ log, entry, filter = 'all', onFilter = () => {}, 
 export default function WhatsNew({ state, version = '', onSeen = () => {} }) {
   const [filter, setFilter] = useState('all');
   const entry = pickVersion(CHANGELOG, version, state?.app?.version);
-  useEffect(() => { onSeen(seenKey(state?.app?.version)); }, []);
+  useEffect(() => {
+    const key = seenOnShow(entry, state?.app?.version);
+    if (key) onSeen(key);
+  }, [entry?.version]);
   useEffect(() => { setFilter('all'); }, [entry?.version]);
   return (
     <WhatsNewView log={CHANGELOG} entry={entry} filter={filter} onFilter={setFilter}
