@@ -1,5 +1,7 @@
 import { uiDate } from '../labels.js';
-import { summary, netByVersion, averageNet } from '../savings.js';
+import { summary, walletForView, netByVersion, averageNet, reserveWishlist, MAX_RESERVE } from '../savings.js';
+import { reserveOdds, guaranteeKnown, splitLabel, featuredLine, featuredBranches } from '../odds.js';
+import { pullRates } from '../games/index.js';
 import { versionsFrom } from '../versions.js';
 import { itemPlural } from '../pulls.js';
 import { open, remainingReward } from '../events.js';
@@ -7,9 +9,11 @@ import { open, remainingReward } from '../events.js';
 const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const STATUS = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'], unknown: ['', 'Unknown'] };
 
-export default function Savings({ game, mod, value, settings = {}, setSettings, wishlist, events = [], walletLog, now = Date.now() }) {
+export default function Savings({ game, mod, value: saved, settings = {}, setSettings, wishlist, wishlistDemo = false, events = [], walletLog, demoPulls = false, now = Date.now() }) {
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
-  const s = summary(game, value, settings, wishlist, names, now, undefined, events);
+  // Same rule as Home: the sample wallet next to the user's own wishlist is Unknown, not sample pulls and guarantee.
+  const value = walletForView(saved, demoPulls, wishlist, wishlistDemo);
+  const s = summary(game, value, settings, wishlist, names, now, undefined, events, demoPulls);
   const rewards = mod?.events ? remainingReward(open(events)) : 0;
   const cfg = game.pulls;
   const banner = cfg.banners[0];
@@ -23,6 +27,7 @@ export default function Savings({ game, mod, value, settings = {}, setSettings, 
         <div className="stat"><div className="stat-value">{s.income ? `${s.income.pulls} est.` : '–'}</div><div className="label">{s.patch ? `Estimated income until ${fmt(s.patch.day)}` : 'Estimated income'}</div></div>
         <div className="stat"><div className="stat-value">{s.patch ? fmt(s.patch.day) : '–'}</div><div className="label">Next patch</div>{s.patch && <span className="chip">{s.patch.version ? `Patch ${s.patch.version}` : 'Expected'} · in {s.daysLeft} days</span>}</div>
       </div>
+      <Reserve game={game} mod={mod} value={value} settings={settings} setSettings={setSettings} wishlist={reserveWishlist(wishlist, wishlistDemo, demoPulls, settings)} s={s} />
       {!s.patch && <p className="muted savings-note">No patch date known for this game, so only the pulls you have now are counted.</p>}
       <div className="savings-cols">
         <section className="widget">
@@ -59,6 +64,67 @@ export default function Savings({ game, mod, value, settings = {}, setSettings, 
       )}
       <NetIncome game={game} log={walletLog} settings={settings} events={events} now={now} />
     </div>
+  );
+}
+
+// Reserve (docs/specs/135.md): spilleren velger hvor mange pulls som skal beholdes. Atlas foreslår aldri et tall og
+// gir ingen dom. Sjansen bruker bare de frie pullene (Pull odds, #107). Pity og garanti vises som to separate fakta.
+export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist = [], s }) {
+  const unknown = <span className="muted">Unknown</span>;
+  const r = s.reserve;
+  const banner = game.pulls.banners[0];
+  const rates = pullRates(game.id);
+  const cfg = rates?.[banner.id];
+  const first = (wishlist || [])[0];
+  const name = first ? (mod?.characters || []).find((c) => c.id === first)?.name || first : null;
+  const showOdds = r.set && s.reserveHave !== null && !!mod?.characters && !!cfg;
+  const odds = showOdds && first ? reserveOdds({ ...game, rates }, value, { id: first, name, track: banner.id }, r.free, rates) : null;
+  // Pity and guarantee are the player's own facts, shown with any reserve whether or not a character is picked. A sample
+  // wallet next to a personal reserve (reserveHave null while have is set) is not theirs: Unknown, never the sample's values.
+  const own = s.have !== null && s.reserveHave === null ? undefined : value;
+  const pityNow = Number.isFinite(own?.pity?.[banner.id]) ? own.pity[banner.id] : null;
+  const known = !!cfg && guaranteeKnown(own, banner.id, cfg);
+  const guaranteed = !!banner.guarantee && !!own?.guaranteed?.[banner.id];
+  const change = (e) => {
+    const { reserve, demoReserve, ...rest } = settings || {}; // editing the reserve makes it the user's own
+    const v = e.target.value === '' ? 0 : Number(e.target.value);
+    setSettings(v === 0 ? rest : { ...rest, reserve: v });
+  };
+  return (
+    <section className="widget">
+      <div className="w-head">Reserve<span className="w-note">You choose it</span></div>
+      {!r.set && (
+        <div className="empty">
+          <span>No reserve set.</span>
+          <span className="muted">Enter the pulls you want to keep. Atlas shows what is left to use.</span>
+        </div>
+      )}
+      {r.set && (
+        <div className="statbar kpis">
+          <div className="stat"><div className="big">{r.free === null ? unknown : r.free}</div><div className="label">Before your reserve</div>{r.free === null && <span className="muted">Enter your pulls on the Pulls page.</span>}</div>
+          <div className="stat"><div className="big">{r.reserve}</div><div className="label">Reserved</div></div>
+        </div>
+      )}
+      {r.set && s.reserveHave !== null && <p className="muted">{s.reserveHave} pulls now. {r.reserve} reserved. {r.free} before you touch the reserve.</p>}
+      {r.set && r.short > 0 && <p className="muted">You are {r.short} pulls short of your reserve.</p>}
+      {r.set && s.reserveByPatch && s.patch && <p className="muted">By {fmt(s.patch.day)}: {s.reserveByPatch.free} est. before your reserve.</p>}
+      {showOdds && !first && <p className="muted">Add a character to your wishlist to see the chance.</p>}
+      {odds && (
+        <>
+          <div className="kv-row">
+            <span>{odds.known ? `${featuredLine(odds.name, odds.chance, r.free)}.` : featuredBranches(odds.name, odds.branches, r.free, splitLabel(cfg))}</span>
+            <span className="muted">Estimate if featured</span>
+          </div>
+        </>
+      )}
+      {r.set && (
+        <>
+          <div className="kv-row"><span>{banner.name} pity</span><b>{pityNow === null ? 'Unknown' : pityNow}</b></div>
+          <div className="kv-row"><span>Guarantee</span><b>{known ? (guaranteed ? 'Guaranteed' : splitLabel(cfg)) : 'Unknown'}</b></div>
+        </>
+      )}
+      <label className="muted savings-extra">Pulls to keep in reserve<input className="search" type="number" min="0" max={MAX_RESERVE} value={settings?.reserve ?? ''} onChange={change} /></label>
+    </section>
   );
 }
 
