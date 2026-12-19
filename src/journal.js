@@ -3,13 +3,24 @@
 import shared from '../electron/journal.cjs';
 export const { GENERIC_TAGS, MAX_TAGS, MAX_NOTE, sessionKey, tagsFor, cleanEntry, applyJournal } = shared;
 
-// Én rad per lagret økt, uten pausene som andre visninger regner med.
-export function journalSessions(sessions) {
+// Én rad per lagret økt, uten pausene som andre visninger regner med. En korrigert økt (src/away.js) er kuttet i biter
+// før den slås sammen; her settes bitene sammen igjen til én rad med lagret start og slutt, strekkene og spilt tid.
+export function journalSessions(sessions, away) {
   if (!Array.isArray(sessions)) return [];
-  if (!sessions.some((s) => s?.ends)) return sessions;
+  if (!sessions.some((s) => s?.ends || s?.rec)) return sessions;
+  const rows = new Map(); // nøkkel -> rad for korrigerte økter
   return sessions.flatMap((s) => {
-    if (!Array.isArray(s?.ends) || !Array.isArray(s.starts) || s.ends.length !== s.starts.length + 1 || s.demo) return s;
-    return [s.start, ...s.starts].map((start, i) => ({ game: s.game, start, end: s.ends[i] }));
+    const split = Array.isArray(s?.ends) && Array.isArray(s.starts) && s.ends.length === s.starts.length + 1 && !s.demo;
+    const parts = split ? [s.start, ...s.starts].map((start, i) => ({ game: s.game, start, end: s.ends[i], rec: s.recs?.[i] ?? (i === 0 ? s.rec : undefined) })) : [s];
+    return parts.flatMap((p) => {
+      if (!p.rec || p.demo) return split ? [{ game: p.game, start: p.start, end: p.end }] : [p];
+      const key = sessionKey(p.game, p.rec.start);
+      if (rows.has(key)) return [];
+      const ranges = away?.[key] || p.rec.away || [];
+      const row = { game: p.game, start: p.rec.start, end: p.rec.end, away: ranges, played: p.rec.end - p.rec.start - ranges.reduce((n, r) => n + r.to - r.from, 0) };
+      rows.set(key, row);
+      return [row];
+    });
   });
 }
 
@@ -35,16 +46,17 @@ export function toggleTag(entry, tag) {
 }
 
 // Tid per merkelapp for øktene i [from, to): [{ tag, ms }], størst først, med umerket tid (tag: null) sist.
-// Bare den delen av en økt som ligger i perioden teller. En økt med flere merkelapper deles likt mellom dem,
+// Bare den delen av en økt som ligger i perioden teller, og bare spilt tid i en korrigert økt (away). En økt med flere merkelapper deles likt mellom dem,
 // så summen alltid er lik spilletiden. Demo-økter telles aldri (de kan ikke merkes).
-export function timeByTag(sessions, journal, range = {}) {
+export function timeByTag(sessions, journal, range = {}, away) {
   const from = Number.isFinite(range.from) ? range.from : -Infinity;
   const to = Number.isFinite(range.to) ? range.to : Infinity;
   const ms = new Map();
   let untagged = 0;
-  for (const s of journalSessions(sessions)) {
+  for (const s of journalSessions(sessions, away)) {
     if (!s || s.demo || !(s.end > s.start)) continue;
-    const len = Math.min(s.end, to) - Math.max(s.start, from);
+    const cut = (a, b) => Math.max(0, Math.min(b, s.end, to) - Math.max(a, s.start, from));
+    const len = cut(s.start, s.end) - (s.away || []).reduce((n, r) => n + cut(r.from, r.to), 0); // bare spilt tid teller
     if (!(len > 0)) continue;
     const tags = entryFor(journal, s)?.tags || [];
     if (!tags.length) { untagged += len; continue; }

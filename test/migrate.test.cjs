@@ -248,6 +248,16 @@ test('season board (spec 69): old files load with an empty table, the new fixtur
   assert.ok(require('../electron/seasonboard.cjs').cleanBoard(d));
 });
 
+test('away: the 0.1.60 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
+  const d = load('0.1.66-away.json').store.data;
+  const [key, ranges] = Object.entries(d.away)[0];
+  assert.match(key, /^genshin:\d+$/);
+  assert.equal(ranges.length, 1);
+  assert.deepEqual(load('0.1.40-char-notes.json').store.data.away, {});
+  assert.deepEqual(migrate({ away: [1, 2] }).away, {});
+  assert.deepEqual(migrate({ away: 'x' }).away, {});
+});
+
 test('missing breaks start empty and stored dates survive migration', () => {
   const file = '0.1.51-breaks.json';
   assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);
