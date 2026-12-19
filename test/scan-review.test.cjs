@@ -215,3 +215,15 @@ test('confidence: a decimal reading like 5.0% is 5, never 50 or 95, and does not
   assert.equal(C.lowest([{ text: '38,041', conf: 80 }], [38041]), 80, 'thousands separators still work');
   assert.equal(C.lowest([{ text: 'Lv.3', conf: 80 }], [3]), 80);
 });
+
+test('confidence: decimal comma and decimal point read the same ("5,0%" is 5, "45,2%" is 45.2)', () => {
+  const comma = [{ text: '5,0%', conf: 10 }, { text: '45,2%', conf: 20 }];
+  assert.equal(C.fieldInfo({ stats: { atk: 5 } }, comma)['stat.atk'].conf, 10);
+  assert.equal(C.fieldInfo({ stats: { atk: 50 } }, comma)['stat.atk'], null, '5,0% is not 50');
+  assert.equal(C.fieldInfo({ stats: { cr: 45.2 } }, comma)['stat.cr'].conf, 20);
+  assert.equal(C.fieldInfo({ stats: { cr: 452 } }, comma)['stat.cr'], null, '45,2% is not 452');
+  const point = [{ text: '45.2%', conf: 20 }, { text: '38.041', conf: 30 }, { text: '38,041', conf: 40 }];
+  assert.equal(C.lowest(point, [45.2]), 20);
+  assert.equal(C.lowest([point[1]], [38041]), 30, 'flat 38.041 is 38041');
+  assert.equal(C.lowest([point[2]], [38041]), 40);
+});

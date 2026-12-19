@@ -159,3 +159,17 @@ test('parseEquip: a catalogue name with a number wins over the word+digits filte
   assert.equal(parseEquip('ATK 705\nLv. 10/20', list, words), null, 'ATK 705 is a stat line');
   assert.equal(parseEquip('ATK 705\nCone Of Dawn', null, words).name, 'Cone Of Dawn');
 });
+
+test('readStats and readProp: decimal comma and point agree, thousands groups stay whole numbers', () => {
+  assert.deepEqual(readStats('Zed Rate 5,0%', LABELS), { rate: 5 });
+  assert.deepEqual(readStats('Zed Rate 5.0%', LABELS), { rate: 5 });
+  assert.deepEqual(readStats('Zed Rate 45,2%', LABELS), { rate: 45.2 });
+  assert.deepEqual(readStats('Zed Rate 45.2%', LABELS), { rate: 45.2 });
+  assert.deepEqual(readStats('Flat Zed 38,041', LABELS), { flat: 38041 });
+  assert.deepEqual(readStats('Flat Zed 38.041', LABELS), { flat: 38041 });
+  assert.equal(readProp('Zed Rate 5,0%', PROPS).value, 5);
+  assert.equal(readProp('Zed+45,2%', PROPS).value, 45.2);
+  assert.equal(readProp('Zed 4,780', PROPS).value, 4780);
+  assert.equal(readProp('Zed 4.780', PROPS).value, 4780);
+  assert.equal(readProp('Zed 5,0%', PROPS).value, 5);
+});

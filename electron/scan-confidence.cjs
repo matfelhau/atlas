@@ -1,5 +1,7 @@
 // Hvor sikker OCR var på hver verdi (idé 74). Ren logikk: ord med sikkerhet inn, sikkerhet per felt ut.
 // Skanneren lagrer ikke en verdi som er usikker og som er ulik det som er lagret; den havner i review (electron/review.cjs).
+const { parseNumberToken } = require('./scan-number.cjs');
+
 const UNSURE = 70;
 const MAX_OPTIONS = 3;
 
@@ -42,11 +44,7 @@ const rawOf = (v) => (Array.isArray(v) ? v.join('/') : String(v));
 // Tallene i et ord som tall: "38,041" -> 38041, "90/90" -> [90, 90], "Lv.3" -> [3], "5.0%" -> [5], "45,2" -> [45.2].
 // Desimaltegnet teller med, så "5.0%" er 5 og aldri 50 eller 95.
 function tokens(text) {
-  return (String(text || '').match(/\d+(?:[.,]\d+)*/g) || []).map((t) => {
-    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return Number(t.replace(/,/g, ''));
-    if (/^\d+,\d+$/.test(t)) return Number(t.replace(',', '.'));
-    return Number(t);
-  }).filter(Number.isFinite);
+  return [...String(text || '').matchAll(/\d+(?:[.,]\d+)*(%?)/g)].map((m) => parseNumberToken(m[0].replace('%', ''), m[1] === '%')).filter(Number.isFinite);
 }
 
 // Ordene som viser tallet. Tallet er nøyaktig lik et tall i ordet (så "1" ikke treffer "190", og "5" ikke "5.5").

@@ -3,6 +3,8 @@
 // Skanneren leser aldri minnet eller nettverket.
 
 // "Raiden  Shogun!" -> "raidenshogun"
+const { parseNumberToken } = require('./scan-number.cjs');
+
 const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 
 function distance(a, b) {
@@ -47,11 +49,12 @@ function findName(lines, names) {
   return null;
 }
 
-const num = (s) => {
+const num = (s, percent = false) => {
   const m = /-?\d[\d,.]*/.exec(String(s || '').replace(/(\d)[\s'](\d{3})/g, '$1$2'));
   if (!m) return null;
-  const v = parseFloat(m[0].replace(/,/g, ''));
-  return Number.isFinite(v) ? v : null;
+  const neg = m[0][0] === '-';
+  const v = parseNumberToken(m[0].replace(/^-/, '').replace(/[.,]+$/, ''), percent);
+  return Number.isFinite(v) ? (neg ? -v : v) : null;
 };
 
 
@@ -95,7 +98,7 @@ function readStats(text, labels, skip) {
       const m = re.exec(line);
       if (!m) continue;
       if (stats[key] == null) {
-        const v = num(fixDigits(m[1]));
+        const v = num(fixDigits(m[1]), m[2] === '%');
         if (v != null) stats[key] = flat ? Math.round(v) : v;
       }
       break;
@@ -113,7 +116,7 @@ function readProp(line, props) {
   const label = m[1].trim();
   for (const { id, label: name, percent } of props) {
     if (norm(label) === norm(name) || (norm(name).length > 4 && similar(label, name))) {
-      const value = num(m[2]);
+      const value = num(m[2], m[3] === '%');
       if (value == null) return null;
       return { prop: m[3] === '%' && percent ? percent : id, value };
     }
