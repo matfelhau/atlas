@@ -46,6 +46,7 @@ const TrayPanel = require('./tray-panel.cjs');
 const { applySavings } = require('./savings.cjs');
 const { applySpending } = require('./spending.cjs');
 const seasons = require('./seasons.cjs').seasonState();
+const drops = require('./doubledrops.cjs').createState();
 const { applyGoals } = require('./goals.cjs');
 const Story = require('./story.cjs');
 const storyQuests = require('../src/data/genshin-story.json').quests;
@@ -126,6 +127,11 @@ function archiveEvents() {
   }
 }
 
+function dropContext(demoOn, plan) {
+  const now = Date.now();
+  return { games, demoOn, plan, now, sample: demoOn ? demo.doubleDrops(now) : null };
+}
+
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 function state() {
   const s = settings.read(store.data);
@@ -147,6 +153,7 @@ function state() {
     away, // korrigert spilletid: { 'spill:start': [{ from, to }] }, bare ekte økter
     owned,
     ...seasons.read(store.data, useDemo),
+    ...drops.read(store.data, dropContext(useDemo, plan)),
     gallery: store.data.gallery,
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
@@ -485,6 +492,13 @@ ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   ids = demo.stripDemoWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo);
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
+});
+ipcMain.handle('set-double-drops', (_e, gameId, eventId, used) => {
+  const demoOn = settings.read(store.data).demo;
+  const { plan } = demo.withDemoLists(store.data, demoOn);
+  if (!drops.write(store, dropContext(demoOn, plan), gameId, eventId, used)) return false;
+  push();
+  return true;
 });
 // Oppgraderingsplan: kø av { id, char, kind, slot, from, to } per spill (rekkefølgen er prioriteten).
 ipcMain.handle('set-plan', (_e, gameId, items) => {
