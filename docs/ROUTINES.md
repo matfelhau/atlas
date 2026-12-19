@@ -57,6 +57,9 @@ A scheduled task runs every Monday. Each run:
    what is out of date (`Out of date`, `Check this week`, `Good to know`).
    The data check first validates Genshin story quest ids, characters and part counts.
    Invalid entries fail the command even without `--strict`.
+   Check official game notices for double drops. Add only confirmed source groups, dates,
+   server times and daily caps to the game's doubleDrops list. Use null for an unspecified
+   cap. Remove expired entries listed under Good to know. Never project a repeat event.
 3. For every `Out of date` or `Check this week` line about patches or resets, it checks official
    sources (HoYoverse news and livestream announcements, the publisher's site, or reliable game
    press) and updates `patches.known` and `resets` in `electron/games/<game>.cjs`, with the source
