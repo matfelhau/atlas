@@ -12,7 +12,7 @@
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
-//   cooldowns                 [{ id, name, hours: [lengder] }] eller [{ id, name, checklist: id til et ukentlig sjekklisteelement }]: ting med egen ventetid (Today-siden). Valgfri. Se electron/cooldowns.cjs.
+//   cooldowns                 [{ id, name, own: true }], [{ id, name, hours: [lengder] }] eller [{ id, name, checklist: id til et ukentlig sjekklisteelement }]: ting med egen ventetid (Today-siden). Valgfri. Se electron/cooldowns.cjs.
 //   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
@@ -118,6 +118,7 @@ function validate(g) {
   if (g.passes !== undefined) validatePasses(g.passes, g, bad);
   if (g.checkin !== undefined) validateCheckin(g.checkin, bad);
   if (g.expiring !== undefined) validateExpiring(g.expiring, bad);
+  if (g.cooldownsText !== undefined && !['title', 'sub'].every(k => typeof g.cooldownsText?.[k] === 'string' && g.cooldownsText[k].trim())) bad('cooldownsText needs a title and sub');
   if (g.cooldowns !== undefined) validateCooldowns(g.cooldowns, (g.checklist?.weekly || []).map((i) => i.id), bad);
   if (g.features.includes('cooldowns') && !g.cooldowns) bad("feature 'cooldowns' needs cooldowns");
   for (const r of g.resets || []) {

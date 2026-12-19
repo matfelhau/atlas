@@ -329,3 +329,14 @@ test('older profiles start with unknown double drops, recorded zero survives mig
   assert.deepEqual(data.homeJournal, previous.homeJournal);
   assert.equal(data.doubleDrops.genshin.books.used, 0);
 });
+
+test('own timers survive reopen alongside every previously stored field', () => {
+  const file = '0.1.76-own-timers.json';
+  const previous = raw('0.1.75-resolutions.json');
+  const { dir, store } = load(file);
+  store.flush();
+  const rows = new Store(dir).data.cooldowns;
+  assert.equal(rows['petit-planet'].crops.list[0].label, 'Plot 1');
+  assert.deepEqual(rows.genshin, previous.cooldowns.genshin);
+  assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
+});
