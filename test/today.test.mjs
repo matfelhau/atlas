@@ -241,6 +241,31 @@ test('a timer is ordered with the other items by time', () => {
   assert.ok(kinds.indexOf('stamina') < kinds.indexOf('cooldown'));
 });
 
+/* ---------- idé 136: claim, shop and expiring moments ---------- */
+
+test('next 24 hours lists a claim and a shop moment inside the window, with fixed text', () => {
+  const events = { g: { manual: [{ id: 'm-1', name: 'Fest', end: now - 2 * H, reward: 5 }], claimed: [], rewards: {}, deadlines: { 'm-1': { name: 'Fest', end: now - 2 * H, claim: now + 3 * H, shop: now + 20 * H } } } };
+  const r = next24(st({ events }), now);
+  assert.deepEqual(r.items.filter((i) => i.kind === 'claim' || i.kind === 'shop').map((i) => [i.kind, i.at, i.title]),
+    [['claim', now + 3 * H, 'Fest rewards claim ends'], ['shop', now + 20 * H, 'Fest shop closes']]);
+});
+
+test('next 24 hours: window edges count, outside and unset give nothing', () => {
+  const mk = (claim, shop) => ({ g: { manual: [{ id: 'm-1', name: 'Fest', end: now - H, reward: 0 }], claimed: [], rewards: {}, deadlines: { 'm-1': { name: 'Fest', end: now - H, ...(claim ? { claim } : {}), ...(shop ? { shop } : {}) } } } });
+  const kinds = (events) => next24(st({ events }), now).items.filter((i) => i.kind === 'claim' || i.kind === 'shop').map((i) => i.kind);
+  assert.deepEqual(kinds(mk(now + WINDOW, now)), ['shop', 'claim'], 'both edges are inside');
+  assert.deepEqual(kinds(mk(now + WINDOW + 1, now - 1)), []);
+  assert.deepEqual(kinds({}), []);
+});
+
+test('next 24 hours lists an expiring date from the game file', () => {
+  const g = { ...G, expiring: [{ id: 'shop', name: 'Monthly shop', kind: 'shop', monthly: 19, at: '04:00 UTC+1' }, { id: 'c', name: 'Pass', kind: 'claim', monthly: 25, at: '04:00 UTC+1' }] };
+  const r = next24(st({ games: [g] }), now);
+  assert.deepEqual(r.items.filter((i) => i.kind === 'shop' || i.kind === 'claim').map((i) => [i.title, i.at]), [['Monthly shop shop closes', Date.UTC(2026, 11, 19, 3, 0)]]);
+  const c = next24(st({ games: [{ ...g, expiring: [g.expiring[1]] }] }), Date.UTC(2026, 11, 24, 12));
+  assert.deepEqual(c.items.filter((i) => i.kind === 'claim').map((i) => i.title), ['Pass rewards claim ends']);
+});
+
 test('rest silences streak warnings', () => {
   assert.deepEqual(streakWarnings(st({ sessions: playDays('g', [15,16,17]), breaks: { rest: ['2026-12-18'] } }), now), []);
 });
