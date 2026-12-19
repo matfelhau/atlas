@@ -499,3 +499,28 @@ test('no manual mark, older contradictory scan: 4-star and 5-star are unknown, n
     assert.equal(invStats([it], [verdict(it, {}, ['yelan'], targetsFor)]).fodder, 0);
   }
 });
+
+test('two characters wearing the same signature: owner is unknown in either order, never Unused or removable', () => {
+  const four = relic({ rarity: 4, main: { prop: P('HP'), value: 1 }, subs: [] });
+  const owned = ['yelan', 'furina'];
+  const results = [['yelan', 'furina'], ['furina', 'yelan']].map((order) => {
+    const builds = Object.fromEntries(order.map((c) => [c, { relics: [four] }]));
+    for (const withPiece of [[], [piece({ id: 'p-x', relic: four })]]) {
+      const rows = inventory(withPiece, builds, (id) => id);
+      assert.equal(rows.length, 1);
+      const [r] = rows;
+      assert.deepEqual([r.wearer, r.wearerKnown, r.ownerUncertain, r.removable], [null, false, true, false]);
+      const v = verdict(r, builds, owned, targetsFor);
+      assert.equal(v.kind, 'unknown');
+      assert.deepEqual(invStats(rows, [v]), { read: 1, equipped: 0, unused: 0, fodder: 0 });
+    }
+    return pieceOwner({ relic: four, char: null }, builds);
+  });
+  assert.deepEqual(results[0], results[1]);
+  assert.deepEqual(results[0], { owner: null, known: false, uncertain: true });
+});
+
+test('invStats: unknown-owner rows are not counted as Unused', () => {
+  const rows = [row({ wearer: 'a' }), row({ wearer: null, ownerUncertain: true }), row({ wearer: null })];
+  assert.deepEqual(invStats(rows, rows.map(() => ({ kind: 'unknown' }))), { read: 3, equipped: 1, unused: 1, fodder: 0 });
+});

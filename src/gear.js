@@ -92,6 +92,8 @@ export function pieceOwner(piece, builds) {
     const clash = wearers.some((c) => c !== piece.owner) || other(piece.owner) || (!!piece.char && piece.char !== piece.owner && other(piece.char));
     return clash ? { owner: null, known: false, uncertain: true } : { owner: piece.owner, known: true, uncertain: false };
   }
+  // Two builds hold the same signature: no unique owner, so never pick one by order.
+  if (wearers.length > 1) return { owner: null, known: false, uncertain: true };
   if (wearers.length) return { owner: wearers[0], known: true, uncertain: false };
   // Confirmed unused: no build holds it and nothing contradicts that. A piece read on a character screen is contradicted
   // once that character no longer wears it (moved on, or no build loaded to tell), so we do not know who has it: unknown.
@@ -227,10 +229,12 @@ export const PAGE = 50;
 // Items are { row, verdict }. "All pieces" shows everything, including pieces with no verdict.
 export const filterInventory = (items, filter) => (filter === 'all' ? items : items.filter((i) => i.verdict.kind === filter));
 
-// Counts for the stats row. verdicts is parallel to rows. "Unused" is every row nobody wears; "fodder" counts the Fodder verdicts.
+// Counts for the stats row. verdicts is parallel to rows. "Unused" is every row nobody wears whose owner is certain:
+// "Unknown owner" rows are never counted as Unused. "fodder" counts the Fodder verdicts.
 export function invStats(rows, verdicts) {
   const equipped = rows.filter((r) => r.wearer).length;
-  return { read: rows.length, equipped, unused: rows.length - equipped, fodder: verdicts.filter((v) => v?.kind === 'fodder').length };
+  const unused = rows.filter((r) => !r.wearer && !r.ownerUncertain).length;
+  return { read: rows.length, equipped, unused, fodder: verdicts.filter((v) => v?.kind === 'fodder').length };
 }
 
 // Runs logged and 5-star pieces per run. perRun is null with no runs.

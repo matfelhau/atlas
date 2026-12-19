@@ -324,3 +324,11 @@ test('search finds the keyboard shortcuts overlay', () => {
   assert.equal(hit[0].label, 'Keyboard shortcuts');
   assert.equal(hit[0].href, SHORTCUTS_HREF);
 });
+
+test('settingsStorage matches only settings/data/storage', async () => {
+  const { settingsStorage } = await import('../src/nav.js');
+  assert.equal(settingsStorage(['settings', 'data', 'storage']), true);
+  assert.equal(settingsStorage(['settings', 'data']), false);
+  assert.equal(settingsStorage(['settings', 'data', 'restore']), false);
+  assert.equal(settingsStorage(['home']), false);
+});
