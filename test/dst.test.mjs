@@ -52,3 +52,16 @@ test('rest bridges spring DST', () => {
     const s = ${evenings(2026, 3, 28, 3)};
     console.log(streak([s[0],s[2]],s[2].end,new Set([+new Date(2026,2,29)])).current)`), 2);
 });
+
+test('heat puts both hours of the repeated autumn hour in one cell, and leaves the skipped spring hour empty', () => {
+  const code = (y, m, d) => `import { heat } from './src/whenYouPlay.js'; const s = [{ game: 'g', start: new Date(${y}, ${m - 1}, ${d}, 1, 30).getTime(), end: new Date(${y}, ${m - 1}, ${d}, 4).getTime() }]; const h = heat(s); console.log(JSON.stringify({ row: h.grid[6].slice(0, 5), total: h.total }));`;
+  const HOUR = 3_600_000;
+  // Høst: Oslo søndag 25. oktober, kl. 02 finnes to ganger og begge ligger i samme rute
+  const fall = run('Europe/Oslo', code(2026, 10, 25));
+  assert.deepEqual(fall.row, [0, HOUR / 2, 2 * HOUR, HOUR, 0]);
+  assert.equal(fall.total, 3.5 * HOUR);
+  // Vår: Oslo søndag 29. mars, timen 02 finnes ikke
+  const spring = run('Europe/Oslo', code(2026, 3, 29));
+  assert.deepEqual(spring.row, [0, HOUR / 2, 0, HOUR, 0]);
+  assert.equal(spring.total, 1.5 * HOUR);
+});
