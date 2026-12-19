@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import Scanner from '../electron/scanner.cjs';
+import genshin from '../electron/scan/genshin.cjs';
+import games from '../electron/games/index.cjs';
+const game = games.find((g) => g.id === 'genshin');
 import { staleChars } from '../src/scanFeed.js';
 import { rosterStatus } from '../src/scanRoster.js';
 
@@ -14,7 +17,7 @@ const data = { characters: [char] };
 function make(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-last-read-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return new Scanner(dir, { data });
+  return new Scanner(dir, { layout: genshin, game, data });
 }
 
 test('a repeated successful scan refreshes both stale indicators even after restart', (t) => {
@@ -22,7 +25,7 @@ test('a repeated successful scan refreshes both stale indicators even after rest
   const now = new Date(2026, 11, 18, 12).getTime();
   const old = now - 16 * 86400000;
   const stale = scans => {
-    const chars = Scanner.mergeBuilds({}, scans);
+    const chars = genshin.mergeBuilds({}, scans);
     const feed = staleChars([char.id], chars, { characters: { [char.id]: char } }, now);
     const [row] = rosterStatus([char], [char.id], { chars }, { now });
     return [feed.length, row.stale, row.scanned];
