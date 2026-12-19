@@ -291,6 +291,61 @@ test('demo wallet log is added only with demo on and an empty real log', () => {
   assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
 });
 
+test('sample worn pieces fill six slots with two bonuses and known, uneven crit counts', async () => {
+  const { gear: schema } = require('../electron/games/hsr.cjs');
+  const { wornPieces, rollMatrix, critSummary, setCounts } = await import('../src/gear.js');
+  const char = demo.HSR_OWNED[0];
+  const worn = demo.gearWorn(NOW);
+  assert.deepEqual(worn, demo.gearWorn(NOW));
+  assert.deepEqual(Object.keys(worn), [char]);
+  assert.deepEqual(Object.keys(worn[char]), schema.slots.map(s => s.id));
+  for (const piece of Object.values(worn[char])) {
+    assert.deepEqual(Gear.cleanWorn(piece, schema), piece);
+    assert.ok(piece.subs.length && piece.subs.every(s => Number.isInteger(s.rolls)));
+  }
+  const data = { sessions: [], owned: {}, gear: {} };
+  const overlay = demo.withDemoData(data, true, NOW);
+  const visible = Gear.cleanGear(overlay.gear);
+  assert.deepEqual(visible.hsr.worn, worn);
+  assert.ok(visible.genshin.last && visible.genshin.weapons.length);
+  assert.deepEqual(data.gear, {});
+  const pieces = wornPieces(char, schema, null, visible.hsr.worn);
+  assert.equal(pieces.length, 6);
+  assert.deepEqual(setCounts(pieces).map(s => s.pieces), [4, 2]);
+  const matrix = rollMatrix(pieces, schema);
+  const stats = critSummary(matrix);
+  assert.ok(stats.crit > 0 && stats.crit < stats.total);
+  assert.ok(matrix.rows.some(r => r.crit && new Set(r.cells).size > 1));
+  assert.ok(stats.weakest && stats.most);
+  assert.equal(Gear.applyGear({}, ['hsr'], 'hsr', { worn: { char, slot: schema.slots[0].id, piece: Object.values(worn[char])[0] } }, [], schema), null);
+});
+
+test('sample worn pieces preserve unrelated gear and never mix with personal ownership, ranks or worn pieces', () => {
+  const char = demo.HSR_OWNED[0];
+  const gear = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW) }, hsr: { weapons: [], worn: {} } };
+  const data = { sessions: [], owned: {}, gear };
+  const before = structuredClone(data);
+  assert.equal(demo.withDemoData(data, false, NOW).gear, undefined);
+  const shown = demo.withDemoData(data, true, NOW).gear;
+  assert.deepEqual(shown.genshin, gear.genshin);
+  assert.deepEqual(shown.hsr.weapons, gear.hsr.weapons);
+  assert.deepEqual(shown.hsr.worn, demo.gearWorn(NOW));
+  assert.deepEqual(data, before);
+  const worn = { [char]: { [Object.keys(shown.hsr.worn[char])[0]]: Object.values(shown.hsr.worn[char])[0] } };
+  for (const input of [
+    { ...data, owned: { hsr: [] } }, { ...data, owned: { hsr: [char] } },
+    { ...data, ranks: { hsr: { [char]: { rank: 0, at: NOW, src: 'manual' } } } },
+    { ...data, gear: { hsr: { worn } } },
+  ]) {
+    const original = structuredClone(input);
+    const dd = demo.withDemoData(input, true, NOW);
+    assert.deepEqual((dd.gear || input.gear).hsr.worn, input.gear.hsr.worn);
+    assert.equal(dd.ranks?.hsr, undefined);
+    assert.deepEqual(demo.activity(input, true, []).owned.hsr, input.owned.hsr);
+    assert.deepEqual(input, original);
+  }
+});
+
 test('five demo weapons exist in details and preserve a real artifact', () => {
   const details = require('../src/data/genshin-details.json');
   const last = demo.gearLast(NOW);

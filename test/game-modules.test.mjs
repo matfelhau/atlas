@@ -18,6 +18,14 @@ test('mode runs require a configured mode but no character module', () => {
   assert.deepEqual(features({ ...game, features: [], modeRuns }, {}), []);
 });
 
+test('rolls requires characters and lookup but no build details', () => {
+  const game = { ...genshin, features: ['gear', 'rolls'] };
+  assert.deepEqual(features(game, modules), ['rolls']);
+  for (const mod of [{ characters: [furina] }, { find: () => furina }]) {
+    assert.deepEqual(features(game, { genshin: mod }), []);
+  }
+});
+
 test('ranks requires both a character list and lookup, without build details', () => {
   const game = { id: 'example', features: ['ranks'] };
   for (const example of [{ characters: [furina] }, { find: () => furina }]) {

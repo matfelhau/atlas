@@ -325,6 +325,36 @@ test('resolve: the views of Characters are not character ids (idea 98)', () => {
   assert.equal(pick(menu, resolve(['characters', 'patch-changes'], gacha)).view, 'patch-changes');
 });
 
+test('rolls alone opens Gear without tabs, including on the direct route', () => {
+  const menu = menuFor(gacha, ['rolls']);
+  for (const path of [['gear'], ['gear', 'rolls'], ['gear', 'artifacts']]) {
+    const { section, item, view } = pick(menu, resolve(path, gacha));
+    assert.equal(section.key, 'account');
+    assert.equal(item.key, 'gear');
+    assert.deepEqual(item.views, []);
+    assert.equal(view, 'rolls');
+  }
+});
+
+test('Substat rolls follows Artifacts without changing the Gear default', () => {
+  const menu = menuFor(gacha, ['gear', 'rolls']);
+  const { item, view } = pick(menu, resolve(['gear'], gacha));
+  assert.equal(view, 'weapons');
+  assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts', 'rolls']);
+  assert.deepEqual(item.views[2], { key: 'rolls', label: 'Substat rolls', href: '#/game/genshin/gear/rolls' });
+  assert.equal(pick(menu, resolve(['gear', 'rolls'], gacha)).view, 'rolls');
+  assert.equal(pick(menuFor(gacha, ['gear']), resolve(['gear', 'rolls'], gacha)).view, 'weapons');
+});
+
+test('the Gear route renders the rolls page for a manual game with no characters selected', async () => {
+  const { render } = await import('./helpers/render.mjs');
+  const game = { id: 'hsr', genre: 'gacha', features: ['rolls'], gear: { source: 'manual', slots: [], props: [] } };
+  const state = { sessions: [], owned: {} };
+  const html = await render('../../src/pages/Game.jsx', { game, state, tab: 'gear', item: 'rolls' });
+  assert.match(html, /href="#\/game\/hsr\/characters\/roster">Open characters/);
+  assert.doesNotMatch(html, /href="#\/game\/hsr\/gear\//);
+});
+
 test('gear defaults to weapons', () => {
   const menu = menuFor(gacha, ['gear']);
   const { item, view } = pick(menu, resolve(['gear'], gacha));

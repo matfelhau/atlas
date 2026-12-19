@@ -149,6 +149,11 @@ export function weaponStats(rows) {
 export function planGearChange(state, gameId, value) {
   const action = shared.rendererAction(state.games, gameId, value);
   if (!action) return null;
+  if (action === 'worn') {
+    const owned = state.owned?.[gameId];
+    if (state.sampleOwned?.includes(gameId) || !Array.isArray(owned) || !owned.includes(value.worn.char)) return null;
+    return { persist: true, gear: null };
+  }
   const id = action === 'editWeapon' ? value.editWeapon.id : value.removeWeapon;
   const demo = id?.startsWith('demo-');
   if (action !== 'owner' && !demo) return { persist: true, gear: null };
@@ -156,8 +161,171 @@ export function planGearChange(state, gameId, value) {
   return gear && { persist: !demo, gear };
 }
 
-export function withSavedWeapons(state, gameId, weapons) {
-  if (!Array.isArray(weapons)) return state;
-  const entry = { ...state.gear?.[gameId], weapons };
+function withGearField(state, gameId, field, value) {
+  const entry = { ...state.gear?.[gameId], [field]: value };
   return { ...state, gear: { ...state.gear, [gameId]: entry } };
+}
+
+export function withSavedWeapons(state, gameId, weapons) {
+  return Array.isArray(weapons) ? withGearField(state, gameId, 'weapons', weapons) : state;
+}
+
+// Main returns the whole saved collection. Apply only that field to the latest
+// state, so an intervening scan or a change in another collection survives.
+export function createGearSync(call, setState) {
+  let issued = 0;
+  const shown = new Map();
+  return async (state, gameId, value) => {
+    const change = planGearChange(state, gameId, value);
+    if (!change) return false;
+    if (change.gear) {
+      const field = 'owner' in value ? 'last' : 'weapons';
+      setState(prev => withGearField(prev, gameId, field, change.gear[gameId][field]));
+    }
+    if (!change.persist) return true;
+    const ticket = ++issued;
+    const reply = await call(gameId, value);
+    if (change.gear) return reply !== false;
+    const worn = 'worn' in value;
+    if (worn ? !reply || typeof reply !== 'object' || Array.isArray(reply) : !Array.isArray(reply)) return false;
+    const key = gameId + (worn ? ':worn' : ':weapons');
+    if (ticket <= (shown.get(key) ?? 0)) return true;
+    shown.set(key, ticket);
+    setState(prev => {
+      if (!worn) return withSavedWeapons(prev, gameId, reply);
+      if (prev.sampleOwned?.includes(gameId)) return prev;
+      return withGearField(prev, gameId, 'worn', reply);
+    });
+    return true;
+  };
+}
+
+// Substat rolls (spec 61). A display value can fit several counts. Only a unique fit is useful.
+export function rollsFor(value, steps, percent) {
+  if (!Number.isFinite(value) || value <= 0 || !Array.isArray(steps) || !steps.length ||
+      !steps.every(n => Number.isFinite(n) && n > 0)) return null;
+  const tolerance = (percent ?? steps.some(n => !Number.isInteger(n))) ? 0.05 : 0.5;
+  const low = steps[0], high = steps.at(-1);
+  const epsilon = Number.EPSILON * Math.max(1, value) * 4;
+  let count = null;
+  for (let n = 1; n <= 6; n++) {
+    if (value < n * low - tolerance - epsilon || value > n * high + tolerance + epsilon) continue;
+    if (count !== null) return null;
+    count = n;
+  }
+  return count;
+}
+
+// A build is the result of buildsByChar for one character. Manual entries are keyed by character then slot.
+export function wornPieces(charId, schema, build, worn) {
+  const fromBuild = schema.source === 'builds';
+  const pieces = [];
+  for (const { id: slot } of schema.slots) {
+    const p = fromBuild ? pieceIn(build, slot) : worn?.[charId]?.[slot];
+    if (!p) continue;
+    const name = fromBuild && typeof p.set === 'number'
+      ? p.setName ?? build.relics.find(r => r.set === p.set && r.setName)?.setName ?? null
+      : p.setName ?? p.set ?? null;
+    const subs = (p.subs || []).map(({ prop, value = null, rolls }) => {
+      const steps = schema.steps?.[p.rarity]?.[prop];
+      const percent = schema.props.find(stat => stat.id === prop)?.percent;
+      return { prop, value, rolls: rolls ?? rollsFor(value, steps, percent) };
+    });
+    const at = p.at ?? (fromBuild ? build.scanned : null);
+    pieces.push({
+      slot, level: p.level ?? null, set: name, main: { prop: p.main?.prop ?? null, value: p.main?.value ?? null }, subs,
+      rarity: p.rarity ?? null, at: at ?? null, src: fromBuild ? 'scan' : p.src,
+    });
+  }
+  return pieces;
+}
+
+export function rollMatrix(pieces, schema) {
+  const ordered = schema.slots.map(s => pieces.find(p => p.slot === s.id));
+  const cols = schema.slots.map(({ id, label }, i) => {
+    const p = ordered[i];
+    const main = p?.main?.prop ?? null;
+    return { slot: id, label, main, level: p?.level ?? null, filled: !!p };
+  });
+  const rows = [];
+  for (const { id, label, crit } of schema.props) {
+    const stats = ordered.map(p => p?.subs?.find(s => s.prop === id));
+    if (!stats.some(Boolean)) continue;
+    const cells = stats.map(s => s ? s.rolls ?? 'unknown' : null);
+    const values = stats.map(s => s?.value ?? null);
+    const total = cells.includes('unknown') ? null : cells.reduce((sum, n) => sum + (n ?? 0), 0);
+    rows.push({ prop: id, label, crit: !!crit, cells, values, total });
+  }
+  rows.sort((a, b) => (b.total ?? -1) - (a.total ?? -1));
+  return { cols, rows };
+}
+
+export function setCounts(pieces) {
+  const counts = new Map();
+  for (const { set } of pieces) {
+    const name = set?.trim();
+    if (name) counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  return [...counts].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])
+    .map(([name, n]) => ({ name, pieces: n >= 4 ? 4 : 2 }));
+}
+
+export function critSummary({ cols, rows }) {
+  if (!rows.length || rows.some(r => r.total === null)) {
+    return { crit: null, total: null, most: null, weakest: null };
+  }
+  let crit = 0, total = 0, most = null, weakest = null;
+  for (const [i, { slot, label, filled }] of cols.entries()) {
+    if (!filled) continue;
+    let count = 0, critCount = 0;
+    for (const row of rows) {
+      const n = row.cells[i] ?? 0;
+      count += n;
+      if (row.crit) critCount += n;
+    }
+    total += count;
+    crit += critCount;
+    if (!most || count > most.count) most = { slot, label, count };
+    if (!weakest || critCount < weakest.count) weakest = { slot, label, count: critCount };
+  }
+  return { crit, total, most, weakest };
+}
+
+// Editor fields can still be strings. Empty optional fields represent unknown numbers.
+const blank = v => v == null || (typeof v === 'string' && !v.trim());
+const fieldNumber = v => typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN;
+const invalidValue = v => !blank(v) && !(Number.isFinite(fieldNumber(v)) && fieldNumber(v) >= 0);
+
+export function pieceError(form, schema) {
+  const main = form?.main?.prop;
+  if (!schema.props.some(p => p.id === main)) return 'Pick a main stat';
+  const level = fieldNumber(form.level);
+  if (!blank(form.level) && (!Number.isInteger(level) || level < 0 || level > schema.maxLevel)) {
+    return `Level must be 0 to ${schema.maxLevel}`;
+  }
+  if (form.set?.trim().length > 60) return 'Set must be at most 60 characters';
+  if (invalidValue(form.main.value)) return 'Enter a valid value';
+  const subs = (form.subs || []).filter(s => s?.prop);
+  if (subs.length > 4) return 'Pick at most 4 substats';
+  const seen = new Set([main]);
+  let total = 0;
+  for (const { prop, value, rolls } of subs) {
+    if (seen.has(prop)) return 'A stat can only be used once';
+    seen.add(prop);
+    if (!schema.props.some(p => p.id === prop && p.sub)) return 'Pick a valid substat';
+    if (invalidValue(value)) return 'Enter a valid value';
+    if (blank(rolls)) continue;
+    const n = fieldNumber(rolls);
+    if (!Number.isInteger(n) || n < 1 || n > 6) return 'Rolls must be 1 to 6';
+    total += n;
+  }
+  return total > 9 ? 'At most 9 rolls per piece' : null;
+}
+
+// Keep the editor open on a rejected write or a disconnected IPC bridge.
+export async function savePiece(write, close, showError) {
+  let saved = false;
+  try { saved = await write(); } catch { /* report the failure below */ }
+  if (saved) close();
+  else showError('Could not save changes. Try again.');
 }

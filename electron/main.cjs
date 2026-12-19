@@ -777,7 +777,7 @@ ipcMain.handle('set-checkin', (_e, gameId, done) => {
   store.save();
   return true;
 });
-// Gear: only manual weapons and artifact owner changes come from the renderer.
+// Gear: validate manual weapons, artifact ownership and worn pieces against stored ownership.
 ipcMain.handle('set-gear', (_e, gameId, value) => {
   const change = Gear.rendererChange(store.data.gear, games, gameId, value, store.data.owned?.[gameId]);
   if (!change) return false;

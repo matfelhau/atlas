@@ -367,3 +367,17 @@ test('mode runs start empty and preserve an explicit zero and a failed run acros
   assert.equal(saved.weekly.simulated.points, 0);
   assert.equal(saved.log[0].cleared, false);
 });
+
+test('gear: stored pieces survive upgrade and remain readable alongside legacy gear', () => {
+  const Gear = require('../electron/gear.cjs');
+  const legacy = require('./fixtures/data/0.1.9-gear.json');
+  assert.deepEqual(Gear.cleanGear(migrate(legacy).gear).genshin.worn, {});
+  const saved = require('./fixtures/data/0.1.87-gear-worn.json');
+  const gear = Gear.cleanGear(migrate(structuredClone(saved)).gear);
+  assert.deepEqual(gear.hsr.worn, saved.gear.hsr.worn);
+  const game = require('../electron/games/hsr.cjs');
+  assert.ok(game.features.includes('rolls'));
+  assert.deepEqual(game.gear.slots.map(s => s.label), ['Head', 'Hands', 'Body', 'Feet', 'Planar Sphere', 'Link Rope']);
+  const piece = gear.hsr.worn.asta.head;
+  assert.deepEqual(Gear.cleanWorn(piece, game.gear), piece);
+});
