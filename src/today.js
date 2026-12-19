@@ -85,6 +85,8 @@ export function sinceLast(state, now = Date.now(), max = 6) {
   return { first: false, last, items: items.slice(0, max), more: Math.max(0, items.length - max) };
 }
 
+export const next24Key = i => JSON.stringify([i.game, i.kind, i.at, i.title, i.timerId]);
+
 // Hva som skjer de neste 24 timene, i tidsrekkefølge: nullstillinger, banner/event-slutt og -start, patcher, full stamina, cooldowns som kjører.
 // Vinduet er [now, now + 24 t]: begge kantene er med. Bare hendelser med kjent klokkeslett tas med.
 export function next24(state, now = Date.now(), max = 8) {
@@ -112,11 +114,13 @@ export function next24(state, now = Date.now(), max = 8) {
     // Cooldowns (spec 126): bare timere som kjører og blir klare i vinduet. Bounties er ikke med (ukentlig nullstilling står allerede her).
     for (const c of flat(g, state?.cooldowns?.[g.id])) {
       const e = c.entry;
-      if (e && cooldownState(e, now) === 'running' && e.readyAt <= end) items.push({ game: g.id, kind: 'cooldown', at: e.readyAt, title: `${name} ${c.name} ready` });
+      if (e && cooldownState(e, now) === 'running' && e.readyAt <= end) {
+        items.push({ game: g.id, kind: 'cooldown', at: e.readyAt, title: `${name} ${c.name} ready`, timerId: `${c.id}:${e.at}` });
+      }
     }
   }
   const seen = new Set();
-  const all = items.sort(byTime).filter((i) => { const k = `${i.game}|${i.kind}|${i.at}|${i.title}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  const all = items.sort(byTime).filter((i) => { const k = next24Key(i); if (seen.has(k)) return false; seen.add(k); return true; });
   return { items: all.slice(0, max), more: Math.max(0, all.length - max) };
 }
 
