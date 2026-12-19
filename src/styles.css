@@ -1164,6 +1164,8 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .tray-game:hover { background: var(--hover); }
 .tray-game img { width: 36px; height: 36px; border-radius: 8px; }
 .tray-game .muted { font-size: 12px; }
+.tray-do-now .kv-row b { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tray-do-now .kv-row .muted { flex: none; }
 .tray-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* ---------- Timeline (#/timeline) ---------- */
