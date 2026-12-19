@@ -245,7 +245,7 @@ test('customGames: older files get an empty list and the newest fixture keeps it
   const builtIn = require('../electron/games/index.cjs');
   assert.deepEqual(EMPTY.customGames, []);
   assert.deepEqual(load('0.1.49-welcome.json').store.data.customGames, []);
-  const f = load('0.1.73-custom-games.json').store.data.customGames;
+  const f = load('0.1.79-custom-games.json').store.data.customGames;
   assert.equal(f.length, 3);
   assert.deepEqual(CG.cleanCustomGames(f, builtIn).map((e) => e.id), ['u-wuthering-waves', 'u-stardew-valley'], 'the broken entry is dropped');
   assert.equal(JSON.stringify(f).includes(':\\\\'), false, 'no file path is stored');
@@ -253,7 +253,7 @@ test('customGames: older files get an empty list and the newest fixture keeps it
   assert.deepEqual(migrate({ customGames: 'x' }).customGames, []);
   assert.deepEqual(migrate({ customGames: null }).customGames, []);
   assert.deepEqual(EMPTY.customGamesRemoved, []);
-  assert.deepEqual(CG.cleanRemoved(load('0.1.73-custom-games.json').store.data.customGamesRemoved), [{ id: 'u-old-game', name: 'Old Game', removed: 1766200000000 }], 'the broken row is dropped');
+  assert.deepEqual(CG.cleanRemoved(load('0.1.79-custom-games.json').store.data.customGamesRemoved), [{ id: 'u-old-game', name: 'Old Game', removed: 1766200000000 }], 'the broken row is dropped');
   assert.deepEqual(migrate({ customGamesRemoved: 'x' }).customGamesRemoved, []);
 });
 
