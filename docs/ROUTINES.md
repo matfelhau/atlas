@@ -67,12 +67,18 @@ A scheduled task runs every Monday. Each run:
 3. For every `Out of date` or `Check this week` line about patches or resets, it checks official
    sources (HoYoverse news and livestream announcements, the publisher's site, or reliable game
    press) and updates `patches.known` and `resets` in `electron/games/<game>.cjs`, with the source
-   in the file's comment. Never guess a date: a predicted date stays predicted (the app already
+   in the file's comment (for Wuthering Waves, the version notices on https://wutheringwaves.kurogames.com/en/main/news are the source for `patches`, with a `sources` entry). Never guess a date: a predicted date stays predicted (the app already
    shows it as "Expected") until it is announced. For an `endgame` line ("No lineup for the ... reset"),
    it adds the cycle to `src/data/genshin-endgame.json` from official sources only (HoYoverse news,
    or the in-game lineup once it is live), with the source URL in `source`: `mode`, `start` (the
    reset day, `YYYY-MM-DD`) and `halves` with `slot`, `enemies` and, only if the source names them,
    `elements`. No leaks, no guesses; without an official lineup the app shows "Next lineup not known yet".
+   For a `bosses` line ("{n} bosses have no element advice", "Advice for unknown weekly boss {id}"; spec 165),
+   it extends `scripts/genshin-details.cjs` once so it writes the `world` entries of `src/data/genshin-bosses.json`
+   (every `BOSS` enemy from `genshin-db` that is not a weekly boss, never typed from memory). It adds `elements`
+   (what the source says works) and `avoid` (what the source says the boss is immune to) only from an official source
+   (the in-game Adventurer Handbook and Living Beings archive, or the boss's page on https://wiki.hoyolab.com), with
+   its URL in `source`. A boss the source says nothing about gets neither. No Game8, Prydwen or Reddit. `npm test` validates the file.
    For a `patch-changes` line ("Patch changes for {v} are not checked"), it reads the official
    update details for that version (Genshin: the HoYoLAB official account's update details notice,
    Maya M8; official notices only, never leaks or wikis) and adds the version to

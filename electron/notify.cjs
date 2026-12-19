@@ -352,7 +352,7 @@ function scanEvents(scanlog, names, now) {
   const ScanLog = require('./scanlog.cjs');
   if (!validNow(now)) return [];
   const byKey = new Map();
-  for (const e of ScanLog.read(scanlog, now).entries) {
+  for (const e of ScanLog.forGame(ScanLog.read(scanlog, now), 'genshin').entries) { // these events name Genshin characters
     if (e.status !== 'saved' || e.changed < 1 || !e.char || now - e.at > DAY || e.at > now) continue;
     const d = new Date(e.at);
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

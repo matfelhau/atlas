@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M18 og M7 venter på svar. M31–M36, M40–M42, M44 og M45 følger ideene de gjelder.",
+          "now": "M18 og M7 venter på svar. De andre ventende M-forslagene følger ideene de gjelder.",
           "last": {
-            "text": "M46 ført inn og tatt med: ulest-prikken forsvinner først når installert versjon vises",
-            "pr": 408,
-            "at": "2026-12-19T22:25:00Z"
+            "text": "M47–M52 ført inn (Home 214–221), venter fordi ideene ikke er valgt",
+            "pr": 416,
+            "at": "2026-12-19T23:25:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-19T22:25:00Z"
+          "updated": "2026-12-19T23:25:00Z"
         }
       ],
-      "now": "Har ført inn Mayas innspill om ulest-prikken i What's new (M46) og sendt det til de som bygger versjonsdelingen.",
-      "waiting": "Si ja eller nei til M18 og M7. M31–M36, M40–M42, M44 og M45 følger med hvis du velger ideene de gjelder."
+      "now": "Har ført inn Mayas gjennomgang av Home-ideene 214–221 (M47–M52). Hun ville startet med én Today-liste (215).",
+      "waiting": "Si ja eller nei til M18 og M7. M31–M36, M40–M42, M44, M45 og M47–M52 følger med hvis du velger ideene de gjelder."
     },
     {
       "id": "test",
@@ -117,17 +117,17 @@
           "name": "Hovedtester: hele flyten",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
-          "now": "Runde 4 ferdig: 0 feil i klikktesten, 3 småfeil fikset, ideene 31, 98, 124 og 126 testet mot spec.",
+          "now": "Runde 7 ferdig: 0 feil på 161 sider, åtte ideer testet mot spec, småfikser for tastatur og skjermleser.",
           "last": {
-            "text": "Skannerfikser og klikktesten finner karaktersidene igjen",
-            "pr": 186,
-            "at": "2026-12-18T12:50:00Z"
+            "text": "Søkefelt med navn, fokus tilbake etter Esc",
+            "pr": null,
+            "at": "2026-12-19T16:50:00Z"
           },
           "next": {
-            "text": "QA-runde med nisjetester «Tilgjengelighet»",
-            "at": "2026-12-18T16:17:00Z"
+            "text": "QA-runde med nisjetester «Data og oppgradering»",
+            "at": "2026-12-19T20:17:00Z"
           },
-          "updated": "2026-12-18T12:50:00Z"
+          "updated": "2026-12-19T16:50:00Z"
         },
         {
           "id": "test-tid",
@@ -185,17 +185,17 @@
           "name": "Nisjetester: tilgjengelighet",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
-          "now": "Fokus: Tastatur, kontrast, zoom 200 %, kompakt visning og smalt vindu (900 px).",
+          "now": "Smale vinduer og tastatur er i orden. Fant manglende navn på søkefelt og fokus som forsvinner (fikset), og at Home brekker ved 200 % zoom (backlog).",
           "last": {
-            "text": "Ikke kjørt ennå",
+            "text": "Første runde: smalt vindu, zoom, tastatur",
             "pr": null,
-            "at": null
+            "at": "2026-12-19T16:50:00Z"
           },
           "next": {
             "text": "Neste tur i rotasjonen",
-            "at": "2026-12-18T16:17:00Z"
+            "at": "2026-12-20T12:17:00Z"
           },
-          "updated": "2026-12-18T02:40:00Z"
+          "updated": "2026-12-19T16:50:00Z"
         },
         {
           "id": "test-data",
@@ -372,18 +372,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M46",
-        "text": "What's new: ulest-prikken forsvinner først når notatene for installert versjon vises (#86)",
-        "at": "2026-12-19T22:21:38Z"
+        "id": "M52",
+        "text": "Gjennomgang av Home 214–221: 215 først, så 216, 214A, 219 og 220",
+        "at": "2026-12-19T23:20:45Z"
       },
       "inputs": {
-        "total": 46,
+        "total": 52,
         "taken": 31,
         "covered": 1,
-        "waiting": 13,
+        "waiting": 19,
         "dropped": 1
       },
-      "updated": "2026-12-19T22:25:00Z"
+      "updated": "2026-12-19T23:25:00Z"
     }
   ]
 }

@@ -181,6 +181,11 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .card:not(.owned) .card-name { color: var(--muted); font-weight: 500; }
 .card:not(.owned):hover .card-art img { opacity: .6; }
 .card:not(.owned):hover .card-name { color: var(--text); }
+.card.picked { box-shadow: 0 0 0 2px var(--select); }
+.kv-row.picked { background: var(--hover); box-shadow: inset 2px 0 0 var(--select); }
+.select-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.select-bar .muted { margin-right: 4px; }
+.export-sheet .cards { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; justify-content: start; }
 .cards .empty { grid-column: 1 / -1; }
 
 /* ---------- bannere ---------- */
@@ -1159,6 +1164,8 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .tray-game:hover { background: var(--hover); }
 .tray-game img { width: 36px; height: 36px; border-radius: 8px; }
 .tray-game .muted { font-size: 12px; }
+.tray-do-now .kv-row b { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tray-do-now .kv-row .muted { flex: none; }
 .tray-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* ---------- Timeline (#/timeline) ---------- */
@@ -1845,3 +1852,10 @@ button.chip { margin-top: 0; }
 .jr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .jr-correct .kpis { margin: 0; grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 1100px) { .jr-correct .kpis { grid-template-columns: 1fr; } .jr-correct .kpis .stat:nth-child(n+2) { border-left: 0; border-top: 1px solid var(--line); } }
+.import-installed { display: grid; gap: 12px; }
+.import-installed > .w-head, .import-installed > .set-text { margin: 0; }
+.import-installed .seg { justify-self: start; }
+.import-installed table.roster { display: table; width: 100%; font-size: 13px; }
+.import-installed .roster :is(td, th) { white-space: normal; padding: 8px; text-align: left; vertical-align: middle; }
+.import-installed .roster th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.import-installed .roster .search { width: 140px; }

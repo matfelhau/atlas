@@ -97,7 +97,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           {editing ? (
             <>
               <button className="btn" disabled={isDefault(tab, draft)} onClick={() => setDraft(defaultLayout(tab))}>Reset to default</button>
-              <button className="btn primary" onClick={done}>Done</button>
+              <button className="btn primary" autoFocus onClick={done}>Done</button>
             </>
           ) : (
             <button className="btn" disabled={busy} title={busy ? 'Turn off Busy day to edit the layout' : undefined} onClick={() => setDraft(saved)}>Edit layout</button>
@@ -343,7 +343,7 @@ export function PullSavingsWidget({ state, now }) {
               )}
               {r.at !== null && <div className="muted small">Saved {fmt(r.at, { day: 'numeric', month: 'short' })}</div>}
               {r.target && <div className="muted small">Saving for {r.target}</div>}
-              {r.reserve && <div className="muted small">{n(r.reserve.free)} before your reserve</div>}
+              {r.reserve && (r.reserve.free !== null ? <div className="muted small">{n(r.reserve.free)} before your reserve</div> : r.have !== null && <div className="muted small">Unknown before your reserve</div>)}
             </a>
           ))}
         </div>

@@ -73,6 +73,7 @@ const TEMPLATES = {
       { key: 'gallery', label: 'Gallery', needs: 'gallery' },
     ] },
     { key: 'season', label: 'Season', pages: [
+      { key: 'board', label: 'Season board', needs: 'season-board' },
       { key: 'plan', label: 'Plan', views: [
         { key: 'upgrades', label: 'Upgrades', needs: 'plan' },
         { key: 'prep', label: 'Patch prep', needs: 'prep' },

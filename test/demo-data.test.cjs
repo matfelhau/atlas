@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dex', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dex', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -40,7 +40,7 @@ test('demo data never replaces what the user has', () => {
     breaks: { rest: ['2026-12-17'], trips: [] },
     teams: { genshin: { abyssA: ['a', null, null, null] } },
     valuehist: { x: [{ at: 1, field: 'level', from: 1, to: 2, src: 'scan' }] },
-    gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] }, zzz: { companions: [{ id: 'mine' }] } },
+    gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }], pieces: [{ id: 'p-mine' }], runs: [{ at: 1 }] }, zzz: { companions: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
     dex: { 'petit-planet': { cats: { plants: { have: 1, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } },
@@ -54,8 +54,10 @@ test('demo data never replaces what the user has', () => {
     walletLog: { genshin: [{ at: 1, currency: 5, items: 0, src: 'manual' }] },
     shelf: { genshin: { status: 'side', at: 1 } },
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
+    seasonBoard: { 'petit-planet': { seasons: [{ id: 'mine', name: 'Mine', start: '2026-12-01', end: '2026-12-30' }], todos: [] } },
     passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
+    savings: { genshin: { welkin: true } },
     events: { genshin: { manual: [], claimed: ['g-x'], rewards: {}, deadlines: {} } },
     sessionPlan: { hsr: { plans: [] } },
     homeJournal: { 'petit-planet': [{ id: 'p-1' }] },
@@ -324,7 +326,7 @@ test('sample worn pieces fill six slots with two bonuses and known, uneven crit 
 
 test('sample worn pieces preserve unrelated gear and never mix with personal ownership, ranks or worn pieces', () => {
   const char = demo.HSR_OWNED[0];
-  const gear = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW) }, hsr: { weapons: [], worn: {} } };
+  const gear = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW), pieces: [{ ...demo.gearPieces(NOW)[0], id: 'p-user' }], runs: [] }, hsr: { weapons: [], worn: {} } };
   const data = { sessions: [], owned: {}, gear };
   const before = structuredClone(data);
   assert.equal(demo.withDemoData(data, false, NOW).gear, undefined);
@@ -372,6 +374,39 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
 });
 
+test('demo savings: the reserve of 10 is added only when nothing is stored, marked as demo, and stripDemoSavings removes it', () => {
+  assert.deepEqual(demo.withDemoData({}, true, NOW).savings.genshin, { reserve: 10, demoReserve: true });
+  assert.equal(demo.withDemoData({ savings: { genshin: { welkin: true } } }, true, NOW).savings, undefined);
+  assert.equal(demo.withDemoData({}, false, NOW).savings, undefined);
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, demoReserve: true }), {});
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, demoReserve: true, welkin: true }), { welkin: true });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 40 }), { reserve: 40 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }), { reserve: 10 }, 'unmarked 10 is the user\'s own');
+  assert.deepEqual(demo.stripDemoSavings({ extra: 3 }), { extra: 3 });
+});
+
+test('demo reserve: two edits in a row never store the demo 10', () => {
+  let stored;
+  const save = (value) => { stored = demo.stripDemoSavings(value); return stored; };
+  assert.deepEqual(save({ extra: 1, reserve: 10, demoReserve: true }), { extra: 1 });
+  assert.deepEqual(save({ extra: 12, reserve: 10, demoReserve: true }), { extra: 12 });
+  assert.equal(demo.withDemoData({ savings: { genshin: stored } }, true, NOW).savings, undefined);
+});
+
+test('demo reserve: a personal wallet entered in the same session, then only Welkin changed, stores no reserve', () => {
+  // Demo on, page holds the marked demo reserve; the user enters 120 pulls (wallet stored), then toggles Welkin.
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10, demoReserve: true, welkin: true }), { welkin: true });
+});
+
+test('demo reserve: an explicit 10 typed over the demo reserve (or with saved Extra) is kept', () => {
+  // Saved Extra, no wallet, demo on: the page still shows the demo reserve; the UI clears the marker when the user types 10.
+  const typed = { extra: 5, reserve: 10 }; // what Reserve.change sends: marker dropped
+  assert.deepEqual(demo.stripDemoSavings(typed), { extra: 5, reserve: 10 });
+  assert.deepEqual(demo.stripDemoSavings({ reserve: 10 }), { reserve: 10 });
+  // Same number as the demo value but the marker still present (user edited another field): demo, removed.
+  assert.deepEqual(demo.stripDemoSavings({ extra: 5, reserve: 10, demoReserve: true }), { extra: 5 });
+});
+
 // Idea 70: demo collections
 test('demo.dex passes cleanDex and matches the mockup numbers', async () => {
   const Dex = require('../electron/dex.cjs');
@@ -400,6 +435,31 @@ test('typing a count on the sample page saves only that category, never the samp
   const next = Dex.setCount({}, pp, { cat: 'plants', have: 3, total: null }, NOW);
   assert.deepEqual(Object.keys(next['petit-planet'].cats), ['plants']);
   assert.equal(next['petit-planet'].log.length, 0);
+});
+
+test('demo season board (spec 69): valid, one past, one now and one next season, six to-dos now', () => {
+  const { cleanBoard } = require('../electron/seasonboard.cjs');
+  const d = demo.withDemoData({}, true, NOW).seasonBoard['petit-planet'];
+  assert.ok(cleanBoard(d));
+  const today = (() => { const x = new Date(NOW); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })();
+  assert.deepEqual(d.seasons.map((s) => (s.end < today ? 'past' : s.start > today ? 'next' : 'now')), ['past', 'now', 'next']);
+  const now = d.todos.filter((t) => t.season === 'demo-now');
+  assert.equal(now.length, 6);
+  assert.equal(now.filter((t) => t.doneDay).length, 2);
+  assert.equal(now.filter((t) => t.missable && !t.doneDay).length, 2);
+  assert.ok(d.seasons.every((s) => s.id.startsWith('demo-')) && d.todos.every((t) => t.id.startsWith('demo-')));
+});
+
+test('demo season board is not added when the user has seasons, and a save strips demo rows', () => {
+  const mine = { 'petit-planet': { seasons: [{ id: 'a1', name: 'Mine', start: '2026-12-01', end: '2026-12-30' }], todos: [] } };
+  assert.equal(demo.withDemoData({ seasonBoard: mine }, true, NOW).seasonBoard, undefined);
+  const shown = demo.seasonBoard(NOW)['petit-planet'];
+  const sent = { seasons: [...shown.seasons, mine['petit-planet'].seasons[0]], todos: [...shown.todos, { id: 't1', season: 'a1', text: 'x', missable: false, doneDay: null }] };
+  const out = demo.stripDemoSeasonBoard(sent);
+  assert.deepEqual(out.seasons.map((s) => s.id), ['a1']);
+  assert.deepEqual(out.todos.map((t) => t.id), ['t1']);
+  assert.deepEqual(demo.stripDemoSeasonBoard(shown), { seasons: [], todos: [] });
+  assert.equal(demo.stripDemoSeasonBoard(null), null);
 });
 
 test('demo wallet log only comes with the demo wallet, so a saved wallet has no made-up date', () => {
@@ -518,6 +578,65 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldowns[id], real[id]);
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
+});
+
+test('sample artifacts and domain runs (idea 96): valid, in memory only, and only while the user has none', () => {
+  const Gear = require('../electron/gear.cjs');
+  const g = demo.withDemoData({}, true, NOW).gear.genshin;
+  assert.equal(g.pieces.length, 8);
+  assert.ok(g.pieces.every((p) => p.id.startsWith('demo-') && p.char === null));
+  assert.deepEqual(Gear.cleanGear({ genshin: g }).genshin.pieces, g.pieces);
+  assert.ok(g.runs.length >= 35 && g.runs.length <= 45);
+  assert.equal(g.runs.filter((r) => r.domain === null).length, 1);
+  assert.equal(new Set(g.runs.map((r) => r.domain).filter(Boolean)).size, 3);
+  assert.ok(g.runs.every((r) => r.at <= NOW));
+  assert.deepEqual(Gear.cleanGear({ genshin: g }).genshin.runs, g.runs);
+  // Real pieces or runs: no sample pieces and no sample runs are mixed in.
+  const real = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW), pieces: [{ id: 'p-1' }], runs: [] } };
+  assert.deepEqual(demo.withDemoData({ gear: real }, true, NOW).gear?.genshin ?? real.genshin, real.genshin); // the Star Rail worn sample may still be added
+  const onlyRuns = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW), pieces: [], runs: [{ at: 5, domain: null, five: 1, four: 0 }] } };
+  assert.deepEqual(demo.withDemoData({ gear: onlyRuns }, true, NOW).gear?.genshin ?? onlyRuns.genshin, onlyRuns.genshin);
+  // Demo off: nothing. Real last and weapons with no pieces or runs still get the samples.
+  assert.deepEqual(demo.withDemoData({}, false, NOW), {});
+  const noInv = { genshin: { last: demo.gearLast(NOW), weapons: demo.gearWeapons(NOW) } };
+  assert.equal(demo.withDemoData({ gear: noInv }, true, NOW).gear.genshin.pieces.length, 8);
+});
+
+test('the sample inventory shows Keep, Maybe and Fodder and eight weeks of runs in three domains', async () => {
+  const { inventory, verdict, runsByWeek, runsByDomain } = await import('../src/gear.js');
+  const { mergeTargets } = await import('../src/targets.js');
+  const PRESETS = require('../src/data/genshin-targets.json');
+  const chars = require('../src/data/genshin-characters.json');
+  const details = require('../src/data/genshin-details.json');
+  const { buildsByChar } = await import('../src/roster.js');
+  const Genshin = require('../electron/scan/genshin.cjs');
+  const builds = buildsByChar(chars, { chars: Genshin.mergeBuilds(demo.BUILDS, demo.SCANS), demo: true }, (c) => details.characters[c.id]);
+  const targetsFor = (id) => mergeTargets(PRESETS, {}, id).targets;
+  const g = demo.withDemoData({}, true, NOW).gear.genshin;
+  const rows = inventory(g.pieces, builds);
+  assert.ok(rows.length >= 8);
+  const kinds = new Set(rows.map((r) => verdict(r, builds, demo.OWNED, targetsFor).kind));
+  for (const k of ['keep', 'maybe', 'fodder']) assert.ok(kinds.has(k), k);
+  const reset = require('../electron/games/genshin.cjs').checklist.reset;
+  const weeks = runsByWeek(g.runs, reset, NOW);
+  assert.equal(weeks.length, 8);
+  assert.ok(weeks.every((w) => w.runs > 0));
+  assert.equal(runsByDomain(g.runs).length, 4); // three domains and Unknown
+});
+
+test('demoWishlistGames marks the sample wishlist so the window can tell it from the user\'s own', () => {
+  assert.deepEqual(demo.demoWishlistGames({}, true), ['genshin']);
+  assert.deepEqual(demo.demoWishlistGames({}, false), []);
+  assert.deepEqual(demo.demoWishlistGames({ wishlist: { genshin: ['furina'] } }, true), []);
+  assert.deepEqual(demo.withDemoLists({ wishlist: { genshin: ['furina'] } }, true).wishlist.genshin, ['furina']);
+});
+
+test('demo has 6 Wuthering Waves sessions and adds no pulls, stamina or endgame for it', () => {
+  const w = demo().filter((s) => s.game === 'wuwa');
+  assert.equal(w.length, require('../electron/games/index.cjs').some((g) => g.id === 'wuwa') ? 6 : 0, '6 once the game ships, none while it is unconfirmed');
+  assert.ok(w.every((s) => s.demo === true && s.end <= Date.now() && s.end - s.start >= 3_600_000 && s.end - s.start <= 2 * 3_600_000 && Date.now() - s.start < 15 * 24 * 3_600_000));
+  const d = demo.withDemoData({}, true, NOW);
+  for (const k of ['pulls', 'stamina', 'endgameLog']) assert.equal(d[k]?.wuwa, undefined, k);
 });
 
 test('demo.storage has the five kinds and a kept backup', () => {

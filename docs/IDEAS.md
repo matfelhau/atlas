@@ -105,6 +105,12 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M44, Echo cleanup (203) + Echo loadouts (178) + Disc swap check (176) + Relic bag space (187):** **Waiting for Mathias** (203 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. A Wuthering Waves player who wants to clean up fast can read "Safe to feed" as a guarantee, even though Atlas has only seen part of the inventory. Keep the cleanup next to Loadouts as the panel suggests, but label each echo "Cleanup candidate · check in game", with the reason and when it was last seen. Locked, equipped and reserved echoes never appear in the candidate list. When the status has not been read or is out of date, show "Needs checking" instead of treating the echo as free. Example: a weak echo sits in a saved Echo loadouts (178) setup that is not active right now; it must not become a cleanup candidate just because nobody wears it. The same wording rule (candidate, never "safe") is worth reusing in Disc swap check (176) and Relic bag space (187). Proposal only; nothing is built without Mathias (Maya, 2026-12-19).
 - **M45, Keyboard jumps between games and pages (212) + Games on break one click away (210) + Import installed games (68):** **Waiting for Mathias** (212 and 210 are not picked). Claude's recommendation: yes, build it this way if the idea is picked. A player who learns Ctrl+2 for Star Rail must not land in Zenless Zone Zero because a game ahead of it was put on break (210) or a new game was found (68). Keep each number tied to the game, not to its place in the list; when a game is hidden its number stays empty instead of every number shifting. Show the actual numbers while Ctrl is held. The shortcuts only work when Atlas is in focus, never during play, while the player types in a field or while a dialog is open. If fixed assignments are too much for a first version, start with only Alt+Up/Down between pages. Proposal only; nothing is built without Mathias (Maya, 2026-12-19).
 - **M46, What's new in Atlas (86):** **Taken** (fix on a picked and built idea; no new function. Passed to the thread that builds the version split in PR #407). From Maya: once the changelog holds several versions, the unread dot must only go away when the player actually sees the notes for the installed version. Checked in the code: `src/pages/WhatsNew.jsx` saves the seen key for the installed version when the page opens (`onSeen(seenKey(state?.app?.version))` in a mount-only effect), also when a direct link shows an older version; the same line is in PR #407. Example: on 0.1.7 Preview the player opens the 0.1.4 notes to look for an older Star Rail change; the dot for 0.1.7 stays until they pick 0.1.7, and then it goes away without closing and reopening the page. The version list and the read marker stay as they are (Maya, 2026-12-19).
+- **M47, One Today list (215) + Busy day (144) + Tray quick view (164):** **Waiting for Mathias** (215 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, her first choice: one Today list answers "what is left before reset?". Show the same task once per game and account, and let Today, Busy day and the tray use the same status. Ticking off the Genshin dailies in Today also removes them from Do now without ticking again, and Star Rail is untouched. Keep Do first at the top (Maya, 2026-12-20).
+- **M48, One Coming up list (216) + Expiring soon (136):** **Waiting for Mathias** (216 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, second choice: one list for deadlines. With more than five rows show "+N before the next 24 h", and never hide the most urgent action under several banner starts. Use the existing play, claim and shop deadlines from Expiring soon (136) (Maya, 2026-12-20).
+- **M49, Home without holes (214):** **Waiting for Mathias** (214 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, third choice: variant A. A fixed main and side column lets the player find the same thing again. In a narrow window Today comes before the rest, and Tab follows the same visible order. She would not pick B if it fills holes by moving the buttons, nor C as all-or-nothing (Maya, 2026-12-20).
+- **M50, Event rewards as rows (219):** **Waiting for Mathias** (219 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, fourth choice: compact rows are good when there are many events, but a row must still say which deadline it is, for example "Play ends tonight · Claim by Sunday". "Claim" must not look as if Atlas has collected the reward when it only opens the game or marks it by hand (Maya, 2026-12-20).
+- **M51, Stamina strip at the top (220):** **Waiting for Mathias** (220 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, fifth choice: a short stamina strip saves scrolling, but Do first must stay visible on a small screen. Show "Last seen" or "Not read" where numbers are missing; an empty number must never look like zero (Maya, 2026-12-20).
+- **M52, Favourites inside Games (217) + Empty widgets shrink (218) + Tidy Week tab (221):** **Waiting for Mathias** (217, 218 and 221 are not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, smaller conditions. 217: good removal of a duplicate, but do not move the row the player is on the moment they click the star. 218: tell empty, not read and hidden apart; a card hidden on purpose must not come back by itself. 221: show full game names with 1, 3 or 7 games, do not force 3 + 3 (Maya, 2026-12-20).
 
 ## Planlegging og trekk
 
@@ -232,8 +238,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 67 | Add game from template | Built (#309) |  | Mathias is keen: users must be able to add games. |
-| 68 | Import installed games | Picked |  | Mathias: "veldig bra", more games. Maya M45 (waiting for Mathias). |
-| 69 | Season board | Picked |  |  |
+| 68 | Import installed games | Built (#394) |  | Mathias: "veldig bra", more games. Maya M45 (waiting for Mathias). |
+| 69 | Season board | Built (#307) |  |  |
 | 70 | Collections | Built (#308) |  | Mathias picked 70A: OCR the Omnidex home page, manual +/- fallback (ideer/detaljer/70-omnidex.md). |
 | 71 | Exploration progress | Built (#324) |  | Mathias was lukewarm but wants it included. Maya M25 (taken). |
 | 72 | Home journal | Built (#182) |  |  |
@@ -267,7 +273,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 85 | Keyboard shortcuts page | Built (#110) |  |  |
 | 86 | What's new in Atlas | Built (#241) | 0.1.3 | What's new page (design B: versions, highlights, filter, areas) and a footer. Spec docs/specs/86.md. Maya M46 (taken). |
 | 87 | Right-click menus | Built (#110) |  |  |
-| 88 | Multi-select on characters | Picked |  | Maya M29 (taken). |
+| 88 | Multi-select on characters | Built (#323) |  | Maya M29 (taken). |
 | 89 | Accessibility | Built (#111) |  |  |
 | 90 | Startup and running status | Built (#107) |  |  |
 
@@ -285,7 +291,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 95 | Weapon collection | Built (#253) |  | Variants 95A and 95B. Lives in D: Genshin › Account › Gear › Weapons. Picked 2026-12-18, variant A unless he says otherwise. |
-| 96 | Artifact inventory | Picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. Maya M18 (waiting for Mathias). Maya M21 (taken). |
+| 96 | Artifact inventory | Built (#360) |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. Maya M18 (waiting for Mathias). Maya M21 (taken). |
 | 97 | Notes and tiers | Built (#250) |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. Picked 2026-12-18, variant A unless he says otherwise. |
 | 98 | Patch changes for your roster | Built (#173) |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. Picked 2026-12-18, variant A unless he says otherwise. |
 
@@ -342,7 +348,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 123 | Domain drops | Picked |  | From Claude. Variants 123A–123B. Log every artifact domain run from the reward screen with luck charts. Lives in D: Genshin › Account › Gear › Domain drops (ny lenke under Gear i sidemenyen). Maya M5: fold into 96 (waiting for Mathias). Picked 2026-12-18: build as part of Artifact inventory (#96), no own tab. |
+| 123 | Domain drops | Built (#360) |  | From Claude. Variants 123A–123B. Log every artifact domain run from the reward screen with luck charts. Lives in D: Genshin › Account › Gear › Domain drops (ny lenke under Gear i sidemenyen). Maya M5: fold into 96 (waiting for Mathias). Picked 2026-12-18: build as part of Artifact inventory (#96), no own tab. |
 | 124 | Primogem income | Built (#174) |  | From Claude. Variants 124A–124B. Primogem income by source per version, from scanner readings. Built as the widget Net income by version at the bottom of Pulls › Savings. Maya M5: overlaps 1 (waiting for Mathias). Picked 2026-12-18: build as part of Pull savings (#1); net income, unknown changes as unknown (M5). |
 | 125 | Daily routine time | Built (#145) |  | From Claude. How long dailies take per day, from session time and scanner. Lives in D: Genshin › Play › Sessions (egen graf). Maya M5: belongs with 113/101 (waiting for Mathias). Picked 2026-12-18: build as part of Session plan (#113). |
 | 126 | Cooldowns | Built (#175) |  | From Claude. Variants 126A–126B. Expeditions, transformer and other cooldowns read from screen. Lives in D: Genshin › Play › Today, og samlet på Home › Today. Maya M5: only with an action in 35/44 (waiting for Mathias). Picked 2026-12-18. Show "last confirmed", never guess (M5). |
@@ -364,8 +370,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 134 | Gear conflicts | Not picked |  | From Claude. Variants 134A–134B. Saved gear per team and warnings when two teams need the same piece. Source: ZZZ loadout requests (ComicBook). Lives in D: Genshin › Account › Teams. Mathias 2026-12-18: did not understand it; card expanded with an example, still undecided. Maya M18 (waiting for Mathias). |
-| 135 | Pull or skip? | Picked |  | From Claude. Built as a reserve the player sets under Savings, with pity, guarantee and odds shown beside it (spec 135, Maya M11). The original idea was one pull/skip verdict per upcoming banner; that verdict is not built. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (taken). Picked 2026-12-18: build inside Savings (#1) as a reserve the player chooses (Maya M11), with odds from Pull odds (#107). No Pull/Skip verdict. Maya M23 (taken). Maya M24 (taken). Maya M40 (waiting for Mathias). |
-| 136 | Expiring soon | Built (#284) |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (taken). Maya M15 (taken). Picked 2026-12-18, with Maya M12 (play, claim and shop deadlines kept apart). Maya M26 (taken). Maya M30 (taken). |
+| 135 | Pull or skip? | Built (#281) |  | From Claude. Built as a reserve the player sets under Savings, with pity, guarantee and odds shown beside it (spec 135, Maya M11). The original idea was one pull/skip verdict per upcoming banner; that verdict is not built. Source: frequent 'should I pull' posts on Reddit. Lives in D: Genshin › Pulls › Wishlist. Maya M11 (taken). Picked 2026-12-18: build inside Savings (#1) as a reserve the player chooses (Maya M11), with odds from Pull odds (#107). No Pull/Skip verdict. Maya M23 (taken). Maya M24 (taken). Maya M40 (waiting for Mathias). |
+| 136 | Expiring soon | Built (#284) |  | From Claude. Things that expire at version or month end across games. Lives in D: Home › Week. Maya M12 (taken). Maya M15 (taken). Picked 2026-12-18, with Maya M12 (play, claim and shop deadlines kept apart). Maya M26 (taken). Maya M30 (taken). Maya M48 (waiting for Mathias). |
 | 137 | Roster gaps | Built (#316) |  | Maya improvement taken (M23): clarify usual roles versus team combinations. From Claude. Variants 137A–137B. Element x role matrix of built characters with gaps and banners that fill them. Source: role-based lists on Prydwen. Lives in D: Genshin › Account › Characters › Gaps. Picked 2026-12-18, variant 137A. Maya M23 (taken). |
 | 138 | Surplus materials | Built (#313) |  | From Claude. Materials far above any target's need, with conversion suggestions; uses screen bag counts. Lives in D: Genshin › Progress › Plan › Bag. Maya M13 (taken). Picked 2026-12-18: build as a Surplus section on the Bag page (#99), with Maya M13. |
 
@@ -383,7 +389,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 144 | Busy day | Built (#280) |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (taken). Maya M30 (taken). |
+| 144 | Busy day | Built (#280) |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (taken). Maya M30 (taken). Maya M47 (waiting for Mathias). |
 | 145 | Data Bank (Wuthering Waves) | Picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. Picked 2026-12-18. With Echo tuning (#139) when Wuthering Waves is added. |
 | 146 | Agent trust (ZZZ) | Built (#383) |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
 | 147 | Routine runner | Built (#301) |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). Picked 2026-12-18 (variant A unless he says otherwise). Maya M27 (taken). |
@@ -418,13 +424,13 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 161 | Tower of Adversity (Wuthering Waves) | Picked |  | From Claude. Tower of Adversity stars per floor, team used and stars/Astrite still open before reset. Lives in D: Wuthering Waves › Endgame. Maya M28 (taken). Picked 2026-12-19. |
 | 162 | Drive disc goals (ZZZ) | Picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. Maya M21 (taken). Picked 2026-12-19. |
 | 163 | Atlas storage | Built (#368) |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. Maya M19 (taken). Picked 2026-12-19. |
-| 164 | Tray quick view | Picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (taken). Picked 2026-12-19. |
+| 164 | Tray quick view | Built (#362) |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (taken). Picked 2026-12-19. Maya M47 (waiting for Mathias). |
 
 ## Runde 15 · Ønske fra Mathias
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 165 | Bosses and suggested teams | Picked |  | From Claude. Requested by Mathias 2026-12-19: every boss with a suggested team from your owned characters, plus a toggle for strong future pulls that one click adds to the wishlist. Builds on Next cycle readiness (132) and Weekly bosses (117). Lives in D: The game's Endgame page. Picked 2026-12-19 (his own idea). Maya M37 (taken). |
+| 165 | Bosses and suggested teams | Built (#366) |  | From Claude. Requested by Mathias 2026-12-19: every boss with a suggested team from your owned characters, plus a toggle for strong future pulls that one click adds to the wishlist. Builds on Next cycle readiness (132) and Weekly bosses (117). Lives in D: The game's Endgame page. Picked 2026-12-19 (his own idea). Maya M37 (taken). |
 
 ## Runde 16 · Seks idé-agenter, ett tema hver
 
@@ -498,6 +504,19 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 211 | Tracking chip menu | Not picked |  | From Claude (client team). Clicking the Tracking chip opens a small menu: games watched, last session, pause 1 hour / until tomorrow, settings link. Lives in D: Top bar, right side. Maya M42 (waiting for Mathias). |
 | 212 | Keyboard jumps between games and pages | Not picked |  | From Claude (client team). Ctrl+1–9 jumps to rail games, Ctrl+0 to Home, Alt+Up/Down moves through the side menu; numbers show on rail icons while Ctrl is held. Lives in D: Whole app (shortcuts). Maya M45 (waiting for Mathias). |
 
+## Home · Ryddigere oppsett (Mathias' ønske)
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 214 | Home without holes | Not picked |  | From Claude. Variants 214A–214C. Home Today has big empty gaps because tall narrow widgets sit in a simple 3-column grid. A: fixed main column + side column. B: keep S/M/L but pack the grid densely so gaps fill. C: A combined with 215–220 (page about half as long). Lives in D: Home › Today (and Week). Maya M49 (waiting for Mathias). |
+| 215 | One Today list | Not picked |  | From Claude. Merge Do now, the streak warning, Daily round and Checklist into one Today widget: Do first rows, then the checklist per game, streak as a chip on the game, Start round in the header. Lives in D: Home › Today. Maya M47 (waiting for Mathias). |
+| 216 | One Coming up list | Not picked |  | From Claude. Merge Next 24 hours and Coming up into one Coming up widget with two parts: Next 24 hours (5 rows + Show more) and Later. Lives in D: Home › Today. Maya M48 (waiting for Mathias). |
+| 217 | Favourites inside Games | Not picked |  | From Claude. Put the favourite star on each Games row and drop the separate Favourite games widget. All games are listed, favourites first. Lives in D: Home › Today › Games. Maya M52 (waiting for Mathias). |
+| 218 | Empty widgets shrink | Not picked |  | From Claude. Empty widgets (Pinned characters, Since last time, Recently viewed) collapse to one slim line with a hint and Hide, and grow back when they have content. Lives in D: Home › Today. Maya M52 (waiting for Mathias). |
+| 219 | Event rewards as rows | Not picked |  | From Claude. Show Event rewards as one compact row per event (name + deadline, reward, Claim); deadlines within 3 days highlighted. Six events take about 260 px instead of 740. Lives in D: Home › Today › Event rewards. Maya M50 (waiting for Mathias). |
+| 220 | Stamina strip at the top | Not picked |  | From Claude. Move stamina to a slim strip of one small card per game right under the Home header (value, meter, full at, Edit/Set); drop the Stamina widget. Lives in D: Home › Today, under the header. Maya M51 (waiting for Mathias). |
+| 221 | Tidy Week tab | Not picked |  | From Claude. Week tab: game cards in an even 3 + 3 grid with full names, and the bottom widgets paired so no gaps are left (This week + Daily streak, When you play + Records, Passes + Time off + Wrapped). Lives in D: Home › Week. Maya M52 (waiting for Mathias). |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
@@ -510,7 +529,7 @@ Rules for every wave: one parallel agent per idea, each its own PR; new behaviou
 - **Wave S, structure**: build the chosen concept (A/B/C): navigation, Library/Home, game page grouping. Tests for route/nav helpers in `src/nav.js`. Status: structure D chosen; Home Today/Week (D1–D3) built in #79, rail + bell (D7B) in #80, game workspace side menu (D4, D6) in #81, navigation cleanup (Home = Today/Week, Insights, Records, per-game Collection, Profile in the rail) in this PR.
 - **Wave E, round 2 picks**: 35 Reset lanes, 38 Monthly report, 40 Rerun forecast, 39 Luck report, 43 Edit layout (layout store first), 44 Today, 45 Game overview, 46 Pins and recents, 48 Settings sections, 60 Codex. 49/50/54 wait for sign-in (54 local model first).
 - **Wave F, Hall of fame**: 58A page per game, 58B across games, 58C records on character pages. Shared `src/records.js` (record log, per-game score) with tests.
-- **Wave G, Star Rail and ZZZ**: 61 Relics, 62 W-engines and Bangboo, 63 Universe, 64 HSR endgame (+ zero-cycle), 65 Eidolons, 66 ZZZ endgame. Needs scanner support per game first (one agent: HSR/ZZZ screen layouts + parse fixtures), then one agent per idea. Tests: parse fixtures, roll counting, zero-cycle flag.
+- **Wave G, Star Rail and ZZZ**: 61 Relics, 62 W-engines and Bangboo, 63 Universe, 64 HSR endgame (+ zero-cycle), 65 Eidolons, 66 ZZZ endgame. Needs scanner support per game first (one agent: HSR/ZZZ screen layouts + parse fixtures) (scanner support per game: Built (#388), readers stay off until screenshots), then one agent per idea. Tests: parse fixtures, roll counting, zero-cycle flag.
 - **Wave H, games**: 67 Game templates, 68 Import installed games (local files only; parser tests with sample vdf/manifests), 69 Season board, 70 Collections (Omnidex OCR), 71 Exploration.
 - **Wave I, scanner and data**: 73 Activity feed, 74 Review misreads, 75 Scan whole roster, 76 Scanner health, 77 Value history + conflicts, 78 Export/import (round-trip and merge tests).
 - **Wave J, goals and polish**: 79–84 goals, roadmap, resolutions, seasons, pace, templates (shared `src/goals.js`); 85–90 shortcuts, what's new, right-click, multi-select, accessibility, startup/running status.

@@ -265,6 +265,29 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
 
+test('the savings reserve fixture loads unchanged and the reserve is kept after restart', () => {
+  const d = load('0.1.81-reserve.json').store.data;
+  assert.deepEqual(d.savings.genshin, { welkin: true, extra: 0, reserve: 90 });
+  assert.deepEqual(migrate(raw('0.1.39-gear-weapons.json')).savings.genshin.reserve, undefined);
+});
+
+test('season board (spec 69): old files load with an empty table, the new fixture keeps its seasons', () => {
+  assert.deepEqual(migrate(raw('0.1.40-char-notes.json')).seasonBoard, {});
+  const d = migrate(raw('0.1.83-season-board.json')).seasonBoard['petit-planet'];
+  assert.equal(d.seasons.length, 2);
+  assert.equal(d.todos.length, 3);
+  assert.ok(require('../electron/seasonboard.cjs').cleanBoard(d));
+});
+
+test('season board: stored todos {} or [null] never throw through migrate and the shared helpers (spec 69)', () => {
+  const SBd = require('../electron/seasonboard.cjs');
+  for (const todos of [{}, [null]]) {
+    const m = migrate({ seasonBoard: { 'petit-planet': { seasons: [], todos } } });
+    assert.doesNotThrow(() => SBd.storedTodoIds(m.seasonBoard, 'petit-planet', 'a'));
+    assert.doesNotThrow(() => SBd.cleanBoard(m.seasonBoard['petit-planet']));
+  }
+});
+
 test('customGames: older files get an empty list and the newest fixture keeps its games (spec 67)', () => {
   const CG = require('../electron/customgames.cjs');
   const builtIn = require('../electron/games/index.cjs');
@@ -380,6 +403,25 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
 });
 
+test('artifact inventory and domain runs survive migration; older gear loads with empty lists', () => {
+  const Gear = require('../electron/gear.cjs');
+  const file = '0.1.86-artifacts.json';
+  assert.deepEqual(Object.keys(raw(file)), ['gear'], 'sparse fixture: only this PR\'s key');
+  const { dir, store } = load(file);
+  store.flush();
+  const gear = new Store(dir).data.gear.genshin;
+  assert.equal(gear.pieces.length, 2);
+  assert.equal(gear.runs.length, 3);
+  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {}, companions: [] });
+  assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.pieces.length, 2);
+  assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.runs[2].domain, null);
+  // Everything the fixture does not hold loads as its default.
+  assert.deepEqual({ ...new Store(dir).data, gear: null }, { ...migrate({ gear: raw(file).gear }), gear: null });
+  // 0.1.9-gear.json has neither list: they read as empty.
+  const old = Gear.cleanGear(migrate(raw('0.1.9-gear.json')).gear);
+  for (const e of Object.values(old)) assert.deepEqual([e.pieces, e.runs], [[], []]);
+});
+
 test('ranks default to empty and survive a profile round trip', () => {
   assert.deepEqual(migrate({}).ranks, {});
   assert.deepEqual(migrate({ ranks: [] }).ranks, {});
@@ -410,4 +452,19 @@ test('gear: stored pieces survive upgrade and remain readable alongside legacy g
   assert.deepEqual(game.gear.slots.map(s => s.label), ['Head', 'Hands', 'Body', 'Feet', 'Planar Sphere', 'Link Rope']);
   const piece = gear.hsr.worn.asta.head;
   assert.deepEqual(Gear.cleanWorn(piece, game.gear), piece);
+});
+
+test('scanner games: scanned defaults to empty and the fixture keeps its reads; old log entries get a game', () => {
+  const Scanned = require('../electron/scanned.cjs');
+  const ScanLog = require('../electron/scanlog.cjs');
+  assert.deepEqual(EMPTY.scanned, {});
+  assert.deepEqual(migrate({ scanned: [] }).scanned, {}, 'a wrong type falls back to empty');
+  assert.deepEqual(load('0.1.86-ranks.json').store.data.scanned, {});
+  const d = load('0.1.96-scanner-games.json').store.data;
+  const hsr = { id: 'hsr', characters: ['march-7th'], gear: { props: [{ id: 'hp' }, { id: 'crit-rate' }] } };
+  assert.equal(Scanned.read(d.scanned, [hsr]).hsr['march-7th'].weapon.name, 'Made-up Cone');
+  const log = ScanLog.read(d.scanlog, 1797800000000);
+  assert.deepEqual(log.entries.map((e) => e.game), ['hsr', 'genshin'], 'the entry without a game is stamped as a Genshin read');
+  assert.equal(ScanLog.forGame(log, 'genshin').entries.length, 1);
+  assert.deepEqual(load('0.1.16-scanlog.json').store.data.scanlog.entries.map((e) => e.game), Array(6).fill('genshin'));
 });
