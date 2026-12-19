@@ -59,6 +59,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
       { type: 'new', area: 'Games', text: 'Genshin: track story quests and hangout endings' },
+      { type: 'new', area: 'Games', text: 'Collections page for Petit Planet. Type how many entries you have in each category and see what changed' },
       { type: 'new', area: 'Games', text: 'Bag shows which spare talent books you can craft into higher tiers after covering your plan' },
       { type: 'new', area: 'Games', text: 'Home journal in Petit Planet: track house and garden projects step by step' },
       { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },
