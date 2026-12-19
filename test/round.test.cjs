@@ -234,3 +234,40 @@ test('Skip is bound to its own row when two games run', () => {
   assert.equal(R.skip(r, T + 1, 'c'), r, 'a pending row has no Skip');
   assert.equal(R.skip(r, T + 1, 'zzz'), r, 'unknown id changes nothing');
 });
+
+// Codex on #301 (f776529): Start A, open B, skip A. B is open, so it is running, never current with Start.
+test('skipping A while B is already open makes B running', () => {
+  const T = 1765000000000;
+  let r = R.start(['a', 'b', 'c'], new Set(), T); // A is current (launch sent)
+  r = R.tick(r, new Set(['a']), T + 20e3);
+  r = R.tick(r, new Set(['a', 'b']), T + 40e3); // B opened while A runs: stays pending
+  assert.deepEqual(r.games.map((g) => g.status), ['running', 'pending', 'pending']);
+  const s = R.skip(r, T + 50e3, 'a', new Set(['a', 'b']));
+  assert.deepEqual(s.games.map((g) => g.status), ['skipped', 'running', 'pending']);
+  assert.equal(s.games[1].seenAt, T + 50e3);
+  // The same skip with B not open still promotes B to current (Start).
+  assert.deepEqual(R.skip(r, T + 50e3, 'a', new Set(['a'])).games.map((g) => g.status), ['skipped', 'current', 'pending']);
+  // Without a process list skip keeps the old order.
+  assert.deepEqual(R.skip(r, T + 50e3, 'a').games.map((g) => g.status), ['skipped', 'current', 'pending']);
+});
+
+test('skipping A while a later game C is open makes C running and leaves B pending', () => {
+  const T = 1765000000000;
+  let r = R.start(['a', 'b', 'c'], new Set(['a']), T);
+  const s = R.skip(r, T + 1, 'a', new Set(['a', 'c']));
+  assert.deepEqual(s.games.map((g) => g.status), ['skipped', 'pending', 'running']);
+});
+
+// Codex on #301 (f776529): close A while C is seen twice. C is the open game, so it runs; B is not offered Start.
+test('closing A while C is open makes C running, not B current', () => {
+  const T = 1765000000000;
+  let r = R.start(['a', 'b', 'c'], new Set(['a']), T);
+  r = R.tick(r, new Set(['c']), T + 20e3); // A missed once, C open
+  assert.deepEqual(r.games.map((g) => g.status), ['running', 'pending', 'pending']);
+  r = R.tick(r, new Set(['c']), T + 40e3); // A closed
+  assert.deepEqual(r.games.map((g) => g.status), ['done', 'pending', 'running']);
+  assert.equal(R.current(r).id, 'c');
+  r = R.tick(r, new Set(), T + 60e3);
+  r = R.tick(r, new Set(), T + 80e3); // C closed: B is next in order
+  assert.deepEqual(r.games.map((g) => g.status), ['done', 'current', 'done']);
+});

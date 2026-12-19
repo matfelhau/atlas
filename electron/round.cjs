@@ -53,6 +53,21 @@ function start(order, running, now) {
   return { startedAt: now, day: dayKey(now), games, launch };
 }
 
+// Picks what happens next once the active game is gone (closed or skipped), using the process list.
+// A pending game that is already open becomes running instead of the next one in order getting Start,
+// and a promoted game whose process is seen is running at once, so Start is never offered for an open game.
+function settle(games, running, now) {
+  const run = (g) => ({ ...g, status: 'running', seenAt: now, lastSeen: now, misses: 0 });
+  let next = games;
+  if (!next.some((g) => g.status === 'current' || g.status === 'running' || g.status === 'failed')) {
+    const open = next.find((g) => g.status === 'pending' && has(running, g.id));
+    if (open) return next.map((g) => (g === open ? run(g) : g));
+  }
+  next = promote(next);
+  if (next.some((g) => WAITING.includes(g.status) && has(running, g.id))) next = next.map((g) => (WAITING.includes(g.status) && has(running, g.id) ? run(g) : g));
+  return next;
+}
+
 // One process check. Returns the same object when nothing changed.
 function tick(round, running, now) {
   if (!round || round.endedAt) return round;
@@ -76,14 +91,8 @@ function tick(round, running, now) {
       games = games.map((g) => (g.id === other.id ? { ...g, status: 'running', seenAt: now, lastSeen: now, misses: 0 } : g.id === waiting.id ? { ...g, status: 'pending' } : g));
     }
   }
-  let next = promote(games);
+  const next = settle(games, running, now);
   if (next !== games) changed = true;
-  // A waiting game (current or failed) whose process is already seen is running, also right after it was promoted
-  // because the game before it closed. Then it never offers Start for a game that is open.
-  if (next.some((g) => WAITING.includes(g.status) && has(running, g.id))) {
-    changed = true;
-    next = next.map((g) => (WAITING.includes(g.status) && has(running, g.id) ? { ...g, status: 'running', seenAt: now, lastSeen: now, misses: 0 } : g));
-  }
   if (!changed) return round;
   const { launch, ...rest } = round; // launch only belongs to the answer of start()
   return { ...rest, games: next };
@@ -92,11 +101,12 @@ function tick(round, running, now) {
 const active = (g) => g.status === 'current' || g.status === 'running' || g.status === 'failed';
 
 // Skip a game and move on to the next pending one. id: the row whose Skip was pressed; without it, the first active game.
-function skip(round, now, id) {
+// running: the process list, so a game that is already open becomes running instead of getting Start.
+function skip(round, now, id, running) {
   if (!round || round.endedAt) return round;
   const i = id == null ? round.games.findIndex(active) : round.games.findIndex((g) => g.id === id && active(g));
   if (i < 0) return round;
-  const games = promote(round.games.map((g, k) => (k === i ? { ...g, status: 'skipped' } : g)));
+  const games = settle(round.games.map((g, k) => (k === i ? { ...g, status: 'skipped' } : g)), running, now);
   return { ...round, games, ...(games.some((g) => OPEN.includes(g.status)) ? {} : { endedAt: now }) };
 }
 

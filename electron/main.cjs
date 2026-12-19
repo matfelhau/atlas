@@ -867,7 +867,7 @@ ipcMain.handle('round', async (_e, action, gameId, order) => {
     await launchGame(gameId);
   } else if (action === 'skip') {
     if (gameId != null && !round?.games.some((x) => x.id === gameId)) return { ok: false };
-    round = Round.skip(round, now, gameId ?? undefined);
+    round = Round.skip(round, now, gameId ?? undefined, tracker?.running || new Set());
   }
   else if (action === 'end') round = Round.end(round, now);
   else return { ok: false };
