@@ -241,7 +241,7 @@ test('livestream: older files get an empty store key and the newest fixture keep
 });
 
 test('the savings reserve fixture loads unchanged and the reserve is kept after restart', () => {
-  const d = load('0.1.72-reserve.json').store.data;
+  const d = load('0.1.75-reserve.json').store.data;
   assert.deepEqual(d.savings.genshin, { welkin: true, extra: 0, reserve: 90 });
   assert.deepEqual(migrate(raw('0.1.39-gear-weapons.json')).savings.genshin.reserve, undefined);
 });
@@ -296,4 +296,16 @@ test('Gallery, Home journal and passes survive migration and reopening together'
   assert.deepEqual(reopened.gallery, gallery.gallery);
   assert.deepEqual(reopened.homeJournal, journal.homeJournal);
   assert.deepEqual(reopened.passes, gallery.passes);
+});
+
+test('older profiles start with unknown double drops, recorded zero survives migration', () => {
+  assert.deepEqual(migrate({}).doubleDrops, {});
+  const previous = raw('0.1.67-gallery-away.json');
+  assert.deepEqual(migrate(previous).doubleDrops, {});
+  const data = migrate(raw('0.1.74-double-drops.json'));
+  assert.deepEqual(data.gallery, previous.gallery);
+  assert.deepEqual(data.away, previous.away);
+  assert.deepEqual(data.passes, previous.passes);
+  assert.deepEqual(data.homeJournal, previous.homeJournal);
+  assert.equal(data.doubleDrops.genshin.books.used, 0);
 });

@@ -861,5 +861,13 @@
       "tags": {},
       "shots": {}
     }
+  },
+  "doubleDrops": {
+    "genshin": {
+      "books": {
+        "day": "2026-12-18",
+        "used": 0
+      }
+    }
   }
 }

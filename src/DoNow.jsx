@@ -34,7 +34,7 @@ export default function DoNow({ state, setPass, setCheck, setCheckMany, setEvent
       {d.rows.map((r) => (
         <div key={r.key} className="do-now-row">
           {byId[r.game]?.icon && <img src={byId[r.game].icon} alt="" />}
-          <div className="do-now-what"><b>{r.title}</b><span className="muted">{r.reason}</span></div>
+          <div className="do-now-what"><b>{r.title}{r.badge && <> <span className="chip strong" title={r.eventName}>{r.badge}</span></>}</b><span className="muted">{r.reason}</span></div>
           <button className="btn small" onClick={() => act(r)}>{BUTTON[r.kind]}</button>
         </div>
       ))}
