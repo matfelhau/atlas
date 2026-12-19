@@ -167,7 +167,9 @@ export function inventory(pieces = [], builds = {}, nameOf = (id) => id) {
     seen.add(sig);
     const w = worn.get(sig);
     const wearer = w ? w.char : null;
-    rows.push({ id: p.id, relic: p.relic, wearer, wearerName: wearer ? nameOf(wearer) : null, wearerKnown: !!wearer || !p.char, at: p.at, removable: !wearer });
+    // The stored wearer has no build loaded: we cannot tell whether the piece moved, so the owner is uncertain.
+    const uncertain = !wearer && !!p.char && !builds?.[p.char]?.relics?.length;
+    rows.push({ id: p.id, relic: p.relic, wearer, wearerName: wearer ? nameOf(wearer) : null, wearerKnown: !!wearer || !p.char, ownerUncertain: uncertain, at: p.at, removable: !wearer && !uncertain });
   }
   for (const [sig, w] of worn) {
     if (!seen.has(sig)) rows.push({ id: pieceId(w.relic), relic: w.relic, wearer: w.char, wearerName: nameOf(w.char), wearerKnown: true, at: w.at, removable: false });
@@ -179,6 +181,8 @@ export function inventory(pieces = [], builds = {}, nameOf = (id) => id) {
 // targetsFor(id) gives { stat: { min, max } }. Atlas suggests; nothing is changed in the game.
 export function verdict(row, builds, owned, targetsFor, nameOf = (id) => id) {
   if (row.wearer && row.wearerKnown) return { kind: 'keep', reason: 'In use' };
+  // An uncertain owner is never judged: it is neither Fodder nor removable.
+  if (row.ownerUncertain) return { kind: 'unknown', reason: 'Owner unknown: scan the character to judge this piece' };
   const candidates = [...new Set(owned || [])].filter((id) => Object.keys(targetsFor(id) || {}).length);
   const top = rankFits(row.relic, builds, candidates, targetsFor, 1, nameOf)[0];
   if (top?.kind === 'upgrade') return { kind: 'keep', reason: `Upgrade for ${nameOf(top.char)}` };

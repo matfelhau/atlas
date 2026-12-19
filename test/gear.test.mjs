@@ -259,3 +259,20 @@ test('planGearChange: removing a piece or run is local for samples and saved for
   assert.equal(planGearChange({ games, gear }, 'genshin', { removePiece: 'p-1', removeRun: 5 }), null);
   assert.equal(planGearChange({ games: [], gear }, 'genshin', { removePiece: 'p-1' }), null);
 });
+
+test('an owner we cannot confirm (no build loaded for the stored wearer) is never Fodder and never removable', () => {
+  const four = relic({ rarity: 4, main: { prop: P('HP'), value: 1 }, subs: [] });
+  for (const builds of [{}, { yelan: { relics: [] } }, undefined]) {
+    const [r] = inventory([piece({ char: 'yelan', relic: four })], builds);
+    assert.deepEqual([r.wearer, r.wearerKnown, r.ownerUncertain, r.removable], [null, false, true, false]);
+    const v = verdict(r, builds || {}, ['yelan', 'furina'], targetsFor);
+    assert.equal(v.kind, 'unknown');
+    assert.equal(invStats([r], [v]).fodder, 0);
+  }
+  // Same piece, no stored owner: still Unused, Fodder and removable. Loaded build without it: moved, still removable.
+  const [unused] = inventory([piece({ char: null, relic: four })], {});
+  assert.equal(verdict(unused, {}, ['yelan'], targetsFor).kind, 'fodder');
+  assert.equal(unused.removable, true);
+  const [moved] = inventory([piece({ char: 'yelan', relic: four })], { yelan: { relics: [relic({ level: 16 })] } });
+  assert.deepEqual([moved.ownerUncertain, moved.removable], [false, true]);
+});

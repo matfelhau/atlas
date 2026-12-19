@@ -79,7 +79,7 @@ function upsertWeapon(list, read, now) {
 
 function recordWeapon(all, gameIds, gameId, read, now) {
   if (!gameIds?.includes(gameId)) return null;
-  const base = cleanGear(all);
+  const base = gearForWrite(all);
   const entry = base[gameId] || EMPTY_ENTRY();
   const weapons = upsertWeapon(entry.weapons, read, now);
   return weapons && { ...base, [gameId]: { ...entry, weapons } };
@@ -181,12 +181,21 @@ function recordRun(all, gameIds, gameId, run, now) {
   if (!Array.isArray(gameIds) || !gameIds.includes(gameId)) return null;
   const r = cleanRun({ ...run, at: now });
   if (!r || r.five + r.four === 0) return null;
-  const base = cleanGear(all);
+  const base = gearForWrite(all);
   const entry = base[gameId] || EMPTY_ENTRY();
   const newest = entry.runs.reduce((m, x) => (!m || x.at >= m.at ? x : m), null);
   if (newest && newest.five === r.five && newest.four === r.four && Math.abs(r.at - newest.at) < RUN_REPEAT) return null;
   const runs = [...entry.runs, r].sort((a, b) => a.at - b.at).slice(-MAX_RUNS);
   return { ...base, [gameId]: { ...entry, runs } };
+}
+
+// A write must not discard sibling collections (worn, pieces, runs, weapons, ...) that it does not touch.
+// Known keys are validated; anything else the stored entry holds is carried over unchanged.
+// Only cleanGear's validated projection goes to the renderer.
+function gearForWrite(all) {
+  const clean = cleanGear(all);
+  for (const key of Object.keys(clean)) clean[key] = { ...all[key], ...clean[key] };
+  return clean;
 }
 
 function cleanGear(value) {
@@ -208,7 +217,7 @@ function cleanGear(value) {
 function applyGear(all, gameIds, gameId, value, owned = []) {
   if (!Array.isArray(gameIds) || !gameIds.includes(gameId) || !plain(value)) return null;
   if (Object.keys(value).length !== 1) return null;
-  const base = cleanGear(all);
+  const base = gearForWrite(all);
   const entry = base[gameId] || EMPTY_ENTRY();
   if ('last' in value) {
     const last = cleanLast(value.last);
@@ -265,4 +274,4 @@ function rendererChange(all, games, gameId, value, owned) {
   return gear && { gear, reply: gear[gameId].weapons };
 }
 
-module.exports = { rendererAction, rendererChange, MAX_WEAPONS, MAX_PIECES, MAX_RUNS, RUN_REPEAT, cleanPiece, cleanRun, upsertPiece, recordRun, pieceId, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, applyGear, recordScan, signature };
+module.exports = { rendererAction, rendererChange, MAX_WEAPONS, MAX_PIECES, MAX_RUNS, RUN_REPEAT, cleanPiece, cleanRun, upsertPiece, recordRun, pieceId, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, gearForWrite, applyGear, recordScan, signature };

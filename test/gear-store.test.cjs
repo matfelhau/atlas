@@ -210,3 +210,45 @@ test('set-gear takes one key: two keys in one value are rejected', () => {
   // The renderer cannot write pieces, runs or last directly.
   for (const key of ['pieces', 'runs', 'last', 'addPiece', 'addRun']) assert.equal(G.rendererChange(all, games, 'genshin', { [key]: [] }, []), null);
 });
+
+// Integration with #371 (worn gear): every write keeps the sibling collections it does not touch.
+const WORN = { yelan: { flower: { set: 'Golden Troupe', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_HP', value: 4780 }, subs: [], at: 3, src: 'manual' } } };
+const stored = () => ({ genshin: { last: last(), weapons: [], pieces: [], runs: [], worn: structuredClone(WORN) },
+  hsr: { last: null, weapons: [], pieces: [{ id: 'p-x', relic: relic(), char: null, at: 1 }], runs: [{ at: 2, domain: null, five: 1, four: 0 }], worn: structuredClone(WORN) } });
+
+test('every gear write keeps worn and the other collections it does not touch', () => {
+  const all = stored();
+  const ids = ['genshin', 'hsr'];
+  const keep = (next, id) => assert.deepEqual(next[id].worn, WORN, 'worn kept after ' + id);
+  const scan = G.recordScan(all, ids, 'genshin', { char: 'yelan', patch: { relic: relic() } }, 50);
+  keep(scan, 'genshin');
+  assert.equal(scan.genshin.pieces.length, 1);
+  assert.deepEqual(scan.hsr, all.hsr, 'the other game is untouched');
+  keep(G.recordRun(all, ids, 'genshin', { domain: 'Cinder', five: 1, four: 2 }, 60), 'genshin');
+  keep(G.applyGear(all, ids, 'genshin', { addWeapon: { weapon: 11501, level: 90, refinement: 1 } }), 'genshin');
+  keep(G.applyGear(all, ids, 'genshin', { owner: 'yelan' }, ['yelan']), 'genshin');
+  keep(G.recordWeapon(all, ids, 'genshin', { weapon: 11501, level: 90, refinement: 1 }, 5), 'genshin');
+  const hsr = G.applyGear(all, ids, 'hsr', { removePiece: 'p-x' });
+  keep(hsr, 'hsr');
+  assert.equal(hsr.hsr.runs.length, 1);
+  const run = G.applyGear(all, ids, 'hsr', { removeRun: 2 });
+  keep(run, 'hsr');
+  assert.equal(run.hsr.pieces.length, 1);
+  // The renderer projection stays validated: unknown keys are not handed out.
+  assert.deepEqual(Object.keys(G.cleanGear(all).genshin).sort(), ['last', 'pieces', 'runs', 'weapons']);
+});
+
+test('a write that edits only worn (as #371 does through gearForWrite) keeps pieces, runs and weapons', () => {
+  const all = stored();
+  all.hsr.weapons = [{ id: 'w-1', weapon: 20001, refinement: 1, level: 80, at: 1, src: 'manual' }];
+  const base = G.gearForWrite(all);
+  base.hsr.worn = {};
+  assert.equal(base.hsr.pieces.length, 1);
+  assert.equal(base.hsr.runs.length, 1);
+  assert.equal(base.hsr.weapons.length, 1);
+  assert.equal(base.genshin.worn.yelan.flower.at, 3);
+  assert.deepEqual(all.hsr.worn, WORN, 'the stored data is not mutated');
+  // A bad value in a known collection is still cleaned; a game with no entry gets the full default shape.
+  assert.deepEqual(G.gearForWrite({ genshin: { weapons: 'x', pieces: [1] } }).genshin.pieces, []);
+  assert.deepEqual(G.gearForWrite(null), {});
+});
