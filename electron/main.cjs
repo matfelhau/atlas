@@ -152,7 +152,7 @@ function state() {
   const act = demo.activity(store.data, useDemo, demoSessions, builds);
   const { owned, sampleOwned = [] } = act;
   const ids = new Set(shown.map((g) => g.id));
-  const sessions = [...act.sessions, ...(showDemoGame ? demo.customSessions() : [])].filter((x) => ids.has(x.game));
+  const sessions = demo.visibleSessions(act.sessions, showDemoGame).filter((x) => ids.has(x.game));
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   if (!dd.passes) samplePasses = null;

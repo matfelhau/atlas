@@ -86,3 +86,20 @@ test('setGames drops an open session under one minute like any other close', () 
   assert.deepEqual(store.data.active, {});
   assert.deepEqual(store.data.sessions, []);
 });
+
+test('removing an active game ends its session at the exact removal time, never in the future', () => {
+  const store = fakeStore();
+  const t = new Tracker(store, games, () => {});
+  const now = 10_000_000;
+  store.data.active.genshin = { start: now - 120_000, seen: now - 2_000 };
+  t.setGames(games.filter((g) => g.id !== 'genshin'), now);
+  assert.deepEqual(store.data.sessions, [{ game: 'genshin', start: now - 120_000, end: now - 2_000 + Tracker.INTERVAL / 2 > now ? now : now - 2_000 + Tracker.INTERVAL / 2 }]);
+  store.data.sessions.length = 0;
+  store.data.active.hsr = { start: now - 120_000, seen: now };
+  t.setGames(games.filter((g) => g.id !== 'genshin' && g.id !== 'hsr'), now);
+  assert.deepEqual(store.data.sessions, [{ game: 'hsr', start: now - 120_000, end: now }]);
+  store.data.sessions.length = 0;
+  store.data.active.zzz = { start: now - 55_000, seen: now };
+  t.setGames(games.filter((g) => !['genshin', 'hsr', 'zzz'].includes(g.id)), now);
+  assert.deepEqual(store.data.sessions, [], '55 s is below the minimum');
+});

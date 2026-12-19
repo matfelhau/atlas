@@ -43,12 +43,12 @@ class Tracker {
   }
   // Bytter listen over spill (et spill er lagt til, fjernet eller har fått ny prosess). Åpne økter for spill som er borte
   // eller har ny prosess avsluttes først, ved siste gang de ble sett. Andre åpne økter røres ikke.
-  setGames(games) {
+  setGames(games, now = Date.now()) {
     const next = Tracker.watch(games);
     for (const id of Object.keys(this.store.data.active)) {
       const n = next.find((g) => g.id === id);
       const old = this.games.find((g) => g.id === id);
-      if (!n || !old || n.exe.join() !== old.exe.join()) this.close(id, this.store.data.active[id].seen + INTERVAL / 2);
+      if (!n || !old || n.exe.join() !== old.exe.join()) this.close(id, Math.min(now, this.store.data.active[id].seen + INTERVAL / 2));
     }
     this.games = next;
     this.running = new Set([...this.running].filter((id) => next.some((g) => g.id === id)));

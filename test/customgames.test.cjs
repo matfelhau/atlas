@@ -318,3 +318,34 @@ test('re-adding a name reuses the most recently removed id, never an older one',
   const third = CG.add(data, builtIn, g2.filter((g) => g.id !== again.id), { name: 'Alpha', process: 'alpha2.exe', template: 'life-sim', accent: '#B2D976' }, 7);
   assert.notEqual(third.id, a.id);
 });
+
+test('removed games with retained history keep their identity past the cap of 50', () => {
+  const w = world();
+  assert.equal(addG(w, 'Alpha', 'alpha.exe').id, 'u-alpha');
+  w.data.sessions.push({ game: 'u-alpha', start: 1000, end: 2000 });
+  assert.equal(CG.remove(w.data, builtIn, 'u-alpha', 1), true);
+  for (let n = 0; n < 50; n++) {
+    const r = addG(w, `Later ${n}`, `later${n}.exe`, 2 + n);
+    assert.equal(r.ok, true);
+    assert.equal(CG.remove(w.data, builtIn, r.id, 100 + n), true);
+  }
+  w.data = reload(w.data);
+  assert.ok(w.data.customGamesRemoved.some((e) => e.id === 'u-alpha'), 'Alpha link survives the cap');
+  assert.equal(addG(w, 'Alpha', 'alpha.exe', 500).id, 'u-alpha');
+  assert.equal(w.data.sessions.filter((x) => x.game === 'u-alpha').length, 1);
+});
+
+test('removed games without history are still capped at 50', () => {
+  const w = world();
+  for (let n = 0; n < 60; n++) { const r = addG(w, `G${n}`, `g${n}.exe`, n); CG.remove(w.data, builtIn, r.id, n); }
+  assert.equal(w.data.customGamesRemoved.length, 50);
+});
+
+test('demo sessions of the sample game are never mixed with real sessions', () => {
+  const real = [{ game: 'genshin', start: 1, end: 3_600_001 }];
+  assert.deepEqual(demo.visibleSessions(real, true), real);
+  assert.deepEqual(demo.visibleSessions([], true).length, 12);
+  assert.equal(demo.visibleSessions(real, false).length, 1);
+  const onlyDemo = [{ game: 'genshin', start: 1, end: 2, demo: true }];
+  assert.equal(demo.visibleSessions(onlyDemo, true).length, 13);
+});

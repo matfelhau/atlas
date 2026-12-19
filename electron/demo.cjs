@@ -633,6 +633,13 @@ module.exports.customSessions = (now = Date.now()) => {
     return { game: module.exports.CUSTOM_GAMES[0].id, start, end: start + (1 + (i % 2) * 0.5 + (i % 3) * 0.25) * H, demo: true };
   });
 };
+// Øktene vinduet ser: demoøktene til demospillet legges bare til når alt annet også er demo (eller tomt).
+// Ekte økter og demoøkter blandes aldri, ellers teller demo med i personlige totaler.
+module.exports.visibleSessions = (actSessions, showDemoGame, now = Date.now()) => {
+  const list = Array.isArray(actSessions) ? actSessions : [];
+  if (!showDemoGame || list.some((x) => !x?.demo)) return list;
+  return [...list, ...module.exports.customSessions(now)];
+};
 // Listen vinduet ser: dine egne spill, ellers (med Demo data på) demospillet merket demo.
 // data (valgfri): lagrede data. Har brukeren egne økter (eller et fjernet spill) under demo-id-en, vises ikke demoen,
 // så 12 demoøkter aldri blandes med en lagret rest.

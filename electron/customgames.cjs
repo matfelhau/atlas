@@ -157,7 +157,8 @@ function applyRemove(list, id) {
 // Fjernede spill (store.customGamesRemoved): { id, name, removed }. De husker hvilken id et spill hadde, så et spill som
 // legges til igjen får tilbake økter og mål, og en ny, urelatert oppføring aldri arver dem ved et tilfelle.
 const REMOVED_MAX = 50;
-function cleanRemoved(raw) {
+// keep: id-er som aldri skal strykes av taket (historikk finnes ennå). Taket gjelder bare de øvrige.
+function cleanRemoved(raw, keep = new Set()) {
   if (!Array.isArray(raw)) return [];
   const seen = new Set();
   const out = [];
@@ -168,16 +169,22 @@ function cleanRemoved(raw) {
     seen.add(e.id);
     out.push({ id: e.id, name, removed: Number.isFinite(e.removed) ? e.removed : 0 });
   }
-  return out.slice(-REMOVED_MAX);
+  const loose = out.filter((e) => !keep.has(e.id));
+  const drop = new Set(loose.slice(0, Math.max(0, loose.length - REMOVED_MAX)).map((e) => e.id));
+  return out.filter((e) => !drop.has(e.id));
 }
 
 // Alle u-id-er som allerede er brukt av data: fjernede spill og alt som er lagret under en spill-id (økter, mål, journal ...).
-function reservedIds(data) {
-  const out = new Set(cleanRemoved(data?.customGamesRemoved).map((e) => e.id));
+function dataIds(data) {
+  const out = new Set();
   if (!isObj(data)) return out;
   if (Array.isArray(data.sessions)) for (const x of data.sessions) if (typeof x?.game === 'string' && ID.test(x.game)) out.add(x.game);
   for (const v of Object.values(data)) if (isObj(v)) for (const k of Object.keys(v)) if (ID.test(k)) out.add(k);
   return out;
+}
+function reservedIds(data) {
+  const used = dataIds(data);
+  return new Set([...cleanRemoved(data?.customGamesRemoved, used).map((e) => e.id), ...used]);
 }
 
 // Legger til i data (store.data). Gir { ok: true, id } eller { ok: false, field, error }. games: alle nåværende spill.
@@ -188,7 +195,7 @@ function add(data, builtIn, games, input, now) {
   const r = checkEntry(clean, games);
   if (!r.ok) return { ok: false, field: r.field, error: r.error };
   const cur = cleanCustomGames(data.customGames, builtIn);
-  const gone = cleanRemoved(data.customGamesRemoved);
+  const gone = cleanRemoved(data.customGamesRemoved, dataIds(data));
   const taken = new Set([...builtIn.map((g) => g.id), ...cur.map((e) => e.id)]);
   // Bare den sist fjernede med dette navnet (listen er i rekkefølge) kan gjenbrukes. Er den opptatt, lages ny id:
   // aldri fall tilbake til en eldre, da kunne historikken havne hos feil spill (Alpha fjernet, Beta omdøpt til Alpha og fjernet).
@@ -224,8 +231,8 @@ function remove(data, builtIn, id, now) {
   const next = old ? applyRemove(cur, id) : null;
   if (!next) return false;
   data.customGames = next;
-  data.customGamesRemoved = [...cleanRemoved(data.customGamesRemoved).filter((e) => e.id !== id), { id, name: old.name, removed: Number.isFinite(now) ? now : 0 }].slice(-REMOVED_MAX);
+  data.customGamesRemoved = cleanRemoved([...cleanRemoved(data.customGamesRemoved, dataIds(data)).filter((e) => e.id !== id), { id, name: old.name, removed: Number.isFinite(now) ? now : 0 }], dataIds(data));
   return true;
 }
 
-module.exports = { MAX, NAME_MAX, PROCESS_MAX, SOURCES, TEMPLATES, ACCENTS, BLOCKED, cleanName, cleanProcess, slugId, checkEntry, fieldErrors, cleanCustomGames, gameShape, toGame, applyAdd, applyEdit, applyRemove, cleanRemoved, reservedIds, add, edit, remove };
+module.exports = { MAX, NAME_MAX, PROCESS_MAX, SOURCES, TEMPLATES, ACCENTS, BLOCKED, cleanName, cleanProcess, slugId, checkEntry, fieldErrors, cleanCustomGames, gameShape, toGame, applyAdd, applyEdit, applyRemove, cleanRemoved, dataIds, reservedIds, add, edit, remove };
