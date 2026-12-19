@@ -6,6 +6,20 @@ const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
 const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds', 'season-board'];
 const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
 
+test('ranks follows Roster with the game label and falls back to Roster without the feature', () => {
+  const game = { id: 'example', genre: 'gacha', ranks: { plural: 'Stars' } };
+  const route = resolve(['characters', 'ranks'], game);
+  assert.equal(route.item, '');
+  assert.equal(route.view, 'ranks');
+  const visible = pick(menuFor(game, ['characters', 'ranks']), route);
+  assert.equal(visible.view, 'ranks');
+  assert.equal(visible.item.views[0].key, 'roster');
+  assert.deepEqual(visible.item.views[1], { key: 'ranks', label: 'Stars', href: '#/game/example/characters/ranks' });
+  const hidden = pick(menuFor(game, ['characters']), route);
+  assert.equal(hidden.view, 'roster');
+  assert.ok(!hidden.item.views.some((v) => v.key === 'ranks'));
+});
+
 test('gacha with every feature has the four sections', () => {
   const m = menuFor(gacha, ALL);
   assert.deepEqual(keys(m), [

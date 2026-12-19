@@ -3,6 +3,7 @@
 // Pakken er med vilje et eget, selvstendig format, så den senere kan lastes opp til skylagring.
 // Bare egne data tas med; cache som banners.json og events.json hentes på nytt av seg selv.
 const fs = require('fs');
+const { isDeepStrictEqual } = require('node:util');
 const crypto = require('crypto');
 const path = require('path');
 const { EMPTY, validSession } = require('./migrate.cjs');
@@ -37,10 +38,13 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 // Samler brukerfilene i dir. Filer som mangler eller ikke kan leses, hoppes over (en ødelagt
 // fil skal aldri skrive over en god backup).
-function bundle(dir, { at = Date.now(), version = '' } = {}) {
+function bundle(dir, { at = Date.now(), version = '', daily = false } = {}) {
   const files = {};
   for (const f of FILES) {
-    try { files[f] = readJson(path.join(dir, f)); } catch { /* mangler eller ødelagt */ }
+    try { files[f] = readJson(path.join(dir, f)); } catch (err) {
+      // Ved lesefeil må dagskopien vente til neste forsøk. Manglende filer og ugyldig JSON hoppes over.
+      if (daily && err.code !== 'ENOENT' && !(err instanceof SyntaxError)) return null;
+    }
   }
   return { format: FORMAT, at, version: String(version), files };
 }
@@ -59,9 +63,11 @@ function writeAtomic(file, text) {
 }
 
 // Lager en backup av gitt type. Gir filnavnet, eller null hvis det ikke finnes data å ta vare på.
-function create(dir, kind, { at = Date.now(), version = '' } = {}) {
-  const b = bundle(dir, { at, version });
+function create(dir, kind, { at = Date.now(), version = '', preserve = [] } = {}) {
+  const b = bundle(dir, { at, version, daily: kind === 'daily' });
   if (!valid(b)) return null;
+  // Ikke erstatt dagens fil eller bruk en plass i kvoten med en kopi som ikke kan gjenopprettes.
+  if (kind === 'daily' && (!inspect(b).ok || !preservesEntries(b.files, preserve))) return null;
   let name = fileName(kind, at);
   if (kind !== 'daily') {
     const folder = path.join(dir, DIR);
@@ -109,12 +115,13 @@ function prune(dir, protectedName = null, dailyName = null) {
     // Navnene sorterer kronologisk (dato, så klokkeslett).
     const mine = names.filter((n) => parseName(n)?.kind === kind).sort().reverse();
     if (mine.length <= KEEP[kind]) continue;
-    // Unreadable copies must not evict a usable backup. Leave them for recovery.
+    // Only restorable copies count against the quota. Leave damaged ones for recovery.
+    const restorable = (name) => inspect(load(dir, name)).ok;
     // An update may prune before auto() has checked today's daily copy.
     const keep = kind === 'daily' && dailyName ? dailyName : protectedName;
-    let remaining = KEEP[kind] - (mine.includes(keep) && load(dir, keep) ? 1 : 0);
+    let remaining = KEEP[kind] - (mine.includes(keep) && restorable(keep) ? 1 : 0);
     for (const n of mine) {
-      if (n === keep || !load(dir, n)) continue;
+      if (n === keep || !restorable(n)) continue;
       if (remaining > 0) {
         remaining--;
         continue;
@@ -126,13 +133,28 @@ function prune(dir, protectedName = null, dailyName = null) {
   return removed;
 }
 
-// list() skips unreadable files. Only replace a missing or demonstrably broken daily copy.
-function needsDaily(dir, at) {
+// En delvis skadet kopi kan fortsatt ha den eneste lesbare historikken.
+function preservesEntries(files, preserve) {
+  return preserve.every(([file, chars]) => file in files && Object.entries(chars).every(
+    ([id, entry]) => isDeepStrictEqual(files[file].chars?.[id], entry)
+  ));
+}
+
+// list() kan vise pakker som ikke kan gjenopprettes. Les dagens fil direkte
+// for å skille manglende eller ødelagt innhold fra midlertidige lesefeil.
+// null betyr ingen skriving. Ellers må erstatningen ha alle lesbare tilleggsfiler.
+function dailyRequirements(dir, at) {
+  let pack;
   try {
-    return !valid(readJson(path.join(dir, DIR, fileName('daily', at))));
+    pack = readJson(path.join(dir, DIR, fileName('daily', at)));
   } catch (err) {
-    return err.code === 'ENOENT' || err instanceof SyntaxError;
+    return err.code === 'ENOENT' || err instanceof SyntaxError ? [] : null;
   }
+  const { ok, problems } = inspect(pack);
+  if (ok) return null;
+  if (!isObj(pack?.files)) return [];
+  return OPTIONAL.filter(f => f in pack.files && !problems.some(p => p.file === f))
+    .map(f => [f, pack.files[f].chars ?? {}]);
 }
 
 // Kalles ved oppstart (før dataene lastes) og jevnlig mens Atlas kjører.
@@ -148,8 +170,9 @@ function auto(dir, { at = Date.now(), version = '' } = {}) {
     const n = create(dir, 'update', { at, version });
     if (n) made.push(n);
   }
-  if (!all.some((b) => b.kind === 'daily' && b.day === dayKey(at)) && needsDaily(dir, at)) {
-    const n = create(dir, 'daily', { at, version });
+  const preserve = dailyRequirements(dir, at);
+  if (preserve !== null) {
+    const n = create(dir, 'daily', { at, version, preserve });
     if (n) made.push(n);
   }
   return made;
@@ -207,7 +230,7 @@ const UNHASHED = ['version', 'active', 'visit']; // left out of the confirmation
 // Toppnivånøkler i atlas-data.json som er delt opp per spill-id.
 // Seksjoner i atlas-data.json som er nøklet på spill-id ({ genshin: ... }). test/backup.test.cjs krever at hver
 // nøkkel i EMPTY (electron/migrate.cjs) står i én av listene under, så en ny seksjon må plasseres her.
-const GAME_SECTIONS = ['owned', 'doubleDrops', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'passes',
+const GAME_SECTIONS = ['ranks', 'owned', 'doubleDrops', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'passes',
   'updateDay', 'events', 'versionNotes', 'weeklyBosses', 'story', 'eventLog', 'sessionPlan', 'progress', 'resinLog', 'realm', 'livestream', 'welcome', 'homeJournal', 'seasonBoard', 'gallery'];
 // Nøklet på "<spill>:<øktstart>" (Journal-notater og korrigert spilletid).
 const SESSION_SECTIONS = ['journal', 'away'];

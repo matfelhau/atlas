@@ -9,6 +9,24 @@ const modules = { genshin: { characters: [furina], find: () => furina, label: (n
 const genshin = { id: 'genshin', name: 'Genshin Impact', features: ['characters', 'banners'] };
 const nte = { id: 'nte', name: 'Neverness to Everness', features: [] };
 
+test('ranks requires both a character list and lookup, without build details', () => {
+  const game = { id: 'example', features: ['ranks'] };
+  for (const example of [{ characters: [furina] }, { find: () => furina }]) {
+    assert.deepEqual(features(game, { example }), []);
+  }
+  assert.deepEqual(features(game, { example: modules.genshin }), ['ranks']);
+});
+
+test('the registered Star Rail roster has unique ids and resolves every character', async () => {
+  await import('./helpers/render.mjs');
+  const { gameModule, features: enabled } = await import('../src/games/index.js');
+  const mod = gameModule('hsr');
+  assert.deepEqual(enabled({ id: 'hsr', features: ['characters', 'ranks'] }), ['characters', 'ranks']);
+  assert.ok(mod.characters.length > 0);
+  assert.equal(new Set(mod.characters.map((c) => c.id)).size, mod.characters.length);
+  for (const c of mod.characters) assert.equal(mod.find(c.id)?.name, c.name);
+});
+
 test('story needs the character module and checked data', () => {
   const game = { ...genshin, features: ['story'] };
   assert.deepEqual(features(game, modules), []);
@@ -59,7 +77,7 @@ test('teams tab needs both a characters module and a teams config', () => {
 });
 
 test('the genshin module carries the Genshin team modes, resonance and theater seasons', () => {
-  // Samme felt som MODULES.genshin i src/games/index.js (som ikke kan lastes i Node pga. JSON-importene).
+  // Samme felt som MODULES.genshin i src/games/index.js.
   const mod = { ...modules.genshin, teams: TEAMS, elements: [['Pyro'], ['Hydro'], ['Anemo'], ['Electro'], ['Dendro'], ['Cryo'], ['Geo']] };
   assert.deepEqual(features({ id: 'genshin', features: ['teams'] }, { genshin: mod }), ['teams']);
   assert.deepEqual(mod.teams.groups.map((g) => g.title), ['Spiral Abyss', 'Imaginarium Theater', 'Overworld']);
