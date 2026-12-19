@@ -46,6 +46,8 @@ module.exports = {
     steps: null,
   },
   ranks: { word: 'Constellation', plural: 'Constellations', short: 'C', max: 6 },
+  // Weekly bosses (#117, #151): values from before the config existed. The boss list comes from the details file.
+  weeklyBosses: { name: 'Weekly bosses', runs: 3, cost: 30, after: 60, unit: 'resin', bosses: null },
   windowTitles: ['Genshin Impact'],
   gallery: { wishReader: false },
   story: { reader: false },

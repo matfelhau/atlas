@@ -19,6 +19,7 @@
 //   roles           role keys and built level for the Gaps matrix
 //   patchChanges    { updated, versions } fra <id>-patch-changes.json: offisielle endringer per versjon (src/patchChanges.js, electron/patchchanges.cjs); krever characters
 //   targetPresets   { [karakter-id]: mål } forslag til byggemål (src/targets.js)
+//   bond            { name, level, max, close, tab } bond level per character on the Characters bond page (see genshin-bond.js, src/friendship.js); krever loadDetails
 //   loadDetails()   valgfritt: lastes for rostertabellen (karakterdetaljer med build-id og settnavn)
 import * as genshin from './genshin.js';
 import * as hsr from './hsr.js';
@@ -28,6 +29,7 @@ import { ENDGAME } from './genshin-endgame.js';
 import { ROLES } from './genshin-roles.js';
 import PATCH_CHANGES from '../data/genshin-patch-changes.json';
 import TARGET_PRESETS from '../data/genshin-targets.json';
+import { BOND as GENSHIN_BOND } from './genshin-bond.js';
 import { GOALS } from './genshin-goals.js';
 import { PULLS as GENSHIN_PULLS } from './genshin-pulls.js';
 import { PULLS as HSR_PULLS } from './hsr-pulls.js';
@@ -55,6 +57,7 @@ const MODULES = {
     updateDay: { currency: 'primos' },
     roles: ROLES,
     patchChanges: PATCH_CHANGES,
+    bond: GENSHIN_BOND,
   },
 };
 

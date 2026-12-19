@@ -173,6 +173,7 @@ test('generated images escape the name', () => {
 test('validate accepts a minimal game and the optional fields', () => {
   assert.doesNotThrow(() => validate(base()));
   assert.doesNotThrow(() => validate({ ...base(), patches: { open: '09:00 UTC+8', known: [['1.0', '2026-12-04']] } }));
+  assert.doesNotThrow(() => validate({ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: '2026-12-18', at: '04:00 UTC+1' }, { name: 'B', every: 14, from: '2026-12-18', until: '2027-03-01', at: '04:00 UTC+1' }] }));
   assert.doesNotThrow(() => validate({ ...base(), resets: [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }, { name: 'B', every: 14, from: '2026-12-18', at: '04:00 UTC-5' }] }));
 });
 
@@ -200,6 +201,10 @@ test('validate rejects broken game files with a clear message', () => {
     [{ ...base(), resets: [{ name: 'A', monthly: 31, at: '04:00 UTC+1' }] }, /monthly/],
     [{ ...base(), resets: [{ name: 'A', monthly: 1, every: 7, from: '2026-01-01', at: '04:00 UTC+1' }] }, /either/],
     [{ ...base(), resets: [{ name: 'A', monthly: 1 }] }, /at/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: '2026-12-17', at: '04:00 UTC+1' }] }, /until.*before/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: '2027-02-30', at: '04:00 UTC+1' }] }, /until.*real date/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: 'soon', at: '04:00 UTC+1' }] }, /until.*real date/],
+    [{ ...base(), resets: [{ name: 'A', every: 14, from: '2026-12-18', until: 20270101, at: '04:00 UTC+1' }] }, /until.*real date/],
     [null, /not an object/],
   ];
   for (const [g, why] of bad) assert.throws(() => validate(g), why, JSON.stringify(g));
@@ -306,4 +311,43 @@ test('Petit Planet enables named groups and cooldownsText requires both strings'
   for (const cooldownsText of [null, {}, { title: ' ', sub: 'sub' }, { title: 'Title', sub: 2 }]) {
     assert.throws(() => validate({ ...base(), cooldownsText }), /cooldownsText/);
   }
+});
+
+test('weeklyBosses config is validated (#151)', () => {
+  const wb = (o) => ({ ...base(), weeklyBosses: { name: 'Echo of War', runs: 3, cost: 30, after: 0, unit: 'power', bosses: [{ id: 'a-b', name: 'A B' }], ...o } });
+  assert.doesNotThrow(() => validate(wb({})));
+  assert.doesNotThrow(() => validate(wb({ runs: null, cost: null, after: null, bosses: null })));
+  assert.doesNotThrow(() => validate(wb({ bosses: [] })));
+  assert.doesNotThrow(() => validate({ ...base() }));
+  for (const g of games.filter((x) => x.weeklyBosses)) assert.doesNotThrow(() => validate(g), g.id);
+  assert.throws(() => validate(wb({ runs: 0 })), /runs/);
+  assert.throws(() => validate(wb({ runs: 11 })), /runs/);
+  assert.throws(() => validate(wb({ runs: 1.5 })), /runs/);
+  assert.throws(() => validate(wb({ cost: 0 })), /cost/);
+  assert.throws(() => validate(wb({ after: -1 })), /after/);
+  assert.throws(() => validate(wb({ after: 1000 })), /after/);
+  assert.throws(() => validate(wb({ unit: undefined })), /unit/);
+  assert.throws(() => validate(wb({ unit: 'x'.repeat(21) })), /unit/);
+  assert.throws(() => validate(wb({ name: '' })), /name/);
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a', name: 'A' }, { id: 'a', name: 'B' }] })), /bosses/);
+  assert.throws(() => validate(wb({ bosses: [{ id: 'Abc', name: 'A' }] })), /bosses/);
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a', name: '' }] })), /bosses/);
+  assert.throws(() => validate(wb({ bosses: Array.from({ length: 41 }, (_, i) => ({ id: `b${i}`, name: 'B' })) })), /bosses/);
+  assert.doesNotThrow(() => validate(wb({ bosses: Array.from({ length: 40 }, (_, i) => ({ id: `b${i}`, name: 'B' })) })));
+  assert.throws(() => validate(wb({ bosses: 'x' })), /bosses/);
+  // Same id rule as the stored ticks (electron/weeklybosses.cjs validBoss): a string of 1 to 80 characters.
+  assert.throws(() => validate(wb({ bosses: [{ id: 5, name: 'Five' }] })), /bosses/, 'numeric id');
+  assert.throws(() => validate(wb({ bosses: [{ id: ['a'], name: 'A' }] })), /bosses/, 'array id coerced to a string');
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a'.repeat(81), name: 'A' }] })), /bosses/, 'id over 80 characters');
+  assert.doesNotThrow(() => validate(wb({ bosses: [{ id: 'a'.repeat(80), name: 'A' }] })));
+  assert.throws(() => validate({ ...base(), weeklyBosses: 'x' }), /object/);
+});
+
+test('Genshin and Star Rail carry their weeklyBosses config (#151)', () => {
+  const by = Object.fromEntries(games.map((g) => [g.id, g]));
+  assert.deepEqual(by.genshin.weeklyBosses, { name: 'Weekly bosses', runs: 3, cost: 30, after: 60, unit: 'resin', bosses: null });
+  assert.deepEqual(by.hsr.weeklyBosses, { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] });
+  assert.ok(by.hsr.features.includes('endgame'));
+  assert.equal(by.zzz.features.includes('endgame'), false);
+  assert.equal(by.nte.features.includes('endgame'), false);
 });

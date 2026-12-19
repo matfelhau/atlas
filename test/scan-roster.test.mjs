@@ -75,9 +75,21 @@ test('characters that are not owned are excluded; empty owned list gives []', ()
   assert.deepEqual(rosterStatus(chars, undefined, builds, opts), []);
 });
 
-test('demo builds and missing builds give no rows, never fake statuses', () => {
+test('demo builds give no rows, never fake statuses', () => {
   assert.deepEqual(rosterStatus(chars, ['a'], { demo: true, chars: { 1: b(full) } }, opts), []);
-  assert.deepEqual(rosterStatus(chars, ['a'], undefined, opts).length, 0);
+});
+
+test('owned characters without builds count as owned but not scanned', () => {
+  for (const builds of [undefined, null, {}]) {
+    const rows = rosterStatus(chars, ['a'], builds, opts);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].state, 'none');
+    assert.equal(rows[0].scanned, null);
+    assert.deepEqual(rows[0].done, []);
+    assert.deepEqual(tally(rows), { complete: 0, partial: 0, none: 1, total: 1 });
+    assert.notEqual(nextUp(rows), null);
+  }
+  assert.deepEqual(rosterStatus(chars, [], undefined, opts), []);
 });
 
 test('stale after 14 days, not for a scan that never happened', () => {
@@ -96,4 +108,20 @@ test('tally and tabList', () => {
   assert.equal(tabList(['Weapon']), 'Weapon');
   assert.equal(tabList(['Weapon', 'Talents']), 'Weapon and Talents');
   assert.equal(tabList(['Attributes', 'Weapon', 'Talents']), 'Attributes, Weapon and Talents');
+});
+
+test('bondTab names the bond step; default is Profile', () => {
+  const rows = rosterStatus(chars, ['a'], { chars: { 1: b({ ...full, friendship: false }) } }, { ...opts, withFriendship: true });
+  assert.deepEqual(nextUp(rows), { id: 'a', name: 'Amber', tabs: ['Profile'] });
+  assert.deepEqual(nextUp(rows, 'Info').tabs, ['Info']);
+  assert.deepEqual(nextUp(rows, undefined).tabs, ['Profile']);
+  assert.equal(FRIENDSHIP_STEP.tab, 'Profile');
+  const [r] = rosterStatus(chars, ['a'], { chars: { 1: b(full) } }, { ...opts, withFriendship: true, bondTab: 'Info' });
+  assert.deepEqual(r.missing, ['friendship']);
+});
+
+test('string owned ids match numeric character ids', async () => {
+  const { rosterStatus } = await import('../src/scanRoster.js');
+  const rows = rosterStatus([{ id: 7, name: 'Seven', enka: 7 }], ['7'], { chars: {} }, { enkaOf: (c) => c.enka });
+  assert.equal(rows.length, 1);
 });

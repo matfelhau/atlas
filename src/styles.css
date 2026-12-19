@@ -253,15 +253,19 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .kv { display: flex; justify-content: space-between; font-size: 13px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 .heat { display: grid; gap: 3px; }
-.heat-row { display: grid; grid-template-columns: 14px repeat(24, 1fr); gap: 2px; align-items: center; }
+.heat-row { display: grid; grid-template-columns: 28px repeat(24, 1fr); gap: 2px; align-items: center; }
 .heat-row i { aspect-ratio: 1; border-radius: 2px; background: var(--raised); }
 .heat-row i.on { background: var(--accent); }
 .heat-row i.cross:not(.on) { background: var(--line); }
 .heat-row i.at { outline: 2px solid var(--text); outline-offset: 1px; position: relative; z-index: 1; }
 .heat-day { font-size: 10px; color: var(--dim); }
 .heat-day.hl { color: var(--text); font-weight: 700; }
-.heat-axis { grid-template-columns: 14px repeat(4, 1fr); margin-top: 2px; }
+.heat-axis { grid-template-columns: 28px repeat(4, 1fr); margin-top: 2px; }
 .heat-axis span { font-size: 10px; color: var(--dim); }
+.when .statbar { grid-template-columns: repeat(2, 1fr); margin-top: 12px; }
+.when .big.unknown { color: var(--dim); }
+.when .w-head .w-note { margin-left: auto; }
+.when p.muted { margin: 8px 0 0; }
 
 .roster { display: grid; gap: 7px; }
 .roster-row { display: grid; grid-template-columns: 20px 64px 1fr 44px; align-items: center; gap: 8px; font-size: 13px; }
@@ -1812,6 +1816,15 @@ button.chip { margin-top: 0; }
   .wn-highlights { grid-template-columns: 1fr; }
 }
 
+/* Your games (Settings › Games): bare plassering */
+.cg-side { display: flex; align-items: center; gap: 12px; }
+.cg-tag { display: inline-flex; margin-top: -8px; }
+.cg-form { display: grid; gap: 16px; padding: 16px 0 4px; border-top: 1px solid var(--line); }
+.cg-field { display: grid; gap: 6px; justify-items: start; }
+.cg-form .search { width: 100%; max-width: 320px; }
+.cg-templates { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: start; width: 100%; }
+.cg-colours { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.your-games + .widget { margin-top: 16px; }
 /* Busy day (spec 144): layout only */
 .busy-switch { margin-left: auto; display: flex; align-items: center; gap: 8px; align-self: center; }
 .busy-switch + .head-actions { margin-left: 0; }
