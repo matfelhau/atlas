@@ -170,11 +170,23 @@ module.exports.SCANS = {
 
 // Demo-plan og ønskeliste (Test-teamets forslag), så Plan, By source, Endgame og Odds viser fylte sider i demo-modus.
 // Legges bare på i minnet når brukeren ikke har egen plan eller ønskeliste, og lagres aldri.
+// All weekdays have one matching open domain in the sample plan.
+module.exports.doubleDrops = function doubleDrops(now) {
+  const { dayNum, weekday, keyOf } = require('./checklist.cjs');
+  const day = dayNum(now, { hour: 4, utcOffset: 1 });
+  const series = ['light', 'freedom', 'justice', 'light', 'freedom', 'justice', 'light'][weekday(day)];
+  return {
+    gameId: 'genshin', id: 'demo-double', name: 'Demo double drops', source: 'domain',
+    sourceIds: ['books-' + series], dailyCap: 3, start: keyOf(day - 1), end: keyOf(day + 3), at: '04:00 UTC+1',
+  };
+};
+
 module.exports.PLAN = [
   { id: 'demo-1', char: 'raiden-shogun', kind: 'talent', slot: 2, from: 6, to: 9 },
   { id: 'demo-2', char: 'furina', kind: 'talent', slot: 1, from: 6, to: 8 },
   { id: 'demo-3', char: 'nahida', kind: 'talent', slot: 1, from: 6, to: 9 },
   { id: 'demo-4', char: 'kamisato-ayaka', kind: 'level', from: 80, to: 90 },
+  { id: 'demo-5', char: 'sucrose', kind: 'talent', slot: 1, from: 6, to: 8 },
 ];
 module.exports.WISHLIST = ['neuvillette', 'mavuika'];
 
@@ -277,7 +289,9 @@ module.exports.bag = (now = Date.now()) => {
     for (let l = it.from + 1; l <= it.to; l++) for (const [id, n] of costs[`lvl${l}`] || []) if (id !== 202) need[id] = (need[id] || 0) + n;
   }
   const ids = Object.keys(need).sort((a, b) => need[b] - need[a] || a.localeCompare(b));
-  const [short1, short2, enough, held, typed] = ids;
+  // Keep Justice covered so its spare guides stay optional when the plan grows.
+  const typed = '104343'; // Philosophies of Justice
+  const [short1, short2, enough, held] = ids.filter(id => id !== typed);
   const item = (count, ago, conf, src = 'scan') => ({ count, at: now - ago * H, conf, src });
   return {
     items: {
