@@ -230,7 +230,9 @@ test('demo wallet log is added only with demo on and an empty real log', () => {
   assert.deepEqual(W.cleanLog(list, NOW), list, 'passes the shared cleaner');
   assert.equal(demo.withDemoData({}, false, NOW).walletLog, undefined);
   const real = { genshin: [{ at: NOW - 1000, currency: 10, items: 0, src: 'manual' }] };
-  assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined);
+  // Spec 124: the sample log only comes with no real log and no saved wallet. An own log is never replaced (Savings keeps it).
+  assert.equal(demo.withDemoData({ pulls: { genshin: { wallet: { currency: 10, items: 0 } } }, walletLog: real }, true, NOW).walletLog, undefined);
+  assert.equal(demo.withDemoData({ walletLog: real }, true, NOW).walletLog, undefined, 'own log kept next to an emptied balance');
   assert.deepEqual(demo.withDemoData({ walletLog: { hsr: real.genshin } }, true, NOW).walletLog.hsr, real.genshin, 'other games are kept');
 });
 
@@ -256,6 +258,14 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(b.reveals.map((r) => [r.name, r.verdict]), [['Demo character A', 'want'], ['Demo character B', 'maybe'], ['Demo weapon', 'skip'], ['Demo event', null]]);
   assert.equal(b.reveals.filter((r) => r.note).length, 1);
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
+});
+
+test('demo wallet log only comes with the demo wallet, so a saved wallet has no made-up date', () => {
+  const own = { genshin: { wallet: { currency: 1600, items: 2 } } };
+  assert.equal(demo.withDemoData({ pulls: own }, true, NOW).walletLog, undefined, 'saved wallet, empty log');
+  assert.equal(demo.withDemoData({ pulls: { genshin: { pity: { character: 3 } } } }, true, NOW).walletLog, undefined, 'partly filled profile');
+  assert.ok(demo.withDemoData({}, true, NOW).walletLog.genshin.length > 0, 'pure demo still has the sample log');
+  assert.ok(demo.withDemoData({ pulls: own, walletLog: { genshin: [{ at: 5 }] } }, true, NOW).walletLog === undefined, 'own log is left alone');
 });
 
 test('demo Session plan template shows only without a stored plan and is stripped before saving (spec 144)', () => {
