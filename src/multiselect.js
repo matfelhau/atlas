@@ -93,3 +93,13 @@ export function resultText(kind, r = {}) {
   }
   return '';
 }
+
+// Hvordan rutenettet starter fra lenkens siste ledd (#/game/<id>/characters/<initial>).
+// 'scan-status' og 'friendship' åpner en modus, 'select' slår på valgmodus; ingen av dem er søketekst.
+const START_MODES = { 'scan-status': 'scan', friendship: 'friendship' };
+export function startState(initial = '') {
+  const text = typeof initial === 'string' ? initial : '';
+  const mode = START_MODES[text] || null;
+  const selecting = text === 'select';
+  return { query: mode || selecting ? '' : text, mode, selecting };
+}

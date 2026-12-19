@@ -91,3 +91,13 @@ test('resultText gives every line', () => {
   assert.equal(resultText('nope'), '');
   assert.equal(EXPORT_MAX, 40);
 });
+
+test('startState: select and the scan modes open the grid with an empty search', async () => {
+  const { startState } = await import('../src/multiselect.js');
+  assert.deepEqual(startState('select'), { query: '', mode: null, selecting: true });
+  assert.deepEqual(startState('scan-status'), { query: '', mode: 'scan', selecting: false });
+  assert.deepEqual(startState('friendship'), { query: '', mode: 'friendship', selecting: false });
+  assert.deepEqual(startState('Furina'), { query: 'Furina', mode: null, selecting: false });
+  assert.deepEqual(startState(), { query: '', mode: null, selecting: false });
+  assert.deepEqual(startState(5), { query: '', mode: null, selecting: false });
+});

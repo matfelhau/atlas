@@ -67,3 +67,11 @@ test('ExportSheet uses widget, w-head, w-note, cards and card with exactly one p
   assert.equal((html.match(/ owned"/g) || []).length, 1);
   assert.equal(render(page, { picked: [] }, 'ExportSheet') instanceof Promise, true);
 });
+
+test('the characters/select link opens the full grid in select mode, not a search for "select"', async () => {
+  const mod = { characters: chars(3), elements: [], label: (n) => n };
+  const html = await render('../../src/pages/Characters.jsx', { gameId: 'genshin', mod, owned: [], query: 'select' });
+  for (const i of [0, 1, 2]) assert.ok(html.includes(`Char ${i}`), `Char ${i} is shown`);
+  assert.match(html, /0 selected/);
+  assert.equal(/value="select"/.test(html), false, 'the search box stays empty');
+});

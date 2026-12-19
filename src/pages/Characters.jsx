@@ -8,12 +8,11 @@ import Story from './Story.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 import { SelectBar, ExportSheet } from './SelectBar.jsx';
-import { toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText } from '../multiselect.js';
+import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText } from '../multiselect.js';
 import { rosterRows } from '../roster.js';
 
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
 // Lenken #/game/genshin/characters/select åpner kortene med valgmodus på (idé 88).
-const MODES = { 'scan-status': 'scan', friendship: 'friendship' };
 
 const SHOW = [['all', 'All'], ['owned', 'Owned'], ['missing', 'Missing']];
 
@@ -26,11 +25,12 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
   const { characters: CHARACTERS, elements: ELEMENTS = [], elementIcon = () => null, label: shortName = (n) => n } = mod;
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
-  const [query, setQuery] = useState(MODES[initial] ? '' : initial);
-  const [mode, setModeRaw] = useState(mod.loadDetails ? MODES[initial] || null : null);
+  const start = startState(initial);
+  const [query, setQuery] = useState(start.query);
+  const [mode, setModeRaw] = useState(mod.loadDetails ? start.mode : null);
   const [details, setDetails] = useState(null);
   // Valgmodus og valg er sidetilstand. Bytte til Table, Scan status eller Friendship tømmer dem.
-  const [selecting, setSelecting] = useState(initial === 'select');
+  const [selecting, setSelecting] = useState(start.selecting);
   const [sel, setSel] = useState([]);
   const [last, setLast] = useState(null);
   const [result, setResult] = useState('');
@@ -45,7 +45,7 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
     mod.loadDetails().then((d) => live && setDetails(d));
     return () => { live = false; };
   }, [mode, selecting, mod]);
-  const [view, setView] = useState(() => (initial === 'select' ? 'grid' : loadView()));
+  const [view, setView] = useState(() => (start.selecting ? 'grid' : loadView()));
   const pick = (v) => { if (v !== 'grid') clearSel(); setView(v); saveView(v); setModeRaw(null); };
   const cards = !mode && !(view === 'table' && mod.loadDetails);
   useEffect(() => {
