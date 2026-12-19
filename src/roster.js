@@ -55,13 +55,16 @@ export function rosterRows(characters, builds, { now = Date.now(), enkaOf = (c) 
   for (const c of characters || []) {
     const b = builds?.[enkaOf(c)];
     if (!b) continue;
+    // mergeBuilds fyller inn Lv. 1 og C0 når skanningen ikke leste dem. cover sier hva som faktisk er lest.
+    const noLevel = b.cover?.attributes === false && (b.level == null || b.level === 1);
+    const noCons = b.cover?.cons === false && !b.cons;
     rows.push({
       id: c.id,
       name: c.name,
       element: c.element || null,
       rarity: c.rarity || null,
-      level: b.level ?? null,
-      cons: b.cons ?? 0,
+      level: noLevel ? null : b.level ?? null,
+      cons: noCons ? null : b.cons ?? 0,
       talents: b.talents || null,
       weapon: b.weapon?.name || null,
       refinement: b.weapon?.refinement ?? null,
