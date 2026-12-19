@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { oddsSummary, pct, featuredLine, featuredBranches } from '../odds.js';
 import { pullRates } from '../games/index.js';
 
+// pct bor i src/odds.js; eksporteres videre her så docs/specs/135.md ("reuse pct from Odds.jsx") fortsatt stemmer.
+export { pct };
+
 // 99.6% skal ikke bli "100%" og 0.3% ikke "0%".
 const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 
