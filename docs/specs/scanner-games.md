@@ -80,6 +80,7 @@ module.exports = {
 - `scanlog.entries[].game`: a game id string of 1 to 40 characters, required. Migration in `electron/migrate.cjs`: an entry without `game` gets `'genshin'` (every old entry is a Genshin read). `0.1.16-scanlog.json` keeps loading.
 - `gear[gameId].worn` and `ranks[gameId]` keep their shapes. Scanner writes use `src: 'scan'`, which both cleaners already accept.
 - `scans.json` is unchanged and stays Genshin only, so backup format 1 and export files are untouched.
+- **Backup.** `scanned` is added to `GAME_SECTIONS` in `electron/backup.cjs`, so it is in every backup, in the restore preview (#155) and in per-game compare. A backup whose only content for a game is `scanned.hsr` lists Star Rail as a game with data.
 - `EMPTY` in `electron/migrate.cjs` gets `scanned: {}` on its own line in alphabetical order. New fixtures `test/fixtures/data/<next version>-scanned.json` and `<next version>-scanlog-game.json`. Old fixtures are not edited.
 
 ## UI text
@@ -107,6 +108,7 @@ module.exports = {
 - [ ] A data file from before this change loads, and its scanner log entries show under Genshin › Account › Scanner › Activity.
 - [ ] No file under `test/fixtures/` or `scripts/` is an image, and `scripts/scan-fixture.cjs` contains no call that writes a file.
 - [ ] (Deferred until Mathias supplies the Star Rail screenshots) `measured` is set, each confirmed reader has a `source: 'screenshot'` fixture, Star Rail gets the `scanner` feature, opening a relic fills `gear.hsr.worn` with `src: 'scan'` (#61) and the Eidolon screen updates `ranks.hsr` with `src: 'scan'` (#65).
+- [ ] `scanned` is in `Backup.GAME_SECTIONS`. A backup with only Star Rail scan reads shows Star Rail in the restore preview, and restoring it gives back the same `scanned.hsr`.
 - [ ] (Deferred until #62 data tasks and the ZZZ screenshots) The ZZZ layout uses the real schema and agent list, and an equipped W-Engine is stored in `scanned.zzz` (#62 "Used by").
 
 ## Tests
@@ -114,6 +116,7 @@ module.exports = {
 - `test/scan-text.test.cjs` (new, made-up schema with slot "Alpha" and stats "Zed" and "Zed-percent"): `readLevel` with both labels, "7" read for "/", level above max gives `null`. `readStats` longest label first, skip pattern, flat rounding. `readProp` flat, percent mapped to `{id}-percent`, percent with no such stat dropped, unknown label `null`. `parsePiece`: full piece, no slot, no main stat, five substat lines keeps four, main stat repeated as substat dropped, set from `schema.sets`, unknown set `null`, level word `null` gives `level: null`. `parseEquip`: list match, no list keeps the name with `id: null`, no name `null`, rank word `null` gives `rank: null`. `lowest`: several words, no words `null`.
 - `test/scan-hsr.test.cjs` (new): every synthetic fixture parses to its `expect` and passes `cleanWorn`. `anchor` finds a character from `hsr-characters.json` and returns `null` for other text. `detect` returns `null` for text of a reader with a `null` word.
 - `test/scanner-loop.test.cjs` (extend, fake layout): inactive layout never calls `capture`. Active `emit` layout calls `handlers.result` once per still picture. A detected but inactive reader logs nothing. Handler status `saved`, `unchanged`, `unsure` each logged with `game`, and `null` not logged. An idle reader without its handler does not run. `dir: null` writes no file.
+- `test/backup.test.cjs` (extend): `GAME_SECTIONS` includes `scanned`. A backup holding only `scanned: { hsr: { … } }` shows Star Rail in `compare` and the restore preview, and restore brings the section back unchanged.
 - `test/scanned.test.cjs` (new): `cleanScanned` valid, unknown game, unknown character, stat key outside the schema, level 0 and 101, name of 61 characters. `applyRead` saved, unchanged, unsure and different (nothing stored), unsure and equal (unchanged), attributes then weapon merge into one entry.
 - `test/gear-store.test.cjs` (extend): `recordWorn` new piece, same piece keeps typed `rolls`, different piece replaces, unknown slot or character `null`, unsure and different stores nothing. `test/ranks-store.test.cjs` (extend): `recordScan` no entry, over a scan, at or above manual, below manual gives `'unsure'`, rank above `max` gives `null`.
 - `test/scanlog.test.cjs` (extend): entry without `game` dropped by `cleanEntry`, `forGame`, screen id pattern, `changedFields` with slots from the records. `test/migrate.test.cjs`: both new fixtures, and old entries get `game`.
