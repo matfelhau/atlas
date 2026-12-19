@@ -64,8 +64,8 @@ const mineOf = (all, gameId) => cleanDaily(all)[gameId] || { commissions: null, 
 // Puts one read into the store. reading: { done, total, conf } or { level, xp, xpMax, week, weekMax, conf }.
 // Returns { all, status } with status saved, unchanged or unsure, or null for an unknown game, kind or an invalid read.
 // Returns the same `all` object when nothing is written (an unsure read equal to the stored one).
-// reset (the game's checklist.reset) lets an unsure commissions read equal to a read from an earlier game day be held
-// as a new read that needs confirming, instead of being dropped as unchanged.
+// reset (the game's checklist.reset) lets an unsure read equal to a stored read from an earlier game day (commissions)
+// or game week (pass) be held as a new read that needs confirming, instead of being dropped as unchanged.
 function applyRead(all, gameIds, gameId, kind, reading, now = Date.now(), reset = undefined) {
   if (!known(gameIds, gameId) || !KINDS.includes(kind) || !timeOk(now)) return null;
   const values = cleanValues(kind, reading);
@@ -79,7 +79,7 @@ function applyRead(all, gameIds, gameId, kind, reading, now = Date.now(), reset 
     const status = sameValues(kind, mine[kind], values) ? 'unchanged' : 'saved';
     return { all: put({ ...mine, [kind]: { ...values, at: now, conf }, held }), status };
   }
-  const stale = kind === 'commissions' && reset && !fresh(mine[kind], kind, reset, now).commissions;
+  const stale = !!reset && !fresh(mine[kind], kind, reset, now)[kind === 'pass' ? 'week' : 'commissions'];
   if (!stale && sameValues(kind, mine[kind], values)) return { all, status: 'unchanged' };
   return { all: put({ ...mine, held: { ...mine.held, [kind]: { ...values, at: now, conf } } }), status: 'unsure' };
 }

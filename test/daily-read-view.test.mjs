@@ -57,9 +57,12 @@ test('confLevel: high from 85, medium from 70, null is unrated', () => {
   assert.equal(confLevel(85), 'high');
   assert.equal(confLevel(84), 'medium');
   assert.equal(confLevel(70), 'medium');
+  assert.equal(confLevel(69), 'low');
+  assert.equal(confLevel(45), 'low');
+  assert.equal(confLevel(0), 'low');
   assert.equal(confLevel(null), 'unrated');
   assert.equal(confLevel(undefined), 'unrated');
-  assert.deepEqual(CONF_LABEL, { high: 'High', medium: 'Medium', unrated: 'Not rated' });
+  assert.deepEqual(CONF_LABEL, { high: 'High', medium: 'Medium', low: 'Low', unrated: 'Not rated' });
 });
 
 test('homePart: shown below total with a fresh read only', () => {

@@ -204,3 +204,18 @@ test('tickable: only a sure reading may tick the checklist', () => {
   assert.equal(D.tickable(read(4, 45)), false);
   assert.equal(D.tickable(null), false);
 });
+
+// Codex finding 0ed5b885 (spec 101): the same rule for the Battle Pass after the weekly reset
+test('after the Monday reset an unsure pass read equal to last week\'s is held for confirmation, not dropped as unchanged', () => {
+  const lastWeek = NOW - 8 * 24 * 3600e3;
+  const first = D.applyRead({}, IDS, 'genshin', 'pass', PASS, lastWeek).all;
+  const r = D.applyRead(first, IDS, 'genshin', 'pass', { ...PASS, conf: 45 }, NOW, RESET);
+  assert.equal(r.status, 'unsure');
+  assert.deepEqual(r.all.genshin.held.pass, { level: 41, xp: 612, xpMax: 1000, week: 1640, weekMax: 10000, at: NOW, conf: 45 });
+  assert.deepEqual(r.all.genshin.pass, first.genshin.pass, 'the stored read is untouched');
+  // the same game week it is still unchanged
+  const same = D.applyRead({}, IDS, 'genshin', 'pass', PASS, ago(60e3)).all;
+  assert.equal(D.applyRead(same, IDS, 'genshin', 'pass', { ...PASS, conf: 40 }, NOW, RESET).status, 'unchanged');
+  // without a reset the old behaviour stays
+  assert.equal(D.applyRead(first, IDS, 'genshin', 'pass', { ...PASS, conf: 45 }, NOW).status, 'unchanged');
+});

@@ -1,6 +1,7 @@
 import shared from '../electron/daily-read.cjs';
 import { clock, dayKey } from './time.js';
 import { uiDate } from './labels.js';
+import scanConf from '../electron/scan-confidence.cjs';
 
 // Rene hjelpere for Today-widgetene og Home-linjen til daglige kommisjoner og Battle Pass (docs/specs/101.md).
 // Testes i test/daily-read-view.test.mjs.
@@ -25,9 +26,9 @@ export function passView(entry, reset, now) {
   return { state: 'read', level, xp, xpMax, week, weekMax, weekFresh: fresh(r, 'pass', reset, now).week, at, conf, held };
 }
 
-// 85 og opp er high, ellers medium; ingen sikkerhet er unrated.
-export const confLevel = (conf) => (!Number.isFinite(conf) ? 'unrated' : conf >= 85 ? 'high' : 'medium');
-export const CONF_LABEL = { high: 'High', medium: 'Medium', unrated: 'Not rated' };
+// 85 og opp er high, 70 til 84 medium, under 70 (UNSURE) low; ingen sikkerhet er unrated.
+export const confLevel = (conf) => (!Number.isFinite(conf) ? 'unrated' : conf >= 85 ? 'high' : conf >= scanConf.UNSURE ? 'medium' : 'low');
+export const CONF_LABEL = { high: 'High', medium: 'Medium', low: 'Low', unrated: 'Not rated' };
 
 // "Read today 09:58" eller "Read 17 Dec 09:58" (lokal tid).
 export function readText(at, now) {
