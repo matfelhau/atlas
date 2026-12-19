@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld('atlas', {
   setProgress: (gameId, value) => ipcRenderer.invoke('set-progress', gameId, value),
   setSessionPlan: (gameId, value) => ipcRenderer.invoke('set-session-plan', gameId, value),
   setCheck: (gameId, itemId, checked) => ipcRenderer.invoke('set-check', gameId, itemId, checked),
+  setSeasonBoard: (gameId, value) => ipcRenderer.invoke('set-season-board', gameId, value),
+  changeSeasonBoard: (gameId, op) => ipcRenderer.invoke('change-season-board', gameId, op),
   setLivestream: (gameId, version, board) => ipcRenderer.invoke('set-livestream', gameId, version, board),
   setUpdateDay: (gameId, version, itemId, done) => ipcRenderer.invoke('set-update-day', gameId, version, itemId, done),
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value, true), // alltid fra skjemaet = brukerens egne tall

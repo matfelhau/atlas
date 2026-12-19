@@ -265,6 +265,23 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
 
+test('season board (spec 69): old files load with an empty table, the new fixture keeps its seasons', () => {
+  assert.deepEqual(migrate(raw('0.1.40-char-notes.json')).seasonBoard, {});
+  const d = migrate(raw('0.1.83-season-board.json')).seasonBoard['petit-planet'];
+  assert.equal(d.seasons.length, 2);
+  assert.equal(d.todos.length, 3);
+  assert.ok(require('../electron/seasonboard.cjs').cleanBoard(d));
+});
+
+test('season board: stored todos {} or [null] never throw through migrate and the shared helpers (spec 69)', () => {
+  const SBd = require('../electron/seasonboard.cjs');
+  for (const todos of [{}, [null]]) {
+    const m = migrate({ seasonBoard: { 'petit-planet': { seasons: [], todos } } });
+    assert.doesNotThrow(() => SBd.storedTodoIds(m.seasonBoard, 'petit-planet', 'a'));
+    assert.doesNotThrow(() => SBd.cleanBoard(m.seasonBoard['petit-planet']));
+  }
+});
+
 test('customGames: older files get an empty list and the newest fixture keeps its games (spec 67)', () => {
   const CG = require('../electron/customgames.cjs');
   const builtIn = require('../electron/games/index.cjs');
