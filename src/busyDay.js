@@ -95,6 +95,12 @@ export function busyDay(state, mods = {}, now = Date.now(), details = {}) {
   };
 }
 
+// Button text for a row. Same words as Do now: a shop deadline says Spent, a claim says Claimed (M26).
+export function actionLabel(r) {
+  if (r?.act?.type === 'spent') return 'Spent';
+  return r?.kind === 'event' ? 'Claimed' : 'Done';
+}
+
 // The header note for the list. Empty when there are no rows.
 export function totalText({ rows, totalMin, unknown }) {
   if (!rows.length) return '';

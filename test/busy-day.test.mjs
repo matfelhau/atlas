@@ -1,7 +1,7 @@
 // Busy day (spec 144): pure logic. Times are fixed clock times; minutes only from Session plan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isOn, minutesFor, busyDay, totalText } from '../src/busyDay.js';
+import { isOn, minutesFor, busyDay, totalText, actionLabel } from '../src/busyDay.js';
 
 const H = 3600e3;
 const reset = { hour: 4, utcOffset: 1 };
@@ -177,4 +177,15 @@ test('M26: Busy day and Do now agree on the claim and shop rows after play ended
   const now = doNow(state, mods, noon, 10).rows.filter((r) => r.kind === 'event').map((r) => r.key).sort();
   assert.deepEqual(busy, ['event-a', 'event-shop-b']);
   assert.deepEqual(busy, now);
+});
+
+test('M26: shop row button says Spent like Do now; claim says Claimed; others Done', () => {
+  const noon = Date.UTC(2026, 11, 17, 11, 0);
+  const ended = noon - H;
+  const events = { manual: [{ id: 'm2', name: 'Test run', end: ended, reward: 420 }], deadlines: { m2: { name: 'Test run', end: ended, shop: noon + 2 * H, left: 'yes' } }, claimed: ['m2'] };
+  const [shop] = busyDay(st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: events } }), mods, noon).rows.filter((r) => r.kind === 'event');
+  assert.equal(actionLabel(shop), 'Spent');
+  assert.equal(actionLabel({ kind: 'event', act: { type: 'claim' } }), 'Claimed');
+  assert.equal(actionLabel({ kind: 'daily', act: { type: 'check' } }), 'Done');
+  assert.equal(actionLabel(undefined), 'Done');
 });

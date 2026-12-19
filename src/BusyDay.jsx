@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { busyDay, totalText } from './busyDay.js';
+import { busyDay, totalText, actionLabel } from './busyDay.js';
 import { gameModule } from './games/index.js';
 import { toggleClaimed, setLeft } from './events.js';
 
@@ -18,7 +18,7 @@ export function BusyList({ data, games, onAct }) {
             <span><b>{r.title}</b> <span className="muted">{r.reason}</span></span>
           </span>
           <span>{r.minutes === null ? 'Unknown' : `${r.minutes} min`}</span>
-          <button className="btn small" onClick={() => onAct(r)}>{r.kind === 'event' ? 'Claimed' : 'Done'}</button>
+          <button className="btn small" onClick={() => onAct(r)}>{actionLabel(r)}</button>
         </div>
       ))}
       {!data.rows.length && <p className="muted">Nothing you would lose today.</p>}

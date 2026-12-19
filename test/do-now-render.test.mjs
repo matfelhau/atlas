@@ -42,3 +42,12 @@ test('rows keep the row classes and the first row is the top one', async () => {
   assert.ok(rows.length >= 1 && rows.length <= 3);
   assert.equal(html.indexOf('do-now-row') < html.indexOf('btn small'), true);
 });
+
+test('M26: a shop deadline renders Spend event currency with a Spent button, same as Busy day', async () => {
+  const now = Date.now();
+  const ended = now - 3600e3;
+  const events = { genshin: { manual: [{ id: 'm2', name: 'Test run', end: ended, reward: 420 }], deadlines: { m2: { name: 'Test run', end: ended, shop: now + 2 * 3600e3, left: 'yes' } }, claimed: ['m2'] } };
+  const html = await run({ games: [genshin], events });
+  assert.match(html, />Spent<\/button>/);
+  assert.equal(html.includes('>Claimed<'), false);
+});
