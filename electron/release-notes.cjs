@@ -17,6 +17,14 @@ const NOISE = [
   /^bump\b/i,
   /^(chore|ci|docs)(\(.*\))?:/i,
   /^idea register\b/i,
+  // Interne runder og teamarbeid som brukeren ikke merker i appen.
+  /^(test|tests|qa|refactor|style|build|deps)(\(.*\))?:/i,
+  /^record maya'?s input\b/i,
+  /^(maya|plan team|code health|dependencies|cross-review|qa crawl(er)?|specs?\b)/i,
+  /\b(codex|gemini)\b.*\b(can|is|role|review|queue|quota|triage|advice|teamwork|team)\b/i,
+  /^(add|update|clarify) (the )?specs?\b/i,
+  /^add (missing )?tests?\b/i,
+  /^(add|update) .*\bto the specs?\b/i,
 ];
 
 // "Today: since last time (idea 44) (#99)" -> "Today: since last time (idea 44)"
