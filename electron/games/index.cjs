@@ -31,6 +31,7 @@
 //   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at.
+//   weeklyBosses              { name, runs, cost, after, unit, bosses }: the Weekly bosses widget on Progress › Endgame (#117, #151). runs = reward runs per week, cost = price of one, after = price after them (0 = none), unit = word after a price; runs, cost and after may be null (unknown). bosses = [{ id, name }] or null when the list comes from the game's details file. Optional.
 //   doubleDrops  Optional official domain or ley line notices. See doubledrops.cjs.
 const DoubleDrops = require('../doubledrops.cjs');
 const { validateChecklist } = require('../checklist.cjs');
@@ -38,6 +39,7 @@ const { validateConfig: validatePasses } = require('../passes.cjs');
 const { validateConfig: validateCheckin } = require('../checkin.cjs');
 const { validateConfig: validateCooldowns } = require('../cooldowns.cjs');
 const { validateModel } = require('../savings.cjs');
+const { validBoss } = require('../weeklybosses.cjs'); // same id rule as the stored ticks
 const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
 const { validateConfig: validateLivestream } = require('../livestream.cjs');
@@ -133,6 +135,18 @@ function validate(g) {
     const kinds = ex.kinds;
     if (!Array.isArray(kinds) || !kinds.length || kinds.length > 10 || kinds.some((k) => !/^[a-z0-9-]+$/.test(k?.id || '') || typeof k.label !== 'string' || !k.label)
       || new Set(kinds.map((k) => k.id)).size !== kinds.length) bad('exploration.kinds must be 1 to 10 { id, label } with different ids');
+  }
+  const wb = g.weeklyBosses;
+  if (wb !== undefined) {
+    if (!wb || typeof wb !== 'object' || Array.isArray(wb)) bad('weeklyBosses must be an object');
+    if (typeof wb.name !== 'string' || !wb.name.trim()) bad('weeklyBosses.name is missing');
+    if (typeof wb.unit !== 'string' || !wb.unit.trim() || wb.unit.length > 20) bad('weeklyBosses.unit must be 1 to 20 characters');
+    const whole = (v, min, max) => v === null || (Number.isInteger(v) && v >= min && v <= max);
+    if (!whole(wb.runs, 1, 10)) bad('weeklyBosses.runs must be null or a whole number from 1 to 10');
+    if (!whole(wb.cost, 1, 999)) bad('weeklyBosses.cost must be null or a whole number from 1 to 999');
+    if (!whole(wb.after, 0, 999)) bad('weeklyBosses.after must be null or a whole number from 0 to 999');
+    if (wb.bosses !== null && !(Array.isArray(wb.bosses) && wb.bosses.length <= 40 && wb.bosses.every((b) => b && typeof b === 'object' && validBoss(b.id) && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(b.id) && typeof b.name === 'string' && b.name.trim())
+      && new Set(wb.bosses.map((b) => b.id)).size === wb.bosses.length)) bad('weeklyBosses.bosses must be null or at most 40 { id, name } with different lowercase ids');
   }
   const st = g.stamina;
   if (st !== undefined) {

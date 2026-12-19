@@ -317,3 +317,42 @@ test('gear terms are optional bounded labels for supported views', () => {
   }
   assert.ok(games.find(g => g.id === 'genshin').features.includes('artifacts'));
 });
+
+test('weeklyBosses config is validated (#151)', () => {
+  const wb = (o) => ({ ...base(), weeklyBosses: { name: 'Echo of War', runs: 3, cost: 30, after: 0, unit: 'power', bosses: [{ id: 'a-b', name: 'A B' }], ...o } });
+  assert.doesNotThrow(() => validate(wb({})));
+  assert.doesNotThrow(() => validate(wb({ runs: null, cost: null, after: null, bosses: null })));
+  assert.doesNotThrow(() => validate(wb({ bosses: [] })));
+  assert.doesNotThrow(() => validate({ ...base() }));
+  for (const g of games.filter((x) => x.weeklyBosses)) assert.doesNotThrow(() => validate(g), g.id);
+  assert.throws(() => validate(wb({ runs: 0 })), /runs/);
+  assert.throws(() => validate(wb({ runs: 11 })), /runs/);
+  assert.throws(() => validate(wb({ runs: 1.5 })), /runs/);
+  assert.throws(() => validate(wb({ cost: 0 })), /cost/);
+  assert.throws(() => validate(wb({ after: -1 })), /after/);
+  assert.throws(() => validate(wb({ after: 1000 })), /after/);
+  assert.throws(() => validate(wb({ unit: undefined })), /unit/);
+  assert.throws(() => validate(wb({ unit: 'x'.repeat(21) })), /unit/);
+  assert.throws(() => validate(wb({ name: '' })), /name/);
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a', name: 'A' }, { id: 'a', name: 'B' }] })), /bosses/);
+  assert.throws(() => validate(wb({ bosses: [{ id: 'Abc', name: 'A' }] })), /bosses/);
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a', name: '' }] })), /bosses/);
+  assert.throws(() => validate(wb({ bosses: Array.from({ length: 41 }, (_, i) => ({ id: `b${i}`, name: 'B' })) })), /bosses/);
+  assert.doesNotThrow(() => validate(wb({ bosses: Array.from({ length: 40 }, (_, i) => ({ id: `b${i}`, name: 'B' })) })));
+  assert.throws(() => validate(wb({ bosses: 'x' })), /bosses/);
+  // Same id rule as the stored ticks (electron/weeklybosses.cjs validBoss): a string of 1 to 80 characters.
+  assert.throws(() => validate(wb({ bosses: [{ id: 5, name: 'Five' }] })), /bosses/, 'numeric id');
+  assert.throws(() => validate(wb({ bosses: [{ id: ['a'], name: 'A' }] })), /bosses/, 'array id coerced to a string');
+  assert.throws(() => validate(wb({ bosses: [{ id: 'a'.repeat(81), name: 'A' }] })), /bosses/, 'id over 80 characters');
+  assert.doesNotThrow(() => validate(wb({ bosses: [{ id: 'a'.repeat(80), name: 'A' }] })));
+  assert.throws(() => validate({ ...base(), weeklyBosses: 'x' }), /object/);
+});
+
+test('Genshin and Star Rail carry their weeklyBosses config (#151)', () => {
+  const by = Object.fromEntries(games.map((g) => [g.id, g]));
+  assert.deepEqual(by.genshin.weeklyBosses, { name: 'Weekly bosses', runs: 3, cost: 30, after: 60, unit: 'resin', bosses: null });
+  assert.deepEqual(by.hsr.weeklyBosses, { name: 'Echo of War', runs: null, cost: null, after: null, unit: 'power', bosses: [] });
+  assert.ok(by.hsr.features.includes('endgame'));
+  assert.equal(by.zzz.features.includes('endgame'), false);
+  assert.equal(by.nte.features.includes('endgame'), false);
+});
