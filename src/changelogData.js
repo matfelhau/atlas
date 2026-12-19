@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Track Eidolons in Star Rail and Constellations in Genshin for characters you own' },
       { type: 'new', area: 'Games', text: 'Exploration page for Neverness to Everness: type found and total counts per district' },
       { type: 'new', area: 'Games', text: 'Set your own timers for crops, the workshop and visitors in Petit Planet' },
       { type: 'fixed', area: 'Settings and data', text: 'Daily backups are kept when Atlas temporarily cannot read them' },
@@ -43,6 +44,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Do now names the book series to farm' },
 
       // Games
+      { type: 'new', area: 'Games', text: 'Genshin: track story quests and hangout endings' },
       { type: 'new', area: 'Games', text: 'Bag shows which spare talent books you can craft into higher tiers after covering your plan' },
       { type: 'new', area: 'Games', text: 'Home journal in Petit Planet: track house and garden projects step by step' },
       { type: 'new', area: 'Games', text: 'Livestream day: note codes and rate each reveal for the next version' },
@@ -103,6 +105,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Planning', text: 'Star Rail pull odds show the next patch' },
 
       // Stats and records
+      { type: 'new', area: 'Stats and records', text: 'Your gaming year in chapters you can rename, split and merge' },
       { type: 'new', area: 'Stats and records', text: 'Mark time away from a session in the Journal to correct your play time' },
       { type: 'improved', area: 'Stats and records', text: 'Find Insights views in a side menu grouped by Reports, Play and Ahead' },
       { type: 'new', area: 'Stats and records', text: 'See six months of updates, goal deadlines and quiet weeks in Roadmap' },
@@ -110,6 +113,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Stats and records', text: 'First 30 days in Insights: how a new game went, with day-by-day play and milestones' },
       { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
+      { type: 'fixed', area: 'Stats and records', text: 'Joining short breaks keeps your separate Journal entries' },
       { type: 'new', area: 'Stats and records', text: 'Insights: monthly report, luck report and compare two games or months' },
       { type: 'new', area: 'Stats and records', text: 'Versions tab with play time per version and patch rhythm' },
       { type: 'new', area: 'Stats and records', text: 'How you play: your mix of short and long sessions' },
@@ -137,6 +141,7 @@ export const CHANGELOG = [
       { type: 'fixed', area: 'Scanner', text: 'Reads numbers like 38,041 correctly' },
       { type: 'fixed', area: 'Scanner', text: 'The activity list keeps its order' },
       { type: 'improved', area: 'Scanner', text: 'Scan notifications name what actually changed' },
+      { type: 'improved', area: 'Scanner', text: 'Lighter screen reading while you play' },
       { type: 'fixed', area: 'Scanner', text: 'Scans stay fresh when the values are the same' },
       { type: 'fixed', area: 'Scanner', text: 'Scanner activity and the roster agree on which scans are out of date' },
 

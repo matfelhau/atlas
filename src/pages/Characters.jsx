@@ -76,21 +76,6 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
   const enkaOf = (c) => details?.characters?.[c.id]?.enka;
   const have = useMemo(() => new Set(owned), [owned]);
 
-  // Høyreklikk på et kort: samme handlinger som knappene på karaktersiden.
-  const menuAt = (e, c) => {
-    const wished = wish.includes(c.id);
-    const mine = have.has(c.id);
-    const items = characterMenu({
-      game: { id: gameId }, character: c, owned: mine, wished, pinned: isPinned(pins, gameId, c.id),
-      tabs: mod.loadDetails ? CHAR_TABS : [], can: { owned: !!setOwned, wish: !!setWish, pin: !!togglePin },
-    });
-    openMenu(e, items, (it) => {
-      if (it.id === 'wish') setWish(wished ? wish.filter((x) => x !== c.id) : [...wish, c.id]);
-      else if (it.id === 'owned') setOwned(c.id, !mine);
-      else if (it.id === 'pin') togglePin(c.id);
-    });
-  };
-
   const list = CHARACTERS.filter((c) =>
     (!element || c.element === element) &&
     (show === 'all' || (show === 'owned') === have.has(c.id)) &&
@@ -163,11 +148,14 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
           ))}
         </div>}
         {!mode && <div className="elements">
-          {ELEMENTS.map(([e]) => (
-            <button key={e} className={element === e ? 'on' : ''} title={e} onClick={() => setElement(element === e ? null : e)}>
-              <img src={elementIcon(e)} alt={e} />
-            </button>
-          ))}
+          {ELEMENTS.map(([e]) => {
+            const icon = mod.elementIcon?.(e);
+            return (
+              <button key={e} className={element === e ? 'on' : ''} title={e} onClick={() => setElement(element === e ? null : e)}>
+                {icon ? <img src={icon} alt={e} /> : e}
+              </button>
+            );
+          })}
         </div>}
         {cards && <button className="btn small" aria-pressed={selecting} onClick={() => (selecting ? clearSel() : setSelecting(true))}>Select</button>}
         {!mode && <input className="search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />}
@@ -188,22 +176,54 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
       ) : view === 'table' && mod.loadDetails ? (
         <RosterTable gameId={gameId} mod={mod} list={list} builds={builds} />
       ) : (
-      <div className="cards">
-        {list.map((c) => {
-          const on = have.has(c.id);
-          return (
-            <a key={c.id} className={`card r${c.rarity}${on ? ' owned' : ''}${pickSet.has(c.id) ? ' picked' : ''}`} href={`#/game/${gameId}/characters/${c.id}`} title={c.name} onClick={(e) => onCard(e, c)} onContextMenu={(e) => menuAt(e, c)}>
-              <div className="card-art">
-                <img src={c.icon || c.remote} alt="" loading="lazy" decoding="async" />
-                {c.element && <img className="card-el" src={elementIcon(c.element)} alt={c.element} />}
-              </div>
-              <div className="card-name">{shortName(c.name)}</div>
-            </a>
-          );
-        })}
-        {!list.length && <div className="empty muted">No characters match.</div>}
-      </div>
+        <RosterEntries gameId={gameId} mod={mod} list={list} have={have} setOwned={setOwned} wish={wish} setWish={setWish} pins={pins} togglePin={togglePin} />
       )}
+    </div>
+  );
+}
+
+export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish, pins, togglePin, pickSet = new Set(), onCard = () => {} }) {
+  if (!list.length) return <div className="empty muted">No characters match.</div>;
+  const details = !!mod.loadDetails;
+  return (
+    <div className={details ? 'cards' : 'widget'}>
+      {list.map((c) => {
+        const mine = have.has(c.id);
+        const wished = wish.includes(c.id);
+        const run = (it) => {
+          if (it.id === 'wish') setWish(wished ? wish.filter((x) => x !== c.id) : [...wish, c.id]);
+          else if (it.id === 'owned') setOwned(c.id, !mine);
+          else if (it.id === 'pin') togglePin(c.id);
+        };
+        const actions = () => characterMenu({
+          game: { id: gameId }, character: c, owned: mine, wished, pinned: isPinned(pins, gameId, c.id),
+          tabs: details ? CHAR_TABS : [], can: { owned: !!setOwned, wish: !!setWish, pin: !!togglePin },
+        });
+        if (!details) {
+          const items = actions().filter((it) => !it.href && !it.sep);
+          return (
+            <div key={c.id} className={`kv-row${pickSet.has(c.id) ? ' picked' : ''}`} onClick={(e) => onCard(e, c)} onContextMenu={(e) => openMenu(e, items, run)}>
+              <span className="roster-name">{c.name} <span className="muted">{[c.element, c.path].filter(Boolean).join(' · ')}</span></span>
+              <span className="set-buttons">
+                {items.filter((it) => it.id === 'owned' || it.id === 'wish').map((it) => (
+                  <button key={it.id} className="btn small" disabled={it.disabled} aria-label={`${it.label}: ${c.name}`} onClick={() => run(it)}>{it.label}</button>
+                ))}
+              </span>
+            </div>
+          );
+        }
+        const icon = c.icon || c.remote;
+        const element = c.element && mod.elementIcon?.(c.element);
+        return (
+          <a key={c.id} className={`card r${c.rarity}${mine ? ' owned' : ''}${pickSet.has(c.id) ? ' picked' : ''}`} href={`#/game/${gameId}/characters/${c.id}`} title={c.name} onClick={(e) => onCard(e, c)} onContextMenu={(e) => openMenu(e, actions(), run)}>
+            <div className="card-art">
+              {icon && <img src={icon} alt="" loading="lazy" decoding="async" />}
+              {element && <img className="card-el" src={element} alt={c.element} />}
+            </div>
+            <div className="card-name">{mod.label ? mod.label(c.name) : c.name}</div>
+          </a>
+        );
+      })}
     </div>
   );
 }
