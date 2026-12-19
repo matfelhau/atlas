@@ -416,7 +416,10 @@ export function resetEvents(game, from, until) {
     const days = [];
     if (r.monthly) {
       const d = new Date(from); d.setDate(1); d.setMonth(d.getMonth() - 1);
-      for (; d.getTime() <= until; d.setMonth(d.getMonth() + 1)) days.push(new Date(d.getFullYear(), d.getMonth(), r.monthly).getTime());
+      // The server can already be in the next month. Filter by the exact reset instant below.
+      const end = new Date(until);
+      const limit = new Date(end.getFullYear(), end.getMonth() + 2, 1);
+      for (; d < limit; d.setMonth(d.getMonth() + 1)) days.push(new Date(d.getFullYear(), d.getMonth(), r.monthly).getTime());
     } else if (r.every > 0 && r.from) {
       const base = parseDay(r.from);
       const d = new Date(base);
