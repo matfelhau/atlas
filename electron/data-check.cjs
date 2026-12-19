@@ -77,6 +77,12 @@ function checkCheckin(g) {
   return [{ level: 'ok', game: g.id, what: 'checkin', text: 'Check-in address is in the file.' }];
 }
 
+// Faste månedlige frister (idé 136, `expiring`): hver oppføring skal være bekreftet i spillet. Listen er tom til den er det.
+function checkExpiring(g) {
+  return (Array.isArray(g.expiring) ? g.expiring : []).map((x) => ({ level: 'info', game: g.id, what: 'expiring',
+    text: `${x.name}: ${x.kind === 'shop' ? 'shop closes' : 'claim ends'} on day ${x.monthly} at ${x.at}. Confirm this against the game.` }));
+}
+
 function checkResets(g, today) {
   const out = [];
   for (const r of g.resets || []) {
@@ -156,7 +162,7 @@ function checkSnapshot(name, snap, now, gameIds) {
 function checkData({ games, banners, events, endgame, patchChanges, now = Date.now() }) {
   const today = dayMs(isoDay(now));
   const out = [];
-  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today), ...checkCheckin(g), ...checkLivestream(g, today));
+  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today), ...checkCheckin(g), ...checkExpiring(g), ...checkLivestream(g, today));
   for (const game of games || []) {
     for (const e of game.doubleDrops || []) {
       if (patchStart(e.end, e.at) <= now) out.push({ level: 'info', game: game.id, what: 'doubleDrops', text: e.name + ' ended on ' + e.end });

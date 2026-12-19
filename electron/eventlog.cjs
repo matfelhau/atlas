@@ -43,8 +43,8 @@ function cleanEventLog(value) {
 }
 
 // Hentet liste + brukerens egne, som `build` i src/events.js (samme regler for gyldige rader).
-function joined(feed, user) {
-  const v = cleanEvents(user);
+function joined(feed, user, now) {
+  const v = cleanEvents(user, now);
   const claimed = new Set(v.claimed);
   const seen = new Set();
   const rows = [];
@@ -55,7 +55,9 @@ function joined(feed, user) {
     seen.add(e.id);
     rows.push({ id: e.id, name, end: e.end, reward: v.rewards[e.id] ?? null });
   }
-  for (const e of v.manual) rows.push({ id: e.id, name: e.name, end: e.end, reward: e.reward });
+  for (const e of v.manual) { seen.add(e.id); rows.push({ id: e.id, name: e.name, end: e.end, reward: e.reward }); }
+  // Lagrede frister for events som feeden har sluppet (som i src/events.js).
+  for (const [id, d] of Object.entries(v.deadlines)) if (!seen.has(id)) { seen.add(id); rows.push({ id, name: d.name, end: d.end, reward: v.rewards[id] ?? null }); }
   return rows.map((e) => ({ ...e, claimed: claimed.has(e.id) }));
 }
 
@@ -65,7 +67,7 @@ function archiveEnded(all, gameIds, gameId, feed, user, now) {
   if (!Array.isArray(gameIds) || !gameIds.includes(gameId) || !Number.isFinite(now)) return null;
   const before = cleanEventLog(all);
   const list = new Map((before[gameId] || []).map((e) => [e.id, e]));
-  for (const e of joined(feed, user)) {
+  for (const e of joined(feed, user, now)) {
     if (e.end > now) continue;
     const row = cleanRow(e);
     if (row) list.set(row.id, row);

@@ -91,3 +91,20 @@ test('cleanEventLog drops invalid rows and fixes the shape', () => {
   ]);
   assert.equal(cleanEventLog({ genshin: [{ id: 'l', name: 'x'.repeat(200), end: 1 }] }).genshin[0].name.length, 80);
 });
+
+test('an event that only lives in stored deadlines is archived with its claimed flag (idé 136)', () => {
+  const user = { claimed: ['gone'], rewards: { gone: 250 }, deadlines: { gone: { name: 'Lantern', end: NOW - 5 * DAY, claim: NOW + DAY } } };
+  const out = archiveEnded({}, IDS, 'genshin', [], user, NOW);
+  assert.deepEqual(out.genshin, [{ id: 'gone', name: 'Lantern', end: NOW - 5 * DAY, reward: 250, claimed: true }]);
+  const before = archiveEnded({}, IDS, 'genshin', feed, { deadlines: user.deadlines, rewards: user.rewards }, NOW);
+  const after = archiveEnded(before, IDS, 'genshin', [], user, NOW);
+  assert.equal(after.genshin.find((e) => e.id === 'gone').claimed, true, 'claiming after the feed dropped it updates the archive');
+});
+
+test('archiving uses the passed-in now, not the system clock, for stored deadlines', () => {
+  // A stored-only event whose last deadline is 31 days before NOW is dropped by the cleaner; 29 days is kept.
+  const user = (end) => ({ deadlines: { z: { name: 'Gone from feed', end, left: 'no' } } });
+  const kept = archiveEnded({}, IDS, 'genshin', [], user(NOW - 29 * DAY), NOW);
+  assert.deepEqual(kept.genshin.map((e) => e.id), ['z']);
+  assert.equal(archiveEnded({}, IDS, 'genshin', [], user(NOW - 31 * DAY), NOW), null);
+});
