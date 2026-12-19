@@ -1,9 +1,12 @@
+import { cleanBoard } from './seasonBoard.js';
+
 // Season board saves (docs/specs/69.md). The page sends one operation per change; main applies it to the stored board and answers
 // with the whole saved board. Replies can arrive late or out of order, so per game only the newest request's reply is shown.
 // Pure, tested in test/season-sync.test.mjs.
 // The to-do ids of one season as the page shows them. This is what Remove sends as "seen", and what the confirmation lists.
 export function shownTodoIds(board, seasonId) {
-  return (board?.todos || []).filter((t) => t.season === seasonId).map((t) => t.id);
+  const v = cleanBoard(board); // the shared validation; a stored board in a wrong shape (todos {} or [null]) shows nothing, as the page's other helpers do
+  return v ? v.todos.filter((t) => t.season === seasonId).map((t) => t.id) : [];
 }
 
 export function createSeasonSync(call, apply) {

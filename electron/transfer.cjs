@@ -136,8 +136,8 @@ function mergeSection(key, mine, theirs) {
   if (key !== 'breaks') return fill(mine, theirs, 2);
   const { cleanBreaks, MAX_REST } = require('./breaks.cjs');
   const games = require('./games/index.cjs').map(g => g.id);
-  const a = cleanBreaks(mine, games);
-  const b = cleanBreaks(theirs, games);
+  const a = cleanBreaks(mine, games, true);
+  const b = cleanBreaks(theirs, games, true);
   const rest = union(a.rest, b.rest).slice(0, MAX_REST);
   // IDs are local to an installation. Keep both plans on collision, and
   // recognise a previously renamed copy when the same file is imported again.
@@ -149,7 +149,7 @@ function mergeSection(key, mine, theirs) {
     while (trips.some(t => t.id === id)) id = trip.id + '-import-' + (++n);
     trips.push({ ...trip, id });
   }
-  const value = cleanBreaks({ rest, trips }, games);
+  const value = cleanBreaks({ rest, trips }, games, true);
   return { value, added: value.rest.length + value.trips.length - a.rest.length - a.trips.length };
 }
 

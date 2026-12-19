@@ -148,3 +148,10 @@ test('SeasonBoard does not freeze today in state or a ref', async () => {
   assert.match(body, /const today = dayKey\(Date\.now\(\)\)/);
   assert.doesNotMatch(body, /use(State|Ref|Memo)\([^)]*dayKey/);
 });
+
+test('a stored board with todos: {} or todos: [null] renders without crashing (Codex on #307)', async () => {
+  for (const v of [{ seasons: [A, W], todos: {} }, { seasons: [A, W], todos: [null] }, { seasons: [A], todos: [null, 3] }]) {
+    const html = await view({ value: v });
+    assert.ok(html.length > 0);
+  }
+});

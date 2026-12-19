@@ -181,3 +181,18 @@ test('a to-do stored after the refusal is not deleted by the confirmation', asyn
   assert.deepEqual(second.onScreen, ['B', 'D']);
   assert.equal(t.reload().pp.todos.length, 2);
 });
+
+// Codex on #307 (cfb9269c): a stored board with todos {} or [null] must not crash the page or the confirmation list.
+const BAD = [{ seasons: [A], todos: {} }, { seasons: [A], todos: [null] }, { seasons: [A], todos: 'x' }, { seasons: {}, todos: [] }, { todos: [null, 3] }, null, 5, []];
+test('shownTodoIds survives todos: {} and todos: [null] (and other wrong shapes)', () => {
+  for (const b of BAD) assert.deepEqual(shownTodoIds(b, 'a'), [], JSON.stringify(b));
+  assert.deepEqual(shownTodoIds(start().pp, 'a'), ['1', '2']);
+});
+
+test('storedTodoIds survives todos: {} and todos: [null]', () => {
+  for (const b of BAD) {
+    assert.deepEqual(SB.storedTodoIds({ pp: b }, 'pp', 'a'), [], JSON.stringify(b));
+    assert.doesNotThrow(() => SB.removeNeedsConfirm({ pp: b }, 'pp', { op: 'removeSeason', id: 'a', seen: [] }));
+  }
+  assert.deepEqual(SB.storedTodoIds(start(), 'pp', 'a'), ['1', '2']);
+});
