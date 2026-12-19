@@ -22,8 +22,11 @@ export default function GameCollections({ game, dex, sample = false, setDex, rea
 // result: { ok, status, saved, error } from readDex, or null. Presentational, so the render test can check the classes.
 export function GameCollectionsView({ config, dex, sample = false, result, busy = false, onRead, onSave }) {
   const [editing, setEditing] = useState(null);
+  // Every opening of the form is a new session. A save reply only closes the session it was sent from,
+  // so cancel + reopen of the same category is a different session too.
+  const counter = useRef(0);
   const openRef = useRef(null);
-  openRef.current = editing;
+  const closeForm = () => { openRef.current = null; setEditing(null); };
   const [refused, setRefused] = useState('');
   const [have, setHave] = useState('');
   const [total, setTotal] = useState('');
@@ -37,15 +40,15 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
   const nTotal = total.trim() === '' ? null : /^\d{1,4}$/.test(total.trim()) ? Number(total) : NaN;
   const ok = nHave !== null && nHave <= MAX_COUNT && (nTotal === null || (Number.isInteger(nTotal) && nTotal >= 1 && nTotal <= MAX_COUNT && nHave <= nTotal));
   // Sample numbers are read-only: Edit starts blank, and what is typed is the user's own first count.
-  const edit = (r) => { setEditing(r.id); setRefused(''); setHave(r.have === null || sample ? '' : String(r.have)); setTotal(r.total === null || sample ? '' : String(r.total)); };
+  const edit = (r) => { openRef.current = ++counter.current; setEditing(r.id); setRefused(''); setHave(r.have === null || sample ? '' : String(r.have)); setTotal(r.total === null || sample ? '' : String(r.total)); };
   // The page only reports success once the main process has accepted the count.
-  // A late reply only closes the form it was sent from, never one opened since.
-  const send = (value, formId = null) => Promise.resolve(onSave(value)).then((saved) => {
+  // A late reply only closes the form session it was sent from, never one opened since.
+  const send = (value, session = null) => Promise.resolve(onSave(value)).then((saved) => {
     if (saved === false) { setRefused('Could not save that count.'); return; }
     setRefused('');
-    if (shouldCloseForm(openRef.current, formId)) setEditing(null);
+    if (shouldCloseForm(openRef.current, session)) closeForm();
   });
-  const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, editing); };
+  const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, openRef.current); };
   // Main takes the step from the stored count, so two quick clicks add two.
   const step = (r, by) => send({ cat: r.id, by });
 
@@ -106,7 +109,7 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
                 {editing === r.id ? (
                   <>
                     <button className="btn small" disabled={!ok} onClick={save}>Save</button>{' '}
-                    <button className="btn ghost small" onClick={() => setEditing(null)}>Cancel</button>
+                    <button className="btn ghost small" onClick={closeForm}>Cancel</button>
                   </>
                 ) : (
                   <>

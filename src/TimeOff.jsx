@@ -1,7 +1,7 @@
 import { uiDate } from './labels.js';
 import { useState } from 'react';
 import { allowance, canRestToday, rangeError, timeOffRows, MAX_TRIPS, MAX_REST } from './breaks.js';
-import { dayKey, parseDay, startOfDay } from './time.js';
+import { dayKey, parseDay } from './time.js';
 
 const hints = {
   already: 'Today is already a rest day.',
@@ -18,7 +18,7 @@ export default function TimeOff({ state }) {
   const [draft, setDraft] = useState(null);
   const [failed, setFailed] = useState(false);
   const now = Date.now();
-  const playedToday = state.playing?.length > 0 || state.sessions.some(s => s.start <= now && s.end > startOfDay(now) && s.end > s.start);
+  const playedToday = !!state.playedToday || state.playing?.length > 0;
   async function save(action) {
     const ok = await window.atlas.setBreaks(action);
     setFailed(!ok);
