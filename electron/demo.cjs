@@ -755,6 +755,39 @@ module.exports.stripDemoLivestream = (board) => {
   return out;
 };
 
+// Egne spill (spec 67): ett demospill når Demo data er på og brukeren ikke har lagt til noe selv. Bare i minnet:
+// aldri lagret og aldri målt. Redigering og fjerning avvises fordi spillet ikke er lagret (customGameIsDemo), se main.cjs.
+module.exports.CUSTOM_GAMES = [{ id: 'u-hearthgrove-valley', name: 'Hearthgrove Valley', process: 'Hearthgrove.exe', template: 'life-sim', accent: '#B2D976', added: Date.now() - 30 * DAY, source: 'manual' }];
+// stored: spillene som faktisk er lagret. Samme id som en lagret oppføring er et ekte spill, aldri demoen.
+module.exports.customGameIsDemo = (id, stored = []) => !stored.some((e) => e?.id === id) && module.exports.CUSTOM_GAMES.some((g) => g.id === id);
+// 12 økter siste 30 dager, klokka 20, én til to timer hver. Samme dager hver gang.
+module.exports.customSessions = (now = Date.now()) => {
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  return [1, 2, 4, 5, 8, 10, 13, 16, 19, 22, 25, 28].map((d, i) => {
+    const day = new Date(+midnight);
+    day.setDate(day.getDate() - d);
+    const start = +day + 20 * H;
+    return { game: module.exports.CUSTOM_GAMES[0].id, start, end: start + (1 + (i % 2) * 0.5 + (i % 3) * 0.25) * H, demo: true };
+  });
+};
+// Øktene vinduet ser: demoøktene til demospillet legges bare til når alt annet også er demo (eller tomt).
+// Ekte økter og demoøkter blandes aldri, ellers teller demo med i personlige totaler.
+module.exports.visibleSessions = (actSessions, showDemoGame, now = Date.now()) => {
+  const list = Array.isArray(actSessions) ? actSessions : [];
+  if (!showDemoGame || list.some((x) => !x?.demo)) return list;
+  return [...list, ...module.exports.customSessions(now)];
+};
+// Listen vinduet ser: dine egne spill, ellers (med Demo data på) demospillet merket demo.
+// data (valgfri): lagrede data. Har brukeren egne økter (eller et fjernet spill) under demo-id-en, vises ikke demoen,
+// så 12 demoøkter aldri blandes med en lagret rest.
+module.exports.customGamesView = (stored, demoOn, data) => {
+  if (stored.length || !demoOn) return stored;
+  const ids = new Set(module.exports.CUSTOM_GAMES.map((g) => g.id));
+  const used = (Array.isArray(data?.sessions) && data.sessions.some((x) => ids.has(x?.game))) || (Array.isArray(data?.customGamesRemoved) && data.customGamesRemoved.some((e) => ids.has(e?.id)));
+  return used ? stored : module.exports.CUSTOM_GAMES.map((g) => ({ ...g, demo: true }));
+};
+
 // Forhåndsvisning av gjenoppretting (idé 155), bare for skjermbilder (SHOT). Ett eksempelrad i backuplisten og
 // et ferdig sammenlignet resultat: to økter og én build fjernes, ønskelisten byttes ut, ingenting legges til.
 module.exports.restoreBackups = (now = Date.now()) => [{ name: 'atlas-backup-2026-12-15.json', day: '2026-12-15', kind: 'daily', at: now - 3 * 86_400_000, version: '0.1.3', sessions: 118 }];
@@ -769,6 +802,22 @@ module.exports.restorePreview = (now = Date.now()) => {
       replaced: { ...none(), sections: { count: 1, rows: [{ key: 'wishlist', from: 7, to: 6 }] } },
       added: none(),
     },
+  };
+};
+// Atlas storage (idé 163), only for screenshots (SHOT): five kinds and three backups. Never real disk numbers.
+module.exports.storage = (now = Date.now()) => {
+  const MB = 1024 * 1024;
+  const sizes = { data: 96 * MB, backups: 560 * MB, cache: 210 * MB, shots: 1229 * MB, other: 4 * MB };
+  const files = { data: 3, backups: 3, cache: 40, shots: 300, other: 6 };
+  const kinds = ['data', 'backups', 'cache', 'shots', 'other'].map((key) => ({ key, bytes: sizes[key], files: files[key], cleanable: key === 'cache' }));
+  const day = 86_400_000;
+  return {
+    at: now, total: Object.values(sizes).reduce((n, v) => n + v, 0), exact: true, kinds, freeable: sizes.cache,
+    backups: [
+      { name: 'atlas-backup-2026-12-18.json', kind: 'daily', day: '2026-12-18', at: now - day, bytes: 96 * MB, readable: true, kept: true },
+      { name: 'atlas-backup-2026-12-16-101500000-manual.json', kind: 'manual', day: '2026-12-16', at: now - 3 * day, bytes: 95 * MB, readable: true, kept: false },
+      { name: 'atlas-backup-2026-12-10-091500000-restore.json', kind: 'restore', day: '2026-12-10', at: now - 9 * day, bytes: 90 * MB, readable: true, kept: true },
+    ],
   };
 };
 // Daily round for the screenshot of a running round (idé 147): Genshin done after 18 minutes, Star Rail running,
