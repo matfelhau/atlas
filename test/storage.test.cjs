@@ -123,6 +123,19 @@ test('clean: symlinked cache folder skipped, empty cache frees 0', async () => {
   assert.deepEqual(await Storage.clean(dir, { now: NOW }), { ok: true, freed: 0 });
 });
 
+test('clean: a linked data folder makes no readdir and no clearSession call (root checked first)', async () => {
+  const real = tmp(); const parent = tmp(); const link = path.join(parent, 'data');
+  put(path.join(real, 'Cache', 'x'), 50);
+  fs.symlinkSync(real, link);
+  let readdirs = 0; let calls = 0;
+  const io = { ...fs.promises, readdir: (...a) => { readdirs++; return fs.promises.readdir(...a); } };
+  const r = await Storage.clean(link, { now: NOW, io, clearSession: async () => { calls++; } });
+  assert.deepEqual(r, { ok: true, freed: 0 });
+  assert.equal(readdirs, 0);
+  assert.equal(calls, 0);
+  assert.ok(fs.existsSync(path.join(real, 'Cache', 'x')));
+});
+
 test('clean never deletes leftovers of atomic writes of user data, however old (deviation from spec 163)', async () => {
   const dir = tmp();
   const left = ['atlas-data.json.tmp', 'history.json.tmp', 'scans.json.tmp', 'banners.json.tmp', path.join('backups', 'atlas-backup-2026-12-01.json.tmp'), path.join('backups', 'x.tmp')];

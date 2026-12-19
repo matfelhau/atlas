@@ -113,13 +113,14 @@ async function usage(dir, { pictures = '', gameIds = [], now = Date.now(), io = 
 // Removes the contents of the fixed cache folders only. Never touches data,
 // backups, screenshots or other files. A locked file is skipped and stays counted.
 async function clean(dir, { now = Date.now(), clearSession = async () => {}, io = fs.promises } = {}) {
-  const before = await cacheUsage(dir, io);
-  try { await clearSession(); } catch { /* the session cache is only a bonus */ }
   // The data folder itself must be a real directory first: behind a link every cache folder is someone else's.
+  // Checked before anything else: no measuring, no readdir and no clearSession callback for an unsafe root.
   try {
     const root = await io.lstat(dir);
     if (root.isSymbolicLink() || !root.isDirectory()) return { ok: true, freed: 0 };
   } catch { return { ok: true, freed: 0 }; }
+  const before = await cacheUsage(dir, io);
+  try { await clearSession(); } catch { /* the session cache is only a bonus */ }
   for (const d of CACHE_DIRS) {
     const folder = path.join(dir, d);
     try {
@@ -136,7 +137,9 @@ async function clean(dir, { now = Date.now(), clearSession = async () => {}, io 
   return { ok: true, freed };
 }
 
-// Deletes one backup by name. Returns { ok: true } or { ok: false, reason }.
+// Deletes one backup by name. Spec 163 protects the newest readable copy: with a corrupt newest copy
+// the previous (readable) copy is refused as 'kept'; only the chosen copy is ever deleted (QA-368-01).
+// Returns { ok: true } or { ok: false, reason }.
 function deleteBackup(dir, name) {
   if (typeof name !== 'string' || !Backup.parseName(name)) return { ok: false, reason: 'name' };
   const folder = path.resolve(dir, Backup.DIR);
