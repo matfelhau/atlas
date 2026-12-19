@@ -1,6 +1,6 @@
 import { uiDate } from './labels.js';
 import { dayLabel } from './inbox.js';
-import { SCREEN_LABEL, read } from './scannerHealth.js';
+import { read } from './scannerHealth.js';
 import { STALE_DAYS, scanTime, staleScan } from './roster.js';
 
 // Rene hjelpere for Scanner › Activity (docs/specs/73.md): skannerloggen gruppert per dag, og karakterer som ikke er lest på en stund.
@@ -48,7 +48,8 @@ export function feed(log, { filter = 'all', now = Date.now() } = {}) {
   return groups;
 }
 
-export const screenName = (screen) => SCREEN_LABEL[screen] || 'Character screen';
+// Etiketten for en leser. scan: mod.scan ({ screens }); en leser uten etikett vises som "Unknown screen".
+export const screenName = (screen, scan) => scan?.screens?.[screen] || 'Unknown screen';
 export const clock = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 export const changedText = (n) => `${n} ${n === 1 ? 'value' : 'values'} changed`;
 // Tekst på høyre side av en rad.
