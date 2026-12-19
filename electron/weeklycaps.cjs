@@ -65,6 +65,8 @@ function read(all, games = null) {
 }
 
 // New store value after one cap is read, or null for an unknown game or cap or a bad value.
+// The week comes from each read's own `at`, never from the stored label: a stored read stays only if gameWeek(at) is the week of
+// this read (a wrong label can neither keep an old read nor drop a valid one), and the entry's label is rewritten to the true week.
 // A read in a new game week drops that game's old reads.
 function record(all, games, gameId, capId, input, now) {
   if (!Array.isArray(games) || !isObj(input) || typeof now !== 'number' || !Number.isFinite(now)) return null;
@@ -76,7 +78,9 @@ function record(all, games, gameId, capId, input, now) {
   const week = gameWeek(now, game.checklist?.reset, 1);
   if (week === null) return null;
   const cur = read(all);
-  const same = cur[gameId]?.week === week ? cur[gameId].reads : {};
+  const reset = game.checklist?.reset;
+  const same = {};
+  for (const [id, r] of Object.entries(cur[gameId]?.reads || {})) if (gameWeek(r.at, reset, 1) === week) same[id] = r;
   return { ...cur, [gameId]: { week, reads: { ...same, [capId]: { value, max, at: now, conf } } } };
 }
 
