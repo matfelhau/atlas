@@ -11,6 +11,7 @@ const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
 const Startup = require('./startup.cjs');
 const demo = require('./demo.cjs');
+const Ranks = require('./ranks.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
 const Banners = require('./banners.cjs');
@@ -58,7 +59,7 @@ const WeeklyBosses = require('./weeklybosses.cjs');
 const CharNotes = require('./charnotes.cjs');
 const knownCharacters = Object.fromEntries(games.filter(g => g.features?.includes('characters')).map(g => {
   const raw = require(`../src/data/${g.id}-characters.json`);
-  const chars = g.id === 'genshin' ? require('./genshin-roster.cjs')(raw) : raw;
+  const chars = g.id === 'genshin' ? require('./genshin-roster.cjs')(raw) : raw.characters ?? raw;
   return [g.id, new Set(chars.map(c => c.id))];
 }));
 const Gear = require('./gear.cjs');
@@ -159,6 +160,8 @@ function state() {
     sessions: SessionMerge.mergeSessions(Away.cutSessions(sessions, away), SessionMerge.gapMs(s.mergeGap)),
     away, // korrigert spilletid: { 'spill:start': [{ from, to }] }, bare ekte økter
     owned, sampleOwned,
+    ranks: Ranks.read(dd.ranks ?? store.data.ranks, games),
+    ranksDemo: sampleOwned,
     ...seasons.read(store.data, useDemo),
     ...drops.read(store.data, dropContext(useDemo, plan)),
     gallery: store.data.gallery,
@@ -490,6 +493,15 @@ ipcMain.handle('set-inbox-read', (_e, value) => {
   store.data.inbox = next;
   store.save();
 });
+ipcMain.handle('set-rank', (_e, gameId, charId, rank) => {
+  if (!knownCharacters[gameId]?.has?.(charId)) return false;
+  const next = Ranks.applyRank(store.data.ranks, games, gameId, charId, rank, store.data.owned?.[gameId], Date.now());
+  if (!next) return false;
+  store.data.ranks = next;
+  store.save();
+  push();
+  return true;
+});
 ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
   if (!games.some((g) => g.id === gameId)) return;
   const next = demo.changeOwned(store.data.owned[gameId], id, selected);
@@ -753,7 +765,7 @@ ipcMain.handle('set-checkin', (_e, gameId, done) => {
   store.save();
   return true;
 });
-// Gear: only manual weapons and artifact owner changes come from the renderer.
+// Gear: validate manual weapons, artifact ownership and worn pieces against stored ownership.
 ipcMain.handle('set-gear', (_e, gameId, value) => {
   const change = Gear.rendererChange(store.data.gear, games, gameId, value, store.data.owned?.[gameId]);
   if (!change) return false;
@@ -1142,7 +1154,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['wuwa', '#/game/wuwa'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['restore-preview', '#/settings/data/restore']];
+  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['restore-preview', '#/settings/data/restore']];
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['roadmap', '#/insights/roadmap']);
   routes.push(['resolutions', '#/insights/resolutions']);

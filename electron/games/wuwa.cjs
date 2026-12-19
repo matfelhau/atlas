@@ -1,6 +1,8 @@
 // Wuthering Waves (Kuro Games). Spec: docs/specs/wuwa.md.
 // Only the process name is set; every other game value (patch dates, resets, Waveplates, pity) is a
 // data task and stays out of this file until someone has read it from its source (see `sources`).
+// NOT SHIPPED: not in LIST in index.cjs, so no process is tracked and no play time is attributed, until the
+// name below is read from Task Manager (spec: the file cannot ship with an unconfirmed process).
 // Process: Client-Win64-Shipping.exe is the best known name from the spec and is NOT yet read from Task
 // Manager on a PC with the game running (see `sources.processes`). It is an Unreal Engine name:
 // another game with the same .exe would count as Wuthering Waves, because the tracker only compares names.

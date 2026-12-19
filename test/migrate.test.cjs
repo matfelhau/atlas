@@ -349,3 +349,25 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.deepEqual(rows.genshin, previous.cooldowns.genshin);
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
 });
+
+test('ranks default to empty and survive a profile round trip', () => {
+  assert.deepEqual(migrate({}).ranks, {});
+  assert.deepEqual(migrate({ ranks: [] }).ranks, {});
+  const { dir, store } = load('0.1.86-ranks.json');
+  store.flush();
+  assert.equal(new Store(dir).data.ranks.hsr['march-7th'].rank, 0);
+});
+
+test('gear: stored pieces survive upgrade and remain readable alongside legacy gear', () => {
+  const Gear = require('../electron/gear.cjs');
+  const legacy = require('./fixtures/data/0.1.9-gear.json');
+  assert.deepEqual(Gear.cleanGear(migrate(legacy).gear).genshin.worn, {});
+  const saved = require('./fixtures/data/0.1.87-gear-worn.json');
+  const gear = Gear.cleanGear(migrate(structuredClone(saved)).gear);
+  assert.deepEqual(gear.hsr.worn, saved.gear.hsr.worn);
+  const game = require('../electron/games/hsr.cjs');
+  assert.ok(game.features.includes('rolls'));
+  assert.deepEqual(game.gear.slots.map(s => s.label), ['Head', 'Hands', 'Body', 'Feet', 'Planar Sphere', 'Link Rope']);
+  const piece = gear.hsr.worn.asta.head;
+  assert.deepEqual(Gear.cleanWorn(piece, game.gear), piece);
+});
