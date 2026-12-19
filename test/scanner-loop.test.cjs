@@ -762,14 +762,16 @@ test('an idle reader runs only when its handler exists, and only without a chara
 });
 
 test('dir null reads and writes no file', async () => {
-  const before = fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('atlas-'));
+  // Only this file's own prefix: other test files create atlas-* dirs in parallel.
+  const mine = () => fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('atlas-loop-'));
+  const before = mine();
   const { s } = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => 'saved' } });
   assert.equal(s.file, null);
   assert.deepEqual(s.chars, {});
   await still(s);
   assert.doesNotThrow(() => s.save());
   assert.deepEqual(Scanner.read(null), {});
-  assert.deepEqual(fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('atlas-')), before);
+  assert.deepEqual(mine(), before);
 });
 
 test('every log entry of a scanner carries its game, also for the first layout', async () => {
