@@ -37,6 +37,19 @@ test('used applies only to a known active capped notice and null restores Unknow
   assert.deepEqual(applyUsed(write(3), [game], game.id, event.id, null, now), {});
 });
 
+test('a numeric event id survives a full store and a reload without evicting newer days', () => {
+  const id = '20261221';
+  const rows = Object.fromEntries(Array.from({ length: 20 }, (_, i) =>
+    ['e' + i, { day: i === 9 ? '2026-12-16' : '2026-12-17', used: 1 }]));
+  const current = { ...game, doubleDrops: [{ ...event, id }] };
+  const saved = applyUsed({ genshin: rows }, [current], game.id, id, 0, now);
+  const loaded = cleanDoubleDrops(JSON.parse(JSON.stringify(saved))).genshin;
+  assert.deepEqual(loaded[id], { day: '2026-12-18', used: 0 });
+  assert.equal(Object.keys(loaded).length, 20);
+  assert.equal(loaded.e9, undefined);
+  assert.equal(Object.keys(rows).length, 20);
+});
+
 test('the weekly checker reports expired notices as information', () => {
   const results = t => checkData({ games: [game], now: t }).filter(r => r.what === 'doubleDrops');
   assert.equal(results(now).length, 0);

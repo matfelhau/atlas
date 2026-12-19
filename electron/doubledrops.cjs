@@ -50,7 +50,15 @@ function applyUsed(all, games, gameId, eventId, used, now) {
   const next = cleanDoubleDrops(all);
   const rows = next[gameId] || {};
   delete rows[eventId];
-  if (used !== null) rows[eventId] = { day: gameDay(now, event.reset), used };
+  if (used !== null) {
+    // Make room first. Integer-like keys enumerate before other keys regardless of write order.
+    const ids = Object.keys(rows);
+    if (ids.length >= MAX_EVENTS) {
+      const oldest = ids.reduce((a, b) => rows[b].day < rows[a].day ? b : a);
+      delete rows[oldest];
+    }
+    rows[eventId] = { day: gameDay(now, event.reset), used };
+  }
   next[gameId] = rows;
   return cleanDoubleDrops(next);
 }
