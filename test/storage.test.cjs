@@ -16,6 +16,16 @@ const backupAt = (dir, day, kind = 'daily') => { const n = Backup.fileName(kind,
 const kind = (r, k) => r.kinds.find((x) => x.key === k);
 const listing = (dir) => fs.readdirSync(dir, { recursive: true }).sort().map((f) => { const s = fs.lstatSync(path.join(dir, f)); return `${f}:${s.isFile() ? s.size : 'd'}:${s.mtimeMs}`; });
 
+// Directory links: a junction on Windows (no privilege needed), a normal symlink elsewhere.
+const dirLink = (t, target, link) => { fs.symlinkSync(target, link, process.platform === 'win32' ? 'junction' : 'dir'); return true; };
+// File symlinks: skipped only on Windows without the symlink privilege, never elsewhere.
+const fileLink = (t, target, link) => {
+  try { fs.symlinkSync(target, link, 'file'); return true; } catch (err) {
+    if (process.platform === 'win32' && (err.code === 'EPERM' || err.code === 'EACCES')) { t.skip('cannot create symlinks on Windows without privilege'); return false; }
+    throw err;
+  }
+};
+
 test('usage: each file lands in the right kind', async () => {
   const dir = tmp(); const pics = tmp();
   put(path.join(dir, 'atlas-data.json'), 100); put(path.join(dir, 'history.json'), 20); put(path.join(dir, 'scans.json'), 30);
@@ -45,13 +55,19 @@ test('usage: empty folder counts 0 and a missing cache folder counts 0', async (
   assert.equal(r.exact, true); assert.deepEqual(r.backups, []);
 });
 
-test('sizeOf: symlinks count 0 and are not followed', async () => {
+test('sizeOf: directory links count 0 and are not followed', async (t) => {
   const dir = tmp(); const target = tmp();
   put(path.join(target, 'big'), 5000); put(path.join(dir, 'real'), 10);
-  fs.symlinkSync(target, path.join(dir, 'link'));
-  fs.symlinkSync(path.join(target, 'big'), path.join(dir, 'flink'));
+  dirLink(t, target, path.join(dir, 'link'));
   assert.deepEqual(await Storage.sizeOf(dir), { bytes: 10, files: 1 });
   assert.deepEqual(await Storage.sizeOf(path.join(dir, 'link')), { bytes: 0, files: 0 });
+});
+
+test('sizeOf: file symlinks count 0 and are not followed', async (t) => {
+  const dir = tmp(); const target = tmp();
+  put(path.join(target, 'big'), 5000); put(path.join(dir, 'real'), 10);
+  if (!fileLink(t, path.join(target, 'big'), path.join(dir, 'flink'))) return;
+  assert.deepEqual(await Storage.sizeOf(dir), { bytes: 10, files: 1 });
 });
 
 test('sizeOf: entry cap, depth cap, unreadable and missing', async () => {
@@ -112,10 +128,10 @@ test('clean: M19 frees 600 MB and leaves the backup and data untouched', async (
   assert.deepEqual(['atlas-data.json', 'history.json', 'scans.json'].map((f) => fs.statSync(path.join(dir, f)).mtimeMs), before.data);
 });
 
-test('clean: symlinked cache folder skipped, empty cache frees 0', async () => {
+test('clean: symlinked cache folder skipped, empty cache frees 0', async (t) => {
   const dir = tmp(); const target = tmp();
   put(path.join(target, 'keep'), 1000);
-  fs.symlinkSync(target, path.join(dir, 'GPUCache'));
+  dirLink(t, target, path.join(dir, 'GPUCache'));
   put(path.join(dir, 'Cache', 'x'), 5);
   const r = await Storage.clean(dir, { now: NOW });
   assert.equal(r.freed, 5);
@@ -123,10 +139,10 @@ test('clean: symlinked cache folder skipped, empty cache frees 0', async () => {
   assert.deepEqual(await Storage.clean(dir, { now: NOW }), { ok: true, freed: 0 });
 });
 
-test('clean: a linked data folder makes no readdir and no clearSession call (root checked first)', async () => {
+test('clean: a linked data folder makes no readdir and no clearSession call (root checked first)', async (t) => {
   const real = tmp(); const parent = tmp(); const link = path.join(parent, 'data');
   put(path.join(real, 'Cache', 'x'), 50);
-  fs.symlinkSync(real, link);
+  dirLink(t, real, link);
   let readdirs = 0; let calls = 0;
   const io = { ...fs.promises, readdir: (...a) => { readdirs++; return fs.promises.readdir(...a); } };
   const r = await Storage.clean(link, { now: NOW, io, clearSession: async () => { calls++; } });
@@ -175,25 +191,34 @@ test('deleteBackup: refuses bad input and changes nothing', () => {
   const dir = tmp();
   put(path.join(dir, 'atlas-data.json'), 5);
   backupAt(dir, 12); const keptRestore = backupAt(dir, 11, 'restore'); backupAt(dir, 5);
-  const outside = path.join(dir, 'outside.json'); fs.writeFileSync(outside, '{}');
-  const linkName = Backup.fileName('manual', new Date(2026, 11, 3, 12).getTime());
-  fs.symlinkSync(outside, path.join(dir, 'backups', linkName));
   const before = fs.readdirSync(dir, { recursive: true }).sort();
   const cases = [
     ['../atlas-data.json', 'name'], ['atlas-data.json', 'name'], [path.join(dir, 'atlas-data.json'), 'name'], [path.join(dir, 'backups', 'atlas-backup-2026-12-05.json'), 'name'],
-    ['atlas-backup-2020-01-01.json', 'missing'], [linkName, 'path'], [keptRestore, 'kept'], [Backup.fileName('daily', new Date(2026, 11, 12, 12).getTime()), 'kept'],
+    ['atlas-backup-2020-01-01.json', 'missing'], [keptRestore, 'kept'], [Backup.fileName('daily', new Date(2026, 11, 12, 12).getTime()), 'kept'],
     [null, 'name'], [42, 'name'], [{ toString: () => 'atlas-backup-2026-12-05.json' }, 'name'],
   ];
   for (const [input, reason] of cases) assert.deepEqual(Storage.deleteBackup(dir, input), { ok: false, reason }, String(input));
   assert.deepEqual(fs.readdirSync(dir, { recursive: true }).sort(), before);
+});
+
+test('deleteBackup: refuses a file symlink and leaves its target', (t) => {
+  const dir = tmp();
+  put(path.join(dir, 'atlas-data.json'), 5);
+  backupAt(dir, 12); backupAt(dir, 11, 'restore'); backupAt(dir, 5);
+  const outside = path.join(dir, 'outside.json'); fs.writeFileSync(outside, '{}');
+  const linkName = Backup.fileName('manual', new Date(2026, 11, 3, 12).getTime());
+  if (!fileLink(t, outside, path.join(dir, 'backups', linkName))) return;
+  const before = fs.readdirSync(dir, { recursive: true }).sort();
+  assert.deepEqual(Storage.deleteBackup(dir, linkName), { ok: false, reason: 'path' });
+  assert.deepEqual(fs.readdirSync(dir, { recursive: true }).sort(), before);
   assert.ok(fs.existsSync(outside));
 });
 
-test('deleteBackup: refuses when backups is a symlink or missing', () => {
+test('deleteBackup: refuses when backups is a symlink or missing', (t) => {
   const dir = tmp(); const real = tmp();
   put(path.join(real, 'atlas-backup-2026-12-05.json'), 5);
   assert.equal(Storage.deleteBackup(dir, 'atlas-backup-2026-12-05.json').ok, false);
-  fs.symlinkSync(real, path.join(dir, 'backups'));
+  dirLink(t, real, path.join(dir, 'backups'));
   assert.deepEqual(Storage.deleteBackup(dir, 'atlas-backup-2026-12-05.json'), { ok: false, reason: 'path' });
   assert.ok(fs.existsSync(path.join(real, 'atlas-backup-2026-12-05.json')));
 });
@@ -256,13 +281,6 @@ test('deleteBackup: refuses the only regular copy while a newer symlink exists',
 });
 
 // ---- Review 3: the backups folder itself, and one snapshot for rows and protection ----
-const dirLink = (t, target, link) => {
-  try { fs.symlinkSync(target, link, 'dir'); return true; } catch (err) {
-    if (process.platform === 'win32' && (err.code === 'EPERM' || err.code === 'EACCES')) { t.skip('cannot create symlinks on Windows without privilege'); return false; }
-    throw err;
-  }
-};
-
 test('a symlinked backups folder is never listed, pruned, read or deleted from', async (t) => {
   const dir = tmp(); const outside = tmp();
   // 15 valid daily copies outside the intended folder
