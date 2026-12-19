@@ -52,4 +52,12 @@ function validateModel(s, bad) {
   }
 }
 
-module.exports = { MAX_EXTRA, MAX_RESERVE, cleanSavings, applySavings, validateModel };
+// Fjerner demo-reserven før lagring: bare en reserve merket demoReserve: true. Merket lagres aldri.
+// Delt av main (electron/demo.cjs) og vinduet (src/savings.js), så skjermen etter lagring er lik den etter omstart.
+function stripDemoReserve(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !('demoReserve' in value)) return value;
+  const { demoReserve, reserve, ...rest } = value;
+  return demoReserve === true ? rest : { ...rest, ...(reserve === undefined ? {} : { reserve }) };
+}
+
+module.exports = { MAX_EXTRA, MAX_RESERVE, cleanSavings, applySavings, validateModel, stripDemoReserve };

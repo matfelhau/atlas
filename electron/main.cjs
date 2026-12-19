@@ -152,6 +152,7 @@ function state() {
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: dd.pulls || store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
+    pullsDemo: dd.pulls ? ['genshin'] : [], // spill der pulls over er demo-data (vinduet stripper dem likt main ved lagring)
     goals: dd.goals || store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
     savings: dd.savings || store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra, reserve } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)

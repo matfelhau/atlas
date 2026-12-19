@@ -3,7 +3,9 @@
 import shared from '../electron/savings.cjs';
 import { patches } from './time.js';
 import { totalPulls } from './pulls.js';
-export const { MAX_EXTRA, MAX_RESERVE, cleanSavings, applySavings } = shared;
+export const { MAX_EXTRA, MAX_RESERVE, cleanSavings, applySavings, stripDemoReserve } = shared;
+// Live savings after a save: the same demo strip as main (set-savings), so the screen matches a reload.
+export const savingsAfterSave = (savings, games, gameId, value) => applySavings(savings, games, gameId, stripDemoReserve(value));
 
 // Live state after the user's first personal pulls entry: the marked demo reserve (demoReserve: true) is not theirs, so it
 // leaves the live savings at once (main never stores it). An unmarked reserve, other games and other settings stay.

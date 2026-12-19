@@ -510,27 +510,13 @@ module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameI
 // Gir null når ingenting er igjen.
 module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, demoOn) {
   if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
-  const d = module.exports.pulls();
-  const out = { ...value };
-  if (out.wallet && out.wallet.currency === d.wallet.currency && out.wallet.items === d.wallet.items) delete out.wallet;
-  const drop = (key) => {
-    if (!out[key] || typeof out[key] !== 'object' || out[key].character !== d[key].character) return;
-    const { character, ...rest } = out[key];
-    if (Object.keys(rest).length) out[key] = rest; else delete out[key];
-  };
-  drop('pity');
-  drop('guaranteed');
-  return Object.keys(out).length ? out : null;
+  return require('./pulls.cjs').stripDemoEntry(value, module.exports.pulls());
 };
 
 // Fjerner demo-reserven før lagring. withDemoData merker den med demoReserve: true, og bare reserven som bærer merket fjernes.
 // Redigerer brukeren reserven selv, forsvinner merket i UI-et (Savings.jsx) og verdien beholdes, også om den er 10.
 // Merket lagres aldri. Andre felt (Welkin, extra) beholdes.
-module.exports.stripDemoSavings = function stripDemoSavings(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || !('demoReserve' in value)) return value;
-  const { demoReserve, reserve, ...rest } = value;
-  return demoReserve === true ? rest : { ...rest, ...(reserve === undefined ? {} : { reserve }) };
-};
+module.exports.stripDemoSavings = (value) => require('./savings.cjs').stripDemoReserve(value);
 
 // Fjerner demo-kjøp (id "demo-*") før lagring.
 module.exports.stripDemoSpending = (value) => {

@@ -23,10 +23,10 @@ import { readProfile, profileView } from './profile.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
-import { applyPulls } from './pulls.js';
+import { pullsAfterSave } from './pulls.js';
 import { applyJournal } from './journal.js';
 import { applyVersionNote } from './versionDiary.js';
-import { applySavings, savingsAfterPulls } from './savings.js';
+import { savingsAfterSave, savingsAfterPulls } from './savings.js';
 import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyToggle } from './weeklyBosses.js';
@@ -150,9 +150,10 @@ export default function App() {
     window.atlas.setObtained(gameId, charId, values);
   };
   const setPulls = (gameId, value) => {
-    const pulls = applyPulls(state.pulls, state.games, gameId, value);
+    const isDemo = (state.pullsDemo || []).includes(gameId);
+    const pulls = pullsAfterSave(state.pulls, state.games, gameId, value, isDemo);
     if (!pulls) return;
-    setState({ ...state, pulls, savings: savingsAfterPulls(state.savings, pulls, gameId) });
+    setState({ ...state, pulls, pullsDemo: (state.pullsDemo || []).filter((id) => id !== gameId), savings: savingsAfterPulls(state.savings, pulls, gameId) });
     window.atlas.setPulls(gameId, value);
   };
   // Korrigert spilletid: main lagrer og sender ny state (øktene er kuttet der), så ingen lokal oppdatering her.
@@ -170,10 +171,9 @@ export default function App() {
     window.atlas.setVersionNote(gameId, version, value);
   };
   const setSavings = (gameId, value) => {
-    const savings = applySavings(state.savings, state.games, gameId, value);
+    // Same strip as main: a save from the demo reserve drops it, as a reload would.
+    const savings = savingsAfterSave(state.savings, state.games, gameId, value);
     if (!savings) return;
-    // The demo marker is not part of the stored shape; keep it in local state while the reserve is still the demo one.
-    if (value?.demoReserve === true && savings[gameId]?.reserve === value.reserve) savings[gameId] = { ...savings[gameId], demoReserve: true };
     setState({ ...state, savings });
     window.atlas.setSavings(gameId, value);
   };
