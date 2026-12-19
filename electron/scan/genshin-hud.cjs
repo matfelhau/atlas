@@ -4,7 +4,7 @@
 // Regexene for teapot og butikk må kontrolleres mot ekte skjermbilder før de regnes som ferdige (docs/specs/120.md).
 
 const { findName, fixDigits } = require('../scan-parse.cjs');
-const { lowestConf, UNSURE } = require('../scan-confidence.cjs');
+const { lowest, UNSURE } = require('../scan-confidence.cjs');
 
 // --- Resin (Paimon menu / Replenish Resin pop-up: "Original Resin 143/200") ---
 const MAX = 200; // Original Resin cap; a different max in the text means a misread
@@ -110,7 +110,7 @@ function parseCommissions(text, words, label) {
   const done = Number(m[1]);
   const total = Number(m[2]);
   if (total < 1 || done > total) return null;
-  return { done, total, conf: lowestConf(words, [done, total]) };
+  return { done, total, conf: lowest(words, [done, total]) };
 }
 
 const PAIR = /(\d[\d,]{0,8})\s*\/\s*(\d[\d,]{0,8})(?![\d,])/g;
@@ -136,7 +136,7 @@ function parsePass(text, words, label) {
     if (week) Object.assign(out, { week: a, weekMax: b }); else Object.assign(out, { xp: a, xpMax: b });
     nums.push(a, b);
   }
-  return { ...out, conf: lowestConf(words, nums) };
+  return { ...out, conf: lowest(words, nums) };
 }
 
 const { parseAchievements, parseMapProgress } = require('../progress-text.cjs');

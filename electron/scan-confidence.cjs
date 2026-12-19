@@ -1,5 +1,7 @@
 // Hvor sikker OCR var på hver verdi (idé 74). Ren logikk: ord med sikkerhet inn, sikkerhet per felt ut.
 // Skanneren lagrer ikke en verdi som er usikker og som er ulik det som er lagret; den havner i review (electron/review.cjs).
+const { parseNumberToken } = require('./scan-number.cjs');
+
 const UNSURE = 70;
 const MAX_OPTIONS = 3;
 
@@ -39,13 +41,21 @@ function fieldValues(rec) {
 // Verdien slik den leses opp: "90", "45.2", "8/8/8".
 const rawOf = (v) => (Array.isArray(v) ? v.join('/') : String(v));
 
-// Tallene i et ord, uten formatering: "38,041" -> "38041", "90/90" -> ["90", "90"], "Lv.3" -> ["3"].
-const tokens = (text) => String(text || '').split(/[^\d.,%]+/).map((t) => t.replace(/\D/g, '')).filter(Boolean);
+// Tallene i et ord som tall: "38,041" -> 38041, "90/90" -> [90, 90], "Lv.3" -> [3], "5.0%" -> [5], "45,2" -> [45.2].
+// Desimaltegnet teller med, så "5.0%" er 5 og aldri 50 eller 95.
+// percentAfter: ordet står rett foran et eget "%"-ord ("5.123" + "%"), så siste tall er en prosent, ikke tusenskilletegn.
+function tokens(text, percentAfter = false) {
+  const found = [...String(text || '').matchAll(/\d+(?:[.,]\d+)*(%?)/g)];
+  return found.map((m, i) => parseNumberToken(m[0].replace('%', ''), m[1] === '%' || (percentAfter && i === found.length - 1 && /\d$/.test(String(text).trim())))).filter(Number.isFinite);
+}
 
-// Ordene som viser tallet. Ett tall er nøyaktig lik et tall i ordet (så "1" ikke treffer "190").
+// Ordene som viser tallet. Tallet er nøyaktig lik et tall i ordet (så "1" ikke treffer "190", og "5" ikke "5.5").
 function matching(words, value) {
-  const want = String(value).replace(/\D/g, '');
-  return (Array.isArray(words) ? words : []).filter((w) => isObj(w) && Number.isFinite(w.conf) && want && tokens(w.text).includes(want));
+  // Et tall som allerede er lest er tallet selv; bare tekst går gjennom token-parseren (ellers blir 5.123 til 5123).
+  const want = typeof value === 'number' ? (Number.isFinite(value) ? value : undefined) : tokens(value)[0];
+  const list = Array.isArray(words) ? words : [];
+  const lone = (w) => isObj(w) && /^\s*%\s*$/.test(String(w.text ?? ''));
+  return list.filter((w, i) => isObj(w) && Number.isFinite(w.conf) && want !== undefined && tokens(w.text, lone(list[i + 1])).includes(want));
 }
 
 // Laveste sikkerhet blant ordene som viser verdien, og boksen til det ordet. null når ingen ord passer (aldri en gjettet verdi).
@@ -62,10 +72,13 @@ function fieldInfo(patch, words) {
   return out;
 }
 
-// Laveste sikkerhet blant ordene som holder ett av tallene i values (idé 101), null når ingen ord passer. Samme regel som fieldInfo.
-function lowestConf(words, values) {
+// Laveste sikkerhet blant ordene som viser tallene i values (tall eller tekst), avrundet. null når ingen ord passer (aldri en gjettet verdi).
+function lowest(words, values) {
   let low = null;
-  for (const v of values) for (const w of matching(words, v)) if (low === null || w.conf < low) low = w.conf;
+  for (const v of Array.isArray(values) ? values : []) {
+    if (v == null) continue;
+    for (const w of matching(words, v)) if (low === null || w.conf < low) low = w.conf;
+  }
   return low === null ? null : Math.round(low);
 }
 
@@ -116,4 +129,4 @@ function optionsFor(field, value, alts = []) {
   return out.slice(0, MAX_OPTIONS);
 }
 
-module.exports = { UNSURE, MAX_OPTIONS, isField, validValue, fieldValues, rawOf, fieldInfo, fieldConfidence, lowestConf, confusions, optionsFor };
+module.exports = { UNSURE, MAX_OPTIONS, isField, validValue, fieldValues, rawOf, fieldInfo, fieldConfidence, lowest, confusions, optionsFor };

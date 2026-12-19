@@ -1,14 +1,16 @@
 // Scanner log (idea 76): one entry per read of a character screen and per value the user corrected by hand.
 // Shared by main (scanner.cjs and main.cjs) and the renderer (src/scannerHealth.js). Pure, tested in test/scanlog.test.cjs.
-// Stored form (store key "scanlog"): { entries: [{ at, char, screen, status, changed, fields, ms, size, error }] }, newest first.
+// Stored form (store key "scanlog"): { entries: [{ at, game, char, screen, status, changed, fields, ms, size, error }] }, newest first.
+// game is the id of the game the read belongs to (every entry has one; migrate stamps older entries).
 const MAX_ENTRIES = 500;
 const MAX_AGE = 60 * 24 * 3600 * 1000;
 const MAX_FIELDS = 12;
-const SCREENS = ['attributes', 'weapon', 'artifact', 'sets', 'talents', 'constellation', 'bag', 'daily', 'progress'];
+// A screen is the id of a reader (a layout's screens and idle readers): lowercase letters and dashes.
+const SCREEN = /^[a-z][a-z-]{1,23}$/;
 const STATUSES = ['saved', 'unchanged', 'unsure', 'failed', 'corrected'];
-const SLOTS = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
 
 const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+const isScreen = (s) => typeof s === 'string' && SCREEN.test(s);
 const count = (v) => Number.isInteger(v) && v >= 0 && v < 1e9;
 
 // Cleans one entry, or gives null when it is not usable. Missing optional parts get empty values.
@@ -17,7 +19,9 @@ function cleanEntry(e) {
   if (typeof e.at !== 'number' || !Number.isFinite(e.at) || e.at <= 0) return null;
   if (!STATUSES.includes(e.status)) return null;
   const screen = e.screen == null ? null : e.screen;
-  if (screen !== null && !SCREENS.includes(screen)) return null;
+  if (screen !== null && !isScreen(screen)) return null;
+  const game = e.game;
+  if (!(typeof game === 'string' && game.length > 0 && game.length <= 40)) return null;
   const char = e.char == null ? null : e.char;
   if (char !== null && !(typeof char === 'string' && char.length > 0 && char.length <= 80)) return null;
   const fields = e.fields == null ? [] : e.fields;
@@ -30,7 +34,7 @@ function cleanEntry(e) {
   const error = e.error == null ? '' : e.error;
   if (typeof error !== 'string') return null;
   return {
-    at: e.at, char, screen, status: e.status, changed,
+    at: e.at, game, char, screen, status: e.status, changed,
     fields: fields.filter((f) => typeof f === 'string' && f.length > 0 && f.length <= 40).slice(0, MAX_FIELDS),
     ms, size: size ? [size[0], size[1]] : null, error: error.slice(0, 120),
   };
@@ -62,8 +66,10 @@ function changedFields(before, after) {
   const diff = (field, x, y) => { if (json(x) !== json(y)) out.push({ field, from: x ?? null, to: y ?? null }); };
   for (const k of ['level', 'ascension', 'cons', 'talents']) diff(k, a[k], b[k]);
   for (const k of ['id', 'level', 'refinement']) diff(`weapon.${k}`, a.weapon?.[k], b.weapon?.[k]);
-  const slot = (r, s) => (Array.isArray(r.relics) ? r.relics.find((x) => x && x.slot === s) : undefined);
-  for (const s of SLOTS) diff(`relic.${s}`, slot(a, s), slot(b, s));
+  const list = (r) => (Array.isArray(r.relics) ? r.relics.filter((x) => x && typeof x.slot === 'string') : []);
+  const slots = [...new Set([...list(b), ...list(a)].map((x) => x.slot))];
+  const slot = (r, s) => list(r).find((x) => x.slot === s);
+  for (const s of slots) diff(`relic.${s}`, slot(a, s), slot(b, s));
   diff('sets', a.sets, b.sets);
   if (json(a.stats || {}) !== json(b.stats || {})) {
     const sa = a.stats || {};
@@ -72,6 +78,11 @@ function changedFields(before, after) {
     if ([...keys].some((k) => json(sa[k]) !== json(sb[k]))) out.push({ field: 'stats', from: a.stats ?? null, to: b.stats ?? null });
   }
   return out;
+}
+
+// The entries that belong to one game.
+function forGame(log, gameId) {
+  return { entries: (plain(log) && Array.isArray(log.entries) ? log.entries : []).filter((e) => plain(e) && e.game === gameId) };
 }
 
 // The screen a field comes from, or null for a field the log does not know.
@@ -86,4 +97,4 @@ function screenOf(field) {
   return null;
 }
 
-module.exports = { MAX_ENTRIES, MAX_AGE, MAX_FIELDS, SCREENS, STATUSES, cleanEntry, read, record, changedFields, screenOf };
+module.exports = { MAX_ENTRIES, MAX_AGE, MAX_FIELDS, STATUSES, isScreen, cleanEntry, read, record, changedFields, forGame, screenOf };
