@@ -203,6 +203,7 @@ const same = (a, b) => stable(a) === stable(b);
 const sessionKey = (s) => `${s.game}|${s.start}`;
 // Seksjoner som endrer seg ved hver oppstart og aldri er noe å varsle om.
 const TRANSIENT = ['version', 'sessions', 'active', 'visit'];
+const UNHASHED = ['version', 'active', 'visit']; // left out of the confirmation fingerprint
 // Toppnivånøkler i atlas-data.json som er delt opp per spill-id.
 // Seksjoner i atlas-data.json som er nøklet på spill-id ({ genshin: ... }). test/backup.test.cjs krever at hver
 // nøkkel i EMPTY (electron/migrate.cjs) står i én av listene under, så en ny seksjon må plasseres her.
@@ -339,7 +340,11 @@ function compare(b, current = {}, { nameOf = (id) => id, gameName = (id) => id, 
     }
   }
   // Binder bekreftelsen til det som ble vist: pakkens innhold og de sammenlignede delene av det som er nå.
-  const fingerprint = crypto.createHash('sha256').update(stable({ backup: b, now: { data: current.data, builds: current.builds, history: current.history, recovered: !!current.recovered } }) || '').digest('hex');
+  // active/visit/version change on every tracker poll while a game runs; they never decide what a restore replaces,
+  // so leaving them out keeps the confirmation valid while playing. Sessions still count.
+  const steady = current.data && typeof current.data === 'object' && !Array.isArray(current.data)
+    ? Object.fromEntries(Object.entries(current.data).filter(([k]) => !UNHASHED.includes(k))) : current.data;
+  const fingerprint = crypto.createHash('sha256').update(stable({ backup: b, now: { data: steady, builds: current.builds, history: current.history, recovered: !!current.recovered } }) || '').digest('hex');
   return { ...base, groups, untouched, currentUnknown, fingerprint };
 }
 

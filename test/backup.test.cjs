@@ -762,3 +762,22 @@ test('inspect and restoreFlow: version {} in atlas-data.json is refused before s
     assert.equal(files(dir).length, 1);
   }
 });
+
+// Review on #302: the tracker rewrites active.<game>.seen on every poll while a game runs. That must not make the
+// confirmation stale, but a changed session row still must.
+test('compare: fingerprint ignores active, visit and version but not sessions', () => {
+  const { dir, name, live, shown } = stalePrep();
+  const fp = (data) => Backup.compare(Backup.raw(dir, name), { ...live, data: { ...live.data, ...data } }, nm).fingerprint;
+  assert.equal(fp({ active: { genshin: { start: 1, seen: 999 } } }), shown.fingerprint, 'active.seen changed');
+  assert.equal(fp({ active: { genshin: { start: 1, seen: 1000 } }, visit: { genshin: 5 }, version: 99 }), shown.fingerprint);
+  assert.notEqual(fp({ sessions: [...(live.data.sessions || []), { game: 'genshin', start: 1, end: 2 }] }), shown.fingerprint, 'new session row');
+});
+
+test('restoreFlow: a game polled between preview and confirm still restores', async () => {
+  const { dir, name, live, shown } = stalePrep();
+  let data = live.data;
+  const current = () => ({ ...live, data });
+  data = { ...live.data, active: { genshin: { start: 1, seen: 12345 } } };
+  const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, stop: () => {}, at: at(15) });
+  assert.notEqual(r?.stale, true);
+});
