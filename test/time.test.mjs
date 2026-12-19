@@ -165,6 +165,19 @@ test('resetEvents: cycles count forward from a known reset, never backwards', as
   assert.deepEqual(ev.map((e) => new Date(e.at).toISOString().slice(0, 10)), ['2026-12-25', '2027-01-08', '2027-01-22']);
 });
 
+test('resetEvents: until stops new cycles from that date, no until is unchanged', async () => {
+  const { resetEvents } = await import('../src/time.js');
+  const r = { name: 'Shiyu Defense', every: 14, from: '2026-12-25', at: '04:00 UTC+1' };
+  const from = new Date(2026, 11, 1).getTime(), to = new Date(2027, 0, 31).getTime();
+  const days = (g) => resetEvents(g, from, to).map((e) => new Date(e.at).toISOString().slice(0, 10));
+  assert.deepEqual(days({ id: 'zzz', resets: [{ ...r, until: '2027-01-22' }] }), ['2026-12-25', '2027-01-08']);
+  assert.deepEqual(days({ id: 'zzz', resets: [{ ...r, until: '2027-01-23' }] }), ['2026-12-25', '2027-01-08', '2027-01-22']);
+  assert.deepEqual(days({ id: 'zzz', resets: [{ ...r, until: '2026-12-25' }] }), []);
+  assert.deepEqual(days({ id: 'zzz', resets: [r] }), ['2026-12-25', '2027-01-08', '2027-01-22']);
+  const m = resetEvents({ id: 'g', resets: [{ name: 'A', monthly: 16, at: '04:00 UTC+1', until: '2027-01-16' }] }, from, to);
+  assert.equal(m.length, 1);
+});
+
 test('resetEvents: nothing for games without resets or with a broken rule', async () => {
   const { resetEvents } = await import('../src/time.js');
   assert.deepEqual(resetEvents({ id: 'x' }, 0, Date.now()), []);
