@@ -1320,7 +1320,7 @@ async function screenshots() {
   app.exit(0);
 }
 
-app.on('second-instance', () => createWindow());
+app.on('second-instance', () => { if (store) createWindow(); });
 app.on('window-all-closed', () => { /* bli i systemstatusfeltet */ });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('before-quit', () => { clearInterval(notifyTimer); clearInterval(backupTimer); tracker?.stop(); banners?.stop(); eventFeed?.stop(); scanner?.stop(); });
@@ -1333,7 +1333,14 @@ app.whenReady().then(() => {
   if (!SHOT) { try { Backup.auto(app.getPath('userData'), { version: app.getVersion() }); } catch (e) { console.error('backup', e); } }
   errors = new ErrorLog.ErrorLog(app.getPath('userData'), app.getVersion());
   app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') logError('crash', `${d.type} process ${d.reason} (exit code ${d.exitCode})`, d.type); });
-  store = new Store(app.getPath('userData'));
+  try {
+    store = new Store(app.getPath('userData'));
+  } catch (err) {
+    console.error('Could not open profile', err);
+    dialog.showErrorBox('Atlas could not open your profile',
+      'Atlas stopped to protect your data. Check that your profile folder is accessible, then reopen Atlas.');
+    return app.exit(1);
+  }
   rebuildGames();
   registerGallery({
     ipcMain, games: () => games, fs: fs.promises, dialog, nativeImage, shell, pictures: app.getPath('pictures'),
