@@ -349,6 +349,23 @@ class Scanner {
     }
   }
 
+  // Én lesing av ett område (layout.regions[key]) uten stå-stille-sjekk, for en knapp som leser en gang (idé 70).
+  // Gir { text, words } eller null mens skanneren er opptatt. Kaller aldri onRead og lagrer ingenting.
+  async once(key, frame, mode = 'bright', psm = '6') {
+    if (this.busy) return null;
+    this.busy = true;
+    const words = [];
+    this.collect = words;
+    try {
+      const rect = img.rect(frame.width, frame.height, this.layout.regions[key]);
+      const text = await this.text(crop(frame, rect), rect.width, rect.height, mode, psm);
+      return { text, words };
+    } finally {
+      this.collect = null;
+      this.busy = false;
+    }
+  }
+
   // Stå-stille-sjekken for ett område (layout.regions[key]): et bilde leses først når det har stått uendret i to sjekker på rad,
   // og bare én gang. Gir { text, words, part, rect } én gang per uendret bilde, ellers null. words: ordene fra OCR
   // ([{ text, conf, box }], boksene er i området), part: utsnittet som BGRA, rect: området i bildet.

@@ -792,3 +792,26 @@ test('probe never captures a layout whose readers are all off, and skips a scree
   assert.equal(p.ok, false, 'the detected screen is not an active reader');
   assert.deepEqual(p.fields, []);
 });
+
+// --- Collections (idea 70): once() reads one area one time ---
+test('once returns text and words, with no stand-still check and no onRead', async () => {
+  const reads = [];
+  const { s, calls } = fake(tmp(), ['Creatures 96/160'], { onRead: (e) => reads.push(e) });
+  s.ocr.words = [{ text: '96/160', conf: 90 }];
+  const r = await s.once('dexHome', frame());
+  assert.equal(r.text, 'Creatures 96/160');
+  assert.deepEqual(r.words, [{ text: '96/160', conf: 90 }]);
+  assert.equal(calls.length, 1, 'one OCR call, no second check');
+  assert.deepEqual(reads, []);
+  assert.equal(s.busy, false);
+});
+
+test('once returns null while the scanner is busy and frees it after an error', async () => {
+  const { s } = fake(tmp(), [new Error('ocr failed'), 'ok']);
+  s.busy = true;
+  assert.equal(await s.once('dexHome', frame()), null);
+  s.busy = false;
+  await assert.rejects(s.once('dexHome', frame()));
+  assert.equal(s.busy, false);
+  assert.equal((await s.once('dexHome', frame())).text, 'ok');
+});
