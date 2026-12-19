@@ -53,3 +53,6 @@ export function leftToday(state, mods = {}, now = Date.now(), details = {}, max 
 }
 
 export const moreText = (more) => `${more} more in Atlas`;
+
+// Explicit Home Today route. "#/" counts as no route, so a start page would override it.
+export const HOME_TODAY_HREF = '#/home';

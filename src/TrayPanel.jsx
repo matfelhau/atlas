@@ -1,6 +1,6 @@
 import { uiDate, shortGame } from './labels.js';
 import { useMemo } from 'react';
-import { totals, quickGames, upcoming, leftToday, moreText } from './tray.js';
+import { totals, quickGames, upcoming, leftToday, moreText, HOME_TODAY_HREF } from './tray.js';
 import { gameModule } from './games/index.js';
 import { useDoNowDetails } from './useDoNowDetails.js';
 import { hours, ago } from './time.js';
@@ -22,7 +22,7 @@ export function TrayDoNow({ data, games, onOpen }) {
           <span className="muted">{r.reason}</span>
         </div>
       ))}
-      {data.more > 0 && <button className="text-btn" onClick={() => onOpen('#/')}>{moreText(data.more)}</button>}
+      {data.more > 0 && <button className="text-btn" onClick={() => onOpen(HOME_TODAY_HREF)}>{moreText(data.more)}</button>}
     </section>
   );
 }

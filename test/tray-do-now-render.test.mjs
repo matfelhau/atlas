@@ -52,3 +52,17 @@ test('calm line in both modes and the Busy day label', async () => {
 test('nothing is rendered when hidden', async () => {
   assert.equal(await run(data({ hidden: true })), '');
 });
+
+// Regression: "#/" is read as "no route" at startup, so a start page (Genshin) would win over Home Today.
+test('"N more in Atlas" opens an explicit Home Today route that survives a start page', async () => {
+  await import('./helpers/render.mjs'); // registers the jsx hooks
+  const { TrayDoNow } = await import('../src/TrayPanel.jsx');
+  const { parseRoute, homeView } = await import('../src/nav.js');
+  let opened = null;
+  const tree = TrayDoNow({ data: data({ more: 3 }), games, onOpen: (h) => { opened = h; } });
+  const find = (n) => (!n || typeof n !== 'object') ? null : (n.type === 'button' && n.props.className === 'text-btn') ? n : [].concat(n.props?.children ?? []).map(find).find(Boolean);
+  find(tree).props.onClick();
+  assert.notEqual(opened, '#/');
+  assert.ok(parseRoute(opened).length > 0, 'App start-page logic only skips the redirect for a non-empty route');
+  assert.deepEqual(homeView(parseRoute(opened)), { home: true, tab: 'today' });
+});
