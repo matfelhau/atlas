@@ -221,6 +221,29 @@ test('Spent and Claimed take the row away, and no row text counts down', () => {
   for (const r of [...events(s), ...events(play)]) assert.equal(/ in \d+ ?h|left/.test(`${r.title} ${r.reason}`), false);
 });
 
+// Maya M30: the shop row shows when the shop is the earliest action that can be done.
+test('M30 (a): play in 72 h, shop in 2 h, currency Yes: Spend row, not hidden', () => {
+  const rows = events(dl('e1', SUN_NIGHT + 72 * HR, { shop: SUN_NIGHT + 2 * HR, left: 'yes' }));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, 'Spend event currency');
+  assert.equal(rows[0].stage, 'shop');
+  assert.equal(rows[0].act.type, 'spent');
+});
+
+test('M30 (b): claim in 72 h, shop in 2 h, currency Yes: Spend row wins over claim', () => {
+  const rows = events(dl('e1', SUN_NIGHT - 5 * HR, { claim: SUN_NIGHT + 72 * HR, shop: SUN_NIGHT + 2 * HR, left: 'yes' }));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, 'Spend event currency');
+  assert.deepEqual(rows[0].act, { type: 'spent', gameId: 'g', eventId: 'e1', name: 'Fest', end: SUN_NIGHT - 5 * HR });
+});
+
+test('M30: unknown or No currency never shows Spend; real earlier deadlines keep their row', () => {
+  assert.equal(events(dl('e1', SUN_NIGHT + 72 * HR, { shop: SUN_NIGHT + 2 * HR })).length, 0);
+  assert.equal(events(dl('e1', SUN_NIGHT + 72 * HR, { shop: SUN_NIGHT + 2 * HR, left: 'no' })).length, 0);
+  const [r] = events(dl('e1', SUN_NIGHT + HR, { shop: SUN_NIGHT + 2 * HR, left: 'yes' }));
+  assert.equal(r.stage, 'play');
+});
+
 test('a stored-only fetched event still gives a row', () => {
   const rows = candidates(base({ checklist: ticked, events: { g: { deadlines: { gone: { name: 'Old fest', end: SUN_NIGHT - 80 * HR, shop: SUN_NIGHT + 10 * HR, left: 'yes' } } } } }), MODS, SUN_NIGHT).filter((c) => c.kind === 'event');
   assert.equal(rows[0].reason, 'Old fest shop closes Mon 08:00');

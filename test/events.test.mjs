@@ -133,6 +133,45 @@ test('nextAction: exact boundaries', () => {
   assert.equal(stage(null), 'none');
 });
 
+// Maya M30: the shop wins when it is the earliest action that can actually be done. Frozen NOW, no Date.now.
+test('M30 (a): play in 72 h, shop in 2 h with currency Yes is shop', () => {
+  assert.deepEqual(nextAction(E({ end: NOW + 72 * H, shop: NOW + 2 * H, left: 'yes' }), NOW), { stage: 'shop', by: NOW + 2 * H });
+});
+
+test('M30 (b): unclaimed reward claim in 72 h, shop in 2 h with currency Yes is shop, not claim', () => {
+  const e = E({ end: NOW - H, claim: NOW + 72 * H, shop: NOW + 2 * H, left: 'yes' });
+  assert.deepEqual(nextAction(e, NOW), { stage: 'shop', by: NOW + 2 * H });
+  assert.equal(stageText(e, NOW, 'UTC'), 'Shop closes Fri 14:00');
+});
+
+test('M30: real deadlines keep their priority; unknown or No currency never gives shop', () => {
+  assert.equal(stage(E({ end: NOW + H, shop: NOW + 2 * H, left: 'yes' })), 'play', 'play is earlier');
+  assert.equal(stage(E({ end: NOW + 2 * H, shop: NOW + 2 * H, left: 'yes' })), 'play', 'tie keeps play');
+  assert.equal(stage(E({ end: NOW - H, claim: NOW + H, shop: NOW + 2 * H, left: 'yes' })), 'claim', 'claim is earlier');
+  assert.equal(stage(E({ end: NOW + 72 * H, shop: NOW + 2 * H })), 'play', 'unknown currency');
+  assert.equal(stage(E({ end: NOW + 72 * H, shop: NOW + 2 * H, left: 'no' })), 'play', 'currency No');
+  assert.equal(stage(E({ end: NOW - H, claim: NOW + 72 * H, shop: NOW + 2 * H })), 'claim', 'unknown currency, claim');
+  assert.equal(stage(E({ end: NOW - H, claim: NOW + 72 * H, shop: NOW - 1, left: 'yes' })), 'claim', 'shop already closed');
+  assert.equal(stage(E({ end: NOW + 72 * H, claimed: true, shop: NOW + 2 * H, left: 'yes' })), 'shop');
+});
+
+test('M30: claimable keeps counting the reward while the shop is the next action', () => {
+  const e = E({ end: NOW - H, claim: NOW + 72 * H, shop: NOW + 2 * H, left: 'yes' });
+  assert.deepEqual(claimable([e], NOW), [e]);
+  assert.deepEqual(claimable([E({ end: NOW - H, claim: NOW + 72 * H, claimed: true })], NOW), []);
+});
+
+test('M30: Spent sets currency to No and does not mark the reward claimed; the claim comes back', () => {
+  const e = { id: 'x', name: 'X', end: NOW - H, reward: 100 };
+  const user = { manual: [e], claimed: [], rewards: {}, deadlines: { x: { name: 'X', end: e.end, claim: NOW + 72 * H, shop: NOW + 2 * H, left: 'yes' } } };
+  const after = setLeft(user, e, 'no', NOW);
+  assert.deepEqual(after.claimed, []);
+  assert.equal(after.deadlines.x.left, 'no');
+  const built = build('genshin', undefined, after, NOW)[0];
+  assert.equal(built.claimed, false);
+  assert.equal(stage(built), 'claim');
+});
+
 test('lastDeadline, listed and sortByNext', () => {
   assert.equal(lastDeadline(E()), NOW + D);
   assert.equal(lastDeadline(E({ claim: NOW + 3 * D, shop: NOW + 2 * D })), NOW + 3 * D);

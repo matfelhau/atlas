@@ -51,7 +51,7 @@ export const open = (list, now = Date.now()) => (Array.isArray(list) ? list : []
 export const sortByEnd = (list) => [...list].sort((a, b) => a.end - b.end || String(a.name).localeCompare(String(b.name)));
 
 // Events der belønningen fortsatt kan hentes: fasen er play eller claim.
-export const claimable = (list, now = Date.now()) => (Array.isArray(list) ? list : []).filter((e) => ['play', 'claim'].includes(nextAction(e, now).stage));
+export const claimable = (list, now = Date.now()) => (Array.isArray(list) ? list : []).filter((e) => rewardAction(e || {}, now) !== null);
 
 // Premiumvaluta som fortsatt kan hentes: bare events med kjent beløp som ikke er avhaket.
 export const remainingReward = (list) => (list || []).reduce((n, e) => (!e.claimed && Number.isFinite(e.reward) ? n + e.reward : n), 0);
@@ -89,11 +89,21 @@ export const endLabel = (end, now = Date.now(), timeZone) => (Number.isFinite(en
 export function nextAction(event, now = Date.now()) {
   const e = event || {};
   const set = (x) => Number.isFinite(x);
+  const reward = rewardAction(e, now);
+  const shopOpen = set(e.shop) && now < e.shop;
+  // Maya M30: en butikk med kjent valuta igjen vinner når den stenger tidligere enn play eller claim. Lik frist: play/claim som før.
+  if (shopOpen && e.left === 'yes' && (!reward || e.shop < reward.by)) return { stage: 'shop', by: e.shop };
+  if (reward) return reward;
+  if (shopOpen && e.left !== 'no') return { stage: 'check', by: e.shop };
+  return { stage: 'none', by: null };
+}
+
+// Play eller claim alene (uten butikken): brukes av claimable, så beløpet på spill ikke forsvinner når butikken stenger først.
+function rewardAction(e, now) {
+  const set = (x) => Number.isFinite(x);
   if (set(e.end) && now < e.end && !e.claimed) return { stage: 'play', by: e.end };
   if (set(e.end) && set(e.claim) && e.end <= now && now < e.claim && !e.claimed) return { stage: 'claim', by: e.claim };
-  if (set(e.shop) && now < e.shop && e.left === 'yes') return { stage: 'shop', by: e.shop };
-  if (set(e.shop) && now < e.shop && e.left !== 'no') return { stage: 'check', by: e.shop };
-  return { stage: 'none', by: null };
+  return null;
 }
 
 // Siste frist (ms): den seneste av end, claim og shop.

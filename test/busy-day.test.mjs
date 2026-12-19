@@ -163,6 +163,36 @@ test('M26: claim or shop deadline inside 24 h after play ended gives a row; unkn
   assert.deepEqual(evRows({ ...ev('m6', { claim: noon + 2 * H }), claimed: ['m6'] }), [], 'already claimed');
 });
 
+// Maya M30: same next action as Do now when the shop closes before play or claim.
+test('M30: shop closing in 2 h wins over a play deadline in 72 h and a claim deadline in 72 h', async () => {
+  const { doNow } = await import('../src/doNow.js');
+  const noon = Date.UTC(2026, 11, 17, 11, 0);
+  const events = {
+    manual: [{ id: 'a', name: 'Playing', end: noon + 72 * H, reward: 300 }, { id: 'b', name: 'Ended', end: noon - H, reward: 300 }],
+    claimed: [],
+    deadlines: {
+      a: { name: 'Playing', end: noon + 72 * H, shop: noon + 2 * H, left: 'yes' },
+      b: { name: 'Ended', end: noon - H, claim: noon + 72 * H, shop: noon + 2 * H, left: 'yes' },
+    },
+  };
+  const state = st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: events } });
+  const rows = busyDay(state, mods, noon).rows.filter((r) => r.kind === 'event');
+  assert.deepEqual(rows.map((r) => r.key).sort(), ['event-shop-a', 'event-shop-b']);
+  for (const r of rows) {
+    assert.equal(r.title, 'Spend event currency');
+    assert.equal(r.act.type, 'spent');
+    assert.equal(actionLabel(r), 'Spent');
+  }
+  const now = doNow(state, mods, noon, 10).rows.filter((r) => r.kind === 'event').map((r) => r.key).sort();
+  assert.deepEqual(now, ['event-shop-a', 'event-shop-b']);
+  // unknown or No currency: no Spend row
+  for (const left of [undefined, 'no']) {
+    const e2 = { ...events, deadlines: { a: { ...events.deadlines.a, left }, b: { ...events.deadlines.b, left } } };
+    const rs = busyDay(st({ games: [{ ...genshin, checkin: undefined }], events: { genshin: e2 } }), mods, noon).rows.filter((r) => r.kind === 'event');
+    assert.deepEqual(rs, [], `left ${left}: play and claim are 72 h away`);
+  }
+});
+
 test('M26: Busy day and Do now agree on the claim and shop rows after play ended', async () => {
   const { doNow } = await import('../src/doNow.js');
   const noon = Date.UTC(2026, 11, 17, 11, 0);

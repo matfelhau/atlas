@@ -55,3 +55,11 @@ test('M26: a shop deadline row renders Spent, a claim row Claimed', async () => 
   assert.match(h, /Claim Test run rewards[\s\S]*?>Claimed<\/button>/);
   assert.equal((h.match(/>Claimed</g) || []).length, 1);
 });
+
+test('M30: a Spend row from a shop closing before play (a) or claim (b) renders the Spent button, never Claimed', async () => {
+  for (const eventId of ['a1', 'b1']) {
+    const h = await html(data([row({ title: 'Spend event currency', kind: 'event', act: { type: 'spent', gameId: 'genshin', eventId, name: 'Test run', end: 1 } })]));
+    assert.match(h, /Spend event currency[\s\S]*?>Spent<\/button>/);
+    assert.equal(h.includes('>Claimed<'), false);
+  }
+});
