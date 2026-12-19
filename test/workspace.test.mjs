@@ -6,6 +6,43 @@ const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
 const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds'];
 const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
 
+test('mode runs follows Endgame in Progress, with a configured name and no tabs', () => {
+  const game = { id: 'example', genre: 'gacha', modeRuns: { label: 'Trials' } };
+  const route = resolve(['mode-runs'], game);
+  const menu = menuFor(game, ['endgame', 'mode-runs', 'achievements']);
+  const { item, section, view } = pick(menu, route);
+  assert.equal(section.key, 'progress');
+  assert.deepEqual(section.items.map(i => i.key), ['endgame', 'mode-runs', 'achievements']);
+  assert.deepEqual(item, { key: 'mode-runs', label: 'Trials', href: '#/game/example/mode-runs', views: [] });
+  assert.equal(view, '');
+  const hidden = menuFor(game, ['endgame']);
+  assert.ok(!hidden.flatMap(s => s.items).some(i => i.key === 'mode-runs'));
+  assert.equal(pick(hidden, route).item.key, 'overview');
+});
+
+test('the game route renders the configured runs page without a character module', async () => {
+  const { render } = await import('./helpers/render.mjs');
+  const game = {
+    id: 'example', name: 'Example', genre: 'gacha', features: ['mode-runs'],
+    checklist: { reset: { hour: 4, utcOffset: 1 } },
+    modeRuns: { label: 'Trials', pathWord: 'Road', paths: [], modes: [
+      { id: 'a', name: 'Alpha run', pointsLabel: 'Points', pointsMax: null, levels: [], stages: [] },
+    ] },
+  };
+  const state = { games: [game], sessions: [], owned: {}, modeRuns: {} };
+  const previous = globalThis.window;
+  globalThis.window = { atlas: { setModeRuns() { assert.fail('render must not save'); } } };
+  try {
+    const html = await render('../../src/pages/Game.jsx', { game, state, tab: 'mode-runs' });
+    assert.match(html, /<h2>Trials<\/h2>/);
+    assert.match(html, /Alpha run/);
+    assert.match(html, />Log run<\/button>/);
+  } finally {
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  }
+});
+
 test('ranks follows Roster with the game label and falls back to Roster without the feature', () => {
   const game = { id: 'example', genre: 'gacha', ranks: { plural: 'Stars' } };
   const route = resolve(['characters', 'ranks'], game);
@@ -292,6 +329,36 @@ test('resolve: the views of Characters are not character ids (idea 98)', () => {
   assert.equal(pick(menu, resolve(['characters'], gacha)).view, 'roster');
   assert.equal(pick(menu, resolve(['characters', 'furina'], gacha)).view, 'roster');
   assert.equal(pick(menu, resolve(['characters', 'patch-changes'], gacha)).view, 'patch-changes');
+});
+
+test('rolls alone opens Gear without tabs, including on the direct route', () => {
+  const menu = menuFor(gacha, ['rolls']);
+  for (const path of [['gear'], ['gear', 'rolls'], ['gear', 'artifacts']]) {
+    const { section, item, view } = pick(menu, resolve(path, gacha));
+    assert.equal(section.key, 'account');
+    assert.equal(item.key, 'gear');
+    assert.deepEqual(item.views, []);
+    assert.equal(view, 'rolls');
+  }
+});
+
+test('Substat rolls follows Artifacts without changing the Gear default', () => {
+  const menu = menuFor(gacha, ['gear', 'rolls']);
+  const { item, view } = pick(menu, resolve(['gear'], gacha));
+  assert.equal(view, 'weapons');
+  assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts', 'rolls']);
+  assert.deepEqual(item.views[2], { key: 'rolls', label: 'Substat rolls', href: '#/game/genshin/gear/rolls' });
+  assert.equal(pick(menu, resolve(['gear', 'rolls'], gacha)).view, 'rolls');
+  assert.equal(pick(menuFor(gacha, ['gear']), resolve(['gear', 'rolls'], gacha)).view, 'weapons');
+});
+
+test('the Gear route renders the rolls page for a manual game with no characters selected', async () => {
+  const { render } = await import('./helpers/render.mjs');
+  const game = { id: 'hsr', genre: 'gacha', features: ['rolls'], gear: { source: 'manual', slots: [], props: [] } };
+  const state = { sessions: [], owned: {} };
+  const html = await render('../../src/pages/Game.jsx', { game, state, tab: 'gear', item: 'rolls' });
+  assert.match(html, /href="#\/game\/hsr\/characters\/roster">Open characters/);
+  assert.doesNotMatch(html, /href="#\/game\/hsr\/gear\//);
 });
 
 test('gear defaults to weapons', () => {

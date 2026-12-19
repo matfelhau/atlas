@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-19T13:58:00Z",
+  "updated": "2026-12-19T15:35:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M18–M22, M28 og M7 venter på svar fra Mathias.",
+          "now": "M18 og M7 venter på svar fra Mathias.",
           "last": {
-            "text": "M30 ført inn og tatt med",
-            "pr": 341,
-            "at": "2026-12-19T13:58:00Z"
+            "text": "M19–M22 og M28 satt til tatt med",
+            "pr": 361,
+            "at": "2026-12-19T15:35:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-19T13:58:00Z"
+          "updated": "2026-12-19T15:35:00Z"
         }
       ],
-      "now": "Har ført inn Mayas funn om butikkfrister som skjules av spillefristen (M30) og gitt det til byggingen.",
-      "waiting": "Si ja eller nei til sju av Mayas forslag: M18–M22, M28 og M7."
+      "now": "Har ført Mayas forslag M19–M22 og M28 som tatt med, etter at Mathias valgte ideene de gjelder.",
+      "waiting": "Si ja eller nei til to av Mayas forslag: M18 og M7."
     },
     {
       "id": "test",
@@ -378,12 +378,12 @@
       },
       "inputs": {
         "total": 30,
-        "taken": 21,
+        "taken": 26,
         "covered": 1,
-        "waiting": 7,
+        "waiting": 2,
         "dropped": 1
       },
-      "updated": "2026-12-19T13:58:00Z"
+      "updated": "2026-12-19T15:35:00Z"
     }
   ]
 }
