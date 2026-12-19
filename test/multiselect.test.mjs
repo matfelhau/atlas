@@ -101,3 +101,75 @@ test('startState: select and the scan modes open the grid with an empty search',
   assert.deepEqual(startState(), { query: '', mode: null, selecting: false });
   assert.deepEqual(startState(5), { query: '', mode: null, selecting: false });
 });
+
+// --- Review fixes (demo flows, unknown scan values, export feedback) ---
+import { createRequire } from 'node:module';
+import { ownedWrites, exportText } from '../src/multiselect.js';
+import { rosterRows } from '../src/roster.js';
+const require = createRequire(import.meta.url);
+const demo = require('../electron/demo.cjs');
+
+// Renderer-siden av eid-knappen: bruker ownedWrites, og main lagrer hvert kall med changeOwned.
+function bulkOwned(stored, sel, demoOn = true) {
+  const shown = demo.activity({ owned: stored ? { genshin: stored } : {}, sessions: [] }, demoOn, [], null).owned.genshin || [];
+  const w = ownedWrites(shown, sel);
+  let next = stored;
+  for (const id of w.ids) next = demo.changeOwned(next, id, w.value);
+  return next;
+}
+
+test('demo: marking Furina (shown as owned) and Amber as owned stores both and flips the button', () => {
+  const stored = bulkOwned(undefined, ['furina', 'amber']);
+  assert.deepEqual(stored.sort(), ['amber', 'furina']);
+  // reload: the stored list now replaces the demo roster
+  const shown = demo.activity({ owned: { genshin: stored }, sessions: [] }, true, [], null).owned.genshin;
+  assert.equal(bulkState(['furina', 'amber'], shown, []).allOwned, true);
+  assert.equal(ownedWrites(shown, ['furina', 'amber']).value, false);
+});
+
+test('demo: ownedWrites unmarks all when every pick is owned, and sends every pick when marking', () => {
+  assert.deepEqual(ownedWrites(['a', 'b'], ['a', 'b']), { value: false, ids: ['a', 'b'] });
+  const w = ownedWrites(['a'], ['a', 'b']);
+  assert.equal(w.value, true);
+  assert.deepEqual(w.ids, ['a', 'b']);
+});
+
+test('demo: successive wishlist actions only ever store the picked characters, also after reload', () => {
+  let stored = [];
+  const shownOf = () => demo.withDemoLists({ wishlist: { genshin: stored } }, true).wishlist.genshin;
+  const act = (sel) => {
+    const shown = shownOf();
+    const r = applyWish(shown, sel, []);
+    stored = demo.storeWishlist(r.ids, stored, 'genshin', true);
+  };
+  act(['furina']);
+  assert.deepEqual(stored, ['furina']);
+  act(['amber']);
+  assert.deepEqual(stored, ['furina', 'amber']);
+  act(['kaeya']);
+  assert.deepEqual(stored, ['furina', 'amber', 'kaeya']);
+  assert.deepEqual(shownOf(), stored, 'reload shows the same list');
+  for (const id of demo.WISHLIST) assert.ok(!stored.includes(id));
+});
+
+test('HP-only scans keep level and constellation unknown in copied text', () => {
+  const chars = [{ id: 'f', name: 'Furina' }, { id: 'n', name: 'Navia' }];
+  // what mergeBuilds gives for a scan that read only HP: defaults 1 and 0, cover says nothing else was read
+  const builds = {
+    1: { level: 1, cons: 0, stats: { hp: 1234 }, cover: { attributes: false, cons: false, talents: false } },
+    2: { level: 80, cons: 0, cover: { attributes: true, cons: true, talents: false } },
+  };
+  const rows = rosterRows(chars, builds, { enkaOf: (c) => (c.id === 'f' ? 1 : 2) });
+  assert.equal(rows[0].level, null);
+  assert.equal(rows[0].cons, null);
+  assert.equal(rows[1].cons, 0);
+  assert.equal(buildsText(['f', 'n'], chars, rows), 'Furina: Unknown\nNavia: Lv. 80, C0');
+});
+
+test('exportText: success, clipped, offscreen, canceled and failure', () => {
+  assert.equal(exportText({ saved: true }), 'Image saved');
+  assert.match(exportText({ saved: true, clipped: true }), /only the visible part/);
+  assert.match(exportText({ saved: false, reason: 'offscreen' }), /outside the window/);
+  assert.equal(exportText({ saved: false, reason: 'canceled' }), '');
+  assert.match(exportText(null), /Could not export/);
+});

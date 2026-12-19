@@ -35,3 +35,19 @@ test('fileName for an unknown game or bad input is null', () => {
   assert.equal(fileName(null, ['genshin'], now), null);
   assert.equal(fileName('genshin', ['genshin'], NaN), null);
 });
+
+const { fitRect } = require('../electron/capture.cjs');
+test('fitRect keeps a rect that fits and clips one that sticks out (860x560)', () => {
+  assert.deepEqual(fitRect({ x: 20, y: 80, width: 800, height: 400 }, bounds), { x: 20, y: 80, width: 800, height: 400, clipped: false });
+  assert.deepEqual(fitRect({ x: 20, y: 80, width: 800, height: 900 }, bounds), { x: 20, y: 80, width: 800, height: 480, clipped: true });
+  assert.deepEqual(fitRect({ x: 20, y: -40, width: 800, height: 300 }, bounds), { x: 20, y: 0, width: 800, height: 260, clipped: true });
+  assert.deepEqual(fitRect({ x: 0, y: 0, width: 860.4, height: 560.4 }, bounds), { x: 0, y: 0, width: 860, height: 560, clipped: false });
+});
+test('fitRect rejects invalid or fully offscreen rects', () => {
+  assert.equal(fitRect({ x: 0, y: 700, width: 100, height: 100 }, bounds), null);
+  assert.equal(fitRect({ x: 900, y: 0, width: 100, height: 100 }, bounds), null);
+  assert.equal(fitRect({ x: 0, y: 0, width: 0, height: 10 }, bounds), null);
+  assert.equal(fitRect({ x: 0, y: 0, width: NaN, height: 10 }, bounds), null);
+  assert.equal(fitRect(null, bounds), null);
+  assert.equal(fitRect({ x: 0, y: 0, width: 10, height: 10 }, null), null);
+});

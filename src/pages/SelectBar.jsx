@@ -18,14 +18,14 @@ export function SelectBar({ count = 0, allOwned = false, allWished = false, canO
 }
 
 // Arket som erstatter kortrutenettet. picked: [{ id, name, rarity, element, icon }]. sheetRef peker på .widget (det som fanges).
-export function ExportSheet({ name = '', picked = [], owned = [], elementIcon = () => null, shortName = (n) => n, saved = false, sheetRef, onSave, onClose }) {
+export function ExportSheet({ name = '', picked = [], owned = [], elementIcon = () => null, shortName = (n) => n, saved = '', sheetRef, onSave, onClose }) {
   const have = new Set(owned);
   return (
     <div>
       <div className="select-bar">
         <button className="btn primary small" onClick={onSave}>Save image</button>
         <button className="btn small" onClick={onClose}>Close</button>
-        {saved && <span className="muted" role="status">Image saved</span>}
+        {saved && <span className="muted" role="status">{saved === true ? 'Image saved' : saved}</span>}
       </div>
       <div className="widget export-sheet" ref={sheetRef}>
         <div className="w-head">{name}<span className="w-note">{picked.length} characters</span></div>

@@ -8,7 +8,7 @@ import Story from './Story.jsx';
 import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 import { SelectBar, ExportSheet } from './SelectBar.jsx';
-import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText } from '../multiselect.js';
+import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText, ownedWrites, exportText } from '../multiselect.js';
 import { rosterRows } from '../roster.js';
 
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
@@ -35,9 +35,9 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
   const [last, setLast] = useState(null);
   const [result, setResult] = useState('');
   const [sheet, setSheet] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState('');
   const sheetRef = useRef(null);
-  const clearSel = () => { setSelecting(false); setSel([]); setLast(null); setResult(''); setSheet(false); setSaved(false); };
+  const clearSel = () => { setSelecting(false); setSel([]); setLast(null); setResult(''); setSheet(false); setSaved(''); };
   const setMode = (m) => { clearSel(); setModeRaw(m); };
   useEffect(() => {
     if (!(mode || selecting) || !mod.loadDetails) return undefined;
@@ -102,8 +102,8 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
   };
   const doOwned = () => {
     const r = applyOwned(owned, orderedIds);
-    for (const id of r.added) setOwned(id, true);
-    for (const id of r.removed) setOwned(id, false);
+    const w = ownedWrites(owned, orderedIds);
+    for (const id of w.ids) setOwned(id, w.value);
     setResult(resultText(allOwned ? 'unowned' : 'owned', r));
   };
   const doCopy = () => {
@@ -111,10 +111,18 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
     navigator.clipboard.writeText(buildsText(orderedIds, CHARACTERS, rows))
       .then(() => setResult(resultText('builds')), () => setResult('Could not copy'));
   };
-  const doSave = () => {
-    const r = sheetRef.current?.getBoundingClientRect();
-    if (!r) return;
-    window.atlas.exportImage(gameId, { x: r.x, y: r.y, width: r.width, height: r.height }).then((out) => setSaved(!!out?.saved));
+  const doSave = async () => {
+    const el = sheetRef.current;
+    if (!el) return;
+    // Arket må ligge i det synlige vinduet for å kunne fanges.
+    el.scrollIntoView({ block: 'start', inline: 'nearest' });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const r = el.getBoundingClientRect();
+    try {
+      setSaved(exportText(await window.atlas.exportImage(gameId, { x: r.x, y: r.y, width: r.width, height: r.height })));
+    } catch {
+      setSaved(exportText(null));
+    }
   };
 
   return (
@@ -152,7 +160,7 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
           result={result} onWish={doWish} onOwned={doOwned} onCopy={doCopy} onExport={() => { setResult(''); setSheet(true); }} onClear={clearSel} />
       )}
       {cards && selecting && sheet ? (
-        <ExportSheet name={gameName} picked={ordered} owned={owned} elementIcon={elementIcon} shortName={shortName} saved={saved} sheetRef={sheetRef} onSave={doSave} onClose={() => { setSheet(false); setSaved(false); }} />
+        <ExportSheet name={gameName} picked={ordered} owned={owned} elementIcon={elementIcon} shortName={shortName} saved={saved} sheetRef={sheetRef} onSave={doSave} onClose={() => { setSheet(false); setSaved(''); }} />
       ) : mode ? (
         !details ? <div className="empty muted">Loading</div> : mode === 'scan' ? (
           <ScanStatus characters={CHARACTERS} owned={owned} builds={builds} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} />

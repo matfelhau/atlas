@@ -75,3 +75,12 @@ test('the characters/select link opens the full grid in select mode, not a searc
   assert.match(html, /0 selected/);
   assert.equal(/value="select"/.test(html), false, 'the search box stays empty');
 });
+
+test('export sheet shows the feedback text it is given', async () => {
+  const msg = 'Could not export: the sheet is outside the window. Enlarge the window and try again.';
+  const html = await render(page, { name: 'Genshin', picked: chars(2), saved: msg }, 'ExportSheet');
+  assert.ok(html.includes(msg));
+  assert.match(html, /role="status"/);
+  const none2 = await render(page, { name: 'Genshin', picked: chars(2) }, 'ExportSheet');
+  assert.doesNotMatch(none2, /role="status"/);
+});

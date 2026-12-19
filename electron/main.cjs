@@ -488,9 +488,9 @@ ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
 ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
-  ids = demo.stripDemoWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo);
-  store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
+  store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: demo.storeWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo) };
   store.save();
+  push(); // vinduet får lista slik en omstart ville vist den (uten demo-figurer som ikke er valgt)
 });
 ipcMain.handle('set-double-drops', (_e, gameId, eventId, used) => {
   const demoOn = settings.read(store.data).demo;
@@ -923,13 +923,15 @@ ipcMain.handle('export-atlas', async (_e, scope) => {
 ipcMain.handle('export-image', async (_e, gameId, rect) => {
   const name = Capture.fileName(gameId, games.map((g) => g.id), Date.now());
   const [width, height] = win.getContentSize();
-  const area = Capture.cleanRect(rect, { width, height });
-  if (!name || !area) return { saved: false };
+  const fit = Capture.fitRect(rect, { width, height });
+  if (!name) return { saved: false, reason: 'game' };
+  if (!fit) return { saved: false, reason: 'offscreen' };
+  const { clipped, ...area } = fit;
   const image = await win.webContents.capturePage(area);
   const r = await dialog.showSaveDialog(win, { defaultPath: name, filters: [{ name: 'PNG image', extensions: ['png'] }] });
-  if (r.canceled || !r.filePath) return { saved: false };
+  if (r.canceled || !r.filePath) return { saved: false, reason: 'canceled' };
   fs.writeFileSync(r.filePath, image.toPNG());
-  return { saved: true };
+  return { saved: true, clipped };
 });
 ipcMain.handle('export-csv', async () => {
   const r = await dialog.showSaveDialog(win, { defaultPath: Transfer.fileName(Date.now(), 'csv'), filters: [{ name: 'CSV', extensions: ['csv'] }] });

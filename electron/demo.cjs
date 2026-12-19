@@ -212,6 +212,11 @@ module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameI
   if (!Array.isArray(ids) || !demoOn || gameId !== 'genshin' || stored?.length) return ids;
   return ids.filter((id) => !module.exports.WISHLIST.includes(id));
 };
+// Det som lagres når vinduet sender en ønskeliste: demo-figurer fjernes, så dedupe og maks 50.
+module.exports.storeWishlist = function storeWishlist(ids, stored, gameId, demoOn) {
+  const clean = module.exports.stripDemoWishlist(ids, stored, gameId, demoOn);
+  return [...new Set(clean.filter((x) => typeof x === 'string'))].slice(0, 50);
+};
 
 // Demo-lag, verdihistorikk, siste skannede artefakt og kjøp (Test-teamets forslag), så Teams, Character › History, Gear og Spending
 // viser fylte sider i demo-modus. Alt legges bare på i minnet av withDemoData og lagres aldri (stripDemo* under).

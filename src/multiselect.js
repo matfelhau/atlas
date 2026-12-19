@@ -37,6 +37,13 @@ export function applyOwned(owned = [], sel = []) {
   return { ids: [...owned, ...added], added, removed: [] };
 }
 
+// Hva eid-knappen skriver til lagringen. Ved "marker som eid" sendes alle valgte, også de som vises som eid fra
+// demo-samlingen, ellers lagres bare differansen og resten av valget forsvinner når demo-samlingen erstattes.
+export function ownedWrites(owned = [], sel = []) {
+  const { ids, removed } = applyOwned(owned, sel);
+  return removed.length ? { value: false, ids: removed } : { value: true, ids: [...sel], added: sel.filter((id) => !owned.includes(id)), after: ids };
+}
+
 // Ønskeliste-knappen: alle på listen gir fjerning av alle. Ellers legges de som ikke er eid og ikke alt på listen til
 // i valgt rekkefølge, til listen har max. skipped = valgte som er eid. full = listen ble full før alle fikk plass.
 export function applyWish(wish = [], sel = [], owned = [], max = WISH_MAX) {
@@ -92,6 +99,14 @@ export function resultText(kind, r = {}) {
     return m ? `${n} added to wishlist. ${m} already owned.` : `${n} added to wishlist`;
   }
   return '';
+}
+
+// Beskjed etter bildeeksport. out er svaret fra export-image ({ saved, clipped?, reason? }). Tom tekst gir ingen beskjed (avbrutt).
+export function exportText(out) {
+  if (out?.saved) return out.clipped ? 'Image saved. The sheet is taller than the window, so only the visible part was captured.' : 'Image saved';
+  if (out?.reason === 'offscreen') return 'Could not export: the sheet is outside the window. Enlarge the window and try again.';
+  if (out?.reason === 'canceled') return '';
+  return 'Could not export the image';
 }
 
 // Hvordan rutenettet starter fra lenkens siste ledd (#/game/<id>/characters/<initial>).
