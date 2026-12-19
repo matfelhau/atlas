@@ -118,3 +118,19 @@ test('demo data still shows cooldowns and the realm note', async () => {
   assert.match(html, /chip up">Ready/);
   assert.match(html, /Demo data has no realm currency\./);
 });
+
+test('garden cards use shared rows, statuses and the optional local form', async () => {
+  const { default: planet } = await import('../electron/games/petit-planet.cjs');
+  const list = [H, 0, -200 * H].map((offset, i) => ({ ...entry(NOW + offset, NOW + offset - H - i), label: i ? '' : 'Plot 1' }));
+  const html = await render(page, { ...props, game: planet, cooldowns: { crops: { list } } }, 'Today');
+  assert.match(html, /Garden and crafting/);
+  assert.equal(sections(html).length, 3);
+  for (const word of ['widget', 'w-head', 'w-note', 'kv-row', 'btn small', 'Plot 1', 'Unknown', 'Nothing entered.', 'chip up">Ready', 'chip">Check in game', 'Remove', 'Collected']) assert.ok(html.includes(word), word);
+  assert.doesNotMatch(html, /btn primary/);
+  const card = { id: 'c', items: [], full: false };
+  const form = await render(page, { card, name: 'Crops', now: NOW, open: true }, 'OwnCard');
+  for (const word of ['What it is (optional)', 'Ready date', 'Ready time', '2026-12-18', 'Save', 'Cancel']) assert.ok(form.includes(word), word);
+  const full = await render(page, { card: { ...card, full: true }, name: 'Crops', now: NOW }, 'OwnCard');
+  assert.match(full, /12 of 12 timers/);
+  assert.doesNotMatch(full, /Add timer/);
+});

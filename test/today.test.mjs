@@ -244,3 +244,9 @@ test('a timer is ordered with the other items by time', () => {
 test('rest silences streak warnings', () => {
   assert.deepEqual(streakWarnings(st({ sessions: playDays('g', [15,16,17]), breaks: { rest: ['2026-12-18'] } }), now), []);
 });
+
+test('Next 24 hours includes only running own timers through the window end', () => {
+  const games = [{ id: 'p', short: 'Petit Planet', cooldowns: [{ id: 'c', name: 'Crops', own: true }] }];
+  const list = [0, H, DAY, DAY + 1].map((ms, i) => ({ at: now - i, readyAt: now + ms, label: i === 1 ? 'Plot 1' : '', src: 'manual' }));
+  assert.deepEqual(cdItems(st({ games, cooldowns: { p: { c: { list } } } })).map(x => x.title), ['Petit Planet Plot 1 ready', 'Petit Planet Crops ready']);
+});

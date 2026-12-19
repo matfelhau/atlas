@@ -3,7 +3,7 @@ import { shortGame } from './labels.js';
 import { gameEvents, resetEvents, streak } from './time.js';
 import { nextReset } from './checklist.js';
 import { summary, fullAt } from './stamina.js';
-import { cooldownState } from './cooldowns.js';
+import { cooldownState, flat } from './cooldowns.js';
 import visit from '../electron/visit.cjs';
 import notify from '../electron/notify.cjs';
 
@@ -110,8 +110,8 @@ export function next24(state, now = Date.now(), max = 8) {
       if (at !== null && at >= now && at <= end) items.push({ game: g.id, kind: 'livestream', at, title: `${name} ${k.version} livestream` });
     }
     // Cooldowns (spec 126): bare timere som kjører og blir klare i vinduet. Bounties er ikke med (ukentlig nullstilling står allerede her).
-    for (const c of Array.isArray(g.cooldowns) ? g.cooldowns : []) {
-      const e = Array.isArray(c.hours) ? state?.cooldowns?.[g.id]?.[c.id] : null;
+    for (const c of flat(g, state?.cooldowns?.[g.id])) {
+      const e = c.entry;
       if (e && cooldownState(e, now) === 'running' && e.readyAt <= end) items.push({ game: g.id, kind: 'cooldown', at: e.readyAt, title: `${name} ${c.name} ready` });
     }
   }

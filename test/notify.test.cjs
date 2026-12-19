@@ -670,3 +670,14 @@ test('a cooldown ready on a rest day stays silent on first launch after midnight
     assert.deepEqual(N.schedule(events, state, now), N.schedule([], state, now));
   }
 });
+
+test('own timers with a common deadline each get a distinct cooldown notification for one day', () => {
+  const t = Date.UTC(2026, 11, 18);
+  const game = { id: 'p', cooldowns: [{ id: 'c', name: 'Crops', own: true }] };
+  const list = ['Plot', ''].map((label, i) => ({ at: t - 10 + i, label, readyAt: t, src: 'manual' }));
+  const events = now => N.cooldownEvents([game], { p: { c: { list } } }, now);
+  assert.deepEqual(events(t - 1), []);
+  assert.deepEqual(events(t).map(e => e.title), ['Plot is ready', 'Crops is ready']);
+  assert.deepEqual(events(t).map(e => e.key), list.map(i => 'cooldown:p:c:' + t + ':' + i.at));
+  assert.deepEqual(events(t + 86400000), []);
+});

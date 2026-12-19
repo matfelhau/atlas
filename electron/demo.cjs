@@ -403,6 +403,13 @@ module.exports.cooldowns = (now = Date.now()) => ({
     expeditions: { readyAt: now + 5 * H, at: now - 3 * H, src: 'manual' },
     transformer: { readyAt: now - 2 * H, at: now - 168 * H, src: 'manual' },
   },
+  'petit-planet': {
+    crops: { list: [
+      { at: now - H, label: 'Plot 1', readyAt: now + 3 * H, src: 'manual' },
+      { at: now - 2 * H, label: 'Plot 2', readyAt: now + 9 * H, src: 'manual' },
+    ] },
+    workshop: { list: [{ at: now - 3 * H, label: 'Order 1', readyAt: now - H, src: 'manual' }] },
+  },
 });
 
 module.exports.passes = (now = Date.now()) => {
@@ -485,7 +492,12 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
-  if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
+  for (const [id, rows] of Object.entries(module.exports.cooldowns(now))) {
+    if (!empty(data?.cooldowns?.[id])) continue;
+    out.cooldowns ??= { ...data?.cooldowns };
+    out.cooldowns[id] = rows;
+    (out.cooldownsDemo ??= []).push(id);
+  }
   if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
   if (empty(data?.walletLog?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
