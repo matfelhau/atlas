@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-19T08:35:00Z",
+  "updated": "2026-12-19T12:00:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -93,18 +93,18 @@
           "status": "venter",
           "now": "M18–M22, M28 og M7 venter på svar fra Mathias.",
           "last": {
-            "text": "M26–M28 ført inn. M26 og M27 tas med, M28 venter",
-            "pr": 330,
-            "at": "2026-12-19T08:35:00Z"
+            "text": "M29 ført inn og tatt med",
+            "pr": 338,
+            "at": "2026-12-19T12:00:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-19T08:35:00Z"
+          "updated": "2026-12-19T12:00:00Z"
         }
       ],
-      "now": "Har ført inn tre nye innspill fra Maya (M26–M28). To QA-funn er gitt til byggingen.",
+      "now": "Har ført inn Mayas funn om skjulte valgte kort i flervalg (M29) og gitt det til byggingen.",
       "waiting": "Si ja eller nei til sju av Mayas forslag: M18–M22, M28 og M7."
     },
     {
@@ -346,18 +346,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M28",
-        "text": "Skill Hazard Zone-fristen fra Overdrive i Tower of Adversity (#161)",
-        "at": "2026-12-19T08:22:41Z"
+        "id": "M29",
+        "text": "Vis hvor mange valgte kort som er skjult av søk eller filter i flervalg (#88)",
+        "at": "2026-12-19T11:52:54Z"
       },
       "inputs": {
-        "total": 28,
-        "taken": 19,
+        "total": 29,
+        "taken": 20,
         "covered": 1,
         "waiting": 7,
         "dropped": 1
       },
-      "updated": "2026-12-19T08:35:00Z"
+      "updated": "2026-12-19T12:00:00Z"
     }
   ]
 }
