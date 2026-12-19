@@ -151,3 +151,17 @@ test('page: a confirmed owner contradicted by an older same-slot scan shows one 
   assert.doesNotMatch(html, /<span class="chip" title="[^"]*">Fodder<\/span>/);
   assert.match(html, /<div class="big">0<\/div><div class="label">Safe fodder<\/div>/);
 });
+
+test('page: a confirmed owner contradicted by another character shows one owner label, no Safe fodder and no Remove', async () => {
+  for (const rarity of [4, 5]) {
+    const piece = { ...relic, rarity, main: { prop: 'FIGHT_PROP_HP', value: 2 }, subs: [] };
+    // Scanned on yelan, whose build now holds an older piece in that slot; furina is confirmed but has no build data.
+    const html = await render(page, { ...base, builds: { yelan: worn }, targets: { yelan: { cr: { min: 70 } } }, last: { relic: piece, char: 'yelan', at: 5, owner: 'furina' }, pieces: [{ id: 'p-9', relic: piece, char: 'yelan', at: 5 }], now: NOW }, 'Artifacts');
+    assert.ok(!html.includes('<div class="w-note">Worn by'), `${rarity}*`);
+    assert.equal((html.match(/Unknown owner/g) || []).length, 2, 'one chip on the scan card, one in the table row');
+    assert.ok(!html.includes('>Remove<'));
+    assert.ok(!html.includes('<span class="chip">Unused</span>'));
+    assert.doesNotMatch(html, /<span class="chip" title="[^"]*">Fodder<\/span>/);
+    assert.match(html, /<div class="big">0<\/div><div class="label">Safe fodder<\/div>/);
+  }
+});

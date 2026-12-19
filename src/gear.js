@@ -74,24 +74,35 @@ export function rankFits(relic, builds, owned, targetsFor, limit = 3, nameOf = (
   return rows.slice(0, limit);
 }
 
-// Hvem som har artefakten nå: { owner, known }. Et merke fra brukeren vinner. Ellers er det karakteren den ble lest på,
-// så lenge hennes del i den slotten fortsatt er den samme; ellers er eieren ukjent.
-// The confirmed owner of the last scan contradicts the builds: the owner's same slot holds another piece, or another build wears this one.
-export function ownerConflict(last, builds) {
-  if (!last?.relic || !last.owner) return false;
-  const sig = signature(last.relic);
-  const mine = pieceIn(builds?.[last.owner], last.relic.slot);
-  if (mine && signature(mine) !== sig) return true;
-  return Object.entries(builds || {}).some(([char, b]) => char !== last.owner && (b?.relics || []).some((r) => signature(r) === sig));
+// One owner state per piece, shared by the scan card and the inventory table so they cannot disagree.
+// piece: { relic, char (character it was read on), owner (confirmed "Mark as", or null) }. Gives { owner, known, uncertain }:
+// owner is a character id or null; known is false for "Unknown owner"; uncertain means we cannot tell whether the piece
+// is free (never Fodder, never removable). known with no owner means nobody wears it.
+// A confirmed owner is trusted only when no build contradicts it: another build wearing the piece, the owner's own
+// same slot holding another piece, or the character it was read on now holding another piece in that slot.
+export function pieceOwner(piece, builds) {
+  const relic = piece?.relic;
+  const sig = relic ? signature(relic) : null;
+  if (!sig) return { owner: null, known: false, uncertain: true };
+  const wearers = Object.entries(builds || {}).filter(([, b]) => (b?.relics || []).some((r) => signature(r) === sig)).map(([c]) => c);
+  const other = (char) => { const mine = char ? pieceIn(builds?.[char], relic.slot) : null; return !!mine && signature(mine) !== sig; };
+  if (piece.owner) {
+    const clash = wearers.some((c) => c !== piece.owner) || other(piece.owner) || (!!piece.char && piece.char !== piece.owner && other(piece.char));
+    return clash ? { owner: null, known: false, uncertain: true } : { owner: piece.owner, known: true, uncertain: false };
+  }
+  if (wearers.length) return { owner: wearers[0], known: true, uncertain: false };
+  // The stored wearer has no build loaded: we cannot tell whether the piece moved, so the owner is uncertain.
+  // Only a scanned piece in the same slot shows the owner has moved on; other slots say nothing about this one.
+  if (piece.char && !pieceIn(builds?.[piece.char], relic.slot)) return { owner: null, known: false, uncertain: true };
+  // The slot was scanned with another piece: the owner moved on, so the piece is free but we do not know who has it.
+  return piece.char ? { owner: null, known: false, uncertain: false } : { owner: null, known: true, uncertain: false };
 }
 
 export function ownerStatus(last, builds) {
   if (!last?.relic) return { owner: null, known: false };
-  if (ownerConflict(last, builds)) return { owner: null, known: false };
-  if (last.owner) return { owner: last.owner, known: true };
-  const piece = last.char ? pieceIn(builds?.[last.char], last.relic.slot) : null;
-  if (piece && signature(piece) === signature(last.relic)) return { owner: last.char, known: true };
-  return { owner: null, known: false };
+  const { owner, known } = pieceOwner(last, builds);
+  // A piece nobody wears still shows no owner on the card.
+  return { owner, known: known && !!owner };
 }
 
 const HALVES = [['abyssA', 1, 'first'], ['abyssB', 2, 'second']];
@@ -163,7 +174,8 @@ export function weaponStats(rows) {
 // wearer is a character id or null. wearerKnown is false only for "Unknown owner": the stored wearer no longer wears the piece.
 // last (optional) is the last scan: a confirmed owner that contradicts the builds makes that piece's owner uncertain.
 export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = null) {
-  const clash = ownerConflict(last, builds) ? signature(last.relic) : null;
+  const lastSig = last?.relic ? signature(last.relic) : null;
+  const stateOf = (p) => pieceOwner({ relic: p.relic, char: p.char ?? null, owner: lastSig && signature(p.relic) === lastSig ? last.owner ?? null : null }, builds);
   const worn = new Map();
   for (const [char, build] of Object.entries(builds || {})) {
     for (const relic of build?.relics || []) {
@@ -173,21 +185,16 @@ export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = 
   }
   const rows = [];
   const seen = new Set();
+  const push = (id, relic, at, st) => rows.push({ id, relic, wearer: st.owner, wearerName: st.owner ? nameOf(st.owner) : null, wearerKnown: st.known, ownerUncertain: st.uncertain, at, removable: !st.owner && !st.uncertain });
   for (const p of pieces) {
     const sig = signature(p.relic);
     if (seen.has(sig)) continue;
     seen.add(sig);
-    const w = sig === clash ? null : worn.get(sig);
-    const wearer = w ? w.char : null;
-    // The stored wearer has no build loaded: we cannot tell whether the piece moved, so the owner is uncertain.
-    // Only a scanned piece in the same slot shows the owner has moved on; other slots say nothing about this one.
-    const uncertain = sig === clash || (!wearer && !!p.char && !(builds?.[p.char]?.relics || []).some((r) => r?.slot === p.relic?.slot));
-    rows.push({ id: p.id, relic: p.relic, wearer, wearerName: wearer ? nameOf(wearer) : null, wearerKnown: !!wearer || (!p.char && sig !== clash), ownerUncertain: uncertain, at: p.at, removable: !wearer && !uncertain });
+    push(p.id, p.relic, p.at, stateOf(p));
   }
   for (const [sig, w] of worn) {
     if (seen.has(sig)) continue;
-    const bad = sig === clash;
-    rows.push({ id: pieceId(w.relic), relic: w.relic, wearer: bad ? null : w.char, wearerName: bad ? null : nameOf(w.char), wearerKnown: !bad, ownerUncertain: bad, at: w.at, removable: false });
+    push(pieceId(w.relic), w.relic, w.at, stateOf({ relic: w.relic, char: w.char }));
   }
   return rows.sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1));
 }

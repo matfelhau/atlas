@@ -452,3 +452,31 @@ test('a confirmed owner that contradicts the builds makes the piece unknown, not
   assert.deepEqual(ownerStatus(last, { furina: { relics: [four] } }), { owner: 'furina', known: true });
   assert.deepEqual(ownerStatus(last, { furina: { relics: [] } }), { owner: 'furina', known: true });
 });
+
+test('a confirmed owner B contradicted by data on another character A is unknown for 4 and 5 stars', () => {
+  for (const rarity of [4, 5]) {
+    const target = relic({ rarity, main: { prop: P('HP'), value: 1 }, subs: [] });
+    // Scanned on A; A's build now holds an older, different piece in that slot; B is confirmed but has no build data.
+    const cases = [
+      { yelan: worn({ level: 16 }), furina: { relics: [] } },
+      { yelan: worn({ level: 16 }) },
+      { yelan: worn({ level: 16 }), furina: worn({ level: 12 }) }, // B's own slot holds another piece too
+      { yelan: { relics: [target] }, furina: { relics: [] } }, // A still wears it: a different build wears the confirmed piece
+    ];
+    for (const builds of cases) {
+      const last = { relic: target, char: 'yelan', at: 5, owner: 'furina' };
+      const rows = inventory([piece({ char: 'yelan', relic: target }), piece({ id: 'p-old', char: 'yelan', relic: relic({ level: 16 }), at: 1 })], builds, (id) => id, last);
+      const r = rows.find((x) => x.relic === target);
+      assert.deepEqual([r.wearer, r.wearerKnown, r.ownerUncertain, r.removable], [null, false, true, false], `${rarity}*`);
+      const v = verdict(r, builds, ['yelan', 'furina'], targetsFor);
+      assert.equal(v.kind, 'unknown');
+      assert.equal(invStats([r], [v]).fodder, 0);
+      assert.deepEqual(ownerStatus(last, builds), { owner: null, known: false });
+    }
+  }
+  // Agreeing data keeps the confirmed owner for both views.
+  const t = relic({ rarity: 4, main: { prop: P('HP'), value: 1 }, subs: [] });
+  const last = { relic: t, char: 'furina', at: 5, owner: 'furina' };
+  assert.deepEqual(ownerStatus(last, { furina: { relics: [t] } }), { owner: 'furina', known: true });
+  assert.deepEqual(inventory([piece({ char: 'furina', relic: t })], { furina: { relics: [t] } }, (id) => id, last).map((r) => [r.wearer, r.removable]), [['furina', false]]);
+});
