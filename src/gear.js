@@ -104,7 +104,7 @@ export const abyssTeams = (teams) => HALVES.map(([key, team, half]) => ({ team, 
 // Demo is selected separately for builds and gear. Show only one source in a collection.
 export function collectionSources(builds, weapons = []) {
   const saved = weapons.filter(w => !w.id.startsWith('demo-'));
-  if (!builds?.demo) return { builds, weapons: saved };
+  if (builds && !builds.demo) return { builds, weapons: saved };
   return saved.length ? { builds: null, weapons: saved } : { builds, weapons };
 }
 

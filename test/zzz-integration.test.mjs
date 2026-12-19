@@ -5,7 +5,7 @@ import demo from '../electron/demo.cjs';
 import Gear from '../electron/gear.cjs';
 await import('./helpers/render.mjs');
 const { gameModule, features } = await import('../src/games/index.js');
-import { createGearSync } from '../src/gear.js';
+import { collectionSources, createGearSync } from '../src/gear.js';
 
 const games = [game];
 const weapon = { weapon: 1, refinement: 1, level: 60 };
@@ -19,6 +19,11 @@ test('ZZZ exposes two collections with matching catalog and demo rows', async ()
   assert.deepEqual(demo.changeOwned([], agent.id, true), [agent.id]);
   assert.equal(mod.find(agent.id), agent);
   const { weapons, companions } = demo.withDemoData({}, true, 100).gear.zzz;
+  const { render } = await import('./helpers/render.mjs');
+  const source = collectionSources(undefined, weapons);
+  const html = await render('../../src/pages/GearWeapons.jsx', { game, mod, details, weapons: source.weapons, builds: {} }, 'Weapons');
+  assert.equal(html.match(/>Edit</g)?.length, 5);
+  assert.doesNotMatch(html, /No W-Engines known yet/);
   assert.deepEqual(weapons.map(w => details.weapons[w.weapon].rarity), [5, 5, 4, 4, 4]);
   assert.deepEqual(companions.map(c => c.squad), [true, false, false]);
   assert.ok(companions.every(c => details.companions[c.companion] && c.level === mod.gear.companion.levelMax));
