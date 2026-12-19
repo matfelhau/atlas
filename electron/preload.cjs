@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('atlas', {
   state: () => ipcRenderer.invoke('state'),
+  setRank: (gameId, charId, rank) => ipcRenderer.invoke('set-rank', gameId, charId, rank),
   setOwned: (gameId, id, selected) => ipcRenderer.invoke('set-owned', gameId, id, selected),
   setDoubleDrops: (gameId, eventId, used) => ipcRenderer.invoke('set-double-drops', gameId, eventId, used),
   setPlan: (gameId, items) => ipcRenderer.invoke('set-plan', gameId, items),
