@@ -33,7 +33,7 @@ function versionsFor(game, win, now) {
     const next = list[i + 1]?.day ?? (game.patches.cycle ? win.to : shift(Math.max(day, today), 1));
     const start = Math.max(day, win.from);
     const end = Math.min(next, win.to);
-    return { version, start, end, expected, current: start <= today && today < end };
+    return { version, day, start, end, expected, current: start <= today && today < end };
   }).filter(v => v.start < v.end);
 }
 

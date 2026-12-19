@@ -309,6 +309,18 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .tl-axis { padding: 2px 0 0; }
 .tl-ticks { position: relative; height: 14px; }
 .tl-ticks span { position: absolute; font-size: 10px; color: var(--dim); transform: translateX(-50%); }
+
+.roadmap-lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.roadmap-lanes .roadmap-lanes { gap: 10px; }
+.roadmap-lanes .tl-track { margin-top: 4px; }
+.roadmap-lanes .tl-grid { pointer-events: none; }
+.roadmap-lanes .tl-grid[aria-label] { background: var(--text); }
+.roadmap-lanes .chip + .tl-grid { background: var(--accent); }
+.roadmap-lanes .kv-row .chip { max-width: 100%; white-space: normal; }
+.roadmap-lanes .pill { position: absolute; inset-block: 0; line-height: 18px; padding-inline: 0; text-indent: 4px; }
+.roadmap-lanes .pill:hover { outline: 1px solid var(--accent); }
+.roadmap-lanes .tl-track .chip { position: absolute; margin: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
+.roadmap-lanes .kv-row { flex-wrap: wrap; overflow-wrap: anywhere; }
 .btn.more { margin-top: 12px; }
 
 @media (max-width: 1100px) {

@@ -34,7 +34,7 @@ test('lanes clip ongoing versions, retain game order and stop projecting without
   assert.deepEqual(rows[0].versions.map(v => v.version), ['2', '3']);
   assert.equal(rows[0].versions.at(-1).end, dec(7));
   const versions = rows[1].versions;
-  assert.deepEqual(versions[0], { version: '1.1', start: win.from, end: dec(10), expected: false, current: true });
+  assert.deepEqual(versions[0], { version: '1.1', day: dec(-5), start: win.from, end: dec(10), expected: false, current: true });
   assert.equal(versions[1].expected, false);
   assert.equal(versions[2].start, dec(24));
   assert.ok(versions.slice(2).every(v => v.version === null && v.expected && !v.current));
