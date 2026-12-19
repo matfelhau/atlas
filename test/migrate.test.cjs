@@ -414,6 +414,19 @@ test('dailyRead: older files get an empty store, the daily fixture keeps its rea
   assert.deepEqual(migrate({ dailyRead: [] }).dailyRead, {}, 'a wrong type falls back to an empty store');
 });
 
+test('stamina reserve (spec 140): the 0.1.89 fixture keeps its reserve, older entries stay valid and need no new key', () => {
+  const Stamina = require('../electron/stamina.cjs');
+  const d = load('0.1.89-reserve-power.json').store.data;
+  assert.equal(d.stamina.hsr.reserve, 1960);
+  // sparse fixture (COLLAB §13): it holds only this PR's key, the old fixtures give the entry without a reserve
+  assert.deepEqual(Object.keys(raw('0.1.89-reserve-power.json')), ['stamina']);
+  const genshin = { value: 120, at: 1766000000000 };
+  const cfg = { name: 'R', max: null, minutes: null };
+  assert.deepEqual(Stamina.cleanStamina(d.stamina.hsr, 300, Date.now(), cfg), d.stamina.hsr);
+  assert.deepEqual(Stamina.cleanStamina(genshin, 200, Date.now(), null), genshin);
+  assert.equal('reserve' in genshin, false, 'an entry without reserve stays as it was');
+});
+
 test('artifact inventory and domain runs survive migration; older gear loads with empty lists', () => {
   const Gear = require('../electron/gear.cjs');
   const file = '0.1.86-artifacts.json';

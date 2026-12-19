@@ -73,3 +73,11 @@ test('status line has the daily commissions part only while a read from today is
   assert.equal(texts(undefined).some((t) => t.startsWith('Daily commissions')), false, 'no read');
   assert.equal(texts(read(3, 9), full).some((t) => t.startsWith('Daily commissions')), false, 'game without daily');
 });
+
+test('status line formats a large stamina value with the thousands separator', () => {
+  const rs = { name: 'Power', max: 300, minutes: 6, reserve: { name: 'R', max: null, minutes: null } };
+  const g = { ...full, stamina: rs };
+  const state = { games: [g], stamina: { g: { value: 9999, at: now } } };
+  const t = statusLines(state, now)[0].parts[0].text;
+  assert.equal(t, 'Power 9,999/300');
+});
