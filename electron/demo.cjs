@@ -456,6 +456,7 @@ module.exports.checkin = (now = Date.now()) => {
 
 // Event rewards (idé 136): tre manuelle Genshin-events i hver sin fase: A er i play, B er i claim, C er i check (butikk åpen, valuta ukjent).
 // Id-ene begynner med "demo-"; stripDemoEvents fjerner dem før lagring.
+// B's claim date is 3 days out (not 2) so only event A reaches Do now (48 h window); with the demo plan row and the Genshin pass that fills the top three (spec 149).
 module.exports.events = (now = Date.now()) => {
   const H = 3600e3;
   const t = Math.floor(now / H) * H;
@@ -469,7 +470,7 @@ module.exports.events = (now = Date.now()) => {
     claimed: [],
     rewards: {},
     deadlines: {
-      'demo-b': { name: 'Demo event B', end: t - day, claim: t + 2 * day },
+      'demo-b': { name: 'Demo event B', end: t - day, claim: t + 3 * day },
       'demo-c': { name: 'Demo event C', end: t - day, shop: t + 5 * day },
     },
   } };

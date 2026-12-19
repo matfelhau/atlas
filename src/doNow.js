@@ -22,12 +22,13 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
   const push = (game, kind, key, title, reason, act, extra) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act, ...extra });
 
   // A sample pass alone should not activate three untouched checklists on first run.
-  // The in-memory demo plan and automatic feed are not personal activity.
+  // The in-memory demo plan, demo events and automatic feed are not personal activity.
   const sampleOnly = state?.passesDemo?.length && !Object.keys(state.checklist?.checks || {}).length && !state.checklist?.days?.length
     && !Object.values(state.plan || {}).some(list => Array.isArray(list) && list.some(item => !/^demo-/.test(item?.id)))
     && !Object.values(state.events || {}).some(value => {
       const { manual, claimed, rewards } = cleanEvents(value, now);
-      return manual.length || claimed.length || Object.keys(rewards).length;
+      const mine = (id) => !/^demo-/.test(id);
+      return manual.some(e => mine(e.id)) || claimed.some(mine) || Object.keys(rewards).some(mine);
     });
   const o = overview(sampleOnly ? [] : games, state?.checklist, now);
   for (const r of o.rows) {
