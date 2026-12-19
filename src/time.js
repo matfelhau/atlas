@@ -20,6 +20,13 @@ export function startOfDay(t) {
   return d.getTime();
 }
 
+// Lokal midnatt n kalenderdager fra datoen til t. Hver grense regnes ut for seg (new Date(å, m, d)),
+// så en dag uten midnatt (sommertid) ikke gir de andre dagene feil klokkeslett.
+export function dayStart(t, n = 0) {
+  const d = new Date(t);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime();
+}
+
 export function ago(t) {
   if (!t) return 'Never';
   const days = Math.round((startOfDay(Date.now()) - startOfDay(t)) / DAY);
@@ -57,9 +64,9 @@ export const PERIODS = [['7d', '7D'], ['30d', '30D'], ['90d', '90D'], ['1y', '1Y
 // Start på valgt periode i ms (lokal tid): 7D/30D = midnatt 6/29 dager tilbake, 90D = mandagen 12 uker tilbake,
 // 1Y = den 1. i måneden for 11 måneder siden, All = 0. Samme start som første søyle i buckets().
 export function periodFrom(period, now = Date.now()) {
-  const today = new Date(startOfDay(now));
-  if (period === '7d' || period === '30d') { today.setDate(today.getDate() - (period === '7d' ? 6 : 29)); return +today; }
-  if (period === '90d') { today.setDate(today.getDate() - ((today.getDay() + 6) % 7) - 84); return +today; }
+  const today = new Date(now);
+  if (period === '7d' || period === '30d') return dayStart(now, period === '7d' ? -6 : -29);
+  if (period === '90d') return dayStart(now, -((today.getDay() + 6) % 7) - 84);
   if (period === '1y') return +new Date(today.getFullYear(), today.getMonth() - 11, 1);
   return 0;
 }
@@ -71,20 +78,20 @@ export function buckets(list, period, now = Date.now()) {
   if (period === '7d' || period === '30d') {
     const n = period === '7d' ? 7 : 30;
     for (let i = n - 1; i >= 0; i--) {
-      const from = new Date(today); from.setDate(from.getDate() - i);
-      const to = new Date(from); to.setDate(to.getDate() + 1);
+      const from = new Date(dayStart(today, -i));
+      const to = dayStart(today, -i + 1);
       out.push({
-        from: +from, to: +to, now: i === 0,
+        from: +from, to, now: i === 0,
         tick: n === 7 ? (i === 0 ? 'Today' : fmt(from, { weekday: 'short' })) : (i % 5 === 0 ? (i === 0 ? 'Today' : fmt(from, { day: 'numeric', month: 'short' })) : ''),
         title: fmt(from, { weekday: 'short', day: 'numeric', month: 'short' }),
       });
     }
   } else if (period === '90d') {
-    const monday = new Date(today); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const mondayOffset = -((new Date(today).getDay() + 6) % 7);
     for (let i = 12; i >= 0; i--) {
-      const from = new Date(monday); from.setDate(from.getDate() - i * 7);
-      const to = new Date(from); to.setDate(to.getDate() + 7);
-      out.push({ from: +from, to: +to, now: i === 0, tick: i % 2 === 0 ? (i === 0 ? 'This week' : fmt(from, { day: 'numeric', month: 'short' })) : '', title: 'Week of ' + fmt(from, { day: 'numeric', month: 'short' }) });
+      const from = new Date(dayStart(today, mondayOffset - i * 7));
+      const to = dayStart(today, mondayOffset - i * 7 + 7);
+      out.push({ from: +from, to, now: i === 0, tick: i % 2 === 0 ? (i === 0 ? 'This week' : fmt(from, { day: 'numeric', month: 'short' })) : '', title: 'Week of ' + fmt(from, { day: 'numeric', month: 'short' }) });
     }
   } else {
     const first = list.reduce((m, s) => Math.min(m, s.start), now);
@@ -102,9 +109,8 @@ export function buckets(list, period, now = Date.now()) {
 
 // Spilletid de siste n kalenderdagene, i dag medregnet (samme vindu som 7D/30D-panelet).
 export function playedLast(list, n, now = Date.now()) {
-  const from = new Date(startOfDay(now));
-  from.setDate(from.getDate() - (n - 1));
-  return list.reduce((sum, s) => sum + overlap(s, +from, now), 0);
+  const from = dayStart(now, -(n - 1));
+  return list.reduce((sum, s) => sum + overlap(s, from, now), 0);
 }
 
 // Sum for perioden og samme lengde rett før (for sammenligning).
@@ -116,9 +122,8 @@ export function summary(list, period, bars) {
   if (period !== 'all') {
     // Forrige periode i kalenderdager/-måneder (ikke faste ms), så sommertid og skuddår ikke flytter grensen.
     const f = new Date(from);
-    if (period === '1y') f.setMonth(f.getMonth() - bars.length);
-    else f.setDate(f.getDate() - (period === '90d' ? 7 : 1) * bars.length);
-    previous = list.reduce((n, s) => n + overlap(s, +f, from), 0);
+    const start = period === '1y' ? +new Date(f.getFullYear(), f.getMonth() - bars.length, f.getDate()) : dayStart(from, -(period === '90d' ? 7 : 1) * bars.length);
+    previous = list.reduce((n, s) => n + overlap(s, start, from), 0);
   }
   const inside = list.filter((s) => overlap(s, from, to) > 0);
   return { total, perDay: total / days, previous, sessions: inside.length, from };

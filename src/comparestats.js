@@ -1,5 +1,5 @@
 // Ren statistikk for Compare-siden: to spill eller to måneder side om side (testes i test/comparestats.test.mjs).
-import { dayKey, periodFrom, startOfDay } from './time.js';
+import { dayKey, dayStart, periodFrom, startOfDay } from './time.js';
 
 export const LATE_HOUR = 23; // økter som starter kl. 23:00 lokal tid eller senere teller som sene kvelder
 
@@ -70,7 +70,5 @@ export function periodRange(period, now = Date.now()) {
   if (period === '1y') return { from: periodFrom('1y', now), to: now + 1 };
   const n = { '7d': 7, '30d': 30, '90d': 90 }[period];
   if (!n) return {};
-  const from = new Date(startOfDay(now));
-  from.setDate(from.getDate() - (n - 1));
-  return { from: +from, to: now + 1 };
+  return { from: dayStart(now, -(n - 1)), to: now + 1 };
 }

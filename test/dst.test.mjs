@@ -94,3 +94,17 @@ test('summary previous period uses calendar dates (leap year and DST)', () => {
   assert.equal(run('Europe/Oslo', code('', [2026, 10, 28], '7d', 2026, 10, 14, 23)), 0);
   assert.equal(run('Europe/Oslo', code('', [2026, 10, 28], '7d', 2026, 10, 15, 0)), 60);
 });
+
+test('7D/30D/90D windows compute each local midnight separately (Santiago, midnight skipped on 6 Sep 2026)', () => {
+  const code = `import { buckets, periodFrom, playedLast, summary } from './src/time.js';
+    const now = new Date(2026, 8, 6, 12).getTime(); // the day starting at 01:00
+    const s = [{ start: new Date(2026, 7, 31, 0, 15).getTime(), end: new Date(2026, 7, 31, 0, 45).getTime() }];
+    const b = buckets(s, '7d', now);
+    console.log(JSON.stringify({
+      first: b[0].from === new Date(2026, 7, 31).getTime(), bars: b.every((x, i) => i === 0 || x.from === b[i - 1].to),
+      ms: b[0].ms / 60000, from: periodFrom('7d', now) === new Date(2026, 7, 31).getTime(),
+      played: playedLast(s, 7, now) / 60000, total: summary(s, '7d', b).total / 60000,
+      from30: periodFrom('30d', now) === new Date(2026, 7, 8).getTime(),
+    }));`;
+  assert.deepEqual(run('America/Santiago', code), { first: true, bars: true, ms: 30, from: true, played: 30, total: 30, from30: true });
+});
