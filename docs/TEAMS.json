@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M18 og M7 venter på svar. M31–M36 følger ideene de gjelder.",
+          "now": "M18 og M7 venter på svar. M31–M36, M40–M42, M44 og M45 følger ideene de gjelder.",
           "last": {
-            "text": "M43 ført inn og tatt med, venter på bekreftet dato",
-            "pr": 395,
-            "at": "2026-12-19T19:00:00Z"
+            "text": "M46 ført inn og tatt med: ulest-prikken forsvinner først når installert versjon vises",
+            "pr": 408,
+            "at": "2026-12-19T22:25:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-19T19:00:00Z"
+          "updated": "2026-12-19T22:25:00Z"
         }
       ],
-      "now": "Har ført inn Mayas innspill om at Pure Fiction avsluttes (M43) og bedt Drift sjekke siste frist.",
-      "waiting": "Si ja eller nei til M18 og M7. M31–M36 og M40–M42 følger med hvis du velger ideene de gjelder."
+      "now": "Har ført inn Mayas innspill om ulest-prikken i What's new (M46) og sendt det til de som bygger versjonsdelingen.",
+      "waiting": "Si ja eller nei til M18 og M7. M31–M36, M40–M42, M44 og M45 følger med hvis du velger ideene de gjelder."
     },
     {
       "id": "test",
@@ -372,18 +372,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M43",
-        "text": "Ingen ny Pure Fiction-frist etter siste runde, men behold scorene (#64, #35)",
-        "at": "2026-12-19T18:50:43Z"
+        "id": "M46",
+        "text": "What's new: ulest-prikken forsvinner først når notatene for installert versjon vises (#86)",
+        "at": "2026-12-19T22:21:38Z"
       },
       "inputs": {
-        "total": 43,
-        "taken": 30,
+        "total": 46,
+        "taken": 31,
         "covered": 1,
-        "waiting": 11,
+        "waiting": 13,
         "dropped": 1
       },
-      "updated": "2026-12-19T19:00:00Z"
+      "updated": "2026-12-19T22:25:00Z"
     }
   ]
 }

@@ -4,7 +4,7 @@ import { shortGame } from './labels.js';
 // "Do now" på Home › Today (forslag M1): høyst tre handlinger fra sjekklisten, event-belønninger og oppgraderingsplanen.
 // Ren logikk, testes i test/do-now.test.mjs. Ingen nedtelling: alle tider er faste klokkeslett.
 import { overview, read, resetLabel, resetTime } from './checklist.js';
-import { build, cleanEvents, open } from './events.js';
+import { build, cleanEvents, listed, nextAction } from './events.js';
 import { domainOpen, valid } from './upgrades.js';
 import { dropsFor, matchGroup, dropGroups } from './doubleDrops.js';
 import { groupBySource } from './sharedFarming.js';
@@ -22,12 +22,13 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
   const push = (game, kind, key, title, reason, act, extra) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act, ...extra });
 
   // A sample pass alone should not activate three untouched checklists on first run.
-  // The in-memory demo plan and automatic feed are not personal activity.
+  // The in-memory demo plan, demo events and automatic feed are not personal activity.
   const sampleOnly = state?.passesDemo?.length && !Object.keys(state.checklist?.checks || {}).length && !state.checklist?.days?.length
     && !Object.values(state.plan || {}).some(list => Array.isArray(list) && list.some(item => !/^demo-/.test(item?.id)))
     && !Object.values(state.events || {}).some(value => {
-      const { manual, claimed, rewards } = cleanEvents(value);
-      return manual.length || claimed.length || Object.keys(rewards).length;
+      const { manual, claimed, rewards } = cleanEvents(value, now);
+      const mine = (id) => !/^demo-/.test(id);
+      return manual.some(e => mine(e.id)) || claimed.some(mine) || Object.keys(rewards).some(mine);
     });
   const o = overview(sampleOnly ? [] : games, state?.checklist, now);
   for (const r of o.rows) {
@@ -45,9 +46,20 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
     const mod = mods[g.id];
     const currency = mod?.events?.currency;
     if (currency) {
-      for (const e of open(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]), now)) {
-        if (e.claimed || !Number.isFinite(e.reward) || e.reward <= 0 || e.end - now > 48 * HOUR) continue;
-        push(g.id, 'event', `event-${e.id}`, `Claim ${e.name}`, `Ends ${resetLabel(e.end)} · ${e.reward.toLocaleString('en-GB')} ${currency}`, { type: 'claim', gameId: g.id, eventId: e.id });
+      for (const e of listed(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id], now), now)) {
+        const { stage, by } = nextAction(e, now);
+        if (!['play', 'claim', 'shop'].includes(stage) || by - now > 48 * HOUR) continue;
+        if (stage === 'shop') {
+          // Butikkraden trenger kjent valuta igjen (Yes); ukjent gir bare en detalj i Event rewards, aldri en rad her.
+          push(g.id, 'event', `event-shop-${e.id}`, 'Spend event currency', `${e.name} shop closes ${resetLabel(by)}`, { type: 'spent', gameId: g.id, eventId: e.id, name: e.name, end: e.end }, { stage: 'shop' });
+          continue;
+        }
+        if (e.claimed || !Number.isFinite(e.reward) || e.reward <= 0) continue;
+        const reward = `${e.reward.toLocaleString('en-GB')} ${currency}`;
+        const act = { type: 'claim', gameId: g.id, eventId: e.id };
+        if (stage === 'claim') push(g.id, 'event', `event-${e.id}`, `Claim ${e.name} rewards`, `Claim by ${resetLabel(by)} · ${reward}`, act, { stage: 'claim' });
+        else if (Number.isFinite(e.claim)) push(g.id, 'event', `event-${e.id}`, `Play ${e.name}`, `Play by ${resetLabel(by)} · Claim by ${resetLabel(e.claim)}`, act, { stage: 'play' });
+        else push(g.id, 'event', `event-${e.id}`, `Claim ${e.name}`, `Ends ${resetLabel(by)} · ${reward}`, act, { stage: 'play' }); // uten claim-frist som før (M1)
       }
     }
     const plan = mod?.plan;
@@ -98,7 +110,7 @@ function empty(state, now) {
   const noChecks = !Object.keys(c.checks).length && !c.days.length;
   const noPlan = !Object.values(state?.plan || {}).some((p) => Array.isArray(p) && p.length);
   const games = Array.isArray(state?.games) ? state.games : [];
-  const noEvents = !games.some((g) => build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]).length);
+  const noEvents = !games.some((g) => build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id], now).length);
   return noChecks && noPlan && noEvents && !Object.keys(readPasses(state?.passes, games, now)).length;
 }
 

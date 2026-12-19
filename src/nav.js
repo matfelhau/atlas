@@ -104,6 +104,8 @@ export const SETTINGS_SECTIONS = ['general', 'tracking', 'interface', 'notificat
 export const settingsSection = (route) => (route[0] === 'settings' && SETTINGS_SECTIONS.includes(route[1]) ? route[1] : null);
 // «#/settings/data/restore» åpner forhåndsvisningen av gjenoppretting under Restore a backup (idé 155).
 export const settingsRestore = (route) => route[0] === 'settings' && route[1] === 'data' && route[2] === 'restore';
+// «#/settings/data/storage» åpner Atlas storage under Data folder (idé 163).
+export const settingsStorage = (route) => route[0] === 'settings' && route[1] === 'data' && route[2] === 'storage';
 // Aktiv seksjon for en settings-rute: ukjente ledd faller tilbake til general.
 export const settingsPage = (route) => (route[0] === 'settings' ? settingsSection(route) || SETTINGS_SECTIONS[0] : null);
 

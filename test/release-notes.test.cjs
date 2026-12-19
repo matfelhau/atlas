@@ -26,6 +26,33 @@ test('noteItems leaves out merges, releases, docs-only rounds and duplicates', (
   assert.deepEqual(items, ['Pins and recents', 'Codex per game']);
 });
 
+test('noteItems leaves out internal rounds that users do not notice', () => {
+  const items = noteItems([
+    "Record Maya's input on keyboard shortcuts (M45) (#406)",
+    'Add specs for Echo tuning, Data Bank and scanner support (#378)',
+    'Update specs 140, 135 and 100 after review findings (#390)',
+    'Clarify specs 163 and 71 after review findings (#374)',
+    'Add the Busy day and Routine runner test cases from Maya to the specs (#331)',
+    'Add missing tests for value history (#165)',
+    'Plan team: spec batch 5 (#215)',
+    'QA crawler: keep scan views apart (#161)',
+    'Codex can contribute ideas and specs too (#211)',
+    'Gemini\'s role is written down (#322)',
+    'Dependencies: weekly update (2026-12-19) (#328)',
+    'Code health: count an export (#136)',
+    'test: more cases',
+    'Test navigation on Windows with demo and empty profiles (#249)',
+    'Update build team status in team overview (#162)',
+    'Require tests for new functionality in the Claude review (#27)',
+    'Add the hidden-by-filters count to the multi-select spec (#339)',
+    'Add Maya M23 to specs 137 and 135 (#325)',
+    'Record idea picks 135 to 159 and add specs for batches 6 and 7 (#262)',
+    'See how much disk space Atlas uses and clear its cache (#368)',
+    'Add your own games from a template (#309)',
+  ]);
+  assert.deepEqual(items, ['See how much disk space Atlas uses and clear its cache', 'Add your own games from a template']);
+});
+
 test('formatNotes lists the changes under a heading', () => {
   const t = formatNotes(['Home: edit layout (#92)', 'Privacy settings (#98)']);
   assert.equal(t, "## What's new\n\n- Home: edit layout\n- Privacy settings\n");

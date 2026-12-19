@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dex', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -43,6 +43,7 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { last: { relic: {} }, weapons: [{ id: 'mine' }] }, zzz: { companions: [{ id: 'mine' }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
+    dex: { 'petit-planet': { cats: { plants: { have: 1, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } },
     progress: { genshin: { ach: { example: {} } }, nte: { areas: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 } },
@@ -55,6 +56,7 @@ test('demo data never replaces what the user has', () => {
     livestream: { genshin: { '7.3': { codes: [{ code: 'MYCODE123', used: false }], reveals: [] } } },
     passes: { genshin: { welkin: { last: '2026-12-18', days: [] } } },
     checkin: { zzz: { since: '2026-12-01', days: ['2026-12-01'] } },
+    events: { genshin: { manual: [], claimed: ['g-x'], rewards: {}, deadlines: {} } },
     sessionPlan: { hsr: { plans: [] } },
     homeJournal: { 'petit-planet': [{ id: 'p-1' }] },
   };
@@ -370,6 +372,36 @@ test('demo livestream (idea 104): marked as demo, valid for the shared validator
   assert.deepEqual(demo.withDemoData({}, false, NOW), {}, 'nothing when demo is off');
 });
 
+// Idea 70: demo collections
+test('demo.dex passes cleanDex and matches the mockup numbers', async () => {
+  const Dex = require('../electron/dex.cjs');
+  const pp = require('../electron/games/index.cjs').find((g) => g.id === 'petit-planet');
+  const d = demo.dex(NOW);
+  assert.deepEqual(Dex.cleanDex(d, pp.collections.categories.map((c) => c.id)), d);
+  const { kpis, changes } = await import('../src/dex.js');
+  const k = kpis(d, pp.collections.categories);
+  assert.deepEqual([k.have, k.total, k.pct, k.newSince.n], [301, 660, 46, 18]);
+  assert.equal(changes(d, pp.collections.categories).length, 3);
+});
+
+test('demo dex is added only with demo on and no stored counts, and never replaces them', () => {
+  assert.equal(demo.withDemoData({}, false, NOW).dex, undefined);
+  assert.ok(demo.withDemoData({}, true, NOW).dex['petit-planet'].cats.creatures);
+  const own = { dex: { 'petit-planet': { cats: { plants: { have: 1, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } } };
+  assert.equal(demo.withDemoData(own, true, NOW).dex, undefined);
+});
+
+test('typing a count on the sample page saves only that category, never the sample rows (spec 70)', () => {
+  const Dex = require('../electron/dex.cjs');
+  const pp = require('../electron/games/index.cjs').find((g) => g.id === 'petit-planet');
+  assert.equal(Dex.showsDemo({}, pp, true), true);
+  assert.equal(Dex.showsDemo(demo.withDemoData({}, true, NOW).dex, pp, false), false, 'with demo off the page shows no samples');
+  // The store is empty while samples show, so set-dex builds on it and no sample category can be written.
+  const next = Dex.setCount({}, pp, { cat: 'plants', have: 3, total: null }, NOW);
+  assert.deepEqual(Object.keys(next['petit-planet'].cats), ['plants']);
+  assert.equal(next['petit-planet'].log.length, 0);
+});
+
 test('demo wallet log only comes with the demo wallet, so a saved wallet has no made-up date', () => {
   const own = { genshin: { wallet: { currency: 1600, items: 2 } } };
   assert.equal(demo.withDemoData({ pulls: own }, true, NOW).walletLog, undefined, 'saved wallet, empty log');
@@ -486,6 +518,15 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldowns[id], real[id]);
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
+});
+
+test('demo.storage has the five kinds and a kept backup', () => {
+  const r = demo.storage(Date.now());
+  assert.deepEqual(r.kinds.map((k) => k.key), ['data', 'backups', 'cache', 'shots', 'other']);
+  assert.equal(r.backups.length, 3);
+  assert.ok(r.backups.some((b) => b.kept));
+  assert.equal(r.freeable, r.kinds.find((k) => k.key === 'cache').bytes);
+  assert.equal(r.exact, true);
 });
 
 test('HSR pairs its sample ranks with sample ownership only, independently of Genshin', () => {

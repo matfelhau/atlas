@@ -132,3 +132,44 @@ test('DST start (23-hour day 29 Mar 2026): an event ending that day lands on ind
   assert.equal(l.marks.find((m) => m.items[0].label === 'E').index, 4);
   assert.equal(l.marks.find((m) => m.items[0].label === 'F').index, 5);
 });
+
+/* ---------- idé 136: claim, shop and expiring marks ---------- */
+
+const evState = (deadlines, manual = [{ id: 'm-1', name: 'Gift event', end: at(2026, 12, 17, 3), reward: 100 }]) => ({ games: [g1], events: { g1: { manual, claimed: [], rewards: {}, deadlines } } });
+
+test('claim and shop marks sit on their own days with kind, name, clock time and mark text', () => {
+  const l = lane(g1, evState({ 'm-1': { name: 'Gift event', end: at(2026, 12, 17, 3), claim: at(2026, 12, 19, 4), shop: at(2026, 12, 23, 4, 30), left: 'yes' } }), now);
+  const claim = mk(l, 2).items.find((i) => i.kind === 'claim');
+  assert.deepEqual([claim.label, claim.text, claim.at], ['Gift event', 'Claim Gift event', at(2026, 12, 19, 4)]);
+  const shop = mk(l, 6).items.find((i) => i.kind === 'shop');
+  assert.deepEqual([shop.label, shop.text, shop.at], ['Gift event', 'Shop Gift event', at(2026, 12, 23, 4, 30)]);
+  assert.equal(l.marks.some((m) => m.items.some((i) => i.kind === 'event')), false, 'the play mark is not repeated after the event ended');
+});
+
+test('claim and shop marks: not set, past and outside the window give no mark', () => {
+  const none = lane(g1, evState({}), now);
+  assert.equal(none.marks.some((m) => m.items.some((i) => i.kind === 'claim' || i.kind === 'shop')), false);
+  const past = lane(g1, evState({ 'm-1': { name: 'Gift event', end: at(2026, 12, 15), claim: at(2026, 12, 17, 9), shop: at(2026, 12, 19, 4) } }, [{ id: 'm-1', name: 'Gift event', end: at(2026, 12, 15), reward: 1 }]), now);
+  assert.equal(past.marks.some((m) => m.items.some((i) => i.kind === 'claim')), false, 'a claim earlier today has passed');
+  assert.equal(past.marks.some((m) => m.items.some((i) => i.kind === 'shop')), true);
+  const far = lane(g1, evState({ 'm-1': { name: 'Gift event', end: at(2026, 12, 17, 3), claim: at(2027, 1, 20), shop: at(2027, 1, 21) } }), now);
+  assert.equal(far.marks.some((m) => m.items.some((i) => i.kind === 'claim' || i.kind === 'shop')), false);
+});
+
+test('expiring dates from the game file get marks inside the 14 days only', () => {
+  const g = { ...g1, expiring: [{ id: 'shop', name: 'Monthly shop', kind: 'shop', monthly: 28, at: '04:00 UTC+1' }, { id: 'c', name: 'Pass', kind: 'claim', monthly: 25, at: '04:00 UTC+1' }, { id: 'far', name: 'Far', kind: 'claim', monthly: 5, at: '04:00 UTC+1' }] };
+  const l = lane(g, { games: [g] }, now);
+  assert.deepEqual(l.marks.flatMap((m) => m.items).filter((i) => i.kind === 'shop' || i.kind === 'claim').map((i) => `${i.kind}:${i.text}`), ['claim:Claim Pass', 'shop:Shop Monthly shop']);
+  assert.equal(mk(l, 8).items.find((i) => i.kind === 'claim').at, Date.UTC(2026, 11, 25, 3, 0));
+  assert.equal(lane(g1, { games: [g1] }, now).marks.some((m) => m.items.some((i) => i.kind === 'shop')), false, 'no expiring list, nothing new');
+});
+
+test('claim and shop count as deadlines for the busy day', () => {
+  const a = { ...g1, resets: [] }, b = { ...g2, expiring: [{ id: 's', name: 'Shop', kind: 'shop', monthly: 25, at: '04:00 UTC+1' }] };
+  const state = { games: [a, b], events: { g1: { manual: [{ id: 'm-1', name: 'E', end: at(2026, 12, 15), reward: 0 }], claimed: [], rewards: {}, deadlines: { 'm-1': { name: 'E', end: at(2026, 12, 15), claim: at(2026, 12, 25, 4) } } } } };
+  const r = lanes(state, now);
+  assert.equal(r.days[8].busy, true);
+  assert.deepEqual(r.busy.find((x) => x.index === 8).items.map((i) => i.kind).sort(), ['claim', 'shop']);
+  const lone = lanes({ games: [a, g2], events: state.events }, now);
+  assert.equal(lone.days[8].busy, false);
+});

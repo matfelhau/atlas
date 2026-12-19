@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { menuFor, resolve, pick, LEGACY, GENRES } from '../src/workspace.js';
 
 const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
-const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds'];
+const ALL = ['collections', 'characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds'];
 const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
 
 test('mode runs follows Endgame in Progress, with a configured name and no tabs', () => {
@@ -99,7 +99,7 @@ test('life-sim template has Play, Season and Collect', () => {
   assert.deepEqual(keys(menuFor(g, ALL)), [
     ['play', ['overview', 'versions', 'journal']],
     ['season', ['plan']],
-    ['collect', ['characters', 'collection']],
+    ['collect', ['collections', 'characters', 'collection']],
   ]);
   assert.deepEqual(keys(menuFor(g, ['journal'])), [['play', ['overview', 'journal']]]);
 });
@@ -379,6 +379,15 @@ test('Versions has a Livestream view after Update day for every game with patche
     assert.equal(pick(m, { page: 'versions', view: 'livestream' }).view, 'livestream');
     assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
   }
+});
+
+test('Collections is the first Collect page for life-sim and only with the collections feature (idea 70)', () => {
+  const g = { id: 'pp', genre: 'life-sim' };
+  const collect = (f) => menuFor(g, f).find((s) => s.key === 'collect')?.items.map((i) => i.key);
+  assert.deepEqual(collect(['collections', 'characters']), ['collections', 'characters', 'collection']);
+  assert.deepEqual(collect(['characters']), ['characters', 'collection']);
+  assert.equal(menuFor(g, ['collections']).find((s) => s.key === 'collect').items[0].href, '#/game/pp/collections');
+  assert.equal(menuFor({ id: 'gi', genre: 'gacha' }, ['collections', 'characters']).some((s) => s.items.some((i) => i.key === 'collections')), false);
 });
 
 // Spill brukeren la til selv (spec 67): bare sider som virker uten spilldata.
