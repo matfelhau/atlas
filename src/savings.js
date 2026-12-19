@@ -190,7 +190,10 @@ export function crossGame(state, mods = {}, now = Date.now()) {
     const hide = walletDemo && ownList;
     const wallet = hide ? undefined : pulls[game.id]?.wallet;
     const have = totalPulls(wallet, game.pulls.rate);
-    const log = !hide && Array.isArray(state.walletLog?.[game.id]) ? state.walletLog[game.id] : [];
+    // Home shows one wallet with one date: the sample wallet only takes dates from the sample log, a saved wallet only from the user's own.
+    // (Savings keeps the user's own log either way.)
+    const logDemo = (state.walletLogDemo || []).includes(game.id);
+    const log = !hide && logDemo === walletDemo && Array.isArray(state.walletLog?.[game.id]) ? state.walletLog[game.id] : [];
     const at = log.reduce((m, r) => (Number.isFinite(r?.at) && r.at > (m ?? 0) ? r.at : m), null);
     // A demo wishlist or demo log never goes with a wallet the user saved: demo and own data stay apart.
     const demoList = (state.wishlistDemo || []).includes(game.id) && !walletDemo;

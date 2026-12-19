@@ -330,7 +330,7 @@ const demoMods = { genshin: { characters: [{ id: 'neuvillette', name: 'Neuvillet
 // What main state() hands the renderer for the fields crossGame reads.
 const homeState = (data, demoOn, now) => {
   const s = demoMod.savingsSources(data, demoOn, now);
-  return { games: [genshin], sessions: [], pulls: s.pulls, wishlist: s.wishlist, wishlistDemo: s.wishlistDemo, pullsDemo: s.pullsDemo,
+  return { games: [genshin], sessions: [], pulls: s.pulls, wishlist: s.wishlist, wishlistDemo: s.wishlistDemo, pullsDemo: s.pullsDemo, walletLogDemo: s.walletLogDemo,
     walletLog: Object.fromEntries(Object.keys(s.walletLog).map((id) => [id, WalletLogMod.readLog(s.walletLog, id, now)])) };
 };
 const row = (st, now) => { const [r] = crossGame(st, demoMods, now); return { have: r.have, currency: r.currency, items: r.items, at: r.at, target: r.target }; };
@@ -367,29 +367,37 @@ test('crossGame: a real wishlist without a wallet gets no demo balance', () => {
   assert.equal(r.target, 'Neuvillette');
 });
 
-// ---- Replace → restart → rendered Home: own history never gives dates to the demo wallet (and the reverse) ----
+// ---- Replace → restart: one composed state feeds both Savings (own history kept) and Home (no personal date next to demo pulls) ----
 import { render } from './helpers/render.mjs';
 const SAVED_AT = Date.UTC(2026, 11, 17, 14, 37); // not on the demo log's 09:00 grid
-const homeHtml = (data, demoOn, now) => render('../../src/pages/Home.jsx', { state: homeState(data, demoOn, now), now }, 'PullSavingsWidget');
+const homeHtml = (state, now) => render('../../src/pages/Home.jsx', { state, now }, 'PullSavingsWidget');
 
-test('Replace with an empty balance, then restart with demo on: Home shows the demo wallet with no personal date', async () => {
-  // Own history from before the Replace: a saved wallet logged on 17 Dec. The import brought an empty balance.
-  const own = { pulls: { genshin: { wallet: { currency: 1600, items: 2 } } }, walletLog: { genshin: [{ at: SAVED_AT, currency: 1600, items: 2, src: 'manual' }] }, wishlist: {} };
-  const replaced = { ...own, pulls: {} }; // Replace emptied the balance, the log stayed in the store
+test('Replace with an empty balance, restart with demo on: Savings keeps own readings, Home shows no personal date with demo pulls', async () => {
+  const readings = [{ at: SAVED_AT - 86400000, currency: 1600, items: 0, src: 'manual' }, { at: SAVED_AT, currency: 3200, items: 0, src: 'manual' }];
+  const replaced = { pulls: {}, walletLog: { genshin: readings }, wishlist: {} }; // Replace emptied the balance, the log stayed
   const reloaded = JSON.parse(JSON.stringify(replaced)); // restart: the store is read again
   const s = homeState(reloaded, true, DEMO_NOW);
   assert.deepEqual(s.pullsDemo, ['genshin']);
-  assert.ok(s.walletLog.genshin.every((r) => r.at !== SAVED_AT), 'own log entry must not reach the demo wallet');
+  // (a) Savings data and render keep both personal readings and the 1600 balance
+  assert.deepEqual(s.walletLog.genshin, readings);
+  const g = cjs('../electron/games/index.cjs').find((x) => x.id === 'genshin');
+  const sav = await render('../../src/pages/Savings.jsx', { game: g, mod: null, value: undefined, settings: {}, setSettings() {}, wishlist: [], events: [], walletLog: s.walletLog.genshin, now: SAVED_AT + 1000 });
+  assert.match(sav.slice(sav.indexOf('Net income by version')), /1,600 Primogems/);
+  assert.equal(sav.includes('No wallet history yet'), false);
+  // (b) Home shows the demo wallet and no personal date
   const r = row(s, DEMO_NOW);
-  assert.equal(r.have, 24); assert.notEqual(r.at, SAVED_AT);
-  const html = await homeHtml(reloaded, true, DEMO_NOW);
+  assert.equal(r.have, 24); assert.equal(r.at, null);
+  const html = await homeHtml(s, DEMO_NOW);
   assert.match(html, /<div class="big">24<\/div>/);
   assert.equal(html.includes('Saved 17 Dec'), false);
-  // The stored data is untouched by the overlay.
-  assert.equal(reloaded.walletLog.genshin[0].at, SAVED_AT);
+  assert.equal(html.includes('Saved '), false);
+  assert.deepEqual(reloaded.walletLog.genshin, readings, 'stored data untouched');
 });
 
-test('A saved wallet never takes dates from the demo log', async () => {
+test('Demo wallet with no real log still gets the sample log date on Home; a saved wallet never takes dates from the sample log', () => {
+  const sample = homeState({ pulls: {}, walletLog: {}, wishlist: {} }, true, DEMO_NOW);
+  assert.deepEqual(sample.walletLogDemo, ['genshin']);
+  assert.ok(row(sample, DEMO_NOW).at > 0);
   const data = { pulls: { genshin: { wallet: { currency: 1600, items: 2 } } }, walletLog: {}, wishlist: {} };
   const s = homeState(data, true, DEMO_NOW);
   assert.deepEqual(s.pullsDemo, []);

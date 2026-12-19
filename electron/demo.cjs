@@ -517,9 +517,8 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   }
   if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
-  // The sample log goes with the sample wallet and only with it: next to a wallet the user saved it would give that wallet a made-up
-  // date, and the user's own log (left after a Replace emptied the balance) must not date the sample wallet. Overlay only, never stored.
-  if (empty(data?.pulls?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
+  // The sample log is only for a game with no real log and no saved wallet (spec 124). The user's own log is never replaced: Savings keeps it.
+  if (empty(data?.walletLog?.genshin) && empty(data?.pulls?.genshin)) out.walletLog = { ...(data?.walletLog || {}), ...module.exports.walletLog(now) };
   if (empty(data?.livestream?.genshin)) out.livestream = { ...require('./livestream.cjs').read(data?.livestream), ...module.exports.livestream() };
   if (empty(data?.sessionPlan)) out.sessionPlan = module.exports.sessionPlan();
   if (empty(data?.homeJournal?.['petit-planet'])) out.homeJournal = { ...(data?.homeJournal || {}), 'petit-planet': module.exports.homeJournal(now) };
@@ -538,6 +537,8 @@ module.exports.savingsSources = function savingsSources(data, demoOn, now = Date
     wishlist,
     wishlistDemo: Object.keys(wishlist).filter((id) => wishlist[id] !== data?.wishlist?.[id]),
     pullsDemo: dd.pulls ? ['genshin'] : [],
+    // Games whose log above is the sample log. A demo wallet next to the user's own log has no entry here (Home takes no date from it).
+    walletLogDemo: Object.keys(dd.walletLog || {}).filter((id) => dd.walletLog[id] !== data?.walletLog?.[id]),
   };
 };
 
