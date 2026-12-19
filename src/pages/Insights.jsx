@@ -3,6 +3,7 @@ import Report from './Report.jsx';
 import ComparePlay from './ComparePlay.jsx';
 import Timeline from './Timeline.jsx';
 import Roadmap from './Roadmap.jsx';
+import Resolutions from './Resolutions.jsx';
 import Shift from './Shift.jsx';
 import Wrapped from './Wrapped.jsx';
 import Pulls from './Pulls.jsx';
@@ -41,7 +42,7 @@ export function InsightsShell({ view, views = INSIGHTS_VIEWS, children }) {
   );
 }
 
-export default function Insights({ state, route, setPulls }) {
+export default function Insights({ state, route, setPulls, setResolutions }) {
   const { view, param } = insightsView(route);
   return (
     <InsightsShell view={view}>
@@ -52,6 +53,7 @@ export default function Insights({ state, route, setPulls }) {
         : view === 'shift' ? <Shift key={param} state={state} year={/^\d{4}$/.test(param) ? Number(param) : undefined} />
         : view === 'wrapped' ? <Wrapped key={param} state={state} period={param || undefined} />
         : view === 'roadmap' ? <Roadmap state={state} />
+        : view === 'resolutions' ? <Resolutions state={state} year={param} setResolutions={setResolutions} />
         : <Pulls state={state} setPulls={setPulls} />}
     </InsightsShell>
   );
