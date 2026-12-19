@@ -180,6 +180,16 @@ test('cooldowns config is validated (spec 126)', () => {
   assert.ok(games.find((x) => x.id === 'genshin').cooldowns.length === 3, 'Genshin declares its cooldowns');
 });
 
+test('stamina.checklist must be a daily checklist item of the game (spec 144)', () => {
+  const g = (checklist) => ({ ...base(), stamina: { name: 'Resin', max: 200, minutes: 8, checklist }, checklist: { reset: { hour: 4, utcOffset: 1 }, daily: [{ id: 'resin', label: 'Spend resin' }], weekly: [{ id: 'boss', label: 'Boss' }] } });
+  assert.doesNotThrow(() => validate(g('resin')));
+  assert.throws(() => validate(g('missing')), /stamina\.checklist/);
+  assert.throws(() => validate(g('boss')), /stamina\.checklist/);
+  assert.throws(() => validate({ ...base(), stamina: { name: 'Resin', max: 200, minutes: 8, checklist: 'resin' } }), /stamina\.checklist/);
+  assert.doesNotThrow(() => validate({ ...base(), stamina: { name: 'Resin', max: 200, minutes: 8 } }));
+  assert.equal(games.find((x) => x.id === 'genshin').stamina.checklist, 'resin');
+});
+
 test('monthly passes use game-specific config and require a checklist', () => {
   assert.deepEqual(games.flatMap(g => g.passes || []).map(p => p.id), ['welkin','supply-pass','membership']);
   assert.throws(() => validate({ ...base(), passes: [{ id: 'p', name: 'Pass' }] }), /pass/i);

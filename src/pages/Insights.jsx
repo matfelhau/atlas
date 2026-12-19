@@ -2,6 +2,7 @@ import { INSIGHTS_VIEWS, insightsView, insightsHref, insightsLayout, insightsMen
 import Report from './Report.jsx';
 import ComparePlay from './ComparePlay.jsx';
 import Timeline from './Timeline.jsx';
+import Roadmap from './Roadmap.jsx';
 import Shift from './Shift.jsx';
 import Wrapped from './Wrapped.jsx';
 import Pulls from './Pulls.jsx';
@@ -50,6 +51,7 @@ export default function Insights({ state, route, setPulls }) {
         : view === 'timeline' ? <Timeline key={param} state={state} year={/^\d{4}$/.test(param) ? Number(param) : undefined} />
         : view === 'shift' ? <Shift key={param} state={state} year={/^\d{4}$/.test(param) ? Number(param) : undefined} />
         : view === 'wrapped' ? <Wrapped key={param} state={state} period={param || undefined} />
+        : view === 'roadmap' ? <Roadmap state={state} />
         : <Pulls state={state} setPulls={setPulls} />}
     </InsightsShell>
   );
