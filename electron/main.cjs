@@ -49,7 +49,7 @@ const { applySavings } = require('./savings.cjs');
 const { applySpending } = require('./spending.cjs');
 const seasons = require('./seasons.cjs').seasonState();
 const drops = require('./doubledrops.cjs').createState();
-const { applyGoals } = require('./goals.cjs');
+const { applyGoals, applyResolutions } = require('./goals.cjs');
 const Story = require('./story.cjs');
 const storyQuests = require('../src/data/genshin-story.json').quests;
 const storyGames = builtIn.filter(g => g.features.includes('story')).map(g => g.id);
@@ -150,7 +150,7 @@ function state() {
   const showDemoGame = customGames.some((g) => g.demo);
   const shown = showDemoGame ? [...games, ...customGames.map(CustomGames.toGame)] : games; // demospillet bare i minnet
   const act = demo.activity(store.data, useDemo, demoSessions, builds);
-  const { owned } = act;
+  const { owned, sampleOwned = [] } = act;
   const ids = new Set(shown.map((g) => g.id));
   const sessions = [...act.sessions, ...(showDemoGame ? demo.customSessions() : [])].filter((x) => ids.has(x.game));
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
@@ -166,7 +166,7 @@ function state() {
     // Korrigert spilletid (away.cjs) kuttes ut først, så dag, uke, rekorder og Wrapped følger med.
     sessions: SessionMerge.mergeSessions(Away.cutSessions(sessions, away), SessionMerge.gapMs(s.mergeGap)),
     away, // korrigert spilletid: { 'spill:start': [{ from, to }] }, bare ekte økter
-    owned,
+    owned, sampleOwned,
     ...seasons.read(store.data, useDemo),
     ...drops.read(store.data, dropContext(useDemo, plan)),
     gallery: store.data.gallery,
@@ -175,6 +175,7 @@ function state() {
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
     pulls: dd.pulls || store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: dd.goals || store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
+    resolutions: dd.resolutions || store.data.resolutions || {},
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
@@ -575,6 +576,13 @@ ipcMain.handle('set-spending', (_e, gameId, value) => {
   if (!next) return;
   store.data.spending = next;
   store.save();
+});
+ipcMain.handle('set-resolutions', (_e, year, list) => {
+  const next = applyResolutions(store.data.resolutions, games, year, demo.stripDemoResolutions(list));
+  if (!next) return false;
+  store.data.resolutions = next;
+  store.save();
+  return true;
 });
 // Mål (Plan › Goals): hele listen for ett spill. Rensingen ligger i electron/goals.cjs (delt med src/goals.js).
 ipcMain.handle('set-goals', (_e, gameId, list) => {
@@ -1091,6 +1099,7 @@ async function screenshots() {
   routes.push(['your-games', '#/settings/games'], ['custom-game', '#/game/u-hearthgrove-valley']);
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['roadmap', '#/insights/roadmap']);
+  routes.push(['resolutions', '#/insights/resolutions']);
   routes.push(['game-week', '#/game/genshin/overview/week']);
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('version-diary-tall', '#/home/week', 1280, 1500);

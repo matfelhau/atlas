@@ -467,9 +467,20 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .strip i.run { background: var(--accent); }
 .strip i.rest { background: repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px); }
 /* Siste celle er i dag: omriss så du ser at rekken trenger en økt i dag. */
-.strip i:last-child:not(.run) { box-shadow: inset 0 0 0 1px var(--line-focus); }
+.strip:not(.months) i:last-child:not(.run) { box-shadow: inset 0 0 0 1px var(--line-focus); }
+.strip i.none { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .strip-row b { text-align: right; font-variant-numeric: tabular-nums; }
 .strip-axis { display: flex; justify-content: space-between; margin: 4px 44px 0 38px; font-size: 10px; color: var(--dim); }
+.strip.months, .strip-axis.months { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.strip-axis.months { display: grid; gap: 2px; margin: 4px 0 0; text-align: center; }
+.resolutions { --accent: var(--select); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.resolutions .toolbar, .resolutions .kpis { margin: 0; }
+.resolutions .toolbar + .toolbar { margin-top: 12px; }
+.resolutions .toolbar label, .resolutions .toolbar select { max-width: 100%; }
+.resolutions .kpis { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+.resolutions .resolution-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; overflow-wrap: anywhere; }
+.resolution-row .btn { grid-column: 3; grid-row: 1; }
+.resolution-row .strip, .resolution-row .meter { grid-column: 1 / -1; grid-row: 2; }
 .streak-best { margin-top: 10px; }
 .thumb { width: 28px; height: 28px; border-radius: 8px; overflow: hidden; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
