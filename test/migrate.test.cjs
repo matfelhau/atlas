@@ -257,6 +257,16 @@ test('customGames: older files get an empty list and the newest fixture keeps it
   assert.deepEqual(migrate({ customGamesRemoved: 'x' }).customGamesRemoved, []);
 });
 
+test('away: the 0.1.60 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
+  const d = load('0.1.66-away.json').store.data;
+  const [key, ranges] = Object.entries(d.away)[0];
+  assert.match(key, /^genshin:\d+$/);
+  assert.equal(ranges.length, 1);
+  assert.deepEqual(load('0.1.40-char-notes.json').store.data.away, {});
+  assert.deepEqual(migrate({ away: [1, 2] }).away, {});
+  assert.deepEqual(migrate({ away: 'x' }).away, {});
+});
+
 test('missing breaks start empty and stored dates survive migration', () => {
   const file = '0.1.51-breaks.json';
   assert.deepEqual(load(file).store.data.breaks, raw(file).breaks);

@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setObtained: (gameId, charId, values) => ipcRenderer.invoke('set-obtained', gameId, charId, values),
   setPulls: (gameId, value) => ipcRenderer.invoke('set-pulls', gameId, value),
   setVersionNote: (gameId, version, value) => ipcRenderer.invoke('set-version-note', gameId, version, value),
+  setAway: (gameId, start, ranges) => ipcRenderer.invoke('set-away', gameId, start, ranges),
   setJournal: (gameId, start, value) => ipcRenderer.invoke('set-journal', gameId, start, value),
   galleryList: game => ipcRenderer.invoke('gallery-list', game),
   galleryThumb: (game, id) => ipcRenderer.invoke('gallery-thumb', game, id),
