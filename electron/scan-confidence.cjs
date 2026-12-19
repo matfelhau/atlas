@@ -49,7 +49,8 @@ function tokens(text) {
 
 // Ordene som viser tallet. Tallet er nøyaktig lik et tall i ordet (så "1" ikke treffer "190", og "5" ikke "5.5").
 function matching(words, value) {
-  const want = tokens(value)[0];
+  // Et tall som allerede er lest er tallet selv; bare tekst går gjennom token-parseren (ellers blir 5.123 til 5123).
+  const want = typeof value === 'number' ? (Number.isFinite(value) ? value : undefined) : tokens(value)[0];
   return (Array.isArray(words) ? words : []).filter((w) => isObj(w) && Number.isFinite(w.conf) && want !== undefined && tokens(w.text).includes(want));
 }
 

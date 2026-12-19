@@ -227,3 +227,23 @@ test('confidence: decimal comma and decimal point read the same ("5,0%" is 5, "4
   assert.equal(C.lowest([point[1]], [38041]), 30, 'flat 38.041 is 38041');
   assert.equal(C.lowest([point[2]], [38041]), 40);
 });
+
+test('confidence: a parsed number is matched as a number, "5,123%" and "5.123%" are 5.123, not 5123', () => {
+  for (const text of ['5,123%', '5.123%']) {
+    const words = [{ text, conf: 10 }];
+    assert.equal(C.fieldInfo({ stats: { rate: 5.123 } }, words)['stat.rate'].conf, 10, `${text} shows 5.123`);
+    assert.equal(C.fieldInfo({ stats: { rate: 5123 } }, words)['stat.rate'], null, `${text} is not 5123`);
+    const patch = { stats: { rate: 5.123 } };
+    const r = splitUnsure(patch, C.fieldConfidence(patch, words), {});
+    assert.equal(r.patch.stats?.rate, undefined, `${text} at 10% is held back`);
+    assert.equal(r.held.length, 1);
+    assert.equal(r.held[0].value, 5.123);
+  }
+});
+
+test('confidence: a separate "5123" word does not lend its confidence to 5.123', () => {
+  const words = [{ text: '5,123%', conf: 10 }, { text: '5123', conf: 96 }];
+  assert.equal(C.fieldInfo({ stats: { rate: 5.123 } }, words)['stat.rate'].conf, 10);
+  assert.equal(C.fieldInfo({ stats: { rate: 5123 } }, words)['stat.rate'].conf, 96);
+  assert.equal(C.fieldInfo({ stats: { rate: 5.123 } }, [{ text: '5123', conf: 96 }])['stat.rate'], null);
+});
