@@ -16,6 +16,6 @@ export function wishlistEdit(state, gameId, ids, picked = []) {
   return {
     shownDemo: !!state.wishDemo?.[gameId],
     delta: wishlistDelta(state.wishlist?.[gameId] || [], ids, picked),
-    state: { ...state, wishlist: { ...state.wishlist, [gameId]: ids } },
+    state: { ...state, wishlist: { ...state.wishlist, [gameId]: ids }, wishlistDemo: (state.wishlistDemo || []).filter((g) => g !== gameId) },
   };
 }
