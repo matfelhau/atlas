@@ -475,3 +475,25 @@ test('scan: no disk call starts after the 10 s budget, in any source', async () 
   assert.ok(starts.length > 0);
   assert.ok(starts.every((s) => s <= 10_000), `a call started at ${Math.max(...starts)} ms`);
 });
+test('scan: a read that finishes after the 10 s budget is dropped and reports partial', async () => {
+  const world = () => {
+    const f = fake();
+    f.file('C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests\\a.item', fx('epic-lantern.item'));
+    return f;
+  };
+  // Klokka går 11 s inne i selve lesingen, så siste manifest er ferdig etter budsjettet.
+  for (const op of ['readFile', 'lstat', 'readdir']) {
+    const f = world();
+    let t = 0;
+    const slow = { ...f.fsp, [op]: async (p) => { const out = await f.fsp[op](p); if (/a\.item$|Manifests$/.test(p)) t += 11_000; return out; } };
+    const r = await I.scan({ fsp: slow, env: ENV, platform: 'win32', now: () => t, games: builtIn });
+    assert.equal(r.partial, true, op);
+    assert.deepEqual(r.found, [], op);
+  }
+  const f = world();
+  let t = 0;
+  const fast = { ...f.fsp, readFile: async (p) => { const out = await f.fsp.readFile(p); t += 9_000; return out; } };
+  const ok = await I.scan({ fsp: fast, env: ENV, platform: 'win32', now: () => t, games: builtIn });
+  assert.equal(ok.partial, false);
+  assert.equal(ok.found.length, 1);
+});

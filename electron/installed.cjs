@@ -232,6 +232,7 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
     if (late()) return null;
     let st = null;
     try { st = await fsp.lstat(p); } catch { st = null; }
+    if (late()) return null; // ferdig etter budsjettet: svaret forkastes og lagres ikke
     const out = st ? { link: !!st.isSymbolicLink(), dir: !!st.isDirectory(), file: !!st.isFile(), size: Number(st.size) || 0 } : null;
     memo.set(k, out);
     return out;
@@ -262,6 +263,7 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
       if (st.size > MAX_FILE) { state.partial = true; return { skip: true }; }
       if (late()) return { skip: true };
       const text = await fsp.readFile(file, 'utf8');
+      if (late()) return { skip: true };
       return typeof text === 'string' ? { text } : { skip: true };
     } catch { return { skip: true }; }
   };
@@ -273,7 +275,7 @@ async function scan({ fsp, env = {}, platform = process.platform, now = Date.now
     if (late()) return null;
     let list;
     try { list = await fsp.readdir(dir); } catch { return null; }
-    if (!Array.isArray(list)) return null;
+    if (late() || !Array.isArray(list)) return null;
     const strings = list.filter((n) => typeof n === 'string');
     if (strings.length > limit) state.partial = true;
     return strings.slice(0, limit);
