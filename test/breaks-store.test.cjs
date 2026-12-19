@@ -38,3 +38,26 @@ test('allowance, undo and trip boundaries', () => {
   assert.equal(apply({ removeTrip: 'x' }, saved), null);
   assert.deepEqual(apply({ removeTrip: saved.trips[0].id }, saved).trips, []);
 });
+
+test('periods for a removed game survive unrelated saves and return when the game is re-added', () => {
+  const ids = ['g', 'custom'];
+  let b = applyBreaks(null, ids, { trip: { ...trip, game: 'custom', name: 'Custom trip' } }, today);
+  assert.equal(b.trips.length, 1);
+  // game removed: only 'g' is active; an unrelated all-games period is saved
+  b = applyBreaks(b, ['g'], { trip: { ...trip, game: null, name: 'All games' } }, today);
+  assert.deepEqual(b.trips.map(t => t.name).sort(), ['All games', 'Custom trip']);
+  assert.equal(restSet(cleanBreaks(b, ['g']), 'custom').size, 2); // hidden view for inactive game still counts only all-games
+  assert.deepEqual(cleanBreaks(b, ['g']).trips.map(t => t.name), ['All games']);
+  // survives a store reload and another save
+  b = applyBreaks(JSON.parse(JSON.stringify(b)), ['g'], { removeTrip: b.trips.find(t => t.game === null).id }, today);
+  assert.deepEqual(b.trips.map(t => t.name), ['Custom trip']);
+  // game re-added with the same id
+  assert.deepEqual(cleanBreaks(b, ids).trips.map(t => t.name).sort(), ['Custom trip']);
+  assert.equal(b.trips.find(t => t.name === 'Custom trip').game, 'custom');
+});
+
+test('a new period for an unknown or inactive game is still rejected', () => {
+  const b = applyBreaks(null, ['g'], { trip: { ...trip, game: 'custom' } }, today);
+  assert.equal(b, null);
+  assert.equal(applyBreaks(null, ['g'], { trip: { ...trip, game: 'nope' } }, today), null);
+});

@@ -11,13 +11,14 @@ function localDay(now) {
   return [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n => String(n).padStart(2,'0')).join('-');
 }
 
-function cleanBreaks(value, gameIds) {
+// keepInactive: ved skriving beholdes lagrede perioder for fjernede spill (de kommer tilbake når spillet legges til igjen).
+function cleanBreaks(value, gameIds, keepInactive = false) {
   const rest = [...new Set(list(value?.rest).filter(valid))].sort().slice(-MAX_REST);
   const ids = new Set(gameIds);
   const trips = [];
   for (const t of list(value?.trips)) {
     if (typeof t?.id !== 'string' || !t.id.trim() || trips.some(x => x.id === t.id)) continue;
-    if (t.game !== null && !ids.has(t.game)) continue;
+    if (t.game !== null && !(keepInactive && typeof t.game === 'string') && !ids.has(t.game)) continue;
     const name = typeof t.name === 'string' ? t.name.trim() : '';
     if (!name || name.length > 40 || !range(t.from, t.to)) continue;
     trips.push({ id: t.id, name, from: t.from, to: t.to, game: t.game });
@@ -55,7 +56,7 @@ function rangeError({ from, to }, today) {
 
 function applyBreaks(breaks, gameIds, action, today, playedToday = false) {
   if (!valid(today) || !action || Object.keys(action).length !== 1) return null;
-  const b = cleanBreaks(breaks, gameIds);
+  const b = cleanBreaks(breaks, gameIds, true);
   if (action.rest === 'today' && canRestToday(b, today, playedToday).ok && b.rest.length < MAX_REST) {
     b.rest.push(today);
     b.rest.sort();
