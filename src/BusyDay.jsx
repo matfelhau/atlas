@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { busyDay, totalText } from './busyDay.js';
+import { busyDay, totalText, actionLabel } from './busyDay.js';
 import { gameModule } from './games/index.js';
-import { toggleClaimed } from './events.js';
+import { toggleClaimed, setLeft } from './events.js';
 
 // Presentational list (spec 144). data = busyDay() result, games = state.games, onAct(row) runs the row's action.
 export function BusyList({ data, games, onAct }) {
@@ -18,7 +18,7 @@ export function BusyList({ data, games, onAct }) {
             <span><b>{r.title}</b> <span className="muted">{r.reason}</span></span>
           </span>
           <span>{r.minutes === null ? 'Unknown' : `${r.minutes} min`}</span>
-          <button className="btn small" onClick={() => onAct(r)}>{r.kind === 'event' ? 'Claimed' : 'Done'}</button>
+          <button className="btn small" onClick={() => onAct(r)}>{actionLabel(r)}</button>
         </div>
       ))}
       {!data.rows.length && <p className="muted">Nothing you would lose today.</p>}
@@ -45,6 +45,7 @@ export default function BusyDay({ state, setCheck, setEvents, setCheckin }) {
     const a = r.act;
     if (a.type === 'check') setCheck(a.gameId, a.itemId, true);
     else if (a.type === 'claim') setEvents(a.gameId, toggleClaimed(state.events?.[a.gameId], a.eventId));
+    else if (a.type === 'spent') setEvents(a.gameId, setLeft(state.events?.[a.gameId], { id: a.eventId, name: a.name, end: a.end }, 'no'));
     else if (a.type === 'checkin') setCheckin(a.gameId, true);
   };
   return <BusyList data={data} games={state.games} onAct={act} />;

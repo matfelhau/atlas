@@ -34,6 +34,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
+      { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Do now shows the next one' },
       { type: 'new', area: 'Home', text: 'Pull savings on the Week tab: every game\'s saved pulls side by side' },
       { type: 'new', area: 'Home', text: 'Daily round on Today: open your games one by one and see what is left in each' },
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
