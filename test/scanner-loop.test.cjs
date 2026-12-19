@@ -855,15 +855,37 @@ test('an idle reader runs only when its handler exists, and only without a chara
   assert.equal(withIt.s.emit('nothing'), undefined);
 });
 
-test('dir null reads and writes no file', async () => {
-  const before = fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('atlas-'));
+// Other test workers share os.tmpdir(). Observe the scanner's I/O in this worker only.
+function scannerIO(t) {
+  const methods = ['readFileSync', 'mkdirSync', 'writeFileSync', 'renameSync'];
+  const spies = methods.map((name) => t.mock.method(fs, name));
+  return () => methods.filter((_, i) => spies[i].mock.callCount() > 0);
+}
+
+test('dir null reads and writes no file', async (t) => {
+  const observed = scannerIO(t);
   const { s } = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => 'saved' } });
   assert.equal(s.file, null);
   assert.deepEqual(s.chars, {});
   await still(s);
   assert.doesNotThrow(() => s.save());
   assert.deepEqual(Scanner.read(null), {});
-  assert.deepEqual(fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('atlas-')), before);
+  assert.deepEqual(observed(), []);
+});
+
+test('scanner I/O control observes reads and atomic saves with a file', (t) => {
+  const dir = tmp();
+  const file = path.join(dir, 'scans.json');
+  t.after(() => {
+    fs.rmSync(file, { force: true });
+    fs.rmdirSync(dir);
+  });
+  const { s } = emitScanner([]);
+  s.file = file;
+  const observed = scannerIO(t);
+  s.save({ hero: { level: 10 } });
+  assert.deepEqual(Scanner.read(file), { hero: { level: 10 } });
+  assert.deepEqual(observed(), ['readFileSync', 'mkdirSync', 'writeFileSync', 'renameSync']);
 });
 
 test('every log entry of a scanner carries its game, also for the first layout', async () => {
