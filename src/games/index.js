@@ -21,6 +21,7 @@
 //   targetPresets   { [karakter-id]: mål } forslag til byggemål (src/targets.js)
 //   loadDetails()   valgfritt: lastes for rostertabellen (karakterdetaljer med build-id og settnavn)
 import * as genshin from './genshin.js';
+import * as hsr from './hsr.js';
 import { EVENTS } from './genshin-events.js';
 import { RECORDS } from './genshin-records.js';
 import { ENDGAME } from './genshin-endgame.js';
@@ -34,6 +35,7 @@ import { PULLS as HSR_PULLS } from './hsr-pulls.js';
 import * as R from './registry.js';
 
 const MODULES = {
+  hsr: { characters: hsr.CHARACTERS, find: hsr.findCharacter },
   genshin: {
     characters: genshin.CHARACTERS,
     find: genshin.findCharacter,

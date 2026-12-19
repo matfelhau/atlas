@@ -131,7 +131,7 @@ function checkEndgame(endgame, games, today) {
 // file = { bosses: [{ id, kind, elements?, avoid? }] }, weeklyIds = ids from the weekly boss list.
 function checkBosses(file, weeklyIds, game = 'genshin') {
   const list = Array.isArray(file?.bosses) ? file.bosses : [];
-  const weekly = Array.isArray(weeklyIds) ? weeklyIds : [];
+  const weekly = Array.isArray(weeklyIds) ? [...new Set(weeklyIds)] : []; // several materials can point at the same boss
   const has = (b) => (b.elements?.length || 0) + (b.avoid?.length || 0) > 0;
   const out = list.filter((b) => b.kind === 'weekly' && !weekly.includes(b.id))
     .map((b) => ({ level: 'warn', game, what: 'bosses', text: `Advice for unknown weekly boss ${b.id}` }));

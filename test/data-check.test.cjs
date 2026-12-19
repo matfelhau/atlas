@@ -208,3 +208,11 @@ test('checkBosses: info for missing advice, warn for an unknown weekly boss, ok 
   const all = checkData({ games: [], bosses: { bosses: [] }, weeklyIds: ['a'], now: NOW });
   assert.equal(all.filter((f) => f.what === 'bosses').length, 1);
 });
+
+test('checkBosses: duplicate weekly ids (many materials per boss) count each boss once', () => {
+  const { checkBosses } = require('../electron/data-check.cjs');
+  const ids = ['a', 'a', 'a', 'b', 'b', 'c'];
+  assert.deepEqual(checkBosses({ bosses: [] }, ids).map((f) => f.text), ['3 bosses have no element advice']);
+  const some = checkBosses({ bosses: [{ id: 'a', kind: 'weekly', elements: ['Pyro'] }] }, ids);
+  assert.deepEqual(some.map((f) => f.text), ['2 bosses have no element advice']);
+});
