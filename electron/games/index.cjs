@@ -9,6 +9,7 @@
 //   accent                    spillets farge (#RRGGBB).
 //   genre                     'gacha' (standard) eller 'life-sim': velger malen for sidemenyen i spillet (se src/workspace.js).
 //   features                  ekstra faner: 'characters', 'banners', 'plan', 'events', 'savings' (premiumvaluta som kan hentes), 'prep' (før neste patch), 'versions' (trenger patches), 'goals' (mål med fremdrift fra spilletid og samling), 'codex' (krever codex-fil i src/games/), 'records' (Hall of fame; krever `records` i spillmodulen), 'journal' (krever en modul i src/games/ bortsett fra versions og journal), 'homes' (Home journal, ingen modul).
+//   modeRuns                  { label, pathWord, modes, paths } for manuelle løp og ukepoeng. Kreves av 'mode-runs'.
 //   ranks                     { word, plural, short, max } for kopier av karakterer. Kreves av 'ranks'. Maks 20 tegn per navn, max fra 1 til 12.
 //   gear                      { piece, pieces, source, maxLevel, slots, props, sets, steps } for 'rolls' (#61).
 //                             'builds' leser skannede deler, 'manual' bruker egne oppføringer. steps er null uten bekreftede verdier.
@@ -43,9 +44,29 @@ const { validateConfig: validateLivestream } = require('../livestream.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim'];
-const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'artifacts', 'rolls', 'companions', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery'];
+const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'artifacts', 'rolls', 'companions', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function validateModeRuns(config, bad) {
+  const text = v => typeof v === 'string' && !!v.trim() && v.length <= 60;
+  const names = list => Array.isArray(list) && list.every(text);
+  if (!text(config?.label) || !text(config?.pathWord)) bad('modeRuns needs a label and pathWord');
+  if (!names(config.paths)) bad('modeRuns.paths must be a list of names up to 60 characters');
+  if (!Array.isArray(config.modes) || config.modes.length < 1 || config.modes.length > 6) bad('modeRuns needs 1 to 6 modes');
+  const ids = new Set();
+  for (const mode of config.modes) {
+    if (!text(mode?.id) || ids.has(mode.id) || !text(mode.name)) bad('modeRuns modes need unique ids and a name');
+    ids.add(mode.id);
+    const { pointsLabel, pointsMax, levels, stages } = mode;
+    if (pointsLabel !== null && !text(pointsLabel)) bad('modeRuns pointsLabel must be a name or null');
+    if (pointsMax !== null && !(Number.isInteger(pointsMax) && pointsMax >= 1 && pointsMax <= 999999)) {
+      bad('modeRuns pointsMax must be an integer from 1 to 999999 or null');
+    }
+    if (!names(levels)) bad('modeRuns levels must be a list of names up to 60 characters');
+    if (!Array.isArray(stages) || !stages.every(s => text(s?.id) && text(s.name))) bad('modeRuns stages need an id and a name');
+  }
+}
 
 function validateGear(gear, bad) {
   const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -95,6 +116,7 @@ function validate(g) {
       !Object.entries(g.terms).every(([key, value]) => ['weapons', 'artifacts', 'companions'].includes(key)
         && typeof value === 'string' && value.trim() && value.length <= 30)) bad('terms must contain gear labels of 1 to 30 characters');
   }
+  if (g.modeRuns !== undefined || g.features.includes('mode-runs')) validateModeRuns(g.modeRuns, bad);
   if (g.gear !== undefined || g.features.includes('rolls')) validateGear(g.gear, bad);
   if (g.ranks !== undefined || g.features.includes('ranks')) {
     const r = g.ranks;

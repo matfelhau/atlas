@@ -5,6 +5,42 @@ const { validate, withDefaults, initials, load } = games;
 
 const base = () => ({ id: 'x-game', name: 'X Game', processes: ['X.exe'], accent: '#112233', features: [] });
 
+test('mode-runs requires a config and validates it even without the feature', () => {
+  const mode = { id: 'one', name: 'One', pointsLabel: 'Points', pointsMax: null, levels: [], stages: [] };
+  const config = { label: 'Runs', pathWord: 'Route', modes: [mode], paths: [] };
+  const game = { ...base(), features: ['mode-runs'] };
+  assert.throws(() => validate(game), /modeRuns/);
+  assert.doesNotThrow(() => validate({ ...game, modeRuns: config }));
+  const modes = Array.from({ length: 6 }, (_, i) => ({
+    ...mode, id: 'm' + i, pointsLabel: i ? 'Score' : null, pointsMax: i ? 999999 : 1,
+    levels: ['a'.repeat(60)], stages: [{ id: 'stage', name: 'Stage' }],
+  }));
+  assert.doesNotThrow(() => validate({ ...base(), modeRuns: { ...config, modes, paths: ['b'.repeat(60)] } }));
+  for (const patch of [
+    { label: ' ' }, { pathWord: '' }, { modes: null }, { modes: [] }, { modes: [mode, mode] },
+    { modes: [...modes, mode] }, { paths: null }, { paths: ['x'.repeat(61)] }, { paths: [''] },
+  ]) assert.throws(() => validate({ ...base(), modeRuns: { ...config, ...patch } }), /modeRuns/);
+  for (const patch of [
+    { id: '' }, { name: ' ' }, { pointsLabel: 3 }, { pointsLabel: '' }, { levels: {} },
+    { levels: [1] }, { levels: ['x'.repeat(61)] }, { stages: null }, { stages: ['stage'] },
+    { stages: [{ id: 'stage', name: ' ' }] }, { stages: [{ id: '', name: 'Stage' }] },
+    ...[0, -1, 1.5, 1000000, '5', undefined].map(pointsMax => ({ pointsMax })),
+  ]) assert.throws(() => validate({ ...game, modeRuns: { ...config, modes: [{ ...mode, ...patch }] } }), /modeRuns/);
+});
+
+test('Star Rail enables Universe with the D4 defaults until game data is verified', () => {
+  const hsr = games.find(g => g.id === 'hsr');
+  assert.ok(hsr.features.includes('mode-runs'));
+  const defaults = { pointsLabel: 'Weekly points', pointsMax: null, levels: [], stages: [] };
+  assert.deepEqual(hsr.modeRuns, {
+    label: 'Universe', pathWord: 'Path', paths: [],
+    modes: [
+      { id: 'simulated', name: 'Simulated Universe', ...defaults },
+      { id: 'divergent', name: 'Divergent Universe', ...defaults },
+    ],
+  });
+});
+
 test('rolls requires a gear schema and validates optional schemas without the feature', () => {
   const slot = { id: 'a', label: 'Alpha' };
   const prop = { id: 'z', label: 'Zed', percent: true, crit: false, sub: true };

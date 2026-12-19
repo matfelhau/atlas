@@ -53,6 +53,7 @@ const TEMPLATES = {
         { key: 'waste', label: 'Wasted resin', needs: 'waste' },
       ] },
       { key: 'endgame', label: 'Endgame', needs: 'endgame' },
+      { key: 'mode-runs', label: 'Runs', labelFrom: 'modeRuns', needs: 'mode-runs' },
       { key: 'achievements', label: 'Achievements', needs: 'achievements' },
       { key: 'exploration', label: 'Exploration', needs: 'exploration' },
       { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
@@ -93,6 +94,12 @@ export const templateFor = (game) => TEMPLATES[game?.genre] || TEMPLATES.gacha;
 const has = (game, features, need) => !need || (Array.isArray(need) ? need.some((n) => has(game, features, n)) : need === 'pulls' ? !!game?.pulls : (features || []).includes(need));
 const base = (game) => `#/game/${game.id}`;
 
+function menuLabel(game, entry) {
+  if (entry.labelFrom === 'ranks') return game.ranks?.plural ?? entry.label;
+  if (entry.labelFrom === 'modeRuns') return game.modeRuns?.label ?? entry.label;
+  return game.terms?.[entry.key] || entry.label;
+}
+
 // Sidemenyen: [{ key, label, items: [{ key, label, href, external?, count?, views: [{ key, label, href }] }] }].
 // features: features(game) fra src/games/. counts: valgfritt { <sidenøkkel>: tall } for merkene i menyen.
 // Tomme seksjoner utelates. Sider med flere visninger får underfaner; med én visning vises ingen faner.
@@ -107,12 +114,12 @@ export function menuFor(game, features, counts = {}) {
       if (p.views) {
         views = p.views.filter((v) => has(game, features, v.needs)).map((v) => ({
           key: v.key,
-          label: v.labelFrom === 'ranks' ? game.ranks?.plural ?? v.label : game.terms?.[v.key] || v.label,
+          label: menuLabel(game, v),
           href: `${base(game)}/${p.key}/${v.key}`,
         }));
         if (!views.length) continue;
       }
-      const item = { key: p.key, label: p.label, href: p.href || (p.key === 'overview' ? base(game) : `${base(game)}/${p.key}`), views: views.length > 1 ? views : [] };
+      const item = { key: p.key, label: menuLabel(game, p), href: p.href || (p.key === 'overview' ? base(game) : `${base(game)}/${p.key}`), views: views.length > 1 ? views : [] };
       if (p.href) item.external = true;
       if (p.views) item.view = views[0].key;
       if (Number.isFinite(counts[p.key]) && counts[p.key] > 0) item.count = counts[p.key];

@@ -11,6 +11,7 @@ const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
 const Startup = require('./startup.cjs');
 const demo = require('./demo.cjs');
+const ModeRuns = require('./moderuns.cjs');
 const Ranks = require('./ranks.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
@@ -19,6 +20,8 @@ const EventFeed = require('./event-feed.cjs');
 const Events = require('./events.cjs');
 const EventLog = require('./eventlog.cjs');
 const Scanner = require('./scanner.cjs');
+const Scan = require('./scan/index.cjs');
+const Genshin = require('./scan/genshin.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
 const { applyPlan } = require('./plan.cjs');
@@ -162,6 +165,8 @@ function state() {
     owned, sampleOwned,
     ranks: Ranks.read(dd.ranks ?? store.data.ranks, games),
     ranksDemo: sampleOwned,
+    modeRunsDemo: dd.modeRunsDemo ?? [],
+    modeRuns: ModeRuns.read(dd.modeRuns ?? store.data.modeRuns, games, Date.now()),
     ...seasons.read(store.data, useDemo),
     ...drops.read(store.data, dropContext(useDemo, plan)),
     gallery: store.data.gallery,
@@ -257,46 +262,51 @@ const materialIds = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(__d
 function startScanner() {
   const characters = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-characters.json'), 'utf8'));
   const details = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-details.json'), 'utf8'));
+  const layout = Scan.validate(Scan.layoutFor('genshin'));
   scanner = new Scanner(app.getPath('userData'), {
+    layout,
+    game: games.find((g) => g.id === 'genshin'),
     capture: captureScreens,
     encode: (bgra, width, height) => nativeImage.createFromBitmap(bgra, { width, height }).toPNG(),
     ocr: Scanner.tesseract(),
-    data: Scanner.namesFrom(characters, details),
+    data: Genshin.namesFrom(characters, details),
     // Uavhengig av tidsmålingen: skanner også når målingen er på pause eller slått av for Genshin.
     // Preview lar skanneren hvile mens den offisielle Atlas også kjører, så ikke to apper leser skjermen samtidig.
     enabled: () => settings.read(store.data).scanner && !!tracker?.running.has('genshin') && !scannerYields(),
-    onRelic: (result) => {
-      const next = Gear.recordScan(store.data.gear, games.map((g) => g.id), 'genshin', result, Date.now());
-      if (next) { store.data.gear = next; store.save(); }
-    },
-    onRealm: ({ coins, rank, shop }, now) => {
-      const g = games.find((x) => x.id === 'genshin');
-      if (!g?.realm) return;
-      let all = store.data.realm;
-      if (coins) all = Realm.applyCoins(all, g.id, { ...coins, rank }, now) || all;
-      if (shop) all = Realm.applyShop(all, g.id, shop, Checklist.gameWeek(now, g.checklist?.reset), now) || all;
-      if (all === store.data.realm) return;
-      store.data.realm = all;
-      store.save();
-      push();
-    },
-    // Bag counts (idea 99): bare når spillet har featuren bag. Gir hva som skjedde, så skannerloggen får en rad.
-    onBag: (games.find((x) => x.id === 'genshin')?.features || []).includes('bag') ? ({ id, count, conf }, now) => {
-      if (!materialIds.has(id)) return null;
-      const r = Bag.applyRead(store.data.bag, games.map((g) => g.id), 'genshin', { id, count, conf }, now);
-      if (!r) return null;
-      if (r.all !== store.data.bag) { store.data.bag = r.all; store.save(); push(); }
-      return r.status;
-    } : undefined,
-    // Resin lest fra skjermen (to sjekker på rad): logges, og Home og Today får den ferskere verdien.
-    onResin: (value, now) => {
-      const log = ResinLog.appendReading(store.data.resinLog, games, 'genshin', { at: now, value, src: 'scan' }, now);
-      if (!log) return;
-      store.data.resinLog = log;
-      const fresh = Stamina.applyStamina(store.data.stamina, games, 'genshin', { value, at: now }, now);
-      if (fresh) store.data.stamina = fresh;
-      store.save();
-      push();
+    handlers: {
+      relic: (result) => {
+        const next = Gear.recordScan(store.data.gear, games.map((g) => g.id), 'genshin', result, Date.now());
+        if (next) { store.data.gear = next; store.save(); }
+      },
+      realm: ({ coins, rank, shop }, now) => {
+        const g = games.find((x) => x.id === 'genshin');
+        if (!g?.realm) return;
+        let all = store.data.realm;
+        if (coins) all = Realm.applyCoins(all, g.id, { ...coins, rank }, now) || all;
+        if (shop) all = Realm.applyShop(all, g.id, shop, Checklist.gameWeek(now, g.checklist?.reset), now) || all;
+        if (all === store.data.realm) return;
+        store.data.realm = all;
+        store.save();
+        push();
+      },
+      // Bag counts (idea 99): bare når spillet har featuren bag. Gir hva som skjedde, så skannerloggen får en rad.
+      bag: (games.find((x) => x.id === 'genshin')?.features || []).includes('bag') ? ({ id, count, conf }, now) => {
+        if (!materialIds.has(id)) return null;
+        const r = Bag.applyRead(store.data.bag, games.map((g) => g.id), 'genshin', { id, count, conf }, now);
+        if (!r) return null;
+        if (r.all !== store.data.bag) { store.data.bag = r.all; store.save(); push(); }
+        return r.status;
+      } : undefined,
+      // Resin lest fra skjermen (to sjekker på rad): logges, og Home og Today får den ferskere verdien.
+      resin: (value, now) => {
+        const log = ResinLog.appendReading(store.data.resinLog, games, 'genshin', { at: now, value, src: 'scan' }, now);
+        if (!log) return;
+        store.data.resinLog = log;
+        const fresh = Stamina.applyStamina(store.data.stamina, games, 'genshin', { value, at: now }, now);
+        if (fresh) store.data.stamina = fresh;
+        store.save();
+        push();
+      },
     },
     onValues: (id, changes, src, at) => {
       const next = ValueHist.record(store.data.valuehist, id, changes, src, at, settings.read(store.data).demo && !store.data.owned?.genshin?.length);
@@ -364,7 +374,7 @@ function createWindow(hash) {
 // Nytt build-bilde for hver karakter som er endret (aldri demo). Feil stopper ikke skanneren.
 function recordHistory() {
   try {
-    history?.record(Scanner.mergeBuilds({}, scanner?.chars));
+    history?.record(Genshin.mergeBuilds({}, scanner?.chars));
   } catch (e) {
     console.error('history', e);
   }
@@ -492,6 +502,15 @@ ipcMain.handle('set-inbox-read', (_e, value) => {
   if (!next) return;
   store.data.inbox = next;
   store.save();
+});
+ipcMain.handle('set-mode-runs', (_e, gameId, action) => {
+  if (!games.some(g => g.id === gameId && g.features.includes('mode-runs'))) return false;
+  const next = ModeRuns.applyAction(store.data.modeRuns, games, gameId, action, Date.now());
+  if (!next) return false;
+  store.data.modeRuns = next;
+  store.save();
+  push();
+  return true;
 });
 ipcMain.handle('set-rank', (_e, gameId, charId, rank) => {
   if (!knownCharacters[gameId]?.has?.(charId)) return false;

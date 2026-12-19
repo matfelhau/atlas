@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseAchievements, parseMapProgress } = require('../electron/scan-hud.cjs');
+const { parseAchievements, parseMapProgress } = require('../electron/scan/genshin-hud.cjs');
 
 test('category text keeps row counts and their confidence, ignores incomplete lines', () => {
   const text = 'Wonders of the World 44/58\nMissing\nAdventures 2 / 4';

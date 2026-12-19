@@ -6,6 +6,43 @@ const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
 const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds'];
 const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
 
+test('mode runs follows Endgame in Progress, with a configured name and no tabs', () => {
+  const game = { id: 'example', genre: 'gacha', modeRuns: { label: 'Trials' } };
+  const route = resolve(['mode-runs'], game);
+  const menu = menuFor(game, ['endgame', 'mode-runs', 'achievements']);
+  const { item, section, view } = pick(menu, route);
+  assert.equal(section.key, 'progress');
+  assert.deepEqual(section.items.map(i => i.key), ['endgame', 'mode-runs', 'achievements']);
+  assert.deepEqual(item, { key: 'mode-runs', label: 'Trials', href: '#/game/example/mode-runs', views: [] });
+  assert.equal(view, '');
+  const hidden = menuFor(game, ['endgame']);
+  assert.ok(!hidden.flatMap(s => s.items).some(i => i.key === 'mode-runs'));
+  assert.equal(pick(hidden, route).item.key, 'overview');
+});
+
+test('the game route renders the configured runs page without a character module', async () => {
+  const { render } = await import('./helpers/render.mjs');
+  const game = {
+    id: 'example', name: 'Example', genre: 'gacha', features: ['mode-runs'],
+    checklist: { reset: { hour: 4, utcOffset: 1 } },
+    modeRuns: { label: 'Trials', pathWord: 'Road', paths: [], modes: [
+      { id: 'a', name: 'Alpha run', pointsLabel: 'Points', pointsMax: null, levels: [], stages: [] },
+    ] },
+  };
+  const state = { games: [game], sessions: [], owned: {}, modeRuns: {} };
+  const previous = globalThis.window;
+  globalThis.window = { atlas: { setModeRuns() { assert.fail('render must not save'); } } };
+  try {
+    const html = await render('../../src/pages/Game.jsx', { game, state, tab: 'mode-runs' });
+    assert.match(html, /<h2>Trials<\/h2>/);
+    assert.match(html, /Alpha run/);
+    assert.match(html, />Log run<\/button>/);
+  } finally {
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  }
+});
+
 test('ranks follows Roster with the game label and falls back to Roster without the feature', () => {
   const game = { id: 'example', genre: 'gacha', ranks: { plural: 'Stars' } };
   const route = resolve(['characters', 'ranks'], game);
