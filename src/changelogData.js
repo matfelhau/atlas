@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'new', area: 'Stats and records', text: 'See which weekdays and hours you play, with a 1Y range for the last twelve months' },
       { type: 'new', area: 'Games', text: 'Echo of War for Honkai: Star Rail: tick off your weekly boss runs on the Endgame page' },
       { type: 'new', area: 'Games', text: 'Log Star Rail Universe runs and track weekly points and best clears' },
       { type: 'new', area: 'Games', text: 'Enter Star Rail relics and compare substat rolls across equipped pieces in Gear' },
