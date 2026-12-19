@@ -4,6 +4,7 @@
 // Regexene for teapot og butikk må kontrolleres mot ekte skjermbilder før de regnes som ferdige (docs/specs/120.md).
 
 const { findName } = require('./scan-parse.cjs');
+const { lowestConf } = require('./scan-confidence.cjs');
 
 // --- Resin (Paimon menu / Replenish Resin pop-up: "Original Resin 143/200") ---
 const MAX = 200; // Original Resin cap; a different max in the text means a misread
@@ -96,6 +97,48 @@ function parseBag(text, words, cell, materials) {
   return { id: String(mat.id), count: hits[0].count, conf: hits[0].conf };
 }
 
+// Daily commissions and Battle Pass (idé 101). Teksten må ha merkelappen fra spillfilen (daily.<kind>.label); uten den leses ingenting.
+// Ordlyden og plasseringen er gjetninger til ekte skjermbilder finnes (docs/specs/101.md, Open questions 1).
+const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const num = (s) => Number(String(s).replace(/[,\s.]/g, ''));
+
+// "Commission 3/4" -> { done: 3, total: 4, conf }. total 1 til 9, done 0 til total. conf: laveste ord med sifrene, ellers null.
+function parseCommissions(text, words, label) {
+  if (typeof label !== 'string' || !label.trim()) return null;
+  const m = new RegExp(`${esc(label.trim())}[^\\d]{0,24}?(\\d)\\s*/\\s*(\\d)(?!\\d)`, 'i').exec(String(text ?? ''));
+  if (!m) return null;
+  const done = Number(m[1]);
+  const total = Number(m[2]);
+  if (total < 1 || done > total) return null;
+  return { done, total, conf: lowestConf(words, [done, total]) };
+}
+
+const PAIR = /(\d[\d,]{0,8})\s*\/\s*(\d[\d,]{0,8})(?![\d,])/g;
+
+// "Battle Pass", "Lv. 41" eller "Level 41", fremgang "612/1000" og ukas fremgang "This week 1640/10000" (linje med "week").
+// Nivå 1 til 99 må være lest; det som ikke er lest er null.
+function parsePass(text, words, label) {
+  const s = String(text ?? '');
+  if (typeof label !== 'string' || !label.trim() || !new RegExp(esc(label.trim()), 'i').test(s)) return null;
+  const lv = /\b(?:Lv\.?|Level)\s*(\d{1,2})(?!\d)/i.exec(s);
+  if (!lv) return null;
+  const level = Number(lv[1]);
+  if (level < 1 || level > 99) return null;
+  const out = { level, xp: null, xpMax: null, week: null, weekMax: null };
+  const nums = [level];
+  for (const m of s.matchAll(PAIR)) {
+    const line = s.slice(s.lastIndexOf('\n', m.index) + 1, m.index);
+    const a = num(m[1]);
+    const b = num(m[2]);
+    if (a > 999999 || b > 999999 || b < 1 || a > b) continue;
+    const week = /week/i.test(line);
+    if (week ? out.week !== null : out.xp !== null) continue;
+    if (week) Object.assign(out, { week: a, weekMax: b }); else Object.assign(out, { xp: a, xpMax: b });
+    nums.push(a, b);
+  }
+  return { ...out, conf: lowestConf(words, nums) };
+}
+
 const { parseAchievements, parseMapProgress } = require('./progress-text.cjs');
 
-module.exports = { parseAchievements, parseMapProgress, parseBag, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
+module.exports = { parseAchievements, parseMapProgress, parseBag, parseCommissions, parsePass, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };

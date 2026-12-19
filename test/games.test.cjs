@@ -210,3 +210,26 @@ test('Petit Planet enables named groups and cooldownsText requires both strings'
     assert.throws(() => validate({ ...base(), cooldownsText }), /cooldownsText/);
   }
 });
+
+test('daily config is validated when a game file loads (idea 101)', () => {
+  const checklist = { reset: { hour: 4, utcOffset: 1 }, daily: [{ id: 'commissions', label: 'Daily commissions' }] };
+  const daily = (over = {}) => ({ commissions: { name: 'Daily commissions', label: 'Commission', check: 'commissions' }, pass: { name: 'Battle Pass', label: 'Battle Pass' }, ...over });
+  const g = (d) => ({ ...base(), checklist, daily: d });
+  assert.doesNotThrow(() => validate(g(daily())));
+  assert.doesNotThrow(() => validate(g(daily({ reader: false }))));
+  assert.doesNotThrow(() => validate(g(daily({ commissions: { name: 'A', label: 'B' } }))));
+  assert.throws(() => validate(g('x')), /object/);
+  assert.throws(() => validate(g(daily({ reader: true }))), /reader/);
+  assert.throws(() => validate(g(daily({ pass: { name: 'Pass' } }))), /daily.pass needs/);
+  assert.throws(() => validate(g(daily({ commissions: undefined }))), /daily.commissions needs/);
+  assert.throws(() => validate(g(daily({ commissions: { name: 'A', label: 'B', check: 'nope' } }))), /check must be/);
+});
+
+test('Genshin declares daily with the reader off until real screenshots exist', () => {
+  const d = games.find((x) => x.id === 'genshin').daily;
+  assert.equal(d.reader, false);
+  assert.equal(d.commissions.name, 'Daily commissions');
+  assert.equal(d.commissions.check, 'commissions');
+  assert.equal(d.pass.name, 'Battle Pass');
+  assert.equal(games.find((x) => x.id === 'hsr').daily, undefined);
+});

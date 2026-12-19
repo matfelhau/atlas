@@ -1,0 +1,29 @@
+{
+  "dailyRead": {
+    "genshin": {
+      "commissions": {
+        "done": 3,
+        "total": 4,
+        "at": 1766050000000,
+        "conf": 93
+      },
+      "pass": {
+        "level": 41,
+        "xp": 612,
+        "xpMax": 1000,
+        "week": 1640,
+        "weekMax": 10000,
+        "at": 1766050000000,
+        "conf": null
+      },
+      "held": {
+        "commissions": {
+          "done": 4,
+          "total": 4,
+          "at": 1766051000000,
+          "conf": 55
+        }
+      }
+    }
+  }
+}

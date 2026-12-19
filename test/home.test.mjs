@@ -58,3 +58,18 @@ test('nextPatch skips past versions and marks expected dates', () => {
 test('a patch on today still counts as next', () => {
   assert.equal(nextPatch(full, new Date(2026, 11, 30, 23, 0).getTime()).version, '7.4');
 });
+
+// Idea 101: the commissions part in the status line.
+test('status line has the daily commissions part only while a read from today is below total', () => {
+  const daily = { commissions: { name: 'Daily commissions', label: 'Commission' }, pass: { name: 'Battle Pass', label: 'Battle Pass' } };
+  const g = { ...full, daily };
+  const read = (done, h) => ({ g: { commissions: { done, total: 4, at: new Date(2026, 11, 18, h, 0).getTime(), conf: 90 }, pass: null, held: {} } });
+  const texts = (dailyRead, game = g) => statusLines({ games: [game], stamina: { g: { value: 100, at: now } }, dailyRead }, now)[0].parts.map((p) => p.text);
+  const list = texts(read(3, 9));
+  assert.ok(list.includes('Daily commissions 3/4'));
+  assert.ok(list.indexOf('Daily commissions 3/4') > list.findIndex((t) => t.startsWith('Full ') || t.includes('/200')), 'after the stamina parts');
+  assert.equal(texts(read(4, 9)).some((t) => t.startsWith('Daily commissions')), false, 'full read');
+  assert.equal(texts(read(3, 3)).some((t) => t.startsWith('Daily commissions')), false, 'read before the reset');
+  assert.equal(texts(undefined).some((t) => t.startsWith('Daily commissions')), false, 'no read');
+  assert.equal(texts(read(3, 9), full).some((t) => t.startsWith('Daily commissions')), false, 'game without daily');
+});

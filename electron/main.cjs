@@ -63,6 +63,7 @@ const knownCharacters = Object.fromEntries(games.filter(g => g.features?.include
 }));
 const Gear = require('./gear.cjs');
 const Bag = require('./bag.cjs');
+const Daily = require('./daily-read.cjs');
 const Breaks = require('./breaks.cjs');
 const breakIds = games.map(g => g.id);
 const Played = require('./played.cjs');
@@ -198,6 +199,7 @@ function state() {
     storyDemo,
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
+    dailyRead: dd.dailyRead || Daily.cleanDaily(store.data.dailyRead), // daglige kommisjoner og Battle Pass lest fra skjermen (electron/daily-read.cjs); demo bare i minnet
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt per spill (electron/gear.cjs)
@@ -249,6 +251,16 @@ async function captureScreens() {
   return sources.map((s) => s.thumbnail).filter((t) => !t.isEmpty()).map((t) => ({ ...t.getSize(), bgra: t.toBitmap() }));
 }
 
+// The daily screen reader (idea 101) is built but off until daily.reader is no longer false.
+const dailyConfig = () => { const d = games.find((x) => x.id === 'genshin')?.daily; return d && d.reader !== false ? d : null; };
+// A full commissions read from today's game day ticks the checklist item; a lower read never unticks. True when the checklist changed.
+function tickDaily(read, now) {
+  const check = games.find((x) => x.id === 'genshin')?.daily?.commissions?.check;
+  const next = Daily.tick(store.data.checklist, games, 'genshin', check, read, now);
+  if (next === store.data.checklist) return false;
+  store.data.checklist = next;
+  return true;
+}
 const materialIds = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-details.json'), 'utf8')).materials || {}));
 
 function startScanner() {
@@ -283,6 +295,17 @@ function startScanner() {
       const r = Bag.applyRead(store.data.bag, games.map((g) => g.id), 'genshin', { id, count, conf }, now);
       if (!r) return null;
       if (r.all !== store.data.bag) { store.data.bag = r.all; store.save(); push(); }
+      return r.status;
+    } : undefined,
+    // Daily commissions and Battle Pass (idea 101): the reader stays off while the game file has daily.reader false (no real screenshots yet).
+    dailyLabels: dailyConfig() ? { commissions: dailyConfig().commissions.label, pass: dailyConfig().pass.label } : undefined,
+    onDaily: dailyConfig() ? (kind, reading, now) => {
+      const r = Daily.applyRead(store.data.dailyRead, games.map((g) => g.id), 'genshin', kind, reading, now);
+      if (!r) return null;
+      let changed = r.all !== store.data.dailyRead;
+      if (changed) store.data.dailyRead = r.all;
+      if (kind === 'commissions' && r.status !== 'unsure') changed = tickDaily(r.all.genshin?.commissions, now) || changed;
+      if (changed) { store.save(); push(); }
       return r.status;
     } : undefined,
     // Resin lest fra skjermen (to sjekker på rad): logges, og Home og Today får den ferskere verdien.
@@ -770,6 +793,17 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   if (!next) return false;
   store.data.bag = next;
   store.save();
+  return true;
+});
+// Daily reads: "Use this read" (true) or "Dismiss" (false) for the held read of one kind (electron/daily-read.cjs). A full read ticks the checklist.
+ipcMain.handle('daily-read-resolve', (_e, gameId, kind, use) => {
+  const now = Date.now();
+  const next = Daily.resolveHeld(store.data.dailyRead, games.map((g) => g.id), gameId, kind, use);
+  if (!next) return false;
+  store.data.dailyRead = next;
+  if (use && kind === 'commissions' && gameId === 'genshin') tickDaily(next.genshin?.commissions, now);
+  store.save();
+  push();
   return true;
 });
 ipcMain.handle('set-char-note', (_e, gameId, value) => {

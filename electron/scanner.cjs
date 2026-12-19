@@ -41,15 +41,17 @@ class Scanner {
   // onResin: (value, now) => void, kalt når resin er lest to sjekker på rad (uten onResin leses ikke resin).
   // onBag: ({ id, count, conf }, now) => 'saved' | 'unchanged' | 'held' | null, kalt når inventaret ble lest med ett materiale valgt (idé 99).
   // Uten onBag leses ikke inventaret. Hver lesing logges med onRead (screen 'bag').
+  // onDaily: (kind, reading, now) => 'saved' | 'unchanged' | 'unsure' | null, kind 'commissions' eller 'pass' (idé 101). Uten onDaily
+  // (eller uten dailyLabels = teksten som må stå på skjermen, { commissions, pass }) leses ingen daglige skjermer. Logges med screen 'daily'.
   // onRead: (entry) => void, kalt etter hver lesing av en karakterskjerm (også feil) og for hver verdi
   // som er rettet for hånd (se electron/scanlog.cjs). probe() kaller den aldri.
   // onValues(id, changes, src, now): kalt når verdier på en karakter endret seg (src scan, manual, review eller restore), for
   // verdihistorikken (idé 77, electron/valuehist.cjs). changes: [{ field, from, to, ignored? }].
   // review: () => lagret review (electron/review.cjs), for husket valg. onReview({ char, screen, at, held }) kalles når usikre
   // verdier holdes tilbake (idé 74). ocr.words (valgfritt) = ordene fra siste kall: [{ text, conf, box }].
-  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onBag, onRead, review, onReview, onValues }) {
+  constructor(dir, { capture, encode, ocr, data, enabled = () => true, onChange, onRelic, onRealm, onResin, onBag, onDaily, dailyLabels, onRead, review, onReview, onValues }) {
     this.file = path.join(dir, 'scans.json');
-    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onBag, onRead, review, onReview, onValues });
+    Object.assign(this, { capture, encode, ocr, data, enabled, onChange, onRelic, onRealm, onResin, onBag, onDaily, dailyLabels, onRead, review, onReview, onValues });
     this.crops = new Map(); // sak-id -> PNG som data-URL, bare i minnet (maks 30), aldri på disk
     this.collect = null; // ord fra OCR-passene mens panelet leses
     this.size = null; // [bredde, høyde] på bildet der en karakterskjerm sist ble sett
@@ -176,6 +178,7 @@ class Scanner {
       this.sig = null;
       if (this.onRealm) for (const frame of frames) await this.realm(frame, now);
       if (this.onBag) for (const frame of frames) await this.bag(frame, now);
+      if (this.onDaily) for (const frame of frames) await this.daily(frame, now);
       if (this.onResin) await this.readHud(frames, now);
       return null;
     } catch {
@@ -389,6 +392,30 @@ class Scanner {
       });
     }
     return reading;
+  }
+
+  // Kommisjonene og Battle Pass (idé 101): hver skjerm leses én gang per uendret bilde, og bare når teksten har merkelappen fra spillfilen.
+  // Ingenting lagres her; onDaily gir tilbake hva som skjedde, som føres i skannerloggen (screen 'daily').
+  async daily(frame, now) {
+    const out = [];
+    for (const kind of ['commissions', 'pass']) {
+      const label = this.dailyLabels?.[kind];
+      if (!label) continue;
+      const t0 = Date.now();
+      const a = await this.area(kind, frame, now, 'bright', '6');
+      if (!a) continue;
+      const reading = kind === 'commissions' ? hud.parseCommissions(a.text, a.words, label) : hud.parsePass(a.text, a.words, label);
+      if (!reading) continue;
+      const status = this.onDaily(kind, reading, now) || null;
+      if (status) {
+        this.onRead?.({
+          at: now, char: null, screen: 'daily', status, changed: status === 'saved' ? 1 : 0,
+          fields: [`daily.${kind}`], ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
+        });
+      }
+      out.push({ kind, reading });
+    }
+    return out;
   }
 
   // Ingen karakterskjerm: se etter resin-tallet. Samme verdi må leses to sjekker på rad før den lagres,
