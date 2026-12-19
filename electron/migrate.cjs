@@ -18,6 +18,8 @@ const EMPTY = {
   checkin: {},
   checklist: {},
   cooldowns: {},
+  customGames: [],
+  customGamesRemoved: [],
   dailyRead: {},
   doubleDrops: {},
   eventLog: {},

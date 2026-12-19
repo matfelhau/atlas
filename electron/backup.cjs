@@ -237,7 +237,7 @@ const SESSION_SECTIONS = ['journal', 'away'];
 // Avkrysninger ligger under checklist.checks.<spill>.
 const NESTED_SECTIONS = { checklist: 'checks' };
 // Ikke spilldata per spill: innstillinger, profil, varsler, økter (telles for seg), kalender og karakter-nøklede ting.
-const OTHER_SECTIONS = ['version', 'sessions', 'active', 'notes', 'seasons', 'notified', 'profile', 'inbox', 'pins', 'visit', 'scanlog', 'review', 'valuehist', 'settings', 'breaks',
+const OTHER_SECTIONS = ['version', 'sessions', 'active', 'notes', 'seasons', 'notified', 'profile', 'inbox', 'pins', 'visit', 'scanlog', 'review', 'valuehist', 'settings', 'breaks', 'customGames', 'customGamesRemoved',
   // Nøklet på år ({ "2026": [regler] }), ikke på spill-id: skal aldri telle som spill.
   'resolutions'];
 const OPTIONAL = ['history.json', 'scans.json'];
