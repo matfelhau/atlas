@@ -1,0 +1,128 @@
+{
+  "gear": {
+    "genshin": {
+      "last": {
+        "relic": {
+          "slot": "circlet",
+          "set": 15020,
+          "setName": "Golden Troupe",
+          "level": 20,
+          "rarity": 5,
+          "main": {
+            "prop": "FIGHT_PROP_CRITICAL",
+            "value": 31.1
+          },
+          "subs": [
+            {
+              "prop": "FIGHT_PROP_CRITICAL_HURT",
+              "value": 14
+            },
+            {
+              "prop": "FIGHT_PROP_CHARGE_EFFICIENCY",
+              "value": 10.4
+            },
+            {
+              "prop": "FIGHT_PROP_ATTACK",
+              "value": 37
+            }
+          ]
+        },
+        "char": "raiden-shogun",
+        "at": 1765100000000,
+        "owner": null
+      },
+      "weapons": [
+        {
+          "id": "w-123-0",
+          "weapon": 11501,
+          "level": 90,
+          "refinement": 1,
+          "at": 123,
+          "src": "manual"
+        }
+      ],
+      "pieces": [
+        {
+          "id": "p-0123456789abcdef",
+          "relic": {
+            "slot": "sands",
+            "set": 15020,
+            "setName": "Golden Troupe",
+            "level": 20,
+            "rarity": 5,
+            "main": {
+              "prop": "FIGHT_PROP_CHARGE_EFFICIENCY",
+              "value": 51.8
+            },
+            "subs": [
+              {
+                "prop": "FIGHT_PROP_CRITICAL",
+                "value": 10.1
+              },
+              {
+                "prop": "FIGHT_PROP_CRITICAL_HURT",
+                "value": 21.8
+              },
+              {
+                "prop": "FIGHT_PROP_ATTACK",
+                "value": 47
+              }
+            ]
+          },
+          "char": null,
+          "at": 1765200000000
+        },
+        {
+          "id": "p-fedcba9876543210",
+          "relic": {
+            "slot": "circlet",
+            "set": 15020,
+            "setName": "Golden Troupe",
+            "level": 20,
+            "rarity": 5,
+            "main": {
+              "prop": "FIGHT_PROP_CRITICAL",
+              "value": 31.1
+            },
+            "subs": [
+              {
+                "prop": "FIGHT_PROP_CRITICAL_HURT",
+                "value": 14
+              },
+              {
+                "prop": "FIGHT_PROP_CHARGE_EFFICIENCY",
+                "value": 10.4
+              },
+              {
+                "prop": "FIGHT_PROP_ATTACK",
+                "value": 37
+              }
+            ]
+          },
+          "char": "raiden-shogun",
+          "at": 1765100000000
+        }
+      ],
+      "runs": [
+        {
+          "at": 1765000000000,
+          "domain": "Midsummer Courtyard",
+          "five": 1,
+          "four": 2
+        },
+        {
+          "at": 1765003600000,
+          "domain": "Midsummer Courtyard",
+          "five": 2,
+          "four": 1
+        },
+        {
+          "at": 1765090000000,
+          "domain": null,
+          "five": 0,
+          "four": 3
+        }
+      ]
+    }
+  }
+}

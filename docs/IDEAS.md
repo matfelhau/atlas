@@ -291,7 +291,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 95 | Weapon collection | Built (#253) |  | Variants 95A and 95B. Lives in D: Genshin › Account › Gear › Weapons. Picked 2026-12-18, variant A unless he says otherwise. |
-| 96 | Artifact inventory | Picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. Maya M18 (waiting for Mathias). Maya M21 (taken). |
+| 96 | Artifact inventory | Built (#360) |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. Maya M18 (waiting for Mathias). Maya M21 (taken). |
 | 97 | Notes and tiers | Built (#250) |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. Picked 2026-12-18, variant A unless he says otherwise. |
 | 98 | Patch changes for your roster | Built (#173) |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. Picked 2026-12-18, variant A unless he says otherwise. |
 
@@ -348,7 +348,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 123 | Domain drops | Picked |  | From Claude. Variants 123A–123B. Log every artifact domain run from the reward screen with luck charts. Lives in D: Genshin › Account › Gear › Domain drops (ny lenke under Gear i sidemenyen). Maya M5: fold into 96 (waiting for Mathias). Picked 2026-12-18: build as part of Artifact inventory (#96), no own tab. |
+| 123 | Domain drops | Built (#360) |  | From Claude. Variants 123A–123B. Log every artifact domain run from the reward screen with luck charts. Lives in D: Genshin › Account › Gear › Domain drops (ny lenke under Gear i sidemenyen). Maya M5: fold into 96 (waiting for Mathias). Picked 2026-12-18: build as part of Artifact inventory (#96), no own tab. |
 | 124 | Primogem income | Built (#174) |  | From Claude. Variants 124A–124B. Primogem income by source per version, from scanner readings. Built as the widget Net income by version at the bottom of Pulls › Savings. Maya M5: overlaps 1 (waiting for Mathias). Picked 2026-12-18: build as part of Pull savings (#1); net income, unknown changes as unknown (M5). |
 | 125 | Daily routine time | Built (#145) |  | From Claude. How long dailies take per day, from session time and scanner. Lives in D: Genshin › Play › Sessions (egen graf). Maya M5: belongs with 113/101 (waiting for Mathias). Picked 2026-12-18: build as part of Session plan (#113). |
 | 126 | Cooldowns | Built (#175) |  | From Claude. Variants 126A–126B. Expeditions, transformer and other cooldowns read from screen. Lives in D: Genshin › Play › Today, og samlet på Home › Today. Maya M5: only with an action in 35/44 (waiting for Mathias). Picked 2026-12-18. Show "last confirmed", never guess (M5). |
@@ -424,7 +424,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 161 | Tower of Adversity (Wuthering Waves) | Picked |  | From Claude. Tower of Adversity stars per floor, team used and stars/Astrite still open before reset. Lives in D: Wuthering Waves › Endgame. Maya M28 (taken). Picked 2026-12-19. |
 | 162 | Drive disc goals (ZZZ) | Picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. Maya M21 (taken). Picked 2026-12-19. |
 | 163 | Atlas storage | Built (#368) |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. Maya M19 (taken). Picked 2026-12-19. |
-| 164 | Tray quick view | Picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (taken). Picked 2026-12-19. Maya M47 (waiting for Mathias). |
+| 164 | Tray quick view | Built (#362) |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (taken). Picked 2026-12-19. Maya M47 (waiting for Mathias). |
 
 ## Runde 15 · Ønske fra Mathias
 

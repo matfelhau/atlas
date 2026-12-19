@@ -1,9 +1,31 @@
 import { uiDate, shortGame } from './labels.js';
-import { totals, quickGames, upcoming } from './tray.js';
+import { useMemo } from 'react';
+import { totals, quickGames, upcoming, leftToday, moreText, HOME_TODAY_HREF } from './tray.js';
+import { gameModule } from './games/index.js';
+import { useDoNowDetails } from './useDoNowDetails.js';
 import { hours, ago } from './time.js';
 import Logo from './Logo.jsx';
 
 const when = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
+
+// "Do now"-seksjonen (spec 164): lesevisning av første handling per spill. data = leftToday().
+export function TrayDoNow({ data, games, onOpen }) {
+  if (!data || data.hidden) return null;
+  const byId = Object.fromEntries((games || []).map((g) => [g.id, g]));
+  return (
+    <section className="tray-sec tray-do-now">
+      <div className="label">{data.busy ? 'Busy day' : 'Do now'}</div>
+      {data.calm && <div className="muted small">{data.busy ? 'Nothing you would lose today.' : 'Nothing urgent.'}</div>}
+      {data.rows.map((r) => (
+        <div key={r.key} className="kv-row">
+          <b>{byId[r.game]?.icon && <img src={byId[r.game].icon} alt="" width="16" height="16" />}{r.title}</b>
+          <span className="muted">{r.reason}</span>
+        </div>
+      ))}
+      {data.more > 0 && <button className="text-btn" onClick={() => onOpen(HOME_TODAY_HREF)}>{moreText(data.more)}</button>}
+    </section>
+  );
+}
 
 // Lite panel som åpnes fra systemstatusfeltet (#/tray). Samme tilstand som hovedvinduet.
 export default function TrayPanel({ state, setState }) {
@@ -14,6 +36,10 @@ export default function TrayPanel({ state, setState }) {
   const paused = state.settings.paused;
   const playing = (state.playing || []).map((p) => games.find((g) => g.id === p)).filter(Boolean);
   const byId = Object.fromEntries(games.map((g) => [g.id, g]));
+
+  const details = useDoNowDetails(state);
+  const mods = useMemo(() => Object.fromEntries(games.map((g) => [g.id, gameModule(g.id)])), [games]);
+  const doNowData = leftToday(state, mods, Date.now(), details);
 
   const togglePause = () => {
     setState({ ...state, settings: { ...state.settings, paused: !paused } });
@@ -36,6 +62,8 @@ export default function TrayPanel({ state, setState }) {
         <div><b>{hours(t.today)}</b><span className="label">Today</span></div>
         <div><b>{hours(t.week)}</b><span className="label">This week</span></div>
       </div>
+
+      <TrayDoNow data={doNowData} games={games} onOpen={(h) => window.atlas.openMain(h)} />
 
       <section className="tray-sec">
         <div className="label">Quick launch</div>
