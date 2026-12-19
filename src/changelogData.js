@@ -83,6 +83,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Characters', text: 'Bold text in character descriptions' },
 
       // Planning
+      { type: 'improved', area: 'Planning', text: 'See double drops that help your upgrade plan and count remaining runs in finish dates' },
       { type: 'new', area: 'Planning', text: 'Pulls page with pity, wallet and 5-star log per gacha game' },
       { type: 'new', area: 'Planning', text: 'Savings: projected pulls by the next patch and wishlist coverage' },
       { type: 'new', area: 'Planning', text: 'See your real primogem change per version on Savings' },
@@ -96,6 +97,7 @@ export const CHANGELOG = [
 
       // Stats and records
       { type: 'new', area: 'Stats and records', text: 'Mark time away from a session in the Journal to correct your play time' },
+      { type: 'improved', area: 'Stats and records', text: 'Find Insights views in a side menu grouped by Reports, Play and Ahead' },
       { type: 'new', area: 'Stats and records', text: 'First 30 days in Insights: how a new game went, with day-by-day play and milestones' },
       { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
