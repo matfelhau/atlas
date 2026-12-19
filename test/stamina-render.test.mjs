@@ -114,3 +114,9 @@ test('Home Stamina with demo data shows Trailblaze Power 214 of 300 and reserve 
     }
   } finally { Date.now = realNow; }
 });
+
+test('Home Stamina: a 9999 reserve uses the shared thousands format (9,999)', async () => {
+  const html = await view([hsr], { hsr: { value: 100, at: ago(1), reserve: 9999 } });
+  assert.match(html, /<span>Reserved Trailblaze Power<\/span><b>9,999<\/b>/);
+  assert.doesNotMatch(html, /9999/);
+});

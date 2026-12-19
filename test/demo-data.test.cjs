@@ -232,7 +232,7 @@ test('demo resin, pulls and goals fill only empty values and are stripped before
   const Stamina = require('../electron/stamina.cjs');
   const d = demo.withDemoData({}, true, NOW);
   assert.equal(d.stamina.genshin.value, 142);
-  assert.equal(d.stamina.genshin.at, NOW, 'read now, so the shown number never drifts (spec 140:89)');
+  assert.ok(NOW - d.stamina.genshin.at >= 3600e3 && NOW - d.stamina.genshin.at < 2 * 3600e3, 'read about an hour ago');
   assert.equal(demo.stripDemoStamina(demo.staminaFor('hsr', NOW - 3600e3), undefined, 'hsr', true, NOW), null, 'a sample read an hour ago is still recognised');
   assert.notEqual(demo.stripDemoStamina(demo.staminaFor('hsr', NOW - 3 * 3600e3), undefined, 'hsr', true, NOW), null, 'older than two hours is kept');
   assert.deepEqual(d.pulls.genshin, { wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
@@ -250,7 +250,7 @@ test('demo resin, pulls and goals fill only empty values and are stripped before
   // stamina: the untouched demo value is dropped, a typed one is kept, a user's own value stays
   assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, NOW), null);
   assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, NOW + 1000), null, 'same hour');
-  const typed = { value: 150, at: NOW - 5 * 60e3 }; // same number typed in the window is saved with explicit (Codex on #348)
+  const typed = { value: 142, at: NOW - 5 * 60e3 };
   assert.equal(demo.stripDemoStamina(typed, undefined, 'genshin', true, NOW), typed);
   assert.equal(demo.stripDemoStamina(d.stamina.genshin, { value: 1, at: 2 }, 'genshin', true, NOW), d.stamina.genshin);
   assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', false, NOW), d.stamina.genshin);
@@ -511,6 +511,17 @@ test('demo Star Rail stamina has the reserve, is in memory only and is stripped 
   assert.deepEqual(m.stamina.hsr, own.hsr);
   assert.equal(m.stamina.genshin.value, 142);
   assert.equal(demo.withDemoData({ stamina: own }, false, NOW).stamina, undefined);
+});
+
+test('demo stamina at 15:30 UTC: Genshin is exactly as on main, only Star Rail has the reserve (spec 140)', () => {
+  const t = Date.UTC(2026, 11, 18, 15, 30);
+  const d = demo.withDemoData({}, true, t);
+  assert.deepEqual(d.stamina.genshin, { value: 142, at: Date.UTC(2026, 11, 18, 14, 0) }, 'main: read at the previous whole hour');
+  const cfg = require('../electron/games/genshin.cjs').stamina;
+  const shown = Math.min(cfg.max, d.stamina.genshin.value + Math.floor((t - d.stamina.genshin.at) / (cfg.minutes * 60e3)));
+  assert.equal(shown, 153, 'main shows 153/200 at 15:30 UTC');
+  assert.deepEqual(d.stamina.hsr, { value: 214, at: t, reserve: 1960 });
+  assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, t), null);
 });
 
 test('demo.storage has the five kinds and a kept backup', () => {

@@ -185,3 +185,9 @@ test('Resources: Genshin has no reserve row', async () => {
   const html = await view(full);
   assert.doesNotMatch(html, /Reserve/);
 });
+
+test('Resources: a 9999 reserve uses the shared thousands format (9,999)', async () => {
+  const html = await hview({ stamina: { hsr: { value: 214, at, reserve: 9999 } } });
+  assert.match(html, /<span>Reserved Trailblaze Power<\/span><b>9,999<\/b>/);
+  assert.doesNotMatch(html, /9999/);
+});
