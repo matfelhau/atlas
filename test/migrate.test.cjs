@@ -301,3 +301,15 @@ test('Gallery, Home journal and passes survive migration and reopening together'
   assert.deepEqual(reopened.homeJournal, journal.homeJournal);
   assert.deepEqual(reopened.passes, gallery.passes);
 });
+
+test('older profiles start with unknown double drops, recorded zero survives migration', () => {
+  assert.deepEqual(migrate({}).doubleDrops, {});
+  const previous = raw('0.1.67-gallery-away.json');
+  assert.deepEqual(migrate(previous).doubleDrops, {});
+  const data = migrate(raw('0.1.74-double-drops.json'));
+  assert.deepEqual(data.gallery, previous.gallery);
+  assert.deepEqual(data.away, previous.away);
+  assert.deepEqual(data.passes, previous.passes);
+  assert.deepEqual(data.homeJournal, previous.homeJournal);
+  assert.equal(data.doubleDrops.genshin.books.used, 0);
+});

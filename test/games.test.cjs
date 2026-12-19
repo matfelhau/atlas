@@ -184,3 +184,10 @@ test('monthly passes use game-specific config and require a checklist', () => {
   assert.deepEqual(games.flatMap(g => g.passes || []).map(p => p.id), ['welkin','supply-pass','membership']);
   assert.throws(() => validate({ ...base(), passes: [{ id: 'p', name: 'Pass' }] }), /pass/i);
 });
+
+test('a double drop notice requires a valid reset and is not shipped as sample data', () => {
+  const doubleDrops = [{ id: 'xp', name: 'Bonus', source: 'leyline', start: '2026-12-17', end: '2026-12-19', at: '04:00 UTC+1', dailyCap: 3 }];
+  assert.throws(() => validate({ ...base(), doubleDrops }), /reset/);
+  assert.throws(() => validate({ ...games[0], doubleDrops: [...doubleDrops, ...doubleDrops] }), /doubleDrops/);
+  assert.deepEqual(games[0].doubleDrops, []);
+});

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import SideMenu from '../SideMenu.jsx';
 import { stats, hours, ago } from '../time.js';
 import Characters from './Characters.jsx';
 import Overview from './Overview.jsx';
@@ -83,19 +84,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       </header>
 
       <div className="ws">
-        <nav className="ws-menu" aria-label={`${game.name} sections`}>
-          {menu.map((sec) => (
-            <div key={sec.key} className="ws-sec">
-              <div className="ws-label">{sec.label}</div>
-              {sec.items.map((it) => (
-                <a key={it.key} href={it.href} className={it.key === current && !it.external ? 'on' : ''}>
-                  {it.label}{it.count ? <span className="ws-count">{it.count}</span> : null}
-                </a>
-              ))}
-            </div>
-          ))}
-          {/* Plass for Maya-forslagene (M1-M3) når Mathias har godkjent dem. */}
-        </nav>
+        <SideMenu menu={menu} current={current} label={`${game.name} sections`} />
         <div className="ws-body">
           {entry && <div className="ws-head"><span className="ws-crumb">{section?.label}</span><h2>{entry.label}</h2></div>}
           {entry?.views.length > 0 && (
@@ -120,7 +109,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'plan' && view === 'goals' ? (
         <Goals breaks={state.breaks} game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
-        <Plan gameId={game.id} game={game} resinLog={state.resinLog?.[game.id]} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} weekly={state.weeklyBosses?.[game.id]} reset={game.checklist?.reset} bag={state.bag?.[game.id]} bagAll={state.bag} scannerOn={!!state.settings?.scanner} setBag={setBag} />
+        <Plan gameId={game.id} game={game} doubleDrops={state.doubleDrops} sample={state.doubleDropsDemo?.[game.id]} resinLog={state.resinLog?.[game.id]} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} weekly={state.weeklyBosses?.[game.id]} reset={game.checklist?.reset} bag={state.bag?.[game.id]} bagAll={state.bag} scannerOn={!!state.settings?.scanner} setBag={setBag} />
       ) : current === 'achievements' ? (
         <GameAchievements game={game} mod={mod} progress={state.progress?.[game.id]} demo={state.progressDemo} />
       ) : current === 'exploration' ? (
