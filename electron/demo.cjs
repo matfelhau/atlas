@@ -72,8 +72,12 @@ const usesSampleRoster = (data, builds) => !data?.owned?.genshin && !builds?.sca
 // Én kilde per visning. En eksplisitt tom samling ([]) betyr at brukeren har valgt selv.
 module.exports.activity = function activity(data, demoOn, samples, builds) {
   const owned = { ...data.owned };
-  if (demoOn && usesSampleRoster(data, builds)) owned.genshin = module.exports.OWNED;
-  return { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
+  const activity = { owned, sessions: demoOn && !data.sessions.length ? samples : data.sessions };
+  if (demoOn && usesSampleRoster(data, builds)) {
+    owned.genshin = module.exports.OWNED;
+    activity.sampleOwned = ['genshin'];
+  }
+  return activity;
 };
 
 // Bruk kun det ene valget fra vinduet, aldri hele listen det viser.
@@ -350,6 +354,17 @@ module.exports.progress = (now = Date.now()) => {
   return { ach, map, log: [{ day: dayStr(now - 14 * DAY), done: done - 9 }, { day: dayStr(now), done }] };
 };
 
+module.exports.resolutions = (now = Date.now()) => {
+  const year = new Date(now).getFullYear();
+  const created = +new Date(year, 0, 1);
+  return { [year]: [
+    { id: 'demo-late', created, kind: 'rule', rule: 'no-late', game: null, n: 1 },
+    { id: 'demo-max', created, kind: 'rule', rule: 'max-hours-month', game: 'genshin', n: 40 },
+    { id: 'demo-days', created, kind: 'rule', rule: 'min-days-week', game: null, n: 3 },
+    { id: 'demo-link', created, kind: 'goal', game: 'petit-planet', goal: 'demo-days' },
+  ] };
+};
+
 module.exports.goals = (now = Date.now()) => {
   const { cleanGoal } = require('./goals.cjs');
   const created = now - 14 * DAY;
@@ -490,6 +505,8 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.goals?.['petit-planet'])) out.goals = { ...(data?.goals || {}), 'petit-planet': module.exports.goals(now) };
+  // Sample resolutions need both the sample sessions and their linked sample goal.
+  if (empty(data?.resolutions) && empty(data?.sessions) && out.goals) out.resolutions = module.exports.resolutions(now);
   if (empty(data?.cooldowns?.genshin)) out.cooldowns = { ...(data?.cooldowns || {}), ...module.exports.cooldowns(now) };
   if (empty(data?.passes)) out.passes = module.exports.passes(now);
   if (empty(data?.checkin)) out.checkin = module.exports.checkin(now);
@@ -521,6 +538,8 @@ module.exports.stripDemoHomeJournal = (list) => (Array.isArray(list) ? list.filt
 
 // Fjerner demo-mål (id "demo-*") før lagring.
 module.exports.stripDemoGoals = (list) => (Array.isArray(list) ? list.filter((g) => !(typeof g?.id === 'string' && g.id.startsWith('demo-'))) : list);
+module.exports.stripDemoResolutions = list => Array.isArray(list)
+  ? list.filter(r => !/^demo-/.test(r?.id) && !(r?.kind === 'goal' && /^demo-/.test(r.goal))) : list;
 
 // Removes the demo Session plan template before saving: only when demo is on, the user has no stored plan for the game and the value
 // still holds the demo template. Plans the user made stay. Returns the value to save (null when nothing is left).

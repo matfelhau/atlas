@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setSpending: (gameId, value) => ipcRenderer.invoke('set-spending', gameId, value),
   setSavings: (gameId, value) => ipcRenderer.invoke('set-savings', gameId, value),
   setGoals: (gameId, list) => ipcRenderer.invoke('set-goals', gameId, list),
+  setResolutions: (year, list) => ipcRenderer.invoke('set-resolutions', year, list),
   setTeams: (gameId, teams) => ipcRenderer.invoke('set-teams', gameId, teams),
   setEvents: (gameId, value) => ipcRenderer.invoke('set-events', gameId, value),
   setHomeJournal: (gameId, list) => ipcRenderer.invoke('set-home-journal', gameId, list),
