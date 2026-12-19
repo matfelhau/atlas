@@ -9,6 +9,36 @@ const view = (targets, props = {}) => render('../../src/pages/FirstClear.jsx', {
   targets, slots: [{ key:'one', label:'One' }], find: id => ({ name:id.toUpperCase(), icon:'mock.png' }), ...props,
 }, 'FirstClearView');
 
+test('attempt note survives refusal and a rejected write, and clears only on success', async () => {
+  const { submitAttempt } = await import('../src/pages/FirstClear.jsx');
+  let draft = { note: 'Keep this' };
+  const setDraft = update => { draft = update(draft); };
+  const attempt = { id: 't1', won: false, slot: 'one' };
+  await submitAttempt(() => Promise.resolve(false), attempt, draft, setDraft);
+  assert.equal(draft.note, 'Keep this');
+  await submitAttempt(() => Promise.reject(new Error('offline')), attempt, draft, setDraft);
+  assert.equal(draft.note, 'Keep this');
+  let sent;
+  await submitAttempt(value => { sent = value; return true; }, attempt, draft, setDraft);
+  assert.deepEqual(sent, { attempt: { ...attempt, note: 'Keep this' } });
+  assert.equal(draft.note, '');
+});
+
+test('late success preserves a newer note even when the same words were retyped', async () => {
+  const { submitAttempt } = await import('../src/pages/FirstClear.jsx');
+  for (const note of ['Second note', 'First note']) {
+    let draft = { note: 'First note' };
+    let resolve;
+    const reply = new Promise(done => { resolve = done; });
+    const pending = submitAttempt(() => reply, { id: 't1', won: false, slot: 'one' }, draft, update => { draft = update(draft); });
+    assert.equal(draft.note, 'First note');
+    draft = { note };
+    resolve(true);
+    await pending;
+    assert.equal(draft.note, note);
+  }
+});
+
 test('empty widget, add form and open target', async () => {
   const empty = await view([]);
   assert.match(empty, /class="widget".*class="w-head".*class="w-note".*class="empty".*Add target/);

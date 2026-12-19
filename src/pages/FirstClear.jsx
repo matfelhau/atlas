@@ -29,11 +29,23 @@ function Attempt({ attempt, n, find }) {
   </div>;
 }
 
+export async function submitAttempt(onAction, attempt, draft, setDraft) {
+  try {
+    const saved = await onAction({ attempt: { ...attempt, note: draft.note } });
+    if (!saved) return false;
+  } catch {
+    return false;
+  }
+  // Each edit creates a new draft, even if the player types the same note again.
+  setDraft(current => current === draft ? { note: '' } : current);
+  return true;
+}
+
 function LogForm({ target, slots, form, onAction }) {
   const [slot, setSlot] = useState(form.slot || slots[0]?.key);
-  const [note, setNote] = useState(form.note || '');
+  const [draft, setDraft] = useState({ note: form.note || '' });
   function log(won) {
-    if (onAction({ attempt: { id: target.id, won, slot, note } }) !== false) setNote('');
+    return submitAttempt(onAction, { id: target.id, won, slot }, draft, setDraft);
   }
   return <>
     <div className="kv-row">
@@ -43,7 +55,7 @@ function LogForm({ target, slots, form, onAction }) {
     </div>
     <div className="kv-row">
       <input className="search" placeholder="One short note (optional)" aria-label="Attempt note"
-        maxLength={NOTE_MAX} value={note} onChange={e => setNote(e.target.value)} />
+        maxLength={NOTE_MAX} value={draft.note} onChange={e => setDraft({ note: e.target.value })} />
       <span>
         <button className="btn small" disabled={!slot} onClick={() => log(false)}>Log failed attempt</button>{' '}
         <button className="btn small" disabled={!slot} onClick={() => log(true)}>Log win</button>
