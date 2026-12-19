@@ -46,8 +46,8 @@ export default function RosterTable({ gameId, mod, list, builds }) {
             <tr key={r.id} onClick={() => { location.hash = `#/game/${gameId}/characters/${r.id}`; }}>
               <td>
                 <span className="roster-name">
-                  <img className="roster-ico" src={icon.get(r.id)} alt="" loading="lazy" />
-                  {r.element && mod.elementIcon && <img className="roster-el" src={mod.elementIcon(r.element)} alt={r.element} />}
+                  {icon.get(r.id) && <img className="roster-ico" src={icon.get(r.id)} alt="" loading="lazy" />}
+                  {r.element && mod.elementIcon?.(r.element) && <img className="roster-el" src={mod.elementIcon(r.element)} alt={r.element} />}
                   <a href={`#/game/${gameId}/characters/${r.id}`} onClick={(e) => e.stopPropagation()}>{mod.label ? mod.label(r.name) : r.name}</a>
                 </span>
               </td>

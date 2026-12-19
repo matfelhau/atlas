@@ -5,6 +5,27 @@ const { validate, withDefaults, initials, load } = games;
 
 const base = () => ({ id: 'x-game', name: 'X Game', processes: ['X.exe'], accent: '#112233', features: [] });
 
+test('duplicate rank labels and limits are validated independently of pull rarity labels', () => {
+  const ranks = { word: 'Star', plural: 'Stars', short: 'S', max: 6 };
+  const game = { ...base(), features: ['characters', 'ranks'] };
+  assert.throws(() => validate(game), /ranks/);
+  for (const max of [1, 12]) assert.doesNotThrow(() => validate({ ...game, ranks: { ...ranks, max } }));
+  for (const max of [0, 13, 1.5, '6', null]) assert.throws(() => validate({ ...game, ranks: { ...ranks, max } }), /ranks/);
+  for (const key of ['word', 'plural', 'short']) {
+    for (const label of ['', '  ', 'a'.repeat(21), 1, undefined]) {
+      assert.throws(() => validate({ ...base(), ranks: { ...ranks, [key]: label } }), /ranks/);
+    }
+  }
+});
+
+test('Star Rail and Genshin enable character ranks with their own words', () => {
+  for (const [id, word, short] of [['hsr', 'Eidolon', 'E'], ['genshin', 'Constellation', 'C']]) {
+    const game = games.find((g) => g.id === id);
+    assert.ok(game.features.includes('characters') && game.features.includes('ranks'));
+    assert.deepEqual(game.ranks, { word, plural: word + 's', short, max: 6 });
+  }
+});
+
 test('all games load in the listed order with the new games included', () => {
   assert.deepEqual(games.map((g) => g.id), ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte']);
 });
