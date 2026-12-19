@@ -165,3 +165,16 @@ test('page: a confirmed owner contradicted by another character shows one owner 
     assert.match(html, /<div class="big">0<\/div><div class="label">Safe fodder<\/div>/);
   }
 });
+
+test('page: no manual mark and an older contradictory scan shows Unknown owner, no Remove, no Fodder chip and no Safe fodder (4 and 5 star)', async () => {
+  for (const rarity of [4, 5]) {
+    const piece = { ...relic, rarity, main: { prop: 'FIGHT_PROP_HP', value: 2 }, subs: [] };
+    // Read on yelan; yelan now wears another piece in that slot; nobody wears this one; no owner was marked.
+    const html = await render(page, { ...base, builds: { yelan: worn }, targets: { yelan: { cr: { min: 70 } } }, last: null, pieces: [{ id: 'p-9', relic: piece, char: 'yelan', at: 5 }], now: NOW }, 'Artifacts');
+    assert.ok(html.includes('Unknown owner'), `${rarity}*`);
+    assert.ok(!html.includes('>Remove<'));
+    assert.ok(!html.includes('<span class="chip">Unused</span>'));
+    assert.doesNotMatch(html, /<span class="chip" title="[^"]*">Fodder<\/span>/);
+    assert.match(html, /<div class="big">0<\/div><div class="label">Safe fodder<\/div>/);
+  }
+});

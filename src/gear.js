@@ -78,6 +78,8 @@ export function rankFits(relic, builds, owned, targetsFor, limit = 3, nameOf = (
 // piece: { relic, char (character it was read on), owner (confirmed "Mark as", or null) }. Gives { owner, known, uncertain }:
 // owner is a character id or null; known is false for "Unknown owner"; uncertain means we cannot tell whether the piece
 // is free (never Fodder, never removable). known with no owner means nobody wears it.
+// Three states: known owner, confirmed unused (known, no owner, not uncertain) and unknown (uncertain). Only confirmed unused
+// may be Remove or Fodder.
 // A confirmed owner is trusted only when no build contradicts it: another build wearing the piece, the owner's own
 // same slot holding another piece, or the character it was read on now holding another piece in that slot.
 export function pieceOwner(piece, builds) {
@@ -91,11 +93,9 @@ export function pieceOwner(piece, builds) {
     return clash ? { owner: null, known: false, uncertain: true } : { owner: piece.owner, known: true, uncertain: false };
   }
   if (wearers.length) return { owner: wearers[0], known: true, uncertain: false };
-  // The stored wearer has no build loaded: we cannot tell whether the piece moved, so the owner is uncertain.
-  // Only a scanned piece in the same slot shows the owner has moved on; other slots say nothing about this one.
-  if (piece.char && !pieceIn(builds?.[piece.char], relic.slot)) return { owner: null, known: false, uncertain: true };
-  // The slot was scanned with another piece: the owner moved on, so the piece is free but we do not know who has it.
-  return piece.char ? { owner: null, known: false, uncertain: false } : { owner: null, known: true, uncertain: false };
+  // Confirmed unused: no build holds it and nothing contradicts that. A piece read on a character screen is contradicted
+  // once that character no longer wears it (moved on, or no build loaded to tell), so we do not know who has it: unknown.
+  return piece.char ? { owner: null, known: false, uncertain: true } : { owner: null, known: true, uncertain: false };
 }
 
 export function ownerStatus(last, builds) {

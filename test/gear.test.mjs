@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { slotValue, fitScore, rankFits, ownerStatus, teamConflict, fourPiece, conflictText, abyssTeams, inventory, verdict, invStats, usedProps, filterInventory, runStats, runsByWeek, runsByDomain, planGearChange, pieceId, PAGE } from '../src/gear.js';
+import { slotValue, fitScore, rankFits, ownerStatus, teamConflict, fourPiece, conflictText, abyssTeams, inventory, verdict, invStats, usedProps, filterInventory, runStats, runsByWeek, runsByDomain, planGearChange, pieceId, pieceOwner, PAGE } from '../src/gear.js';
 import { rollsFor, wornPieces, rollMatrix, setCounts, critSummary, pieceError } from '../src/gear.js';
 
 const P = (k) => `FIGHT_PROP_${k}`;
@@ -131,7 +131,7 @@ test('inventory: Unused, Unknown owner and Remove', () => {
   const [unused] = inventory([piece({ char: null })], builds);
   assert.deepEqual([unused.wearer, unused.wearerKnown, unused.removable], [null, true, true]);
   const [moved] = inventory([piece({ char: 'yelan' })], builds); // yelan wears another piece in that slot now
-  assert.deepEqual([moved.wearer, moved.wearerKnown, moved.removable], [null, false, true]);
+  assert.deepEqual([moved.wearer, moved.wearerKnown, moved.removable], [null, false, false], 'contradicted scan is unknown, not removable');
   const [worn] = inventory([piece({ char: 'yelan' })], { yelan: { relics: [relic()] } });
   assert.deepEqual([worn.wearer, worn.wearerKnown, worn.removable], ['yelan', true, false]);
   assert.deepEqual(inventory(undefined, undefined), []);
@@ -270,12 +270,12 @@ test('an owner we cannot confirm (no build loaded for the stored wearer) is neve
     assert.equal(v.kind, 'unknown');
     assert.equal(invStats([r], [v]).fodder, 0);
   }
-  // Same piece, no stored owner: still Unused, Fodder and removable. Loaded build without it: moved, still removable.
+  // Same piece, no stored owner: confirmed Unused, Fodder and removable. Loaded build without it: moved, unknown owner, not removable.
   const [unused] = inventory([piece({ char: null, relic: four })], {});
   assert.equal(verdict(unused, {}, ['yelan'], targetsFor).kind, 'fodder');
   assert.equal(unused.removable, true);
   const [moved] = inventory([piece({ char: 'yelan', relic: four })], { yelan: { relics: [relic({ level: 16 })] } });
-  assert.deepEqual([moved.ownerUncertain, moved.removable], [false, true]);
+  assert.deepEqual([moved.ownerUncertain, moved.removable], [true, false]);
 });
 
 test('one other scanned piece on the stored wearer, in another slot, still leaves the owner unknown', () => {
@@ -288,7 +288,7 @@ test('one other scanned piece on the stored wearer, in another slot, still leave
   assert.equal(invStats([r], [v]).fodder, 0);
   // Once the same slot has been scanned with another piece, the owner has moved on.
   const [moved] = inventory([piece({ char: 'yelan', relic: { ...four, slot: 'flower' } })], { yelan: { relics: [relic({ slot: 'flower', level: 16 })] } });
-  assert.deepEqual([moved.ownerUncertain, moved.removable], [false, true]);
+  assert.deepEqual([moved.ownerUncertain, moved.removable], [true, false]);
 });
 
 const schema = {
@@ -479,4 +479,23 @@ test('a confirmed owner B contradicted by data on another character A is unknown
   const last = { relic: t, char: 'furina', at: 5, owner: 'furina' };
   assert.deepEqual(ownerStatus(last, { furina: { relics: [t] } }), { owner: 'furina', known: true });
   assert.deepEqual(inventory([piece({ char: 'furina', relic: t })], { furina: { relics: [t] } }, (id) => id, last).map((r) => [r.wearer, r.removable]), [['furina', false]]);
+});
+
+test('pieceOwner: three states; a contradicted scan without a manual mark is unknown, never confirmed unused', () => {
+  const yelanOther = { yelan: { relics: [relic({ level: 16 })] } };
+  assert.deepEqual(pieceOwner({ relic: relic(), char: null }, yelanOther), { owner: null, known: true, uncertain: false });
+  assert.deepEqual(pieceOwner({ relic: relic(), char: 'yelan' }, { yelan: { relics: [relic()] } }), { owner: 'yelan', known: true, uncertain: false });
+  assert.deepEqual(pieceOwner({ relic: relic(), char: 'yelan' }, yelanOther), { owner: null, known: false, uncertain: true });
+  assert.deepEqual(pieceOwner({ relic: relic(), char: 'yelan' }, {}), { owner: null, known: false, uncertain: true });
+});
+
+test('no manual mark, older contradictory scan: 4-star and 5-star are unknown, not removable and not Fodder', () => {
+  for (const rarity of [4, 5]) {
+    const r = relic({ rarity });
+    const [it] = inventory([piece({ relic: r, char: 'yelan' })], { yelan: { relics: [relic({ rarity, level: 16 })] } });
+    assert.equal(it.removable, false, `${rarity}*`);
+    assert.equal(it.ownerUncertain, true);
+    assert.equal(verdict(it, {}, ['yelan'], targetsFor).kind, 'unknown');
+    assert.equal(invStats([it], [verdict(it, {}, ['yelan'], targetsFor)]).fodder, 0);
+  }
 });
