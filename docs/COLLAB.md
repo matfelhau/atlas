@@ -44,10 +44,10 @@ The same flow applies to every kind of work, and all of it happens on GitHub.
 - Only Codex writes `Codex review: …` lines. Claude sessions never write them, even though they post from the same GitHub account.
 - The Claude team that owns a PR fixes Codex' findings and pushes. A new commit starts a new review round.
 - **So nothing gets stuck** (`.github/workflows/crossreview.yml`, checked hourly):
-  - Small PR (at most 200 changed lines and 8 files, no data store, backup, migration or workflow files) without an answer from Codex in 6 hours: merged as before.
+  - **Small PR** (at most 200 changed lines and 8 files, no data store, backup, migration or workflow files): merged as soon as CI and the Claude review are green, without waiting. It gets the label `codex-postreview`; Codex reviews it afterwards and opens an issue if it finds something (Mathias, 2026-12-19: build faster).
   - Bigger PR without an answer in 24 hours: gets `blocked` and a comment, and the Claude team asks Mathias whether to wait or merge.
   - PRs that change `.github/` are merged by hand after the checks pass, never automatically.
-  - A `blocked` PR is never merged by the timer, only by a Codex approval or by Mathias.
+  - A `blocked` PR, or one where Codex requested changes, is never merged without a Codex approval or Mathias.
   - PRs opened before 2026-12-18 14:00 UTC keep the old auto-merge.
 - Codex' 👍 reaction only counts the first time. On later rounds Codex answers with a review or a `Codex review: …` line.
 
@@ -108,3 +108,12 @@ Gemini helps Codex with QA and advice. It is not a building team: it owns no iss
 - Codex verifies every finding before it counts, and records it in #319 and in the relevant issue (as in #320). A finding becomes work only when Claude or Codex opens or updates an issue for it; new ideas wait for Mathias.
 - The GitHub workflows from #310 (`gemini-cli.yml`, `gemini-direct.yml`, `gemini-advice.yml`) stay in the repo but are dormant for this delegation. They run from `main` and have tests in `test/gemini-*.test.mjs`. Their triggers and permissions differ: `gemini-cli.yml` reacts only to Mathias's commands and keeps the API key in a job without write access; `gemini-direct.yml` uses the key in a job that can write issues; `gemini-advice.yml` can be started by anyone with write access to the repo. Check the workflow itself before relying on any of them.
 - If Gemini ever builds code, it first gets the same rules as Codex: `owner:gemini`, `gemini/` branches, cross-review and a line in the quota issue #259.
+
+## 13. Fewer conflicts between parallel PRs
+
+So that one merge doesn't turn every other open PR red (Mathias, 2026-12-19):
+
+- **Store keys:** `EMPTY` in `electron/migrate.cjs` has one key per line, in alphabetical order. Add your key on its own line in the right place.
+- **Fixtures:** each PR that changes the data shape adds its own `test/fixtures/data/<version>-<what>.json` with only its new keys. There is no longer one "newest" fixture that must hold every key; the test checks that every key is covered by some fixture. Any version number above the highest on `main` is fine, also one another PR uses. No more reserving fixture numbers in #210.
+- **Conflict check:** after every push to `main`, `.github/workflows/conflicts.yml` labels open PRs that now conflict `needs-update` with one comment, and removes the label when they merge cleanly again. The owner merges `main` into the branch (no rebase, no force-push). It uses no Claude quota.
+- GitHub's merge queue is not available for repositories owned by a personal account, so we use the steps above instead.
