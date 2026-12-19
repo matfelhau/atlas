@@ -97,33 +97,8 @@
   },
   "events": {
     "genshin": {
-      "manual": [
-        {
-          "id": "m-demo1",
-          "name": "Summer shop event",
-          "end": 1798000000000,
-          "reward": 420
-        }
-      ],
-      "claimed": [],
-      "rewards": {
-        "feed-77": 300
-      },
-      "deadlines": {
-        "m-demo1": {
-          "name": "Summer shop event",
-          "end": 1798000000000,
-          "claim": 1798172800000,
-          "shop": 1798432000000,
-          "left": "yes"
-        },
-        "feed-77": {
-          "name": "Lantern festival",
-          "end": 1797913600000,
-          "claim": 1798086400000,
-          "left": "no"
-        }
-      }
+      "manual": [],
+      "done": []
     }
   },
   "stamina": {
@@ -884,6 +859,14 @@
       ],
       "tags": {},
       "shots": {}
+    }
+  },
+  "doubleDrops": {
+    "genshin": {
+      "books": {
+        "day": "2026-12-18",
+        "used": 0
+      }
     }
   }
 }

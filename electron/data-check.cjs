@@ -3,6 +3,7 @@
 // electron/games/*.cjs og de innebygde kopiene av bannere og events.
 // Ren funksjon uten nett og filer; scripts/data-check.cjs leser filene og skriver rapporten.
 
+const { patchStart } = require('./notify.cjs');
 const { cmp } = require('./updateday.cjs');
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -162,6 +163,11 @@ function checkData({ games, banners, events, endgame, patchChanges, now = Date.n
   const today = dayMs(isoDay(now));
   const out = [];
   for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today), ...checkCheckin(g), ...checkExpiring(g), ...checkLivestream(g, today));
+  for (const game of games || []) {
+    for (const e of game.doubleDrops || []) {
+      if (patchStart(e.end, e.at) <= now) out.push({ level: 'info', game: game.id, what: 'doubleDrops', text: e.name + ' ended on ' + e.end });
+    }
+  }
   out.push(...checkEndgame(endgame, games, today));
   for (const g of games || []) out.push(...checkPatchChanges(g, patchChanges?.[g.id], today));
   const has = (f) => (games || []).filter((g) => g.features?.includes(f)).map((g) => g.id);

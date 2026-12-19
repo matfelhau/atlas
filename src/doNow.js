@@ -6,6 +6,7 @@ import { shortGame } from './labels.js';
 import { overview, read, resetLabel, resetTime } from './checklist.js';
 import { build, cleanEvents, listed, nextAction } from './events.js';
 import { domainOpen, valid } from './upgrades.js';
+import { dropsFor, matchGroup, dropGroups } from './doubleDrops.js';
 import { groupBySource } from './sharedFarming.js';
 
 const HOUR = 3600e3;
@@ -18,7 +19,7 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
   const games = Array.isArray(state?.games) ? state.games.filter(g => !restsToday(state.breaks, g.id, now)) : [];
   const order = Object.fromEntries(games.map((g, i) => [g.id, i]));
   const out = [];
-  const push = (game, kind, key, title, reason, act, stage) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act, ...(stage ? { stage } : {}) });
+  const push = (game, kind, key, title, reason, act, extra) => out.push({ key, game, kind, score: SCORE[kind], title, reason, act, ...extra });
 
   // A sample pass alone should not activate three untouched checklists on first run.
   // The in-memory demo plan and automatic feed are not personal activity.
@@ -49,28 +50,47 @@ export function candidates(state, mods = {}, now = Date.now(), details = {}) {
         if (!['play', 'claim', 'shop'].includes(stage) || by - now > 48 * HOUR) continue;
         if (stage === 'shop') {
           // Butikkraden trenger kjent valuta igjen (Yes); ukjent gir bare en detalj i Event rewards, aldri en rad her.
-          push(g.id, 'event', `event-shop-${e.id}`, 'Spend event currency', `${e.name} shop closes ${resetLabel(by)}`, { type: 'spent', gameId: g.id, eventId: e.id, name: e.name, end: e.end }, 'shop');
+          push(g.id, 'event', `event-shop-${e.id}`, 'Spend event currency', `${e.name} shop closes ${resetLabel(by)}`, { type: 'spent', gameId: g.id, eventId: e.id, name: e.name, end: e.end }, { stage: 'shop' });
           continue;
         }
         if (e.claimed || !Number.isFinite(e.reward) || e.reward <= 0) continue;
         const reward = `${e.reward.toLocaleString('en-GB')} ${currency}`;
         const act = { type: 'claim', gameId: g.id, eventId: e.id };
-        if (stage === 'claim') push(g.id, 'event', `event-${e.id}`, `Claim ${e.name} rewards`, `Claim by ${resetLabel(by)} · ${reward}`, act, 'claim');
-        else if (Number.isFinite(e.claim)) push(g.id, 'event', `event-${e.id}`, `Play ${e.name}`, `Play by ${resetLabel(by)} · Claim by ${resetLabel(e.claim)}`, act, 'play');
-        else push(g.id, 'event', `event-${e.id}`, `Claim ${e.name}`, `Ends ${resetLabel(by)} · ${reward}`, act, 'play'); // uten claim-frist som før (M1)
+        if (stage === 'claim') push(g.id, 'event', `event-${e.id}`, `Claim ${e.name} rewards`, `Claim by ${resetLabel(by)} · ${reward}`, act, { stage: 'claim' });
+        else if (Number.isFinite(e.claim)) push(g.id, 'event', `event-${e.id}`, `Play ${e.name}`, `Play by ${resetLabel(by)} · Claim by ${resetLabel(e.claim)}`, act, { stage: 'play' });
+        else push(g.id, 'event', `event-${e.id}`, `Claim ${e.name}`, `Ends ${resetLabel(by)} · ${reward}`, act, { stage: 'play' }); // uten claim-frist som før (M1)
       }
     }
     const plan = mod?.plan;
     const list = Array.isArray(state?.plan?.[g.id]) ? state.plan[g.id].filter(valid) : [];
     if (plan && list.length && details?.[g.id]) {
+      const drops = dropsFor(g, state.doubleDrops, now, state.doubleDropsDemo?.[g.id], list);
+      const act = { type: 'link', href: `#/game/${g.id}/plan/upgrades` };
+      let preferred = false;
+      if (drops.length) {
+        for (const it of list) {
+          const cost = plan.stepCost(it, details[g.id]);
+          if (cost.unknown || !(cost.resin > 0)) continue;
+          const groups = dropGroups(it, details[g.id], now, g.checklist.reset);
+          const group = groups.find(x => matchGroup(drops, x)?.show);
+          if (!group) continue;
+          const event = matchGroup(drops, group);
+          const who = mod.find?.(it.char)?.name || it.char;
+          const title = it.kind === 'level' ? `Level ${who}` : `Farm ${group.source.name} for ${who}`;
+          push(g.id, 'upgrade', `upgrade-${g.id}-${it.id}`, title, event.ruleText, act, { badge: 'Double', eventName: event.name });
+          preferred = true;
+          break;
+        }
+      }
+      if (preferred) continue;
       for (const it of list) {
         const c = plan.stepCost(it, details[g.id]);
-        if (c.unknown || !(c.resin > 0) || !c.days?.length || !domainOpen(now, c.days)) continue;
+        if (it.kind === 'level' || c.unknown || !(c.resin > 0) || !c.days?.length || !domainOpen(now, c.days)) continue;
         const who = mod.find?.(it.char)?.name || it.char;
         // Serienavnet ("Freedom books") kommer fra samme kilde som delt farming; generelt ord bare når serien er ukjent.
         const series = groupBySource([it], details[g.id], now).find((x) => x.source.kind === 'domain')?.source.name;
         const item = series || plan.farmItem || 'materials';
-        push(g.id, 'upgrade', `upgrade-${g.id}-${it.id}`, `Farm ${item} for ${who}`, `${cap(item)} are open today`, { type: 'link', href: `#/game/${g.id}/plan/upgrades` });
+        push(g.id, 'upgrade', `upgrade-${g.id}-${it.id}`, `Farm ${item} for ${who}`, `${cap(item)} are open today`, act);
         break; // ett per spill
       }
     }
