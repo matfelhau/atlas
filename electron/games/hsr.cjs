@@ -8,7 +8,8 @@ module.exports = {
   art: 'hkrpg-hero.jpg',
   accent: '#A6B0F2',
   genre: 'gacha',
-  features: ['journal', 'versions', 'goals', 'odds'],
+  features: ['characters', 'ranks', 'journal', 'versions', 'goals', 'odds'],
+  ranks: { word: 'Eidolon', plural: 'Eidolons', short: 'E', max: 6 },
   tags: ['Story', 'Dailies', 'Simulated Universe', 'Event', 'Farming', 'Warps'],
   // Pulls: valuta, pull-gjenstand og bannertyper (5★: hard 90/80, myk start ca. 74/66).
   pulls: { currency: 'Stellar Jade', item: 'Star Rail Special Pass', rate: 160, ranks: { 5: '5★', 4: '4★' }, banners: [

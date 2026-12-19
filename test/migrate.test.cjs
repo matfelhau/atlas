@@ -362,3 +362,11 @@ test('stamina reserve (spec 140): the 0.1.89 fixture keeps its reserve, older en
   assert.deepEqual(Stamina.cleanStamina(genshin, 200, Date.now(), null), genshin);
   assert.equal('reserve' in genshin, false, 'an entry without reserve stays as it was');
 });
+
+test('ranks default to empty and survive a profile round trip', () => {
+  assert.deepEqual(migrate({}).ranks, {});
+  assert.deepEqual(migrate({ ranks: [] }).ranks, {});
+  const { dir, store } = load('0.1.86-ranks.json');
+  store.flush();
+  assert.equal(new Store(dir).data.ranks.hsr['march-7th'].rank, 0);
+});

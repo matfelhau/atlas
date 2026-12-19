@@ -257,3 +257,15 @@ test('resources: with a known cap the reserve shows current, cap and a fixed fil
 test('resources: a game without the config has reserve null', () => {
   assert.equal(resources(genshin, { stamina: { genshin: { value: 100, at: now } } }, now).stamina.reserve, null);
 });
+
+test('wishlist target chip: red only when pulls are really missing', async () => {
+  const { targetChip } = await import('../src/account.js');
+  assert.deepEqual(targetChip({ name: 'Neuvillette', status: 'short', short: 12 }), ['down', 'Short by 12']);
+  // Mangler nå, men inntekten fram til neste patch dekker det: ikke "Short by 0" i rødt.
+  assert.deepEqual(targetChip({ name: 'Neuvillette', status: 'short', short: 0 }), ['up', 'Covered by next patch']);
+  assert.deepEqual(targetChip({ status: 'covered', short: 0 }), ['up', 'Covered']);
+  assert.deepEqual(targetChip({ status: 'maybe', short: 3 }), ['', 'Possible']);
+  assert.deepEqual(targetChip({ status: 'unknown', short: null }), ['', 'Unknown']);
+  assert.deepEqual(targetChip({ status: 'something-new' }), ['', 'Unknown']);
+  assert.deepEqual(targetChip(null), []);
+});

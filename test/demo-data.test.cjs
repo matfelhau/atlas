@@ -28,12 +28,12 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'staminaDemo', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'staminaDemo', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
-    owned: { genshin: ['x'] },
+    owned: { genshin: ['x'], hsr: [] },
     charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
     breaks: { rest: ['2026-12-17'], trips: [] },
@@ -397,4 +397,32 @@ test('demo Star Rail stamina has the reserve, is in memory only and is stripped 
   assert.deepEqual(m.stamina.hsr, own.hsr);
   assert.equal(m.stamina.genshin.value, 142);
   assert.equal(demo.withDemoData({ stamina: own }, false, NOW).stamina, undefined);
+});
+
+test('HSR pairs its sample ranks with sample ownership only, independently of Genshin', () => {
+  const data = { sessions: [], owned: {}, ranks: { genshin: { amber: { rank: 2, at: NOW, src: 'manual' } } } };
+  const view = d => demo.activity(d, true, []);
+  assert.equal(view(data).owned.hsr.length, 12);
+  assert.equal(view(data).owned.genshin, undefined);
+  assert.ok(view(data).sampleOwned.includes('hsr'));
+  const sample = demo.withDemoData(data, true, NOW).ranks;
+  assert.deepEqual(sample.genshin, data.ranks.genshin);
+  const ranks = Object.values(sample.hsr).map(r => r.rank);
+  assert.equal(ranks.length, 11);
+  assert.ok(ranks.includes(0) && ranks.includes(6) && ranks.some(n => n > 0 && n < 6));
+  assert.equal(demo.activity(data, false, []).owned.hsr, undefined);
+  assert.equal(demo.withDemoData(data, false, NOW).ranks, undefined);
+  for (const d of [{ ...data, owned: { hsr: [] } }, { ...data, owned: { hsr: ['march-7th'] } }, { ...data, ranks: sample }]) {
+    assert.equal(demo.withDemoData(d, true, NOW).ranks, undefined);
+    assert.deepEqual(view(d).owned.hsr, d.owned.hsr);
+  }
+  assert.deepEqual(data.owned, {});
+  assert.equal(data.ranks.hsr, undefined);
+});
+
+test('every Star Rail demo rank has an owned character from the game roster', () => {
+  const ids = new Set(require('../src/data/hsr-characters.json').characters.map(c => c.id));
+  assert.equal(new Set(demo.HSR_OWNED).size, 12);
+  for (const id of demo.HSR_OWNED) assert.ok(ids.has(id), id);
+  for (const id of Object.keys(demo.ranks(NOW).hsr)) assert.ok(demo.HSR_OWNED.includes(id));
 });

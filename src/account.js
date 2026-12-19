@@ -85,3 +85,12 @@ export function fromPlan(mod, plan, details, now = Date.now(), max = 2) {
     return { key: item.id, charId: item.char, title: `${name} ${kind} to ${item.to}`, sub: parts.join('. ') };
   });
 }
+
+// Chipen for første ønskelistemål på Pulls-kortet: [tone, tekst]. "Short by n" teller det som mangler i verste fall ved neste
+// patch. Mangler det ingenting da, er målet dekket av inntekten fram til patchen, og chipen skal ikke være rød.
+const TARGET_CHIP = { covered: ['up', 'Covered'], maybe: ['', 'Possible'], unknown: ['', 'Unknown'] };
+export function targetChip(target) {
+  if (!target) return [];
+  if (target.status === 'short') return target.short > 0 ? ['down', `Short by ${target.short}`] : ['up', 'Covered by next patch'];
+  return TARGET_CHIP[target.status] || TARGET_CHIP.unknown;
+}

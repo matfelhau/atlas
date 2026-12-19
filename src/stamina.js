@@ -85,7 +85,9 @@ export function reserveFullAt(entry, cfg) {
   if (!reserveReady(cfg) || !reserveSet(entry)) return null;
   const start = reserveStart(entry, cfg);
   if (start === null) return null;
-  return start + Math.max(0, cfg.reserve.max - entry.reserve) * cfg.reserve.minutes * MIN;
+  // Reserve already at the cap when typed: full since the reading time (spec 140), not when stamina fills.
+  if (entry.reserve >= cfg.reserve.max) return entry.at;
+  return start + (cfg.reserve.max - entry.reserve) * cfg.reserve.minutes * MIN;
 }
 
 // Reserve-verdien som tekst: "1,960 / 2,400", "1,960" uten kjent tak, ellers empty ("Not set" / "Unknown").

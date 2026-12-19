@@ -25,7 +25,7 @@ function saveAndReload(typed) {
   const form = { ...formDefaults(shown.stamina.hsr, shown.staminaDemo.includes('hsr'), NOW), ...typed };
   const value = fromForm(form.value, form.clock, NOW, hsr.stamina, form.reserve);
   if (value) {
-    const res = Resin.setManual(store.data, games, 'hsr', demo.stripDemoStamina(value, store.data.stamina?.hsr, 'hsr', true, NOW), NOW);
+    const res = Resin.setManual(store.data, games, 'hsr', demo.stripDemoStamina(value, store.data.stamina?.hsr, 'hsr', true, NOW, true), NOW);
     if (res) store.data.stamina = res.stamina;
   }
   store.flush();
@@ -71,4 +71,26 @@ test('Home Stamina: opening Edit on a demo row renders empty inputs', async () =
   const html = await render('../../src/pages/Home.jsx', { games: [hsr], data: { hsr: demo.staminaFor('hsr', NOW) }, demo: ['hsr'], setStamina() {} }, 'Stamina');
   assert.match(html, />Edit<\/button>/);
   assert.equal(summary(demo.staminaFor('hsr', NOW), NOW, hsr.stamina).current > 0, true);
+});
+
+test('own entry that equals the sample is kept when saved from the form (Codex on #348)', () => {
+  const sample = demo.staminaFor('hsr', NOW);
+  const own = { value: sample.value, at: sample.at, reserve: sample.reserve };
+  const stripped = demo.stripDemoStamina(own, undefined, 'hsr', true, NOW);
+  assert.equal(stripped, null, 'without the flag a value match is still stripped');
+  assert.deepEqual(demo.stripDemoStamina(own, undefined, 'hsr', true, NOW, true), own);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-form-'));
+  const store = new Store(dir);
+  const res = Resin.setManual(store.data, games, 'hsr', demo.stripDemoStamina(own, undefined, 'hsr', true, NOW, true), NOW);
+  store.data.stamina = res.stamina;
+  store.flush();
+  assert.deepEqual(new Store(dir).data.stamina.hsr, own);
+});
+
+test('the window always sends set-stamina as explicit, and main honours the flag', () => {
+  const pre = fs.readFileSync(new URL('../electron/preload.cjs', import.meta.url), 'utf8');
+  const main = fs.readFileSync(new URL('../electron/main.cjs', import.meta.url), 'utf8');
+  assert.match(pre, /invoke\('set-stamina', gameId, value, true\)/);
+  assert.match(main, /'set-stamina', \(_e, gameId, value, explicit\)/);
+  assert.match(main, /explicit === true\)\);/);
 });

@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('atlas', {
   state: () => ipcRenderer.invoke('state'),
+  setRank: (gameId, charId, rank) => ipcRenderer.invoke('set-rank', gameId, charId, rank),
   setOwned: (gameId, id, selected) => ipcRenderer.invoke('set-owned', gameId, id, selected),
   setDoubleDrops: (gameId, eventId, used) => ipcRenderer.invoke('set-double-drops', gameId, eventId, used),
   setPlan: (gameId, items) => ipcRenderer.invoke('set-plan', gameId, items),
@@ -32,7 +33,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setCheck: (gameId, itemId, checked) => ipcRenderer.invoke('set-check', gameId, itemId, checked),
   setLivestream: (gameId, version, board) => ipcRenderer.invoke('set-livestream', gameId, version, board),
   setUpdateDay: (gameId, version, itemId, done) => ipcRenderer.invoke('set-update-day', gameId, version, itemId, done),
-  setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value),
+  setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value, true), // alltid fra skjemaet = brukerens egne tall
   setBag: (gameId, id, value) => ipcRenderer.invoke('set-bag', gameId, id, value),
   setPass: (gameId, passId, change) => ipcRenderer.invoke('set-pass', gameId, passId, change),
   setCheckin: (gameId, done) => ipcRenderer.invoke('set-checkin', gameId, done),

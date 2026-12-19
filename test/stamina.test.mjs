@@ -159,7 +159,8 @@ test('reserveFullAt: fixed time, already full, unknown rates and missing reserve
   assert.equal(reserveFullAt(e, rcfg), at0 + 400 * RMIN);
   assert.equal(reserveFullAt(e, rcfg), reserveFullAt(e, rcfg), 'does not depend on now');
   assert.equal(reserveFullAt({ ...e, reserve: 2400 }, rcfg), at0);
-  assert.equal(reserveFullAt({ value: 190, at: at0, reserve: 2400 }, rcfg), at0 + 80 * MIN, 'start is later than the read time');
+  assert.equal(reserveFullAt({ value: 190, at: at0, reserve: 2400 }, rcfg), at0, 'typed at the cap: the reading time, even when stamina fills later (spec 140)');
+  assert.equal(reserveFullAt({ value: 190, at: at0, reserve: 2300 }, rcfg), at0 + 80 * MIN + 100 * RMIN, 'below the cap: starts when stamina is full');
   assert.equal(reserveFullAt(e, ncfg), null);
   assert.equal(reserveFullAt({ value: 200, at: at0 }, rcfg), null);
   assert.equal(reserveFullAt(e, resin), null);
@@ -251,4 +252,13 @@ test('fromForm: empty, valid and invalid reserve text', () => {
   assert.equal(fromForm('100', '10:00', now, ncfg, '100001'), null);
   assert.deepEqual(fromForm('100', '10:00', now, resin, '999'), { value: 100, at: d(2026, 12, 18, 10, 0) }, 'a game without reserve ignores the field');
   assert.equal('reserve' in fromForm('100', '10:00', now, resin, '999'), false);
+});
+
+test('reserveSummary: a reserve typed at the cap is full since the reading time (Codex on #348)', () => {
+  const e = { value: 100, at: d(2026, 12, 19, 12, 0), reserve: 2400 };
+  const now = d(2026, 12, 19, 18, 0);
+  const r = reserveSummary(e, now, rcfg);
+  assert.equal(r.full, true);
+  assert.equal(r.text, `Reserve full since ${format(e.at, now)}`);
+  assert.notEqual(format(e.at, now), format(fullAt(e.value, e.at, rcfg), now), 'stamina fills later than the reading');
 });
