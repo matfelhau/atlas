@@ -23,7 +23,7 @@ import { characterNames } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
 import { summary, fromForm, clockText, format as whenText } from '../stamina.js';
 import { statusLines } from '../home.js';
-import { sinceLast, next24, streakWarnings } from '../today.js';
+import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
@@ -208,7 +208,7 @@ function SinceWidget({ state }) {
   );
 }
 
-function Next24Widget({ state }) {
+export function Next24Widget({ state }) {
   const r = next24(state, Date.now());
   const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
   return (
@@ -217,7 +217,7 @@ function Next24Widget({ state }) {
       {!r.items.length && <div className="muted small">Nothing scheduled in the next 24 hours.</div>}
       <div className="events">
         {r.items.map((i) => (
-          <div key={i.game + i.kind + i.at + i.title} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
+          <div key={next24Key(i)} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
             <span className="event-name">{i.title}</span>
             <span className="muted">{whenText(i.at, Date.now())}</span>
           </div>
