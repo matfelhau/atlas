@@ -271,3 +271,13 @@ test('Petit Planet enables named groups and cooldownsText requires both strings'
     assert.throws(() => validate({ ...base(), cooldownsText }), /cooldownsText/);
   }
 });
+
+test('gear terms are optional bounded labels for supported views', () => {
+  const terms = { weapons: 'W-Engines', companions: 'Bangboo' };
+  assert.doesNotThrow(() => validate({ ...base(), features: ['gear', 'companions'], terms }));
+  for (const invalid of [null, [], 'other', { other: 'Unknown' }, { weapons: '' }, { companions: ' ' },
+    { artifacts: 'x'.repeat(31) }, { weapons: 3 }]) {
+    assert.throws(() => validate({ ...base(), terms: invalid }), /terms/);
+  }
+  assert.ok(games.find(g => g.id === 'genshin').features.includes('artifacts'));
+});

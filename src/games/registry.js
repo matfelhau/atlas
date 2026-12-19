@@ -1,7 +1,7 @@
 // Rene hjelpere for spillmodulene (testes i test/game-modules.test.mjs). MODULES ligger i ./index.js.
 
 // Hvilke felt en modul må ha for hver "feature" i electron/games/.
-const NEEDS = { gaps: ['characters', 'loadDetails', 'roles', 'elements'], story: ['characters', 'find', 'story'], characters: ['characters', 'find'], ranks: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], events: ['events'], savings: ['characters'], prep: ['characters', 'loadDetails', 'plan'], journal: [], gallery: [], versions: [], codex: ['characters', 'find', 'codex'], records: ['characters', 'loadDetails', 'records'], goals: [], achievements: ['codex'], odds: [], endgame: ['characters', 'loadDetails', 'plan'], gear: ['characters', 'loadDetails'], rolls: ['characters', 'find'], realm: [], waste: [], scanner: [], cooldowns: [], 'patch-changes': ['characters', 'find', 'patchChanges'], exploration: [], bag: ['characters', 'loadDetails', 'plan'], homes: [] };
+const NEEDS = { gaps: ['characters', 'loadDetails', 'roles', 'elements'], story: ['characters', 'find', 'story'], characters: ['characters', 'find'], ranks: ['characters', 'find'], banners: ['characters'], teams: ['characters', 'teams'], plan: ['characters', 'loadDetails', 'plan'], events: ['events'], savings: ['characters'], prep: ['characters', 'loadDetails', 'plan'], journal: [], gallery: [], versions: [], codex: ['characters', 'find', 'codex'], records: ['characters', 'loadDetails', 'records'], goals: [], achievements: ['codex'], odds: [], endgame: ['characters', 'loadDetails', 'plan'], gear: ['characters', 'loadDetails'], artifacts: ['characters', 'loadDetails'], companions: ['loadDetails', 'gear'], rolls: ['characters', 'find'], realm: [], waste: [], scanner: [], cooldowns: [], 'patch-changes': ['characters', 'find', 'patchChanges'], exploration: [], bag: ['characters', 'loadDetails', 'plan'], homes: [] };
 // Features som bare trenger data på selve spillet (ingen modul i src/games/): Versions trenger patchdatoer.
 const GAME_ONLY = { versions: (g) => !!g.patches?.known?.length, realm: (g) => !!g.realm, waste: (g) => !!g.stamina, cooldowns: (g) => !!g.cooldowns?.length, exploration: (g) => !!g.exploration?.kinds?.length };
 
@@ -9,7 +9,7 @@ const GAME_ONLY = { versions: (g) => !!g.patches?.known?.length, realm: (g) => !
 // i stedet for å krasje siden.
 export function features(game, modules) {
   const mod = modules[game.id];
-  return (game.features || []).filter((f) => NEEDS[f] && (GAME_ONLY[f] ? GAME_ONLY[f](game) : NEEDS[f].every((k) => mod?.[k])));
+  return (game.features || []).filter((f) => NEEDS[f] && (f !== 'companions' || mod?.gear?.companion) && (GAME_ONLY[f] ? GAME_ONLY[f](game) : NEEDS[f].every((k) => mod?.[k])));
 }
 
 // Karakterer per spill, for søket: [{ game, characters, label }].

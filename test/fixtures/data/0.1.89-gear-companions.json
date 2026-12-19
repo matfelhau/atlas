@@ -1,0 +1,26 @@
+{
+  "gear": {
+    "zzz": {
+      "weapons": [
+        {
+          "id": "w-1",
+          "weapon": 3,
+          "level": 60,
+          "refinement": 2,
+          "at": 100,
+          "src": "manual"
+        }
+      ],
+      "companions": [
+        {
+          "id": "c-1",
+          "companion": 4,
+          "level": null,
+          "squad": true,
+          "at": 101,
+          "src": "manual"
+        }
+      ]
+    }
+  }
+}

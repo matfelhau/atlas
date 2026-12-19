@@ -300,7 +300,7 @@ test('rolls alone opens Gear without tabs, including on the direct route', () =>
 });
 
 test('Substat rolls follows Artifacts without changing the Gear default', () => {
-  const menu = menuFor(gacha, ['gear', 'rolls']);
+  const menu = menuFor(gacha, ['gear', 'artifacts', 'rolls']);
   const { item, view } = pick(menu, resolve(['gear'], gacha));
   assert.equal(view, 'weapons');
   assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts', 'rolls']);
@@ -319,7 +319,7 @@ test('the Gear route renders the rolls page for a manual game with no characters
 });
 
 test('gear defaults to weapons', () => {
-  const menu = menuFor(gacha, ['gear']);
+  const menu = menuFor(gacha, ['gear', 'artifacts']);
   const { item, view } = pick(menu, resolve(['gear'], gacha));
   assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts']);
   assert.equal(view, 'weapons');
@@ -367,4 +367,13 @@ test('life-sim Today follows Overview only with cooldowns', () => {
   const pages = features => menuFor({ id: 'p', genre: 'life-sim' }, features)[0].items;
   assert.equal(pages([]).some(i => i.key === 'today'), false);
   assert.equal(pages(['cooldowns'])[1].href, '#/game/p/today');
+});
+
+test('gear terms label only the configured views, with no artifact view for a weapon-only collection', () => {
+  const game = { ...gacha, id: 'sample', terms: { weapons: 'Tools', companions: 'Pets' } };
+  const menu = menuFor(game, ['gear', 'companions']);
+  const result = pick(menu, resolve(['gear', 'companions'], game));
+  assert.equal(result.view, 'companions');
+  assert.deepEqual(result.item.views.map(v => v.label), ['Tools', 'Pets']);
+  assert.equal(pick(menu, resolve(['gear', 'artifacts'], game)).view, 'weapons');
 });

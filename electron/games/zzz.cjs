@@ -8,7 +8,9 @@ module.exports = {
   art: 'nap-hero.jpg',
   accent: '#FFD47D',
   genre: 'gacha',
-  features: ['journal', 'versions', 'goals'],
+  features: ['journal', 'versions', 'goals', 'gear', 'companions'],
+  terms: { weapons: 'W-Engines', companions: 'Bangboo' },
+  collectionLevelMax: 60,
   tags: ['Story', 'Dailies', 'Shiyu Defense', 'Event', 'Farming', 'Signal Search'],
   // Pulls: valuta, pull-gjenstand og bannertyper (S-rank: hard 90/80, myk start ca. 74/65).
   pulls: { currency: 'Polychrome', item: 'Encrypted Master Tape', rate: 160, ranks: { 5: 'S-Rank', 4: 'A-Rank' }, banners: [

@@ -22,9 +22,10 @@ const TEMPLATES = {
     { key: 'account', label: 'Account', pages: [
       { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'ranks', label: 'Duplicates', labelFrom: 'ranks', needs: 'ranks' }, { key: 'gaps', label: 'Gaps', needs: 'gaps' }, { key: 'notes', label: 'Notes', needs: 'characters' }, { key: 'most-used', label: 'Most used', needs: 'teams' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }, { key: 'story', label: 'Story', needs: 'story' }] },
       { key: 'teams', label: 'Teams', needs: 'teams' },
-      { key: 'gear', label: 'Gear', needs: ['gear', 'rolls'], views: [
+      { key: 'gear', label: 'Gear', needs: ['gear', 'artifacts', 'rolls', 'companions'], views: [
         { key: 'weapons', label: 'Weapons', needs: 'gear' },
-        { key: 'artifacts', label: 'Artifacts', needs: 'gear' },
+        { key: 'artifacts', label: 'Artifacts', needs: 'artifacts' },
+        { key: 'companions', label: 'Companions', needs: 'companions' },
         { key: 'rolls', label: 'Substat rolls', needs: 'rolls' },
       ] },
       { key: 'collection', label: 'Collection', needs: 'characters' },
@@ -106,7 +107,7 @@ export function menuFor(game, features, counts = {}) {
       if (p.views) {
         views = p.views.filter((v) => has(game, features, v.needs)).map((v) => ({
           key: v.key,
-          label: v.labelFrom === 'ranks' ? game.ranks?.plural ?? v.label : v.label,
+          label: v.labelFrom === 'ranks' ? game.ranks?.plural ?? v.label : game.terms?.[v.key] || v.label,
           href: `${base(game)}/${p.key}/${v.key}`,
         }));
         if (!views.length) continue;

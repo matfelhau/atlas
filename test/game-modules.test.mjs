@@ -226,3 +226,11 @@ test('Gaps uses verified role keys and roster ids, including a populated demo', 
   assert.ok(gapKpis(m).filled >= 6);
   assert.ok(biggestGaps(m, ROLES, elements, [], {}, Date.now()).length >= 3);
 });
+
+test('companions need both a loader and companion words', () => {
+  const game = { id: 'sample', features: ['companions'] };
+  const mod = { loadDetails() {}, gear: { companion: { one: 'Pal' } } };
+  assert.deepEqual(features(game, { sample: mod }), ['companions']);
+  assert.deepEqual(features(game, { sample: { ...mod, gear: {} } }), []);
+  assert.deepEqual(features(game, { sample: { gear: mod.gear } }), []);
+});
