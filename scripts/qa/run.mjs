@@ -71,6 +71,16 @@ const go = async (page, hash) => {
 };
 
 // Besøk alle sidene appen lenker til (én per sidetype), samle funn og valgfritt skjermbilder.
+// Busy day (spec 144): switch it on, take the shot and switch it off again.
+async function busyShot(page, dir) {
+  const toggle = page.locator('.busy-switch .toggle');
+  if (!await toggle.count()) return;
+  await toggle.click();
+  await page.waitForSelector('.busy-day', { timeout: 5000 }).catch(() => {});
+  await page.screenshot({ path: path.join(dir, 'home_busy.png') });
+  await toggle.click();
+}
+
 async function crawl({ page, errors }, { shots } = {}) {
   const seen = new Set(); const queued = new Set(['home']); const queue = ['#/']; const issues = []; const visited = [];
   while (queue.length && visited.length < MAX_PAGES) {
@@ -81,6 +91,7 @@ async function crawl({ page, errors }, { shots } = {}) {
     issues.push(...pageIssues(hash, { ...info, errors: [...errors] }));
     visited.push(hash);
     if (shots) await page.screenshot({ path: path.join(shots, `${shotName(hash)}.png`) });
+    if (shots && hash === '#/') await busyShot(page, shots);
     queue.push(...nextRoutes(info.links, seen, queued));
     // Sider som nås med en knapp, ikke en lenke (crawleren følger bare lenker).
     if (hash === '#/') queue.push(...nextRoutes(EXTRA_ROUTES, seen, queued));

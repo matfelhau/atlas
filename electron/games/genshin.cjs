@@ -40,7 +40,7 @@ module.exports = {
   // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
   passes: [{ id: 'welkin', name: 'Blessing of the Welkin Moon' }],
   checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
-  stamina: { name: 'Original Resin', max: 200, minutes: 8 },
+  stamina: { name: 'Original Resin', max: 200, minutes: 8, checklist: 'resin' },
   // Serenitea Pot: coins per time per trust rank. Bare tall bekreftet i spillet (skjermbilde som fixture) fylles inn; resten er null,
   // og da vises bare det skanneren leste. Taket leses fra skjermen, aldri fra en tabell.
   realm: { ranks: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) => [r, { perHour: null }])) },
