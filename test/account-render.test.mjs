@@ -140,3 +140,17 @@ test('a single card in a row uses .ov-cards.one', async () => {
   const one = await render(page, { game: { ...genshin, pulls: undefined }, mod: null, feats: [], owned: [], state: full, now }, 'AccountView');
   assert.match(one, /^<div class="ov-cards one"><section class="widget"><div class="w-head">Resources/);
 });
+
+test('Showcase shows a dash, not "Cnull", for builds where constellation was not read', async () => {
+  const state = { ...full, builds: { genshin: { 1: { level: 90, cons: 0, cover: { cons: false } }, 2: { level: 1, cons: 0, cover: { attributes: false, cons: false }, stats: {} } } } };
+  const html = await view(state);
+  assert.equal(/null|undefined|NaN/.test(html), false, 'no null/undefined/NaN text');
+  assert.match(html, /Lv\. 90 · —/);
+  assert.match(html, /Lv\. Unknown · —/);
+  assert.equal(/C0/.test(html), false);
+});
+
+test('Showcase still shows C0 when constellation was read as zero', async () => {
+  const html = await view({ ...full, builds: { genshin: { 1: { level: 90, cons: 0 } } } });
+  assert.match(html, /Lv\. 90 · C0/);
+});
