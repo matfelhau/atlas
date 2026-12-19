@@ -460,3 +460,39 @@ export async function savePiece(write, close, showError) {
   if (saved) close();
   else showError('Could not save changes. Try again.');
 }
+
+export const { MAX_TRACKED, rollLevel } = shared;
+
+// Only equal measurements on both sides prove a value at an unread roll level.
+export function historyRows(tracked) {
+  const snaps = tracked?.snaps || [];
+  if (!snaps.length) return { cols: [], rows: [], firstLevel: null };
+  const cols = snaps.at(-1).subs.map(s => s.prop);
+  const firstLevel = rollLevel(snaps[0].level);
+  const rows = [];
+  let previous = null;
+  for (const snap of snaps) {
+    const level = rollLevel(snap.level);
+    const current = new Map(snap.subs.map(s => [s.prop, s.value]));
+    if (previous) {
+      for (let missed = previous.level + 4; missed < level; missed += 4) {
+        const cells = cols.map(prop => {
+          const value = previous.values.get(prop);
+          return value !== undefined && value === current.get(prop)
+            ? { prop, value, state: 'value' } : { prop, value: null, state: 'unknown' };
+        });
+        rows.push({ level: missed, read: false, cells });
+      }
+    }
+    const changed = previous && level === previous.level + 4
+      ? cols.filter(prop => current.has(prop) && current.get(prop) !== previous.values.get(prop)) : [];
+    const rolled = changed.length === 1 ? changed[0] : null;
+    const cells = cols.map(prop => ({
+      prop, value: current.get(prop) ?? null,
+      state: !current.has(prop) ? 'none' : prop === rolled ? 'rolled' : 'value',
+    }));
+    rows.push({ level, read: true, cells });
+    previous = { level, values: current };
+  }
+  return { cols, rows, firstLevel };
+}
