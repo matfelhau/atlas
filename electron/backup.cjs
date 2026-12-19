@@ -231,13 +231,13 @@ const UNHASHED = ['version', 'active', 'visit']; // left out of the confirmation
 // Seksjoner i atlas-data.json som er nøklet på spill-id ({ genshin: ... }). test/backup.test.cjs krever at hver
 // nøkkel i EMPTY (electron/migrate.cjs) står i én av listene under, så en ny seksjon må plasseres her.
 const GAME_SECTIONS = ['ranks', 'owned', 'doubleDrops', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'passes',
-  'updateDay', 'events', 'versionNotes', 'weeklyBosses', 'story', 'eventLog', 'sessionPlan', 'progress', 'resinLog', 'realm', 'livestream', 'welcome', 'homeJournal', 'gallery'];
+  'updateDay', 'events', 'versionNotes', 'weeklyBosses', 'story', 'eventLog', 'sessionPlan', 'progress', 'resinLog', 'realm', 'livestream', 'welcome', 'homeJournal', 'gallery', 'scanned'];
 // Nøklet på "<spill>:<øktstart>" (Journal-notater og korrigert spilletid).
 const SESSION_SECTIONS = ['journal', 'away'];
 // Avkrysninger ligger under checklist.checks.<spill>.
 const NESTED_SECTIONS = { checklist: 'checks' };
 // Ikke spilldata per spill: innstillinger, profil, varsler, økter (telles for seg), kalender og karakter-nøklede ting.
-const OTHER_SECTIONS = ['version', 'sessions', 'active', 'notes', 'seasons', 'notified', 'profile', 'inbox', 'pins', 'visit', 'scanlog', 'scanned', 'review', 'valuehist', 'settings', 'breaks',
+const OTHER_SECTIONS = ['version', 'sessions', 'active', 'notes', 'seasons', 'notified', 'profile', 'inbox', 'pins', 'visit', 'scanlog', 'review', 'valuehist', 'settings', 'breaks',
   // Nøklet på år ({ "2026": [regler] }), ikke på spill-id: skal aldri telle som spill.
   'resolutions'];
 const OPTIONAL = ['history.json', 'scans.json'];
