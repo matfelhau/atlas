@@ -141,3 +141,13 @@ test('page: an unequipped 4-star piece is Fodder and an unused upgrade is Keep w
   assert.match(html, /<span class="chip up" title="Upgrade for Yelan">Keep<\/span>/);
   assert.match(html, /<div class="big">1<\/div><div class="label">Safe fodder<\/div>/);
 });
+
+test('page: a confirmed owner contradicted by an older same-slot scan shows one owner label, no Safe fodder and no Remove', async () => {
+  const four = { ...relic, rarity: 4, main: { prop: 'FIGHT_PROP_HP', value: 2 }, subs: [] };
+  const html = await render(page, { ...base, builds: { furina: worn, yelan: { relics: [] } }, targets: { yelan: { cr: { min: 70 } } }, last: { relic: four, char: 'yelan', at: 5, owner: 'furina' }, pieces: [{ id: 'p-9', relic: four, char: 'yelan', at: 5 }], now: NOW }, 'Artifacts');
+  assert.ok(!html.includes('Worn by Furina'));
+  assert.equal((html.match(/Unknown owner/g) || []).length, 2, 'one chip on the scan card, one in the table row');
+  assert.ok(!html.includes('>Remove<'));
+  assert.doesNotMatch(html, /<span class="chip" title="[^"]*">Fodder<\/span>/);
+  assert.match(html, /<div class="big">0<\/div><div class="label">Safe fodder<\/div>/);
+});

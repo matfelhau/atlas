@@ -34,9 +34,9 @@ export function Artifacts({ game, mod, owned = [], builds, targets, teams, last,
   const rows = abyssTeams(teams);
   const targetsFor = (id) => mergeTargets(PRESETS, targets, id).targets;
   const items = useMemo(() => {
-    const rows = inventory(pieces, builds, name);
+    const rows = inventory(pieces, builds, name, last);
     return rows.map((row) => ({ row, verdict: verdict(row, builds, owned, targetsFor, name) }));
-  }, [pieces, builds, owned, targets]);
+  }, [pieces, builds, owned, targets, last]);
   const stats = invStats(items.map((i) => i.row), items.map((i) => i.verdict));
   const strong = useMemo(() => usedProps(owned, targetsFor), [owned, targets]);
   const head = (

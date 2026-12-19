@@ -76,8 +76,18 @@ export function rankFits(relic, builds, owned, targetsFor, limit = 3, nameOf = (
 
 // Hvem som har artefakten nå: { owner, known }. Et merke fra brukeren vinner. Ellers er det karakteren den ble lest på,
 // så lenge hennes del i den slotten fortsatt er den samme; ellers er eieren ukjent.
+// The confirmed owner of the last scan contradicts the builds: the owner's same slot holds another piece, or another build wears this one.
+export function ownerConflict(last, builds) {
+  if (!last?.relic || !last.owner) return false;
+  const sig = signature(last.relic);
+  const mine = pieceIn(builds?.[last.owner], last.relic.slot);
+  if (mine && signature(mine) !== sig) return true;
+  return Object.entries(builds || {}).some(([char, b]) => char !== last.owner && (b?.relics || []).some((r) => signature(r) === sig));
+}
+
 export function ownerStatus(last, builds) {
   if (!last?.relic) return { owner: null, known: false };
+  if (ownerConflict(last, builds)) return { owner: null, known: false };
   if (last.owner) return { owner: last.owner, known: true };
   const piece = last.char ? pieceIn(builds?.[last.char], last.relic.slot) : null;
   if (piece && signature(piece) === signature(last.relic)) return { owner: last.char, known: true };
@@ -151,7 +161,9 @@ export function weaponStats(rows) {
 // Every artifact Atlas knows: pieces read by the scanner plus the equipped pieces of the builds, one row each.
 // builds is keyed by character id (buildsByChar). Rows: [{ id, relic, wearer, wearerKnown, at, removable }], newest first.
 // wearer is a character id or null. wearerKnown is false only for "Unknown owner": the stored wearer no longer wears the piece.
-export function inventory(pieces = [], builds = {}, nameOf = (id) => id) {
+// last (optional) is the last scan: a confirmed owner that contradicts the builds makes that piece's owner uncertain.
+export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = null) {
+  const clash = ownerConflict(last, builds) ? signature(last.relic) : null;
   const worn = new Map();
   for (const [char, build] of Object.entries(builds || {})) {
     for (const relic of build?.relics || []) {
@@ -165,15 +177,17 @@ export function inventory(pieces = [], builds = {}, nameOf = (id) => id) {
     const sig = signature(p.relic);
     if (seen.has(sig)) continue;
     seen.add(sig);
-    const w = worn.get(sig);
+    const w = sig === clash ? null : worn.get(sig);
     const wearer = w ? w.char : null;
     // The stored wearer has no build loaded: we cannot tell whether the piece moved, so the owner is uncertain.
     // Only a scanned piece in the same slot shows the owner has moved on; other slots say nothing about this one.
-    const uncertain = !wearer && !!p.char && !(builds?.[p.char]?.relics || []).some((r) => r?.slot === p.relic?.slot);
-    rows.push({ id: p.id, relic: p.relic, wearer, wearerName: wearer ? nameOf(wearer) : null, wearerKnown: !!wearer || !p.char, ownerUncertain: uncertain, at: p.at, removable: !wearer && !uncertain });
+    const uncertain = sig === clash || (!wearer && !!p.char && !(builds?.[p.char]?.relics || []).some((r) => r?.slot === p.relic?.slot));
+    rows.push({ id: p.id, relic: p.relic, wearer, wearerName: wearer ? nameOf(wearer) : null, wearerKnown: !!wearer || (!p.char && sig !== clash), ownerUncertain: uncertain, at: p.at, removable: !wearer && !uncertain });
   }
   for (const [sig, w] of worn) {
-    if (!seen.has(sig)) rows.push({ id: pieceId(w.relic), relic: w.relic, wearer: w.char, wearerName: nameOf(w.char), wearerKnown: true, at: w.at, removable: false });
+    if (seen.has(sig)) continue;
+    const bad = sig === clash;
+    rows.push({ id: pieceId(w.relic), relic: w.relic, wearer: bad ? null : w.char, wearerName: bad ? null : nameOf(w.char), wearerKnown: !bad, ownerUncertain: bad, at: w.at, removable: false });
   }
   return rows.sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1));
 }

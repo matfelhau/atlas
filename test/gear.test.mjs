@@ -432,3 +432,23 @@ test('editing a wornPiece keeps the draft open until a write succeeds', async ()
   await attempt(async () => true);
   assert.equal(calls.at(-1), 'close');
 });
+
+test('a confirmed owner that contradicts the builds makes the piece unknown, not removable, with one owner label', () => {
+  const four = relic({ rarity: 4, main: { prop: P('HP'), value: 1 }, subs: [] });
+  // furina is confirmed as the owner, but her build holds an older scan of the same slot with another signature.
+  const builds = { furina: worn({ level: 16 }), yelan: { relics: [] } };
+  const last = { relic: four, char: 'yelan', at: 5, owner: 'furina' };
+  const rows = inventory([piece({ char: 'yelan', relic: four })], builds, (id) => id, last);
+  assert.equal(rows.length, 2);
+  const r = rows.find((x) => x.relic === four);
+  assert.deepEqual([r.wearer, r.wearerKnown, r.ownerUncertain, r.removable], [null, false, true, false]);
+  const v = verdict(r, builds, ['yelan', 'furina'], targetsFor);
+  assert.equal(v.kind, 'unknown');
+  assert.equal(invStats(rows, rows.map((x) => (x === r ? v : { kind: 'keep' }))).fodder, 0);
+  assert.deepEqual(ownerStatus(last, builds), { owner: null, known: false });
+  // Another build wearing the same piece also contradicts the confirmed owner.
+  assert.deepEqual(ownerStatus(last, { furina: { relics: [] }, yelan: { relics: [four] } }), { owner: null, known: false });
+  // Consistent data stays as it was.
+  assert.deepEqual(ownerStatus(last, { furina: { relics: [four] } }), { owner: 'furina', known: true });
+  assert.deepEqual(ownerStatus(last, { furina: { relics: [] } }), { owner: 'furina', known: true });
+});
