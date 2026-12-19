@@ -3,6 +3,7 @@
 // aldri et enkelt spill direkte. Nytt spill med karakterer = ny fil her + én linje i MODULES.
 //
 // En modul kan ha:
+//   trackSwitch     true: Odds switches between the character and the Light Cone banner track (no wishlist target needed)
 //   characters      [{ id, name, icon, element, rarity }]
 //   find(id)        én karakter eller null
 //   label(name)     kort visningsnavn ("Kamisato Ayaka" -> "Ayaka")
@@ -37,7 +38,7 @@ import { PULLS as HSR_PULLS } from './hsr-pulls.js';
 import * as R from './registry.js';
 
 const MODULES = {
-  hsr: { characters: hsr.CHARACTERS, find: hsr.findCharacter },
+  hsr: { characters: hsr.CHARACTERS, find: hsr.findCharacter, trackSwitch: true },
   genshin: {
     characters: genshin.CHARACTERS,
     find: genshin.findCharacter,

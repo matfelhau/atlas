@@ -32,3 +32,15 @@ test('empty state', async () => {
   assert.match(html, /Games with a pull currency show up here\./);
   assert.equal([...c].some((k) => /chip|btn/.test(k)), false);
 });
+
+test('reserve line: set, none, and demo wallet with a personal reserve', async () => {
+  const base = { games: [g('genshin', 'Genshin')], sessions: [], pulls: { genshin: { wallet: { items: 120 } } } };
+  assert.match(await run({ ...base, savings: { genshin: { reserve: 90 } } }), /30 before your reserve/);
+  assert.doesNotMatch(await run(base), /before your reserve/);
+  const demo = await run({ ...base, pullsDemo: ['genshin'], savings: { genshin: { reserve: 90 } } });
+  assert.match(demo, /Unknown before your reserve/);
+  assert.doesNotMatch(demo, /0 before your reserve/);
+  assert.match(await run({ ...base, pullsDemo: ['genshin'], savings: { genshin: { reserve: 90, demoReserve: true } } }), /30 before your reserve/);
+  const noWallet = await run({ ...base, pulls: {}, savings: { genshin: { reserve: 90 } } });
+  assert.doesNotMatch(noWallet, /before your reserve/);
+});

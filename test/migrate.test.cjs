@@ -265,6 +265,12 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
 
+test('the savings reserve fixture loads unchanged and the reserve is kept after restart', () => {
+  const d = load('0.1.81-reserve.json').store.data;
+  assert.deepEqual(d.savings.genshin, { welkin: true, extra: 0, reserve: 90 });
+  assert.deepEqual(migrate(raw('0.1.39-gear-weapons.json')).savings.genshin.reserve, undefined);
+});
+
 test('season board (spec 69): old files load with an empty table, the new fixture keeps its seasons', () => {
   assert.deepEqual(migrate(raw('0.1.40-char-notes.json')).seasonBoard, {});
   const d = migrate(raw('0.1.83-season-board.json')).seasonBoard['petit-planet'];
