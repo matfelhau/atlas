@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
+      { type: 'fixed', area: 'Settings and data', text: 'Daily backups are kept when Atlas temporarily cannot read them' },
       { type: 'new', area: 'Games', text: 'Browse and tag Genshin screenshots by day and play session' },
       { type: 'new', area: 'Games', text: 'Track achievement counts and map exploration in Genshin Impact' },
       { type: 'new', area: 'Characters', text: 'Pick several characters to add them to your wishlist, mark them as owned, copy their builds or save a picture' },
@@ -23,6 +24,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Track monthly passes and mark daily rewards as collected' },
       { type: 'new', area: 'Home', text: 'Welcome back card: what happened in a game while you were away' },
       { type: 'new', area: 'Home', text: 'Plan time off or take a rest day without losing your daily streak' },
+      { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
       { type: 'new', area: 'Home', text: 'A Do now card on Today with at most three things to do' },
       { type: 'new', area: 'Home', text: 'Version diary on the Week tab' },
       { type: 'new', area: 'Home', text: 'Today and Week tabs, with one status line per game' },
@@ -99,6 +101,7 @@ export const CHANGELOG = [
       // Stats and records
       { type: 'new', area: 'Stats and records', text: 'Mark time away from a session in the Journal to correct your play time' },
       { type: 'improved', area: 'Stats and records', text: 'Find Insights views in a side menu grouped by Reports, Play and Ahead' },
+      { type: 'new', area: 'Stats and records', text: 'See six months of updates, goal deadlines and quiet weeks in Roadmap' },
       { type: 'new', area: 'Stats and records', text: 'First 30 days in Insights: how a new game went, with day-by-day play and milestones' },
       { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
