@@ -230,3 +230,15 @@ test('kpis with skip drops the stamina tile and still returns up to max others',
   assert.deepEqual(out.map((k) => k.key), all.filter((k) => k.key !== 'stamina').slice(0, 4).map((k) => k.key));
   assert.deepEqual(kpis(genshin, ['characters'], data, now, 4, []), kpis(genshin, ['characters'], data, now, 4));
 });
+
+test('wishlist target chip: red only when pulls are really missing', async () => {
+  const { targetChip } = await import('../src/account.js');
+  assert.deepEqual(targetChip({ name: 'Neuvillette', status: 'short', short: 12 }), ['down', 'Short by 12']);
+  // Mangler nå, men inntekten fram til neste patch dekker det: ikke "Short by 0" i rødt.
+  assert.deepEqual(targetChip({ name: 'Neuvillette', status: 'short', short: 0 }), ['up', 'Covered by next patch']);
+  assert.deepEqual(targetChip({ status: 'covered', short: 0 }), ['up', 'Covered']);
+  assert.deepEqual(targetChip({ status: 'maybe', short: 3 }), ['', 'Possible']);
+  assert.deepEqual(targetChip({ status: 'unknown', short: null }), ['', 'Unknown']);
+  assert.deepEqual(targetChip({ status: 'something-new' }), ['', 'Unknown']);
+  assert.deepEqual(targetChip(null), []);
+});
