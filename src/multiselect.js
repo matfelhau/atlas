@@ -71,10 +71,12 @@ export function applyWish(wish = [], sel = [], owned = [], max = WISH_MAX) {
 // brukerens egen liste tom, så valget legges til en tom liste: demo-figurene teller ikke mot maks, og valget lagres helt.
 // picked = valgte, ikke eide figurer som havnet på lista, i valgrekkefølge (også de som vises fra før); sendes med
 // til lagring så de blir stående. Eide figurer blir aldri med. Fjerning sender ingen picked.
-export function wishPlan(wish = [], sel = [], owned = [], shownDemo = false, max = WISH_MAX) {
+// `real`: valgfri, lista main faktisk har lagret (uten demo-figurer) når vinduet ennå ikke har fått svar etter en redigering
+// i demo. Kapasiteten regnes da på den, så vinduet aldri viser flere enn det som blir lagret (wishlistReal i wishlistSync.js).
+export function wishPlan(wish = [], sel = [], owned = [], shownDemo = false, max = WISH_MAX, real = undefined) {
   const removal = applyWish(wish, sel, owned, max);
   if (removal.removed.length) return { r: removal, picked: [] };
-  const r = shownDemo ? applyWish([], sel, owned, max) : removal;
+  const r = real ? applyWish(real, sel, owned, max) : shownDemo ? applyWish([], sel, owned, max) : removal;
   const have = new Set(owned);
   const on = new Set(r.ids);
   return { r, picked: sel.filter((id) => !have.has(id) && on.has(id)) };

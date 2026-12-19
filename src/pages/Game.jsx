@@ -43,7 +43,7 @@ import { menuFor, resolve, pick } from '../workspace.js';
 import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
-import { listIsDemo } from '../wishlistSync.js';
+import { listIsDemo, wishlistReal } from '../wishlistSync.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
@@ -111,7 +111,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'characters' && view === 'patch-changes' ? (
         <PatchChanges game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} demoRows={state.settings?.demo ? state.patchChangesDemo : null} />
       ) : current === 'characters' ? (
-        <Characters gameName={game.short || game.name} wishDemo={listIsDemo(state, game.id)} view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : char?.name ?? route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
+        <Characters gameName={game.short || game.name} wishDemo={listIsDemo(state, game.id)} wishReal={wishlistReal(state, game.id)} view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : char?.name ?? route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
       ) : current === 'plan' && view === 'goals' ? (
         <Goals breaks={state.breaks} game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (

@@ -440,3 +440,54 @@ test('selected rows have a style using design tokens', () => {
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /\.kv-row\.picked\s*\{[^}]*var\(--select\)/);
 });
+
+test('wishlist cap: demo entries never count, so the window never shows more than is saved (pending reply)', async () => {
+  const Store = require('../electron/store.cjs');
+  const demo = require('../electron/demo.cjs');
+  const { wishlistEdit, wishlistReal } = await import('../src/wishlistSync.js');
+  const ids = (n, p = 'n') => Array.from({ length: n }, (_, i) => `${p}${i}`);
+  // Som vinduet: bygg valget fra lista og demo-flagget, send uten å vente på svar. Så lagre alt i main i rekkefølge.
+  const run = (steps) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-wish-cap-'));
+    const store = new Store(dir);
+    const view = demo.withDemoLists(store.data, true);
+    let state = { wishlist: view.wishlist, wishDemo: demo.wishDemo(store.data, true) };
+    const sent = [];
+    for (const step of steps) {
+      let next;
+      if (step.remove) next = { r: { ids: state.wishlist.genshin.filter((x) => x !== step.remove) }, picked: [] };
+      else next = wishPlan(state.wishlist.genshin, step.add, [], false, undefined, wishlistReal(state, 'genshin'));
+      const e = wishlistEdit(state, 'genshin', next.r.ids, next.picked);
+      state = e.state;
+      sent.push(e);
+    }
+    for (const e of sent) demo.saveWishlist(store.data, ['genshin'], 'genshin', null, true, e.shownDemo, e.delta);
+    store.flush();
+    return { shown: state.wishlist.genshin, saved: new Store(dir).data.wishlist.genshin };
+  };
+  // Fjern én demo-figur, legg til 50 før svaret: vinduet viser nøyaktig det som lagres.
+  let o = run([{ remove: demo.WISHLIST[0] }, { add: ids(50) }]);
+  assert.equal(o.saved.length, 50);
+  assert.deepEqual(o.shown, o.saved);
+  // Nøyaktig på maks (50), og en over (51): aldri mer enn 50 i vinduet, og samme som lagres.
+  o = run([{ add: ids(50) }]);
+  assert.deepEqual([o.shown.length, o.saved.length], [50, 50]);
+  o = run([{ add: ids(51) }]);
+  assert.deepEqual([o.shown.length, o.saved.length], [50, 50]);
+  assert.deepEqual(o.shown, o.saved);
+  // To runder med demo-figur igjen og ventende svar: 30 + 30 gir 50.
+  o = run([{ add: ids(30) }, { add: ids(30, 'm') }]);
+  assert.deepEqual([o.shown.length, o.saved.length], [50, 50]);
+  assert.deepEqual(o.shown, o.saved);
+  // Under maks: 49 + demo-figur vises ikke lenger.
+  o = run([{ remove: demo.WISHLIST[0] }, { add: ids(49) }]);
+  assert.deepEqual(o.shown, o.saved);
+  assert.equal(o.saved.length, 49);
+});
+
+test('wishPlan with real list: capacity counts only the real list', () => {
+  const real = Array.from({ length: 49 }, (_, i) => `r${i}`);
+  assert.equal(wishPlan(['demoA', ...real], ['x', 'y'], [], false, 50, real).r.ids.length, 50);
+  assert.equal(wishPlan(['demoA', ...real], ['x', 'y'], [], false, 50, real).r.full, true);
+  assert.equal(wishPlan(['demoA'], ['x'], [], false, 50, []).r.full, false);
+});

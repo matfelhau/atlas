@@ -16,11 +16,26 @@ export function wishlistDelta(before = [], after = [], picked = []) {
 // så neste valg må bygge videre på den og ikke på en tom liste, ellers forsvinner det forrige valget.
 export const listIsDemo = (state, gameId) => !!state.wishDemo?.[gameId] && !state.wishEdited?.[gameId];
 
+// Lista main faktisk har lagret (uten demo-figurer) mens vinduet fortsatt venter på svar og viser demo-lista. Tom før første
+// redigering. Settes bare mens state.wishDemo er satt; `undefined` betyr at lista vinduet viser er den lagrede.
+export const wishlistReal = (state, gameId) => (state.wishDemo?.[gameId] ? state.wishReal?.[gameId] || [] : undefined);
+
+// Det main gjør med den lagrede lista (electron/wishlist.cjs applyWishDelta): fjern, legg til, ingen duplikater, maks 50.
+export function applyDelta(stored = [], delta = {}, max = 50) {
+  const gone = new Set(delta.remove || []);
+  const out = stored.filter((id) => !gone.has(id));
+  for (const id of delta.add || []) if (!gone.has(id) && !out.includes(id)) out.push(id);
+  return out.slice(0, max);
+}
+
 // `picked`: valgfritt, se wishlistDelta. state.wishlist[gameId] er lista vinduet viste før redigeringen.
 export function wishlistEdit(state, gameId, ids, picked = []) {
+  const delta = wishlistDelta(state.wishlist?.[gameId] || [], ids, picked);
+  // Mens demo-flagget står, er det lagrede main-lista (uten demo-figurer) det som teller mot maks, ikke det vinduet viser.
+  const wishReal = state.wishDemo?.[gameId] ? { ...state.wishReal, [gameId]: applyDelta(wishlistReal(state, gameId), delta) } : state.wishReal;
   return {
     shownDemo: !!state.wishDemo?.[gameId],
-    delta: wishlistDelta(state.wishlist?.[gameId] || [], ids, picked),
-    state: { ...state, wishEdited: { ...state.wishEdited, [gameId]: true }, wishlist: { ...state.wishlist, [gameId]: ids }, wishlistDemo: (state.wishlistDemo || []).filter((g) => g !== gameId) },
+    delta,
+    state: { ...state, ...(wishReal ? { wishReal } : {}), wishEdited: { ...state.wishEdited, [gameId]: true }, wishlist: { ...state.wishlist, [gameId]: ids }, wishlistDemo: (state.wishlistDemo || []).filter((g) => g !== gameId) },
   };
 }

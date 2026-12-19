@@ -22,7 +22,7 @@ export default function Characters({ view, story, storyDemo, ...props }) {
   return <Roster {...props} />;
 }
 
-function Roster({ gameId, gameName = '', wishDemo = false, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
+function Roster({ gameId, gameName = '', wishDemo = false, wishReal, mod, owned, builds, query: initial = '', setOwned, wish = [], setWish, pins, togglePin, teams, scannerOn = false, playing = false }) {
   const { characters: CHARACTERS, elements: ELEMENTS = [], elementIcon = () => null, label: shortName = (n) => n } = mod;
   const [show, setShow] = useState('all');
   const [element, setElement] = useState(null);
@@ -101,7 +101,7 @@ function Roster({ gameId, gameName = '', wishDemo = false, mod, owned, builds, q
     }
   };
   const doWish = () => {
-    const { r, picked } = wishPlan(wish, orderedIds, owned, wishDemo);
+    const { r, picked } = wishPlan(wish, orderedIds, owned, wishDemo, undefined, wishReal);
     setWish(r.ids, picked); // valgte figurer som ikke er eid skal stå på lista, også de som vises fra før (demo-lista)
     setResult(resultText(allWished ? 'unwish' : 'wish', r));
   };
