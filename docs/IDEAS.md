@@ -369,7 +369,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 144 | Busy day | Built (#280) |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (waiting for Mathias). Maya M30 (taken). |
 | 145 | Data Bank (Wuthering Waves) | Picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. Picked 2026-12-18. With Echo tuning (#139) when Wuthering Waves is added. |
-| 146 | Agent trust (ZZZ) | Picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
+| 146 | Agent trust (ZZZ) | Built (#383) |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
 | 147 | Routine runner | Built (#301) |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). Picked 2026-12-18 (variant A unless he says otherwise). Maya M27 (taken). |
 | 148 | Savings in all games | Built (#279) |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. Picked 2026-12-18: build as a cross-game row on Home, part of Pull savings (#1). |
 
