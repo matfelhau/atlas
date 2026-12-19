@@ -1282,6 +1282,9 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ov-cards > .widget > .btn { align-self: flex-start; }
 .acct-stamina { display: grid; gap: 4px; margin-bottom: 8px; }
 .acct-pulls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+/* Lange målnavn eller chiper brytes til neste linje i stedet for å skyve siden sideveis. */
+.acct-pulls .kv-row { flex-wrap: wrap; justify-content: space-between; }
+.acct-pulls .kv-row > span:last-child { margin-left: auto; text-align: right; }
 .acct-pity { display: grid; gap: 4px; }
 .acct-show { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .ov-cards .empty { padding: 16px 0; }
