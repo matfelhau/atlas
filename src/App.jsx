@@ -51,6 +51,7 @@ import { applyProfile } from './profile.js';
 import { applyTokens } from './a11y.js';
 import { ColourBlindContext } from './a11yContext.js';
 import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, isFavouriteGame } from './pins.js';
+import { wishlistEdit } from './wishlistSync.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -136,8 +137,9 @@ export default function App() {
   const setOwned = window.atlas.setOwned;
 
   const setWishlist = (gameId, ids) => {
-    setState({ ...state, wishlist: { ...state.wishlist, [gameId]: ids } });
-    window.atlas.setWishlist(gameId, ids);
+    const edit = wishlistEdit(state, gameId, ids);
+    setState(edit.state);
+    window.atlas.setWishlist(gameId, ids, edit.shownDemo);
   };
 
   const setPlan = (gameId, items) => {

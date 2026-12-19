@@ -11,14 +11,14 @@ export function SelectBar({ count = 0, hidden = 0, allOwned = false, allWished =
       {canOwn && <button className="btn small" disabled={none} onClick={onOwned}>{allOwned ? 'Mark as not owned' : 'Mark as owned'}</button>}
       {canBuilds && <button className="btn small" disabled={none || !ready} onClick={onCopy}>Copy builds</button>}
       <button className="btn small" disabled={none || tooMany} title={tooMany ? `Pick ${EXPORT_MAX} or fewer to export` : undefined} onClick={onExport}>Export image</button>
-      <button className="btn ghost small" onClick={onClear}>Clear</button>
+      <button className="btn ghost small" disabled={none} onClick={onClear}>Clear</button>
       {result && <span className="muted" role="status">{result}</span>}
     </div>
   );
 }
 
 // Arket som erstatter kortrutenettet. picked: [{ id, name, rarity, element, icon }]. sheetRef peker på .widget (det som fanges).
-export function ExportSheet({ name = '', picked = [], owned = [], elementIcon = () => null, shortName = (n) => n, saved = '', sheetRef, onSave, onClose }) {
+export function ExportSheet({ name = '', picked = [], owned = [], elementIcon = () => null, shortName = (n) => n, saved = '', cell, sheetRef, onSave, onClose }) {
   const have = new Set(owned);
   return (
     <div>
@@ -29,7 +29,7 @@ export function ExportSheet({ name = '', picked = [], owned = [], elementIcon = 
       </div>
       <div className="widget export-sheet" ref={sheetRef}>
         <div className="w-head">{name}<span className="w-note">{picked.length} characters</span></div>
-        <div className="cards">
+        <div className="cards" style={cell ? { gridTemplateColumns: `repeat(10, ${cell}px)` } : undefined}>
           {picked.map((c) => (
             <div key={c.id} className={`card r${c.rarity}${have.has(c.id) ? ' owned' : ''}`}>
               <div className="card-art">

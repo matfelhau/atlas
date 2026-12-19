@@ -9,6 +9,7 @@ import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 import { SelectBar, ExportSheet } from './SelectBar.jsx';
 import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
+import { sheetLayout } from '../sheetLayout.js';
 import { rosterRows } from '../roster.js';
 
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
@@ -37,6 +38,7 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
   const [sheet, setSheet] = useState(false);
   const [saved, setSaved] = useState('');
   const sheetRef = useRef(null);
+  const [cell, setCell] = useState(null);
   const clearSel = () => { setSelecting(false); setSel([]); setLast(null); setResult(''); setSheet(false); setSaved(''); };
   const setMode = (m) => { clearSel(); setModeRaw(m); };
   useEffect(() => {
@@ -54,6 +56,18 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selecting]);
+  // Kortstørrelsen i bildearket regnes ut fra bredden på arket og høyden på vinduet, så hele arket er synlig (også 860 x 560).
+  const sheetCount = sel.length;
+  useEffect(() => {
+    if (!sheet) { setCell(null); return undefined; }
+    const fit = () => {
+      const el = sheetRef.current;
+      if (el) setCell(sheetLayout({ width: el.clientWidth, height: window.innerHeight - 16 }, sheetCount).cell);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [sheet, sheetCount]);
   const enkaOf = (c) => details?.characters?.[c.id]?.enka;
   const have = useMemo(() => new Set(owned), [owned]);
 
@@ -160,7 +174,7 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
           result={result} onWish={doWish} onOwned={doOwned} onCopy={doCopy} onExport={() => { setResult(''); setSheet(true); }} onClear={clearSel} />
       )}
       {cards && selecting && sheet ? (
-        <ExportSheet name={gameName} picked={ordered} owned={owned} elementIcon={elementIcon} shortName={shortName} saved={saved} sheetRef={sheetRef} onSave={doSave} onClose={() => { setSheet(false); setSaved(''); }} />
+        <ExportSheet name={gameName} picked={ordered} owned={owned} elementIcon={elementIcon} shortName={shortName} saved={saved} cell={cell} sheetRef={sheetRef} onSave={doSave} onClose={() => { setSheet(false); setSaved(''); }} />
       ) : mode ? (
         !details ? <div className="empty muted">Loading</div> : mode === 'scan' ? (
           <ScanStatus characters={CHARACTERS} owned={owned} builds={builds} enkaOf={enkaOf} scannerOn={scannerOn} playing={playing} onCards={() => pick('grid')} />

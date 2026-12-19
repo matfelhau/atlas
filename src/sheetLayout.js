@@ -1,0 +1,16 @@
+// Størrelse på kortene i bildearket (idé 88), så hele arket er synlig uten rulling og kan fanges i ett bilde.
+// Testes i test/multiselect.test.mjs, blant annet for et 860 x 560-vindu med 40 kort.
+export const SHEET = { perRow: 10, gap: 8, head: 36, padX: 32, padY: 30, nameH: 30, minCell: 24, maxCell: 100 };
+
+// avail: { width, height } er plassen arket kan bruke (bredden på arket og høyden på det synlige vinduet).
+// Gir { cell, rows, width, height, fits }: cell er bredden (og kunsthøyden) på ett kort i piksler.
+export function sheetLayout(avail, count, o = SHEET) {
+  const rows = Math.max(1, Math.ceil(count / o.perRow));
+  const cols = Math.min(o.perRow, Math.max(1, count));
+  const byWidth = Math.floor((avail.width - o.padX - o.gap * (o.perRow - 1)) / o.perRow);
+  const byHeight = Math.floor((avail.height - o.head - o.padY - o.gap * (rows - 1)) / rows) - o.nameH;
+  const cell = Math.max(o.minCell, Math.min(o.maxCell, byWidth, byHeight));
+  const width = o.padX + cols * cell + (cols - 1) * o.gap;
+  const height = o.head + o.padY + rows * (cell + o.nameH) + (rows - 1) * o.gap;
+  return { cell, rows, width, height, fits: width <= avail.width && height <= avail.height };
+}

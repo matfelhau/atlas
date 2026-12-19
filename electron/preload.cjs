@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setDoubleDrops: (gameId, eventId, used) => ipcRenderer.invoke('set-double-drops', gameId, eventId, used),
   setPlan: (gameId, items) => ipcRenderer.invoke('set-plan', gameId, items),
   exportImage: (gameId, rect) => ipcRenderer.invoke('export-image', gameId, rect),
-  setWishlist: (gameId, ids) => ipcRenderer.invoke('set-wishlist', gameId, ids),
+  setWishlist: (gameId, ids, shownDemo) => ipcRenderer.invoke('set-wishlist', gameId, ids, shownDemo),
   setObtained: (gameId, charId, values) => ipcRenderer.invoke('set-obtained', gameId, charId, values),
   setPulls: (gameId, value) => ipcRenderer.invoke('set-pulls', gameId, value),
   setVersionNote: (gameId, version, value) => ipcRenderer.invoke('set-version-note', gameId, version, value),

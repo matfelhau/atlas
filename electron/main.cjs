@@ -164,6 +164,7 @@ function state() {
     resolutions: dd.resolutions || store.data.resolutions || {},
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
+    wishDemo: demo.wishDemo(store.data, useDemo), // spill der wishlist er demo-lista; vinduet sender det tilbake ved lagring (src/wishlistSync.js)
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     versionNotes: store.data.versionNotes || {}, // Version diary: { spill: { versjon: notat } } (electron/versionNotes.cjs)
@@ -487,9 +488,8 @@ ipcMain.handle('set-owned', (_e, gameId, id, selected) => {
   push();
 });
 // Ønskeliste: figurer man vil ha. Lagres som id-er per spill, uten duplikater.
-ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
-  if (!games.some((g) => g.id === gameId) || !Array.isArray(ids)) return;
-  store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: demo.storeWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo) };
+ipcMain.handle('set-wishlist', (_e, gameId, ids, shownDemo) => {
+  if (!demo.saveWishlist(store.data, games.map((g) => g.id), gameId, ids, settings.read(store.data).demo, typeof shownDemo === 'boolean' ? shownDemo : undefined)) return;
   store.save();
   push(); // vinduet får lista slik en omstart ville vist den (uten demo-figurer som ikke er valgt)
 });

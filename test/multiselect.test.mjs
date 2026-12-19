@@ -189,3 +189,71 @@ test('M29: selecting Amber and Furina, then searching Amber, shows one hidden; c
   assert.deepEqual(applyOwned(['amber', 'furina', 'nahida'], sel), applyOwned(['amber', 'furina', 'nahida'], ['amber', 'furina']));
   assert.equal(hiddenCount([], searched), 0);
 });
+
+import { sheetLayout } from '../src/sheetLayout.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const { fitRect } = require('../electron/capture.cjs');
+
+test('40 picked fit in an 860 x 560 window without clipping', () => {
+  // Ark-bredde i et 860 px bredt vindu (etter rail, sidemeny og sidemarg) og vinduets høyde minus litt luft.
+  for (const width of [480, 540, 620, 780]) {
+    const l = sheetLayout({ width, height: 560 - 16 }, 40);
+    assert.equal(l.rows, 4);
+    assert.ok(l.fits, `width ${width}: ${l.width}x${l.height}`);
+    assert.ok(l.height <= 544 && l.width <= width);
+    // Det som fanges (arket øverst i vinduet) er ikke klippet av fitRect.
+    const r = fitRect({ x: 20, y: 0, width: l.width, height: l.height }, { width: 860, height: 560 });
+    assert.equal(r.clipped, false);
+    assert.equal(r.height, l.height);
+  }
+});
+test('sheetLayout shrinks cards by height when the window is short, and caps them when it is big', () => {
+  const short = sheetLayout({ width: 780, height: 400 }, 40);
+  const tall = sheetLayout({ width: 780, height: 900 }, 40);
+  assert.ok(short.cell < tall.cell);
+  assert.ok(short.height <= 400);
+  assert.equal(tall.cell, 67); // bredden: (780 - 32 - 72) / 10 rundet ned
+  assert.equal(sheetLayout({ width: 1280, height: 1000 }, 3).cell <= 100, true);
+});
+
+test('wishlist: consecutive edits in demo mode before the first reply never store demo characters', async () => {
+  const Store = require('../electron/store.cjs');
+  const demo = require('../electron/demo.cjs');
+  const { wishlistEdit } = await import('../src/wishlistSync.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-wish-'));
+  const store = new Store(dir);
+  const gameIds = ['genshin'];
+  // Det vinduet ser (slik main bygger state): demo-lista når brukeren ikke har egen.
+  const view = demo.withDemoLists(store.data, true);
+  let state = { wishlist: view.wishlist, wishDemo: demo.wishDemo(store.data, true) };
+  assert.deepEqual(state.wishlist.genshin, demo.WISHLIST);
+  // Legg til Amber, og fjern henne igjen, før noe IPC-svar har kommet.
+  const calls = [];
+  const edit = (ids) => { const e = wishlistEdit(state, 'genshin', ids); state = e.state; calls.push({ ids, shown: e.shownDemo }); };
+  edit([...state.wishlist.genshin, 'amber']);
+  edit(state.wishlist.genshin.filter((id) => id !== 'amber'));
+  // Main behandler kallene i rekkefølge; svarene er forsinket, så vinduet har ikke fått ny state mellom.
+  for (const c of calls) {
+    assert.ok(demo.saveWishlist(store.data, gameIds, 'genshin', c.ids, true, c.shown));
+    store.flush();
+    const mid = new Store(dir).data.wishlist.genshin;
+    for (const id of demo.WISHLIST) assert.ok(!mid.includes(id), `demo character ${id} leaked`);
+  }
+  // Åpne på nytt fra disk, også med demo av.
+  const reopened = new Store(dir);
+  assert.deepEqual(reopened.data.wishlist.genshin, []);
+  assert.deepEqual(demo.withDemoLists(reopened.data, false).wishlist.genshin || [], []);
+});
+
+test('wishlist: a real list the window has already received keeps demo characters the user picked on purpose', () => {
+  const demo = require('../electron/demo.cjs');
+  const data = { wishlist: { genshin: ['amber'] } };
+  assert.ok(demo.saveWishlist(data, ['genshin'], 'genshin', ['amber', 'neuvillette'], true, false));
+  assert.deepEqual(data.wishlist.genshin, ['amber', 'neuvillette']);
+  // Gammel oppførsel uten flagg: bare tom lagret liste regnes som demo-visning.
+  const d2 = { wishlist: {} };
+  demo.saveWishlist(d2, ['genshin'], 'genshin', ['neuvillette', 'mavuika', 'amber'], true);
+  assert.deepEqual(d2.wishlist.genshin, ['amber']);
+});

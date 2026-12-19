@@ -7,12 +7,12 @@ const page = '../../src/pages/SelectBar.jsx';
 const none = () => {};
 const chars = (n) => Array.from({ length: n }, (_, i) => ({ id: `c${i}`, name: `Char ${i}`, rarity: 5, element: 'Hydro', icon: 'x.png' }));
 
-test('0 picked: "0 selected" and every action button is disabled except Clear', async () => {
+test('0 picked: "0 selected" and every button, Clear included, is disabled', async () => {
   const html = await render(page, { count: 0, onClear: none }, 'SelectBar');
   assert.match(html, /0 selected/);
   const buttons = [...html.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)];
   assert.equal(buttons.length, 5);
-  for (const [, attrs, text] of buttons) assert.equal(/disabled/.test(attrs), text !== 'Clear', text);
+  for (const [, attrs, text] of buttons) assert.match(attrs, /disabled/, text);
 });
 
 test('mixed picks show the add texts, all owned and wished show the undo texts', async () => {
@@ -91,4 +91,11 @@ test('M29: the bar shows how many selected cards are hidden by filters', async (
   const shown = await render(page, { count: 2, hidden: 0 }, 'SelectBar');
   assert.match(shown, /2 selected</);
   assert.doesNotMatch(shown, /hidden by filters/);
+});
+
+test('Clear is enabled as soon as one character is picked', async () => {
+  const html = await render(page, { count: 1, onClear: none }, 'SelectBar');
+  const clear = [...html.matchAll(/<button([^>]*)>Clear<\/button>/g)][0];
+  assert.ok(clear);
+  assert.equal(/disabled/.test(clear[1]), false);
 });
