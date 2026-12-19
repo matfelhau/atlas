@@ -39,7 +39,7 @@ export default function Readiness({ game, mod, details, state, wish, setWish }) 
 
 const full = (team) => team.length === TEAM_SIZE && team.every(Boolean);
 
-function Avatars({ ids, chars, shares, elementIcon, label = (n) => n, meter }) {
+export function Avatars({ ids, chars, shares, elementIcon, label = (n) => n, meter }) {
   return (
     <div className="team-slots">
       {ids.map((id, i) => {

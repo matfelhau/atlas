@@ -263,6 +263,25 @@ test('Gaps uses verified role keys and roster ids, including a populated demo', 
   assert.ok(biggestGaps(m, ROLES, elements, [], {}, Date.now()).length >= 3);
 });
 
+test('the real boss file passes cleanBosses unchanged, with https sources and known kinds (spec 165)', async () => {
+  await import('./helpers/render.mjs');
+  const { BOSSES } = await import('../src/games/genshin-bosses.js');
+  const { cleanBosses } = await import('../src/bosses.js');
+  const { ELEMENTS } = await import('../src/games/genshin.js');
+  const file = (await import('../src/data/genshin-bosses.json', { with: { type: 'json' } })).default;
+  assert.match(file.updated, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(cleanBosses(file.bosses, ELEMENTS.map(([n]) => n)), file.bosses);
+  const kinds = BOSSES.kinds.map((k) => k.id);
+  assert.deepEqual(kinds, ['weekly', 'world']);
+  for (const b of file.bosses) {
+    assert.ok(kinds.includes(b.kind), b.id);
+    if (b.elements || b.avoid) assert.match(b.source, /^https:\/\//, `${b.id} names an https source`);
+  }
+  assert.ok(features({ id: 'genshin', features: [] }, { genshin: {} }) !== null);
+  const { gameModule } = await import('../src/games/index.js');
+  assert.equal(gameModule('genshin').bosses, BOSSES);
+});
+
 test('every module bond has a name, level, tab, max 1-99 and close 1 to max - 1', async () => {
   await import('./helpers/render.mjs');
   const { gameModule } = await import('../src/games/index.js');
