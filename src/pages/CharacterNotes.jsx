@@ -49,13 +49,13 @@ export default function CharacterNotes({ gameId, mod, owned, data, setCharNote, 
           {chars.map(c => <button key={c.id} className={c.id === id ? 'chip on' : 'chip'} title={c.name}
             aria-pressed={c.id === id} onClick={() => pick(c.id)} draggable
             onDragStart={e => e.dataTransfer.setData('application/x-atlas-character', c.id)}>
-            <img src={c.icon} alt="" draggable={false} />{mod.label(c.name)}
+            {c.icon && <img src={c.icon} alt="" draggable={false} />}{mod.label?.(c.name) ?? c.name}
           </button>)}
         </div>
       </div>)}
     </section>
     <section className="widget">
-      <div className="w-head">Why<span className="w-note">{mod.label(character.name)}</span></div>
+      <div className="w-head">Why<span className="w-note">{mod.label?.(character.name) ?? character.name}</span></div>
       <div>{current ? 'Tier ' + current : 'Unranked'}</div>
       <div className="note-options">
         {rows.map(({ tier }) => <button key={tier ?? 'unranked'} className={current === tier ? 'chip on' : 'chip'}
