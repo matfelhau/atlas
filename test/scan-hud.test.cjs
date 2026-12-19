@@ -1,7 +1,7 @@
-// Resin counter, teapot and realm shop text (electron/scan-hud.cjs).
+// Resin counter, teapot and realm shop text (electron/scan/genshin-hud.cjs).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseHud, parseTeapot, parseShop } = require('../electron/scan-hud.cjs');
+const { parseHud, parseTeapot, parseShop } = require('../electron/scan/genshin-hud.cjs');
 
 test('teapot: coins, cap and trust rank', () => {
   assert.deepEqual(parseTeapot('Realm Currency 2140/2400\nTrust Rank 8'), { coins: { value: 2140, cap: 2400 }, rank: 8 });
@@ -78,7 +78,7 @@ test('the first valid reading wins when text has a bad one first', () => {
 });
 
 // Bag counts (idea 99): the name from the detail panel, the number under the selected cell.
-const { parseBag } = require('../electron/scan-hud.cjs');
+const { parseBag } = require('../electron/scan/genshin-hud.cjs');
 const MATS = [{ id: '104342', name: 'Guide to Freedom' }, { id: '104341', name: 'Teachings of Freedom' }];
 const CELL = { x: 100, y: 100, width: 90, height: 110 }; // the lower third starts at y 173
 const word = (text, x, y, conf = 93) => ({ text, conf, box: { x, y, width: 30, height: 14 } });
