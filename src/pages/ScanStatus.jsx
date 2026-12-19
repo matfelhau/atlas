@@ -14,7 +14,7 @@ export function OpenNow({ rows, scannerOn, playing, now = Date.now(), gameName, 
     <div className="widget">
       <div className="w-head"><span>Open in game now</span></div>
       {next ? <p>Open <b>{next.name}</b> and look at {tabList(next.tabs)}.</p>
-        : <p>All {rows.length} owned characters are scanned.</p>}
+        : done && <p>All {rows.length} owned characters are scanned.</p>}
       {done && age !== null && <p className="muted">Oldest scan: {ageText(age)}.</p>}
       {!scannerOn && <p className="muted">Turn on Read character screens in <a className="text-btn" href="#/settings/games">Settings</a>.</p>}
       {scannerOn && !playing && next && <p className="muted">Start {gameName} to scan.</p>}

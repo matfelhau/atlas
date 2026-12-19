@@ -75,9 +75,21 @@ test('characters that are not owned are excluded; empty owned list gives []', ()
   assert.deepEqual(rosterStatus(chars, undefined, builds, opts), []);
 });
 
-test('demo builds and missing builds give no rows, never fake statuses', () => {
+test('demo builds give no rows, never fake statuses', () => {
   assert.deepEqual(rosterStatus(chars, ['a'], { demo: true, chars: { 1: b(full) } }, opts), []);
-  assert.deepEqual(rosterStatus(chars, ['a'], undefined, opts).length, 0);
+});
+
+test('owned characters without builds count as owned but not scanned', () => {
+  for (const builds of [undefined, null, {}]) {
+    const rows = rosterStatus(chars, ['a'], builds, opts);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].state, 'none');
+    assert.equal(rows[0].scanned, null);
+    assert.deepEqual(rows[0].done, []);
+    assert.deepEqual(tally(rows), { complete: 0, partial: 0, none: 1, total: 1 });
+    assert.notEqual(nextUp(rows), null);
+  }
+  assert.deepEqual(rosterStatus(chars, [], undefined, opts), []);
 });
 
 test('stale after 14 days, not for a scan that never happened', () => {

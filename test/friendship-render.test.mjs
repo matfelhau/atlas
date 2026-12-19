@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render, classes } from './helpers/render.mjs';
+import { rosterStatus } from '../src/scanRoster.js';
 import { friendshipRows } from '../src/friendship.js';
 
 const p = '../../src/pages/Friendship.jsx';
@@ -89,4 +90,18 @@ test('shared files hold no Genshin words or bond strings', async () => {
     assert.equal(/Companionship|Profile|Genshin/.test(src), false, f);
     assert.equal(/'Friendship'|"Friendship"|>Friendship</.test(src), false, f);
   }
+});
+
+test('one owned character and builds undefined: Not scanned, never "All 0 owned characters are scanned"', async () => {
+  const rows = friendshipRows(chars, ['a'], undefined, {}, opts);
+  const scanRows = rosterStatus(chars, ['a'], undefined, { withFriendship: true, bondTab: 'Info' });
+  const html = await render(p, base({ rows, scanRows }), 'FriendshipView');
+  assert.match(html, /Not scanned/);
+  assert.doesNotMatch(html, /are scanned/);
+  assert.match(html, /Open <b>Anby<\/b> and look at /);
+});
+
+test('empty scan basis never claims everything is scanned', async () => {
+  const html = await render('../../src/pages/ScanStatus.jsx', { rows: [], scannerOn: true, playing: true, gameName: 'ZZZ' }, 'OpenNow');
+  assert.doesNotMatch(html, /are scanned/);
 });
