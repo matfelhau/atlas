@@ -24,7 +24,12 @@ const NOISE = [
   /\b(codex|gemini)\b.*\b(can|is|role|review|queue|quota|triage|advice|teamwork|team)\b/i,
   /^(add|update|clarify) (the )?specs?\b/i,
   /^add (missing )?tests?\b/i,
-  /^(add|update) .*\bto the specs?\b/i,
+  /^(add|update|record)\b.*\b(to|in|for) (the )?([\w-]+ )?specs?\b/i,
+  /\bspecs? (\d+|for batch)/i,
+  /^record idea picks\b/i,
+  /^(add )?idea register\b/i,
+  /^(test|harden|require tests|run tests)\b/i,
+  /\bteam (status|overview)\b/i,
 ];
 
 // "Today: since last time (idea 44) (#99)" -> "Today: since last time (idea 44)"

@@ -41,6 +41,12 @@ test('noteItems leaves out internal rounds that users do not notice', () => {
     'Dependencies: weekly update (2026-12-19) (#328)',
     'Code health: count an export (#136)',
     'test: more cases',
+    'Test navigation on Windows with demo and empty profiles (#249)',
+    'Update build team status in team overview (#162)',
+    'Require tests for new functionality in the Claude review (#27)',
+    'Add the hidden-by-filters count to the multi-select spec (#339)',
+    'Add Maya M23 to specs 137 and 135 (#325)',
+    'Record idea picks 135 to 159 and add specs for batches 6 and 7 (#262)',
     'See how much disk space Atlas uses and clear its cache (#368)',
     'Add your own games from a template (#309)',
   ]);
