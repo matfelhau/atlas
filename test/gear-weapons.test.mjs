@@ -56,3 +56,93 @@ test('demo edits and removal stay local, first real add uses only the authoritat
   assert.equal(withSavedWeapons(state, 'g', false), state);
   assert.equal(state.gear.g.weapons[0].level, 20);
 });
+
+const manual = {
+  id: 'g', features: ['gear', 'rolls'],
+  gear: { source: 'manual', slots: [{ id: 'a' }, { id: 'b' }], props: [{ id: 'main' }], maxLevel: 10 },
+};
+const changePiece = (slot, piece = { main: { prop: 'main' }, subs: [] }) => ({ worn: { char: 'hero', slot, piece } });
+const gearState = () => ({
+  games: [manual], owned: { g: ['hero'] }, sampleOwned: ['other'],
+  gear: { g: { last: null, weapons: [stored], worn: {} }, other: { worn: { sample: {} } } },
+});
+
+test('a sample roster or missing ownership blocks worn edits before IPC', async () => {
+  const { planGearChange } = await import('../src/gear.js');
+  const state = gearState();
+  for (const value of [changePiece('a'), changePiece('a', null)]) {
+    assert.equal(planGearChange({ ...state, sampleOwned: ['g'] }, 'g', value), null);
+    assert.equal(planGearChange({ ...state, owned: {} }, 'g', value), null);
+    assert.equal(planGearChange(state, 'g', { ...value, owner: 'hero' }), null);
+  }
+});
+
+test('worn saves and removals use only the main reply, retaining concurrent scan, weapons and other games', async () => {
+  const { createGearSync } = await import('../src/gear.js');
+  const { default: main } = await import('../electron/gear.cjs');
+  let state = gearState();
+  const other = state.gear.other;
+  let disk = {}, calls = 0;
+  const save = createGearSync((id, value) => {
+    calls++;
+    const change = main.rendererChange(disk, state.games, id, value, state.owned[id]);
+    if (!change) return false;
+    disk = change.gear;
+    return change.reply;
+  }, update => { state = update(state); });
+  await save({ ...state, sampleOwned: ['g'] }, 'g', changePiece('a'));
+  assert.equal(calls, 0);
+  const pending = save(state, 'g', changePiece('a'));
+  assert.deepEqual(state.gear.g.worn, {});
+  state = { ...state, gear: { ...state.gear, g: { ...state.gear.g, last: 'scan' } } };
+  await pending;
+  assert.equal(state.gear.g.worn.hero.a.src, 'manual');
+  assert.deepEqual(state.gear.g.worn, disk.g.worn);
+  assert.equal(disk.other, undefined);
+  const saved = state;
+  await save(state, 'g', changePiece('bad'));
+  assert.equal(state, saved);
+  await save(state, 'g', changePiece('a', null));
+  assert.deepEqual(state.gear.g, { last: 'scan', weapons: [stored], worn: {} });
+  assert.equal(state.gear.other, other);
+});
+
+test('late worn replies cannot undo a newer save or replace a newly displayed demo roster', async () => {
+  const { createGearSync } = await import('../src/gear.js');
+  let state = gearState();
+  const replies = [];
+  const save = createGearSync(() => new Promise(resolve => replies.push(resolve)), update => { state = update(state); });
+  const first = save(state, 'g', changePiece('a'));
+  const second = save(state, 'g', changePiece('a', null));
+  replies[1]({});
+  await second;
+  replies[0]({ hero: { a: {} } });
+  await first;
+  assert.deepEqual(state.gear.g.worn, {});
+  const third = save(state, 'g', changePiece('b'));
+  state = { ...state, sampleOwned: ['g'] };
+  const sample = state;
+  replies[2]({ hero: { b: {} } });
+  await third;
+  assert.equal(state, sample);
+});
+
+test('weapon and worn replies have independent ordering and demo weapon edits remain local', async () => {
+  const { createGearSync } = await import('../src/gear.js');
+  let state = gearState();
+  const demo = { ...stored, id: 'demo-0', at: 1, src: 'manual' };
+  state.gear.g.weapons = [demo];
+  const replies = [];
+  const save = createGearSync(() => new Promise(resolve => replies.push(resolve)), update => { state = update(state); });
+  await save(state, 'g', { editWeapon: { id: demo.id, level: 80, refinement: 1 } });
+  assert.equal(replies.length, 0);
+  assert.equal(state.gear.g.weapons[0].level, 80);
+  const piece = save(state, 'g', changePiece('a'));
+  const weapon = save(state, 'g', { addWeapon: { weapon: 1, level: 20, refinement: 2 } });
+  replies[1]([stored]);
+  await weapon;
+  const worn = { hero: { a: changePiece('a').worn.piece } };
+  replies[0](worn);
+  await piece;
+  assert.deepEqual(state.gear.g, { last: null, weapons: [stored], worn });
+});

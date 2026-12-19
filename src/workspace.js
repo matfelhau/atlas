@@ -22,7 +22,11 @@ const TEMPLATES = {
     { key: 'account', label: 'Account', pages: [
       { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'ranks', label: 'Duplicates', labelFrom: 'ranks', needs: 'ranks' }, { key: 'gaps', label: 'Gaps', needs: 'gaps' }, { key: 'notes', label: 'Notes', needs: 'characters' }, { key: 'most-used', label: 'Most used', needs: 'teams' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }, { key: 'story', label: 'Story', needs: 'story' }] },
       { key: 'teams', label: 'Teams', needs: 'teams' },
-      { key: 'gear', label: 'Gear', needs: 'gear', views: [{ key: 'weapons', label: 'Weapons', needs: 'gear' }, { key: 'artifacts', label: 'Artifacts', needs: 'gear' }] },
+      { key: 'gear', label: 'Gear', needs: ['gear', 'rolls'], views: [
+        { key: 'weapons', label: 'Weapons', needs: 'gear' },
+        { key: 'artifacts', label: 'Artifacts', needs: 'gear' },
+        { key: 'rolls', label: 'Substat rolls', needs: 'rolls' },
+      ] },
       { key: 'collection', label: 'Collection', needs: 'characters' },
       { key: 'codex', label: 'Codex', needs: 'codex' },
       { key: 'scanner', label: 'Scanner', needs: 'scanner', views: [{ key: 'health', label: 'Health', needs: 'scanner' }, { key: 'activity', label: 'Activity', needs: 'scanner' }, { key: 'review', label: 'Review', needs: 'scanner' }] },
