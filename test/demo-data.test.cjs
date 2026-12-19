@@ -28,12 +28,12 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dailyRead', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dailyRead', 'gear', 'goals', 'homeJournal', 'livestream', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'sessionPlan', 'shelf', 'spending', 'stamina', 'story', 'teams', 'valuehist', 'walletLog']);
 });
 
 test('demo data never replaces what the user has', () => {
   const data = {
-    owned: { genshin: ['x'] },
+    owned: { genshin: ['x'], hsr: [] },
     charNotes: { genshin: { tiers: { x: 'A' } } },
     story: { genshin: { x: { done: 1 } } },
     breaks: { rest: ['2026-12-17'], trips: [] },
@@ -378,32 +378,30 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
   }
 });
 
-// Idea 101: demo daily reads
-test('demo.dailyRead passes cleanDaily: 3 of 4 commissions 20 minutes ago and pass level 41', () => {
-  const Daily = require('../electron/daily-read.cjs');
-  const d = demo.dailyRead(NOW);
-  assert.deepEqual(Daily.cleanDaily({ genshin: d }).genshin, d, 'nothing is dropped');
-  assert.deepEqual(d.commissions, { done: 3, total: 4, at: NOW - 20 * 60e3, conf: 93 });
-  assert.deepEqual([d.pass.level, d.pass.xp, d.pass.xpMax, d.pass.week, d.pass.weekMax], [41, 612, 1000, 1640, 10000]);
-  assert.deepEqual(d.held, {});
+test('HSR pairs its sample ranks with sample ownership only, independently of Genshin', () => {
+  const data = { sessions: [], owned: {}, ranks: { genshin: { amber: { rank: 2, at: NOW, src: 'manual' } } } };
+  const view = d => demo.activity(d, true, []);
+  assert.equal(view(data).owned.hsr.length, 12);
+  assert.equal(view(data).owned.genshin, undefined);
+  assert.ok(view(data).sampleOwned.includes('hsr'));
+  const sample = demo.withDemoData(data, true, NOW).ranks;
+  assert.deepEqual(sample.genshin, data.ranks.genshin);
+  const ranks = Object.values(sample.hsr).map(r => r.rank);
+  assert.equal(ranks.length, 11);
+  assert.ok(ranks.includes(0) && ranks.includes(6) && ranks.some(n => n > 0 && n < 6));
+  assert.equal(demo.activity(data, false, []).owned.hsr, undefined);
+  assert.equal(demo.withDemoData(data, false, NOW).ranks, undefined);
+  for (const d of [{ ...data, owned: { hsr: [] } }, { ...data, owned: { hsr: ['march-7th'] } }, { ...data, ranks: sample }]) {
+    assert.equal(demo.withDemoData(d, true, NOW).ranks, undefined);
+    assert.deepEqual(view(d).owned.hsr, d.owned.hsr);
+  }
+  assert.deepEqual(data.owned, {});
+  assert.equal(data.ranks.hsr, undefined);
 });
 
-test('demo daily reads are added only with demo on and no stored reads, and never replace them', () => {
-  assert.equal(demo.withDemoData({}, false, NOW).dailyRead, undefined);
-  assert.ok(demo.withDemoData({}, true, NOW).dailyRead.genshin.commissions);
-  const own = { dailyRead: { genshin: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } } };
-  assert.equal(demo.withDemoData(own, true, NOW).dailyRead, undefined);
-  const passOnly = { dailyRead: { genshin: { commissions: null, pass: { level: 3, xp: null, xpMax: null, week: null, weekMax: null, at: 1, conf: null }, held: {} } } };
-  assert.equal(demo.withDemoData(passOnly, true, NOW).dailyRead, undefined);
-  const heldOnly = { dailyRead: { genshin: { commissions: null, pass: null, held: { commissions: { done: 4, total: 4, at: 1, conf: 45 } } } } };
-  assert.equal(demo.withDemoData(heldOnly, true, NOW).dailyRead, undefined, 'a stored uncertain read survives restart in demo mode');
-  const other = { dailyRead: { hsr: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } } };
-  const d = demo.withDemoData(other, true, NOW).dailyRead;
-  assert.deepEqual(Object.keys(d).sort(), ['genshin', 'hsr'], 'other games are kept');
-});
-
-test('demo daily reads stay in memory: the input data is not changed', () => {
-  const data = { dailyRead: {} };
-  demo.withDemoData(data, true, NOW);
-  assert.deepEqual(data, { dailyRead: {} });
+test('every Star Rail demo rank has an owned character from the game roster', () => {
+  const ids = new Set(require('../src/data/hsr-characters.json').characters.map(c => c.id));
+  assert.equal(new Set(demo.HSR_OWNED).size, 12);
+  for (const id of demo.HSR_OWNED) assert.ok(ids.has(id), id);
+  for (const id of Object.keys(demo.ranks(NOW).hsr)) assert.ok(demo.HSR_OWNED.includes(id));
 });

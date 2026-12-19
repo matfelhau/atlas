@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import SideMenu from '../SideMenu.jsx';
 import { stats, hours, ago } from '../time.js';
 import Characters from './Characters.jsx';
+import Ranks from './Ranks.jsx';
 import Overview from './Overview.jsx';
 import Banners from './Banners.jsx';
 import Plan from './Plan.jsx';
@@ -43,7 +44,7 @@ import { isPinned } from '../pins.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, resolveDaily, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, resolveDaily, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -69,7 +70,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
 
   // #/game/<spill>/characters/<id>/<fane>: egen side for én karakter.
   const char = current === 'characters' && route.item ? mod.find(route.item) : null;
-  if (char) return <Character key={char.id} game={game} c={char} tab={route.sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} valuehist={state.valuehist} manual={state.manuals?.[char.id]} scannerOn={!!state.settings?.scanner} pinned={isPinned(state.pins, game.id, char.id)} togglePin={() => togglePin(game.id, char.id)} targets={state.targets?.[game.id]} setTargets={(id, t) => setTargets(game.id, id, t)} />;
+  if (char && mod.loadDetails) return <Character key={char.id} game={game} c={char} tab={route.sub} owned={owned} setOwned={setMine} wish={wish} setWish={setWish} builds={state.builds?.[game.id]} history={state.history?.[game.id]} valuehist={state.valuehist} manual={state.manuals?.[char.id]} scannerOn={!!state.settings?.scanner} pinned={isPinned(state.pins, game.id, char.id)} togglePin={() => togglePin(game.id, char.id)} targets={state.targets?.[game.id]} setTargets={(id, t) => setTargets(game.id, id, t)} />;
 
   return (
     <div className="page game-page" style={{ '--accent': game.accent }}>
@@ -95,6 +96,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
 
       {current === 'gallery' ? (
         <Gallery key={game.id} gameId={game.id} mod={mod} state={state} />
+      ) : current === 'characters' && view === 'ranks' ? (
+        <Ranks key={game.id} game={game} state={state} mod={mod} setRank={setRank} />
       ) : current === 'characters' && view === 'gaps' ? (
         <RosterGaps gameId={game.id} mod={mod} owned={owned} builds={state.builds?.[game.id]}
           banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} />
@@ -105,7 +108,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setObtaine
       ) : current === 'characters' && view === 'patch-changes' ? (
         <PatchChanges game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} demoRows={state.settings?.demo ? state.patchChangesDemo : null} />
       ) : current === 'characters' ? (
-        <Characters view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
+        <Characters view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : char?.name ?? route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
       ) : current === 'plan' && view === 'goals' ? (
         <Goals breaks={state.breaks} game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (

@@ -67,7 +67,13 @@ module.exports = function demo() {
   ];
 };
 
-const usesSampleRoster = (data, builds) => !data?.owned?.genshin && !builds?.scan?.count;
+const usesSampleRoster = (data, builds) => !data?.owned?.genshin && empty(data?.ranks?.genshin) && !builds?.scan?.count;
+const sampleHsr = data => !data?.owned?.hsr && empty(data?.ranks?.hsr);
+module.exports.HSR_OWNED = ['march-7th', 'dan-heng', 'asta', 'herta', 'serval', 'natasha', 'sampo', 'pela', 'clara', 'bronya', 'welt', 'himeko'];
+module.exports.ranks = (now = Date.now()) => ({
+  hsr: Object.fromEntries([0, 3, 5, 6, 2, 3, 4, 5, 0, 1, 0].map((rank, i) =>
+    [module.exports.HSR_OWNED[i], { rank, at: now, src: 'manual' }])),
+});
 
 // Én kilde per visning. En eksplisitt tom samling ([]) betyr at brukeren har valgt selv.
 module.exports.activity = function activity(data, demoOn, samples, builds) {
@@ -76,6 +82,10 @@ module.exports.activity = function activity(data, demoOn, samples, builds) {
   if (demoOn && usesSampleRoster(data, builds)) {
     owned.genshin = module.exports.OWNED;
     activity.sampleOwned = ['genshin'];
+  }
+  if (demoOn && sampleHsr(data)) {
+    owned.hsr = module.exports.HSR_OWNED;
+    (activity.sampleOwned ??= []).push('hsr');
   }
   return activity;
 };
@@ -509,6 +519,7 @@ module.exports.dailyRead = (now = Date.now()) => ({
 module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now(), builds = null) {
   const out = {};
   if (!demoOn) return out;
+  if (sampleHsr(data)) out.ranks = { ...data?.ranks, ...module.exports.ranks(now) };
   // Replace can remove ownership without removing private rankings. Always pair samples.
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };

@@ -360,3 +360,11 @@ test('dailyRead: older files get an empty store, the newest fixture keeps its re
   assert.deepEqual(Daily.cleanDaily(d.dailyRead), d.dailyRead);
   assert.deepEqual(migrate({ dailyRead: [] }).dailyRead, {}, 'a wrong type falls back to an empty store');
 });
+
+test('ranks default to empty and survive a profile round trip', () => {
+  assert.deepEqual(migrate({}).ranks, {});
+  assert.deepEqual(migrate({ ranks: [] }).ranks, {});
+  const { dir, store } = load('0.1.86-ranks.json');
+  store.flush();
+  assert.equal(new Store(dir).data.ranks.hsr['march-7th'].rank, 0);
+});
