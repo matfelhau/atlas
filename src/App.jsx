@@ -44,6 +44,7 @@ import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyHomeJournal } from './homeJournal.js';
 import { applyTick } from './updateDay.js';
 import { applyBoard } from './livestream.js';
+import { createSeasonSync } from './seasonSync.js';
 import { applyStamina } from './stamina.js';
 import { applyCooldown } from './cooldowns.js';
 import { changePass } from './passes.js';
@@ -100,6 +101,7 @@ export default function App() {
   const [state, setState] = useAtlas();
   const [scrolled, setScrolled] = useState(false);
   const started = useRef(false);
+  const seasonSave = useRef(null);
   // Startside: bare ved oppstart, og bare når Atlas åpnes uten en egen rute.
   useEffect(() => {
     if (!state || started.current) return;
@@ -251,6 +253,10 @@ export default function App() {
     if (next) setState({ ...state, livestream: next, livestreamDemo: (state.livestreamDemo || []).filter((g) => g !== gameId) });
     window.atlas.setLivestream(gameId, version, board);
   };
+  // The page sends one operation (tick, remove, add, edit); main applies it to the stored board and answers with the saved board,
+  // and only the newest reply is shown (src/seasonSync.js). Resolves to true only when main saved it.
+  if (!seasonSave.current) seasonSave.current = createSeasonSync((gameId, op) => window.atlas.changeSeasonBoard(gameId, op), (gameId, board) => setState((st) => ({ ...st, seasonBoard: { ...st.seasonBoard, [gameId]: board } })));
+  const setSeasonBoard = (gameId, op) => seasonSave.current(gameId, op);
   const setUpdateDay = (gameId, version, itemId, done) => {
     const next = applyTick(state.updateDay, state.games, gameId, version, itemId, done);
     if (next) setState({ ...state, updateDay: next });
@@ -379,7 +385,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (
