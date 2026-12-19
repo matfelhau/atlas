@@ -31,6 +31,32 @@ const load = (f) => {
   return { dir, store: new Store(dir) };
 };
 
+test('resolutions default to an empty table and preserve earlier data alongside yearly lists', () => {
+  const before = load('0.1.74-double-drops.json').store.data;
+  assert.deepEqual(before.resolutions, {});
+  const after = load('0.1.75-resolutions.json').store.data;
+  assert.equal(after.resolutions[2026][0].rule, 'max-hours-month');
+  assert.deepEqual({ ...after, resolutions: {} }, before);
+});
+
+test('resolutions survive restart and partial imports without saving samples or deleting other years', () => {
+  const { applyResolutions } = require('../electron/goals.cjs');
+  const demo = require('../electron/demo.cjs');
+  const { store, dir } = load('0.1.75-resolutions.json');
+  const original = structuredClone(store.data);
+  const now = +new Date(2027, 0, 1);
+  const rule = { id: 'limit', kind: 'rule', rule: 'max-hours-month', n: 20, game: null, created: now };
+  const list = [...demo.resolutions(now)[2027], rule];
+  store.data.resolutions = applyResolutions(store.data.resolutions, [], 2027, demo.stripDemoResolutions(list), 2027);
+  store.applyImport({ sessions: original.sessions });
+  store.flush();
+  const restarted = new Store(dir);
+  assert.deepEqual(restarted.data.resolutions, { ...original.resolutions, 2027: [rule] });
+  restarted.data.resolutions = applyResolutions(restarted.data.resolutions, [], 2027, []);
+  restarted.flush();
+  assert.deepEqual(new Store(dir).data, original);
+});
+
 test('there are old data files to test against', () => {
   assert.ok(VERSIONED.length >= 3);
   assert.ok(FIXTURES.includes('odd-shapes.json'));
@@ -241,7 +267,7 @@ test('livestream: older files get an empty store key and the newest fixture keep
 });
 
 test('the savings reserve fixture loads unchanged and the reserve is kept after restart', () => {
-  const d = load('0.1.75-reserve.json').store.data;
+  const d = load('0.1.81-reserve.json').store.data;
   assert.deepEqual(d.savings.genshin, { welkin: true, extra: 0, reserve: 90 });
   assert.deepEqual(migrate(raw('0.1.39-gear-weapons.json')).savings.genshin.reserve, undefined);
 });
