@@ -158,6 +158,29 @@ test('resetEvents: monthly resets land on that day every month, at the server ti
   assert.equal(ev[0].at, serverTime(new Date(2026, 11, 16).getTime(), '04:00 UTC+1'));
 });
 
+test('resetEvents includes the server month at the exact boundary and respects retirement', async () => {
+  const { resetEvents } = await import('../src/time.js');
+  const rule = { monthly: 1, at: '04:00 UTC+8' };
+  const game = { id: 'test', resets: [
+    { ...rule, name: 'A', until: '2027-02-01' },
+    { ...rule, name: 'B' },
+  ] };
+  const jan = Date.UTC(2026, 11, 31, 20);
+  const feb = Date.UTC(2027, 0, 31, 20);
+  const zone = process.env.TZ;
+  try {
+    for (const tz of ['UTC', 'America/Los_Angeles', 'Asia/Shanghai', 'Pacific/Honolulu']) {
+      process.env.TZ = tz;
+      assert.deepEqual(resetEvents(game, jan - HOUR, jan - 1), [], tz);
+      assert.deepEqual(resetEvents(game, jan, jan).map(e => [e.name, e.at]), [['A', jan], ['B', jan]], tz);
+      assert.deepEqual(resetEvents(game, jan + 1, feb).map(e => [e.name, e.at]), [['B', feb]], tz);
+    }
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});
+
 test('resetEvents: cycles count forward from a known reset, never backwards', async () => {
   const { resetEvents } = await import('../src/time.js');
   const g = { id: 'zzz', resets: [{ name: 'Shiyu Defense', every: 14, from: '2026-12-25', at: '04:00 UTC+1' }] };

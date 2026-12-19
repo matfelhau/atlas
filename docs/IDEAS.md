@@ -101,6 +101,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M40, Pull runway (207) + Savings in all games (148) + Pull or skip? (135) + M35:** **Waiting for Mathias** (207 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. Show a conflict when two targets in the same game draw on the same balance, not just because the banners start on the same day. After the player reserves 80 of 100 Star Rail pulls for a character, the next Star Rail target starts at 20, while the ZZZ balance is unchanged. Keep the balance now apart from expected income, and show a target without a confirmed banner as "Date unknown", not as a point on the curve. Use the existing Savings as the source; Week can link there (Maya, 2026-12-19).
 - **M41, Side menu as a picker in small windows (208) + Side menu that always fits (166) + M31 + Accessibility (89):** **Waiting for Mathias** (208 and 166 are not picked). Claude's recommendation: yes, build it this way if the idea is picked. Make this two widths of the same menu, not two navigation systems. A player with Atlas in a narrow window next to Star Rail wants to keep the page they are on when they resize. Test from Gear in a short window: cross 1000 px both ways; keep the active page and the open sections. In the narrow view Enter opens the list, Esc closes it and returns focus to the button (Maya, 2026-12-19).
 - **M42, Tracking chip menu (211) + Tracking rules (206) + Correct play time (154):** **Waiting for Mathias** (211 and 206 are not picked). Claude's recommendation: yes, build it this way if the idea is picked. When the player leaves ZZZ open over dinner, pause should stop tracking from that moment, not delete what has already been played. Show "Paused until 19:30" and "Resume now" in the same place. Say whether the pause covers all games, and keep it apart from the scanner. Test: 20 minutes played, one hour paused, 5 minutes played gives 25 minutes recorded, also if Atlas is restarted during the pause. No change to the history without 154 (Maya, 2026-12-19).
+- **M43, Star Rail endgame history (64) + Reset lanes (35):** **Taken** (data and honesty fix on picked and built ideas; nothing changes until the date is confirmed. Passed to the weekly data check and the build team). From Maya: when Pure Fiction ends, old scores must still be visible in Endgame, while Today and Reset lanes must not send the player into the game for a new round that does not exist. Idea 64 names Pure Fiction as a fixed mode, and the game module repeats its reset every 42 days with no end date. Have the data check read the exact last deadline in the official patch notes, and keep it apart from the start date of Isee's Odyssey. Developer Radio (https://www.hoyolab.com/article/47788144, given by Maya, not reachable from here) is context, not grounds for guessing a date. Test once the last deadline is confirmed: a saved Pure Fiction score is still shown in 64 after the deadline, but no new Pure Fiction deadline, task or notification is generated in 35 or Today. Do not merge the score history of the two modes. Checked on main: electron/games/hsr.cjs has `{ name: 'Pure Fiction', every: 42, from: '2027-01-11' }` with no end. The reset format now has an optional `until` date for a last cycle (PR #397); it stays unset for Pure Fiction until the data check has confirmed the date (Maya, 2026-12-19).
 
 ## Planlegging og trekk
 
@@ -165,7 +166,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 32 | Attention shift | Built (#179) |  |  |
 | 33 | First 30 days | Built (#180) |  |  |
 | 34 | Welcome back | Built (#181) |  |  |
-| 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. Maya M33 (waiting for Mathias). |
+| 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. Maya M33 (waiting for Mathias). Maya M43 (taken). |
 | 36 | Played log | Built (#177) |  |  |
 
 ## Runde 2 · Dypere innsikt
@@ -219,7 +220,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 61 | Relics and planar ornaments | Built (#371) |  | Mathias picked 61B (roll matrix, "+N" instead of dots). |
 | 62 | W-engines and Bangboo | Picked |  |  |
 | 63 | Universe progress | Built (#375) |  |  |
-| 64 | Star Rail endgame history | Picked |  | Mathias picked 64A (quiet gold accent for zero-cycle clears). |
+| 64 | Star Rail endgame history | Picked |  | Mathias picked 64A (quiet gold accent for zero-cycle clears). Maya M43 (taken). |
 | 65 | Eidolon tracker | Built (#365) |  |  |
 | 66 | ZZZ endgame and Hollow Zero | Picked |  | Maya M6. |
 
@@ -381,7 +382,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 144 | Busy day | Built (#280) |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (taken). Maya M30 (taken). |
 | 145 | Data Bank (Wuthering Waves) | Picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. Picked 2026-12-18. With Echo tuning (#139) when Wuthering Waves is added. |
-| 146 | Agent trust (ZZZ) | Picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
+| 146 | Agent trust (ZZZ) | Built (#383) |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
 | 147 | Routine runner | Built (#301) |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). Picked 2026-12-18 (variant A unless he says otherwise). Maya M27 (taken). |
 | 148 | Savings in all games | Built (#279) |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. Picked 2026-12-18: build as a cross-game row on Home, part of Pull savings (#1). Maya M40 (waiting for Mathias). |
 
