@@ -148,7 +148,7 @@ test('homes (Home journal) needs no module and is on for Petit Planet only', asy
   const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
   assert.deepEqual(features({ id: 'x', features: ['homes'] }, {}), ['homes']);
   for (const g of games) assert.equal(features(g, modules).includes('homes') || features(g, {}).includes('homes'), g.id === 'petit-planet', g.id);
-  assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), ['journal', 'goals', 'homes', 'cooldowns']);
+  assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), ['journal', 'goals', 'homes', 'cooldowns', 'season-board']);
 });
 
 test('patch-changes needs the patchChanges field on the module (idea 98)', () => {
@@ -156,6 +156,14 @@ test('patch-changes needs the patchChanges field on the module (idea 98)', () =>
   const mod = { characters: [furina], find: () => null };
   assert.deepEqual(features(g, { genshin: mod }), ['characters']);
   assert.deepEqual(features(g, { genshin: { ...mod, patchChanges: { updated: null, versions: {} } } }), ['characters', 'patch-changes']);
+});
+
+test('feature season-board needs no module and Petit Planet has it', async () => {
+  const pp = { id: 'petit-planet', features: ['season-board'] };
+  assert.deepEqual(features(pp, {}), ['season-board']);
+  const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
+  assert.ok(games.find((g) => g.id === 'petit-planet').features.includes('season-board'));
+  assert.equal(games.filter((g) => g.features.includes('season-board')).length, 1);
 });
 
 test('exploration needs kinds in the game config, not a module', () => {

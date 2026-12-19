@@ -45,6 +45,7 @@ const EMPTY = {
   review: { items: [], choices: {} },
   savings: {},
   scanlog: { entries: [] },
+  seasonBoard: {},
   seasons: {},
   sessionPlan: {},
   sessions: [],

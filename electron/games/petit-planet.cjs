@@ -12,7 +12,7 @@ module.exports = {
   art: 'petit-planet-hero.jpg',
   accent: '#F7A8C4',
   genre: 'life-sim',
-  features: ['journal', 'goals', 'homes', 'cooldowns'],
+  features: ['journal', 'goals', 'homes', 'cooldowns', 'season-board'],
   cooldownsText: { title: 'Garden and crafting', sub: 'Timers that keep running while you are away. Fixed times from what you entered.' },
   cooldowns: [
     { id: 'crops', name: 'Crops', own: true },

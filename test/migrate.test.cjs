@@ -265,6 +265,14 @@ test('livestream: older files get an empty store key and the newest fixture keep
   assert.deepEqual(migrate({ livestream: [] }).livestream, {}, 'a wrong type falls back to {}');
 });
 
+test('season board (spec 69): old files load with an empty table, the new fixture keeps its seasons', () => {
+  assert.deepEqual(migrate(raw('0.1.40-char-notes.json')).seasonBoard, {});
+  const d = migrate(raw('0.1.83-season-board.json')).seasonBoard['petit-planet'];
+  assert.equal(d.seasons.length, 2);
+  assert.equal(d.todos.length, 3);
+  assert.ok(require('../electron/seasonboard.cjs').cleanBoard(d));
+});
+
 test('away: the 0.1.60 fixture keeps its correction, older files get {} and a wrong type becomes {}', () => {
   const d = load('0.1.66-away.json').store.data;
   const [key, ranges] = Object.entries(d.away)[0];
