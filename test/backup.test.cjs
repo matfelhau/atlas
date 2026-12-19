@@ -938,3 +938,43 @@ test('protectedState is uncertain on a read error but not on missing or broken J
   fs.readFileSync = function (p, ...a) { if (typeof p === 'string' && p.endsWith(n)) { const e = new Error('EIO'); e.code = 'EIO'; throw e; } return real.call(this, p, ...a); };
   try { assert.equal(Backup.protectedState(dir).uncertain, true); } finally { fs.readFileSync = real; }
 });
+
+// Codex 026aaa22: only regular files are backups. A symlink is never protected, never counted, never deleted.
+const symlinkOrSkip = (t, target, link) => {
+  try { fs.symlinkSync(target, link); return true; } catch (err) {
+    if (process.platform === 'win32' && (err.code === 'EPERM' || err.code === 'EACCES')) { t.skip('cannot create symlinks on Windows without privilege'); return false; }
+    throw err;
+  }
+};
+const packText = (atMs) => JSON.stringify({ format: 1, at: atMs, version: '', files: { 'atlas-data.json': DATA } });
+
+test('a symlinked backup is never protected, counted or pruned; the only regular copy is protected and survives', (t) => {
+  const dir = tmp(); const outside = tmp();
+  fs.mkdirSync(path.join(dir, Backup.DIR));
+  const real = Backup.fileName('daily', at(10));
+  fs.writeFileSync(path.join(dir, Backup.DIR, real), packText(at(10)));
+  const target = path.join(outside, 'pack.json'); fs.writeFileSync(target, packText(at(18)));
+  const link = Backup.fileName('daily', at(18));
+  if (!symlinkOrSkip(t, target, path.join(dir, Backup.DIR, link))) return;
+  assert.deepEqual(Backup.protectedNames(dir), [real]);
+  assert.equal(Backup.protectedState(dir).uncertain, false);
+  assert.equal(Backup.prune(dir), 0);
+  assert.deepEqual(files(dir), [real, link].sort());
+  assert.equal(fs.readFileSync(target, 'utf8'), packText(at(18)));
+});
+
+test('prune: a symlink does not use a retention slot, so the oldest regular copy is not removed', (t) => {
+  const dir = tmp(); const outside = tmp();
+  fs.mkdirSync(path.join(dir, Backup.DIR));
+  const regular = [];
+  for (let d = 1; d <= Backup.KEEP.manual; d++) {
+    const n = Backup.fileName('manual', at(d)); regular.push(n);
+    fs.writeFileSync(path.join(dir, Backup.DIR, n), packText(at(d)));
+  }
+  const target = path.join(outside, 'pack.json'); fs.writeFileSync(target, packText(at(20)));
+  const link = Backup.fileName('manual', at(20));
+  if (!symlinkOrSkip(t, target, path.join(dir, Backup.DIR, link))) return;
+  assert.equal(Backup.prune(dir), 0);
+  assert.deepEqual(files(dir), [...regular, link].sort());
+  assert.ok(fs.lstatSync(path.join(dir, Backup.DIR, link)).isSymbolicLink());
+});

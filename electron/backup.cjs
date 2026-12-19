@@ -97,6 +97,7 @@ function list(dir) {
     const p = parseName(n);
     if (!p) continue;
     try {
+      if (!fs.lstatSync(path.join(dir, DIR, n)).isFile()) continue; // symlinks are not backups
       const b = readJson(path.join(dir, DIR, n));
       if (!valid(b)) continue;
       const data = b.files['atlas-data.json'];
@@ -109,9 +110,13 @@ function list(dir) {
 // Idé 163: one validated read per backup file. state is 'ok' (restorable: inspect() accepts it),
 // 'bad' (missing, not JSON or not restorable) or 'unknown' (the read itself failed, for example EIO).
 // 'unknown' is never treated as "not restorable": nothing is deleted while any copy is unknown.
+// Only regular files are backups: lstat first, so a symlink or folder is never read, protected or counted.
 function probe(dir, name) {
   let pack;
-  try { pack = readJson(path.join(dir, DIR, name)); } catch (err) {
+  try {
+    if (!fs.lstatSync(path.join(dir, DIR, name)).isFile()) return { name, state: 'ignored', pack: null };
+    pack = readJson(path.join(dir, DIR, name));
+  } catch (err) {
     return { name, state: err.code === 'ENOENT' || err instanceof SyntaxError ? 'bad' : 'unknown', pack: null };
   }
   return { name, state: valid(pack) && inspect(pack).ok ? 'ok' : 'bad', pack };
@@ -122,7 +127,8 @@ function snapshot(dir) {
   try { names = fs.readdirSync(path.join(dir, DIR)); } catch (err) {
     return { entries: [], uncertain: err.code !== 'ENOENT' };
   }
-  return { entries: names.filter((n) => parseName(n)).map((n) => probe(dir, n)), uncertain: false };
+  const entries = names.filter((n) => parseName(n)).map((n) => probe(dir, n)).filter((e) => e.state !== 'ignored');
+  return { entries, uncertain: false };
 }
 
 // The newest restorable backup of any kind and the newest restorable "Before restore" copy.

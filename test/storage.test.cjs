@@ -225,3 +225,19 @@ test('usage: a copy that parses but fails inspect() (version: {}) is Unreadable'
   assert.equal(row(good).readable, true);
   assert.equal(row(good).kept, true);
 });
+
+test('deleteBackup: refuses the only regular copy while a newer symlink exists', (t) => {
+  const dir = tmp(); const outside = tmp();
+  const real = backupAt(dir, 5);
+  const target = path.join(outside, 'pack.json');
+  fs.writeFileSync(target, JSON.stringify({ format: 1, at: new Date(2026, 11, 18, 12).getTime(), version: '', files: { 'atlas-data.json': DATA } }));
+  const link = Backup.fileName('manual', new Date(2026, 11, 18, 12).getTime());
+  try { fs.symlinkSync(target, path.join(dir, 'backups', link)); } catch (err) {
+    if (process.platform === 'win32' && (err.code === 'EPERM' || err.code === 'EACCES')) return t.skip('cannot create symlinks on Windows without privilege');
+    throw err;
+  }
+  assert.deepEqual(Storage.deleteBackup(dir, real), { ok: false, reason: 'kept' });
+  assert.ok(fs.existsSync(path.join(dir, 'backups', real)));
+  assert.deepEqual(Storage.deleteBackup(dir, link), { ok: false, reason: 'path' });
+  assert.ok(fs.existsSync(target));
+});
