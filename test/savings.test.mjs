@@ -351,10 +351,25 @@ test('crossGame: href by savings feature', () => {
   const [a, b] = crossGame(cgState(), cgMods, CG_NOW);
   assert.equal(a.href, '#/game/a/pulls/savings'); assert.equal(b.href, '#/game/b/pulls/pity');
 });
-test('crossGame: hidden games are left out, reserve stays null until #281 (reserveStatus) is merged', () => {
+test('crossGame: hidden games are left out', () => {
   const rows = crossGame(cgState({ shelf: { a: { status: 'dropped', at: 1 } } }), cgMods, CG_NOW);
   assert.deepEqual(rows.map((r) => r.game.id), ['b']);
   assert.equal(rows[0].reserve, null);
+});
+test('crossGame: reserve per game from savings (personal balance)', () => {
+  const rows = (savings, pulls) => crossGame(cgState({ savings, pulls: pulls || { a: { wallet: { items: 120 } }, b: { wallet: { items: 120 } } } }), cgMods, CG_NOW);
+  const [a, b] = rows({ a: { reserve: 90 } });
+  assert.equal(a.reserve.free, 30); assert.equal(a.reserve.reserve, 90); assert.equal(b.reserve, null);
+  assert.equal(rows({ a: { welkin: true } })[0].reserve, null, 'no reserve set');
+  assert.equal(rows({ a: { reserve: 150 } })[0].reserve.free, 0);
+  const none = crossGame(cgState({ savings: { a: { reserve: 90 } }, pulls: {} }), cgMods, CG_NOW)[0];
+  assert.equal(none.have, null); assert.equal(none.reserve.free, null, 'no wallet: Unknown, never 0');
+});
+test('crossGame: demo wallet only measures the demo reserve; a personal reserve is Unknown', () => {
+  const st = (settings) => cgState({ pullsDemo: ['a'], pulls: { a: { wallet: { items: 120 } } }, savings: { a: settings } });
+  assert.equal(crossGame(st({ reserve: 90, demoReserve: true }), cgMods, CG_NOW)[0].reserve.free, 30);
+  const personal = crossGame(st({ reserve: 90 }), cgMods, CG_NOW)[0];
+  assert.equal(personal.have, 120); assert.equal(personal.reserve.free, null);
 });
 test('crossGame: bad input never throws', () => {
   for (const s of [null, undefined, {}, { games: 'x' }]) assert.deepEqual(crossGame(s, {}, CG_NOW), []);

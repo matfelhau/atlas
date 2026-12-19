@@ -224,7 +224,8 @@ export function averageNet(rows) {
 
 // Én rad per synlig spill med pulls, til Home-widgeten "Pull savings". Ingen sum på tvers av spill og ingen estimat.
 // mods = { [gameId]: gameModule(id) }. have/currency/items er null uten lagret lommebok (aldri 0).
-// reserve er null til reserve-innstillingen (#135) finnes.
+// reserve er null uten satt reserve (#135). Reserven er spillerens egen: mot demo-lommeboken regnes bare den merkede demo-reserven
+// (demoReserve), ellers er free null (Unknown), aldri demo-regning.
 export function crossGame(state, mods = {}, now = Date.now()) {
   const games = Array.isArray(state?.games) ? state.games : [];
   const pulls = state?.pulls && typeof state.pulls === 'object' ? state.pulls : {};
@@ -245,10 +246,13 @@ export function crossGame(state, mods = {}, now = Date.now()) {
     const demoList = (state.wishlistDemo || []).includes(game.id) && !walletDemo;
     const first = Array.isArray(state.wishlist?.[game.id]) && !demoList ? state.wishlist[game.id][0] : null;
     const target = first ? ((mods?.[game.id]?.characters || []).find((c) => c.id === first)?.name ?? null) : null;
+    const settings = state.savings?.[game.id];
+    const mine = !walletDemo || settings?.demoReserve === true;
+    const status = reserveStatus(mine ? have : null, settings?.reserve);
     const feats = mods?.[game.id]?.features || game.features || [];
     return {
       game, have, currency: have === null ? null : num(wallet?.currency), items: have === null ? null : num(wallet?.items),
-      currencyName: game.pulls.currency || '', itemName: itemPlural(game.pulls.item), at, target, reserve: null,
+      currencyName: game.pulls.currency || '', itemName: itemPlural(game.pulls.item), at, target, reserve: status.set ? status : null,
       href: `#/game/${game.id}/pulls/${feats.includes('savings') ? 'savings' : 'pity'}`,
     };
   });
