@@ -16,10 +16,10 @@ const RANK = { partial: 0, none: 1, complete: 2 };
 
 // builds: state.builds[game] ({ chars: { [enka]: build }, demo? }). Demo-builds har ingen dekning: ingen rader.
 // Rekkefølge: Partial (færrest manglende først), Not scanned, Complete; likt: sjeldenhet, så navn.
-export function rosterStatus(characters, owned, builds, { now = Date.now(), enkaOf = (c) => c.enka, withFriendship = false } = {}) {
+export function rosterStatus(characters, owned, builds, { now = Date.now(), enkaOf = (c) => c.enka, withFriendship = false, bondTab = FRIENDSHIP_STEP.tab } = {}) {
   if (!builds || builds.demo === true) return [];
   const have = new Set(owned || []);
-  const steps = withFriendship ? [...STEPS, FRIENDSHIP_STEP] : STEPS;
+  const steps = withFriendship ? [...STEPS, { ...FRIENDSHIP_STEP, tab: bondTab }] : STEPS;
   const rows = [];
   for (const c of characters || []) {
     if (!have.has(c.id)) continue;
@@ -46,12 +46,12 @@ export function rosterStatus(characters, owned, builds, { now = Date.now(), enka
   return rows.map(({ rarity, ...r }) => r);
 }
 
-const tabOf = (key) => [...STEPS, FRIENDSHIP_STEP].find((s) => s.key === key).tab;
+const tabOf = (key, bondTab) => (key === FRIENDSHIP_STEP.key ? bondTab : STEPS.find((s) => s.key === key).tab);
 
 // Første karakter som ikke er ferdig, med fanene som mangler. null når alt er skannet (eller listen er tom).
-export function nextUp(rows) {
+export function nextUp(rows, bondTab = FRIENDSHIP_STEP.tab) {
   const r = (rows || []).find((x) => x.state !== 'complete');
-  return r ? { id: r.id, name: r.name, tabs: r.missing.map(tabOf) } : null;
+  return r ? { id: r.id, name: r.name, tabs: r.missing.map((k) => tabOf(k, bondTab)) } : null;
 }
 
 export function tally(rows) {

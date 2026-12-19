@@ -97,3 +97,13 @@ test('tally and tabList', () => {
   assert.equal(tabList(['Weapon', 'Talents']), 'Weapon and Talents');
   assert.equal(tabList(['Attributes', 'Weapon', 'Talents']), 'Attributes, Weapon and Talents');
 });
+
+test('bondTab names the bond step; default is Profile', () => {
+  const rows = rosterStatus(chars, ['a'], { chars: { 1: b({ ...full, friendship: false }) } }, { ...opts, withFriendship: true });
+  assert.deepEqual(nextUp(rows), { id: 'a', name: 'Amber', tabs: ['Profile'] });
+  assert.deepEqual(nextUp(rows, 'Info').tabs, ['Info']);
+  assert.deepEqual(nextUp(rows, undefined).tabs, ['Profile']);
+  assert.equal(FRIENDSHIP_STEP.tab, 'Profile');
+  const [r] = rosterStatus(chars, ['a'], { chars: { 1: b(full) } }, { ...opts, withFriendship: true, bondTab: 'Info' });
+  assert.deepEqual(r.missing, ['friendship']);
+});

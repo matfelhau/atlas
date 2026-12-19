@@ -75,3 +75,48 @@ test('unowned characters are excluded; empty input gives []', () => {
 test('demo builds give no rows', () => {
   assert.deepEqual(friendshipRows(chars, ['a'], { demo: true, chars: { 1: read(9) } }, {}, opts), []);
 });
+
+import { bondText } from '../src/friendship.js';
+import { BOND } from '../src/games/genshin-bond.js';
+
+test('max 6 and close 4: 6 done, 5 and 4 close, 3 rest, 7 unread, togo counts to 6', () => {
+  const rows = friendshipRows(chars, all, { chars: { 1: read(6), 2: read(5), 3: read(4), 4: read(3), 5: read(7) } }, {}, { ...opts, max: 6, close: 4 });
+  const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+  assert.deepEqual([by.a.group, by.a.togo], ['done', 0]);
+  assert.deepEqual([by.b.group, by.b.togo], ['close', 1]);
+  assert.deepEqual([by.c.group, by.c.togo], ['close', 2]);
+  assert.deepEqual([by.d.group, by.d.togo], ['rest', 3]);
+  assert.deepEqual([by.e.group, by.e.level], ['unknown', null]);
+  assert.equal(friendshipRows(chars, ['a'], { chars: { 1: read(-1) } }, {}, { ...opts, max: 6 })[0].group, 'unknown');
+});
+
+test('default enkaOf uses c.enka and falls back to c.id', () => {
+  const list = [{ id: 'x', name: 'X', enka: 7 }, { id: 'y', name: 'Y' }];
+  const rows = friendshipRows(list, ['x', 'y'], { chars: { 7: read(9), y: read(3) } }, {});
+  const by = Object.fromEntries(rows.map((r) => [r.id, r.level]));
+  assert.deepEqual(by, { x: 9, y: 3 });
+});
+
+test('bondText: Genshin strings equal the old literals, Trust strings, singular and plural', () => {
+  const g = bondText(BOND);
+  assert.deepEqual([g.mode, g.heading], ['Friendship', 'Friendship']);
+  assert.equal(g.sub, 'Companionship level per character and who is closest to level 10.');
+  assert.equal(g.top, 'Closest to level 10');
+  assert.equal(g.none, 'No one is at level 8 or higher yet.');
+  assert.equal(g.hint('Amber'), 'Open Amber and look at Profile.');
+  assert.equal(g.demo, 'Demo data has no friendship levels.');
+  assert.equal(g.noOwned, 'Mark characters as owned to see friendship levels.');
+  assert.equal(g.togo(1), '1 level to level 10');
+  assert.equal(g.togo(3), '3 levels to level 10');
+  const t = bondText({ name: 'Trust', level: 'Trust level', max: 6, close: 4, tab: 'Info' });
+  assert.equal(t.mode, 'Trust');
+  assert.equal(t.sub, 'Trust level per character and who is closest to level 6.');
+  assert.equal(t.none, 'No one is at level 4 or higher yet.');
+  assert.equal(t.hint('Ellen'), 'Open Ellen and look at Info.');
+  assert.equal(t.noOwned, 'Mark characters as owned to see trust levels.');
+  assert.equal(t.togo(1), '1 level to level 6');
+  const { togo: _a, hint: _b, ...u } = bondText(undefined);
+  const { togo: _c, hint: _d, ...gg } = g;
+  assert.deepEqual(u, gg);
+  assert.equal(bondText(undefined).togo(2), g.togo(2));
+});
