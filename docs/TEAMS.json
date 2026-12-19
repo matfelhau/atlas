@@ -117,17 +117,17 @@
           "name": "Hovedtester: hele flyten",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
-          "now": "Runde 4 ferdig: 0 feil i klikktesten, 3 småfeil fikset, ideene 31, 98, 124 og 126 testet mot spec.",
+          "now": "Runde 7 ferdig: 0 feil på 161 sider, åtte ideer testet mot spec, småfikser for tastatur og skjermleser.",
           "last": {
-            "text": "Skannerfikser og klikktesten finner karaktersidene igjen",
-            "pr": 186,
-            "at": "2026-12-18T12:50:00Z"
+            "text": "Søkefelt med navn, fokus tilbake etter Esc",
+            "pr": null,
+            "at": "2026-12-19T16:50:00Z"
           },
           "next": {
-            "text": "QA-runde med nisjetester «Tilgjengelighet»",
-            "at": "2026-12-18T16:17:00Z"
+            "text": "QA-runde med nisjetester «Data og oppgradering»",
+            "at": "2026-12-19T20:17:00Z"
           },
-          "updated": "2026-12-18T12:50:00Z"
+          "updated": "2026-12-19T16:50:00Z"
         },
         {
           "id": "test-tid",
@@ -185,17 +185,17 @@
           "name": "Nisjetester: tilgjengelighet",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY7MJnbL6aRQ6mxk1ZFFfYGT",
           "status": "hviler",
-          "now": "Fokus: Tastatur, kontrast, zoom 200 %, kompakt visning og smalt vindu (900 px).",
+          "now": "Smale vinduer og tastatur er i orden. Fant manglende navn på søkefelt og fokus som forsvinner (fikset), og at Home brekker ved 200 % zoom (backlog).",
           "last": {
-            "text": "Ikke kjørt ennå",
+            "text": "Første runde: smalt vindu, zoom, tastatur",
             "pr": null,
-            "at": null
+            "at": "2026-12-19T16:50:00Z"
           },
           "next": {
             "text": "Neste tur i rotasjonen",
-            "at": "2026-12-18T16:17:00Z"
+            "at": "2026-12-20T12:17:00Z"
           },
-          "updated": "2026-12-18T02:40:00Z"
+          "updated": "2026-12-19T16:50:00Z"
         },
         {
           "id": "test-data",
