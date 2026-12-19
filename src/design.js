@@ -43,6 +43,7 @@ export const BUTTON_CLASSES = {
   },
   // Formede kontroller der knappen ER innholdet (portrett, kort, rad). Ikke for vanlige handlinger.
   shaped: {
+    'tile-btn': 'A picture you can click, shared by image grids',
     'team-slot': 'Team builder slot (character portrait)',
     'sky-node': 'Constellation node on the character art',
     'bell-item': 'Row in the notification list',
