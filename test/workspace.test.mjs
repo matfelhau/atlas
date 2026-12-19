@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { menuFor, resolve, pick, LEGACY, GENRES } from '../src/workspace.js';
 
 const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
-const ALL = ['collections', 'characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds'];
+const ALL = ['collections', 'characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds', 'season-board'];
 const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
 
 test('mode runs follows Endgame in Progress, with a configured name and no tabs', () => {
@@ -98,7 +98,7 @@ test('life-sim template has Play, Season and Collect', () => {
   const g = { id: 'pp', genre: 'life-sim' };
   assert.deepEqual(keys(menuFor(g, ALL)), [
     ['play', ['overview', 'versions', 'journal']],
-    ['season', ['plan']],
+    ['season', ['board', 'plan']],
     ['collect', ['collections', 'characters', 'collection']],
   ]);
   assert.deepEqual(keys(menuFor(g, ['journal'])), [['play', ['overview', 'journal']]]);
@@ -272,7 +272,7 @@ test('Scanner has Health, Activity and Review, and the Scanner item shows the op
 test('Home journal (idea 72) is under Season after Plan, only with the homes feature, life-sim only', () => {
   const pp = { id: 'petit-planet', genre: 'life-sim' };
   const season = (f, g = pp) => menuFor(g, f).find((s) => s.key === 'season');
-  assert.deepEqual(season([...ALL, 'homes']).items.map((i) => i.key), ['plan', 'home-journal']);
+  assert.deepEqual(season([...ALL, 'homes']).items.map((i) => i.key), ['board', 'plan', 'home-journal']);
   const item = season(['homes']).items[0];
   assert.deepEqual([item.key, item.label, item.href, item.views], ['home-journal', 'Home journal', '#/game/petit-planet/home-journal', []]);
   assert.equal(menuFor(pp, ALL).flatMap((s) => s.items).some((i) => i.key === 'home-journal'), false, 'no homes feature, no page');
@@ -379,6 +379,14 @@ test('Versions has a Livestream view after Update day for every game with patche
     assert.equal(pick(m, { page: 'versions', view: 'livestream' }).view, 'livestream');
     assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
   }
+});
+
+test('Season board (spec 69) is the first Season page and only shows with feature season-board', () => {
+  const g = { id: 'pp', genre: 'life-sim' };
+  const season = (f) => menuFor(g, f).find((s) => s.key === 'season')?.items.map((i) => [i.key, i.label, i.href]);
+  assert.deepEqual(season(['season-board', 'goals']), [['board', 'Season board', '#/game/pp/board'], ['plan', 'Plan', '#/game/pp/plan']]);
+  assert.deepEqual(season(['goals']), [['plan', 'Plan', '#/game/pp/plan']]);
+  assert.equal(menuFor({ id: 'x', genre: 'gacha' }, ['season-board']).some((s) => s.key === 'season'), false);
 });
 
 test('Collections is the first Collect page for life-sim and only with the collections feature (idea 70)', () => {

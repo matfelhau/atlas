@@ -51,6 +51,7 @@ const EMPTY = {
   savings: {},
   scanlog: { entries: [] },
   scanned: {},
+  seasonBoard: {},
   seasons: {},
   sessionPlan: {},
   sessions: [],
