@@ -229,8 +229,8 @@ The Design team reviews every UI PR and every spec in `docs/specs/` with this li
 1. Create `electron/games/<id>.cjs` (copy `nte.cjs`) and add its id to `LIST` in `electron/games/index.cjs`. The field list is at the top of that file; `validate()` stops the app and the tests if a file is wrong.
 
 ```js
-module.exports = { id: 'wuwa', name: 'Wuthering Waves', short: 'WuWa', processes: ['Client-Win64-Shipping.exe'],
-  accent: '#9AD0FF', features: [], patches: { cycle: 42, open: '11:00 UTC+8', known: [['3.0', '2026-12-01']] } };
+module.exports = { id: 'my-game', name: 'My Game', short: 'MG', processes: ['MyGame.exe'],
+  accent: '#9AD0FF', features: [], patches: { cycle: 42, open: '11:00 UTC+8', known: [['1.0', '2026-01-01']] } };
 ```
 
 2. `processes` is the game's own .exe, never the launcher. `icon` and `art` are optional: without them Atlas draws an icon and a banner from the name and `accent`. Add real images to `public/` when you have them.
