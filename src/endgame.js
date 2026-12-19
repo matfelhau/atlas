@@ -15,7 +15,7 @@ const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const validDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parseDay(s)) && new Date(parseDay(s)).getDate() === Number(s.slice(8, 10));
 
 // Gyldige sykluser: ukjent modus, ugyldig dato, ukjent plass og fiender uten navn fjernes.
-export function cleanCycles(raw, modes) {
+export function cleanCycles(raw, modes, elementNames) {
   if (!Array.isArray(raw)) return [];
   const out = [];
   for (const c of raw) {
@@ -25,7 +25,7 @@ export function cleanCycles(raw, modes) {
     for (const h of c.halves) {
       if (!mode.halves.some((x) => x.slot === h?.slot)) continue;
       const enemies = (Array.isArray(h.enemies) ? h.enemies : []).filter((e) => str(e?.name)).map((e) => ({ name: str(e.name), boss: e.boss === true }));
-      const elements = (Array.isArray(h.elements) ? h.elements : []).map(str).filter(Boolean);
+      const elements = (Array.isArray(h.elements) ? h.elements : []).map(str).filter((e) => e && (!elementNames || elementNames.includes(e)));
       halves.push({ slot: h.slot, enemies, ...(elements.length ? { elements } : {}) });
     }
     if (halves.length) out.push({ mode: mode.name, start: str(c.start), source: str(c.source), halves });
@@ -88,10 +88,11 @@ export function share(rows) {
   return rows?.length ? rows.filter((r) => r.status === 'met').length / rows.length : 0;
 }
 
-// Fire eide figurer til en halvdel: element i `elements`, så andel mål nådd, så sjeldenhet, så navn. null med færre enn fire.
+// Fire eide figurer til en halvdel eller boss: element i `elements` (ikke i `avoid`), så andel mål nådd, så sjeldenhet, så navn. null med færre enn fire.
 export function suggestTeam(half, ctx, used = new Set()) {
   const want = half?.elements || [];
-  const pool = [...(ctx.owned || [])].filter((id) => ctx.chars?.[id] && !used.has(id));
+  const skip = half?.avoid || [];
+  const pool = [...(ctx.owned || [])].filter((id) => ctx.chars?.[id] && !used.has(id) && !skip.includes(ctx.chars[id].element));
   const key = (id) => [want.includes(ctx.chars[id].element) ? 1 : 0, share(ctx.rows?.[id]), ctx.chars[id].rarity || 0];
   pool.sort((a, b) => {
     const ka = key(a), kb = key(b);

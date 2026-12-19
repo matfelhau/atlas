@@ -369,3 +369,20 @@ test('resultStats: "Deepest, last read" is the depth of the newest sure run, not
   assert.equal(onlyUnsure[0].latest, null);
   assert.equal(resultStats(onlyUnsure, 36, game, A, now).depth, null);
 });
+
+test('suggestTeam leaves out avoid elements, and without avoid gives the same team as before', () => {
+  const all = Object.fromEntries([['a', 'Pyro'], ['b', 'Hydro'], ['c', 'Hydro'], ['d', 'Electro'], ['e', 'Electro'], ['f', 'Cryo']].map(([id, element]) => [id, { name: id, element, rarity: 5 }]));
+  const ctx = { owned: new Set(Object.keys(all)), chars: all, rows: {} };
+  assert.deepEqual(suggestTeam({ elements: [] }, ctx), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(suggestTeam({ elements: [], avoid: [] }, ctx), ['a', 'b', 'c', 'd']);
+  assert.equal(suggestTeam({ avoid: ['Pyro', 'Hydro'] }, ctx), null, 'only three left');
+  assert.deepEqual(suggestTeam({ avoid: ['Pyro'] }, ctx), ['b', 'c', 'd', 'e']);
+  assert.deepEqual(suggestTeam({ elements: ['Electro'], avoid: ['Hydro'] }, ctx), ['d', 'e', 'a', 'f']);
+});
+
+test('cleanCycles removes elements the game does not have when given the element names', () => {
+  const [c] = cleanCycles([cyc('Spiral Abyss', '2026-12-16', [half({ elements: ['Imaginary', 'Pyro'] })])], MODES, ['Pyro', 'Hydro']);
+  assert.deepEqual(c.halves[0].elements, ['Pyro']);
+  const [d] = cleanCycles([cyc('Spiral Abyss', '2026-12-16', [half({ elements: ['Imaginary'] })])], MODES, ['Pyro', 'Hydro']);
+  assert.equal('elements' in d.halves[0], false);
+});
