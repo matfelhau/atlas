@@ -130,6 +130,7 @@ The scales live in `src/design.js` (`FONT_SIZES`, `RADII`, `SPACING`). Change th
 | `.kv-row` | Shared row: text on the left, value, chip or small button on the right. Global, never restyled per page (only padding may be tightened). |
 | `.set-row` | Row with a title and a muted description on the left and a control on the right (Settings, and widgets that need a description line). |
 | `.row-btn` | A whole list row you can select (project lists, pick lists). The selected row has `aria-pressed="true"`. Use this instead of a new per-feature row button. |
+| `.tile-btn` | A picture you can click, shared by image grids. Caption below the image, 8 px corners and a visible keyboard focus ring. |
 | `.faded` | Something that exists but is not active (a game on a break, a skipped reveal): 55% opacity, images in greyscale. |
 | `SideMenu` (`.ws-menu`) | Grouped navigation for game pages and Insights above six views. The current link uses `on`. |
 | `.tabs` | Page tabs: muted links, the active one white with a 2 px accent underline. |

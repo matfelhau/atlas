@@ -14,7 +14,7 @@ export const CHANGELOG = [
       { title: 'Screen scanner', text: 'Reads Genshin character screens and shows what changed.' },
     ],
     items: [
-      { type: 'improved', area: 'Stats and records', text: 'Find Insights views in a side menu grouped by Reports, Play and Ahead' },
+      { type: 'new', area: 'Games', text: 'Browse and tag Genshin screenshots by day and play session' },
       { type: 'new', area: 'Games', text: 'Track achievement counts and map exploration in Genshin Impact' },
       { type: 'new', area: 'Characters', text: 'Rank your characters and add a personal note for each one' },
       { type: 'new', area: 'Characters', text: 'See which characters appear most often in your saved teams' },
@@ -95,6 +95,8 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Planning', text: 'Star Rail pull odds show the next patch' },
 
       // Stats and records
+      { type: 'new', area: 'Stats and records', text: 'Mark time away from a session in the Journal to correct your play time' },
+      { type: 'improved', area: 'Stats and records', text: 'Find Insights views in a side menu grouped by Reports, Play and Ahead' },
       { type: 'new', area: 'Stats and records', text: 'First 30 days in Insights: how a new game went, with day-by-day play and milestones' },
       { type: 'new', area: 'Stats and records', text: 'Attention shift in Insights: hours per month and share of play time per game' },
       { type: 'new', area: 'Stats and records', text: 'Join short breaks: a game you restart quickly counts as one session' },
