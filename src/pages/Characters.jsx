@@ -9,7 +9,7 @@ import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 import { SelectBar, ExportSheet } from './SelectBar.jsx';
 import { startState, toggle, pickRange, bulkState, applyOwned, applyWish, buildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
-import { sheetLayout } from '../sheetLayout.js';
+import { sheetLayout, sheetAvailHeight } from '../sheetLayout.js';
 import { rosterRows } from '../roster.js';
 
 // Skannemodusene (idé 75 og 119) er sidetilstand, ikke lagret. Lenker kan åpne dem: #/game/genshin/characters/scan-status.
@@ -56,13 +56,17 @@ function Roster({ gameId, gameName = '', mod, owned, builds, query: initial = ''
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selecting]);
-  // Kortstørrelsen i bildearket regnes ut fra bredden på arket og høyden på vinduet, så hele arket er synlig (også 860 x 560).
+  // Kortstørrelsen i bildearket regnes ut fra bredden på arket og høyden på innholdsområdet (vinduet minus det som ligger over), så hele arket er synlig (også 860 x 560).
   const sheetCount = sel.length;
   useEffect(() => {
     if (!sheet) { setCell(null); return undefined; }
     const fit = () => {
       const el = sheetRef.current;
-      if (el) setCell(sheetLayout({ width: el.clientWidth, height: window.innerHeight - 16 }, sheetCount).cell);
+      if (!el) return;
+      // Innholdsområdet starter under tittellinjen: regn høyden fra toppen av det, ikke fra toppen av vinduet.
+      const main = el.closest('.main');
+      const top = main ? main.getBoundingClientRect().top : 0;
+      setCell(sheetLayout({ width: el.clientWidth, height: sheetAvailHeight(window.innerHeight, top) }, sheetCount).cell);
     };
     fit();
     window.addEventListener('resize', fit);

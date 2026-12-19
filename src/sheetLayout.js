@@ -14,3 +14,9 @@ export function sheetLayout(avail, count, o = SHEET) {
   const height = o.head + o.padY + rows * (cell + o.nameH) + (rows - 1) * o.gap;
   return { cell, rows, width, height, fits: width <= avail.width && height <= avail.height };
 }
+
+// Høyden arket faktisk kan bruke: vinduets høyde minus det som ligger over arket (tittellinje/topplinje, målt som
+// toppen av innholdsområdet) og luft nederst. Vinduets hele høyde er for mye, og fitRect kan da si "ikke klippet" feil.
+export function sheetAvailHeight(windowHeight, offsetTop = 0, bottomPad = 16) {
+  return Math.max(0, Math.floor(windowHeight - Math.max(0, offsetTop) - bottomPad));
+}

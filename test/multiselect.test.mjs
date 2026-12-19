@@ -190,7 +190,7 @@ test('M29: selecting Amber and Furina, then searching Amber, shows one hidden; c
   assert.equal(hiddenCount([], searched), 0);
 });
 
-import { sheetLayout } from '../src/sheetLayout.js';
+import { sheetLayout, sheetAvailHeight } from '../src/sheetLayout.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -256,4 +256,29 @@ test('wishlist: a real list the window has already received keeps demo character
   const d2 = { wishlist: {} };
   demo.saveWishlist(d2, ['genshin'], 'genshin', ['neuvillette', 'mavuika', 'amber'], true);
   assert.deepEqual(d2.wishlist.genshin, ['amber']);
+});
+
+test('sheet is sized against the content area, not the whole window (860 x 560 and 1400 x 560)', () => {
+  const top = 52; // tittellinje/topplinje over innholdsområdet
+  assert.equal(sheetAvailHeight(560, top, 16), 492);
+  for (const [win, width] of [[{ width: 860, height: 560 }, 620], [{ width: 1400, height: 560 }, 1100]]) {
+    const avail = sheetAvailHeight(win.height, top, 16);
+    const l = sheetLayout({ width, height: avail }, 40);
+    assert.equal(l.rows, 4);
+    assert.ok(l.fits && l.height <= avail, `${win.width}: ${l.height} vs ${avail}`);
+    const r = fitRect({ x: 20, y: top, width: l.width, height: l.height }, win);
+    assert.equal(r.clipped, false);
+    assert.equal(r.height, l.height);
+  }
+  // Mot hele vinduet (gammel regning) ville 1400 x 560 gi 551 px høyde mot 492 tilgjengelig.
+  const old = sheetLayout({ width: 1400, height: 560 - 16 }, 40);
+  assert.ok(old.height > sheetAvailHeight(560, top, 16));
+});
+test('sheet that cannot fit even at the smallest card size reports clipped', () => {
+  const avail = sheetAvailHeight(300, 52, 16); // 232
+  const l = sheetLayout({ width: 1100, height: avail }, 40);
+  assert.equal(l.fits, false);
+  assert.ok(l.height > avail);
+  assert.equal(fitRect({ x: 20, y: 52, width: l.width, height: l.height }, { width: 1400, height: 300 }).clipped, true);
+  assert.equal(sheetAvailHeight(10, 52, 16), 0);
 });
