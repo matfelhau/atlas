@@ -332,3 +332,28 @@ test('gear writes keep other collections on disk without exposing unvalidated fi
   assert.deepEqual(updated.genshin.extras, sibling.extras);
   assert.deepEqual(data.test, sibling);
 });
+
+test('unlisted Equipped name keeps a known owner and never turns the piece into confirmed unused', () => {
+  const known = G.recordScan({}, IDS, 'genshin', { char: 'yelan', patch: { relic: relic() } }, 1);
+  const after = G.recordScan(known, IDS, 'genshin', { char: null, unknownOwner: true, patch: { relic: relic() } }, 2);
+  assert.equal(after.genshin.pieces.length, 1);
+  assert.equal(after.genshin.pieces[0].char, 'yelan');
+  assert.equal(after.genshin.pieces[0].at, 2);
+  assert.equal(after.genshin.last.char, 'yelan');
+});
+
+test('unlisted Equipped name with no prior owner is stored as unknown owner', () => {
+  const r = G.recordScan({}, IDS, 'genshin', { char: null, unknownOwner: true, patch: { relic: relic() } }, 1);
+  assert.equal(r.genshin.pieces[0].char, null);
+  assert.equal(r.genshin.pieces[0].unknown, true);
+  assert.equal(r.genshin.last.unknown, true);
+  assert.equal(G.cleanGear(r).genshin.pieces[0].unknown, true, 'survives a reload');
+});
+
+test('no Equipped line is confirmed unused and clears an earlier unknown or owner', () => {
+  const unknown = G.recordScan({}, IDS, 'genshin', { char: null, unknownOwner: true, patch: { relic: relic() } }, 1);
+  const plain = G.recordScan(unknown, IDS, 'genshin', { char: null, unknownOwner: false, patch: { relic: relic() } }, 2);
+  assert.equal(plain.genshin.pieces[0].char, null);
+  assert.equal(plain.genshin.pieces[0].unknown, undefined);
+  assert.equal(plain.genshin.last.unknown, undefined);
+});

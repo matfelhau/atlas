@@ -136,6 +136,11 @@ test('parseInventoryPiece matches "Equipped: {name}" against the characters', ()
   assert.equal(parseInventoryPiece(`${PIECE}\nequipped : mualani`, invData).char, 'mualani');
   assert.equal(parseInventoryPiece(`${PIECE}\nEquipped: Someone Unlisted`, invData).char, null);
   assert.equal(parseInventoryPiece(`${PIECE}\nEquipped:`, invData).char, null);
+  // An unmatched name is not the same as no Equipped line: only the second means confirmed unused.
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped: Someone Unlisted`, invData).unknownOwner, true);
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped:`, invData).unknownOwner, true);
+  assert.equal(parseInventoryPiece(PIECE, invData).unknownOwner, false);
+  assert.equal(parseInventoryPiece(`${PIECE}\nEquipped: Mualani`, invData).unknownOwner, false);
 });
 
 test('parseInventoryPiece gives null for text that is not an artifact', () => {

@@ -37,7 +37,8 @@ function cleanLast(l) {
   if (!plain(l)) return null;
   const relic = cleanRelic(l.relic);
   if (!relic || !num(l.at) || l.at < 0) return null;
-  return { relic, char: id(l.char) ? l.char : null, at: l.at, owner: id(l.owner) ? l.owner : null };
+  const char = id(l.char) ? l.char : null;
+  return { relic, char, at: l.at, owner: id(l.owner) ? l.owner : null, ...(l.unknown === true && !char ? { unknown: true } : {}) };
 }
 
 const MAX_WEAPONS = 500;
@@ -128,7 +129,9 @@ function cleanPiece(p) {
   if (!plain(p)) return null;
   const relic = cleanRelic(p.relic);
   if (!relic || !id(p.id) || !num(p.at) || p.at < 0) return null;
-  return { id: p.id, relic, char: id(p.char) ? p.char : null, at: p.at };
+  const char = id(p.char) ? p.char : null;
+  // unknown: read as "Equipped: {name}" with a name we could not match, so nobody can be ruled out. Never set together with char.
+  return { id: p.id, relic, char, at: p.at, ...(p.unknown === true && !char ? { unknown: true } : {}) };
 }
 
 // Renser én domenerunde: { at, domain, five, four }. domain er 1 til 60 tegn eller null; five og four er heltall 0 til 20.
@@ -149,7 +152,7 @@ function cleanRun(r) {
 function cappedPieces(list) {
   const extra = list.length - MAX_PIECES;
   if (extra <= 0) return list;
-  const order = [...list].sort((a, b) => (a.char === null ? 0 : 1) - (b.char === null ? 0 : 1) || a.at - b.at);
+  const order = [...list].sort((a, b) => (a.char === null && !a.unknown ? 0 : 1) - (b.char === null && !b.unknown ? 0 : 1) || a.at - b.at);
   const drop = new Set(order.slice(0, extra));
   return list.filter((p) => !drop.has(p));
 }
@@ -163,16 +166,25 @@ function levelled(old, now) {
 
 // Én lesing inn i listen. Samme signatur oppdaterer at og char; ett entydig lavere nivå erstattes; ellers legges den til.
 // Gir den nye listen, eller null når artefakten er ugyldig.
-function upsertPiece(pieces, relic, char, now) {
+// unknown = true: the piece says "Equipped: {name}" with a name we could not match. That never erases a known character
+// and never counts as unused: it keeps the earlier character, or marks the piece as unknown owner.
+function upsertPiece(pieces, relic, char, now, unknown = false) {
   const r = cleanRelic(relic);
   if (!r || !num(now) || now < 0) return null;
   const piece = { id: pieceId(r), relic: r, char: id(char) ? char : null, at: now };
+  if (unknown && !piece.char) piece.unknown = true;
   const list = Array.isArray(pieces) ? pieces : [];
   const sig = signature(r);
+  // Applies a read to an older copy of the piece: an unmatched name keeps the older character.
+  const merge = (old, base) => {
+    if (!piece.unknown) return { ...base, char: piece.char, unknown: undefined };
+    return { ...base, char: id(old.char) ? old.char : null, unknown: id(old.char) ? undefined : true };
+  };
+  const clean = (p) => { if (p.unknown === undefined) delete p.unknown; return p; };
   const same = list.find((p) => signature(p.relic) === sig);
-  if (same) return list.map((p) => (p === same ? { ...p, at: now, char: piece.char } : p));
+  if (same) return list.map((p) => (p === same ? clean(merge(same, { ...p, at: now })) : p));
   const up = list.filter((p) => levelled(p.relic, r));
-  if (up.length === 1) return list.map((p) => (p === up[0] ? piece : p));
+  if (up.length === 1) return list.map((p) => (p === up[0] ? clean(merge(up[0], { ...piece })) : p));
   return cappedPieces([...list, piece]);
 }
 
@@ -311,11 +323,15 @@ function applyGear(all, gameIds, gameId, value, owned = [], schema) {
 function recordScan(all, gameIds, gameId, result, now) {
   const relic = cleanRelic(result?.patch?.relic);
   if (!relic) return null;
-  const char = id(result.char) ? result.char : null;
+  let char = id(result.char) ? result.char : null;
+  const unknown = result.unknownOwner === true && !char;
   const prev = cleanGear(all)[gameId]?.last;
-  const keep = prev && prev.char === char && signature(prev.relic) === signature(relic) ? prev.owner : null;
-  const next = applyGear(all, gameIds, gameId, { last: { relic, char, at: now, owner: keep } });
-  const pieces = next && upsertPiece(next[gameId].pieces, relic, char, now);
+  const sameRelic = !!prev && signature(prev.relic) === signature(relic);
+  // An unmatched "Equipped" name keeps what we knew about this piece instead of overwriting it.
+  if (unknown && sameRelic) char = prev.char;
+  const keep = sameRelic && (unknown || prev.char === char) ? prev.owner : null;
+  const next = applyGear(all, gameIds, gameId, { last: { relic, char, at: now, owner: keep, ...(unknown && !char ? { unknown: true } : {}) } });
+  const pieces = next && upsertPiece(next[gameId].pieces, relic, result.char, now, unknown);
   return pieces && { ...next, [gameId]: { ...next[gameId], pieces } };
 }
 

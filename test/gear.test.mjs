@@ -524,3 +524,17 @@ test('invStats: unknown-owner rows are not counted as Unused', () => {
   const rows = [row({ wearer: 'a' }), row({ wearer: null, ownerUncertain: true }), row({ wearer: null })];
   assert.deepEqual(invStats(rows, rows.map(() => ({ kind: 'unknown' }))), { read: 3, equipped: 1, unused: 1, fodder: 0 });
 });
+
+test('inventory: unlisted Equipped name is unknown owner, never unused or removable; no line stays removable', () => {
+  const [unknown] = inventory([piece({ char: null, unknown: true })], {});
+  assert.equal(unknown.ownerUncertain, true);
+  assert.equal(unknown.removable, false);
+  assert.equal(unknown.wearer, null);
+  const [kept] = inventory([piece({ char: 'yelan' })], {});
+  assert.equal(kept.removable, false, 'known character not in any build stays unknown, not unused');
+  const [unused] = inventory([piece({ char: null })], {});
+  assert.equal(unused.ownerUncertain, false);
+  assert.equal(unused.removable, true);
+  const [fromLast] = inventory([piece({ char: null })], {}, (x) => x, { relic: piece().relic, char: null, unknown: true, at: 1, owner: null });
+  assert.equal(fromLast.removable, false);
+});

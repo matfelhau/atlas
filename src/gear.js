@@ -97,7 +97,7 @@ export function pieceOwner(piece, builds) {
   if (wearers.length) return { owner: wearers[0], known: true, uncertain: false };
   // Confirmed unused: no build holds it and nothing contradicts that. A piece read on a character screen is contradicted
   // once that character no longer wears it (moved on, or no build loaded to tell), so we do not know who has it: unknown.
-  return piece.char ? { owner: null, known: false, uncertain: true } : { owner: null, known: true, uncertain: false };
+  return piece.char || piece.unknown ? { owner: null, known: false, uncertain: true } : { owner: null, known: true, uncertain: false };
 }
 
 export function ownerStatus(last, builds) {
@@ -177,7 +177,7 @@ export function weaponStats(rows) {
 // last (optional) is the last scan: a confirmed owner that contradicts the builds makes that piece's owner uncertain.
 export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = null) {
   const lastSig = last?.relic ? signature(last.relic) : null;
-  const stateOf = (p) => pieceOwner({ relic: p.relic, char: p.char ?? null, owner: lastSig && signature(p.relic) === lastSig ? last.owner ?? null : null }, builds);
+  const stateOf = (p) => pieceOwner({ relic: p.relic, char: p.char ?? null, unknown: p.unknown === true || (!!lastSig && signature(p.relic) === lastSig && last.unknown === true), owner: lastSig && signature(p.relic) === lastSig ? last.owner ?? null : null }, builds);
   const worn = new Map();
   for (const [char, build] of Object.entries(builds || {})) {
     for (const relic of build?.relics || []) {

@@ -506,16 +506,17 @@ async function bag(s, frames, now) {
 }
 
 // Artefakt-inventaret (idé 96): detaljpanelet til ett valgt artefakt: samme tekst som karakterskjermen gir, pluss en linje
-// "Equipped: {navn}" når en karakter har det på seg. Gir { relic, char } (char er null uten linje, eller når navnet ikke finnes),
+// "Equipped: {navn}" når en karakter har det på seg. Gir { relic, char } (char er null uten linje, eller når navnet ikke finnes; unknownOwner er true når linjen finnes uten treff),
 // eller null når teksten ikke er et artefakt. Ordlyden "Equipped:" må kontrolleres mot ekte skjermbilder.
-const EQUIPPED = /^equipped\s*[:\uff1a]\s*(.+)$/i;
+const EQUIPPED = /^equipped\s*[:\uff1a]\s*(.*)$/i;
 function parseInventoryPiece(text, data) {
   const relic = parseArtifact(String(text ?? ''), data?.sets || []);
   if (!relic || !relic.main) return null;
   const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const eq = lines.map((l) => EQUIPPED.exec(l)).find(Boolean);
   const hit = eq ? findName([eq[1]], data?.characters || []) : null;
-  return { relic, char: hit ? hit.id : null };
+  // unknownOwner: an Equipped line whose name did not match. Different from no line at all (confirmed unused).
+  return { relic, char: hit ? hit.id : null, unknownOwner: !!eq && !hit };
 }
 
 // Går gjennom handleren relic som en lesing på karakterskjermen, så Gear.recordScan oppdaterer både "Just scanned" og listen.
@@ -526,7 +527,7 @@ async function inventory(s, frames, now) {
     if (!a) continue;
     const read = parseInventoryPiece(a.text, s.data);
     if (!read) continue;
-    s.emit('inventory', { char: read.char, patch: { relic: read.relic }, screen: 'inventory' });
+    s.emit('inventory', { char: read.char, unknownOwner: read.unknownOwner, patch: { relic: read.relic }, screen: 'inventory' });
     s.onRead?.({
       at: now, char: read.char, screen: 'inventory', status: 'saved', changed: 1, fields: ['relic'],
       ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
