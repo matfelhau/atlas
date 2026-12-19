@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shouldCloseForm } from '../src/dexForm.js';
+import { shouldCloseForm, draftKey } from '../src/dexForm.js';
 
 test('a reply closes the session it was sent from', () => {
   assert.equal(shouldCloseForm(1, 1), true);
@@ -22,4 +22,14 @@ test('step clicks (no session) never close a form', () => {
   assert.equal(shouldCloseForm(3, null), false);
   assert.equal(shouldCloseForm(3, undefined), false);
   assert.equal(shouldCloseForm(null, null), false);
+});
+test('same session, draft changed after sending (save 96, type 98): the reply keeps the form open', () => {
+  assert.equal(shouldCloseForm(1, 1, draftKey('98', ''), draftKey('96', '')), false);
+  assert.equal(shouldCloseForm(1, 1, draftKey('96', '12'), draftKey('96', '1')), false, 'total changes count too');
+});
+test('same session, draft unchanged: the reply closes the form', () => {
+  assert.equal(shouldCloseForm(1, 1, draftKey('96', '100'), draftKey('96', '100')), true);
+});
+test('changed draft in another session still never closes', () => {
+  assert.equal(shouldCloseForm(2, 1, draftKey('96', ''), draftKey('96', '')), false);
 });

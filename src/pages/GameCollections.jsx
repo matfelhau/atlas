@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { shouldCloseForm } from '../dexForm.js';
+import { shouldCloseForm, draftKey } from '../dexForm.js';
 import { rows as dexRows, kpis as dexKpis, changes as dexChanges, hasValues, MAX_COUNT } from '../dex.js';
 import { uiDate } from '../labels.js';
 import { clock } from '../time.js';
@@ -43,12 +43,14 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
   const edit = (r) => { openRef.current = ++counter.current; setEditing(r.id); setRefused(''); setHave(r.have === null || sample ? '' : String(r.have)); setTotal(r.total === null || sample ? '' : String(r.total)); };
   // The page only reports success once the main process has accepted the count.
   // A late reply only closes the form session it was sent from, never one opened since.
-  const send = (value, session = null) => Promise.resolve(onSave(value)).then((saved) => {
+  const draftRef = useRef('');
+  draftRef.current = draftKey(have, total);
+  const send = (value, session = null, sentDraft = null) => Promise.resolve(onSave(value)).then((saved) => {
     if (saved === false) { setRefused('Could not save that count.'); return; }
     setRefused('');
-    if (shouldCloseForm(openRef.current, session)) closeForm();
+    if (shouldCloseForm(openRef.current, session, draftRef.current, sentDraft)) closeForm();
   });
-  const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, openRef.current); };
+  const save = () => { if (ok) send({ cat: editing, have: nHave, total: nTotal }, openRef.current, draftKey(have, total)); };
   // Main takes the step from the stored count, so two quick clicks add two.
   const step = (r, by) => send({ cat: r.id, by });
 
