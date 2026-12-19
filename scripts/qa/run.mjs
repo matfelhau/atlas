@@ -70,7 +70,7 @@ async function pageInfo(page) {
           const cs = getComputedStyle(e);
           if (cs.overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2) clipped.push({ panel: name(e), by: e.scrollWidth - e.clientWidth });
         }
-        for (const e of main.querySelectorAll('.w-head, .w-note, .big, .stat-value, .label, h1, h2, h3')) {
+        for (const e of main.querySelectorAll('.w-head, .w-note, .big, .stat-value, .label, .stat .chip, h1, h2, h3')) {
           if (!shown(e) || floating(e) || e.closest('.cards, .card')) continue;
           if (getComputedStyle(e).overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1) clipped.push({ text: e.textContent.trim().slice(0, 40) });
         }
