@@ -201,7 +201,7 @@ function state() {
     passesDemo: dd.passes ? Object.keys(passes) : [],
     checkin: Checkin.read(dd.checkin || store.data.checkin, games, Date.now()), // dager markert som incheckede per spill (electron/checkin.cjs); demo-verdier bare i minnet
     checkinDemo: Object.keys(dd.checkin || {}), // spill der checkin over er demo-data
-    cooldownsDemo: Object.keys(dd.cooldowns || {}), // spill der cooldowns over er demo-data
+    cooldownsDemo: dd.cooldownsDemo || [], // spill der cooldowns over er demo-data
     pins: Pins.readPins(store.data.pins), // pins, nylig besøkt og favorittspill (electron/pins.cjs)
     visit: Visit.readVisit(store.data.visit), // sist åpnet, for Today › Since last time (electron/visit.cjs)
     inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
@@ -695,10 +695,13 @@ ipcMain.handle('set-stamina', (_e, gameId, value) => {
 });
 // Cooldowns: start en timer ("Started now" med en lengde), "Collected", eller fjern (action null). Validering i electron/cooldowns.cjs.
 ipcMain.handle('set-cooldown', (_e, gameId, id, action) => {
-  const next = Cooldowns.applyCooldown(Cooldowns.read(store.data.cooldowns, games, Date.now()), games, gameId, id, action, Date.now());
+  const now = Date.now();
+  const next = Cooldowns.applyCooldown(Cooldowns.read(store.data.cooldowns, games, now), games, gameId, id, action, now);
   if (!next) return false;
   store.data.cooldowns = next;
   store.save();
+  // Removal uses the timestamp assigned here, not the optimistic renderer timestamp.
+  if (action?.add) push();
   return true;
 });
 ipcMain.handle('set-pass', (_e, gameId, passId, change) => {
