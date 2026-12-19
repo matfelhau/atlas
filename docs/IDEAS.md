@@ -77,10 +77,10 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M16, Restore preview (155):** **Taken** (155 picked 2026-12-18). Maya would prioritise 155 among 154–159. When the player only wants one build back, it must be visible if a full restore also deletes yesterday's sessions. Show "Removed" first with concrete examples, and make "Save today's archive first" available from the preview. An unknown format or an unreadable part stops the whole restore; never show false zeros or write partially. Test: an older backup lacks two new sessions → show both under "Removed"; Cancel changes nothing. (Maya, 2026-12-18).
 - **M17, Spoiler covers (159) + Gallery (109) + Story progress (116):** **Dropped** together with 159 (Mathias dropped 159 on 2026-12-18). The player should not have to see the picture to hide it: let them mark it from a neutral card, and use the same cover in the gallery, in search and in any recently-viewed lists in Atlas. Unknown quest status must not open the picture; "Show once" reveals only that one card and saves no new setting. Test: search for the screenshot's spoiler title before the quest is done → no title, thumbnail or hit that gives it away. (Maya, 2026-12-18).
 - **M18, Gear conflicts (134) + Team builder (13) + Artifact inventory (96) + Artifact upgrade history (156):** **Waiting for Mathias.** Recommendation: yes, pick 134 in this narrower form. Make it a check for two teams in the same Abyss setup, not a fixed warning on every team: sharing gear between an exploration team and a boss team is fine, and matching numbers alone do not prove it is the same physical artifact. On Teams (13), show "1 shared artifact" only when the two teams are chosen for the same setup and the inventory (96) confirms the same piece. If the scan cannot tell two identical pieces apart, show "Check gear" for that row, not a red conflict. Use the same piece identity as 156 instead of a new system. Test: one confirmed piece → one conflict; two identical but separate pieces → none; ambiguous scan → no certain conflict. 134 is undecided, so Mathias decides (Maya, 2026-12-18).
-- **M19, Atlas storage (163) + Restore preview (155):** **Waiting for Mathias.** Recommendation: yes, pick 163 with this. Maya would prioritise 163 among 160–164, but "Clean up" should only empty cache that Atlas can make again. Backups are not cache: show them separately with date, size and preview (155). A space limit must never automatically remove the last readable copy or the "Before restore" copy. Test: 600 MB cache and one readable backup → quick clean-up frees 600 MB and the backup is untouched. 163 is not picked, so Mathias decides (Maya, 2026-12-18).
-- **M20, Tray quick view (164) + Tray panel (19) + Today view (44) + Busy day (144):** **Waiting for Mathias.** Recommendation: yes, pick 164 in this form. Do not make a new checklist: with five minutes to spare, the player wants to know what is actually urgent. Show the top confirmed action per game from the same list and in the same order as Today, with a link to the rest. If Busy day (144) is on, the tray must not bring back tasks the player just hid. Test: Genshin is done, Star Rail has one confirmed deadline and ZZZ has unknown status → show only the HSR action; do not say ZZZ is done. 164 is not picked, so Mathias decides (Maya, 2026-12-18).
-- **M21, Drive disc goals (ZZZ) (162) + Artifact inventory (96) + Team builder (13):** **Waiting for Mathias.** Recommendation: yes, pick 162 in this form; Maya would take it before M22. Sites like Prydwen (https://www.prydwen.gg/zenless/characters/anby-demara, given by Maya, not checked from here) make recommended sets easy to find. Atlas should instead answer "can I use this with the discs I have?". On the same Gear page: show whether the set can be equipped, whether it needs a disc taken from another agent, or whether the scan cannot confirm it. Show only what is missing for the setup the player chose. Test: four matching discs spread over only three slots do not make a finished 4-piece set. Missing scan data does not mean "you do not own it". 162 is not picked, so Mathias decides (Maya, 2026-12-18).
-- **M22, When you play (160) + Correct play time (154):** **Waiting for Mathias.** Recommendation: yes, pick 160 with this. Use corrected play time in the heatmap. On Home a minute counts only once even if two games are open. Per game, show that game's own recorded sessions minus time the player marked as away. Test: Genshin 18:00–20:00 with the first hour marked away, and HSR 18:30–19:30, give 90 minutes in total on Home, not 120. 160 is not picked, so Mathias decides (Maya, 2026-12-18).
+- **M19, Atlas storage (163) + Restore preview (155):** **Taken** (163 was picked 2026-12-19; built into spec 163). Maya would prioritise 163 among 160–164, but "Clean up" should only empty cache that Atlas can make again. Backups are not cache: show them separately with date, size and preview (155). A space limit must never automatically remove the last readable copy or the "Before restore" copy. Test: 600 MB cache and one readable backup → quick clean-up frees 600 MB and the backup is untouched. 163 is not picked, so Mathias decides (Maya, 2026-12-18).
+- **M20, Tray quick view (164) + Tray panel (19) + Today view (44) + Busy day (144):** **Taken** (164 was picked 2026-12-19; built into spec 164). Do not make a new checklist: with five minutes to spare, the player wants to know what is actually urgent. Show the top confirmed action per game from the same list and in the same order as Today, with a link to the rest. If Busy day (144) is on, the tray must not bring back tasks the player just hid. Test: Genshin is done, Star Rail has one confirmed deadline and ZZZ has unknown status → show only the HSR action; do not say ZZZ is done. 164 is not picked, so Mathias decides (Maya, 2026-12-18).
+- **M21, Drive disc goals (ZZZ) (162) + Artifact inventory (96) + Team builder (13):** **Taken** (162 was picked 2026-12-19; built into spec 162). Maya would take it before M22. Sites like Prydwen (https://www.prydwen.gg/zenless/characters/anby-demara, given by Maya, not checked from here) make recommended sets easy to find. Atlas should instead answer "can I use this with the discs I have?". On the same Gear page: show whether the set can be equipped, whether it needs a disc taken from another agent, or whether the scan cannot confirm it. Show only what is missing for the setup the player chose. Test: four matching discs spread over only three slots do not make a finished 4-piece set. Missing scan data does not mean "you do not own it". 162 is not picked, so Mathias decides (Maya, 2026-12-18).
+- **M22, When you play (160) + Correct play time (154):** **Taken** (160 was picked 2026-12-19; built into spec 160). Use corrected play time in the heatmap. On Home a minute counts only once even if two games are open. Per game, show that game's own recorded sessions minus time the player marked as away. Test: Genshin 18:00–20:00 with the first hour marked away, and HSR 18:30–19:30, give 90 minutes in total on Home, not 120. 160 is not picked, so Mathias decides (Maya, 2026-12-18).
 - **M23, Roster gaps (137A) + Pull or skip? (135):** **Taken** (137 and 135 are picked; this only makes the matrix more honest). From Maya's first check of the ten spot-check characters in PR 316: seven look fine. The key case is Columbina: Prydwen (https://www.prydwen.gg/genshin-impact/characters/columbina, given by Maya, not checked from here) shows she can play on-field with Lauma, although Atlas lists her as Sub DPS and Support. "Hydro Main DPS: Gap" can then sound as if the team lacks something even when it works. Keep the fixed roles, but add one sentence on the page: "Shows usual roles, not team combinations." Never use such a gap alone as a pull reason in 135. Test: with only Columbina and Lauma at level 80, the matrix describes the standard roles with and without Lauma, not whether the team works. An assessment, not an approval of the spot check (Maya, 2026-12-18).
 - **M24, Pull or skip? (135) + Pull odds (107) + Pull savings (1):** **Taken** (wording fix on built and picked ideas; passed to the build team). From Maya's QA of PR 281: Savings can say "100% chance to get [name]" for the first character on the wishlist even when that character is not on the banner, and "Estimate" does not explain the caveat. HoYoverse ties the guarantee to the featured character (https://support.hoyoverse.com/hc/en-us/articles/50333940684953-How-does-the-Wish-guarantee-system-work, given by Maya, not checked from here). Show "If [name] is featured: X% with N pulls" instead, also in Odds (107), so the page gives a savings estimate without implying the character can be pulled now. Test: 60 pity, known guarantee and 30 free pulls, with a limited character that is not on the banner → 100% may only be shown under the condition that the character is featured. Checked on main: src/pages/Odds.jsx says "Chance to get {name} with the pulls you have." with no such condition (Maya, 2026-12-18).
 - **M25, Exploration progress (71):** **Taken** (honesty fix on a picked idea; passed to the build team for PR 324). From Maya's QA of PR 324: the NTE overview can say "100% Explored", "6 Found / Of 2 tracked" and "0 Left to find" although the district is not finished. Test: 2/2 chests, 4 stories with unknown total and no numbers for landmarks. Show "2 of 2 with a known total" and "4 found without a known total" separately. Mark the percentage and what is left as "known totals only" when numbers are missing. The overview then works even when the player only wants to log one thing, with no extra registration. Checked in the PR: the percentage and Left only count kinds with a known total, while Found adds everything (Maya, 2026-12-18).
@@ -94,12 +94,12 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 1 | Pull savings | Built (#67) | v0.1.3-preview.62 | Maya M2 (taken). Maya M6, M7. Maya M11 (waiting for Mathias). Maya M24 (taken). |
+| 1 | Pull savings | Built (#67) | v0.1.3-preview.62 | Maya M2 (taken). Maya M6, M7. Maya M11 (taken). Maya M24 (taken). |
 | 2 | Pity across games | Built (#60) | v0.1.3-preview.62 |  |
 | 3 | Stamina and resin plan | Built (#59) | v0.1.3-preview.62 |  |
 | 4 | Daily and weekly checklist | Built (#62) | v0.1.3-preview.62 |  |
 | 5 | Patch prep | Built (#72) | v0.1.3-preview.62 | Needs 1 and 16. Maya M2 (taken). Maya M8. |
-| 6 | Event rewards | Built (#61) | v0.1.3-preview.62 | Maya M12 (waiting for Mathias). |
+| 6 | Event rewards | Built (#61) | v0.1.3-preview.62 | Maya M12 (taken). |
 
 ## Spilletid og vaner
 
@@ -116,7 +116,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 13 | Team builder | Built (#57) | v0.1.3-preview.62 | Most important group (13–18). Proposed improvement M3. Maya M18 (waiting for Mathias). Maya M21 (waiting for Mathias). |
+| 13 | Team builder | Built (#57) | v0.1.3-preview.62 | Most important group (13–18). Proposed improvement M3. Maya M18 (waiting for Mathias). Maya M21 (taken). |
 | 14 | Build targets | Built (#55) | v0.1.3-preview.62 | Proposed improvement M3. |
 | 15 | Roster table | Built (#53) | v0.1.3-preview.62 |  |
 | 16 | Upgrade plan | Built (#58) | v0.1.3-preview.62 | Proposed improvements M2 and M3. Maya M13, M14 (waiting for Mathias). |
@@ -127,7 +127,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 19 | Tray panel | Built (#69) | v0.1.3-preview.62 | Maya M20 (waiting for Mathias). |
+| 19 | Tray panel | Built (#69) | v0.1.3-preview.62 | Maya M20 (taken). |
 | 20 | Windows notifications | Built (#70) | v0.1.3-preview.62 | Notification centre (bell, C4) comes on top, together with 73. |
 | 21 | Share cards | Later |  | Later. |
 | 22 | Profile and devices | Built (#71) | v0.1.3-preview.68 |  |
@@ -172,7 +172,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 43 | Edit Library layout | Built (#92) |  |  |
-| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6, M7. Maya M12, M14 (waiting for Mathias). Maya M15 (waiting for Mathias). Maya M20 (waiting for Mathias). |
+| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6, M7. Maya M12, M14 (waiting for Mathias). Maya M15 (taken). Maya M20 (taken). |
 | 45 | Game overview redesign | Built (#90) |  | Key numbers, Next up, Jump back in, Compact/Rich per game. |
 | 46 | Pins and recents | Built (#95) |  | Maya M4 (covered by Jump back in, 45). |
 | 47 | Notes and to-dos | Considered |  |  |
@@ -269,7 +269,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 95 | Weapon collection | Built (#253) |  | Variants 95A and 95B. Lives in D: Genshin › Account › Gear › Weapons. Picked 2026-12-18, variant A unless he says otherwise. |
-| 96 | Artifact inventory | Picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. Maya M18 (waiting for Mathias). Maya M21 (waiting for Mathias). |
+| 96 | Artifact inventory | Picked |  | Variants 96A and 96B. Lives in D: Genshin › Account › Gear › Artifacts. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. Maya M18 (waiting for Mathias). Maya M21 (taken). |
 | 97 | Notes and tiers | Built (#250) |  | Variants 97A and 97B. Lives in D: Genshin › Account › Characters › Notes. Picked 2026-12-18, variant A unless he says otherwise. |
 | 98 | Patch changes for your roster | Built (#173) |  | Variants 98A and 98B. Lives in D: Genshin › Account › Characters › Patch changes. Picked 2026-12-18, variant A unless he says otherwise. |
 
@@ -277,7 +277,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 99 | Bag counts from screen | Built (#178) |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. Maya M13 (waiting for Mathias). |
+| 99 | Bag counts from screen | Built (#178) |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. Maya M13 (taken). |
 | 100 | Endgame result reader | Picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. Maya M28 (taken). |
 | 101 | Commissions and Battle Pass read | Picked |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
 | 102 | Achievements and map % | Built (#311) |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
@@ -295,7 +295,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 107 | Pull odds | Built (#129) |  | Variants 107A and 107B. Lives in D: Genshin › Pulls › Odds. Picked 2026-12-18, variant A unless he says otherwise. Maya M6. Maya M11 (waiting for Mathias). Maya M24 (taken). |
+| 107 | Pull odds | Built (#129) |  | Variants 107A and 107B. Lives in D: Genshin › Pulls › Odds. Picked 2026-12-18, variant A unless he says otherwise. Maya M6. Maya M11 (taken). Maya M24 (taken). |
 | 108 | Accounts | Dropped ✕ |  | Variants 108A and 108B. Lives in D: Kontovelger øverst i spillets sidemeny. Not needed: Mathias has one account. |
 | 109 | Gallery | Built (#314) |  | Automatic capture waits for the endgame reader and verified wish images. Variants 109A and 109B. Lives in D: Genshin › Play › Gallery. Picked 2026-12-18 with auto capture: reads your own screenshot folder, plus one screenshot at highlights (5★ pull, endgame result) taken from the screen like the scanner. Can be turned off. Screen only, never memory or network, so it stays within the games\' terms. Maya M17 (dropped with 159). |
 | 110 | Breaks and rest days | Built (#255) |  | Variants 110A and 110B. Lives in D: Home › Week og spillets meny. Picked 2026-12-18, variant A unless he says otherwise. |
@@ -304,7 +304,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 111 | Shared farming | Built (#127) |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6, M7. Maya M14 (waiting for Mathias). |
+| 111 | Shared farming | Built (#127) |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6, M7. Maya M14 (taken). |
 | 112 | Spending tracker | Built (#143) |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
 | 113 | Session plan | Built (#145) |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. Maya M5. |
 | 114 | Most used characters | Built (#304) |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
@@ -337,7 +337,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 129 | Daily check-in reminder | Built (#183) |  | From Claude. Reminder and link for the HoYoLAB daily check-in per game; no login or automation. Source: popular auto check-in tools on Reddit/GitHub. Lives in D: Home › Today (én linje per spill). Picked 2026-12-18. Maya M15 (waiting for Mathias). |
+| 129 | Daily check-in reminder | Built (#183) |  | From Claude. Reminder and link for the HoYoLAB daily check-in per game; no login or automation. Source: popular auto check-in tools on Reddit/GitHub. Lives in D: Home › Today (én linje per spill). Picked 2026-12-18. Maya M15 (taken). |
 | 130 | Who should wear this? | Built (#146) |  | From Claude. Variants 130A–130B. After a scan, rank which of your characters a new artifact suits. Source: HSR 2.4 relic recommendations (Siliconera). Lives in D: Genshin › Account › Gear › Artifacts. Maya M10 (taken). Picked 2026-12-18 together with M10 (team conflict). |
 | 131 | Card collection (TCG) | Later |  | From Claude. Genius Invokation card collection read from the card book. Source: collection trackers like Paimon.moe. Lives in D: Genshin › Account › Collection › Cards. On hold (2026-12-18). |
 | 132 | Next cycle readiness | Built (#148) |  | From Claude. Variants 132A–132B. Next endgame lineup vs your built teams before reset. Source: pre-reset planning posts on Reddit. Lives in D: Genshin › Progress › Endgame, og én linje per spill på Home › Week. Picked 2026-12-18 and extended: show which bosses/enemies matter, suggest teams against them, a toggle that also shows characters you do not own, and one click adds such a character to the wishlist / pull plan. |
@@ -367,7 +367,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 144 | Busy day | Built (#280) |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (waiting for Mathias). Maya M30 (taken). |
+| 144 | Busy day | Built (#280) |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (taken). Maya M30 (taken). |
 | 145 | Data Bank (Wuthering Waves) | Picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. Picked 2026-12-18. With Echo tuning (#139) when Wuthering Waves is added. |
 | 146 | Agent trust (ZZZ) | Picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
 | 147 | Routine runner | Built (#301) |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). Picked 2026-12-18 (variant A unless he says otherwise). Maya M27 (taken). |
@@ -387,8 +387,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 154 | Correct play time | Built (#300) |  | From Codex. Left a game running over dinner? On the original session, mark 18:20–19:05 as away and preview the change to daily and weekly totals. Keep the recorded session, notes and tags intact so the correction can be undone. Lives in D: Game › Play › Sessions › Journal. Picked 2026-12-18. Maya M22 (waiting for Mathias). |
-| 155 | Restore preview | Built (#302) |  | From Codex. Compare a backup with the current archive before restoring. Show which games, sessions and builds would be added, replaced or removed. Flag unreadable data and let the user cancel without writing anything. Lives in D: Settings › Data › Backups. Picked 2026-12-18 (Maya M16 follows it). Maya M19 (waiting for Mathias). |
+| 154 | Correct play time | Built (#300) |  | From Codex. Left a game running over dinner? On the original session, mark 18:20–19:05 as away and preview the change to daily and weekly totals. Keep the recorded session, notes and tags intact so the correction can be undone. Lives in D: Game › Play › Sessions › Journal. Picked 2026-12-18. Maya M22 (taken). |
+| 155 | Restore preview | Built (#302) |  | From Codex. Compare a backup with the current archive before restoring. Show which games, sessions and builds would be added, replaced or removed. Flag unreadable data and let the user cancel without writing anything. Lives in D: Settings › Data › Backups. Picked 2026-12-18 (Maya M16 follows it). Maya M19 (taken). |
 | 156 | Artifact upgrade history | Picked |  | From Codex. Follow one artifact from +0 to +20. Pin it and compare recorded substats after each upgrade, even when the wearer changes. Leave missing rolls unknown and ask before linking similar pieces. Extends idea 96. Lives in D: Genshin › Account › Gear. Picked 2026-12-18. Build after Artifact inventory (#96). Maya M18 (waiting for Mathias). |
 | 157 | First clear | Picked |  | From Codex. Record attempts against one boss or challenge, including failed runs. After the first win, compare the team and one short change note with the last failed attempt. Count logged attempts only. Lives in D: Game › Progress › Endgame. Picked 2026-12-18: build in the same log as Endgame result reader (#100). |
 | 158 | Would I pull again? | Dropped ✕ |  | From Codex. Revisit a character 30 days after a logged pull and record Yes, No or Unsure with an optional private reason. Show past answers when considering a rerun, without guessing from play time. Extends idea 135. Lives in D: Game › Pulls › Reruns. Dropped by Mathias 2026-12-18. |
@@ -398,11 +398,11 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 160 | When you play | Picked |  | From Claude. Variants 160A–160B. Weekday × hour heatmap of when you play, from logged sessions in all games. Lives in D: Home › Week and the game's Sessions. Maya M22 (waiting for Mathias). Picked 2026-12-19: variant A (weekday × hour), with a range that also covers the whole year, not just the last 8 weeks. |
+| 160 | When you play | Picked |  | From Claude. Variants 160A–160B. Weekday × hour heatmap of when you play, from logged sessions in all games. Lives in D: Home › Week and the game's Sessions. Maya M22 (taken). Picked 2026-12-19: variant A (weekday × hour), with a range that also covers the whole year, not just the last 8 weeks. |
 | 161 | Tower of Adversity (Wuthering Waves) | Picked |  | From Claude. Tower of Adversity stars per floor, team used and stars/Astrite still open before reset. Lives in D: Wuthering Waves › Endgame. Maya M28 (taken). Picked 2026-12-19. |
-| 162 | Drive disc goals (ZZZ) | Picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. Maya M21 (waiting for Mathias). Picked 2026-12-19. |
-| 163 | Atlas storage | Picked |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. Maya M19 (waiting for Mathias). Picked 2026-12-19. |
-| 164 | Tray quick view | Picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (waiting for Mathias). Picked 2026-12-19. |
+| 162 | Drive disc goals (ZZZ) | Picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. Maya M21 (taken). Picked 2026-12-19. |
+| 163 | Atlas storage | Picked |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. Maya M19 (taken). Picked 2026-12-19. |
+| 164 | Tray quick view | Picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (taken). Picked 2026-12-19. |
 
 ## Runde 15 · Ønske fra Mathias
 
