@@ -253,3 +253,23 @@ for (const cat of SIX) {
     }
   });
 }
+
+// Codex on #308 (db4e1b56): a fraction followed by stray digits ("4/5 0", "4/5||0") is not a clean n/m token.
+for (const cat of SIX) {
+  test(`parseDexHome ${cat.id}: trailing stray digits are rejected and never overwrite a stored 3/160`, () => {
+    const game = { id: 'pp', collections: { categories: SIX } };
+    for (const bad of ['4/5 0', '4/5||0', '4/5 | | 0', '4/5  0', '4/5|0', '4/5 || 0']) {
+      for (const text of [`${cat.label} ${bad}`, `${cat.label}\n${bad}`]) {
+        const r = parseDexHome(text, [], SIX);
+        assert.deepEqual(r, [], JSON.stringify(text));
+        const stored = DexStore.applyRead({}, game, [{ id: cat.id, have: 3, total: 160, conf: 90 }], 1).all;
+        const res = DexStore.applyRead(stored, game, r, 2);
+        assert.equal(res.all.pp.cats[cat.id].have, 3, JSON.stringify(text));
+        assert.equal(res.all.pp.cats[cat.id].total, 160, JSON.stringify(text));
+      }
+    }
+    for (const ok of [`${cat.label} 4/5`, `${cat.label} 4/5 |`, `${cat.label} 4/5\nnext`, `${cat.label} |4/5|`]) {
+      assert.deepEqual(parseDexHome(ok, [], SIX).map((x) => [x.have, x.total]), [[4, 5]], ok);
+    }
+  });
+}
