@@ -1,5 +1,7 @@
 // Ren logikk for tray-panelet (#/tray): tall og hurtigvalg. Ingen tikkende verdier.
 import { week, startOfDay, gameEvents, resetEvents, comingUp, eventTitle } from './time.js';
+import { doNow } from './doNow.js';
+import { busyDay, isOn } from './busyDay.js';
 
 // Spilletid i dag og denne uken (mandag til søndag), i ms.
 export function totals(sessions, now = Date.now()) {
@@ -27,3 +29,27 @@ export function upcoming(games, now = Date.now(), n = 3) {
     .filter((e) => e.day >= today).map((e) => ({ ...e, title: eventTitle(e, g) })));
   return comingUp(list, n, n).map((e) => ({ title: e.title, game: e.game, day: e.day, at: e.at || null, expected: !!e.expected }));
 }
+
+// "Do now" i tray-panelet (spec 164): første rad per spill fra samme liste og rekkefølge som Home › Today.
+// Med Busy day på brukes Busy day-listen. Ingenting scores eller filtreres her, og ukjent status vises aldri som ferdig.
+// Gir { rows: [{ key, game, kind, title, reason }], more, calm, hidden, busy }.
+export function leftToday(state, mods = {}, now = Date.now(), details = {}, max = 3) {
+  const d = doNow(state, mods, now, Infinity, details);
+  if (d.hidden) return { rows: [], more: 0, calm: false, hidden: true, busy: false };
+  let busy = false;
+  let list = d.rows;
+  if (isOn(state?.settings?.busyDay, now)) {
+    const b = busyDay(state, mods, now, details);
+    if (b.available) { busy = true; list = b.rows; }
+  }
+  const seen = new Set();
+  const rows = [];
+  for (const r of list) {
+    if (seen.has(r.game)) continue;
+    seen.add(r.game);
+    if (rows.length < max) rows.push({ key: r.key, game: r.game, kind: r.kind, title: r.title, reason: r.reason });
+  }
+  return { rows, more: list.length - rows.length, calm: list.length === 0, hidden: false, busy };
+}
+
+export const moreText = (more) => `${more} more in Atlas`;

@@ -402,7 +402,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 161 | Tower of Adversity (Wuthering Waves) | Picked |  | From Claude. Tower of Adversity stars per floor, team used and stars/Astrite still open before reset. Lives in D: Wuthering Waves › Endgame. Maya M28 (taken). Picked 2026-12-19. |
 | 162 | Drive disc goals (ZZZ) | Picked |  | From Claude. Target drive-disc set and main stats per agent, checked against scanned discs. Lives in D: Zenless Zone Zero › Gear. Maya M21 (waiting for Mathias). Picked 2026-12-19. |
 | 163 | Atlas storage | Picked |  | From Claude. How much disk Atlas uses (thumbnails, backups, scanner cache, data) with a safe clean-up. Lives in D: Settings › Data. Maya M19 (waiting for Mathias). Picked 2026-12-19. |
-| 164 | Tray quick view | Picked |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (waiting for Mathias). Picked 2026-12-19. |
+| 164 | Tray quick view | Built (#362) |  | From Claude. Extends the existing tray panel (idea 19, PR #69), which already shows play time and the next reset; new is the list of what is left today per game. Lives in D: Windows system tray. Maya M20 (waiting for Mathias). Picked 2026-12-19. |
 
 ## Runde 15 · Ønske fra Mathias
 
