@@ -1,6 +1,6 @@
 # Scanner support for Star Rail and ZZZ
 
-**Status:** Spec written, waiting for design review · No idea number · Source: `docs/IDEAS.md` build waves, "Wave G, Star Rail and ZZZ … Needs scanner support per game first (HSR/ZZZ screen layouts + parse fixtures)" · Unblocks the deferred scanner criteria in #61, #62 and #65 · Every new reader ships switched off
+**Status:** Ready to build · Design OK (2026-12-19) · No idea number · Source: `docs/IDEAS.md` build waves, "Wave G, Star Rail and ZZZ … Needs scanner support per game first (HSR/ZZZ screen layouts + parse fixtures)" · Unblocks the deferred scanner criteria in #61, #62 and #65 · Every new reader ships switched off
 
 ## What it is
 The screen scanner becomes game-modular. Everything that is about one game (screen regions, anchor text, screen detection, text parsing, pixel counts, idle readers, words) moves out of the shared scanner files into one layout module per game. Genshin keeps reading exactly as today through its own layout. Honkai: Star Rail and Zenless Zone Zero get layout modules and a text-parse layer tested with synthetic OCR text, but **no reader for them runs** until real screenshots confirm the regions and wording (see Open questions). No mockup: this is plumbing with four changed UI strings.
@@ -137,3 +137,6 @@ Any Star Rail or ZZZ reader actually running. Scanner pages for Star Rail and ZZ
 3. ZZZ has no `gear` schema, agent list or rank word in the repo. Default: the ZZZ layout stays an interface with guessed regions until #62's data tasks are merged. Nothing is filled from memory.
 4. Genshin's `hud`, `teapot`, `shop`, `bagDetail`, `bagGrid` and profile readers run today on regions never measured on screenshots. Default: leave them on, listed in `unmeasured` in the Genshin layout so the test names them, and allow `unmeasured` in no other layout.
 5. `scanned` has no screen that shows it yet. Default: add the store now so #62 ("Used by") and later stat features read one place, and show nothing until those are built.
+
+## Design sign-off
+Design OK 2026-12-19, as written.
