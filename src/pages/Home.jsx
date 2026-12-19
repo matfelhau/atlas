@@ -692,7 +692,7 @@ export function Stamina({ games, data, demo = [], setStamina }) {
               <div className="stamina-main">
                 <div className="stamina-top">
                   <span className="stamina-name">{g.stamina.name}</span>
-                  {s ? <b>{s.current}<span className="muted"> / {s.max}</span></b> : <span className="muted">Not set</span>}
+                  {s ? <b>{num(s.current)}<span className="muted"> / {num(s.max)}</span></b> : <span className="muted">Not set</span>}
                   {edit !== g.id && <button className="btn" onClick={() => open(g)}>{s ? 'Edit' : 'Set'}</button>}
                 </div>
                 {s && <div className="meter"><i style={{ width: `${s.pct}%` }} /></div>}

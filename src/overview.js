@@ -5,7 +5,7 @@ import { uiDate } from './labels.js';
 import shared from '../electron/overview.cjs';
 import { versionsFrom } from './versions.js';
 import { streak, resetEvents, startOfDay, duration, hours, DAY } from './time.js';
-import { summary, format } from './stamina.js';
+import { summary, format, num } from './stamina.js';
 import { nextReset } from './checklist.js';
 import { nextPatch } from './home.js';
 import { doFirst } from './updateDay.js';
@@ -40,7 +40,7 @@ export function kpis(game, feats = [], data = {}, now = Date.now(), max = 4, ski
     out.push({ key: 'characters', label: 'Characters', value: `${data.owned.length}`, note: `of ${data.total}` });
   }
   const st = game?.stamina && data.stamina ? summary(data.stamina, now, game.stamina) : null;
-  if (st) out.push({ key: 'stamina', label: game.stamina.name, value: `${st.current}`, note: `of ${st.max}` });
+  if (st) out.push({ key: 'stamina', label: game.stamina.name, value: num(st.current), note: `of ${num(st.max)}` });
   if (list.length) {
     const s = streak(list, now, restDays(data.breaks, game.id));
     const rest = restsToday(data.breaks, game.id, now);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { resources, pullsCard, showcase, fromPlan, targetChip } from '../account.js';
 import { charHref } from '../character.js';
-import { reserveValue } from '../stamina.js';
+import { reserveValue, num } from '../stamina.js';
 
 
 // Kontokortene på Overview (#91): Resources, Pulls, Showcase og From your plan. Detaljene (build-id-er og plankostnad)
@@ -46,7 +46,7 @@ function Resources({ res }) {
       <div className="w-head">Resources<span className="w-note">{s?.seen || ''}</span></div>
       {s && (
         <div className="acct-stamina">
-          <div className="kv-row"><span>{s.label}</span><b>{s.current === null ? 'Unknown' : `${s.current} / ${s.max}`}</b></div>
+          <div className="kv-row"><span>{s.label}</span><b>{s.current === null ? 'Unknown' : `${num(s.current)} / ${num(s.max)}`}</b></div>
           <div className={`meter${s.lost ? ' over' : ''}`}><i style={{ width: `${s.pct}%` }} /></div>
           {s.text && <div className="muted small">{s.text}</div>}
           {s.reserve && (

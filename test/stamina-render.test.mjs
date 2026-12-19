@@ -120,3 +120,9 @@ test('Home Stamina: a 9999 reserve uses the shared thousands format (9,999)', as
   assert.match(html, /<span>Reserved Trailblaze Power<\/span><b>9,999<\/b>/);
   assert.doesNotMatch(html, /9999/);
 });
+
+test('Home Stamina: a stored 9999 current value reads 9,999 / 300 and never 9999 (spec 140)', async () => {
+  const html = await view([hsr], { hsr: { value: 9999, at: ago(1) } });
+  assert.match(html, /<b>9,999<span class="muted"> \/ 300<\/span><\/b>/);
+  assert.doesNotMatch(html, /9999/);
+});

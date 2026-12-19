@@ -191,3 +191,9 @@ test('Resources: a 9999 reserve uses the shared thousands format (9,999)', async
   assert.match(html, /<span>Reserved Trailblaze Power<\/span><b>9,999<\/b>/);
   assert.doesNotMatch(html, /9999/);
 });
+
+test('Overview Resources: a stored 9999 current value reads 9,999 / 300 and never 9999 (spec 140)', async () => {
+  const html = await hview({ stamina: { hsr: { value: 9999, at } } });
+  assert.match(html, /<span>Trailblaze Power<\/span><b>9,999 \/ 300<\/b>/);
+  assert.doesNotMatch(html, /9999/);
+});
