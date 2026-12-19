@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useDoNowDetails } from './useDoNowDetails.js';
 import { doNow } from './doNow.js';
 import { gameModule } from './games/index.js';
 import { toggleClaimed, setLeft } from './events.js';
@@ -7,13 +8,7 @@ const BUTTON = { pass: 'Mark collected', weekly: 'Done', event: 'Claimed', shop:
 
 // Kortet "Do now" øverst på Home › Today: høyst tre handlinger (src/doNow.js). Tall og tider regnes ut når siden tegnes.
 export default function DoNow({ state, setPass, setCheck, setCheckMany, setEvents }) {
-  const ids = state.games.filter((g) => state.plan?.[g.id]?.length && gameModule(g.id)?.plan).map((g) => g.id).join();
-  const [details, setDetails] = useState({});
-  useEffect(() => {
-    let live = true;
-    for (const id of ids ? ids.split(',') : []) gameModule(id).loadDetails?.().then((d) => live && setDetails((x) => ({ ...x, [id]: d }))).catch(() => {});
-    return () => { live = false; };
-  }, [ids]);
+  const details = useDoNowDetails(state);
   const mods = useMemo(() => Object.fromEntries(state.games.map((g) => [g.id, gameModule(g.id)])), [state.games]);
   const d = doNow(state, mods, Date.now(), 3, details);
   if (d.hidden) return null;
