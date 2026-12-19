@@ -2,7 +2,8 @@
 // Testes i test/savings.test.mjs. Validering av innstillingene er delt med main (electron/savings.cjs).
 import shared from '../electron/savings.cjs';
 import { patches } from './time.js';
-import { totalPulls } from './pulls.js';
+import { totalPulls, itemPlural } from './pulls.js';
+import { effective, visible } from './shelf.js';
 export const { MAX_EXTRA, cleanSavings, applySavings } = shared;
 
 const DAY_MS = 86400000;
@@ -173,4 +174,36 @@ export function netByVersion(log, versions, model, settings, rate = 160, eventId
 export function averageNet(rows) {
   const used = (rows || []).filter((x) => !x.now && x.state === 'full' && Number.isFinite(x.net));
   return used.length ? Math.round(used.reduce((n, x) => n + x.net, 0) / used.length) : null;
+}
+
+// Én rad per synlig spill med pulls, til Home-widgeten "Pull savings". Ingen sum på tvers av spill og ingen estimat.
+// mods = { [gameId]: gameModule(id) }. have/currency/items er null uten lagret lommebok (aldri 0).
+// reserve er null til reserve-innstillingen (#135) finnes.
+export function crossGame(state, mods = {}, now = Date.now()) {
+  const games = Array.isArray(state?.games) ? state.games : [];
+  const pulls = state?.pulls && typeof state.pulls === 'object' ? state.pulls : {};
+  const num = (v) => (Number.isFinite(v) ? v : null);
+  return games.filter((g) => g && g.pulls && typeof g.pulls === 'object' && visible(effective(state.shelf?.[g.id], g, state.sessions, now))).map((game) => {
+    // Demo and own data stay apart: a demo wallet never goes with the user's own wishlist (balance unknown, not made up).
+    const walletDemo = (state.pullsDemo || []).includes(game.id);
+    const ownList = Array.isArray(state.wishlist?.[game.id]) && state.wishlist[game.id].length > 0 && !(state.wishlistDemo || []).includes(game.id);
+    const hide = walletDemo && ownList;
+    const wallet = hide ? undefined : pulls[game.id]?.wallet;
+    const have = totalPulls(wallet, game.pulls.rate);
+    // Home shows one wallet with one date: the sample wallet only takes dates from the sample log, a saved wallet only from the user's own.
+    // (Savings keeps the user's own log either way.)
+    const logDemo = (state.walletLogDemo || []).includes(game.id);
+    const log = !hide && logDemo === walletDemo && Array.isArray(state.walletLog?.[game.id]) ? state.walletLog[game.id] : [];
+    const at = log.reduce((m, r) => (Number.isFinite(r?.at) && r.at > (m ?? 0) ? r.at : m), null);
+    // A demo wishlist or demo log never goes with a wallet the user saved: demo and own data stay apart.
+    const demoList = (state.wishlistDemo || []).includes(game.id) && !walletDemo;
+    const first = Array.isArray(state.wishlist?.[game.id]) && !demoList ? state.wishlist[game.id][0] : null;
+    const target = first ? ((mods?.[game.id]?.characters || []).find((c) => c.id === first)?.name ?? null) : null;
+    const feats = mods?.[game.id]?.features || game.features || [];
+    return {
+      game, have, currency: have === null ? null : num(wallet?.currency), items: have === null ? null : num(wallet?.items),
+      currencyName: game.pulls.currency || '', itemName: itemPlural(game.pulls.item), at, target, reserve: null,
+      href: `#/game/${game.id}/pulls/${feats.includes('savings') ? 'savings' : 'pity'}`,
+    };
+  });
 }

@@ -370,3 +370,463 @@ test('restoreSafely: resumes when the restore fails after stopping', () => {
   assert.deepEqual(calls, ['stop', 'resume']);
   assert.deepEqual(read(dir, 'atlas-data.json'), DATA);
 });
+
+// ---- Restore preview (idé 155) ----
+const S = (game, start, end = start + 3600000) => ({ game, start, end });
+const pack = (data, extra = {}, at0 = at(15, 4)) => ({ format: 1, at: at0, version: '0.1.3', files: { 'atlas-data.json': { version: 1, ...data }, ...extra } });
+const cur = (data, builds = {}, history = { chars: {} }) => ({ data: { version: 1, sessions: [], ...data }, builds, history });
+const nm = { nameOf: (id) => id.toUpperCase(), gameName: (id) => id === 'genshin' ? 'Genshin Impact' : id };
+
+test('compare: two sessions after the backup are removed, newest first, with game start and end', () => {
+  const b = pack({ sessions: [S('genshin', 100)] });
+  const r = Backup.compare(b, cur({ sessions: [S('genshin', 100), S('genshin', 500, 900), S('hsr', 800, 1000)] }), nm);
+  assert.equal(r.ok, true);
+  assert.equal(r.groups.removed.sessions.count, 2);
+  assert.deepEqual(r.groups.removed.sessions.rows, [{ game: 'hsr', start: 800, end: 1000 }, { game: 'genshin', start: 500, end: 900 }]);
+  assert.equal(r.groups.added.sessions.count, 0);
+  assert.equal(r.groups.replaced.sessions.count, 0);
+  assert.equal(r.at, at(15, 4));
+});
+
+test('compare: a session only in the backup is added; same start with another end is replaced', () => {
+  const b = pack({ sessions: [S('genshin', 100, 200), S('hsr', 300, 400)] });
+  const r = Backup.compare(b, cur({ sessions: [S('genshin', 100, 150)] }), nm);
+  assert.deepEqual(r.groups.added.sessions.rows, [{ game: 'hsr', start: 300, end: 400 }]);
+  assert.deepEqual(r.groups.replaced.sessions.rows, [{ game: 'genshin', start: 100, end: 200 }]);
+  assert.equal(r.groups.removed.sessions.count, 0);
+});
+
+const sess = (r) => ({ removed: r.groups.removed.sessions.rows, replaced: r.groups.replaced.sessions.rows, added: r.groups.added.sessions.rows });
+const MIN = 60000;
+const TEN = S('genshin', 1000, 1000 + 10 * MIN);
+const TWENTY = S('genshin', 1000, 1000 + 20 * MIN);
+
+test('compare: duplicate start in current data, only the longer in the backup, is never "matches" (either row order)', () => {
+  const b = pack({ sessions: [TWENTY] });
+  for (const rows of [[TEN, TWENTY], [TWENTY, TEN]]) {
+    const r = Backup.compare(b, cur({ sessions: rows }), nm);
+    assert.deepEqual(sess(r), { removed: [{ game: 'genshin', start: 1000, end: TEN.end }], replaced: [], added: [] });
+  }
+});
+
+test('compare: identical duplicates on both sides match', () => {
+  const b = pack({ sessions: [TEN, TEN] });
+  const r = Backup.compare(b, cur({ sessions: [TEN, TEN] }), nm);
+  assert.deepEqual(sess(r), { removed: [], replaced: [], added: [] });
+});
+
+test('compare: one identical copy in the backup against two in current removes one', () => {
+  const r = Backup.compare(pack({ sessions: [TEN] }), cur({ sessions: [TEN, TEN] }), nm);
+  assert.equal(r.groups.removed.sessions.count, 1);
+  assert.equal(r.groups.added.sessions.count + r.groups.replaced.sessions.count, 0);
+});
+
+test('compare: duplicates in the backup only are added, in any order', () => {
+  const b = pack({ sessions: [TEN, TWENTY] });
+  for (const rows of [[TEN], [TWENTY]]) {
+    const r = Backup.compare(b, cur({ sessions: rows }), nm);
+    assert.equal(r.groups.added.sessions.count, 1);
+    assert.equal(r.groups.removed.sessions.count + r.groups.replaced.sessions.count, 0);
+  }
+  const both = Backup.compare(pack({ sessions: [TWENTY, TEN] }), cur({ sessions: [] }), nm);
+  assert.equal(both.groups.added.sessions.count, 2);
+});
+
+test('compare: leftover duplicates pair as replacement plus removal, independent of order', () => {
+  const A = S('genshin', 1000, 5000);
+  const B = S('genshin', 1000, 6000);
+  const C = S('genshin', 1000, 7000);
+  const b = pack({ sessions: [C] });
+  const r1 = Backup.compare(b, cur({ sessions: [A, B] }), nm);
+  const r2 = Backup.compare(b, cur({ sessions: [B, A] }), nm);
+  assert.deepEqual(sess(r1), sess(r2));
+  assert.equal(r1.groups.replaced.sessions.count, 1);
+  assert.equal(r1.groups.removed.sessions.count, 1);
+  assert.equal(r1.groups.added.sessions.count, 0);
+});
+
+test('compare: games only in current data are removed, games only in the backup are added', () => {
+  const b = pack({ sessions: [S('hsr', 1)], owned: { zzz: ['anby'] } });
+  const r = Backup.compare(b, cur({ sessions: [S('genshin', 1)], wishlist: { nte: [] } }), nm);
+  assert.deepEqual(r.groups.removed.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+  assert.deepEqual(r.groups.added.games.rows.map((g) => g.id), ['hsr', 'zzz']);
+});
+
+test('compare: builds removed, added and replaced by character id', () => {
+  const b = pack({}, { 'scans.json': { chars: { a: { lv: 1 }, b: { lv: 2 }, c: { lv: 9 } } } });
+  const r = Backup.compare(b, cur({}, { a: { lv: 1 }, c: { lv: 8 }, d: { lv: 3 } }), nm);
+  assert.deepEqual(r.groups.removed.builds.rows, [{ id: 'd', name: 'D' }]);
+  assert.deepEqual(r.groups.added.builds.rows, [{ id: 'b', name: 'B' }]);
+  assert.deepEqual(r.groups.replaced.builds.rows, [{ id: 'c', name: 'C' }]);
+});
+
+test('compare: scans.json absent gives untouched and no build rows', () => {
+  const r = Backup.compare(pack({}), cur({}, { a: { lv: 1 } }), nm);
+  assert.deepEqual(r.untouched, ['history.json', 'scans.json']);
+  for (const g of Object.values(r.groups)) assert.deepEqual(g.builds, { count: 0, rows: [] });
+});
+
+test('compare: a changed wishlist is replaced with item counts; identical data gives three empty groups', () => {
+  const b = pack({ wishlist: { genshin: ['a', 'b', 'c', 'd', 'e', 'f'] } }, { 'scans.json': {}, 'history.json': { chars: {} } });
+  const r = Backup.compare(b, cur({ wishlist: { genshin: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] } }), nm);
+  assert.deepEqual(r.groups.replaced.sections.rows, [{ key: 'wishlist', from: 7, to: 6 }]);
+  const same = Backup.compare(b, cur({ wishlist: { genshin: ['a', 'b', 'c', 'd', 'e', 'f'] }, visit: { last: 5 }, active: { genshin: 1 } }), nm);
+  assert.equal(same.ok, true);
+  assert.deepEqual(same.untouched, []);
+  for (const g of Object.values(same.groups)) for (const k of Object.values(g)) assert.deepEqual(k, { count: 0, rows: [] });
+});
+
+test('compare: a section only in current data is removed, only in the backup is added', () => {
+  const r = Backup.compare(pack({ goals: { genshin: [1] } }), cur({ notes: { x: 1 } }), nm);
+  assert.deepEqual(r.groups.removed.sections.rows, [{ key: 'notes', from: 1, to: 0 }]);
+  assert.deepEqual(r.groups.added.sections.rows, [{ key: 'goals', from: 0, to: 1 }]);
+});
+
+test('compare: max caps rows while count stays full', () => {
+  const many = Array.from({ length: 8 }, (_, i) => S('genshin', 1000 + i));
+  const r = Backup.compare(pack({}), cur({ sessions: many }), { ...nm, max: 5 });
+  assert.equal(r.groups.removed.sessions.count, 8);
+  assert.deepEqual(r.groups.removed.sessions.rows.map((x) => x.start), [1007, 1006, 1005, 1004, 1003]);
+  assert.equal(Backup.compare(pack({}), cur({ sessions: many }), nm).groups.removed.sessions.rows.length, 5);
+});
+
+test('inspect: each unreadable case gives ok false with its reason', () => {
+  const why = (b) => Backup.inspect(b).problems;
+  assert.deepEqual(why({ ...pack({}), format: 2 }), [{ file: 'backup', reason: 'format' }]);
+  assert.deepEqual(why({ format: 1, files: {} }), [{ file: 'atlas-data.json', reason: 'unreadable' }]);
+  assert.deepEqual(why(pack({ sessions: {} })), [{ file: 'atlas-data.json', key: 'sessions', reason: 'type' }]);
+  assert.deepEqual(why(pack({ sessions: [S('genshin', 1), { game: 'x' }, null] })), [{ file: 'atlas-data.json', key: 'sessions', count: 2, reason: 'sessions' }]);
+  assert.deepEqual(why(pack({}, { 'scans.json': 'oops' })), [{ file: 'scans.json', reason: 'unreadable' }]);
+  assert.deepEqual(why(pack({}, { 'history.json': [] })), [{ file: 'history.json', reason: 'unreadable' }]);
+  assert.deepEqual(why(null), [{ file: 'backup', reason: 'unreadable' }]);
+  assert.deepEqual(why({ error: 'unreadable' }), [{ file: 'backup', reason: 'unreadable' }]);
+  assert.equal(Backup.inspect(pack({ sessions: [S('genshin', 1)] }, { 'scans.json': {} })).ok, true);
+  const bad = Backup.compare({ ...pack({}), format: 2 }, cur({}), nm);
+  assert.equal(bad.ok, false);
+  assert.equal(bad.groups, undefined);
+});
+
+test('compare: a current part of the wrong type is unknown, never zero', () => {
+  const r = Backup.compare(pack({ sessions: [S('genshin', 1)] }, { 'scans.json': { chars: { a: {} } } }), { data: { sessions: 'broken' }, builds: undefined, history: { chars: {} } }, nm);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.currentUnknown, ['atlas-data.json', 'scans.json']);
+  for (const g of Object.values(r.groups)) for (const k of ['games', 'sessions', 'sections', 'builds']) assert.deepEqual(g[k], { count: null, rows: [] });
+  const rec = Backup.compare(pack({}), { ...cur({}), recovered: 'atlas-backup-2026-12-14.json' }, nm);
+  assert.deepEqual(rec.currentUnknown, ['atlas-data.json']);
+  assert.equal(rec.groups.removed.sessions.count, null);
+});
+
+test('raw rejects bad names and unreadable files; raw and compare change nothing on disk', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const name = Backup.create(dir, 'manual', { at: at(15, 4) });
+  fs.writeFileSync(path.join(dir, Backup.DIR, 'atlas-backup-2026-12-01.json'), '{nope');
+  assert.deepEqual(Backup.raw(dir, '../atlas-data.json'), { error: 'unreadable' });
+  assert.deepEqual(Backup.raw(dir, 'atlas-backup-2026-12-01.json'), { error: 'unreadable' });
+  assert.deepEqual(Backup.raw(dir, 'atlas-backup-2026-12-02.json'), { error: 'unreadable' });
+  const snap = () => [dir, path.join(dir, Backup.DIR)].flatMap((d) => fs.readdirSync(d).sort().map((f) => [f, fs.statSync(path.join(d, f)).mtimeMs, fs.statSync(path.join(d, f)).isFile() ? fs.readFileSync(path.join(d, f), 'utf8') : '']));
+  const before = snap();
+  const r = Backup.compare(Backup.raw(dir, name), cur({ sessions: [S('genshin', 9)] }), nm);
+  assert.equal(r.ok, true);
+  assert.deepEqual(snap(), before);
+});
+
+test('restoreFlow: the old path asks first, the confirmed path skips the dialog; both make the restore backup', async () => {
+  for (const confirmed of [false, true]) {
+    const dir = tmp();
+    write(dir, 'atlas-data.json', DATA);
+    const name = Backup.create(dir, 'manual', { at: at(14) });
+    write(dir, 'atlas-data.json', { ...DATA, owned: {} });
+    let asked = 0;
+    const ok = await Backup.restoreFlow(dir, name, { confirmed, confirm: async () => { asked++; return true; }, at: at(15) });
+    assert.equal(ok, true);
+    assert.equal(asked, confirmed ? 0 : 1);
+    assert.deepEqual(read(dir, 'atlas-data.json').owned, { genshin: ['furina'] });
+    assert.equal(files(dir).filter((f) => f.endsWith('-restore.json')).length, 1);
+  }
+});
+
+test('restoreFlow: declining writes nothing; a confirmed but unreadable backup is refused', async () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const name = Backup.create(dir, 'manual', { at: at(14) });
+  write(dir, 'atlas-data.json', { ...DATA, owned: {} });
+  assert.equal(await Backup.restoreFlow(dir, name, { confirm: async () => false }), false);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, {});
+  assert.equal(files(dir).length, 1);
+  const p = path.join(dir, Backup.DIR, name);
+  const b = read(path.join(dir, Backup.DIR), name);
+  b.files['atlas-data.json'].sessions = [{ game: 'x' }];
+  fs.writeFileSync(p, JSON.stringify(b));
+  assert.equal(await Backup.restoreFlow(dir, name, { confirmed: true }), false);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, {});
+  assert.equal(files(dir).length, 1);
+});
+
+// ---- Codex review fixes (PR 302) ----
+test('compare: a snapshot only in current history is reported, never "matches"', () => {
+  const b = pack({}, { 'history.json': { chars: {} } });
+  const r = Backup.compare(b, cur({}, {}, { chars: { furina: [{ at: 1, build: { level: 90 } }] } }), nm);
+  assert.equal(r.groups.removed.sections.count, 1);
+  assert.deepEqual(r.groups.removed.sections.rows, [{ key: 'buildHistory', from: 1, to: 0 }]);
+  const same = Backup.compare(b, cur({}, {}, { chars: {} }), nm);
+  assert.equal(same.groups.removed.sections.count + same.groups.added.sections.count + same.groups.replaced.sections.count, 0);
+});
+
+test('compare: changed history on both sides is replaced; history only in the backup is added', () => {
+  const snap = (n) => ({ chars: { a: Array.from({ length: n }, (_, i) => ({ at: i })) } });
+  const r = Backup.compare(pack({}, { 'history.json': snap(3) }), cur({}, {}, snap(1)), nm);
+  assert.deepEqual(r.groups.replaced.sections.rows, [{ key: 'buildHistory', from: 1, to: 3 }]);
+  const a = Backup.compare(pack({}, { 'history.json': snap(2) }), cur({}, {}, { chars: {} }), nm);
+  assert.equal(a.groups.added.sections.count, 1);
+});
+
+test('restoreFlow: a format-1 package with a bad session row is refused on both paths, before stop or any write', async () => {
+  for (const confirmed of [false, true]) {
+    const dir = tmp();
+    write(dir, 'atlas-data.json', DATA);
+    const name = Backup.create(dir, 'manual', { at: at(14) });
+    const b = read(path.join(dir, Backup.DIR), name);
+    b.files['atlas-data.json'].sessions = [{}];
+    fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+    write(dir, 'atlas-data.json', { ...DATA, owned: {} });
+    let stopped = 0;
+    const ok = await Backup.restoreFlow(dir, name, { confirmed, confirm: async () => true, stop: () => { stopped++; }, at: at(15) });
+    assert.equal(ok, false);
+    assert.equal(stopped, 0);
+    assert.deepEqual(read(dir, 'atlas-data.json').owned, {});
+    assert.equal(files(dir).length, 1);
+  }
+});
+
+test('restoreSafely: an unreadable package stops nothing even when called directly', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const name = Backup.create(dir, 'manual', { at: at(14) });
+  const b = read(path.join(dir, Backup.DIR), name);
+  b.files['atlas-data.json'].sessions = [{}];
+  fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+  let stopped = 0;
+  assert.equal(Backup.restoreSafely(dir, name, { stop: () => { stopped++; } }), false);
+  assert.equal(stopped, 0);
+});
+
+test('compare: real Scanner.save() output, unchanged and level change', () => {
+  const Scanner = require('../electron/scanner.cjs');
+  const os = require('os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-scan-'));
+  const file = path.join(tmp, 'scans.json');
+  const s = Object.create(Scanner.prototype);
+  s.file = file;
+  s.save({ furina: { level: 80, updated: 1 } });
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const same = Backup.compare(pack({}, { 'scans.json': saved }), cur({}, { furina: { level: 80, updated: 1 } }), nm);
+  for (const g of Object.values(same.groups)) assert.deepEqual(g.builds, { count: 0, rows: [] });
+  const lvl = Backup.compare(pack({}, { 'scans.json': saved }), cur({}, { furina: { level: 90, updated: 2 } }), nm);
+  assert.deepEqual(lvl.groups.replaced.builds.rows.map((r) => r.id), ['furina']);
+  assert.equal(lvl.groups.removed.builds.count, 0);
+  assert.equal(lvl.groups.added.builds.count, 0);
+});
+
+test('inspect: a scans.json or history.json envelope with bad chars is unreadable', () => {
+  const why = (b) => Backup.inspect(b).problems;
+  assert.deepEqual(why(pack({}, { 'scans.json': { chars: 'bad' } })), [{ file: 'scans.json', reason: 'unreadable' }]);
+  assert.deepEqual(why(pack({}, { 'history.json': { chars: [] } })), [{ file: 'history.json', reason: 'unreadable' }]);
+  assert.equal(Backup.inspect(pack({}, { 'scans.json': { chars: {} } })).ok, true);
+});
+
+// ---- Codex review fixes (PR 302): confirmation is bound to what was previewed ----
+const stalePrep = () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const name = Backup.create(dir, 'manual', { at: at(14) });
+  const live = { data: { ...DATA, owned: {}, charNotes: {} }, builds: {}, history: { chars: {} } };
+  const current = () => live;
+  const shown = Backup.compare(Backup.raw(dir, name), live, nm);
+  return { dir, name, live, current, shown };
+};
+
+test('compare: ok result carries a fingerprint that changes with the backup or the current data', () => {
+  const { dir, name, live, shown } = stalePrep();
+  assert.match(shown.fingerprint, /^[0-9a-f]{64}$/);
+  assert.equal(Backup.compare(Backup.raw(dir, name), live, nm).fingerprint, shown.fingerprint);
+  assert.notEqual(Backup.compare(Backup.raw(dir, name), { ...live, data: { ...live.data, charNotes: { a: 'x' } } }, nm).fingerprint, shown.fingerprint);
+  assert.equal(Backup.compare({ format: 9 }, live, nm).fingerprint, undefined);
+});
+
+test('restoreFlow: an unchanged fingerprint still restores', async () => {
+  const { dir, name, current, shown } = stalePrep();
+  const ok = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, at: at(15) });
+  assert.equal(ok, true);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, { genshin: ['furina'] });
+});
+
+test('restoreFlow: a backup replaced under the same name after the preview is refused with a fresh preview', async () => {
+  const { dir, name, current, shown } = stalePrep();
+  const b = read(path.join(dir, Backup.DIR), name);
+  b.files['atlas-data.json'].owned = { genshin: ['nahida'] };
+  fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+  write(dir, 'atlas-data.json', { ...DATA, owned: {} });
+  let stopped = 0;
+  const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, stop: () => { stopped++; }, at: at(15) });
+  assert.equal(r.stale, true);
+  assert.equal(r.preview.ok, true);
+  assert.notEqual(r.preview.fingerprint, shown.fingerprint);
+  assert.equal(stopped, 0);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, {});
+  assert.equal(files(dir).length, 1);
+  // confirming the new preview restores
+  const again = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: r.preview.fingerprint, current, compareOpts: nm, at: at(16) });
+  assert.equal(again, true);
+});
+
+test('restoreFlow: a local note added after the preview is refused with a fresh preview that shows it', async () => {
+  const { dir, name, live, current, shown } = stalePrep();
+  live.data = { ...live.data, charNotes: { genshin: { furina: 'my note' } } };
+  const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, at: at(15) });
+  assert.equal(r.stale, true);
+  assert.ok(r.preview.groups.removed.sections.rows.some((x) => x.key === 'charNotes'));
+  assert.deepEqual(read(dir, 'atlas-data.json'), DATA);
+  assert.equal(files(dir).length, 1);
+});
+
+test('restoreFlow: an invalid backup is still rejected on the fingerprint path', async () => {
+  const { dir, name, current, shown } = stalePrep();
+  const b = read(path.join(dir, Backup.DIR), name);
+  b.files['atlas-data.json'].sessions = [{}];
+  fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+  assert.equal(await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm }), false);
+});
+
+function swapInC(dir, name) {
+  const b = read(path.join(dir, Backup.DIR), name);
+  b.files['atlas-data.json'].owned = { genshin: ['nahida'] }; // valid backup C
+  fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+}
+
+test('restoreFlow: a stop callback that swaps in a valid backup C restores the verified A, never C', async () => {
+  const { dir, name, current, shown } = stalePrep();
+  const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, stop: () => swapInC(dir, name), at: at(15) });
+  assert.equal(r, true);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, { genshin: ['furina'] });
+});
+
+test('restoreFlow: the legacy confirm() path restores the verified package even if the file is swapped during the dialog and stop', async () => {
+  const { dir, name } = stalePrep();
+  const r = await Backup.restoreFlow(dir, name, { confirm: async () => { swapInC(dir, name); return true; }, stop: () => swapInC(dir, name), at: at(15) });
+  assert.equal(r, true);
+  assert.deepEqual(read(dir, 'atlas-data.json').owned, { genshin: ['furina'] });
+});
+
+test('compare: passes (Welkin) count as game data in both directions', () => {
+  const welkin = { passes: { genshin: { welkin: { last: '2026-12-30', days: ['2026-12-14'] } } } };
+  const removed = Backup.compare(pack({}), cur(welkin), nm);
+  assert.deepEqual(removed.groups.removed.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+  assert.equal(removed.groups.added.games.count, 0);
+  const added = Backup.compare(pack(welkin), cur({}), nm);
+  assert.deepEqual(added.groups.added.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+  assert.equal(added.groups.removed.games.count, 0);
+});
+
+test('every store section is classed for restore preview: game-keyed, session-keyed, nested or other', () => {
+  const { EMPTY } = require('../electron/migrate.cjs');
+  const known = new Set([...Backup.GAME_SECTIONS, ...Backup.SESSION_SECTIONS, ...Object.keys(Backup.NESTED_SECTIONS), ...Backup.OTHER_SECTIONS]);
+  const missing = Object.keys(EMPTY).filter((k) => !known.has(k));
+  assert.deepEqual(missing, [], 'add new store keys to a list in electron/backup.cjs');
+  const all = [...Backup.GAME_SECTIONS, ...Backup.SESSION_SECTIONS, ...Object.keys(Backup.NESTED_SECTIONS), ...Backup.OTHER_SECTIONS];
+  assert.equal(new Set(all).size, all.length, 'no section is in two lists');
+});
+
+// Codex on #302: a game whose only data is one section (gallery, for example) must show as changed both ways.
+const onlyGenshin = {
+  ...Object.fromEntries(Backup.GAME_SECTIONS.map((k) => [k, { [k]: { genshin: { x: 1 } } }])),
+  journal: { journal: { 'genshin:1765000000000': { text: 'note' } } },
+  away: { away: { 'genshin:1765000000000': [{ from: 1, to: 2 }] } },
+  checklist: { checklist: { checks: { genshin: { d1: '2026-12-18' } }, days: [] } },
+};
+for (const [section, data] of Object.entries(onlyGenshin)) {
+  test(`compare: ${section} as the only game data counts as Genshin in both directions`, () => {
+    const removed = Backup.compare(pack({}), cur(data), nm);
+    assert.deepEqual(removed.groups.removed.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+    assert.equal(removed.groups.added.games.count, 0);
+    const added = Backup.compare(pack(data), cur({}), nm);
+    assert.deepEqual(added.groups.added.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+    assert.equal(added.groups.removed.games.count, 0);
+  });
+}
+
+// Codex on #302: the Genshin double-drop counter from fixture 0.1.74 alone must count as an added or removed game.
+test('compare: the 0.1.74 doubleDrops counter alone shows Genshin in both directions', () => {
+  const fixture = require('./fixtures/data/0.1.74-double-drops.json');
+  const data = { doubleDrops: fixture.doubleDrops };
+  const removed = Backup.compare(pack({}), cur(data), nm);
+  assert.deepEqual(removed.groups.removed.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+  const added = Backup.compare(pack(data), cur({}), nm);
+  assert.deepEqual(added.groups.added.games.rows, [{ id: 'genshin', name: 'Genshin Impact' }]);
+});
+
+test('compare: checklist days and session keys never show up as games', () => {
+  const data = { checklist: { checks: {}, days: ['2026-12-18'] }, journal: { 'genshin:1765000000000': { text: 'a' } } };
+  const r = Backup.compare(pack({}), cur(data), nm);
+  assert.deepEqual(r.groups.removed.games.rows.map((g) => g.id), ['genshin']);
+});
+
+// Codex on #302: resolutions is keyed by year, so a changed annual rule is a changed section and never a game.
+test('compare: two changed annual rules in fixture 0.1.75 are a replaced section, never games', () => {
+  const fixture = require('./fixtures/data/0.1.75-resolutions.json');
+  const mine = JSON.parse(JSON.stringify(fixture.resolutions));
+  const theirs = JSON.parse(JSON.stringify(fixture.resolutions));
+  mine['2026'][0].n = 25;
+  mine['2026'][1].goal = 'g-2';
+  const r = Backup.compare(pack({ resolutions: theirs }), cur({ resolutions: mine }), nm);
+  assert.equal(r.ok, true);
+  for (const g of ['removed', 'added']) assert.equal(r.groups[g].games.count, 0);
+  assert.equal(r.groups.replaced.games.count, 0);
+  assert.deepEqual(r.groups.replaced.sections.rows, [{ key: 'resolutions', from: 2, to: 2 }]);
+  const years = Backup.compare(pack({ resolutions: theirs }), cur({}), nm);
+  assert.equal(years.groups.added.games.count, 0);
+  assert.deepEqual(years.groups.added.sections.rows, [{ key: 'resolutions', from: 0, to: 2 }]);
+});
+
+// Codex on #302: a wrong top-level type (version: {}) must be refused before stop or any write, on both paths.
+test('inspect and restoreFlow: version {} in atlas-data.json is refused before stop or any write', async () => {
+  const bad = pack({ version: {} });
+  const insp = Backup.inspect(bad);
+  assert.equal(insp.ok, false);
+  assert.deepEqual(insp.problems, [{ file: 'atlas-data.json', key: 'version', reason: 'type' }]);
+  assert.equal(Backup.compare(bad, cur({}), nm).ok, false);
+  for (const confirmed of [false, true]) {
+    const dir = tmp();
+    write(dir, 'atlas-data.json', DATA);
+    const name = Backup.create(dir, 'manual', { at: at(14) });
+    const b = read(path.join(dir, Backup.DIR), name);
+    b.files['atlas-data.json'].version = {};
+    fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(b));
+    write(dir, 'atlas-data.json', { ...DATA, owned: {} });
+    let stopped = 0;
+    const ok = await Backup.restoreFlow(dir, name, { confirmed, confirm: async () => true, stop: () => { stopped++; }, at: at(15) });
+    assert.equal(ok, false);
+    assert.equal(stopped, 0);
+    assert.deepEqual(read(dir, 'atlas-data.json').owned, {});
+    assert.equal(files(dir).length, 1);
+  }
+});
+
+// Review on #302: the tracker rewrites active.<game>.seen on every poll while a game runs. That must not make the
+// confirmation stale, but a changed session row still must.
+test('compare: fingerprint ignores active, visit and version but not sessions', () => {
+  const { dir, name, live, shown } = stalePrep();
+  const fp = (data) => Backup.compare(Backup.raw(dir, name), { ...live, data: { ...live.data, ...data } }, nm).fingerprint;
+  assert.equal(fp({ active: { genshin: { start: 1, seen: 999 } } }), shown.fingerprint, 'active.seen changed');
+  assert.equal(fp({ active: { genshin: { start: 1, seen: 1000 } }, visit: { genshin: 5 }, version: 99 }), shown.fingerprint);
+  assert.notEqual(fp({ sessions: [...(live.data.sessions || []), { game: 'genshin', start: 1, end: 2 }] }), shown.fingerprint, 'new session row');
+});
+
+test('restoreFlow: a game polled between preview and confirm still restores', async () => {
+  const { dir, name, live, shown } = stalePrep();
+  let data = live.data;
+  const current = () => ({ ...live, data });
+  data = { ...live.data, active: { genshin: { start: 1, seen: 12345 } } };
+  const r = await Backup.restoreFlow(dir, name, { confirmed: true, fingerprint: shown.fingerprint, current, compareOpts: nm, stop: () => {}, at: at(15) });
+  assert.notEqual(r?.stale, true);
+});

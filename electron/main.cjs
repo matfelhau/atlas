@@ -81,6 +81,7 @@ const ValueHist = require('./valuehist.cjs');
 const WalletLog = require('./walletlog.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
+const CharNames = require('./charnames.cjs');
 const { isSafeExternal } = require('./links.cjs');
 const ErrorLog = require('./errorlog.cjs');
 
@@ -147,6 +148,7 @@ function state() {
   const builds = Builds.builds(s, scanner, store.data.owned);
   const { owned, sessions, sampleOwned = [] } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
+  const savingsSrc = demo.savingsSources(store.data, useDemo, Date.now(), builds); // delt med testene (demo.savingsSources)
   const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   if (!dd.passes) samplePasses = null;
   const passes = Passes.read(samplePasses ?? dd.passes ?? store.data.passes, games, Date.now());
@@ -165,11 +167,14 @@ function state() {
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
-    pulls: dd.pulls || store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
+    pulls: savingsSrc.pulls, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: dd.goals || store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
     resolutions: dd.resolutions || store.data.resolutions || {},
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
+    wishlistDemo: savingsSrc.wishlistDemo, // spill der ønskelista over er demo-lista
+    pullsDemo: savingsSrc.pullsDemo, // spill der lommeboken over er demo-lommeboken
+    walletLogDemo: savingsSrc.walletLogDemo, // spill der lommebokloggen under er demo-loggen
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     versionNotes: store.data.versionNotes || {}, // Version diary: { spill: { versjon: notat } } (electron/versionNotes.cjs)
@@ -225,7 +230,7 @@ function state() {
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
     banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
-    walletLog: (() => { const w = dd.walletLog || store.data.walletLog || {}; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
+    walletLog: (() => { const w = savingsSrc.walletLog; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
     valuehist: ValueHist.read(dd.valuehist || store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
@@ -510,6 +515,7 @@ ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   ids = demo.stripDemoWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo);
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
+  push(); // wishlistDemo skal følge med, så Home viser samme mål som etter en omlasting
 });
 ipcMain.handle('set-double-drops', (_e, gameId, eventId, used) => {
   const demoOn = settings.read(store.data).demo;
@@ -534,11 +540,12 @@ ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
 });
 // Pulls: lommebok, pity og 5★-logg per spill. Valideringen ligger i electron/pulls.cjs (delt med src/pulls.js).
 ipcMain.handle('set-pulls', (_e, gameId, value) => {
-  const next = applyPulls(store.data.pulls, games, gameId, demo.stripDemoPulls(value, store.data.pulls?.[gameId], gameId, settings.read(store.data).demo) || {});
-  if (!next) return;
-  store.data.pulls = next;
-  store.data.walletLog = WalletLog.appendReading(store.data.walletLog, gameId, next[gameId]?.wallet, 'manual', Date.now()); // idé 124
+  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now());
+  if (!saved) return;
+  store.data.pulls = saved.pulls;
+  store.data.walletLog = saved.walletLog; // idé 124
   store.save();
+  push(); // demo-datoen og demo-målet på Home skal forsvinne med en gang, som etter en omlasting
 });
 // Øktjournal: merkelapper og notat for én ekte økt. Validering i electron/journal.cjs (delt med src/journal.js); demo-økter avvises.
 ipcMain.handle('set-journal', (_e, gameId, start, value) => {
@@ -1027,7 +1034,7 @@ ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
 const MAX_IMPORT = 50 * 1024 * 1024;
 let pendingImport = null; // fila som er lest og vist i forhåndsvisningen
 const nameOfGame = (id) => games.find((g) => g.id === id)?.name || id;
-const nameOfChar = (id) => scanner?.data?.characters?.find((c) => c.enka === id)?.name || id;
+const nameOfChar = CharNames.makeNameOf(() => scanner?.data);
 // Bare ekte data: store.data og skannede karakterer. Demo finnes aldri her.
 const currentData = () => ({ data: store.data, builds: scanner ? scanner.chars : {}, settings: settings.read(store.data) });
 ipcMain.handle('export-atlas', async (_e, scope) => {
@@ -1110,24 +1117,38 @@ ipcMain.handle('open-backups-folder', () => {
   fs.mkdirSync(dir, { recursive: true });
   shell.openPath(dir);
 });
-ipcMain.handle('restore-backup', async (_e, name) => {
+const currentParts = () => ({ data: store.data, builds: scanner ? scanner.chars : undefined, history: history ? history.data : undefined, recovered: store.recovered });
+const compareOpts = { nameOf: nameOfChar, gameName: nameOfGame };
+ipcMain.handle('preview-restore', (_e, name) => {
+  if (SHOT) return demo.restorePreview(Date.now()); // bare skjermbilder; aldri en ekte backup
+  const bad = { ok: false, problems: [{ file: 'backup', reason: 'unreadable' }] };
+  if (typeof name !== 'string' || !backups.some((x) => x.name === name)) return bad;
+  const b = Backup.raw(app.getPath('userData'), name);
+  if (b.error) return bad;
+  return { ...Backup.compare(b, currentParts(), compareOpts), compared: Date.now() }; // leser bare: ingen flush, ingen skriving
+});
+ipcMain.handle('restore-backup', async (_e, name, opts) => {
   const b = backups.find((x) => x.name === name);
-  if (!b || !Backup.load(app.getPath('userData'), name)) return false; // ødelagt backup: ikke spør
-  const r = await dialog.showMessageBox(win, {
-    type: 'warning',
-    buttons: ['Cancel', 'Restore and restart'],
-    defaultId: 0,
-    cancelId: 0,
-    title: 'Restore backup',
-    message: `Restore the backup from ${new Date(b.at).toLocaleString()}?`,
-    detail: 'Your current data is saved as a backup first, so you can go back. Atlas restarts afterwards.',
-  });
-  if (r.response !== 1) return false;
-  const ok = Backup.restoreSafely(app.getPath('userData'), name, {
+  if (!b) return false;
+  const ok = await Backup.restoreFlow(app.getPath('userData'), name, {
+    confirmed: opts?.confirmed === true, // forhåndsvisningen er bekreftelsen; bare da hoppes dialogen over
+    fingerprint: opts?.confirmed === true ? String(opts.fingerprint || '') : undefined, // mangler den, regnes bekreftelsen som utdatert
+    current: currentParts,
+    compareOpts,
+    confirm: async () => (await dialog.showMessageBox(win, {
+      type: 'warning',
+      buttons: ['Cancel', 'Restore and restart'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Restore backup',
+      message: `Restore the backup from ${new Date(b.at).toLocaleString()}?`,
+      detail: 'Your current data is saved as a backup first, so you can go back. Atlas restarts afterwards.',
+    })).response === 1,
     version: app.getVersion(),
     stop: () => { tracker?.stop(); store.flush(); store.cancel(); }, // åpne økter med i backupen av det som er nå
     resume: () => tracker?.start(), // gjenopprettingen feilet: fortsett som før
   });
+  if (ok && ok.stale) return { stale: true, preview: { ...ok.preview, compared: Date.now() } };
   if (!ok) return false;
   app.relaunch();
   app.exit(0);
@@ -1164,7 +1185,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['collections', '#/game/petit-planet/collections']];
+  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['collections', '#/game/petit-planet/collections'], ['restore-preview', '#/settings/data/restore']];
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['roadmap', '#/insights/roadmap']);
   routes.push(['resolutions', '#/insights/resolutions']);
@@ -1228,6 +1249,7 @@ app.whenReady().then(() => {
     demo: id => settings.read(store.data).demo && id === 'genshin' ? demo.gallery(Date.now(), demoSessions) : [],
   });
   if (!SHOT) backups = Backup.list(app.getPath('userData'));
+  else backups = demo.restoreBackups(Date.now()); // bare skjermbilder
   if (!SHOT) { store.data.visit = Visit.startVisit(store.data.visit, Date.now()); store.save(); }
   // Skjermbilder henter ikke (start() kalles ikke), så de bruker den innebygde kopien.
   banners = new Banners(app.getPath('userData'), (url) => net.fetch(url), push);

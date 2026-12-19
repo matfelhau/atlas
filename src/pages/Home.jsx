@@ -17,12 +17,12 @@ import RoundCard from '../RoundCard.jsx';
 import BusyDay from '../BusyDay.jsx';
 import { Toggle } from '../settingsParts.jsx';
 import { busyDay, isOn } from '../busyDay.js';
-import { gameModule } from '../games/index.js';
 import { wishEvents } from '../banners.js';
-import { characterNames } from '../games/index.js';
+import { characterNames, gameModule } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
 import { summary, fromForm, clockText, format as whenText } from '../stamina.js';
 import { statusLines } from '../home.js';
+import { crossGame } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
@@ -107,6 +107,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
       {tab === 'week' ? (
         <LayoutArea tab="week" layout={layout} editing={editing} onChange={setDraft} items={{
           kpis: <Kpis breaks={state.breaks} games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />,
+          'pull-savings': <PullSavingsWidget state={state} now={Date.now()} />,
           lanes: <Lanes state={state} />,
           games: (
             <div className="games compact">
@@ -311,6 +312,40 @@ function StatusLines({ state }) {
           </span>
         </a>
       ))}
+    </section>
+  );
+}
+
+/* ---------- Pull savings: lommeboken til hvert spill, side om side (ingen sum) ---------- */
+
+export function PullSavingsWidget({ state, now }) {
+  const mods = Object.fromEntries((state?.games || []).map((g) => [g.id, gameModule(g.id)]));
+  const rows = crossGame(state, mods, now);
+  const n = (v) => v.toLocaleString('en-GB');
+  return (
+    <section className="widget pull-savings">
+      <div className="w-head">Pull savings</div>
+      <div className="w-note">From your saved wallets</div>
+      {rows.length === 0 ? (
+        <div className="empty"><div>No games with pulls.</div><div className="muted">Games with a pull currency show up here.</div></div>
+      ) : (
+        <div className="statbar kpis">
+          {rows.map((r) => (
+            <a key={r.game.id} className="stat" href={r.href}>
+              <div className="big">{r.have === null ? <span className="muted">Unknown</span> : n(r.have)}</div>
+              <div className="label">{shortGame(r.game)} pulls</div>
+              {r.have === null ? (
+                <div className="muted small">No wallet saved. Enter your pulls on the Pulls page.</div>
+              ) : (
+                <div className="muted small">{n(r.currency ?? 0)} {r.currencyName}, {n(r.items ?? 0)} {r.itemName}</div>
+              )}
+              {r.at !== null && <div className="muted small">Saved {fmt(r.at, { day: 'numeric', month: 'short' })}</div>}
+              {r.target && <div className="muted small">Saving for {r.target}</div>}
+              {r.reserve && <div className="muted small">{n(r.reserve.free)} before your reserve</div>}
+            </a>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
