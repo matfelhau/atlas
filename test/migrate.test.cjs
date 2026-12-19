@@ -425,3 +425,18 @@ test('weeklyCaps: older files get an empty store key and the new fixture keeps i
   assert.ok(new Date(caps.zzz.reads.ridu.at).getUTCFullYear() === 2026, 'fixture reads are dated 2026');
   assert.deepEqual(migrate({ weeklyCaps: [] }).weeklyCaps, {}, 'a wrong type falls back to {}');
 });
+
+test('scanner games: scanned defaults to empty and the fixture keeps its reads; old log entries get a game', () => {
+  const Scanned = require('../electron/scanned.cjs');
+  const ScanLog = require('../electron/scanlog.cjs');
+  assert.deepEqual(EMPTY.scanned, {});
+  assert.deepEqual(migrate({ scanned: [] }).scanned, {}, 'a wrong type falls back to empty');
+  assert.deepEqual(load('0.1.86-ranks.json').store.data.scanned, {});
+  const d = load('0.1.96-scanner-games.json').store.data;
+  const hsr = { id: 'hsr', characters: ['march-7th'], gear: { props: [{ id: 'hp' }, { id: 'crit-rate' }] } };
+  assert.equal(Scanned.read(d.scanned, [hsr]).hsr['march-7th'].weapon.name, 'Made-up Cone');
+  const log = ScanLog.read(d.scanlog, 1797800000000);
+  assert.deepEqual(log.entries.map((e) => e.game), ['hsr', 'genshin'], 'the entry without a game is stamped as a Genshin read');
+  assert.equal(ScanLog.forGame(log, 'genshin').entries.length, 1);
+  assert.deepEqual(load('0.1.16-scanlog.json').store.data.scanlog.entries.map((e) => e.game), Array(6).fill('genshin'));
+});

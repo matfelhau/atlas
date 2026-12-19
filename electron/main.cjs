@@ -26,6 +26,7 @@ const { registerEvents } = require('./events-ipc.cjs');
 const Scanner = require('./scanner.cjs');
 const Scan = require('./scan/index.cjs');
 const Genshin = require('./scan/genshin.cjs');
+const Scanned = require('./scanned.cjs');
 const Builds = require('./builds.cjs');
 const History = require('./history.cjs');
 const { applyPlan } = require('./plan.cjs');
@@ -118,7 +119,8 @@ let storyEdited = false;
 let updater = null;
 let banners = null;
 let eventFeed = null;
-let scanner = null;
+let scanner = null; // the first layout's scanner (Genshin): manual values, review and backup go through it
+const scanners = {}; // one Scanner per layout whose game is installed, by game id
 let history = null;
 let notifyTimer = null;
 let backupTimer = null;
@@ -267,7 +269,9 @@ function state() {
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
     scanlog: ScanLog.read(store.data.scanlog), // skannerloggen (electron/scanlog.cjs), bare ekte lesinger
-    scanner: { genshin: { running: !!tracker?.running.has('genshin'), size: scanner?.size || null, sizeAt: scanner?.sizeAt || null, yields: scannerYields(), cost: scanner?.cost || null } }, // Scanner › Health
+    // Scanner › Health and Settings: one entry per game that has an active reader
+    scanner: Object.fromEntries(Scan.LIST.filter((id) => Scan.active(Scan.layoutFor(id)).length && games.some((g) => g.id === id)).map((id) => [id, { running: !!tracker?.running.has(id), size: scanners[id]?.size || null, sizeAt: scanners[id]?.sizeAt || null, yields: scannerYields(), cost: scanners[id]?.cost || null }])),
+    scanned: Scanned.read(store.data.scanned, scanGames()), // what the scanner read from character screens of games without scans.json (electron/scanned.cjs)
     builds: { genshin: builds },
     history: { genshin: history ? history.data.chars : {} }, // daterte build-bilder (electron/history.cjs)
   };
@@ -294,16 +298,64 @@ async function captureWindow(title) {
 
 const materialIds = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-details.json'), 'utf8')).materials || {}));
 
-function startScanner() {
+// The games' files with their character lists, for the scanner stores (electron/scanned.cjs, gear.cjs, ranks.cjs).
+function scanGames() {
+  return games.map((g) => ({ ...g, characters: knownCharacters[g.id] }));
+}
+
+// A scanner for every layout whose game is installed. They share one capture and one OCR worker. Genshin's keeps its scans in
+// scans.json (sink 'record'); the others hand what they read to handlers.result (sink 'emit') and write no file.
+function startScanners() {
+  const ocr = Scanner.tesseract();
+  const shared = { capture: captureScreens, encode: (bgra, width, height) => nativeImage.createFromBitmap(bgra, { width, height }).toPNG(), ocr };
+  for (const id of Scan.LIST) {
+    const game = games.find((g) => g.id === id);
+    if (!game) continue;
+    const layout = Scan.validate(Scan.layoutFor(id), path.join(__dirname, '../test/fixtures')); // a confirmed reader needs its screenshot fixture, also in the packaged app
+    scanners[id] = layout.sink === 'record' ? startGenshin(layout, game, shared) : startEmit(layout, game, shared);
+    if (layout.sink === 'record') scanner = scanners[id];
+  }
+  recordHistory();
+  for (const s of Object.values(scanners)) s.start();
+}
+
+// Everything a game other than the first layout's reads: no scans.json, a result handler that routes by patch key.
+function startEmit(layout, game, shared) {
+  const file = path.join(__dirname, `../src/data/${game.id}-characters.json`);
+  const raw = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  return new Scanner(null, {
+    ...shared, layout, game,
+    data: { characters: (Array.isArray(raw.characters) ? raw.characters : []).filter((c) => c && c.id && c.name).map((c) => ({ id: c.id, name: c.name })) },
+    enabled: () => settings.read(store.data).scanner && !!tracker?.running.has(game.id) && !scannerYields(),
+    handlers: {
+      // Routes a read by its patch key. Gives saved, unchanged, unsure or null (nothing to store), which the scanner logs.
+      result: (gameId, { char, patch, conf }, now) => {
+        const gs = scanGames();
+        let key = null;
+        let r = null;
+        if (patch.piece) [key, r] = ['gear', Gear.recordWorn(store.data.gear, gs, gameId, { char, slot: patch.piece.slot, piece: patch.piece }, conf, now)];
+        else if (patch.rank != null) [key, r] = ['ranks', Ranks.recordScan(store.data.ranks, gs, gameId, char, patch.rank, conf, now)];
+        else if (patch.attributes || patch.weapon) [key, r] = ['scanned', Scanned.applyRead(store.data.scanned, gs, gameId, char, patch, conf, now)];
+        if (!r) return null;
+        if (r.all !== store.data[key]) { store.data[key] = r.all; store.save(); push(); }
+        return r.status;
+      },
+    },
+    onRead: (entry) => {
+      const log = ScanLog.record(store.data.scanlog, entry, Date.now());
+      if (log === store.data.scanlog) return;
+      store.data.scanlog = log;
+      store.save();
+      push();
+    },
+  });
+}
+
+function startGenshin(layout, game, shared) {
   const characters = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-characters.json'), 'utf8'));
   const details = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/genshin-details.json'), 'utf8'));
-  const layout = Scan.validate(Scan.layoutFor('genshin'));
-  scanner = new Scanner(app.getPath('userData'), {
-    layout,
-    game: games.find((g) => g.id === 'genshin'),
-    capture: captureScreens,
-    encode: (bgra, width, height) => nativeImage.createFromBitmap(bgra, { width, height }).toPNG(),
-    ocr: Scanner.tesseract(),
+  return new Scanner(app.getPath('userData'), {
+    ...shared, layout, game,
     data: Genshin.namesFrom(characters, details),
     // Uavhengig av tidsmålingen: skanner også når målingen er på pause eller slått av for Genshin.
     // Preview lar skanneren hvile mens den offisielle Atlas også kjører, så ikke to apper leser skjermen samtidig.
@@ -366,8 +418,6 @@ function startScanner() {
     },
     onChange: () => { recordHistory(); push(); },
   });
-  recordHistory();
-  scanner.start();
 }
 
 function createWindow(hash) {
@@ -1048,15 +1098,17 @@ ipcMain.handle('review-resolve', (_e, id, value) => {
 // Utsnittet av en usikker verdi, bare fra minnet (aldri lagret på disk); null etter en omstart.
 ipcMain.handle('review-crop', (_e, id) => (typeof id === 'string' && scanner ? scanner.crops.get(id) || null : null));
 // Scanner › Health: én lesing uten å lagre noe, og tømming av skannerloggen (med bekreftelse).
-ipcMain.handle('scan-test', async () => {
+ipcMain.handle('scan-test', async (_e, gameId) => {
   const off = (error) => ({ ok: false, screen: null, char: null, name: '', fields: [], error });
-  if (!scanner) return off('The scanner is not available.');
+  const s = typeof gameId === 'string' && Object.hasOwn(scanners, gameId) ? scanners[gameId] : null;
+  if (!s) return off('The scanner is not available.');
   if (!settings.read(store.data).scanner) return off('Read character screens is off.');
-  if (!tracker?.running.has('genshin')) return off('Genshin is not running.');
-  return scanner.probe();
+  if (!tracker?.running.has(gameId)) return off(`${s.game.short} is not running.`);
+  return s.probe();
 });
-ipcMain.handle('clear-scanlog', async () => {
-  const n = ScanLog.read(store.data.scanlog).entries.length;
+ipcMain.handle('clear-scanlog', async (_e, gameId) => {
+  if (typeof gameId !== 'string' || !games.some((g) => g.id === gameId)) return false;
+  const n = ScanLog.forGame(ScanLog.read(store.data.scanlog), gameId).entries.length;
   if (!n) return false;
   const r = await dialog.showMessageBox(win, {
     type: 'warning', buttons: ['Cancel', 'Clear log'], defaultId: 0, cancelId: 0, title: 'Clear scanner log',
@@ -1064,7 +1116,7 @@ ipcMain.handle('clear-scanlog', async () => {
     detail: 'Your scanned characters and their history are kept. Only the log of reads is emptied.',
   });
   if (r.response !== 1) return false;
-  store.data.scanlog = { entries: [] };
+  store.data.scanlog = { entries: ScanLog.read(store.data.scanlog).entries.filter((e) => e.game !== gameId) };
   store.save();
   push();
   return true;
@@ -1398,7 +1450,7 @@ app.whenReady().then(() => {
   archiveEvents();
   eventFeed.start();
   try {
-    startScanner();
+    startScanners();
   } catch (e) {
     console.error('scanner', e); // uten skanner virker resten av appen som før
   }
