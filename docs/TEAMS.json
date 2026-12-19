@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-19T15:35:00Z",
+  "updated": "2026-12-19T17:05:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M18 og M7 venter på svar fra Mathias.",
+          "now": "M18 og M7 venter på svar. M31–M36 følger ideene de gjelder.",
           "last": {
-            "text": "M19–M22 og M28 satt til tatt med",
-            "pr": 361,
-            "at": "2026-12-19T15:35:00Z"
+            "text": "M31–M38 ført inn. M37 og M38 tas med, M31–M36 venter",
+            "pr": null,
+            "at": "2026-12-19T17:05:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-19T15:35:00Z"
+          "updated": "2026-12-19T17:05:00Z"
         }
       ],
-      "now": "Har ført Mayas forslag M19–M22 og M28 som tatt med, etter at Mathias valgte ideene de gjelder.",
-      "waiting": "Si ja eller nei til to av Mayas forslag: M18 og M7."
+      "now": "Har ført inn Mayas gjennomgang av de nye ideene (M31–M38). Funnet om bosslag er gitt til byggingen.",
+      "waiting": "Si ja eller nei til M18 og M7. M31–M36 følger med hvis du velger ideene de gjelder."
     },
     {
       "id": "test",
@@ -372,18 +372,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M30",
-        "text": "Vis butikkfristen når den er den tidligste mulige handlingen (#136, #144)",
-        "at": "2026-12-19T13:50:24Z"
+        "id": "M38",
+        "text": "Samlet gjennomgang av ideene 165–195, med fem prioriterte forslag",
+        "at": "2026-12-19T16:52:06Z"
       },
       "inputs": {
-        "total": 30,
-        "taken": 26,
+        "total": 38,
+        "taken": 28,
         "covered": 1,
-        "waiting": 2,
+        "waiting": 8,
         "dropped": 1
       },
-      "updated": "2026-12-19T15:35:00Z"
+      "updated": "2026-12-19T17:05:00Z"
     }
   ]
 }
