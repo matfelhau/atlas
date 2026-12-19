@@ -86,3 +86,13 @@ test('the picked chip has one look: .chip.on is defined once, not per page', () 
 test('a clickable picture is a shared shaped control', () => {
   assert.match(BUTTON_CLASSES.shaped['tile-btn'], /picture/);
 });
+
+// Kolonner som bare har ett spor må kunne krympe (minmax(0, 1fr)); ellers gjør et bredt panel kolonnen bredere
+// enn plassen sin, og det havner oppå nabopanelet (Sessions og Overview, 2026-12-19).
+test('stats columns and stat bars can shrink, so panels never overlap', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.side, \.feed \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /\.versions \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /\.statbar \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.when \.statbar \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+});
