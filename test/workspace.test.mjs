@@ -324,3 +324,9 @@ test('life-sim Today follows Overview only with cooldowns', () => {
   assert.equal(pages([]).some(i => i.key === 'today'), false);
   assert.equal(pages(['cooldowns'])[1].href, '#/game/p/today');
 });
+
+test('a gacha game with journal and goals but no pulls has only Play and Progress (Wuthering Waves)', () => {
+  const m = menuFor({ id: 'wuwa', genre: 'gacha' }, ['journal', 'goals']);
+  assert.deepEqual(m.map((s) => s.key), ['play', 'progress']);
+  assert.ok(!m.some((s) => ['account', 'pulls'].includes(s.key)));
+});

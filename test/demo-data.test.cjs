@@ -376,3 +376,11 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
 });
+
+test('demo has 6 Wuthering Waves sessions and adds no pulls, stamina or endgame for it', () => {
+  const w = demo().filter((s) => s.game === 'wuwa');
+  assert.equal(w.length, 6);
+  assert.ok(w.every((s) => s.demo === true && s.end <= Date.now() && s.end - s.start >= 3_600_000 && s.end - s.start <= 2 * 3_600_000 && Date.now() - s.start < 15 * 24 * 3_600_000));
+  const d = demo.withDemoData({}, true, NOW);
+  for (const k of ['pulls', 'stamina', 'endgameLog']) assert.equal(d[k]?.wuwa, undefined, k);
+});

@@ -6,7 +6,7 @@ const { validate, withDefaults, initials, load } = games;
 const base = () => ({ id: 'x-game', name: 'X Game', processes: ['X.exe'], accent: '#112233', features: [] });
 
 test('all games load in the listed order with the new games included', () => {
-  assert.deepEqual(games.map((g) => g.id), ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte']);
+  assert.deepEqual(games.map((g) => g.id), ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte', 'wuwa']);
 });
 
 test('livestream config is validated when a game file loads (idea 104)', () => {
@@ -209,4 +209,35 @@ test('Petit Planet enables named groups and cooldownsText requires both strings'
   for (const cooldownsText of [null, {}, { title: ' ', sub: 'sub' }, { title: 'Title', sub: 2 }]) {
     assert.throws(() => validate({ ...base(), cooldownsText }), /cooldownsText/);
   }
+});
+
+test('Wuthering Waves: last in the list, gacha, one non-launcher process unique in LIST', () => {
+  const by = Object.fromEntries(games.map((g) => [g.id, g]));
+  assert.equal(games[games.length - 1].id, 'wuwa');
+  assert.equal(by.wuwa.genre, 'gacha');
+  assert.deepEqual(by.wuwa.features, ['journal', 'versions', 'goals']);
+  assert.equal(by.wuwa.processes.length, 1);
+  assert.match(by.wuwa.processes[0], /^[^\\/]+\.exe$/i);
+  assert.ok(!/launcher|hyp\.exe/i.test(by.wuwa.processes[0]));
+  for (const g of games) if (g.id !== 'wuwa') assert.ok(!g.processes.some((p) => p.toLowerCase() === by.wuwa.processes[0].toLowerCase()), g.id);
+  assert.match(decodeURIComponent(by.wuwa.icon), />WW</);
+  assert.equal(initials('Wuthering Waves'), 'WW');
+});
+
+test('sources: every present block has an entry with from and read', () => {
+  const ok = { from: 'In-game screen', read: '2026-12-20' };
+  const g = (o) => ({ ...base(), sources: { processes: ok }, ...o });
+  assert.doesNotThrow(() => validate(g()));
+  assert.doesNotThrow(() => validate(base()), 'a game without sources is not checked');
+  assert.doesNotThrow(() => validate({ ...base(), stamina: { name: 'S', max: 10, minutes: 5 } }));
+  assert.throws(() => validate(g({ stamina: { name: 'S', max: 10, minutes: 5 } })), /sources.stamina is missing/);
+  assert.throws(() => validate({ ...base(), sources: {} }), /sources.processes is missing/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, read: '2026-02-31' } } })), /read must be/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, read: 'today' } } })), /read must be/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, from: '' } } })), /from must be/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, from: 'x'.repeat(201) } } })), /from must be/);
+  assert.doesNotThrow(() => validate(g({ sources: { processes: { ...ok, from: 'x'.repeat(200) } } })));
+  assert.throws(() => validate(g({ sources: [] })), /must be an object/);
+  const w = require('../electron/games/wuwa.cjs');
+  for (const k of ['processes', 'patches', 'checklist', 'stamina', 'pulls', 'resets']) if (w[k] !== undefined) assert.ok(w.sources[k], k);
 });
