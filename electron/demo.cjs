@@ -219,13 +219,39 @@ module.exports.withDemoLists = function withDemoLists(data, demoOn) {
   return { plan, wishlist };
 };
 
+// Spill der ønskelista vinduet ser er demo-lista (state.wishDemo). Vinduet sender det tilbake når det lagrer.
+module.exports.wishDemo = (data, demoOn) => (demoOn && !data?.wishlist?.genshin?.length ? { genshin: true } : {});
+
 // Fjerner demo-elementer før lagring, så de aldri havner i brukerens data (også om demo slås av etterpå).
 // Planen: elementer med id "demo-*". Ønskelisten: demo-figurene, men bare når det var demo-lista som ble vist
 // (brukeren hadde ingen egen), så en figur brukeren selv har lagt til før blir stående.
 module.exports.stripDemoPlan = (items) => (Array.isArray(items) ? items.filter((i) => !(typeof i?.id === 'string' && i.id.startsWith('demo-'))) : items);
-module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameId, demoOn) {
-  if (!Array.isArray(ids) || !demoOn || gameId !== 'genshin' || stored?.length) return ids;
+// `shown`: vinduet sa selv om lista det redigerte var demo-lista (state.wishDemo). Den er sannheten når den er satt,
+// for med flere redigeringer før svaret fra main er lagret-lista ikke tom lenger selv om vinduet fortsatt viser demo-figurene.
+module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameId, demoOn, shown) {
+  if (!Array.isArray(ids) || !demoOn || gameId !== 'genshin') return ids;
+  if (typeof shown === 'boolean' ? !shown : stored?.length) return ids;
   return ids.filter((id) => !module.exports.WISHLIST.includes(id));
+};
+// Det som lagres når vinduet sender en ønskeliste: demo-figurer fjernes, så dedupe og maks 50.
+module.exports.storeWishlist = function storeWishlist(ids, stored, gameId, demoOn, shown) {
+  const clean = module.exports.stripDemoWishlist(ids, stored, gameId, demoOn, shown);
+  return [...new Set(clean.filter((x) => typeof x === 'string'))].slice(0, 50);
+};
+// Lagrer en ønskeliste fra vinduet i data (IPC set-wishlist). Returnerer false for ugyldig input.
+// `delta` ({ add, remove }, electron/wishlist.cjs) er det brukeren gjorde. Den brukes på den lagrede lista, så demo-figurer
+// brukeren valgte selv lagres, og ikke-valgte demo-figurer aldri gjør det. Uten delta: hele lista, med demo-figurer fjernet.
+module.exports.saveWishlist = function saveWishlist(data, gameIds, gameId, ids, demoOn, shown, delta) {
+  if (!gameIds.includes(gameId)) return false;
+  const W = require('./wishlist.cjs');
+  const d = W.cleanDelta(delta);
+  if (d) {
+    data.wishlist = { ...(data.wishlist || {}), [gameId]: W.applyWishDelta(data.wishlist?.[gameId], d) };
+    return true;
+  }
+  if (!Array.isArray(ids)) return false;
+  data.wishlist = { ...(data.wishlist || {}), [gameId]: module.exports.storeWishlist(ids, data.wishlist?.[gameId], gameId, demoOn, shown) };
+  return true;
 };
 
 // Demo-lag, verdihistorikk, siste skannede artefakt og kjøp (Test-teamets forslag), så Teams, Character › History, Gear og Spending
@@ -532,6 +558,26 @@ module.exports.checkin = (now = Date.now()) => {
   return out;
 };
 
+// Collections for Petit Planet (idea 70), slik electron/dex.cjs lagrer dem: fem lest fra skjermen, én skrevet inn,
+// og tre endringer på samme (lokale) dag i går. Tidene er faste klokkeslett i går, så alle endringene alltid ligger på én dag.
+module.exports.dex = (now = Date.now()) => {
+  const d = new Date(now);
+  d.setDate(d.getDate() - 1);
+  const at = (h, m) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
+  const scan = (have, total) => ({ have, total, at: at(19, 42), conf: 92, src: 'scan' });
+  return {
+    cats: {
+      creatures: scan(96, 160), plants: scan(44, 50), cooking: scan(32, 50), furniture: scan(96, 310), clothing: scan(27, 60),
+      other: { have: 6, total: 30, at: at(19, 50), conf: null, src: 'manual' },
+    },
+    log: [
+      { at: at(19, 40), cat: 'furniture', from: 84, to: 96 },
+      { at: at(19, 41), cat: 'cooking', from: 30, to: 32 },
+      { at: at(19, 42), cat: 'creatures', from: 92, to: 96 },
+    ],
+  };
+};
+
 // Event rewards (idé 136): tre manuelle Genshin-events i hver sin fase: A er i play, B er i claim, C er i check (butikk åpen, valuta ukjent).
 // Id-ene begynner med "demo-"; stripDemoEvents fjerner dem før lagring.
 // B's claim date is 3 days out (not 2) so only event A reaches Do now (48 h window); with the demo plan row and the Genshin pass that fills the top three (spec 149).
@@ -632,6 +678,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (empty(data?.dex?.['petit-planet']?.cats)) out.dex = { ...(data?.dex || {}), 'petit-planet': module.exports.dex(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};

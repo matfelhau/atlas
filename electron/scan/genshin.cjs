@@ -30,6 +30,8 @@ const REGIONS = {
   invDetail: [0.7, 0.08, 0.985, 0.75], // detaljpanelet til det valgte artefaktet i inventaret
   domainTitle: [0.3, 0.02, 0.7, 0.2], // domenenavnet på inngangsskjermen før runden
   rewards: [0.2, 0.35, 0.8, 0.65], // raden med belønningsfliser etter runden
+  // Collections (idea 70): the collection book's home screen with all categories. Not measured yet; check against real 16:9 screenshots (docs/specs/70.md).
+  dexHome: [0.05, 0.1, 0.95, 0.95],
   hud: [0.62, 0, 0.99, 0.14], // "Original Resin 143/200" øverst til høyre (Paimon-menyen); ikke målt mot ekte skjermbilder ennå
 };
 
