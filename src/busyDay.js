@@ -1,7 +1,7 @@
 // Busy day (spec 144): one list of what you would lose by skipping today. Pure logic, tested in test/busy-day.test.mjs.
 // Everything is computed when the page renders. Times are fixed clock times, never countdowns. Atlas never estimates minutes.
 import { overview, resetLabel, resetTime } from './checklist.js';
-import { build, open } from './events.js';
+import { build, listed as listedEvents, nextAction } from './events.js';
 import { rows as checkinRows } from './checkin.js';
 import { summary, fullAt } from './stamina.js';
 import { candidates } from './doNow.js';
@@ -58,10 +58,21 @@ export function busyDay(state, mods = {}, now = Date.now(), details = {}) {
     const currency = mods?.[g.id]?.events?.currency;
     if (!currency) continue;
     hasEvents = true;
-    for (const e of open(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id]), now)) {
-      if (e.claimed) continue;
-      if (Number.isFinite(e.reward) && e.reward > 0 && e.end - now <= 24 * HOUR) {
-        push(g.id, 'event', `event-${e.id}`, `Claim ${e.name}`, `Ends ${resetLabel(e.end)} · ${e.reward.toLocaleString('en-GB')} ${currency}`, null, { type: 'claim', gameId: g.id, eventId: e.id });
+    // Same next action as Do now (#136, Maya M26): after the play deadline a claim or shop deadline inside 24 h still gives a row.
+    for (const e of listedEvents(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id], now), now)) {
+      const { stage, by } = nextAction(e, now);
+      const soon = by !== null && by - now <= 24 * HOUR;
+      if (stage === 'shop') {
+        if (soon) push(g.id, 'event', `event-shop-${e.id}`, 'Spend event currency', `${e.name} shop closes ${resetLabel(by)}`, null, { type: 'spent', gameId: g.id, eventId: e.id, name: e.name, end: e.end });
+        else optional += 1;
+        continue;
+      }
+      if (e.claimed || stage === 'check' || stage === 'none') continue; // unknown currency stays a detail in Event rewards
+      if (Number.isFinite(e.reward) && e.reward > 0 && soon) {
+        const reward = `${e.reward.toLocaleString('en-GB')} ${currency}`;
+        const act = { type: 'claim', gameId: g.id, eventId: e.id };
+        if (stage === 'claim') push(g.id, 'event', `event-${e.id}`, `Claim ${e.name} rewards`, `Claim by ${resetLabel(by)} · ${reward}`, null, act);
+        else push(g.id, 'event', `event-${e.id}`, `Claim ${e.name}`, `Ends ${resetLabel(by)} · ${reward}`, null, act);
       } else optional += 1;
     }
   }
@@ -82,6 +93,12 @@ export function busyDay(state, mods = {}, now = Date.now(), details = {}) {
     unknown: rows.filter((r) => r.minutes === null).length,
     available: o.rows.length > 0 || hasEvents || checkins.length > 0,
   };
+}
+
+// Button text for a row. Same words as Do now: a shop deadline says Spent, a claim says Claimed (M26).
+export function actionLabel(r) {
+  if (r?.act?.type === 'spent') return 'Spent';
+  return r?.kind === 'event' ? 'Claimed' : 'Done';
 }
 
 // The header note for the list. Empty when there are no rows.
