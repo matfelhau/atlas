@@ -352,3 +352,14 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.deepEqual(rows.genshin, previous.cooldowns.genshin);
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
 });
+
+test('stamina reserve (spec 140): the 0.1.89 fixture keeps its reserve, older entries stay valid and need no new key', () => {
+  const Stamina = require('../electron/stamina.cjs');
+  const d = load('0.1.89-reserve-power.json').store.data;
+  assert.equal(newest, '0.1.89-reserve-power.json');
+  assert.equal(d.stamina.hsr.reserve, 1960);
+  const cfg = { name: 'R', max: null, minutes: null };
+  assert.deepEqual(Stamina.cleanStamina(d.stamina.hsr, 300, Date.now(), cfg), d.stamina.hsr);
+  assert.deepEqual(Stamina.cleanStamina(d.stamina.genshin, 200, Date.now(), null), d.stamina.genshin);
+  assert.equal('reserve' in d.stamina.genshin, false, 'an entry without reserve stays as it was');
+});

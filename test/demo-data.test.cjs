@@ -44,7 +44,7 @@ test('demo data never replaces what the user has', () => {
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
     progress: { genshin: { ach: { example: {} } }, nte: { areas: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
-    stamina: { genshin: { value: 10, at: 5 } },
+    stamina: { genshin: { value: 10, at: 5 }, hsr: { value: 20, at: 5, reserve: 7 } },
     pulls: { genshin: { pity: { character: 3 } } },
     goals: { 'petit-planet': [{ id: 'mine' }] },
     resolutions: { 2026: [{ id: 'mine', created: NOW, kind: 'goal', game: 'petit-planet', goal: 'mine' }] },
@@ -375,4 +375,26 @@ test('sample cooldowns fill empty games independently of stored timers', () => {
     assert.deepEqual(d.cooldowns[id], real[id]);
     assert.deepEqual(d.cooldownsDemo, Object.keys(sample).filter(k => k !== id));
   }
+});
+
+test('demo Star Rail stamina has the reserve, is in memory only and is stripped before saving (spec 140)', () => {
+  const Stamina = require('../electron/stamina.cjs');
+  const d = demo.withDemoData({}, true, NOW);
+  assert.equal(d.stamina.hsr.value, 214);
+  assert.equal(d.stamina.hsr.reserve, 1960);
+  assert.equal(demo.stamina(NOW).reserve, undefined, 'the genshin alias has no reserve');
+  assert.deepEqual(demo.staminaFor('genshin', NOW), demo.stamina(NOW));
+  assert.ok(Stamina.cleanStamina(d.stamina.hsr, 300, NOW, { name: 'R', max: null, minutes: null }));
+  assert.equal(demo.stripDemoStamina(d.stamina.hsr, undefined, 'hsr', true, NOW), null);
+  assert.equal(demo.stripDemoStamina(d.stamina.hsr, undefined, 'hsr', true, NOW + 1000), null, 'same hour');
+  assert.deepEqual(demo.stripDemoStamina({ ...d.stamina.hsr, reserve: 1961 }, undefined, 'hsr', true, NOW), { ...d.stamina.hsr, reserve: 1961 }, 'a typed reserve is kept');
+  assert.deepEqual(demo.stripDemoStamina({ value: d.stamina.hsr.value, at: d.stamina.hsr.at }, undefined, 'hsr', true, NOW), { value: 214, at: d.stamina.hsr.at }, 'no reserve is not the demo value');
+  assert.equal(demo.stripDemoStamina(d.stamina.hsr, { value: 1, at: 2 }, 'hsr', true, NOW), d.stamina.hsr);
+  assert.equal(demo.stripDemoStamina(d.stamina.hsr, undefined, 'hsr', false, NOW), d.stamina.hsr);
+  // a user's own Star Rail value is never replaced by demo, and the genshin demo stays when only hsr is set
+  const own = { hsr: { value: 5, at: 1 } };
+  const m = demo.withDemoData({ stamina: own }, true, NOW);
+  assert.deepEqual(m.stamina.hsr, own.hsr);
+  assert.equal(m.stamina.genshin.value, 142);
+  assert.equal(demo.withDemoData({ stamina: own }, false, NOW).stamina, undefined);
 });

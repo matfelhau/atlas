@@ -333,7 +333,12 @@ module.exports.played = (now = Date.now()) => ({
 // Overview-kort (#91, #92): demo-resin og -pulls for Genshin, og to demo-mål for Petit Planet. Bare i minnet, strippes før lagring.
 // Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
 const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
-module.exports.stamina = (now = Date.now()) => ({ value: 142, at: demoStaminaAt(now) });
+// Star Rail (spec 140) har også en reserve. module.exports.stamina er fortsatt Genshin-verdien.
+const staminaFor = (gameId, now = Date.now()) => (gameId === 'hsr'
+  ? { value: 214, at: demoStaminaAt(now), reserve: 1960 }
+  : { value: 142, at: demoStaminaAt(now) });
+module.exports.staminaFor = staminaFor;
+module.exports.stamina = (now = Date.now()) => staminaFor('genshin', now);
 module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
 module.exports.progress = (now = Date.now()) => {
   const { slug } = require('./gameprogress.cjs');
@@ -515,7 +520,9 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.spending?.genshin?.log)) out.spending = { ...(data?.spending || {}), genshin: { ...(data?.spending?.genshin || {}), ...module.exports.spending(now) } };
   if (!data?.breaks?.rest?.length && !data?.breaks?.trips?.length && !data?.sessions?.length) out.breaks = module.exports.breaks(now);
   if (empty(data?.played)) out.played = module.exports.played(now);
-  if (empty(data?.stamina?.genshin)) out.stamina = { ...(data?.stamina || {}), genshin: module.exports.stamina(now) };
+  const sta = {};
+  for (const id of ['genshin', 'hsr']) if (empty(data?.stamina?.[id])) sta[id] = staminaFor(id, now);
+  if (Object.keys(sta).length) out.stamina = { ...(data?.stamina || {}), ...sta };
   if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.progress?.nte?.areas)) out.areas = { nte: module.exports.areas(now) };
@@ -606,9 +613,9 @@ module.exports.stripDemoSessionPlan = function stripDemoSessionPlan(value, store
 
 // Fjerner demo-resin før lagring: bare når demo er på, brukeren ikke har egen verdi, og verdien er den som ble vist (denne eller forrige time).
 module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameId, demoOn, now = Date.now()) {
-  if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object') return value;
-  const shown = [now, now - H].map((t) => module.exports.stamina(t));
-  return shown.some((d) => d.value === value.value && d.at === value.at) ? null : value;
+  if (!demoOn || (gameId !== 'genshin' && gameId !== 'hsr') || !empty(stored) || !value || typeof value !== 'object') return value;
+  const shown = [now, now - H].map((t) => staminaFor(gameId, t));
+  return shown.some((d) => d.value === value.value && d.at === value.at && d.reserve === value.reserve) ? null : value;
 };
 
 // Fjerner demo-pulls før lagring: bare feltene som fortsatt har demo-verdien, og bare når brukeren ikke har egne pulls for spillet.
