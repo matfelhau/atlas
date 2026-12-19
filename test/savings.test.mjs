@@ -318,3 +318,51 @@ test('crossGame: bad input never throws', () => {
   const rows = crossGame({ games: [cgGame('a'), null], pulls: 'x', walletLog: 5, wishlist: 5 }, undefined, CG_NOW);
   assert.equal(rows.length, 1); assert.equal(rows[0].have, null);
 });
+
+// ---- Home › Pull savings: demo and own data stay apart (PR 279 review) ----
+import { createRequire } from 'node:module';
+const cjs = createRequire(import.meta.url);
+const demoMod = cjs('../electron/demo.cjs');
+const WalletLogMod = cjs('../electron/walletlog.cjs');
+const DEMO_NOW = Date.UTC(2026, 11, 18, 12);
+const genshin = { id: 'genshin', name: 'Genshin', pulls: { rate: 160, currency: 'Primogems', item: 'Intertwined Fate', pity: {}, banners: [] } };
+const demoMods = { genshin: { characters: [{ id: 'neuvillette', name: 'Neuvillette' }], features: ['savings'] } };
+// What main state() hands the renderer for the fields crossGame reads.
+const homeState = (data, demoOn, now) => {
+  const s = demoMod.savingsSources(data, demoOn, now);
+  return { games: [genshin], sessions: [], pulls: s.pulls, wishlist: s.wishlist, wishlistDemo: s.wishlistDemo, pullsDemo: s.pullsDemo,
+    walletLog: Object.fromEntries(Object.keys(s.walletLog).map((id) => [id, WalletLogMod.readLog(s.walletLog, id, now)])) };
+};
+const row = (st, now) => { const [r] = crossGame(st, demoMods, now); return { have: r.have, currency: r.currency, items: r.items, at: r.at, target: r.target }; };
+
+test('crossGame: saving a wallet from demo gives the same Home row at once as after a reload', () => {
+  const data = { wishlist: {}, pulls: {}, walletLog: {} };
+  const before = row(homeState(data, true, DEMO_NOW), DEMO_NOW);
+  assert.equal(before.target, 'Neuvillette'); // demo wallet + demo wishlist
+  const saveAt = DEMO_NOW + 1000;
+  const saved = demoMod.savePulls(data, [genshin], 'genshin', { wallet: { currency: 1600, items: 2 } }, true, saveAt);
+  assert.ok(saved);
+  const after = { ...data, pulls: saved.pulls, walletLog: saved.walletLog };
+  const immediate = row(homeState(after, true, saveAt), saveAt);
+  // A reload rebuilds the state from the stored data alone (JSON round trip, later clock).
+  const reloaded = row(homeState(JSON.parse(JSON.stringify(after)), true, saveAt), saveAt);
+  assert.deepEqual(immediate, reloaded);
+  assert.equal(immediate.have, 12);
+  assert.equal(immediate.at, saveAt); // the date of the user's own reading, not the demo log
+  assert.equal(immediate.target, null); // the demo wishlist target is gone with the demo wallet
+  const s = homeState(after, true, saveAt);
+  assert.deepEqual(s.pullsDemo, []);
+});
+
+test('crossGame: a real wishlist without a wallet gets no demo balance', () => {
+  const data = { wishlist: { genshin: ['neuvillette'] }, pulls: {}, walletLog: {} };
+  const s = homeState(data, true, DEMO_NOW);
+  assert.deepEqual(s.pullsDemo, ['genshin']); // the Pulls page still shows the sample wallet
+  assert.deepEqual(s.wishlistDemo, []);
+  const r = row(s, DEMO_NOW);
+  assert.equal(r.have, null);
+  assert.equal(r.currency, null);
+  assert.equal(r.items, null);
+  assert.equal(r.at, null);
+  assert.equal(r.target, 'Neuvillette');
+});

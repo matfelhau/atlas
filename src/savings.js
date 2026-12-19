@@ -184,12 +184,16 @@ export function crossGame(state, mods = {}, now = Date.now()) {
   const pulls = state?.pulls && typeof state.pulls === 'object' ? state.pulls : {};
   const num = (v) => (Number.isFinite(v) ? v : null);
   return games.filter((g) => g && g.pulls && typeof g.pulls === 'object' && visible(effective(state.shelf?.[g.id], g, state.sessions, now))).map((game) => {
-    const wallet = pulls[game.id]?.wallet;
+    // Demo and own data stay apart: a demo wallet never goes with the user's own wishlist (balance unknown, not made up).
+    const walletDemo = (state.pullsDemo || []).includes(game.id);
+    const ownList = Array.isArray(state.wishlist?.[game.id]) && state.wishlist[game.id].length > 0 && !(state.wishlistDemo || []).includes(game.id);
+    const hide = walletDemo && ownList;
+    const wallet = hide ? undefined : pulls[game.id]?.wallet;
     const have = totalPulls(wallet, game.pulls.rate);
-    const log = Array.isArray(state.walletLog?.[game.id]) ? state.walletLog[game.id] : [];
+    const log = !hide && Array.isArray(state.walletLog?.[game.id]) ? state.walletLog[game.id] : [];
     const at = log.reduce((m, r) => (Number.isFinite(r?.at) && r.at > (m ?? 0) ? r.at : m), null);
     // A demo wishlist or demo log never goes with a wallet the user saved: demo and own data stay apart.
-    const demoList = (state.wishlistDemo || []).includes(game.id) && !(state.pullsDemo || []).includes(game.id);
+    const demoList = (state.wishlistDemo || []).includes(game.id) && !walletDemo;
     const first = Array.isArray(state.wishlist?.[game.id]) && !demoList ? state.wishlist[game.id][0] : null;
     const target = first ? ((mods?.[game.id]?.characters || []).find((c) => c.id === first)?.name ?? null) : null;
     const feats = mods?.[game.id]?.features || game.features || [];

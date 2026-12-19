@@ -497,6 +497,29 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   return out;
 };
 
+// Kildene Home › Pull savings leser, bygd av lagret data + demo-lag. Delt av main state() og testene, så en lagring
+// og en omlasting gir samme svar. pullsDemo/wishlistDemo sier hvilke spill som viser demo-verdier i stedet for egne.
+module.exports.savingsSources = function savingsSources(data, demoOn, now = Date.now(), builds = null) {
+  const { wishlist } = module.exports.withDemoLists(data, demoOn);
+  const dd = module.exports.withDemoData(data, demoOn, now, builds);
+  return {
+    pulls: dd.pulls || data?.pulls || {},
+    walletLog: dd.walletLog || data?.walletLog || {},
+    wishlist,
+    wishlistDemo: Object.keys(wishlist).filter((id) => wishlist[id] !== data?.wishlist?.[id]),
+    pullsDemo: dd.pulls ? ['genshin'] : [],
+  };
+};
+
+// Lagring av lommeboka (set-pulls) uten Electron: gir { pulls, walletLog } å legge i lagret data, eller null om verdien avvises.
+module.exports.savePulls = function savePulls(data, games, gameId, value, demoOn, now = Date.now()) {
+  const { applyPulls } = require('./pulls.cjs');
+  const WalletLog = require('./walletlog.cjs');
+  const next = applyPulls(data?.pulls, games, gameId, module.exports.stripDemoPulls(value, data?.pulls?.[gameId], gameId, demoOn) || {});
+  if (!next) return null;
+  return { pulls: next, walletLog: WalletLog.appendReading(data?.walletLog, gameId, next[gameId]?.wallet, 'manual', now) };
+};
+
 // Tre demo-prosjekter for Home journal (id "demo-*", ingen skjermbilder), i samme form som electron/homejournal.cjs lagrer.
 module.exports.homeJournal = (now = Date.now()) => {
   const d = (n) => dayStr(now - n * DAY);

@@ -140,6 +140,7 @@ function state() {
   const builds = Builds.builds(s, scanner, store.data.owned);
   const { owned, sessions } = demo.activity(store.data, useDemo, demoSessions, builds);
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
+  const savingsSrc = demo.savingsSources(store.data, useDemo, Date.now(), builds); // delt med testene (demo.savingsSources)
   const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
   if (!dd.passes) samplePasses = null;
   const passes = Passes.read(samplePasses ?? dd.passes ?? store.data.passes, games, Date.now());
@@ -158,12 +159,12 @@ function state() {
     notes: store.data.notes || {},
     plan, // oppgraderingsplan per spill (demo-plan i minnet i demo-modus)
     obtained: store.data.obtained || {}, // { spill: { figur: { date: 'YYYY-MM', how } } }, satt av brukeren
-    pulls: dd.pulls || store.data.pulls || {}, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
+    pulls: savingsSrc.pulls, // { spill: { wallet, pity, guaranteed, log } }, ført av brukeren
     goals: dd.goals || store.data.goals || {}, // mål per spill (electron/goals.cjs), målt mot spilletid og samling
     savings: store.data.savings || {}, // Savings-fanen: { spill: { welkin, extra } }
     spending: dd.spending || store.data.spending || {}, // Spending-fanen: { spill: { budget?, log } }, ført av brukeren (electron/spending.cjs)
-    wishlistDemo: Object.keys(wishlist).filter((id) => wishlist[id] !== store.data.wishlist?.[id]), // spill der ønskelista over er demo-lista
-    pullsDemo: dd.pulls ? ['genshin'] : [], // spill der lommeboken over er demo-lommeboken
+    wishlistDemo: savingsSrc.wishlistDemo, // spill der ønskelista over er demo-lista
+    pullsDemo: savingsSrc.pullsDemo, // spill der lommeboken over er demo-lommeboken
     wishlist, // figurer man vil ha, per spill (demo-ønskeliste i minnet i demo-modus)
     journal: store.data.journal || {}, // øktjournal: { 'spill:start': { tags, note } }, bare ekte økter
     versionNotes: store.data.versionNotes || {}, // Version diary: { spill: { versjon: notat } } (electron/versionNotes.cjs)
@@ -214,7 +215,7 @@ function state() {
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
     banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
-    walletLog: (() => { const w = dd.walletLog || store.data.walletLog || {}; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
+    walletLog: (() => { const w = savingsSrc.walletLog; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
     valuehist: ValueHist.read(dd.valuehist || store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
     review: Review.read(store.data.review), // verdier skanneren var usikker på og valgene dine (electron/review.cjs)
@@ -492,6 +493,7 @@ ipcMain.handle('set-wishlist', (_e, gameId, ids) => {
   ids = demo.stripDemoWishlist(ids, store.data.wishlist?.[gameId], gameId, settings.read(store.data).demo);
   store.data.wishlist = { ...(store.data.wishlist || {}), [gameId]: [...new Set(ids.filter((x) => typeof x === 'string'))].slice(0, 50) };
   store.save();
+  push(); // wishlistDemo skal følge med, så Home viser samme mål som etter en omlasting
 });
 ipcMain.handle('set-double-drops', (_e, gameId, eventId, used) => {
   const demoOn = settings.read(store.data).demo;
@@ -516,11 +518,12 @@ ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
 });
 // Pulls: lommebok, pity og 5★-logg per spill. Valideringen ligger i electron/pulls.cjs (delt med src/pulls.js).
 ipcMain.handle('set-pulls', (_e, gameId, value) => {
-  const next = applyPulls(store.data.pulls, games, gameId, demo.stripDemoPulls(value, store.data.pulls?.[gameId], gameId, settings.read(store.data).demo) || {});
-  if (!next) return;
-  store.data.pulls = next;
-  store.data.walletLog = WalletLog.appendReading(store.data.walletLog, gameId, next[gameId]?.wallet, 'manual', Date.now()); // idé 124
+  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now());
+  if (!saved) return;
+  store.data.pulls = saved.pulls;
+  store.data.walletLog = saved.walletLog; // idé 124
   store.save();
+  push(); // demo-datoen og demo-målet på Home skal forsvinne med en gang, som etter en omlasting
 });
 // Øktjournal: merkelapper og notat for én ekte økt. Validering i electron/journal.cjs (delt med src/journal.js); demo-økter avvises.
 ipcMain.handle('set-journal', (_e, gameId, start, value) => {
