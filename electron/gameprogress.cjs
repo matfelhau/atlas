@@ -2,6 +2,8 @@ const { UNSURE } = require('./scan-confidence.cjs');
 
 const MAX_CATEGORIES = 80;
 const MAX_LOG = 120;
+const MAX_AREAS = 40;
+const MAX_FOUND = MAX_AREAS * 20 * 9999;
 const valid = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
 const validTime = at => Number.isFinite(at) && at >= 0 && at <= 8.64e15;
 const validConf = conf => conf === null || valid(conf, 100);
@@ -22,7 +24,46 @@ function metadata(row) {
   return { at: row.at, conf: row.conf, src: row.src };
 }
 
-function cleanProgress(value) {
+// One counter: found is 0 to 9999, total is 1 to 9999 (not below found) or null when unknown.
+function counter(input) {
+  if (!valid(input?.done, 9999)) return null;
+  if (input.total === null) return { done: input.done, total: null };
+  return valid(input.total, 9999) && input.total >= 1 && input.done <= input.total ? { done: input.done, total: input.total } : null;
+}
+
+// kindIds filters the kinds. Without it every well formed kind id is kept.
+function cleanCounts(counts, kindIds) {
+  const out = {};
+  for (const [kind, row] of Object.entries(counts && typeof counts === 'object' ? counts : {})) {
+    if (!/^[a-z0-9-]+$/.test(kind) || (Array.isArray(kindIds) && !kindIds.includes(kind))) continue;
+    const clean = counter(row);
+    if (clean) out[kind] = clean;
+  }
+  return out;
+}
+
+function cleanAreas(value, kindIds) {
+  const areas = {};
+  for (const [key, row] of Object.entries(value && typeof value === 'object' ? value : {})) {
+    const name = typeof row?.name === 'string' ? row.name.trim() : '';
+    if (!slug(name) || name.length > 60 || slug(name) !== key || !validTime(row.at) || row.src !== 'manual') continue;
+    areas[key] = { name, counts: cleanCounts(row.counts, kindIds), at: row.at, src: 'manual' };
+    if (Object.keys(areas).length === MAX_AREAS) break;
+  }
+  return areas;
+}
+
+function cleanDays(value, max) {
+  const days = new Map();
+  for (const row of Array.isArray(value) ? value : []) {
+    if (!valid(row?.done, max) || typeof row.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.day)) continue;
+    const date = Date.parse(row.day);
+    if (Number.isFinite(date) && new Date(date).toISOString().slice(0, 10) === row.day) days.set(row.day, row.done);
+  }
+  return [...days.keys()].sort().slice(-MAX_LOG).map(day => ({ day, done: days.get(day) }));
+}
+
+function cleanProgress(value, kindIds) {
   const ach = {}, map = {};
   for (const [key, row] of Object.entries(value?.ach || {})) {
     const clean = category(row);
@@ -33,14 +74,47 @@ function cleanProgress(value) {
   for (const [key, row] of Object.entries(value?.map || {})) {
     if (/^[a-z0-9-]+$/.test(key) && valid(row?.pct, 100) && metadata(row)) map[key] = { pct: row.pct, ...metadata(row) };
   }
-  const days = new Map();
-  for (const row of Array.isArray(value?.log) ? value.log : []) {
-    if (!valid(row?.done, MAX_CATEGORIES * 9999) || !/^\d{4}-\d{2}-\d{2}$/.test(row.day)) continue;
-    const date = Date.parse(row.day);
-    if (Number.isFinite(date) && new Date(date).toISOString().slice(0, 10) === row.day) days.set(row.day, row.done);
+  const log = cleanDays(value?.log, MAX_CATEGORIES * 9999);
+  return { ach, map, log, areas: cleanAreas(value?.areas, kindIds), areaLog: cleanDays(value?.areaLog, MAX_FOUND) };
+}
+
+const areaFound = areas => Object.values(areas).reduce((sum, a) => sum + Object.values(a.counts).reduce((n, c) => n + c.done, 0), 0);
+
+// Districts typed by the user (#71). value is { name, counts, slug? } to add (no slug) or replace (slug of an
+// existing district), or { slug, remove: true }. Returns the new table, or null when anything is invalid.
+function setArea(all, gameIds, gameId, value, kindIds, now) {
+  if (!gameIds.includes(gameId) || !Array.isArray(kindIds) || !kindIds.length || !validTime(now) || !value || typeof value !== 'object') return null;
+  const data = cleanProgress(all?.[gameId], kindIds);
+  if (value.remove === true) {
+    if (typeof value.slug !== 'string' || !Object.hasOwn(data.areas, value.slug)) return null;
+    delete data.areas[value.slug];
+  } else {
+    const name = typeof value.name === 'string' ? value.name.trim() : '';
+    const key = slug(name);
+    if (!key || name.length > 60) return null;
+    const counts = {};
+    const input = value.counts && typeof value.counts === 'object' ? value.counts : {};
+    for (const [kind, row] of Object.entries(input)) {
+      const clean = kindIds.includes(kind) && counter(row);
+      if (!clean) return null;
+      counts[kind] = clean;
+    }
+    if (value.slug === undefined) {
+      if (Object.hasOwn(data.areas, key) || Object.keys(data.areas).length >= MAX_AREAS) return null;
+    } else if (value.slug !== key || !Object.hasOwn(data.areas, key)) return null;
+    data.areas[key] = { name, counts, at: now, src: 'manual' };
   }
-  const log = [...days.keys()].sort().slice(-MAX_LOG).map(day => ({ day, done: days.get(day) }));
-  return { ach, map, log };
+  const day = dayOf(now);
+  data.areaLog = data.areaLog.filter(r => r.day !== day).concat({ day, done: areaFound(data.areas) }).slice(-MAX_LOG);
+  return { ...all, [gameId]: data };
+}
+
+// Removing a sample district stays in memory. A typed district always starts from the real store.
+function editAreas(all, preview, gameIds, gameId, value, kindIds, now) {
+  const sample = !!preview && value?.remove === true;
+  const next = setArea(sample ? { [gameId]: preview } : all, gameIds, gameId, value, kindIds, now);
+  if (!next) return null;
+  return sample ? { all, preview: next[gameId] } : { all: next, preview: null };
 }
 
 // Each save updates one local day. No entry for days with only map data.
@@ -111,4 +185,4 @@ function applyRead(all, gameIds, gameId, reading, now, regions = []) {
   return { all: next, field, status: same ? 'unchanged' : 'saved' };
 }
 
-module.exports = { slug, cleanProgress, setValue, editProgress, applyRead, MAX_CATEGORIES, MAX_LOG };
+module.exports = { slug, cleanProgress, setValue, editProgress, applyRead, setArea, editAreas, MAX_CATEGORIES, MAX_LOG, MAX_AREAS };

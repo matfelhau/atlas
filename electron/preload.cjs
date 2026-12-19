@@ -53,6 +53,8 @@ contextBridge.exposeInMainWorld('atlas', {
   setSeasons: (year, value, fromSample) => ipcRenderer.invoke('set-seasons', year, value, fromSample),
   setNote: (day, text) => ipcRenderer.invoke('set-note', day, text),
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
+  round: (action, gameId, order) => ipcRenderer.invoke('round', action, gameId, order),
+  pickGamePath: (gameId) => ipcRenderer.invoke('pick-game-path', gameId),
   notifyTest: () => ipcRenderer.invoke('notify-test'),
   openMain: (hash) => ipcRenderer.invoke('open-main', hash),
   exportAtlas: (scope) => ipcRenderer.invoke('export-atlas', scope),

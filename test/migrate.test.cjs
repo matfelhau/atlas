@@ -130,6 +130,8 @@ test('odd shapes: wrong types fall back to defaults, unknown keys are kept', () 
   assert.equal(d.sessions.length, 1);
   const s = settings.read(d);
   assert.equal(s.density, 'comfortable');
+  assert.deepEqual(s.roundOrder, []); // Daily round (idé 147): settings keys, so old files load unchanged
+  assert.deepEqual(s.gamePaths, {});
 });
 
 test('migrate: non-objects give empty data, and EMPTY is never shared', () => {
@@ -291,6 +293,16 @@ test('old installs have no passes and the new fixture preserves pass days', () =
   assert.deepEqual(migrate({}).passes, {});
   const f = '0.1.59-passes.json';
   assert.deepEqual(load(f).store.data.passes, raw(f).passes);
+});
+
+test('exploration districts survive migration, with an unknown total kept as null', () => {
+  const { cleanProgress } = require('../electron/gameprogress.cjs');
+  const { progress } = migrate(raw('0.1.80-exploration.json'));
+  const nte = cleanProgress(progress.nte, ['chests', 'landmarks', 'stories']);
+  assert.equal(nte.areas['harbor-quarter'].counts.chests.done, 31);
+  assert.equal(nte.areas['harbor-quarter'].counts.stories.total, null);
+  assert.deepEqual(nte.areaLog, [{ day: '2025-12-06', done: 42 }]);
+  assert.equal(migrate(raw('0.1.52-progress.json')).progress.genshin.map.inazuma.pct, 84);
 });
 
 test('Gallery and monthly passes survive together without copying demo rows into old profiles', () => {

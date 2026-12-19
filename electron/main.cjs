@@ -5,6 +5,7 @@ const { registerGallery } = require('./gallery-ipc.cjs');
 const os = require('os');
 const Store = require('./store.cjs');
 const Tracker = require('./tracker.cjs');
+const Round = require('./round.cjs');
 const SessionMerge = require('./sessionmerge.cjs');
 const games = require('./games/index.cjs');
 const Capture = require('./capture.cjs');
@@ -31,6 +32,8 @@ const Checklist = require('./checklist.cjs');
 const GameProgress = require('./gameprogress.cjs');
 const progressRegions = require('../src/games/genshin-codex.json').regions;
 const progressGames = games.filter(g => g.features.includes('achievements')).map(g => g.id);
+const kindIdsOf = id => (games.find(g => g.id === id)?.exploration?.kinds || []).map(k => k.id);
+const areaGames = games.filter(g => kindIdsOf(g.id).length).map(g => g.id);
 const SessionPlan = require('./sessionplan.cjs');
 const HomeJournal = require('./homejournal.cjs');
 const UpdateDay = require('./updateday.cjs');
@@ -94,7 +97,9 @@ let tray = null;
 let panel = null; // lite tray-panel (#/tray)
 let store;
 let tracker;
+let round = null; // Daily round (idé 147): bare i minnet, borte etter omstart (electron/round.cjs)
 let progressPreview = null;
+const areasPreview = {}; // demo districts per game after a transient remove (#71)
 let demoSessions = null;
 let storyEdited = false;
 let updater = null;
@@ -174,8 +179,10 @@ function state() {
     sampleTeams: demo.sampleTeamGames(dd),
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
     homeJournal: dd.homeJournal || store.data.homeJournal || {}, // Home journal: prosjekter per spill (electron/homejournal.cjs), demo-prosjekter bare i minnet
-    progress: { genshin: GameProgress.cleanProgress(dd.progress ? progressPreview || dd.progress.genshin : store.data.progress.genshin) },
+    progress: { genshin: GameProgress.cleanProgress(dd.progress ? progressPreview || dd.progress.genshin : store.data.progress.genshin),
+      ...Object.fromEntries(areaGames.map(id => [id, GameProgress.cleanProgress(dd.areas?.[id] ? areasPreview[id] || dd.areas[id] : store.data.progress[id], kindIdsOf(id))])) },
     progressDemo: !!dd.progress,
+    areasDemo: Object.keys(dd.areas || {}), // spill der distriktene er demo-data (bare i minnet, #71)
     sessionPlan: dd.sessionPlan || store.data.sessionPlan || {}, // demo-mal bare i minnet (Busy day); Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     updateDay: UpdateDay.read(store.data.updateDay), // Update day: avkrysninger per spill og versjon (electron/updateday.cjs)
@@ -207,6 +214,7 @@ function state() {
     visit: Visit.readVisit(store.data.visit), // sist åpnet, for Today › Since last time (electron/visit.cjs)
     inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
     targets: store.data.targets || {}, // byggemål: { spill: { figur: { stat: { min, max } } } }
+    round: Round.forToday(round, Date.now()), // Home › Daily round, aldri lagret
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
     app: { platform: process.platform, version: app.getVersion(), data: store.file, packaged: app.isPackaged, recovered: store.recovered },
@@ -638,6 +646,18 @@ ipcMain.handle('home-shot-read', (_e, gameId, p) => HomeJournal.readShot(store.d
 // Delete sample rows in memory. A typed value always starts from the real store.
 ipcMain.handle('set-progress', (_e, gameId, value) => {
   const now = Date.now();
+  if (value?.area) { // districts typed by the user (#71): a typed district starts from the real store, a removed sample district only in memory
+    const sample = demo.withDemoData(store.data, settings.read(store.data).demo, now).areas?.[gameId];
+    const next = GameProgress.editAreas(store.data.progress, sample && (areasPreview[gameId] || sample), areaGames, gameId, value.area, kindIdsOf(gameId), now);
+    if (!next) return false;
+    if (next.preview) areasPreview[gameId] = next.preview; else delete areasPreview[gameId];
+    if (next.all !== store.data.progress) {
+      store.data.progress = next.all;
+      store.save();
+    }
+    push();
+    return true;
+  }
   const sample = demo.withDemoData(store.data, settings.read(store.data).demo, now).progress;
   const preview = sample && (progressPreview || sample[gameId]);
   const next = GameProgress.editProgress(store.data.progress, preview, progressGames, gameId, value, now, progressRegions);
@@ -842,7 +862,57 @@ ipcMain.handle('notify-test', () => {
 });
 // Fra tray-panelet: åpne hovedvinduet (på en gitt side) og skjul panelet.
 ipcMain.handle('open-main', (_e, hash) => { panel?.hide(); createWindow(TrayPanel.openHash(hash)); });
-ipcMain.handle('set-setting', (_e, key, value) => change(key, value));
+// gamePaths må peke på spillets egen programfil (samme sjekk som pick-game-path), ellers kunne rendereren lagre hvilken som helst .exe.
+ipcMain.handle('set-setting', (_e, key, value) => { if (key === 'gamePaths' && !Round.pathsMatch(games, value)) return; return change(key, value); });
+// Daily round (idé 147). Main leser filen fra innstillingene selv; rendereren sender aldri en sti.
+// shell.openPath uten argumenter er den eneste måten et spill startes på, og bare herfra.
+const roundIds = (fallback) => {
+  const ids = games.filter((g) => g.checklist).map((g) => g.id);
+  const saved = settings.read(store.data).roundOrder.filter((id) => ids.includes(id));
+  if (saved.length) return saved;
+  return Round.validOrder(fallback) ? fallback.filter((id) => ids.includes(id)) : ids; // standardrekkefølgen regnes ut i rendereren (src/round.js)
+};
+async function launchGame(id) {
+  const file = Round.launchFile(games.find((g) => g.id === id), settings.read(store.data).gamePaths); // sjekkes rett før openPath, også for stier lagret tidligere
+  if (!file) { if (settings.read(store.data).gamePaths[id]) round = Round.fail(round, id); return; }
+  let err = 'missing';
+  try { if (fs.existsSync(file)) err = await shell.openPath(file); } catch (e) { err = String(e); }
+  if (err) round = Round.fail(round, id);
+}
+ipcMain.handle('round', async (_e, action, gameId, order) => {
+  const now = Date.now();
+  round = Round.forToday(round, now);
+  if (action === 'start') {
+    const ids = roundIds(order);
+    if (!ids.length) return { ok: false };
+    round = Round.start(ids, tracker?.running || new Set(), now);
+    const first = round.launch;
+    delete round.launch;
+    if (first) await launchGame(first);
+  } else if (action === 'launch') {
+    const g = round?.games.find((x) => x.id === gameId);
+    if (!g || !['current', 'failed'].includes(g.status)) return { ok: false };
+    if (g.status === 'failed') round = { ...round, games: round.games.map((x) => (x.id === gameId ? { ...x, status: 'current' } : x)) };
+    await launchGame(gameId);
+  } else if (action === 'skip') {
+    if (gameId != null && !round?.games.some((x) => x.id === gameId)) return { ok: false };
+    round = Round.skip(round, now, gameId ?? undefined, tracker?.running || new Set());
+  }
+  else if (action === 'end') round = Round.end(round, now);
+  else return { ok: false };
+  push();
+  return { ok: true };
+});
+ipcMain.handle('pick-game-path', async (_e, gameId) => {
+  const game = games.find((g) => g.id === gameId);
+  if (!game) return { ok: false, error: 'Unknown game.' };
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Program', extensions: ['exe'] }] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false };
+  if (!Round.pathMatches(game, r.filePaths[0])) return { ok: false, error: `That is not the game's own program file. Pick ${game.processes[0]}.` };
+  change('gamePaths', { ...settings.read(store.data).gamePaths, [gameId]: r.filePaths[0] });
+  return { ok: true };
+});
+
 // Level, cons og talents lagt inn for hånd på karaktersiden (id = karakter-id, f.eks. 'mualani').
 ipcMain.handle('set-manual', (_e, id, values) => {
   const ok = typeof id === 'string' && scanner ? scanner.setManual(id, values) : false;
@@ -1066,7 +1136,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['select', '#/game/genshin/characters/select']];
+  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['select', '#/game/genshin/characters/select']];
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['roadmap', '#/insights/roadmap']);
   routes.push(['resolutions', '#/insights/resolutions']);
@@ -1136,12 +1206,13 @@ app.whenReady().then(() => {
   eventFeed = new EventFeed(app.getPath('userData'), (url) => net.fetch(url), () => { archiveEvents(); push(); });
   Builds.removeStale(app.getPath('userData'));
   history = new History(app.getPath('userData'));
-  if (SHOT) return screenshots().catch((e) => { console.error(e); app.exit(1); });
+  if (SHOT) { round = demo.round(Date.now()); return screenshots().catch((e) => { console.error(e); app.exit(1); }); }
   const skip = (id) => {
     const s = settings.read(store.data);
     return s.paused || s.disabledGames.includes(id);
   };
   tracker = new Tracker(store, games, push, skip);
+  tracker.onTick = (running) => { const next = Round.tick(round, running, Date.now()); if (next !== round) { round = next; push(); } };
   tracker.start();
   notifyTimer = setInterval(notifyTick, 30_000);
   // Atlas står ofte på i dagevis i tray: sjekk hver time om dagens backup mangler.
