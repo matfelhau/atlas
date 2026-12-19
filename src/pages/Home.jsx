@@ -4,7 +4,7 @@ import { restDays } from '../breaks.js';
 import { uiDate as fmt, shortGame } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
-  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, dayKey, DAY,
+  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, dayKey, periodFrom, DAY,
 } from '../time.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
@@ -32,6 +32,7 @@ import WelcomeBack from '../WelcomeBack.jsx';
 import { filterComing } from '../shelf.js';
 import NextCycle from './NextCycle.jsx';
 import LayoutArea from '../LayoutArea.jsx';
+import WhenYouPlay from '../WhenYouPlay.jsx';
 import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
@@ -137,6 +138,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           shelf: <Shelf state={state} setShelf={setShelf} />,
           'version-diary': <VersionDiary games={games} sessions={sessions} notes={state.versionNotes} setNote={setVersionNote} />,
           week: <Week games={games} sessions={sessions} days={thisWeek} state={state} />,
+          when: sessions.some((s) => games.some((g) => g.id === s.game)) && <WhenHome games={games} sessions={sessions} />,
           streaks: <Streaks games={games} sessions={sessions} breaks={state.breaks} />,
           passes: <PassesWidget games={games} data={state.passes} passesDemo={state.passesDemo} setPass={setPass} now={Date.now()} />,
           'time-off': <TimeOff state={state} />,
@@ -491,6 +493,16 @@ function Streaks({ games, sessions, breaks }) {
       )}
     </section>
   );
+}
+
+/* ---------- når du spiller (spec 160) ---------- */
+
+// Alle spill sammen, hver minutt telt én gang. Skjulte spill og ukjente spill-id-er teller ikke. Valget lagres ikke.
+export function WhenHome({ games, sessions }) {
+  const [period, setPeriod] = useState('90d');
+  const ids = useMemo(() => new Set(games.map((g) => g.id)), [games]);
+  const mine = useMemo(() => sessions.filter((s) => ids.has(s.game)), [sessions, ids]);
+  return <WhenYouPlay sessions={mine} from={periodFrom(period)} period={period} setPeriod={setPeriod} />;
 }
 
 /* ---------- rekorder ---------- */

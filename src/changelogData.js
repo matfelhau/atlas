@@ -15,6 +15,9 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'Track your reserved Trailblaze Power in the Stamina widget and the Star Rail Resources card' },
+      { type: 'new', area: 'Settings and data', text: 'See how much disk space Atlas uses and clear its cache without touching backups' },
+      { type: 'improved', area: 'Games', text: 'The bond level page now takes its words and top level from each game, so other games can show it too' },
+      { type: 'new', area: 'Stats and records', text: 'See which weekdays and hours you play, with a 1Y range for the last twelve months' },
       { type: 'new', area: 'Games', text: 'Echo of War for Honkai: Star Rail: tick off your weekly boss runs on the Endgame page' },
       { type: 'new', area: 'Games', text: 'Log Star Rail Universe runs and track weekly points and best clears' },
       { type: 'new', area: 'Games', text: 'Enter Star Rail relics and compare substat rolls across equipped pieces in Gear' },
@@ -47,6 +50,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Do now names the book series to farm' },
 
       // Games
+      { type: 'new', area: 'Games', text: 'Add your own game from a template and track its play time' },
       { type: 'new', area: 'Games', text: 'Genshin: track story quests and hangout endings' },
       { type: 'new', area: 'Games', text: 'Bag shows which spare talent books you can craft into higher tiers after covering your plan' },
       { type: 'new', area: 'Games', text: 'Home journal in Petit Planet: track house and garden projects step by step' },

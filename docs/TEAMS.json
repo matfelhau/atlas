@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-19T17:05:00Z",
+  "updated": "2026-12-19T19:00:00Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M18 og M7 venter på svar. M31–M36 følger ideene de gjelder.",
+          "now": "M18 og M7 venter på svar. M31–M36, M40–M42 og M44 følger ideene de gjelder.",
           "last": {
-            "text": "M31–M38 ført inn. M37 og M38 tas med, M31–M36 venter",
-            "pr": 377,
-            "at": "2026-12-19T17:05:00Z"
+            "text": "M44 ført inn, venter fordi 203 ikke er valgt",
+            "pr": 400,
+            "at": "2026-12-19T20:55:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-19T17:05:00Z"
+          "updated": "2026-12-19T20:55:00Z"
         }
       ],
-      "now": "Har ført inn Mayas gjennomgang av de nye ideene (M31–M38). Funnet om bosslag er gitt til byggingen.",
-      "waiting": "Si ja eller nei til M18 og M7. M31–M36 følger med hvis du velger ideene de gjelder."
+      "now": "Har ført inn Mayas innspill om Echo cleanup (M44): «ryddingskandidat, sjekk i spillet» i stedet for «trygt».",
+      "waiting": "Si ja eller nei til M18 og M7. M31–M36, M40–M42 og M44 følger med hvis du velger ideene de gjelder."
     },
     {
       "id": "test",
@@ -271,17 +271,17 @@
           "name": "Forbedre app-rammen",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY4yw5uLTE9yWz8MLU4Xc4Ao",
           "status": "aktiv",
-          "now": "Runde 1 med rammeideer er lagt på idépanelet.",
+          "now": "Runde 2 med rammeideer er lagt på idépanelet.",
           "last": {
-            "text": "Klient · Runde 1, ideene 166–171",
+            "text": "Klient · Runde 2, ideene 208–212",
             "pr": null,
-            "at": "2026-12-19T15:40:00Z"
+            "at": "2026-12-19T18:40:00Z"
           },
           "next": {
-            "text": "Klient · Runde 2",
-            "at": "2026-12-19T18:12:00Z"
+            "text": "Klient · Runde 3",
+            "at": "2026-12-19T21:12:00Z"
           },
-          "updated": "2026-12-19T15:40:00Z"
+          "updated": "2026-12-19T18:40:00Z"
         }
       ],
       "now": "Klikker gjennom appen og foreslår forbedringer til menyer, footer og navigasjon.",
@@ -372,18 +372,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M38",
-        "text": "Offisielle kilder for patcher, bannere og hendelser. Bruk fristen i selve kunngjøringen",
-        "at": "2026-12-19T16:52:06Z"
+        "id": "M44",
+        "text": "Echo cleanup: «Ryddingskandidat · sjekk i spillet», aldri «trygt» (#203, #178)",
+        "at": "2026-12-19T20:52:34Z"
       },
       "inputs": {
-        "total": 38,
-        "taken": 28,
+        "total": 44,
+        "taken": 30,
         "covered": 1,
-        "waiting": 8,
+        "waiting": 12,
         "dropped": 1
       },
-      "updated": "2026-12-19T17:05:00Z"
+      "updated": "2026-12-19T20:55:00Z"
     }
   ]
 }
