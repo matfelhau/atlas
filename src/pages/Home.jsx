@@ -13,6 +13,7 @@ import Lanes from './Lanes.jsx';
 import VersionDiary from '../VersionDiary.jsx';
 import ChecklistCard from '../ChecklistCard.jsx';
 import DoNow from '../DoNow.jsx';
+import RoundCard from '../RoundCard.jsx';
 import BusyDay from '../BusyDay.jsx';
 import { Toggle } from '../settingsParts.jsx';
 import { busyDay, isOn } from '../busyDay.js';
@@ -149,6 +150,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           {!busy && <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
             'streak-warning': <StreakWarning state={state} />,
             welcome: <WelcomeBack state={state} setWelcome={setWelcome} />,
+            round: <RoundCard state={state} setCheck={setCheck} />,
             since: <SinceWidget state={state} />,
             next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} />,

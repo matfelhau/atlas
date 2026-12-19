@@ -49,6 +49,7 @@ const TEMPLATES = {
       ] },
       { key: 'endgame', label: 'Endgame', needs: 'endgame' },
       { key: 'achievements', label: 'Achievements', needs: 'achievements' },
+      { key: 'exploration', label: 'Exploration', needs: 'exploration' },
       { key: 'hall-of-fame', label: 'Hall of fame', needs: 'records' },
     ] },
   ],

@@ -98,6 +98,7 @@ class Tracker {
       // "seen" lagres med lang forsinkelse – nok til å berge en økt ved krasj uten å skrive hele tiden.
       this.store.save(changed ? 1500 : 120_000);
       if (changed) this.onChange();
+      if (this.onTick) this.onTick(this.running); // Daily round (idé 147)
     } finally {
       this.busy = false;
     }
