@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { slotValue, fitScore, rankFits, ownerStatus, teamConflict, fourPiece, conflictText, abyssTeams, inventory, verdict, invStats, usedProps, filterInventory, runStats, runsByWeek, runsByDomain, planGearChange, pieceId, PAGE } from '../src/gear.js';
+import { rollsFor, wornPieces, rollMatrix, setCounts, critSummary, pieceError } from '../src/gear.js';
 
 const P = (k) => `FIGHT_PROP_${k}`;
 const relic = (o = {}) => ({ slot: 'circlet', set: 1, setName: 'A', level: 20, rarity: 5, main: { prop: P('CRITICAL'), value: 31.1 }, subs: [{ prop: P('CRITICAL_HURT'), value: 14 }], ...o });
@@ -275,4 +276,146 @@ test('an owner we cannot confirm (no build loaded for the stored wearer) is neve
   assert.equal(unused.removable, true);
   const [moved] = inventory([piece({ char: 'yelan', relic: four })], { yelan: { relics: [relic({ level: 16 })] } });
   assert.deepEqual([moved.ownerUncertain, moved.removable], [false, true]);
+});
+
+const schema = {
+  source: 'manual', maxLevel: 15, steps: null,
+  slots: ['A', 'B', 'C', 'D'].map(id => ({ id, label: 'Slot ' + id })),
+  props: [
+    { id: 'm', label: 'Main', sub: false },
+    { id: 'x', label: 'X', sub: true, crit: true, percent: true },
+    { id: 'y', label: 'Y', sub: true, crit: true },
+    { id: 'z', label: 'Z', sub: true },
+  ],
+};
+const wornPiece = (...subs) => ({ main: { prop: 'm' }, subs, level: 0, set: 'North' });
+const sub = (prop, rolls, value = null) => ({ prop, rolls, value });
+
+test('rollsFor requires one matching count in 1..6, including half-unit display tolerance', () => {
+  assert.equal(rollsFor(7.8, [3.1, 3.9]), 2);
+  assert.equal(rollsFor(6, [2, 3]), null);
+  assert.equal(rollsFor(7, [10, 12]), null);
+  assert.equal(rollsFor(60.5, [10]), 6);
+  assert.equal(rollsFor(60.51, [10]), null);
+  assert.equal(rollsFor(70, [10]), null);
+  assert.equal(rollsFor(3.05, [3.1, 3.9]), 1);
+  assert.equal(rollsFor(3.04, [3.1, 3.9]), null);
+  for (const steps of [null, undefined, [], [0], [NaN]]) assert.equal(rollsFor(4, steps), null);
+  assert.equal(rollsFor(null, [3]), null);
+});
+
+test('wornPieces uses build slot ids, scanned set names and unknown counts without steps', () => {
+  const scan = { ...schema, source: 'builds' };
+  const build = { relics: [
+    { slot: 'B', set: 42, main: null, subs: [] },
+    { slot: 'A', set: 42, setName: 'Sky', level: 0, main: { prop: 'm', value: 55 }, subs: [{ prop: 'x', value: 3.9 }] },
+  ] };
+  const pieces = wornPieces('id', scan, build, { id: { C: wornPiece() } });
+  assert.deepEqual(pieces.map(p => p.slot), ['A', 'B']);
+  assert.equal(pieces[0].set, 'Sky');
+  assert.equal(pieces[0].level, 0);
+  assert.deepEqual(pieces[0].subs, [sub('x', null, 3.9)]);
+  assert.deepEqual(setCounts(pieces), [{ name: 'Sky', pieces: 2 }]);
+  assert.deepEqual(wornPieces('id', scan, null, {}), []);
+  assert.deepEqual(wornPieces('other', schema, build, { id: { A: wornPiece() } }), []);
+});
+
+test('manual counts beat steps, rarity and prop must match, percent flag overrides integer steps', () => {
+  const rules = { ...schema, steps: { 5: { x: [3], y: [10] } } };
+  const A = { ...wornPiece(sub('x', 4, 3), sub('y', null, 20), sub('z', null, 10)), rarity: 5 };
+  const B = { ...wornPiece(sub('x', null, 3.2)), rarity: 5 };
+  const C = { ...wornPiece(sub('y', null, 20)), rarity: 4 };
+  const pieces = wornPieces('id', rules, null, { id: { C, A, B } });
+  assert.deepEqual(pieces.map(p => p.subs.map(s => s.rolls)), [[4, 2, null], [null], [null]]);
+  assert.equal(A.subs[1].rolls, null);
+});
+
+test('normalizing for the matrix preserves manual editor values and scan timestamps', () => {
+  const A = { ...wornPiece(), main: { prop: 'm', value: 10 }, rarity: 4, at: 123, src: 'manual' };
+  const [manual] = wornPieces('id', schema, null, { id: { A } });
+  assert.deepEqual(manual, { ...A, slot: 'A' });
+  const [scan] = wornPieces('id', { ...schema, source: 'builds' },
+    { scanned: 123, relics: [{ slot: 'A', set: 42, subs: [] }] });
+  assert.equal(scan.at, 123);
+  assert.equal(scan.src, 'scan');
+  assert.equal(scan.set, null);
+  assert.equal(rollMatrix([scan], schema).cols[0].main, null);
+});
+
+test('matrix keeps schema columns, orders ties by schema, distinguishes unknown from missing', () => {
+  const A = wornPiece(sub('z', 3), sub('y', null, 12), sub('x', 1));
+  const C = wornPiece(sub('x', 2), sub('y', 1));
+  const matrix = rollMatrix(wornPieces('id', schema, null, { id: { C, A } }), schema);
+  assert.deepEqual(matrix.cols[0], { slot: 'A', label: 'Slot A', main: 'm', level: 0, filled: true });
+  assert.deepEqual(matrix.cols[1], { slot: 'B', label: 'Slot B', main: null, level: null, filled: false });
+  assert.deepEqual(matrix.rows.map(r => [r.prop, r.total]), [['x', 3], ['z', 3], ['y', null]]);
+  assert.deepEqual(matrix.rows[1].cells, [3, null, null, null]);
+  assert.deepEqual(matrix.rows[2].cells, ['unknown', null, 1, null]);
+  assert.deepEqual(matrix.rows[2].values, [12, null, null, null]);
+  assert.equal(matrix.rows[0].crit, true);
+  assert.deepEqual(critSummary(matrix), { crit: null, total: null, most: null, weakest: null });
+});
+
+test('summary counts both crit stats, skips empty slots and breaks ties by slot order', () => {
+  const A = wornPiece(sub('x', 2), sub('y', 1));
+  const C = wornPiece(sub('z', 5));
+  const D = wornPiece(sub('z', 5));
+  const matrix = rollMatrix(wornPieces('id', schema, null, { id: { D, C, A } }), schema);
+  assert.deepEqual(matrix.rows.map(r => r.prop), ['z', 'x', 'y']);
+  assert.deepEqual(critSummary(matrix), { crit: 3, total: 13,
+    most: { slot: 'C', label: 'Slot C', count: 5 }, weakest: { slot: 'C', label: 'Slot C', count: 0 } });
+  assert.equal(critSummary(rollMatrix([], schema)).weakest, null);
+});
+
+test('set counts use actual size for sorting before rounding to bonus tiers', () => {
+  const parts = (set, n) => Array.from({ length: n }, () => ({ set }));
+  assert.deepEqual(setCounts([...parts('A', 2), ...parts('B', 3), ...parts('C', 4), ...parts('D', 5)]),
+    [{ name: 'D', pieces: 4 }, { name: 'C', pieces: 4 }, { name: 'B', pieces: 2 }, { name: 'A', pieces: 2 }]);
+  assert.deepEqual(setCounts([...parts(null, 4), ...parts('Solo', 1)]), []);
+});
+
+test('pieceError validates editor fields including duplicates, budget and blank optional fields', () => {
+  assert.equal(pieceError({}, schema), 'Pick a main stat');
+  assert.equal(pieceError(wornPiece(sub('m', 1)), schema), 'A stat can only be used once');
+  assert.equal(pieceError(wornPiece(sub('x', 1), sub('x', 2)), schema), 'A stat can only be used once');
+  for (const rolls of [0, 7, 1.5, 'bad']) assert.equal(pieceError(wornPiece(sub('x', rolls)), schema), 'Rolls must be 1 to 6');
+  assert.equal(pieceError({ ...wornPiece(), level: 16 }, schema), 'Level must be 0 to 15');
+  assert.ok(pieceError(wornPiece(sub('x', 6), sub('y', 4)), schema));
+  assert.ok(pieceError(wornPiece(...Array(5).fill(sub('x', 1))), schema));
+  assert.ok(pieceError(wornPiece(sub('bad', 1)), schema));
+  assert.ok(pieceError({ ...wornPiece(), main: { prop: 'x' }, subs: [sub('m', 1)] }, schema));
+  assert.ok(pieceError(wornPiece(sub('x', 1, -1)), schema));
+  assert.ok(pieceError({ ...wornPiece(), set: 'a'.repeat(61) }, schema));
+  assert.equal(pieceError({ ...wornPiece(sub('x', '6'), sub('z', '3'), sub('', '')), level: '15' }, schema), null);
+  assert.equal(pieceError({ ...wornPiece(sub('x', null, 3.9)), level: null }, schema), null);
+});
+
+test('correcting an unknown roll and removing a wornPiece recalculates both totals', () => {
+  const schema = {
+    slots: ['alpha', 'beta', 'gamma'].map(id => ({ id, label: id })),
+    props: [{ id: 'speed', label: 'Speed', crit: false }],
+  };
+  const pieces = schema.slots.map(({ id }, i) => ({
+    slot: id, main: { prop: 'health' }, subs: [{ prop: 'speed', rolls: [4, null, 2][i] }],
+  }));
+  const totals = () => {
+    const matrix = rollMatrix(pieces, schema);
+    return [matrix.rows[0].total, critSummary(matrix).total];
+  };
+  assert.deepEqual(totals(), [null, null]);
+  pieces[1].subs[0].rolls = 1;
+  assert.deepEqual(totals(), [7, 7]);
+  pieces.pop();
+  assert.deepEqual(totals(), [5, 5]);
+});
+
+test('editing a wornPiece keeps the draft open until a write succeeds', async () => {
+  const { savePiece } = await import('../src/gear.js');
+  const calls = [];
+  const attempt = save => savePiece(save, () => calls.push('close'), msg => calls.push(msg));
+  await attempt(async () => false);
+  await attempt(async () => { throw new Error('offline'); });
+  assert.deepEqual(calls, ['Could not save changes. Try again.', 'Could not save changes. Try again.']);
+  await attempt(async () => true);
+  assert.equal(calls.at(-1), 'close');
 });

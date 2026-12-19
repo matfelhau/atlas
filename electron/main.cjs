@@ -11,6 +11,7 @@ const games = require('./games/index.cjs');
 const settings = require('./settings.cjs');
 const Startup = require('./startup.cjs');
 const demo = require('./demo.cjs');
+const ModeRuns = require('./moderuns.cjs');
 const Ranks = require('./ranks.cjs');
 const Updater = require('./updater.cjs');
 const preview = require('./preview.cjs');
@@ -164,6 +165,8 @@ function state() {
     owned, sampleOwned,
     ranks: Ranks.read(dd.ranks ?? store.data.ranks, games),
     ranksDemo: sampleOwned,
+    modeRunsDemo: dd.modeRunsDemo ?? [],
+    modeRuns: ModeRuns.read(dd.modeRuns ?? store.data.modeRuns, games, Date.now()),
     ...seasons.read(store.data, useDemo),
     ...drops.read(store.data, dropContext(useDemo, plan)),
     gallery: store.data.gallery,
@@ -506,6 +509,15 @@ ipcMain.handle('set-inbox-read', (_e, value) => {
   store.data.inbox = next;
   store.save();
 });
+ipcMain.handle('set-mode-runs', (_e, gameId, action) => {
+  if (!games.some(g => g.id === gameId && g.features.includes('mode-runs'))) return false;
+  const next = ModeRuns.applyAction(store.data.modeRuns, games, gameId, action, Date.now());
+  if (!next) return false;
+  store.data.modeRuns = next;
+  store.save();
+  push();
+  return true;
+});
 ipcMain.handle('set-rank', (_e, gameId, charId, rank) => {
   if (!knownCharacters[gameId]?.has?.(charId)) return false;
   const next = Ranks.applyRank(store.data.ranks, games, gameId, charId, rank, store.data.owned?.[gameId], Date.now());
@@ -778,7 +790,7 @@ ipcMain.handle('set-checkin', (_e, gameId, done) => {
   store.save();
   return true;
 });
-// Gear: only manual weapons, artifact owner changes and removing a piece or the newest run come from the renderer.
+// Gear: validate manual weapons, artifact ownership, worn pieces, and removing a piece or the newest run against stored data.
 ipcMain.handle('set-gear', (_e, gameId, value) => {
   const change = Gear.rendererChange(store.data.gear, games, gameId, value, store.data.owned?.[gameId]);
   if (!change) return false;

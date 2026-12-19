@@ -359,7 +359,7 @@ test('artifact inventory and domain runs survive migration; older gear loads wit
   const gear = new Store(dir).data.gear.genshin;
   assert.equal(gear.pieces.length, 2);
   assert.equal(gear.runs.length, 3);
-  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, last: gear.last });
+  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {} });
   assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.pieces.length, 2);
   assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.runs[2].domain, null);
   // Everything the fixture does not hold loads as its default.
@@ -375,4 +375,28 @@ test('ranks default to empty and survive a profile round trip', () => {
   const { dir, store } = load('0.1.86-ranks.json');
   store.flush();
   assert.equal(new Store(dir).data.ranks.hsr['march-7th'].rank, 0);
+});
+
+test('mode runs start empty and preserve an explicit zero and a failed run across restart', () => {
+  assert.deepEqual(migrate({}).modeRuns, {});
+  assert.deepEqual(migrate({ modeRuns: [] }).modeRuns, {});
+  const { dir, store } = load('0.1.88-mode-runs.json');
+  store.flush();
+  const saved = new Store(dir).data.modeRuns.hsr;
+  assert.equal(saved.weekly.simulated.points, 0);
+  assert.equal(saved.log[0].cleared, false);
+});
+
+test('gear: stored pieces survive upgrade and remain readable alongside legacy gear', () => {
+  const Gear = require('../electron/gear.cjs');
+  const legacy = require('./fixtures/data/0.1.9-gear.json');
+  assert.deepEqual(Gear.cleanGear(migrate(legacy).gear).genshin.worn, {});
+  const saved = require('./fixtures/data/0.1.87-gear-worn.json');
+  const gear = Gear.cleanGear(migrate(structuredClone(saved)).gear);
+  assert.deepEqual(gear.hsr.worn, saved.gear.hsr.worn);
+  const game = require('../electron/games/hsr.cjs');
+  assert.ok(game.features.includes('rolls'));
+  assert.deepEqual(game.gear.slots.map(s => s.label), ['Head', 'Hands', 'Body', 'Feet', 'Planar Sphere', 'Link Rope']);
+  const piece = gear.hsr.worn.asta.head;
+  assert.deepEqual(Gear.cleanWorn(piece, game.gear), piece);
 });
