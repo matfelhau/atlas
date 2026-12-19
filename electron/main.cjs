@@ -76,6 +76,7 @@ const ValueHist = require('./valuehist.cjs');
 const WalletLog = require('./walletlog.cjs');
 const Transfer = require('./transfer.cjs');
 const Backup = require('./backup.cjs');
+const CharNames = require('./charnames.cjs');
 const { isSafeExternal } = require('./links.cjs');
 const ErrorLog = require('./errorlog.cjs');
 
@@ -914,7 +915,7 @@ ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
 const MAX_IMPORT = 50 * 1024 * 1024;
 let pendingImport = null; // fila som er lest og vist i forhåndsvisningen
 const nameOfGame = (id) => games.find((g) => g.id === id)?.name || id;
-const nameOfChar = (id) => scanner?.data?.characters?.find((c) => c.enka === id)?.name || id;
+const nameOfChar = CharNames.makeNameOf(() => scanner?.data);
 // Bare ekte data: store.data og skannede karakterer. Demo finnes aldri her.
 const currentData = () => ({ data: store.data, builds: scanner ? scanner.chars : {}, settings: settings.read(store.data) });
 ipcMain.handle('export-atlas', async (_e, scope) => {
