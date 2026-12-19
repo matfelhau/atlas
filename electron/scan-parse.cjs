@@ -88,18 +88,24 @@ function readLevel(text, label = /Lv\.?|Level/) {
 
 // Stats som "Label 1,234" eller "Label 45.2%" ett per linje. labels: [[label, nøkkel, flat]], lengste label først slik at
 // "Energy Recharge" ikke tas for "Energy". skip: regex for linjer som ikke skal leses. Flate stats rundes av.
-function readStats(text, labels, skip) {
+function readStats(text, labels, skip, { groupedKey, onNumber } = {}) {
   const stats = {};
   const longest = [...labels].sort((a, b) => b[0].length - a[0].length);
   for (const line of String(text).split('\n')) {
     if (skip && skip.test(line)) continue;
     for (const [label, key, flat] of longest) {
-      const re = new RegExp(`${label.replace(/ /g, '\\s*')}\\b[^\\d%nlI|]*?([\\dnlI|][\\d,.nlIO|]*)\\s*(%?)\\s*\\S{0,3}\\s*$`, 'i');
+      // Only opted-in stats accept space-separated thousands, within this line.
+      const single = '[\\dnlI|][\\d,.nlIO|]*';
+      const number = key === groupedKey ? '\\d{1,3}(?:[ \\t\\u00a0\\u202f]+\\d{3})+(?:[.,]\\d+)?(?!\\d)|' + single : single;
+      const re = new RegExp(`${label.replace(/ /g, '\\s*')}\\b[^\\d%nlI|]*?(${number})\\s*(%?)\\s*\\S{0,3}\\s*$`, 'i');
       const m = re.exec(line);
       if (!m) continue;
       if (stats[key] == null) {
-        const v = num(fixDigits(m[1]), m[2] === '%');
-        if (v != null) stats[key] = flat ? Math.round(v) : v;
+        const v = num(fixDigits(m[1].replace(/\s+/g, '')), m[2] === '%');
+        if (v != null) {
+          stats[key] = flat ? Math.round(v) : v;
+          if (key === groupedKey) onNumber?.(m[1], v);
+        }
       }
       break;
     }
