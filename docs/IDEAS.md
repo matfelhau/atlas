@@ -87,6 +87,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M26, Busy day (144) + Expiring soon (136) + M12:** **Taken** (consistency fix between two picked ideas; passed to the build team for PRs 280 and 284). From Maya's QA: Busy day filters on the play deadline and can hide something the normal Today view says is urgent. Test once both changes are on main: play ended at 11:00, it is now 12:00. A confirmed unclaimed reward with a claim deadline at 14:00 must be shown. The same goes for a shop that closes at 14:00 when the player has confirmed currency left. Keep the 24-hour window and the same action as Today. Unknown currency stays in the details. Checked in the PRs: src/busyDay.js (PR 280) lists an event only while `open` and `e.end` is within 24 hours, while PR 284 adds the claim and shop stages after `end` (`nextAction` in src/events.js), so those two cases would be dropped (Maya, 2026-12-19).
 - **M27, Routine runner (147):** **Taken** (honesty fix on a picked idea; passed to the build team for PR 301). From Maya's QA: a closed game is not a finished daily. Test: close Genshin without ticking anything off. Show a neutral "Closed · 1 task left", not a green "Done". HSR is still next, but nothing is ticked off and no game is started automatically. Checked in the PR: src/round.js writes "Done HH:MM" for status `done` whatever is left, and src/RoundCard.jsx gives it the green chip (Maya, 2026-12-19).
 - **M28, Tower of Adversity (Wuthering Waves) (161) + Endgame result reader (100):** **Waiting for Mathias** (161 is not picked). Claude's recommendation: yes, if 161 is picked. Keep the Hazard Zone deadline apart from Overdrive, which has one-time rewards. With Record Sync the player wants to know whether a floor has to be played or a reward only has to be claimed. Test: Kuro shows synced stars, but team and reward status have not been read. Show the stars; never guess the team or the Astrite. Sources given by Maya, not checked from here: https://wutheringwaves.kurogames.com/en/main/news/detail/3194 and https://wutheringwaves.kurogames.com/en/main/news/detail/1454 (Maya, 2026-12-19).
+- **M29, Multi-select on characters (88):** **Taken** (safety fix on a picked idea; passed to the build team for PR 323). From Maya's QA: keep the selection when the player searches or filters, but show how many selected cards are hidden: "2 selected · 1 hidden by filters". Otherwise a Genshin player can select Amber and Furina, search for Amber and press "Mark as not owned" while only Amber is shown, and both are removed from the collection. Test: select both, search for Amber and check that one hidden card is shown before the action. Clear the search: the text about hidden cards goes away and both are still selected. Same actions as before, no extra dialog. Checked in the PR: the selection in src/pages/Characters.jsx is kept across search, the actions run on every selected id, and the bar in src/pages/SelectBar.jsx only says "N selected" (Maya, 2026-12-19).
 
 ## Planlegging og trekk
 
@@ -217,7 +218,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 68 | Import installed games | Picked |  | Mathias: "veldig bra", more games. |
 | 69 | Season board | Built (#307) |  |  |
 | 70 | Collections | Picked |  | Mathias picked 70A: OCR the Omnidex home page, manual +/- fallback (ideer/detaljer/70-omnidex.md). |
-| 71 | Exploration progress | Picked |  | Mathias was lukewarm but wants it included. Maya M25 (taken). |
+| 71 | Exploration progress | Built (#324) |  | Mathias was lukewarm but wants it included. Maya M25 (taken). |
 | 72 | Home journal | Built (#182) |  |  |
 
 ## Runde 3 · Skanneren og dataene dine
@@ -249,7 +250,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 85 | Keyboard shortcuts page | Built (#110) |  |  |
 | 86 | What's new in Atlas | Built (#241) | 0.1.3 | What's new page (design B: versions, highlights, filter, areas) and a footer. Spec docs/specs/86.md. |
 | 87 | Right-click menus | Built (#110) |  |  |
-| 88 | Multi-select on characters | Picked |  |  |
+| 88 | Multi-select on characters | Picked |  | Maya M29 (taken). |
 | 89 | Accessibility | Built (#111) |  |  |
 | 90 | Startup and running status | Built (#107) |  |  |
 
@@ -368,7 +369,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 144 | Busy day | Built (#280) |  | From Claude. Busy-day switch that keeps only progress-critical tasks across games with total time. Source: PC Gamer 'all gacha'd out'. Lives in D: Home › Today (switch at the top). Picked 2026-12-18: build as a busy-day switch in Today (#44). Maya M20 (waiting for Mathias). |
 | 145 | Data Bank (Wuthering Waves) | Picked |  | From Claude. WuWa Data Bank level and echoes recorded per class. Lives in D: Wuthering Waves › Account › Collection › Data Bank. Picked 2026-12-18. With Echo tuning (#139) when Wuthering Waves is added. |
 | 146 | Agent trust (ZZZ) | Picked |  | From Claude. ZZZ agent trust levels; same page as Friendship (#119). Lives in D: Zenless Zone Zero › Account › Characters › Trust. Picked 2026-12-18: build on the Friendship page (#119), same page for all games. |
-| 147 | Routine runner | Picked |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). Picked 2026-12-18 (variant A unless he says otherwise). Maya M27 (taken). |
+| 147 | Routine runner | Built (#301) |  | From Claude. Variants 147A–147B. One-click daily round: launches games in order, shows each game's short list, moves to the next on close. Lives in D: Home › Today ('Start round' button). |
 | 148 | Savings in all games | Picked |  | From Claude. All premium currencies as pulls side by side across games. Source: Gacha Tracker. Lives in D: Home › Week. Picked 2026-12-18: build as a cross-game row on Home, part of Pull savings (#1). |
 
 ## Runde 12 · Små ting som lønner seg

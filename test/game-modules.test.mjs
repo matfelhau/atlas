@@ -166,6 +166,14 @@ test('feature season-board needs no module and Petit Planet has it', async () =>
   assert.equal(games.filter((g) => g.features.includes('season-board')).length, 1);
 });
 
+test('exploration needs kinds in the game config, not a module', () => {
+  const game = { id: 'nte', features: ['exploration'], exploration: { kinds: [{ id: 'chests', label: 'Chests' }] } };
+  assert.deepEqual(features(game, {}), ['exploration']);
+  assert.deepEqual(features({ ...game, exploration: { kinds: [] } }, {}), []);
+  assert.deepEqual(features({ ...game, exploration: undefined }, {}), []);
+  assert.deepEqual(features({ id: 'genshin', features: ['exploration'] }, {}), []);
+});
+
 test('Gallery only requires the game feature and ships for Genshin', async () => {
   const { default: games } = await import('../electron/games/index.cjs');
   assert.deepEqual(games.filter(g => features(g, {}).includes('gallery')).map(g => g.id), ['genshin']);
