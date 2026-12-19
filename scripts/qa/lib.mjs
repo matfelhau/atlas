@@ -42,7 +42,8 @@ const BAD_TEXT = /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date/g;
 
 // Funn på én side. info kommer fra pageInfo() i run.mjs. Hvert funn: { hash, kind, detail }.
 //   requested  ruten vi ba om; info.hash er der vi havnet
-//   info: { hash, h1, textLength, text, crashed, overflowX, squeezed, brokenImages, errors }
+//   info: { hash, h1, textLength, text, crashed, overflowX, squeezed, panels, clipped, brokenImages, errors }
+//   panels  se overlaps(); clipped: [{ panel, by }] innhold som stikker ut av et panel, eller [{ text }] kuttet overskrift/tall
 export function pageIssues(requested, info) {
   const out = [];
   const add = (kind, detail) => out.push({ hash: requested, kind, detail });
@@ -52,10 +53,27 @@ export function pageIssues(requested, info) {
   if (bad.length) add('bad-text', `Shows ${bad.join(', ')}`);
   for (const t of info.squeezed || []) add('squeezed', `Text squeezed into a narrow column: "${t}"`);
   if (info.overflowX > 1) add('overflow', `Scrolls sideways by ${Math.round(info.overflowX)}px`);
+  for (const [a, b] of overlaps(info.panels || [])) add('overlap', `Panel "${a.name}" and panel "${b.name}" lie on top of each other`);
+  for (const c of info.clipped || []) add('clipped', c.panel ? `Content sticks out of panel "${c.panel}" by ${Math.round(c.by)}px` : `Text is cut off: "${c.text}"`);
   for (const src of info.brokenImages || []) if (!/^https?:/.test(src)) add('image', `Broken image ${src}`);
   for (const e of info.errors || []) if (!isNoise(e)) add('error', e);
   const asked = normHash(requested);
   if (asked !== '#/' && !asked.startsWith('#/home') && normHash(info.hash) !== asked && info.h1 === 'Home' && normHash(info.hash) === '#/') add('dead-link', `${asked} ends on Home`);
+  return out;
+}
+
+// Paneler (.widget) som ligger oppå hverandre. panels: [{ name, x, y, w, h, inside: [indekser til panelene det ligger i] }].
+// Et panel inni et annet teller ikke; berøring og kanter på 2 px eller mindre teller ikke (kantutjevning, skygger).
+export const OVERLAP_PX = 2;
+export function overlaps(panels) {
+  const out = [];
+  for (let i = 0; i < panels.length; i++) for (let j = i + 1; j < panels.length; j++) {
+    const a = panels[i]; const b = panels[j];
+    if ((a.inside || []).includes(j) || (b.inside || []).includes(i)) continue;
+    const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    if (w > OVERLAP_PX && h > OVERLAP_PX) out.push([a, b]);
+  }
   return out;
 }
 

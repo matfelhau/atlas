@@ -257,6 +257,7 @@ function state() {
     checkin: Checkin.read(dd.checkin || store.data.checkin, games, Date.now()), // dager markert som incheckede per spill (electron/checkin.cjs); demo-verdier bare i minnet
     checkinDemo: Object.keys(dd.checkin || {}), // spill der checkin over er demo-data
     cooldownsDemo: dd.cooldownsDemo || [], // spill der cooldowns over er demo-data
+    staminaDemo: dd.staminaDemo || [], // spill der stamina over er demo-data (skjemaet starter tomt, spec 140)
     pins: Pins.readPins(store.data.pins), // pins, nylig besøkt og favorittspill (electron/pins.cjs)
     visit: Visit.readVisit(store.data.visit), // sist åpnet, for Today › Since last time (electron/visit.cjs)
     inbox: Inbox.read(store.data.inbox), // siste ~20 sendte/holdte varsler + lest (electron/inbox.cjs)
@@ -859,8 +860,8 @@ ipcMain.handle('change-season-board', (_e, gameId, op) => {
   return { seasonBoard: next[gameId] };
 });
 // Stamina (resin m.m.): sist leste verdi og når den ble lest. Tom verdi fjerner. Validering i electron/stamina.cjs.
-ipcMain.handle('set-stamina', (_e, gameId, value) => {
-  const res = ResinLog.setManual(store.data, games, gameId, demo.stripDemoStamina(value, store.data.stamina?.[gameId], gameId, settings.read(store.data).demo));
+ipcMain.handle('set-stamina', (_e, gameId, value, explicit) => {
+  const res = ResinLog.setManual(store.data, games, gameId, demo.stripDemoStamina(value, store.data.stamina?.[gameId], gameId, settings.read(store.data).demo, Date.now(), explicit === true));
   if (!res) return false;
   store.data.stamina = res.stamina;
   // A typed-in value is also a reading (history is kept when the value is cleared).

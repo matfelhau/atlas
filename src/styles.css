@@ -116,8 +116,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .banner-text { position: absolute; left: max(var(--pad), calc((100cqw - 1280px) / 2 + var(--pad))); bottom: 18px; z-index: 1; }
 .banner h1 { font-size: 32px; }
 
-.statbar { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
-.stat { padding: 14px 18px; }
+.statbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
+.stat { padding: 14px 18px; min-width: 0; }
 .stat + .stat { border-left: 1px solid var(--line); }
 .stat-value { font-size: 22px; font-weight: 700; line-height: 1.2; }
 .stat-value.small { font-size: 18px; line-height: 1.35; }
@@ -221,9 +221,9 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .banner-meta b { color: var(--text); }
 .banner-meta i { font-style: normal; margin: 0 8px; color: var(--dim); }
 .stats { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
-.side, .feed { display: grid; gap: 16px; min-width: 0; }
+.side, .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; }
-.w-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px;
+.w-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px;
   font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--head); }
 .w-head.link:hover { color: var(--head-hover); }
 /* Knapper i en widget-overskrift er vanlige knapper (DESIGN.md §4.1), ikke små versaler som overskriften. */
@@ -267,7 +267,9 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .heat-day.hl { color: var(--text); font-weight: 700; }
 .heat-axis { grid-template-columns: 28px repeat(4, 1fr); margin-top: 2px; }
 .heat-axis span { font-size: 10px; color: var(--dim); }
-.when .statbar { grid-template-columns: repeat(2, 1fr); margin-top: 12px; }
+.when .statbar { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+.when .stat { padding: 12px 14px; min-width: 0; }
+.when .big { font-size: 20px; }
 .when .big.unknown { color: var(--dim); }
 .when .w-head .w-note { margin-left: auto; }
 .when p.muted { margin: 8px 0 0; }
@@ -569,7 +571,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* ---------- Library-layout: tallrad, kompakte spillkort, rutenett ---------- */
 .kpis { margin: 0 0 16px; }
-.kpis .chip { margin-top: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.kpis .chip { margin-top: 6px; max-width: 100%; white-space: normal; }
 .games.compact { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 16px; }
 .game-row { display: grid; grid-template-columns: 136px 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; transition: border-color .15s, transform .15s; }
 .game-row:hover { border-color: var(--line-hover); transform: translateY(-2px); }
@@ -979,7 +981,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .stamina-form input { width: 92px; padding: 6px 8px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line-strong); color: var(--text); font: inherit; font-size: 13px; }
 
 /* ---------- Versions: spilletid per versjon og patch rhythm ---------- */
-.versions { display: grid; gap: 16px; }
+.versions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .versions .statbar { margin-top: 0; }
 .roster-wrap.flat { border: 0; background: none; }
 .versions .roster tbody tr, .scanner .roster tbody tr { cursor: default; }

@@ -150,3 +150,10 @@ test('overview marks a resting streak', () => {
   assert.equal(row.rest, true);
   assert.equal(row.value, '1 day');
 });
+
+test('stamina kpi formats a large value with the thousands separator', () => {
+  const g = { ...game, stamina: { name: 'Power', max: 300, minutes: 6, reserve: { name: 'R', max: null, minutes: null } } };
+  const k = kpis(g, [], { sessions: [], owned: [], total: 0, stamina: { value: 9999, at: now } }, now).find((x) => x.key === 'stamina');
+  assert.equal(k.value, '9,999');
+  assert.equal(k.note, 'of 300');
+});
