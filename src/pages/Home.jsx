@@ -616,7 +616,7 @@ const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padS
 export function CheckinWidget({ games, data, setCheckin, now }) {
   const list = checkinRows(games, data, now);
   return (
-    <section className="widget">
+    <section className="widget checkin-widget">
       <div className="w-head">Daily check-in<span className="w-note">Marked in Atlas</span></div>
       {!list.length ? (
         <div className="empty"><div>No check-in for your games.</div><div className="muted">Games with a daily web check-in show up here.</div></div>
@@ -625,7 +625,7 @@ export function CheckinWidget({ games, data, setCheckin, now }) {
           ? <span className="muted">Unknown. Mark a day to start counting.</span>
           : <span className="muted">{`${r.marked} ${r.marked === 1 ? 'day' : 'days'} marked this month.${r.missed ? ` ${r.missed} missed.` : ''}`}</span>;
         return (
-          <div key={r.game.id} className="set-row checkin-row">
+          <div key={r.game.id} className="set-row">
             <div>
               <div className="set-title">{shortGame(r.game)}{' '}{r.done ? <span className="chip up">Done today</span> : <span>Not marked today</span>}</div>
               <div className="set-text">{count}{' '}<span className="muted">{`New day ${hhmm(r.resetAt)}`}</span></div>

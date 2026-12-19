@@ -400,9 +400,9 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .set-control { flex: none; }
 .set-buttons { display: flex; gap: 8px; align-items: center; }
 /* Daily check-in på Home: knappene brytes ned under teksten i smale kolonner, aldri midt i en knapp. */
-.checkin-row { flex-wrap: wrap; row-gap: 8px; }
-.checkin-row > :first-child { flex: 1 1 180px; min-width: 0; }
-.checkin-row .set-buttons { flex: none; white-space: nowrap; }
+.checkin-widget .set-row { flex-wrap: wrap; row-gap: 8px; }
+.checkin-widget .set-row > :first-child { flex: 1 1 180px; min-width: 0; }
+.checkin-widget .set-buttons { flex: none; white-space: nowrap; }
 .set-game { display: inline-flex; align-items: center; gap: 10px; }
 .set-game img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
 .toggle { width: 40px; height: 22px; border-radius: 12px; background: var(--track); position: relative; transition: background .15s; }
@@ -680,10 +680,10 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .kv2 > span:first-child { color: var(--muted); }
 .kv2 > span:last-child { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .kv2.center-v { align-items: center; }
-.kv-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
-.kv-grid .kv2 + .kv2 { border-top: 0; }
-.kv-grid .kv2 { border-bottom: 1px solid var(--line); }
-.kv-grid .kv2:nth-last-child(-n + 2):nth-child(odd), .kv-grid .kv2:last-child { border-bottom: 0; }
+/* To kolonner når det er plass, én når panelet er smalt, så verdiene aldri stikker ut av panelet. */
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); column-gap: 28px; overflow: hidden; }
+.kv-grid .kv2, .kv-grid .kv2 + .kv2 { border-top: 1px solid var(--line); margin-top: -1px; }
+.kv-grid .kv2 > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .passives { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .passive { display: flex; gap: 12px; }
 .cons-title { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }

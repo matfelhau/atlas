@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
+import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, layoutIssues, sparseData, SPARSE_GAMES, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
 
 test('routeKey: ids collapse, views stay apart', () => {
   assert.equal(routeKey('#/'), 'home');
@@ -122,4 +122,26 @@ test('pageIssues: overlapping panels and clipped content', () => {
   assert.deepEqual(cut.map((i) => i.kind), ['clipped', 'clipped']);
   assert.match(cut[0].detail, /"When you play" by 38px/);
   assert.match(cut[1].detail, /Text is cut off: "Mostly Saturdays/);
+});
+
+test('layoutIssues: only layout findings, tagged with the width, and not what the page already reported', () => {
+  const panels = [{ name: 'All time', x: 0, y: 0, w: 350, h: 200 }, { name: 'Last 30 days', x: 316, y: 0, w: 600, h: 200 }];
+  const info = { hash: '#/', h1: 'Home', textLength: 0, text: 'NaN', crashed: true, overflowX: 12, squeezed: [], panels, clipped: [{ panel: 'Profile', by: 3 }], brokenImages: ['x.png'], errors: ['boom'] };
+  const found = layoutIssues('#/game/nte', info, 1000);
+  assert.deepEqual(found.map((i) => i.kind), ['overflow', 'overlap', 'clipped']);
+  assert.ok(found.every((i) => i.hash === '#/game/nte' && i.detail.endsWith('(at 1000 px wide)')));
+  // Same finding already reported at the standard width, or at an earlier width: not repeated.
+  const base = pageIssues('#/game/nte', { ...info, crashed: false, textLength: 99, text: '', brokenImages: [], errors: [], clipped: [{ panel: 'Profile', by: 9 }] });
+  assert.deepEqual(layoutIssues('#/game/nte', info, 1000, base), []);
+  assert.deepEqual(layoutIssues('#/game/nte', info, 1600, found), []);
+  assert.deepEqual(layoutIssues('#/x', { overflowX: 0, panels: [], clipped: [] }, 1600), []);
+});
+
+test('sparseData: demo off and one short session per game, all in the past', () => {
+  const now = Date.UTC(2026, 11, 19, 12);
+  const d = sparseData(now);
+  assert.equal(d.settings.demo, false);
+  assert.deepEqual(d.sessions.map((s) => s.game), SPARSE_GAMES);
+  assert.ok(SPARSE_GAMES.includes('nte') && SPARSE_GAMES.includes('genshin'));
+  for (const s of d.sessions) { assert.equal(s.end - s.start, 240_000); assert.ok(s.end < now); }
 });

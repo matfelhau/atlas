@@ -62,6 +62,28 @@ export function pageIssues(requested, info) {
   return out;
 }
 
+// Oppsettsfunn i en annen vindusbredde enn standard. Bare funn som handler om plass, og ikke de som alt er meldt for siden.
+export const LAYOUT_KINDS = ['squeezed', 'overflow', 'overlap', 'clipped'];
+export function layoutIssues(requested, info, width, known = []) {
+  const seen = new Set(known.map((i) => `${i.kind} ${String(i.detail).replace(/ \(at \d+ px wide\)$/, '').replace(/by \d+px/, '')}`));
+  const out = [];
+  for (const i of pageIssues(requested, { ...info, hash: requested, crashed: false, textLength: 999, text: '', brokenImages: [], errors: [] })) {
+    if (!LAYOUT_KINDS.includes(i.kind)) continue;
+    const key = `${i.kind} ${i.detail.replace(/by \d+px/, '')}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...i, detail: `${i.detail} (at ${width} px wide)` });
+  }
+  return out;
+}
+
+// Data for en nesten ny bruker: demo av og én økt på fire minutter i går for hvert spill.
+export const SPARSE_GAMES = ['genshin', 'hsr', 'zzz', 'nte', 'petit-planet'];
+export function sparseData(now) {
+  const start = now - 24 * 3600_000;
+  return { sessions: SPARSE_GAMES.map((game, i) => ({ game, start: start + i * 600_000, end: start + i * 600_000 + 240_000 })), settings: { demo: false } };
+}
+
 // Paneler (.widget) som ligger oppå hverandre. panels: [{ name, x, y, w, h, inside: [indekser til panelene det ligger i] }].
 // Et panel inni et annet teller ikke; berøring og kanter på 2 px eller mindre teller ikke (kantutjevning, skygger).
 export const OVERLAP_PX = 2;
