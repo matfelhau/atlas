@@ -395,6 +395,8 @@ test('demo daily reads are added only with demo on and no stored reads, and neve
   assert.equal(demo.withDemoData(own, true, NOW).dailyRead, undefined);
   const passOnly = { dailyRead: { genshin: { commissions: null, pass: { level: 3, xp: null, xpMax: null, week: null, weekMax: null, at: 1, conf: null }, held: {} } } };
   assert.equal(demo.withDemoData(passOnly, true, NOW).dailyRead, undefined);
+  const heldOnly = { dailyRead: { genshin: { commissions: null, pass: null, held: { commissions: { done: 4, total: 4, at: 1, conf: 45 } } } } };
+  assert.equal(demo.withDemoData(heldOnly, true, NOW).dailyRead, undefined, 'a stored uncertain read survives restart in demo mode');
   const other = { dailyRead: { hsr: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } } };
   const d = demo.withDemoData(other, true, NOW).dailyRead;
   assert.deepEqual(Object.keys(d).sort(), ['genshin', 'hsr'], 'other games are kept');

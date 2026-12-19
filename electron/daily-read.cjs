@@ -64,7 +64,9 @@ const mineOf = (all, gameId) => cleanDaily(all)[gameId] || { commissions: null, 
 // Puts one read into the store. reading: { done, total, conf } or { level, xp, xpMax, week, weekMax, conf }.
 // Returns { all, status } with status saved, unchanged or unsure, or null for an unknown game, kind or an invalid read.
 // Returns the same `all` object when nothing is written (an unsure read equal to the stored one).
-function applyRead(all, gameIds, gameId, kind, reading, now = Date.now()) {
+// reset (the game's checklist.reset) lets an unsure commissions read equal to a read from an earlier game day be held
+// as a new read that needs confirming, instead of being dropped as unchanged.
+function applyRead(all, gameIds, gameId, kind, reading, now = Date.now(), reset = undefined) {
   if (!known(gameIds, gameId) || !KINDS.includes(kind) || !timeOk(now)) return null;
   const values = cleanValues(kind, reading);
   const conf = plain(reading) ? orNull(reading.conf) : null;
@@ -77,7 +79,8 @@ function applyRead(all, gameIds, gameId, kind, reading, now = Date.now()) {
     const status = sameValues(kind, mine[kind], values) ? 'unchanged' : 'saved';
     return { all: put({ ...mine, [kind]: { ...values, at: now, conf }, held }), status };
   }
-  if (sameValues(kind, mine[kind], values)) return { all, status: 'unchanged' };
+  const stale = kind === 'commissions' && reset && !fresh(mine[kind], kind, reset, now).commissions;
+  if (!stale && sameValues(kind, mine[kind], values)) return { all, status: 'unchanged' };
   return { all: put({ ...mine, held: { ...mine.held, [kind]: { ...values, at: now, conf } } }), status: 'unsure' };
 }
 
@@ -104,6 +107,9 @@ function fresh(read, kind, reset, now) {
   return { commissions: at !== null && at === Checklist.gameDay(now, reset) };
 }
 
+// Only a sure read may tick the checklist. An unsure one (even equal to the stored read) never restores an unticked item.
+const tickable = (reading) => !!reading && sure(orNull(reading.conf));
+
 // True when every commission is done (done equals total).
 const allDone = (read) => !!read && int(read.total, 1, 9) && read.done === read.total;
 
@@ -115,4 +121,4 @@ function tick(checklist, games, gameId, check, read, now) {
   return Checklist.applyCheck(checklist, games, gameId, check, true, now) || checklist;
 }
 
-module.exports = { KINDS, cleanDaily, applyRead, resolveHeld, fresh, allDone, tick };
+module.exports = { KINDS, cleanDaily, applyRead, resolveHeld, fresh, allDone, tick, tickable };

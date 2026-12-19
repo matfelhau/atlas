@@ -514,7 +514,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   const read = data?.dailyRead?.genshin;
-  if (!read?.commissions && !read?.pass) out.dailyRead = { ...(data?.dailyRead || {}), genshin: module.exports.dailyRead(now) };
+  if (!read?.commissions && !read?.pass && !Object.keys(read?.held || {}).length) out.dailyRead = { ...(data?.dailyRead || {}), genshin: module.exports.dailyRead(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};

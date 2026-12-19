@@ -184,3 +184,23 @@ test('tick: no check id, an unknown game or no checklist changes nothing', () =>
   assert.equal(D.tick(checklist, [{ id: 'genshin' }], 'genshin', 'commissions', full, NOW), checklist);
   assert.equal(D.tick(checklist, games, 'genshin', 'nope', full, NOW), checklist);
 });
+
+// Codex finding af8c9e3e (spec 101)
+test('after the reset an unsure read equal to yesterday\'s is held for confirmation, not dropped as unchanged', () => {
+  const yesterday = NOW - 24 * 3600e3;
+  const first = D.applyRead({}, IDS, 'genshin', 'commissions', read(4), yesterday).all;
+  const r = D.applyRead(first, IDS, 'genshin', 'commissions', read(4, 45), NOW, RESET);
+  assert.equal(r.status, 'unsure');
+  assert.deepEqual(r.all.genshin.held.commissions, { done: 4, total: 4, at: NOW, conf: 45 });
+  assert.deepEqual(r.all.genshin.commissions, first.genshin.commissions, 'the stored read is untouched');
+  // the same day it is still unchanged
+  const same = D.applyRead(r.all, IDS, 'genshin', 'commissions', read(3), ago(60e3), RESET).all;
+  assert.equal(D.applyRead(same, IDS, 'genshin', 'commissions', read(3, 40), NOW, RESET).status, 'unchanged');
+});
+
+test('tickable: only a sure reading may tick the checklist', () => {
+  assert.equal(D.tickable(read(4, 93)), true);
+  assert.equal(D.tickable(read(4, null)), true);
+  assert.equal(D.tickable(read(4, 45)), false);
+  assert.equal(D.tickable(null), false);
+});

@@ -300,11 +300,11 @@ function startScanner() {
     // Daily commissions and Battle Pass (idea 101): the reader stays off while the game file has daily.reader false (no real screenshots yet).
     dailyLabels: dailyConfig() ? { commissions: dailyConfig().commissions.label, pass: dailyConfig().pass.label } : undefined,
     onDaily: dailyConfig() ? (kind, reading, now) => {
-      const r = Daily.applyRead(store.data.dailyRead, games.map((g) => g.id), 'genshin', kind, reading, now);
+      const r = Daily.applyRead(store.data.dailyRead, games.map((g) => g.id), 'genshin', kind, reading, now, games.find((x) => x.id === 'genshin')?.checklist?.reset);
       if (!r) return null;
       let changed = r.all !== store.data.dailyRead;
       if (changed) store.data.dailyRead = r.all;
-      if (kind === 'commissions' && r.status !== 'unsure') changed = tickDaily(r.all.genshin?.commissions, now) || changed;
+      if (kind === 'commissions' && r.status !== 'unsure' && Daily.tickable(reading)) changed = tickDaily(r.all.genshin?.commissions, now) || changed;
       if (changed) { store.save(); push(); }
       return r.status;
     } : undefined,
