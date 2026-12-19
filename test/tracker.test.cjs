@@ -39,6 +39,16 @@ test('the tracker keeps the last process list, so the app can see another Atlas 
   assert.ok(t.names.has('atlas.exe'));
 });
 
+test('an unconfirmed Wuthering Waves process name attributes no play time', async () => {
+  const store = fakeStore();
+  const t = new Tracker(store, games, () => {});
+  t.list = async () => new Set(['client-win64-shipping.exe']);
+  await t.tick();
+  assert.deepEqual(store.data.active, {});
+  assert.deepEqual([...t.running], []);
+  assert.deepEqual(store.data.sessions, []);
+});
+
 // setGames (spec 67): spill kan komme til, forsvinne eller få ny prosess mens appen kjører.
 const one = (id, p) => ({ id, processes: [p] });
 const MIN = 60_000;
