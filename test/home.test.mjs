@@ -390,7 +390,9 @@ test('gameOrder: games order without favourites, picked order with them', () => 
 
 test('gameOrder: removed favourite ignored, shelf-hidden game left out, bad state empty', () => {
   assert.deepEqual(gameOrder(st(['zzz', 'b']), now), ['b', 'a', 'c']);
-  assert.deepEqual(gameOrder(st([], undefined, { shelf: { b: { hidden: true } } }), now).includes('b'), gameOrder(st([]), now).includes('b') && false);
+  const hidden = gameOrder(st([], undefined, { shelf: { b: { status: 'dropped', at: now } } }), now);
+  assert.equal(hidden.includes('b'), false);
+  assert.deepEqual(hidden, ['a', 'c']);
   assert.deepEqual(gameOrder({}, now), []);
   assert.deepEqual(gameOrder(null, now), []);
 });

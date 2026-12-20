@@ -35,11 +35,11 @@ test('move reorders, clamps, and ignores unknown ids', () => {
 
 test('shift moves one visible step and skips hidden widgets', () => {
   let d = L.defaultLayout('today');
-  d = L.setHidden(d, 'favourites', true);
-  assert.deepEqual(ids(L.shift(d, 'recents', 1)).slice(4, 9), ['pins', 'favourites', 'status', 'recents', 'checkin']);
+  d = L.setHidden(d, 'recents', true);
+  assert.deepEqual(ids(L.shift(d, 'status', -1)).slice(3, 8), ['next24', 'status', 'pins', 'recents', 'checkin']);
   assert.equal(L.shift(d, 'today-list', -1), d);
   assert.equal(L.shift(d, 'calendar', 1), d);
-  assert.equal(L.shift(d, 'favourites', 1), d); // hidden widgets are not moved
+  assert.equal(L.shift(d, 'recents', 1), d); // hidden widgets are not moved
   assert.equal(L.shift(d, 'status', 2), d);
 });
 
@@ -299,10 +299,10 @@ test('a saved layout with the removed stamina widget drops it and keeps the othe
 });
 
 test('a saved favourites entry is dropped and the rest keeps its order, size and hidden state (spec 217)', () => {
-  const raw = [{ id: 'calendar', size: 'L', hidden: false }, { id: 'favourites', size: 'S', hidden: false }, { id: 'status', size: 'M', hidden: true }, { id: 'checklist', size: 'S', hidden: false }];
+  const raw = [{ id: 'calendar', size: 'L', hidden: false }, { id: 'favourites', size: 'S', hidden: false }, { id: 'status', size: 'M', hidden: true }, { id: 'checkin', size: 'S', hidden: false }];
   const n = L.normalize('today', raw);
   assert.equal(n.some((e) => e.id === 'favourites'), false);
-  assert.deepEqual(n.slice(0, 3), [{ id: 'calendar', size: 'L', hidden: false }, { id: 'status', size: 'M', hidden: true }, { id: 'checklist', size: 'S', hidden: false }]);
+  assert.deepEqual(n.slice(0, 3), [{ id: 'calendar', size: 'L', hidden: false }, { id: 'status', size: 'M', hidden: true }, { id: 'checkin', size: 'S', hidden: false }]);
 });
 
 test('the favourites-removed fixture opens with Games still hidden (spec 217)', async () => {
@@ -311,5 +311,5 @@ test('the favourites-removed fixture opens with Games still hidden (spec 217)', 
   const n = L.fromSettings('today', data.settings.homeLayout);
   assert.equal(n.some((e) => e.id === 'favourites'), false);
   assert.deepEqual(n.find((e) => e.id === 'status'), { id: 'status', size: 'M', hidden: true });
-  assert.deepEqual(ids(n).slice(0, 3), ['calendar', 'status', 'checklist']);
+  assert.deepEqual(ids(n).slice(0, 3), ['calendar', 'status', 'checkin']);
 });

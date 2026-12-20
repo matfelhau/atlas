@@ -160,6 +160,7 @@ export function todayList(state, mods = {}, now = Date.now(), details = {}, { ma
     doFirst, games: columns, streaks,
     round: { active, over, blockers: live.blockers, startable: !active && roundOrder(vs, now).length > 0, summary: over ? summaryText(round) : null },
   };
+}
 
 // Spill-id-ene fra statusLines i rekkefølgen som railen bruker: favoritter først, så resten.
 export function gameOrder(state, now = Date.now()) {
