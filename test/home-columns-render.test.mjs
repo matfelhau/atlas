@@ -63,3 +63,32 @@ test('styles: shell .main and .side rules do not apply to the home columns', () 
   assert.match(css, /^\.main:not\(\.home-col\) \{/m);
   assert.match(css, /  \.side:not\(\.home-col\) \{/);
 });
+
+const emptyOf = (pick) => Object.fromEntries(L.WIDGETS.today.map((w) => [w.id, pick(w) ? null : w.id]));
+
+test('empty side widgets give one and a hidden side column; main stays', async () => {
+  const html = await today({ items: emptyOf((w) => w.size === 'S') });
+  assert.match(html, /<div class="home-cols one"><div class="home-col main">/);
+  assert.match(html, /class="home-col side none"/);
+  assert.doesNotMatch(html, /home-col main none/);
+});
+
+test('empty main widgets give one and a hidden main column; side stays', async () => {
+  const html = await today({ items: emptyOf((w) => w.size !== 'S') });
+  assert.match(html, /class="home-cols one"/);
+  assert.match(html, /class="home-col main none"/);
+  assert.doesNotMatch(html, /home-col side none/);
+});
+
+test('one empty widget in a column keeps two columns', async () => {
+  const html = await today({ items: { ...stub, rewards: null } });
+  assert.match(html, /class="home-cols"/);
+  assert.doesNotMatch(html, / none"/);
+});
+
+test('styles: .one rule is valid on its own and has no nested :has()', () => {
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /^\.home-cols\.one \{ grid-template-columns: minmax\(0, 1fr\); \}$/m);
+  assert.match(css, /^\.home-col\.none \{ display: none; \}$/m);
+  assert.doesNotMatch(css, /:has\([^)]*:has\(/);
+});

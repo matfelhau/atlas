@@ -125,15 +125,18 @@ export const draftLayout = (draft, tab) => (draft && draft.tab === tab ? draft.l
 export const column = (entry) => (entry.size === 'S' ? 'side' : 'main');
 
 // Synlige oppføringer per kolonne i listerekkefølge. `narrow`: `first` (Today-widgeten) flyttes øverst i hovedkolonnen.
-export function columns(layout, { narrow = false, first = 'today-list' } = {}) {
+// `empty`: ids (Set, array eller funksjon) for widgets som ikke tegner noe; de teller ikke med i `one`.
+export function columns(layout, { narrow = false, first = 'today-list', empty = null } = {}) {
   const out = { main: [], side: [] };
+  const blank = (id) => (!empty ? false : typeof empty === 'function' ? !!empty(id) : new Set(empty).has(id));
   let lead = null;
   for (const e of visible(layout)) {
     if (narrow && e.id === first) lead = e;
     else out[column(e)].push(e);
   }
   if (lead) out.main.unshift(lead);
-  return { ...out, one: out.main.length === 0 || out.side.length === 0 };
+  const none = { main: !out.main.some((e) => !blank(e.id)), side: !out.side.some((e) => !blank(e.id)) };
+  return { ...out, none, one: none.main || none.side };
 }
 
 // Sett kolonnen via størrelse. Samme liste hvis den allerede står i kolonnen (lagret M beholdes).

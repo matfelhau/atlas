@@ -1429,8 +1429,8 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .hw > .kpis, .hw > .games { margin: 0; }
 .home-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .home-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
-.home-cols.one, .home-cols:not(.editing):has(> .home-col:not(:has(> .hw:not(:empty)))) { grid-template-columns: minmax(0, 1fr); }
-.home-cols:not(.editing) > .home-col:not(:has(> .hw:not(:empty))) { display: none; }
+.home-cols.one { grid-template-columns: minmax(0, 1fr); }
+.home-col.none { display: none; }
 .home-cols.editing .hw { outline: 1px dashed var(--line); outline-offset: 4px; border-radius: 10px; }
 .home-cols.editing .hw.dragging { opacity: .45; }
 .home-grid.editing .hw { outline: 1px dashed var(--line); outline-offset: 4px; border-radius: 10px; }

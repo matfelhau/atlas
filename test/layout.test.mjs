@@ -383,3 +383,16 @@ test('today catalogue: default is default, sizes are S or L', () => {
   assert.equal(L.isDefault('today', L.defaultLayout('today')), true);
   assert.ok(L.WIDGETS.today.every((w) => w.size === 'S' || w.size === 'L'));
 });
+
+test('columns: widgets that draw nothing do not count for one, in both directions', () => {
+  const d = L.defaultLayout('today');
+  const side = d.filter((e) => e.size === 'S').map((e) => e.id);
+  const main = d.filter((e) => e.size !== 'S').map((e) => e.id);
+  const a = L.columns(d, { empty: side });
+  assert.deepEqual([a.one, a.none], [true, { main: false, side: true }]);
+  const b = L.columns(d, { empty: new Set(main) });
+  assert.deepEqual([b.one, b.none], [true, { main: true, side: false }]);
+  const c = L.columns(d, { empty: (id) => id === 'welcome' });
+  assert.deepEqual([c.one, c.none], [false, { main: false, side: false }]);
+  assert.equal(L.columns(d, { empty: side.slice(1) }).one, false);
+});

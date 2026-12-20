@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { SPAN, SIZES, label, visible, hidden, move, shift, resize, setHidden, column, columns, setColumn, shiftIn, dropOn, dropInColumn } from './layout.js';
 
 // Smalt vindu (1100 px og under): sidekolonnen legges under hovedkolonnen.
@@ -22,17 +22,25 @@ export function useNarrow() {
 export default function LayoutArea({ tab, layout, items, editing, onChange, narrow }) {
   const [drag, setDrag] = useState(null);
   const auto = useNarrow();
+  const ref = useRef(null);
+  const [blank, setBlank] = useState([]);
+  // Widgets som tegner ingenting (falsk verdi, eller en komponent som gir null): .hw er da tom i DOM.
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    const ids = [...ref.current.querySelectorAll(':scope > .home-col > .hw')].filter((el) => !el.firstChild).map((el) => el.dataset.id).sort();
+    setBlank((old) => (old.join('|') === ids.join('|') ? old : ids));
+  });
   const today = tab === 'today';
   const shown = visible(layout);
   const gone = hidden(layout);
 
   if (!editing && today) {
-    const cols = columns(layout, { narrow: narrow ?? auto });
+    const cols = columns(layout, { narrow: narrow ?? auto, empty: (id) => !items[id] || blank.includes(id) });
     return (
-      <div className={`home-cols${cols.one ? ' one' : ''}`}>
+      <div ref={ref} className={`home-cols${cols.one ? ' one' : ''}`}>
         {['main', 'side'].map((c) => (
-          <div key={c} className={`home-col ${c}`}>
-            {cols[c].map((e) => <div key={e.id} className="hw">{items[e.id]}</div>)}
+          <div key={c} className={`home-col ${c}${cols.none[c] ? ' none' : ''}`}>
+            {cols[c].map((e) => <div key={e.id} data-id={e.id} className="hw">{items[e.id]}</div>)}
           </div>
         ))}
       </div>
