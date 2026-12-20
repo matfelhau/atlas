@@ -1225,10 +1225,11 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ws { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 18px; }
 .ws-menu { position: sticky; top: 12px; display: grid; gap: 18px; }
 .ws-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 10px 6px; }
-.ws-menu a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; color: var(--muted); font-weight: 600; }
+.ws-menu a { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 7px 10px; border-radius: 8px; color: var(--muted); font-weight: 600; }
 .ws-menu a:hover { color: var(--text); background: var(--raised); }
 .ws-menu a.on { color: var(--text); background: var(--raised); }
-.ws-count { font-size: 12px; font-weight: 500; color: var(--muted); }
+.ws-menu a > svg { flex: none; }
+.ws-count { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); }
 .ws-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 4px; }
 .ws-head h2 { font-size: 20px; }
 .ws-crumb { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
