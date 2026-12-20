@@ -7,9 +7,9 @@ Everyone follows the same rules: [AGENTS.md](../AGENTS.md), [docs/DESIGN.md](DES
 ## 1. The task board is GitHub Issues
 
 - Every task is an issue in this repo. Spec tasks are called `Spec <n>: <name>` and link `docs/specs/<n>.md`.
-- Each task has **one owner**, shown by a label: `owner:claude` or `owner:codex`. An issue without an owner label is free.
+- Each task has **one owner**, shown by a label: `owner:claude`, `owner:codex` or `owner:grok` (Grok only for issues assigned to it, §14). An issue without an owner label is free.
 - The Plan team opens an issue (without owner) when a spec becomes *Ready to build*. Bigger blocks of work can be reserved as a wave (for example *Wave G: HSR and ZZZ* for Codex).
-- Labels: `owner:claude`, `owner:codex`, `needs-review` (PR waits for the other team's review), `blocked` (stuck, needs an answer), `hold` (never merge automatically).
+- Labels: `owner:claude`, `owner:codex`, `owner:grok`, `from:grok` (Grok finding waiting for triage, §14), `needs-review` (PR waits for the other team's review), `blocked` (stuck, needs an answer), `hold` (never merge automatically).
 
 ## 2. Codex can help with everything: ideas, specs and code
 
@@ -128,8 +128,9 @@ Grok (xAI) joined on 2026-12-20. It is an independent reviewer, not a third buil
   - `Grok research:` game data, patch dates, official sources, library choices.
   - `Grok architecture:` technical debt, test gaps, performance (startup, memory, bundle).
   Mathias may run several Grok chats, one per role. Each uses only its own prefix.
-- **Advisory by default.** Grok comments on any PR or issue without asking. Its comments never approve or merge anything, and it never writes `Codex review: …` lines. A finding on an open PR that would lose or mix user data, or open a security hole, may get the label `hold` with a `Grok QA: blocker` comment that names the test that fails. The PR owner answers it; if they disagree, §6 applies.
+- **Advisory by default.** Grok comments on any PR or issue without asking. Its comments never approve or merge anything, and it never writes `Codex review: …` lines.
+- **Hold.** Only for a finding on an open PR that would lose or mix user data, or open a security hole: Grok itself adds the label `hold` and writes a `Grok QA: blocker` comment that names the failing test. Grok never removes a `hold`. The PR owner removes it once that test passes on the current commit, or Mathias decides after §6.
 - **Findings.** Verified findings go in #319 with file paths and line numbers. A finding that needs work becomes an issue with the label `from:grok` and no owner label; the Claude coordinator or Codex triages it (owner label, or closed with a reason). Grok marks what it has actually run versus only read: `(tested)` or `(read only)`.
-- **Code only when assigned.** Grok changes code only for issues labelled `owner:grok`, on `grok/…` branches, through a PR with `Closes #n`. Grok PRs get the normal CI (build, QA, Claude review, auto-merge), like `codex/` PRs. Start with tests: a failing test that shows the bug, then the fix if the issue asks for it. New ideas still wait for Mathias.
+- **Code only when assigned.** Only a Claude team or Codex labels an issue `owner:grok`; Grok never takes free issues itself. Grok changes code only for issues labelled `owner:grok`, on `grok/…` branches, through a PR with `Closes #n`. Grok PRs get the normal CI (build, QA, Claude review, auto-merge), like `codex/` PRs. Start with tests: a failing test that shows the bug, then the fix if the issue asks for it. New ideas still wait for Mathias.
 - **Tasks.** Grok asks for work and reports in the issue *Grok: next tasks*. Before taking anything, it checks open issues and PRs (§3) so it does not duplicate Claude or Codex.
 - **No direct changes to `main`.** Never push to `main`; everything goes through PRs.

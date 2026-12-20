@@ -48,11 +48,30 @@ test('external contributors have consistent input counts', () => {
   }
 });
 
-test('Grok is listed as a team and its rules are in COLLAB.md §14', () => {
+const collab = fs.readFileSync(path.join(__dirname, '..', 'docs', 'COLLAB.md'), 'utf8');
+const section = (n) => collab.split(/\n## /).find((x) => x.startsWith(`${n}. `)) || '';
+
+test('Grok is listed as a team and §1 knows its labels', () => {
   const grok = data.teams.find((t) => t.id === 'grok');
   assert.ok(grok, 'grok team missing');
   assert.ok(grok.agents.length >= 1);
-  const collab = fs.readFileSync(path.join(__dirname, '..', 'docs', 'COLLAB.md'), 'utf8');
-  assert.match(collab, /## 14\. Grok/);
-  for (const prefix of ['Grok QA:', 'Grok security:', 'Grok research:', 'Grok architecture:']) assert.ok(collab.includes(prefix), prefix);
+  for (const label of ['owner:grok', 'from:grok']) assert.ok(section(1).includes(label), `§1 misses ${label}`);
+});
+
+test('COLLAB §14 keeps the Grok role limits', () => {
+  const s = section(14);
+  assert.match(s, /^14\. Grok/);
+  for (const prefix of ['Grok QA:', 'Grok security:', 'Grok research:', 'Grok architecture:']) assert.ok(s.includes(prefix), prefix);
+  // Code access: only assigned owner:grok issues, on grok/ branches, through PRs.
+  assert.match(s, /Grok changes code only for issues labelled `owner:grok`/);
+  assert.match(s, /Grok never takes free issues itself/);
+  assert.match(s, /`grok\/…` branches/);
+  // Approval: never approves, merges or writes Codex verdicts.
+  assert.match(s, /never approve or merge anything/);
+  assert.match(s, /never writes `Codex review: …` lines/);
+  // Hold: Grok sets it, only for data loss or security, and never removes it.
+  assert.match(s, /Grok itself adds the label `hold`/);
+  assert.match(s, /Grok never removes a `hold`/);
+  // No direct pushes.
+  assert.match(s, /Never push to `main`/);
 });
