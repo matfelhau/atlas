@@ -153,7 +153,7 @@ test('headline: today, tomorrow and far-away farm days', () => {
 test('headline: pulls short shows gold chip with the number', () => {
   const h = head(state({ plan: [item('b', 60, [1, 4])], pulls: { wallet: { currency: 0 } } }), MODG, at(2027, 1, 20));
   assert.match(tag(h).pulls.text, /^Pulls · short by \d+$/);
-  assert.equal(tag(h).pulls.tone, 'gold');
+  assert.equal(tag(h).pulls.tone, 'strong');
   assert.match(h.note, /Pulls are \d+ short/);
 });
 
@@ -174,7 +174,7 @@ test('headline: singular farm day, short resin and empty plan are not invented',
   assert.equal(tag(one).materials.text, 'Materials · 1 farm day left');
   assert.match(one.note, /the only one before Wed 27 Jan\.$/);
   const bad = head(state({ plan: [item('b', 99999, [1])], pulls: { wallet: { currency: 160 * 200 } } }), MODG, at(2027, 1, 25));
-  assert.equal(tag(bad).materials.tone, 'down');
+  assert.equal(tag(bad).materials.tone, 'strong');
   assert.match(tag(bad).materials.text, /short by .* resin/);
   const empty = head(state({ plan: [], pulls: { wallet: { currency: 160 * 200 } } }), MODG, at(2027, 1, 20));
   assert.equal(empty.headline, 'Nothing planned for 7.4 yet');

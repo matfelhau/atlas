@@ -63,9 +63,9 @@ export function prepSummary(state, mod, now) {
   const checklist = [];
   if (pulls.have === null) checklist.push({ id: 'wallet', tone: 'warn', text: 'Your pulls are not entered yet, so they are not counted.' });
   if (!wishlist.length) checklist.push({ id: 'wishlist', tone: 'warn', text: 'Your wishlist is empty, so no pulls are counted.' });
-  else if (short) checklist.push({ id: 'pulls', tone: 'down', text: `${short} pulls short for the full wishlist by patch day (worst case).` });
+  else if (short) checklist.push({ id: 'pulls', tone: 'warn', text: `${short} pulls short for the full wishlist by patch day (worst case).` });
   if (!items.length) checklist.push({ id: 'plan', tone: 'warn', text: `The upgrade plan is empty, so no ${unit} is counted.` });
-  else if (resin.short > 0) checklist.push({ id: 'resin', tone: 'down', text: `${resin.short} ${unit} short of the queue by patch day.` });
+  else if (resin.short > 0) checklist.push({ id: 'resin', tone: 'warn', text: `${resin.short} ${unit} short of the queue by patch day.` });
   if (unknown) checklist.push({ id: 'unknown', tone: 'warn', text: `${unknown} ${unknown === 1 ? 'upgrade has' : 'upgrades have'} no cost data yet: ${unknownIds.map((i) => mod?.find?.(i.char)?.name || i.char).join(', ')}.` });
   for (const f of farm) if (f.resin > 0 && f.openDays === 0) checklist.push({ id: `days-${f.id}`, tone: 'down', text: `${mod?.find?.(f.char)?.name || f.char}: the ${source} is not open on any day before the patch.` });
   if (plan?.notCounted) checklist.push({ id: 'other', tone: '', text: `Not counted: ${plan.notCounted}.` });
@@ -101,12 +101,12 @@ export function prepHeadline(summary, mod, now, game) {
   const matUnknown = summary.resin.unknown || 0;
 
   const chips = [];
-  if (pullsShort > 0) chips.push({ id: 'pulls', tone: 'gold', text: `Pulls · short by ${pullsShort}` });
+  if (pullsShort > 0) chips.push({ id: 'pulls', tone: 'strong', text: `Pulls · short by ${pullsShort}` });
   else if (pullsUnknown) chips.push({ id: 'pulls', tone: '', text: 'Pulls · unknown' });
   else if (summary.pulls.targets.length) chips.push({ id: 'pulls', tone: 'up', text: 'Pulls · on track' });
   else chips.push({ id: 'pulls', tone: '', text: 'Pulls · no wishlist' });
   if (planEmpty) chips.push({ id: 'materials', tone: '', text: 'Materials · no plan' });
-  else if (resinShort > 0) chips.push({ id: 'materials', tone: 'down', text: `Materials · short by ${resinShort.toLocaleString('en-GB')} ${unit}` });
+  else if (resinShort > 0) chips.push({ id: 'materials', tone: 'strong', text: `Materials · short by ${resinShort.toLocaleString('en-GB')} ${unit}` });
   else if (matUnknown > 0) chips.push({ id: 'materials', tone: '', text: `Materials · ${matUnknown} unknown` });
   else if (farmDays.length) chips.push({ id: 'materials', tone: 'gold', text: `Materials · ${farmDays.length} farm day${farmDays.length === 1 ? '' : 's'} left` });
   else chips.push({ id: 'materials', tone: 'up', text: summary.ready ? 'Materials · ready' : 'Materials · on track' });
