@@ -1,3 +1,4 @@
+import { propName } from './character.js';
 import shared from '../electron/gear.cjs';
 import defaultGear from './games/genshin-gear.js';
 import checklist from '../electron/checklist.cjs';
@@ -83,7 +84,8 @@ export function rankFits(relic, builds, owned, targetsFor, limit = 3, nameOf = (
 // may be Remove or Fodder.
 // A confirmed owner is trusted only when no build contradicts it: another build wearing the piece, the owner's own
 // same slot holding another piece, or the character it was read on now holding another piece in that slot.
-export function pieceOwner(piece, builds) {
+export function pieceOwner(piece, allBuilds, gearDemo, sample = gearDemo?.last) {
+  const builds = artifactBuilds(allBuilds, gearDemo, sample);
   const relic = piece?.relic;
   const sig = relic ? signature(relic) : null;
   if (!sig) return { owner: null, known: false, uncertain: true };
@@ -211,18 +213,34 @@ export function weaponStats(rows) {
 
 // --- Artifact inventory (idea 96, docs/specs/96.md) ---
 
+// A signature can occur in both the player's gear and the sample builds.
+export function artifactBuilds(builds, gearDemo, sample) {
+  if (!builds) return undefined;
+  // buildsByChar also tags each sample build. Keep that protection for callers
+  // with just the character map and no outer demo flag.
+  const matches = b => !!(gearDemo?.builds || b?.demo) === !!sample;
+  if (Object.values(builds).every(matches)) return builds;
+  return Object.fromEntries(Object.entries(builds).filter(([, b]) => matches(b)));
+}
+
 // Every artifact Atlas knows: pieces read by the scanner plus the equipped pieces of the builds, one row each.
 // builds is keyed by character id (buildsByChar). Rows: [{ id, relic, wearer, wearerKnown, at, removable }], newest first.
 // wearer is a character id or null. wearerKnown is false only for "Unknown owner": the stored wearer no longer wears the piece.
 // last (optional) is the last scan: a confirmed owner that contradicts the builds makes that piece's owner uncertain.
-export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = null) {
+export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = null, gearDemo = {}) {
   const lastSig = last?.relic ? signature(last.relic) : null;
-  const stateOf = (p) => pieceOwner({ relic: p.relic, char: p.char ?? null, unknown: p.unknown === true || (!!lastSig && signature(p.relic) === lastSig && last.unknown === true), owner: lastSig && signature(p.relic) === lastSig ? last.owner ?? null : null }, builds);
+  const stateOf = (p, sample) => {
+    const same = sample === !!gearDemo.last && lastSig && signature(p.relic) === lastSig;
+    return pieceOwner({
+      relic: p.relic, char: p.char ?? null, unknown: p.unknown === true || (same && last.unknown === true),
+      owner: same ? last.owner ?? null : null,
+    }, builds, gearDemo, sample);
+  };
   const worn = new Map();
   for (const [char, build] of Object.entries(builds || {})) {
     for (const relic of build?.relics || []) {
       const sig = signature(relic);
-      if (sig && !worn.has(sig)) worn.set(sig, { char, relic, at: Number.isFinite(build.scanned) ? build.scanned : 0 });
+      if (sig && !worn.has(sig)) worn.set(sig, { char, relic, sample: !!(gearDemo.builds || build.demo), at: Number.isFinite(build.scanned) ? build.scanned : 0 });
     }
   }
   const rows = [];
@@ -232,11 +250,12 @@ export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = 
     const sig = signature(p.relic);
     if (seen.has(sig)) continue;
     seen.add(sig);
-    push(p.id, p.relic, p.at, stateOf(p));
+    push(p.id, p.relic, p.at, stateOf(p, p.id.startsWith('demo-')));
   }
   for (const [sig, w] of worn) {
     if (seen.has(sig)) continue;
-    push(pieceId(w.relic), w.relic, w.at, stateOf({ relic: w.relic, char: w.char }));
+    const id = (w.sample ? 'demo-' : '') + pieceId(w.relic);
+    push(id, w.relic, w.at, stateOf({ relic: w.relic, char: w.char }, w.sample));
   }
   return rows.sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1));
 }
@@ -310,11 +329,32 @@ export function runsByDomain(runs = []) {
     .map(({ unknown, ...rest }) => rest);
 }
 
+// Capture the source from the rendered row. The latest state can already be in another demo mode.
+export function followSource(state, gameId, rowId) {
+  if (rowId == null) return state.gearDemo?.last ? 'demo' : 'personal';
+  if (rowId.startsWith('demo-')) return 'demo';
+  const stored = state.gear?.[gameId]?.pieces?.some(p => p.id === rowId);
+  return !stored && state.builds?.[gameId]?.demo ? 'demo' : 'personal';
+}
+
 // Demo copies never enter IPC. Owner changes keep their existing optimistic update.
 // Real weapon changes wait for main's IDs, including the first add over sample rows.
-export function planGearChange(state, gameId, value) {
+export function planGearChange(state, gameId, value, source) {
   const action = shared.rendererAction(state.games, gameId, value);
   if (!action) return null;
+  if (['follow', 'link', 'reject', 'unfollow'].includes(action)) {
+    if (action === 'follow' && source !== 'demo' && source !== 'personal') return null;
+    const sample = action === 'follow' ? source === 'demo' : value[action].startsWith('demo-');
+    if (!sample) return { persist: true, gear: null };
+    if (state.settings?.demo === false) return null;
+    const gear = applyGear(state.gear, [gameId], gameId, value);
+    if (!gear) return null;
+    if (action === 'follow') {
+      const t = gear[gameId].tracked.at(-1);
+      t.id = 'demo-' + t.id;
+    }
+    return { persist: false, gear };
+  }
   if (action === 'removePiece' || action === 'removeRun') {
     const sample = action === 'removePiece' ? value.removePiece.startsWith('demo-') : !!state.gearDemo?.runs;
     const gear = applyGear(state.gear, [gameId], gameId, value, state.owned?.[gameId]);
@@ -346,11 +386,12 @@ export function withSavedWeapons(state, gameId, weapons) {
 export function createGearSync(call, setState) {
   let issued = 0;
   const shown = new Map();
-  return async (state, gameId, value) => {
-    const change = planGearChange(state, gameId, value);
+  return async (state, gameId, value, source) => {
+    const change = planGearChange(state, gameId, value, source);
     if (!change) return false;
+    const history = ['follow', 'link', 'reject', 'unfollow'].some(k => k in value);
     const companion = 'addCompanion' in value || 'editCompanion' in value || 'removeCompanion' in value;
-    const field = companion ? 'companions' : 'owner' in value ? 'last' : 'worn' in value ? 'worn'
+    const field = history ? 'tracked' : companion ? 'companions' : 'owner' in value ? 'last' : 'worn' in value ? 'worn'
       : 'removePiece' in value ? 'pieces' : 'removeRun' in value ? 'runs' : 'weapons';
     if (change.gear) {
       setState(prev => withGearField(prev, gameId, field, change.gear[gameId][field]));
@@ -365,6 +406,7 @@ export function createGearSync(call, setState) {
     if (ticket <= (shown.get(key) ?? 0)) return true;
     shown.set(key, ticket);
     setState(prev => {
+      if (history) return withGearField(prev, gameId, 'tracked', reply);
       if (!worn) {
         const other = companion ? 'weapons' : 'companions';
         const rows = prev.gear?.[gameId]?.[other];
@@ -507,4 +549,67 @@ export async function savePiece(write, close, showError) {
   try { saved = await write(); } catch { /* report the failure below */ }
   if (saved) close();
   else showError('Could not save changes. Try again.');
+}
+
+export const { MAX_TRACKED, rollLevel, pendingId } = shared;
+
+// Only equal measurements on both sides prove a value at an unread roll level.
+export function historyRows(tracked) {
+  const snaps = tracked?.snaps || [];
+  if (!snaps.length) return { cols: [], rows: [], firstLevel: null };
+  const cols = snaps.at(-1).subs.map(s => s.prop);
+  const firstLevel = rollLevel(snaps[0].level);
+  const rows = [];
+  let previous = null;
+  for (const snap of snaps) {
+    const level = rollLevel(snap.level);
+    const current = new Map(snap.subs.map(s => [s.prop, s.value]));
+    if (previous) {
+      for (let missed = previous.level + 4; missed < level; missed += 4) {
+        const cells = cols.map(prop => {
+          const value = previous.values.get(prop);
+          return value !== undefined && value === current.get(prop)
+            ? { prop, value, state: 'value' } : { prop, value: null, state: 'unknown' };
+        });
+        rows.push({ level: missed, read: false, cells });
+      }
+    }
+    const changed = previous && level === previous.level + 4
+      ? cols.filter(prop => current.has(prop) && current.get(prop) !== previous.values.get(prop)) : [];
+    const rolled = changed.length === 1 ? changed[0] : null;
+    const cells = cols.map(prop => ({
+      prop, value: current.get(prop) ?? null,
+      state: !current.has(prop) ? 'none' : prop === rolled ? 'rolled' : 'value',
+    }));
+    rows.push({ level, read: true, cells });
+    previous = { level, values: current };
+  }
+  return { cols, rows, firstLevel };
+}
+
+export function followRequest(relic, char, known) {
+  return known ? { follow: relic, char } : { follow: relic };
+}
+
+export function wearerLines(tracked, nameOf = id => id) {
+  const name = w => w.unknown ? 'Unknown owner' : w.char ? nameOf(w.char) : 'Not equipped';
+  return {
+    now: name(tracked.wearers.at(-1)),
+    earlier: tracked.wearers.slice(0, -1).map(w => ({ name: name(w), until: w.last })),
+  };
+}
+
+export function trackedTitle({ base, snaps }) {
+  return [base.setName || 'Unknown set', slotName(base.slot), propName(snaps.at(-1).main.prop)].join(' \u00b7 ');
+}
+
+export function followState(relic, tracked = []) {
+  if (shared.matchRead(tracked, relic).some(m => m.kind === 'same')) return 'following';
+  return tracked.length >= MAX_TRACKED ? 'full' : 'free';
+}
+
+export function pendingText({ pending }, nameOf = id => id) {
+  if (!pending) return '';
+  const wearer = pending.char ? ' on ' + nameOf(pending.char) : '';
+  return `Read at level ${pending.relic.level}${wearer}. Is this the same piece?`;
 }

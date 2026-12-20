@@ -37,7 +37,7 @@ test('unknown game returns null', () => {
 test('cleanGear drops bad entries', () => {
   assert.deepEqual(G.cleanGear(null), {});
   assert.deepEqual(G.cleanGear([]), {});
-  assert.deepEqual(G.cleanGear({ genshin: { last: { relic: {} } }, hsr: 3 }), { genshin: { last: null, weapons: [], pieces: [], runs: [], worn: {}, companions: [] } });
+  assert.deepEqual(G.cleanGear({ genshin: { last: { relic: {} } }, hsr: 3 }), { genshin: { last: null, weapons: [], pieces: [], runs: [], worn: {}, companions: [], tracked: [] } });
   assert.deepEqual(G.cleanGear({ genshin: { last: last() } }).genshin.last, last());
 });
 
@@ -345,8 +345,8 @@ test('set-gear takes one key: two keys in one value are rejected', () => {
 
 // Integration with #371 (worn gear): every write keeps the sibling collections it does not touch.
 const WORN = { yelan: { flower: { set: 'Golden Troupe', level: 20, rarity: 5, main: { prop: 'FIGHT_PROP_HP', value: 4780 }, subs: [], at: 3, src: 'manual' } } };
-const stored = () => ({ genshin: { last: last(), weapons: [], pieces: [], runs: [], worn: structuredClone(WORN), companions: [] },
-  hsr: { last: null, weapons: [], pieces: [{ id: 'p-x', relic: relic(), char: null, at: 1 }], runs: [{ at: 2, domain: null, five: 1, four: 0 }], worn: structuredClone(WORN), companions: [] } });
+const stored = () => ({ genshin: { last: last(), weapons: [], pieces: [], runs: [], worn: structuredClone(WORN), companions: [], tracked: [] },
+  hsr: { last: null, weapons: [], pieces: [{ id: 'p-x', relic: relic(), char: null, at: 1 }], runs: [{ at: 2, domain: null, five: 1, four: 0 }], worn: structuredClone(WORN), companions: [], tracked: [] } });
 
 test('every gear write keeps worn and the other collections it does not touch', () => {
   const all = stored();
@@ -367,7 +367,7 @@ test('every gear write keeps worn and the other collections it does not touch', 
   keep(run, 'hsr');
   assert.equal(run.hsr.pieces.length, 1);
   // The renderer projection stays validated: unknown keys are not handed out.
-  assert.deepEqual(Object.keys(G.cleanGear(all).genshin).sort(), ['companions', 'last', 'pieces', 'runs', 'weapons', 'worn']);
+  assert.deepEqual(Object.keys(G.cleanGear(all).genshin).sort(), ['companions', 'last', 'pieces', 'runs', 'tracked', 'weapons', 'worn']);
 });
 
 test('a write that edits only worn (as #371 does through gearForWrite) keeps pieces, runs and weapons', () => {

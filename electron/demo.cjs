@@ -370,6 +370,28 @@ module.exports.gearLast = (now = Date.now()) => ({
   char: 'mualani', at: now - 2 * H, owner: null,
 });
 
+module.exports.gearTracked = (now = Date.now()) => {
+  const at = level => Math.max(0, now - (20 - level) * H);
+  const flower = { set: 15020, setName: 'Golden Troupe', rarity: 5, slot: 'flower' };
+  const plume = { ...flower, slot: 'plume' };
+  const snaps = [
+    [0, 717, 3.9, 7.8, 19], [4, 1530, 3.9, 7.8, 19, 5.2], [8, 2342, 7.8, 7.8, 19, 5.2],
+    [12, 3155, 7.8, 14, 19, 5.2], [20, 4780, 10.5, 14, 33, 5.2],
+  ].map(([level, hp, rate, dmg, atk, er]) => ({
+    level, at: at(level), main: sub('HP', hp),
+    subs: [sub('CRITICAL', rate), sub('CRITICAL_HURT', dmg), sub('ATTACK', atk), ...(er ? [sub('CHARGE_EFFICIENCY', er)] : [])],
+  }));
+  const stats = [sub('CRITICAL', 3.9), sub('CRITICAL_HURT', 7.8), sub('HP', 239), sub('HP_PERCENT', 4.7)];
+  return [
+    { id: 'demo-flower', base: flower, pinnedAt: at(0), seen: now, snaps, pending: null, rejected: [],
+      wearers: [{ char: 'yelan', first: at(0), last: at(8) }, { char: 'furina', first: at(12), last: now }] },
+    { id: 'demo-plume', base: plume, pinnedAt: at(4), seen: at(4), rejected: [],
+      snaps: [{ level: 4, at: at(4), main: sub('ATTACK', 100), subs: stats }],
+      wearers: [{ char: null, first: at(4), last: at(4) }],
+      pending: { char: 'furina', at: now, relic: { ...plume, level: 8, main: sub('ATTACK', 152), subs: [sub('CRITICAL', 7.8), ...stats.slice(1)] } } },
+  ];
+};
+
 // Sample artifacts and domain runs for Gear › Artifacts (idea 96). In memory only: ids start with demo-, and withDemoData adds them
 // only while the user has no real pieces and no runs. Eight unused pieces, mixed sets, rarities and substats, so every verdict can show
 // with the demo targets (docs/specs/96.md).
@@ -755,8 +777,9 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   }
   const gear = data?.gear?.genshin || {};
   const sampleInventory = !gear.pieces?.length && !gear.runs?.length;
-  if (!gear.last || !gear.weapons?.length || sampleInventory) {
+  if (!gear.last || !gear.weapons?.length || sampleInventory || !gear.tracked?.length) {
     out.gear = { ...(out.gear || data?.gear), genshin: { ...gear, last: gear.last || module.exports.gearLast(now),
+      tracked: gear.tracked?.length ? gear.tracked : module.exports.gearTracked(now),
       weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now),
       ...(sampleInventory ? { pieces: module.exports.gearPieces(now), runs: module.exports.gearRuns(now) } : {}) } };
   }
