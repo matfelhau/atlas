@@ -6,6 +6,7 @@ export function readPage({ document, location, getComputedStyle } = globalThis) 
     h1: main.querySelector('h1')?.textContent?.trim() || '',
     text: main.innerText,
     textLength: main.innerText.trim().length,
+    bigUnknown: [...main.querySelectorAll('.big, .stat-value')].map((e) => e.textContent.trim()).filter((t) => t.startsWith('Unknown')).slice(0, 5),
     crashed: !!document.querySelector('.crashed'),
     overflowX: main.scrollWidth - main.clientWidth,
     // Tekst klemt til en smal søyle (ett ord eller noen bokstaver per linje).

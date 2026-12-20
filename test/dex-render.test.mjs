@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { render, classes } from './helpers/render.mjs';
+import { bigUnknown } from '../src/missing.js';
 
 const require = createRequire(import.meta.url);
 const pp = require('../electron/games/index.cjs').find((g) => g.id === 'petit-planet');
@@ -12,14 +13,19 @@ const NOW = new Date(2026, 11, 19, 12, 0).getTime();
 const view = (props) => render(page, { config: pp.collections, ...props }, 'GameCollectionsView');
 const rowCount = (html) => (html.match(/class="meter"/g) || []).length;
 
-test('empty: .empty above six Unknown rows, four Unknown stats, no 0', async () => {
+test('empty: four dash stats, six one-line rows with Add count, no .empty, no Unknown, no 0', async () => {
   const html = await view({ dex: undefined });
   const c = classes(html);
-  for (const k of ['kpis', 'big', 'label', 'widget', 'w-head', 'w-note', 'kv-row', 'empty', 'tlw-lower']) assert.ok(c.has(k), `uses .${k}`);
-  assert.match(html, /No counts yet/);
-  assert.match(html, /Type a category&#x27;s numbers with Edit\./);
-  assert.equal((html.match(/<span class="muted">Unknown<\/span>/g) || []).length, 6);
-  assert.equal((html.match(/<div class="big muted">Unknown<\/div>/g) || []).length, 4);
+  for (const k of ['kpis', 'big', 'label', 'widget', 'w-head', 'w-note', 'kv-row', 'tlw-lower']) assert.ok(c.has(k), `uses .${k}`);
+  assert.equal(c.has('empty'), false);
+  assert.equal(html.includes('No counts yet'), false);
+  assert.equal(html.includes('>Unknown<'), false);
+  assert.deepEqual(bigUnknown(html), []);
+  assert.equal((html.match(/<div class="kv-row"><span>[^<]*<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span> <button type="button" class="btn small">Add count<\/button><\/span><\/div>/g) || []).length, 6);
+  assert.equal((html.match(/<div class="big muted"><span class="muted" role="img" aria-label="Unknown">—<\/span><\/div>/g) || []).length, 4);
+  for (const label of ['Registered', 'Complete', 'New since last read', 'Last read']) assert.ok(html.includes(`<div class="label">${label}</div>`), label);
+  assert.equal(html.includes('>Edit<'), false, 'no Edit on a row without a count');
+  assert.match(html, /Shows after a category is counted twice\./);
   assert.equal(/>0</.test(html), false, 'nothing reads 0');
   assert.equal(rowCount(html), 0);
   assert.match(html, /Counts from the game&#x27;s Omnidex\. Atlas stores only the numbers\./);
@@ -28,7 +34,7 @@ test('empty: .empty above six Unknown rows, four Unknown stats, no 0', async () 
 
 test('reader off: no read button and the spec line', async () => {
   const html = await view({ dex: undefined });
-  assert.match(html, /Screen reading for this page is not switched on yet\. Type the numbers with Edit\./);
+  assert.match(html, /Automatic reading not available\. Type the numbers with Add count\./);
   assert.equal(html.includes('Read Omnidex'), false);
   assert.match(html, /Read from Omnidex/);
 });
@@ -67,8 +73,8 @@ test('two categories give the totals, the chip and the percent', async () => {
   assert.equal(rowCount(html), 2);
   assert.match(html, /style="width:60%"/);
   assert.equal(html.includes('No counts yet'), false);
-  assert.match(html, /No changes yet/);
-  assert.match(html, /A change shows here the second time a category is read or typed\./);
+  assert.match(html, /<p class="muted">Shows after a category is counted twice\.<\/p>/);
+  assert.equal(classes(html).has('empty'), false);
 });
 
 test('a row with an unknown total shows "total unknown", no meter, and does not count', async () => {
@@ -76,7 +82,7 @@ test('a row with an unknown total shows "total unknown", no meter, and does not 
   const html = await view({ dex });
   assert.match(html, /12, total unknown/);
   assert.equal(rowCount(html), 0);
-  assert.match(html, /<div class="big muted">Unknown<\/div>/);
+  assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">—<\/span><\/div>/);
 });
 
 test('Add one is disabled at the total, Remove one at 0', async () => {
@@ -130,4 +136,18 @@ test('Add one is disabled at 9999 with total unknown', async () => {
   assert.match(html, /<button class="btn ghost small" disabled="">Add one<\/button>/);
   const below = await view({ dex: { cats: { creatures: { have: 9998, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } });
   assert.match(below, /<button class="btn ghost small">Add one<\/button>/);
+});
+
+test('a category saved as 0 of 12 shows "0 of 12", not a dash, and Registered reads 0 of 12', async () => {
+  const dex = { cats: { creatures: { have: 0, total: 12, at: 1, conf: null, src: 'manual' } }, log: [] };
+  const html = await view({ dex });
+  assert.match(html, /<b>0 of 12<\/b>/);
+  assert.match(html, /<div class="big">0 of 12<\/div><div class="label">Registered<\/div>/);
+  assert.match(html, /<div class="big">0%<\/div>/);
+});
+
+test('Add count opens the Have and Total form for that row only', async () => {
+  const html = await view({ dex: undefined });
+  assert.equal((html.match(/placeholder="Have"/g) || []).length, 0, 'closed until pressed');
+  assert.equal((html.match(/>Add count</g) || []).length, 6);
 });

@@ -175,6 +175,8 @@ if (want('--first-run')) {
   await s.page.waitForTimeout(500);
   if (args.includes('--click')) await clickRail(s.page);
   const { issues, visited } = await crawl(s);
+  // Petit Planet › Collections is the page the empty look (spec 224) is judged on.
+  if (shots) { await go(s.page, '#/game/petit-planet/collections'); await s.page.screenshot({ path: path.join(shots, 'petit-planet_collections_no-data.png') }); }
   section(`First run without data (${visited.length} pages)`, [...issues, ...await logged(s.page)], true);
   await s.app.close();
   // Nesten ny bruker: én kort økt per spill. Korte tall og tomme lister gir andre bredder enn demo-data.
