@@ -75,6 +75,7 @@ const knownCharacters = Object.fromEntries(builtIn.filter(g => g.features?.inclu
 }));
 const Gear = require('./gear.cjs');
 const Bag = require('./bag.cjs');
+const Daily = require('./daily-read.cjs');
 const Dex = require('./dex.cjs');
 const ScanHud = require('./scan/genshin-hud.cjs');
 const Breaks = require('./breaks.cjs');
@@ -240,6 +241,7 @@ function state() {
     dexDemo: !!dd.dex, // Collections viser eksempeltall (skrivebeskyttet i siden)
     dex: Dex.cleanAll(dd.dex || store.data.dex, games), // samlingsbok-tall per spill (electron/dex.cjs); demo-rader bare i minnet
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
+    dailyRead: dd.dailyRead || Daily.cleanDaily(store.data.dailyRead), // daglige kommisjoner og Battle Pass lest fra skjermen (electron/daily-read.cjs); demo bare i minnet
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt, lest inventar og domenerunder per spill (electron/gear.cjs)
@@ -296,6 +298,16 @@ async function captureScreens() {
   return sources.map((s) => s.thumbnail).filter((t) => !t.isEmpty()).map((t) => ({ ...t.getSize(), bgra: t.toBitmap() }));
 }
 
+// The daily screen reader (idea 101) is built but off until daily.reader is no longer false.
+const dailyConfig = () => { const d = games.find((x) => x.id === 'genshin')?.daily; return d && d.reader !== false ? d : null; };
+// A full commissions read from today's game day ticks the checklist item; a lower read never unticks. True when the checklist changed.
+function tickDaily(read, now) {
+  const check = games.find((x) => x.id === 'genshin')?.daily?.commissions?.check;
+  const next = Daily.tick(store.data.checklist, games, 'genshin', check, read, now);
+  if (next === store.data.checklist) return false;
+  store.data.checklist = next;
+  return true;
+}
 // Collections (idea 70): bare vinduet til spillet, aldri hele skjermen. Gir ett bilde som BGRA, eller null uten vindu med nøyaktig dette navnet.
 async function captureWindow(title) {
   const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 3840, height: 2160 } });
@@ -403,6 +415,16 @@ function startGenshin(layout, game, shared) {
         const r = Bag.applyRead(store.data.bag, games.map((g) => g.id), 'genshin', { id, count, conf }, now);
         if (!r) return null;
         if (r.all !== store.data.bag) { store.data.bag = r.all; store.save(); push(); }
+        return r.status;
+      } : undefined,
+      // Daily commissions and Battle Pass (idea 101): the reader stays off while the game file has daily.reader false (no real screenshots yet).
+      daily: dailyConfig() ? (kind, reading, now) => {
+        const r = Daily.applyRead(store.data.dailyRead, games.map((g) => g.id), 'genshin', kind, reading, now, games.find((x) => x.id === 'genshin')?.checklist?.reset);
+        if (!r) return null;
+        let changed = r.all !== store.data.dailyRead;
+        if (changed) store.data.dailyRead = r.all;
+        if (kind === 'commissions' && r.status !== 'unsure' && Daily.tickable(reading)) changed = tickDaily(r.all.genshin?.commissions, now) || changed;
+        if (changed) { store.save(); push(); }
         return r.status;
       } : undefined,
       // Resin lest fra skjermen (to sjekker på rad): logges, og Home og Today får den ferskere verdien.
@@ -920,6 +942,17 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   if (!next) return false;
   store.data.bag = next;
   store.save();
+  return true;
+});
+// Daily reads: "Use this read" (true) or "Dismiss" (false) for the held read of one kind (electron/daily-read.cjs). A full read ticks the checklist.
+ipcMain.handle('daily-read-resolve', (_e, gameId, kind, use) => {
+  const now = Date.now();
+  const next = Daily.resolveHeld(store.data.dailyRead, games.map((g) => g.id), gameId, kind, use);
+  if (!next) return false;
+  store.data.dailyRead = next;
+  if (use && kind === 'commissions' && gameId === 'genshin') tickDaily(next.genshin?.commissions, now);
+  store.save();
+  push();
   return true;
 });
 // Collections: { cat, have, total } for ett spill (electron/dex.cjs). Lagrer aldri demo-rader.

@@ -323,6 +323,7 @@ export default function App() {
     setState({ ...state, bag });
     window.atlas.setBag(gameId, id, value);
   };
+  const resolveDaily = (gameId, kind, use) => { window.atlas.dailyReadResolve(gameId, kind, use); };
   // Resolves to true only when the main process saved the count. The page shows the table main answers with (src/dexSync.js), never a count built from its own copy.
   if (!dexSave.current) dexSave.current = createDexSync((gameId, value) => window.atlas.setDex(gameId, value), (dex) => setState((st) => ({ ...st, dex, dexDemo: false })));
   const setDex = (gameId, value) => dexSave.current(gameId, value);
@@ -387,7 +388,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (

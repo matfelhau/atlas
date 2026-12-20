@@ -692,6 +692,21 @@ module.exports.weeklyCaps = (now = Date.now()) => {
     bounty: read(8, 8), 'hollow-zero': read(6000, 10000), hunt: read(1, 3), ridu: read(600, 800) } } };
 };
 
+// Daily commissions and Battle Pass reads for Genshin (idea 101), as electron/daily-read.cjs stores them: 3 of 4 commissions read
+// 20 minutes ago and pass level 41 the same day. Only in memory; it never ticks the stored checklist.
+module.exports.dailyRead = (now = Date.now()) => {
+  // Never older than the start of the current game day (game.checklist.reset), so it always reads as "today".
+  const { dayNum } = require('./checklist.cjs');
+  const reset = require('./games/index.cjs').find((g) => g.id === 'genshin')?.checklist?.reset;
+  const dayStart = reset ? dayNum(now, reset) * 86_400_000 + (reset.hour - reset.utcOffset) * H : -Infinity;
+  const at = Math.max(now - 20 * 60e3, dayStart);
+  return {
+    commissions: { done: 3, total: 4, at, conf: 93 },
+    pass: { level: 41, xp: 612, xpMax: 1000, week: 1640, weekMax: 10000, at, conf: 93 },
+    held: {},
+  };
+};
+
 // Display only. set-mode-runs applies each action to the stored entry, never this sample.
 module.exports.modeRuns = function modeRuns(now = Date.now()) {
   const { checklist, modeRuns: config } = require('./games/hsr.cjs');
@@ -725,6 +740,8 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  const read = data?.dailyRead?.genshin;
+  if (!read?.commissions && !read?.pass && !Object.keys(read?.held || {}).length) out.dailyRead = { ...(data?.dailyRead || {}), genshin: module.exports.dailyRead(now) };
   if (empty(data?.dex?.['petit-planet']?.cats)) out.dex = { ...(data?.dex || {}), 'petit-planet': module.exports.dex(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);

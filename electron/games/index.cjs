@@ -16,6 +16,7 @@
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
+//   daily                     { reader?: false, commissions: { name, label, check? }, pass: { name, label } }: daily commissions and Battle Pass read from the screen (Today-siden, spec 101). check = id til et daglig sjekklisteelement. Valgfri. Se electron/daily-read.cjs.
 //   collections               { source, window, reader, categories: [{ id, label }] }: samlingsboken i spillet (Collections-siden). reader er false til lesingen er målt mot ekte skjermbilder. Valgfri. Se electron/dex.cjs.
 //   cooldowns                 [{ id, name, own: true }], [{ id, name, hours: [lengder] }] eller [{ id, name, checklist: id til et ukentlig sjekklisteelement }]: ting med egen ventetid (Today-siden). Valgfri. Se electron/cooldowns.cjs.
 //   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). reserve = { name, max, minutes } for en andre pool over taket (Star Rail); max og minutter er begge null til datasjekken har fylt dem. Valgfri.
@@ -147,6 +148,16 @@ function validate(g) {
     const kinds = ex.kinds;
     if (!Array.isArray(kinds) || !kinds.length || kinds.length > 10 || kinds.some((k) => !/^[a-z0-9-]+$/.test(k?.id || '') || typeof k.label !== 'string' || !k.label)
       || new Set(kinds.map((k) => k.id)).size !== kinds.length) bad('exploration.kinds must be 1 to 10 { id, label } with different ids');
+  }
+  const dl = g.daily;
+  if (dl !== undefined) {
+    if (!dl || typeof dl !== 'object' || Array.isArray(dl)) bad('daily must be an object');
+    if (dl.reader !== undefined && dl.reader !== false) bad('daily.reader can only be false');
+    for (const k of ['commissions', 'pass']) {
+      const d = dl[k];
+      if (!d || typeof d.name !== 'string' || !d.name.trim() || typeof d.label !== 'string' || !d.label.trim()) bad(`daily.${k} needs a name and a label`);
+    }
+    if (dl.commissions.check !== undefined && !(g.checklist?.daily || []).some((i) => i.id === dl.commissions.check)) bad('daily.commissions.check must be the id of a daily checklist item');
   }
   const wb = g.weeklyBosses;
   if (wb !== undefined) {
