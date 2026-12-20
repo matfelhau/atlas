@@ -229,7 +229,7 @@ button.card { width: 100%; border: 0; color: inherit; font: inherit; cursor: poi
 .banner-meta b { color: var(--text); }
 .banner-meta i { font-style: normal; margin: 0 8px; color: var(--dim); }
 .stats { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
-.side:not(.home-col), .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.side, .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; }
 .w-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px;
   font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--head); }

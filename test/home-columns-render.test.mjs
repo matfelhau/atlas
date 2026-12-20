@@ -54,12 +54,12 @@ test('Week keeps the grid and S, M, L', async () => {
 test('styles: no order property in column rules', () => {
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   for (const m of css.matchAll(/([^{}]*)\{([^}]*)\}/g)) {
-    if (/\.home-cols|\.home-col\b|\.hw\b/.test(m[1])) assert.equal(/(^|[;\s])order\s*:/.test(m[2]), false, m[1]);
+    if (/\.home-cols|\.home-col\b|\.hw\b/.test(m[1].replaceAll(":not(.home-col)", ""))) assert.equal(/(^|[;\s])order\s*:/.test(m[2]), false, m[1]);
   }
 });
 
 test('styles: shell .main and .side rules do not apply to the home columns', () => {
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /^\.main:not\(\.home-col\) \{/m);
-  assert.match(css, /\.side:not\(\.home-col\)/);
+  assert.match(css, /  \.side:not\(\.home-col\) \{/);
 });
