@@ -15,7 +15,7 @@ const games = require('../electron/games/index.cjs');
 const fixtures = require('./fixtures/scan-mualani.json');
 const data = genshin.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
 // Skannerens hendelser ligger i handlers (resin, realm, bag, relic).
-const wire = ({ onResin, onRealm, onBag, onRelic, onDaily, onInventory, onRun, ...rest }) => ({ ...rest, handlers: Object.fromEntries(Object.entries({ resin: onResin, realm: onRealm, bag: onBag, relic: onRelic, daily: onDaily, inventory: onInventory, run: onRun }).filter(([, f]) => f)) });
+const wire = ({ onResin, onRealm, onBag, onRelic, onEndgame, onDaily, onInventory, onRun, ...rest }) => ({ ...rest, handlers: Object.fromEntries(Object.entries({ resin: onResin, realm: onRealm, bag: onBag, relic: onRelic, endgame: onEndgame, daily: onDaily, inventory: onInventory, run: onRun }).filter(([, f]) => f)) });
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-loop-'));
 
 const W = 320;
@@ -507,7 +507,7 @@ const bagFrame = (bright = true) => {
 function bagScanner(replies, opts = {}) {
   const calls = [];
   const ocr = async (png, psm) => { calls.push(psm); const r = replies.shift() ?? ''; ocr.words = r.words || []; return r.text ?? r; };
-  const s = new Scanner(tmp(), { layout: genshin, game, capture: async () => [opts.frame || bagFrame()], encode: (b) => b, ocr, data, ...wire({ onRealm: () => {}, ...opts }) });
+  const s = new Scanner(tmp(), { layout: genshin, game: { ...game, endgameRead: opts.endgameRead }, capture: async () => [opts.frame || bagFrame()], encode: (b) => b, ocr, data, ...wire({ onRealm: () => {}, ...opts }) });
   return { s, calls };
 }
 // The cell is at grid (40, 40) 30 x 36: the lower third starts at y 64 and the count sits at about (55, 68).
@@ -656,6 +656,63 @@ test('a manual test read (probe) leaves the last check time alone, also when it 
   const never = new Scanner(tmp(), { layout: genshin, game, capture: async () => [frame()], encode: (b) => b, ocr: async () => 'x', data });
   await never.probe(1);
   assert.equal(never.cost, null, 'no automatic check yet: still unknown');
+});
+
+// Endgame result reader (idea 100): Scanner.endgame reads the result summary once per unchanged picture.
+const EG = { 'Spiral Abyss': { label: 'Deepest Descent', depth: 'floor-chamber', starsMax: 36 } };
+const EG_TEXT = { text: 'Deepest Descent 12-3\n36/36', words: [{ text: '12-3', conf: 91, box: { x: 1, y: 1, width: 5, height: 5 } }, { text: '36/36', conf: 88, box: { x: 1, y: 9, width: 5, height: 5 } }] };
+
+test('endgame: a result summary reaches onEndgame once per picture and is logged', async () => {
+  const got = [];
+  const log = [];
+  const { s } = bagScanner(['x', 'x', 'x', 'x', EG_TEXT], { endgameRead: EG, onEndgame: (r, now) => { got.push([r, now]); return 'saved'; }, onRead: (e) => log.push(e) });
+  await s.tick(1);
+  await s.tick(2);
+  assert.equal(got.length, 1);
+  assert.deepEqual(got[0], [{ mode: 'Spiral Abyss', stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 88 }, 2]);
+  assert.deepEqual([log[0].char, log[0].screen, log[0].status, log[0].changed, log[0].fields, log[0].error], [null, 'endgame', 'saved', 1, ['endgame.stars', 'endgame.depth'], '']);
+  assert.deepEqual(log[0].size, [W, H]);
+  await s.tick(3);
+  assert.equal(got.length, 1, 'the same picture is read once');
+});
+
+test('endgame: unsure and unchanged statuses are logged with changed 0, and only the fields that were read', async () => {
+  for (const status of ['unsure', 'unchanged']) {
+    const log = [];
+    const { s } = bagScanner(['x', 'x', 'x', 'x', { text: 'Deepest Descent 11-1', words: [] }], { endgameRead: EG, onEndgame: () => status, onRead: (e) => log.push(e) });
+    await s.tick(1);
+    await s.tick(2);
+    assert.deepEqual([log[0].status, log[0].changed, log[0].fields], [status, 0, ['endgame.depth']]);
+  }
+});
+
+test('endgame: text without the label, or an answer of null from onEndgame, logs nothing', async () => {
+  const log = [];
+  const none = bagScanner(['x', 'x', 'x', 'x', 'Stars 36/36'], { endgameRead: EG, onEndgame: () => { throw new Error('not called'); }, onRead: (e) => log.push(e) });
+  await none.s.tick(1);
+  await none.s.tick(2);
+  const refused = bagScanner(['x', 'x', 'x', 'x', EG_TEXT], { endgameRead: EG, onEndgame: () => null, onRead: (e) => log.push(e) });
+  await refused.s.tick(1);
+  await refused.s.tick(2);
+  assert.deepEqual(log, []);
+});
+
+test('endgame: without onEndgame or endgameRead the screen is never read, and a character screen skips it', async () => {
+  const off = bagScanner(['x', 'x', 'x', 'x']);
+  await off.s.tick(1);
+  await off.s.tick(2);
+  assert.equal(off.s.areaSig.endgame, undefined);
+  const noConfig = bagScanner(['x', 'x', 'x', 'x'], { onEndgame: () => 'saved' });
+  await noConfig.s.tick(1);
+  await noConfig.s.tick(2);
+  assert.equal(noConfig.s.areaSig.endgame, undefined);
+  const got = [];
+  const head = fixtures.attributes.head;
+  const on = bagScanner([head, head, ...fixtures.attributes.passes], { endgameRead: EG, onEndgame: (r) => { got.push(r); return 'saved'; } });
+  await on.s.tick(1);
+  await on.s.tick(2);
+  assert.deepEqual(got, []);
+  assert.equal(on.s.areaSig.endgame, undefined, 'the endgame region was not even looked at');
 });
 
 // Daily screens (idea 101): the daily reader looks at each region once per unchanged picture, only with a daily handler and a label.

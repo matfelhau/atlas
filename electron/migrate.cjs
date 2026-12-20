@@ -23,6 +23,7 @@ const EMPTY = {
   dailyRead: {},
   dex: {},
   doubleDrops: {},
+  endgameLog: {},
   eventLog: {},
   events: {},
   gallery: {},

@@ -61,7 +61,8 @@ b { font-weight: 600; }
 
 /* ---------- ramme ---------- */
 .app { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: 40px 1fr 28px; height: 100%; }
-.titlebar { grid-column: 2; grid-row: 1; position: relative; z-index: 10; -webkit-app-region: drag; transition: background .15s; }
+/* z-index 11: over oppdateringsstripen (10), så bjellepanelet og søkelista ikke dekkes av den. */
+.titlebar { grid-column: 2; grid-row: 1; position: relative; z-index: 11; -webkit-app-region: drag; transition: background .15s; }
 /* Sidene ruller under en gjennomsiktig tittellinje, så spillbanneret kan gå helt til toppen. Linjen blir solid når man har rullet. */
 .titlebar.scrolled { background: var(--bg); }
 .rail {
@@ -184,6 +185,11 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .card:not(.owned):hover .card-art img { opacity: .6; }
 .card:not(.owned):hover .card-name { color: var(--text); }
 .card.picked { box-shadow: 0 0 0 2px var(--select); }
+/* Portrettkort som knapp (Star Rail: klikk merker eid), ser ut som lenkekortet. */
+button.card { width: 100%; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.card-initial { display: grid; place-items: center; width: 100%; height: 100%; font-size: 32px; font-weight: 600; color: var(--muted); }
+.card-wish { color: var(--select); }
+.roster-hint { margin: -4px 0 16px; }
 .kv-row.picked { background: var(--hover); box-shadow: inset 2px 0 0 var(--select); }
 .select-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .select-bar .muted { margin-right: 4px; }
@@ -1232,7 +1238,7 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .bell .icon-btn { position: relative; display: grid; place-items: center; }
 .bell-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
 .bell-dot.inline { position: static; flex: none; }
-.bell-panel { position: absolute; top: 32px; right: 0; width: 340px; max-height: 70vh; overflow-y: auto; z-index: 30; padding: 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; animation: in .12s ease-out; }
+.bell-panel { -webkit-app-region: no-drag; position: fixed; top: 46px; right: 158px; width: 340px; max-height: 70vh; overflow-y: auto; z-index: 30; padding: 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; animation: in .12s ease-out; }
 .bell-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px; font-size: 13px; }
 .bell-head .btn { margin-left: auto; }
 .bell-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 0 6px; }

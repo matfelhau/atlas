@@ -37,7 +37,7 @@ test('unknown game returns null', () => {
 test('cleanGear drops bad entries', () => {
   assert.deepEqual(G.cleanGear(null), {});
   assert.deepEqual(G.cleanGear([]), {});
-  assert.deepEqual(G.cleanGear({ genshin: { last: { relic: {} } }, hsr: 3 }), { genshin: { last: null, weapons: [], pieces: [], runs: [], worn: {} } });
+  assert.deepEqual(G.cleanGear({ genshin: { last: { relic: {} } }, hsr: 3 }), { genshin: { last: null, weapons: [], pieces: [], runs: [], worn: {}, tracked: [] } });
   assert.deepEqual(G.cleanGear({ genshin: { last: last() } }).genshin.last, last());
 });
 
@@ -299,7 +299,7 @@ test('every gear write keeps worn and the other collections it does not touch', 
   keep(run, 'hsr');
   assert.equal(run.hsr.pieces.length, 1);
   // The renderer projection stays validated: unknown keys are not handed out.
-  assert.deepEqual(Object.keys(G.cleanGear(all).genshin).sort(), ['last', 'pieces', 'runs', 'weapons', 'worn']);
+  assert.deepEqual(Object.keys(G.cleanGear(all).genshin).sort(), ['last', 'pieces', 'runs', 'tracked', 'weapons', 'worn']);
 });
 
 test('a write that edits only worn (as #371 does through gearForWrite) keeps pieces, runs and weapons', () => {
