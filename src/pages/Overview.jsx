@@ -7,9 +7,27 @@ import LifeCards from './LifeCards.jsx';
 import { resources } from '../account.js';
 import { isLifeSim } from '../lifeOverview.js';
 import { versionDayState } from '../versionDay.js';
-import { kpis, nextUp, jumpBack, doFirstRow, modeFor, withMode, MODES } from '../overview.js';
+import { kpis, nextUp, jumpBack, doFirstRow, modeFor, withMode, MODES, quickCharacters } from '../overview.js';
 
 const LABEL = { compact: 'Compact', rich: 'Rich' };
+
+export function QuickAccess({ gameId, mod, owned, pins }) {
+  if (!mod?.characters) return null;
+  const pinned = (pins?.pinned || []).filter(p => p.game === gameId).map(p => p.id);
+  const portraits = mod.loadDetails ? quickCharacters(mod.characters, owned, pinned) : [];
+  const base = `#/game/${gameId}/characters`;
+  return (
+    <div className="ov-quick">
+      <span className="w-title">Quick access</span>
+      {portraits.map(c => (
+        <a key={c.id} className="ov-portrait" href={`${base}/${c.id}`} aria-label={c.name} title={c.name}>
+          <img src={c.icon || c.remote} alt="" width="34" height="34" />
+        </a>
+      ))}
+      <a className="btn small" href={`${base}/roster`}>Characters</a>
+    </div>
+  );
+}
 
 // Spillets Overview: nøkkeltall, Next up, Jump back in, og de tunge widgetene (Stats) etter valgt visning.
 export default function Overview({ game, mod, feats, state, list, owned, menu, setCheck, view }) {
@@ -39,6 +57,9 @@ export default function Overview({ game, mod, feats, state, list, owned, menu, s
   return (
     <div className="ov">
       <div className="ov-bar">
+        {mode === 'rich' && feats.includes('characters') && (
+          <QuickAccess gameId={game.id} mod={mod} owned={owned} pins={state.pins} />
+        )}
         <div className="seg small" role="group" aria-label="Overview layout">
           {MODES.map((m) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{LABEL[m]}</button>)}
         </div>

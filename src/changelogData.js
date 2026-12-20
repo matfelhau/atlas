@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Open your roster and up to four owned characters from the Rich overview, with pinned characters first' },
       { type: 'fixed', area: 'Characters', text: 'Genshin shows a dash for missing constellation and ascension levels and keeps recorded zeros visible' },
       { type: 'fixed', area: 'Characters', text: 'Collection shows the full month and acquisition choices beside the character portrait' },
       { type: 'improved', area: 'Look and feel', text: 'Being short of a material or of pulls is marked calmly instead of in red' },
