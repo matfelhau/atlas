@@ -15,13 +15,14 @@ Keep desktop checks in Actions. Only use Atlas Preview locally for checks requir
 | Check | Where | Blocks merge? |
 |---|---|---|
 | Unit tests (`npm test`) | every PR, `pr.yml` job *Build and test* | yes |
-| Click-through with demo data: every page type, crashes, blank pages, `NaN`/`undefined`, sideways scrolling, text squeezed into a narrow column, broken local images, console errors, links that fall back to Home, and the app's own error log | every PR, job *QA* | yes |
+| Click-through with demo data: every page type, crashes, blank pages, `NaN`/`undefined`, sideways scrolling, text squeezed into a narrow column, panels on top of each other, content or headings cut off (layout measured at 1000, 1280 and 1600 px wide), broken local images, console errors, links that fall back to Home, and the app's own error log | every PR, job *QA* | yes |
 | First run without data: fresh data folder, demo off, every page must show an empty state, not an error | every PR, job *QA* | yes |
-| Startup time and memory against `scripts/qa/budget.json` | every PR, job *QA* | yes |
+| Almost no data: one short session per game, demo off. Short numbers and near-empty lists lay out differently from demo data; same checks in the same three widths | every PR, job *QA* | yes |
+| Startup time and memory against `scripts/qa/budget.json` (a start over budget is measured three times and the median counts, so one slow outlier passes and two slow starts fail) | every PR, job *QA* | yes |
 | Scanner load while playing: screenshots and OCR calls a minute in the open world (`test/scanner-loop.test.cjs`, budget 6 and 15) | every PR, job *Build and test* | yes |
 | Accessibility, light: colour contrast, names on buttons/links/images, Tab focus ring (axe-core) | every PR, job *QA* | no, report only |
 | Screenshots of every page compared with `main` (pixelmatch) | every PR, job *QA*; images in the `qa-screenshots` artifact, summary as a PR comment | no, report only |
-| Visual review by the QA agent (looks at the screenshots like a user) | scheduled QA run | findings go to the backlog below |
+| Visual review by the QA agent: looks at full-height screenshots of every page, at 1000, 1280, 1465 and 1920 px wide, with demo data and with almost no data, for overlap, cut text and odd placement | every scheduled QA run, also in saving mode | findings go to the backlog below |
 
 Run locally (Linux needs `xvfb-run -a` in front):
 
