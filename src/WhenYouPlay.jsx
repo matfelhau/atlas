@@ -16,7 +16,8 @@ export default function WhenYouPlay({ sessions, from = 0, period, setPeriod }) {
       {PERIODS.map(([k, l]) => <button key={k} className={k === period ? 'on' : ''} onClick={() => setPeriod(k)}>{l}</button>)}
     </div>
   );
-  const head = (note) => <div className="w-head">When you play{note !== undefined && <span className="w-note">{note}</span>}{seg}</div>;
+  // Overskriften holdes på én linje; notatet (mønster eller hover-avlesning) står under rutenettet.
+  const head = () => <div className="w-head">When you play{seg}</div>;
 
   if (!h.total)
     return (
@@ -33,7 +34,7 @@ export default function WhenYouPlay({ sessions, from = 0, period, setPeriod }) {
   const unknown = !start || typ == null;
   return (
     <section className="widget when">
-      {head(note)}
+      {head()}
       <div className="heat" role="img" aria-label="Play time by weekday and hour" onMouseLeave={() => setHover(null)}>
         {h.grid.map((row, d) => (
           <div key={d} className="heat-row">
@@ -51,6 +52,7 @@ export default function WhenYouPlay({ sessions, from = 0, period, setPeriod }) {
         ))}
         <div className="heat-row heat-axis"><span className="heat-day" />{[0, 6, 12, 18].map((x) => <span key={x}>{pad(x)}</span>)}</div>
       </div>
+      <div className="w-note heat-note">{note}</div>
       <div className="statbar kpis">
         <div className="stat">
           <div className={start ? 'big' : 'big unknown'}>{startText(start)}</div>

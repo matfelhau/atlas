@@ -15,7 +15,7 @@ const games = require('../electron/games/index.cjs');
 const fixtures = require('./fixtures/scan-mualani.json');
 const data = genshin.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
 // Skannerens hendelser ligger i handlers (resin, realm, bag, relic).
-const wire = ({ onResin, onRealm, onBag, onRelic, ...rest }) => ({ ...rest, handlers: Object.fromEntries(Object.entries({ resin: onResin, realm: onRealm, bag: onBag, relic: onRelic }).filter(([, f]) => f)) });
+const wire = ({ onResin, onRealm, onBag, onRelic, onEndgame, onDaily, onInventory, onRun, ...rest }) => ({ ...rest, handlers: Object.fromEntries(Object.entries({ resin: onResin, realm: onRealm, bag: onBag, relic: onRelic, endgame: onEndgame, daily: onDaily, inventory: onInventory, run: onRun }).filter(([, f]) => f)) });
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-loop-'));
 
 const W = 320;
@@ -507,7 +507,7 @@ const bagFrame = (bright = true) => {
 function bagScanner(replies, opts = {}) {
   const calls = [];
   const ocr = async (png, psm) => { calls.push(psm); const r = replies.shift() ?? ''; ocr.words = r.words || []; return r.text ?? r; };
-  const s = new Scanner(tmp(), { layout: genshin, game, capture: async () => [opts.frame || bagFrame()], encode: (b) => b, ocr, data, ...wire({ onRealm: () => {}, ...opts }) });
+  const s = new Scanner(tmp(), { layout: genshin, game: { ...game, endgameRead: opts.endgameRead }, capture: async () => [opts.frame || bagFrame()], encode: (b) => b, ocr, data, ...wire({ onRealm: () => {}, ...opts }) });
   return { s, calls };
 }
 // The cell is at grid (40, 40) 30 x 36: the lower third starts at y 64 and the count sits at about (55, 68).
@@ -656,4 +656,403 @@ test('a manual test read (probe) leaves the last check time alone, also when it 
   const never = new Scanner(tmp(), { layout: genshin, game, capture: async () => [frame()], encode: (b) => b, ocr: async () => 'x', data });
   await never.probe(1);
   assert.equal(never.cost, null, 'no automatic check yet: still unknown');
+});
+
+// Endgame result reader (idea 100): Scanner.endgame reads the result summary once per unchanged picture.
+const EG = { 'Spiral Abyss': { label: 'Deepest Descent', depth: 'floor-chamber', starsMax: 36 } };
+const EG_TEXT = { text: 'Deepest Descent 12-3\n36/36', words: [{ text: '12-3', conf: 91, box: { x: 1, y: 1, width: 5, height: 5 } }, { text: '36/36', conf: 88, box: { x: 1, y: 9, width: 5, height: 5 } }] };
+
+test('endgame: a result summary reaches onEndgame once per picture and is logged', async () => {
+  const got = [];
+  const log = [];
+  const { s } = bagScanner(['x', 'x', 'x', 'x', EG_TEXT], { endgameRead: EG, onEndgame: (r, now) => { got.push([r, now]); return 'saved'; }, onRead: (e) => log.push(e) });
+  await s.tick(1);
+  await s.tick(2);
+  assert.equal(got.length, 1);
+  assert.deepEqual(got[0], [{ mode: 'Spiral Abyss', stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 88 }, 2]);
+  assert.deepEqual([log[0].char, log[0].screen, log[0].status, log[0].changed, log[0].fields, log[0].error], [null, 'endgame', 'saved', 1, ['endgame.stars', 'endgame.depth'], '']);
+  assert.deepEqual(log[0].size, [W, H]);
+  await s.tick(3);
+  assert.equal(got.length, 1, 'the same picture is read once');
+});
+
+test('endgame: unsure and unchanged statuses are logged with changed 0, and only the fields that were read', async () => {
+  for (const status of ['unsure', 'unchanged']) {
+    const log = [];
+    const { s } = bagScanner(['x', 'x', 'x', 'x', { text: 'Deepest Descent 11-1', words: [] }], { endgameRead: EG, onEndgame: () => status, onRead: (e) => log.push(e) });
+    await s.tick(1);
+    await s.tick(2);
+    assert.deepEqual([log[0].status, log[0].changed, log[0].fields], [status, 0, ['endgame.depth']]);
+  }
+});
+
+test('endgame: text without the label, or an answer of null from onEndgame, logs nothing', async () => {
+  const log = [];
+  const none = bagScanner(['x', 'x', 'x', 'x', 'Stars 36/36'], { endgameRead: EG, onEndgame: () => { throw new Error('not called'); }, onRead: (e) => log.push(e) });
+  await none.s.tick(1);
+  await none.s.tick(2);
+  const refused = bagScanner(['x', 'x', 'x', 'x', EG_TEXT], { endgameRead: EG, onEndgame: () => null, onRead: (e) => log.push(e) });
+  await refused.s.tick(1);
+  await refused.s.tick(2);
+  assert.deepEqual(log, []);
+});
+
+test('endgame: without onEndgame or endgameRead the screen is never read, and a character screen skips it', async () => {
+  const off = bagScanner(['x', 'x', 'x', 'x']);
+  await off.s.tick(1);
+  await off.s.tick(2);
+  assert.equal(off.s.areaSig.endgame, undefined);
+  const noConfig = bagScanner(['x', 'x', 'x', 'x'], { onEndgame: () => 'saved' });
+  await noConfig.s.tick(1);
+  await noConfig.s.tick(2);
+  assert.equal(noConfig.s.areaSig.endgame, undefined);
+  const got = [];
+  const head = fixtures.attributes.head;
+  const on = bagScanner([head, head, ...fixtures.attributes.passes], { endgameRead: EG, onEndgame: (r) => { got.push(r); return 'saved'; } });
+  await on.s.tick(1);
+  await on.s.tick(2);
+  assert.deepEqual(got, []);
+  assert.equal(on.s.areaSig.endgame, undefined, 'the endgame region was not even looked at');
+});
+
+// Daily screens (idea 101): the daily reader looks at each region once per unchanged picture, only with a daily handler and a label.
+const LABELS = { commissions: { name: 'Daily commissions', label: 'Commission' }, pass: { name: 'Battle Pass', label: 'Battle Pass' } };
+const dailyScanner = (replies, opts = {}) => {
+  const { labels = LABELS, ...rest } = opts;
+  const ocr = async () => { const r = replies.shift() ?? ''; ocr.words = r.words || []; return r.text ?? r; };
+  return new Scanner(tmp(), { layout: genshin, game: { ...game, daily: labels }, capture: async () => [frame()], encode: (b) => b, ocr, data, ...wire({ onRealm: () => {}, ...rest }) });
+};
+const runDaily = (s, now) => genshin.idle.find((r) => r.id === 'daily').run(s, [frame()], now);
+const DAILY = { text: 'Commission 3/4', words: [{ text: '3/4', conf: 88, box: { x: 0, y: 0, width: 5, height: 5 } }] };
+
+test('daily: a commissions read reaches the daily handler once per picture and is logged as the daily screen', async () => {
+  const got = [];
+  const log = [];
+  const s = dailyScanner([DAILY, 'x', 'x', 'x', 'x'], { onDaily: (k, r, now) => { got.push([k, r, now]); return 'saved'; }, onRead: (e) => log.push(e) });
+  await runDaily(s, 1);
+  assert.deepEqual(got, [], 'first check only waits');
+  await runDaily(s, 2);
+  assert.deepEqual(got, [['commissions', { done: 3, total: 4, conf: 88 }, 2]]);
+  await runDaily(s, 3);
+  assert.equal(got.length, 1, 'the same picture is not read again');
+  assert.equal(log.length, 1);
+  assert.deepEqual([log[0].screen, log[0].status, log[0].changed, log[0].char, log[0].fields], ['daily', 'saved', 1, null, ['daily.commissions']]);
+});
+
+test('daily: unchanged and unsure statuses are logged, null status logs nothing', async () => {
+  for (const [status, changed] of [['unchanged', 0], ['unsure', 0]]) {
+    const log = [];
+    const s = dailyScanner([DAILY, DAILY], { onDaily: () => status, onRead: (e) => log.push(e) });
+    await runDaily(s, 1);
+    await runDaily(s, 2);
+    assert.deepEqual([log[0].status, log[0].changed], [status, changed]);
+  }
+  const log = [];
+  const s = dailyScanner([DAILY], { onDaily: () => null, onRead: (e) => log.push(e) });
+  await runDaily(s, 1);
+  await runDaily(s, 2);
+  assert.deepEqual(log, []);
+});
+
+test('daily: text without the label, or no label configured, gives nothing', async () => {
+  const got = [];
+  const s = dailyScanner(['Quest 3/4', 'Quest 3/4'], { onDaily: (...a) => got.push(a) });
+  await runDaily(s, 1);
+  await runDaily(s, 2);
+  assert.deepEqual(got, []);
+  const none = dailyScanner([DAILY, DAILY], { onDaily: (...a) => got.push(a), labels: undefined });
+  none.game = { ...game, daily: undefined };
+  await runDaily(none, 1);
+  await runDaily(none, 2);
+  assert.deepEqual(got, []);
+});
+
+test('daily: tick runs the daily reader without a character screen, and skips it while one is open', async () => {
+  const got = [];
+  const off = dailyScanner([], { onDaily: () => 'saved' });
+  await off.tick(1);
+  assert.ok(off.areaSig.commissions, 'the daily region was looked at');
+  const head = fixtures.attributes.head;
+  const on = dailyScanner([head, head, ...fixtures.attributes.passes], { onDaily: (...a) => { got.push(a); return 'saved'; } });
+  await on.tick(1);
+  await on.tick(2);
+  assert.deepEqual(got, []);
+  assert.equal(on.areaSig.commissions, undefined, 'a character screen skips the daily regions');
+  const noCb = dailyScanner([]);
+  await noCb.tick(1);
+  assert.equal(noCb.areaSig.commissions, undefined, 'without a daily handler nothing is read');
+});
+
+// --- Artifact inventory (idea 96) and domain rewards (idea 123) ---
+const img = require('../electron/scan-image.cjs');
+const PIECE = 'Gilded Corsage\nFlower of Life\nHP\n4,780\n+20\n• CRIT Rate+10.5%\n• CRIT DMG+14.0%\n• ATK+5.8%\n• Energy Recharge+6.5%\nEmblem of Severed Fate:';
+// A frame with gold (5-star) tiles in the rewards region; grey elsewhere.
+const rewardFrame = (tiles = 2) => () => {
+  const f = frame();
+  const r = img.rect(W, H, genshin.REGIONS.rewards);
+  for (let t = 0; t < tiles; t++) {
+    for (let y = r.y; y < r.y + r.height; y++) for (let x = r.x + 6 + t * 40; x < r.x + 36 + t * 40; x++) {
+      const i = (y * W + x) * 4;
+      [f.bgra[i], f.bgra[i + 1], f.bgra[i + 2]] = [90, 190, 235];
+    }
+  }
+  return f;
+};
+
+test('inventory: a piece is read once per picture and goes through the inventory handler with its wearer', async () => {
+  const relics = [];
+  const logs = [];
+  const { s } = fake(tmp(), ['x', 'x', `${PIECE}\nEquipped: Mualani`, 'x', 'x', 'x'], { onInventory: (r) => relics.push(r), onRead: (e) => logs.push(e) });
+  await s.tick(1); // first sight of the picture
+  assert.equal(relics.length, 0);
+  await s.tick(2); // unchanged: read
+  assert.equal(relics.length, 1);
+  assert.equal(relics[0].char, 'mualani');
+  assert.equal(relics[0].screen, 'inventory');
+  assert.equal(relics[0].patch.relic.slot, 'flower');
+  await s.tick(3);
+  await s.tick(4);
+  assert.equal(relics.length, 1, 'the same picture is not read again');
+  assert.deepEqual(logs.map((l) => [l.screen, l.status, l.char]), [['inventory', 'saved', 'mualani']]);
+});
+
+test('inventory: no wearer line, text that is not an artifact, and the switch off', async () => {
+  const relics = [];
+  const a = fake(tmp(), ['x', 'x', PIECE], { onInventory: (r) => relics.push(r) });
+  await a.s.tick(1); await a.s.tick(2);
+  assert.equal(relics[0].char, null);
+  const junk = fake(tmp(), ['x', 'x', 'Settings Audio Language'], { onInventory: (r) => relics.push(r) });
+  await junk.s.tick(1); await junk.s.tick(2);
+  assert.equal(relics.length, 1);
+  const off = fake(tmp(), ['x', 'x', PIECE, PIECE], { onRelic: (r) => relics.push(r) });
+  await off.s.tick(1); await off.s.tick(2);
+  assert.equal(off.calls.length, 2, 'only the head is read when inventory is off');
+  assert.equal(relics.length, 1);
+});
+
+test('rewards: a reward screen with two 5-star tiles calls onRun once, with the remembered domain', async () => {
+  const runs = [];
+  const logs = [];
+  const { s } = fake(tmp(), ['x', 'x', 'Domain\nRidge Watch', 'x', 'x'], { capture: async () => [rewardFrame(2)()], onRun: (r, now) => runs.push([r, now]), onRead: (e) => logs.push(e) });
+  await s.tick(1000);
+  assert.equal(runs.length, 0, 'first sight of the picture');
+  await s.tick(2000);
+  assert.deepEqual(runs, [[{ at: 2000, domain: 'Ridge Watch', five: 2, four: 0 }, 2000]]);
+  await s.tick(3000);
+  await s.tick(4000);
+  assert.equal(runs.length, 1, 'one run per picture');
+  assert.deepEqual(logs.map((l) => [l.screen, l.status, l.char]), [['rewards', 'saved', null]]);
+});
+
+test('rewards: no domain read, or one older than 30 minutes, gives domain null; the 30 minute mark still counts', async () => {
+  const none = [];
+  const a = fake(tmp(), ['x', 'x', 'Main menu'], { capture: async () => [rewardFrame(1)()], onRun: (r) => none.push(r) });
+  await a.s.tick(1000); await a.s.tick(2000);
+  assert.equal(none[0].domain, null);
+  assert.equal(none[0].five, 1);
+  const TTL = genshin.DOMAIN_TTL;
+  assert.equal(TTL, 30 * 60 * 1000);
+  for (const [at, want] of [[1 + TTL, 'Ridge Watch'], [2 + TTL, null]]) {
+    const got = [];
+    const b = fake(tmp(), ['x', 'x', 'Main menu'], { capture: async () => [rewardFrame(1)()], onRun: (r) => got.push(r) });
+    b.s.state.domain = { name: 'Ridge Watch', at: 1 };
+    await b.s.tick(at - 1); await b.s.tick(at);
+    assert.equal(got[0].domain, want, String(at));
+  }
+});
+
+test('rewards: no tiles, no onRun and the domain name never reach the disk', async () => {
+  const runs = [];
+  const empty = fake(tmp(), ['x', 'x', 'Domain\nRidge Watch'], { onRun: (r) => runs.push(r) });
+  await empty.s.tick(1); await empty.s.tick(2);
+  assert.deepEqual(runs, []);
+  assert.deepEqual(empty.s.state.domain, { name: 'Ridge Watch', at: 2 });
+  const off = fake(tmp(), ['x', 'x'], { capture: async () => [rewardFrame(2)()] });
+  await off.s.tick(1); await off.s.tick(2);
+  assert.equal(off.calls.length, 2, 'only the head is read without onRun');
+  const dir = tmp();
+  const withRun = fake(dir, ['x', 'x', 'Domain\nRidge Watch'], { capture: async () => [rewardFrame(2)()], onRun: (r) => runs.push(r) });
+  await withRun.s.tick(1); await withRun.s.tick(2);
+  assert.equal(runs.length, 1);
+  assert.deepEqual(fs.readdirSync(dir), [], 'nothing is written: no image, no scans.json');
+});
+
+// ---- Layouts other than the first: a fake layout with sink 'emit' ----
+const fakeLayout = (over = {}) => ({
+  id: 'fake', measured: { size: [2560, 1440], version: null, date: null }, confirmed: ['one'], unmeasured: [],
+  regions: { head: [0, 0, 0.5, 0.1], panel: [0.5, 0.1, 1, 1] }, ocr: { head: ['warm', '6'], panel: [['bright', '6']] },
+  screens: ['one', 'two'], sink: 'emit', WORDS: [], words: null,
+  anchor: (h) => (/hero/i.test(h) ? { id: 'h', name: 'Hero' } : null),
+  detect: (t) => (t.includes('two') ? 'two' : t.includes('one') ? 'one' : null),
+  parse: (s) => ({ rank: s === 'one' ? 3 : 4 }),
+  summary: () => 'ok', idle: [],
+  ...over,
+});
+const FAKE = { id: 'fake', short: 'Fake' };
+const emitScanner = (replies, over = {}, layout = fakeLayout()) => {
+  const calls = { capture: 0, ocr: 0 };
+  const logs = [];
+  const s = new Scanner(null, {
+    layout, game: FAKE, data: { characters: [{ id: 'h', name: 'Hero' }] },
+    capture: async () => { calls.capture += 1; return [frame()]; }, encode: (b) => b,
+    ocr: async () => { calls.ocr += 1; const r = replies.shift(); if (r instanceof Error) throw r; return r ?? ''; },
+    onRead: (e) => logs.push(e), ...over,
+  });
+  return { s, calls, logs };
+};
+const still = async (s, n = 1) => { await s.tick(n); return s.tick(n + 1); }; // the first look waits, the second reads
+
+test('a layout with no active reader never captures, even when it is enabled', async () => {
+  const { s, calls } = emitScanner(['Hero'], {}, fakeLayout({ confirmed: [], unmeasured: [] }));
+  assert.equal(await s.tick(1), null);
+  assert.equal(calls.capture, 0);
+  assert.equal(calls.ocr, 0);
+});
+
+test('an emit layout hands each still picture to handlers.result once, with the game id, the patch and the confidence', async () => {
+  const got = [];
+  const { s, logs } = emitScanner(['Hero', 'Hero', 'one 3', 'Hero'], { handlers: { result: (...a) => { got.push(a); return 'saved'; } } });
+  assert.equal(await s.tick(1), null, 'the first look only waits for the picture to stand still');
+  const out = await s.tick(2);
+  assert.deepEqual(out.patch, { rank: 3 });
+  assert.equal(await s.tick(3), null, 'the same picture is not read twice');
+  assert.deepEqual(got, [['fake', { char: 'h', screen: 'one', patch: { rank: 3 }, conf: null }, 2]]);
+  assert.equal(logs.length, 1);
+  assert.deepEqual(logs[0], { at: 2, game: 'fake', char: 'h', screen: 'one', status: 'saved', changed: 1, fields: ['one'], ms: logs[0].ms, size: [W, H], error: '' });
+  assert.deepEqual(s.last, { at: 2, char: 'h', text: 'ok' });
+});
+
+test('the confidence is the lowest among the words that hold the read digits', async () => {
+  const got = [];
+  let n = 0;
+  const ocr = async () => { n += 1; ocr.words = n === 3 ? [{ text: '3', conf: 64.4 }, { text: 'x', conf: 5 }, { text: '13', conf: 20 }] : []; return ['Hero', 'Hero', 'one'][n - 1] ?? 'Hero'; };
+  const s = new Scanner(null, { layout: fakeLayout(), game: FAKE, data: { characters: [{ id: 'h', name: 'Hero' }] }, capture: async () => [frame()], encode: (b) => b, ocr, handlers: { result: (g, r) => { got.push(r.conf); return 'unchanged'; } } });
+  await still(s);
+  assert.deepEqual(got, [64]);
+});
+
+test('each handler status is logged with the game, and null logs nothing', async () => {
+  for (const status of ['saved', 'unchanged', 'unsure']) {
+    const { s, logs } = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => status } });
+    await still(s);
+    assert.deepEqual(logs.map((l) => [l.game, l.status, l.changed]), [['fake', status, status === 'saved' ? 1 : 0]]);
+  }
+  const none = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => null } });
+  await still(none.s);
+  assert.deepEqual(none.logs, []);
+  const missing = emitScanner(['Hero', 'Hero', 'one'], {});
+  assert.ok((await still(missing.s)).patch, 'without a result handler the read still goes through');
+  assert.deepEqual(missing.logs, []);
+});
+
+test('a detected reader that is not active is skipped silently: no handler call, no log', async () => {
+  let called = 0;
+  const { s, logs } = emitScanner(['Hero', 'Hero', 'two'], { handlers: { result: () => { called += 1; return 'saved'; } } });
+  assert.equal(await still(s), null);
+  assert.deepEqual([called, logs], [0, []]);
+});
+
+test('an emit read that fails to parse is logged as failed and never reaches the handler', async () => {
+  let called = 0;
+  const { s, logs } = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => { called += 1; return 'saved'; } } }, fakeLayout({ parse: () => null }));
+  await still(s);
+  assert.equal(called, 0);
+  assert.deepEqual(logs.map((l) => [l.game, l.status, l.screen, l.error]), [['fake', 'failed', 'one', 'Could not read this screen']]);
+  const nothing = emitScanner(['Hero', 'Hero', 'text'], {});
+  await still(nothing.s);
+  assert.equal(nothing.logs[0].error, 'Nothing to read on this screen');
+});
+
+test('an idle reader runs only when its handler exists, and only without a character screen', async () => {
+  let ran = 0;
+  const idle = [{ id: 'extra', handler: 'extra', run: async (sc, frames) => { ran += frames.length; } }];
+  const without = emitScanner(['x', 'x'], {}, fakeLayout({ idle }));
+  await without.s.tick(1);
+  assert.equal(ran, 0);
+  const withIt = emitScanner(['x', 'x'], { handlers: { extra: () => {} } }, fakeLayout({ idle }));
+  await withIt.s.tick(1);
+  assert.equal(ran, 1);
+  const onScreen = emitScanner(['Hero', 'Hero', 'one'], { handlers: { extra: () => {}, result: () => 'saved' } }, fakeLayout({ idle }));
+  await still(onScreen.s);
+  assert.equal(ran, 1, 'a character screen is open, so the idle reader is left alone');
+  assert.equal(without.s.has('extra'), false);
+  assert.equal(withIt.s.has('extra'), true);
+  assert.equal(withIt.s.emit('nothing'), undefined);
+});
+
+// Other test workers share os.tmpdir(). Observe the scanner's I/O in this worker only.
+function scannerIO(t) {
+  const methods = ['readFileSync', 'mkdirSync', 'writeFileSync', 'renameSync'];
+  const spies = methods.map((name) => t.mock.method(fs, name));
+  return () => methods.filter((_, i) => spies[i].mock.callCount() > 0);
+}
+
+test('dir null reads and writes no file', async (t) => {
+  const observed = scannerIO(t);
+  const { s } = emitScanner(['Hero', 'Hero', 'one'], { handlers: { result: () => 'saved' } });
+  assert.equal(s.file, null);
+  assert.deepEqual(s.chars, {});
+  await still(s);
+  assert.doesNotThrow(() => s.save());
+  assert.deepEqual(Scanner.read(null), {});
+  assert.deepEqual(observed(), []);
+});
+
+test('scanner I/O control observes reads and atomic saves with a file', (t) => {
+  const dir = tmp();
+  const file = path.join(dir, 'scans.json');
+  t.after(() => {
+    fs.rmSync(file, { force: true });
+    fs.rmdirSync(dir);
+  });
+  const { s } = emitScanner([]);
+  s.file = file;
+  const observed = scannerIO(t);
+  s.save({ hero: { level: 10 } });
+  assert.deepEqual(Scanner.read(file), { hero: { level: 10 } });
+  assert.deepEqual(observed(), ['readFileSync', 'mkdirSync', 'writeFileSync', 'renameSync']);
+});
+
+test('every log entry of a scanner carries its game, also for the first layout', async () => {
+  const logs = [];
+  const f = frame();
+  const head = fixtures.attributes.head;
+  const { s } = fake(tmp(), [head, head, ...fixtures.attributes.passes], { onRead: (e) => logs.push(e), capture: async () => [f] });
+  await s.tick(1);
+  await s.tick(2);
+  assert.deepEqual(logs.map((l) => l.game), ['genshin']);
+});
+
+test('probe never captures a layout whose readers are all off, and skips a screen whose reader is off', async () => {
+  const off = emitScanner(['Hero', 'one'], {}, fakeLayout({ confirmed: [], unmeasured: [] }));
+  const r = await off.s.probe();
+  assert.deepEqual([r.ok, r.fields, off.calls.capture, off.calls.ocr], [false, [], 0, 0]);
+  assert.match(r.error, /Fake readers are off/);
+  const part = emitScanner(['Hero', 'two'], {}, fakeLayout({ confirmed: ['one'] }));
+  const p = await part.s.probe();
+  assert.equal(p.ok, false, 'the detected screen is not an active reader');
+  assert.deepEqual(p.fields, []);
+});
+
+// --- Collections (idea 70): once() reads one area one time ---
+test('once returns text and words, with no stand-still check and no onRead', async () => {
+  const reads = [];
+  const { s, calls } = fake(tmp(), ['Creatures 96/160'], { onRead: (e) => reads.push(e) });
+  s.ocr.words = [{ text: '96/160', conf: 90 }];
+  const r = await s.once('dexHome', frame());
+  assert.equal(r.text, 'Creatures 96/160');
+  assert.deepEqual(r.words, [{ text: '96/160', conf: 90 }]);
+  assert.equal(calls.length, 1, 'one OCR call, no second check');
+  assert.deepEqual(reads, []);
+  assert.equal(s.busy, false);
+});
+
+test('once returns null while the scanner is busy and frees it after an error', async () => {
+  const { s } = fake(tmp(), [new Error('ocr failed'), 'ok']);
+  s.busy = true;
+  assert.equal(await s.once('dexHome', frame()), null);
+  s.busy = false;
+  await assert.rejects(s.once('dexHome', frame()));
+  assert.equal(s.busy, false);
+  assert.equal((await s.once('dexHome', frame())).text, 'ok');
 });

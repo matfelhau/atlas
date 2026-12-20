@@ -44,6 +44,9 @@ export const BUTTON_CLASSES = {
   // Formede kontroller der knappen ER innholdet (portrett, kort, rad). Ikke for vanlige handlinger.
   shaped: {
     'tile-btn': 'A picture you can click, shared by image grids',
+    card: 'Character portrait card in a roster without detail pages (Star Rail: click marks owned)',
+    owned: 'card state: you own this character (full colour)',
+    picked: 'card state: picked in Select mode',
     'team-slot': 'Team builder slot (character portrait)',
     'sky-node': 'Constellation node on the character art',
     'bell-item': 'Row in the notification list',

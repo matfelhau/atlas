@@ -149,6 +149,106 @@ test('a row moves up when the one above it is done', () => {
   assert.deepEqual(after, ['daily']);
 });
 
+/* ---------- idé 136: play by, claim by, shop by ---------- */
+
+const dl = (id, end, extra = {}, reward = 100, name = 'Fest') => ({
+  manual: [{ id, name, end, reward }], claimed: extra.claimed ? [id] : [], rewards: {},
+  deadlines: { [id]: { name, end, ...(extra.claim ? { claim: extra.claim } : {}), ...(extra.shop ? { shop: extra.shop } : {}), ...(extra.left ? { left: extra.left } : {}) } },
+});
+const events = (s, now = SUN_NIGHT) => candidates(base({ checklist: ticked, events: { g: s } }), MODS, now).filter((c) => c.kind === 'event');
+const ticked = { checks: { g: { x: '2020-01-01' } }, days: [] };
+const HR = 3_600_000;
+
+test('play stage with a claim date: Play row, both deadlines, Claimed', () => {
+  const [r] = events(dl('e1', SUN_NIGHT + 10 * HR, { claim: SUN_NIGHT + 60 * HR }));
+  assert.equal(r.title, 'Play Fest');
+  assert.equal(r.reason, 'Play by Mon 08:00 · Claim by Wed 10:00');
+  assert.equal(r.stage, 'play');
+  assert.deepEqual(r.act, { type: 'claim', gameId: 'g', eventId: 'e1' });
+  assert.equal(r.score, 90);
+});
+
+test('without a claim date the play row keeps the M1 text', () => {
+  const [r] = events(dl('e1', SUN_NIGHT + 10 * HR));
+  assert.equal(r.title, 'Claim Fest');
+  assert.equal(r.reason, 'Ends Mon 08:00 · 100 Gems');
+});
+
+test('claim stage: Claim rewards row, 48 h limit, needs a known reward above zero', () => {
+  const ended = SUN_NIGHT - 5 * HR;
+  const [r] = events(dl('e1', ended, { claim: SUN_NIGHT + 20 * HR }));
+  assert.equal(r.title, 'Claim Fest rewards');
+  assert.equal(r.reason, 'Claim by Mon 18:00 · 100 Gems');
+  assert.equal(r.stage, 'claim');
+  assert.deepEqual(r.act, { type: 'claim', gameId: 'g', eventId: 'e1' });
+  assert.equal(events(dl('e1', ended, { claim: SUN_NIGHT + 47 * HR })).length, 1, '47 h');
+  assert.equal(events(dl('e1', ended, { claim: SUN_NIGHT + 48 * HR })).length, 1, 'exactly 48 h');
+  assert.equal(events(dl('e1', ended, { claim: SUN_NIGHT + 49 * HR })).length, 0, '49 h');
+  assert.equal(events(dl('e1', ended, { claim: SUN_NIGHT + 20 * HR }, 0)).length, 0, 'reward zero');
+  assert.equal(events(dl('e1', ended, { claim: SUN_NIGHT + 20 * HR, claimed: true })).length, 0, 'claimed');
+  assert.equal(events(dl('e1', ended, { claim: SUN_NIGHT })).length, 0, 'now === claim');
+});
+
+test('shop stage: needs currency left Yes and the shop within 48 h; Unknown gives no row', () => {
+  const ended = SUN_NIGHT - 30 * HR;
+  const [r] = events(dl('e1', ended, { shop: SUN_NIGHT + 30 * HR, left: 'yes' }, 0));
+  assert.equal(r.title, 'Spend event currency');
+  assert.equal(r.reason, 'Fest shop closes Tue 04:00');
+  assert.equal(r.stage, 'shop');
+  assert.equal(r.key, 'event-shop-e1');
+  assert.deepEqual(r.act, { type: 'spent', gameId: 'g', eventId: 'e1', name: 'Fest', end: ended });
+  assert.equal(events(dl('e1', ended, { shop: SUN_NIGHT + 47 * HR, left: 'yes' })).length, 1);
+  assert.equal(events(dl('e1', ended, { shop: SUN_NIGHT + 49 * HR, left: 'yes' })).length, 0);
+  assert.equal(events(dl('e1', ended, { shop: SUN_NIGHT + 30 * HR })).length, 0, 'unknown currency');
+  assert.equal(events(dl('e1', ended, { shop: SUN_NIGHT + 30 * HR, left: 'no' })).length, 0, 'currency left No');
+  assert.equal(events(dl('e1', ended, { shop: SUN_NIGHT - 1, left: 'yes' })).length, 0, 'shop closed');
+});
+
+test('Maya test: ended event, open shop, currency Yes never starts with Play', () => {
+  const rows = events(dl('e1', SUN_NIGHT - HR, { shop: SUN_NIGHT + 20 * HR, left: 'yes', claimed: true }));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title.startsWith('Play'), false);
+  assert.equal(rows[0].title, 'Spend event currency');
+});
+
+test('Spent and Claimed take the row away, and no row text counts down', () => {
+  const s = dl('e1', SUN_NIGHT - HR, { shop: SUN_NIGHT + 20 * HR, left: 'yes' });
+  assert.equal(events(s).length, 1);
+  const spent = { ...s, deadlines: { e1: { ...s.deadlines.e1, left: 'no' } } };
+  assert.equal(events(spent).length, 0);
+  const play = dl('e2', SUN_NIGHT + 10 * HR, { claim: SUN_NIGHT + 60 * HR });
+  assert.equal(events({ ...play, claimed: ['e2'] }).length, 0);
+  for (const r of [...events(s), ...events(play)]) assert.equal(/ in \d+ ?h|left/.test(`${r.title} ${r.reason}`), false);
+});
+
+// Maya M30: the shop row shows when the shop is the earliest action that can be done.
+test('M30 (a): play in 72 h, shop in 2 h, currency Yes: Spend row, not hidden', () => {
+  const rows = events(dl('e1', SUN_NIGHT + 72 * HR, { shop: SUN_NIGHT + 2 * HR, left: 'yes' }));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, 'Spend event currency');
+  assert.equal(rows[0].stage, 'shop');
+  assert.equal(rows[0].act.type, 'spent');
+});
+
+test('M30 (b): claim in 72 h, shop in 2 h, currency Yes: Spend row wins over claim', () => {
+  const rows = events(dl('e1', SUN_NIGHT - 5 * HR, { claim: SUN_NIGHT + 72 * HR, shop: SUN_NIGHT + 2 * HR, left: 'yes' }));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, 'Spend event currency');
+  assert.deepEqual(rows[0].act, { type: 'spent', gameId: 'g', eventId: 'e1', name: 'Fest', end: SUN_NIGHT - 5 * HR });
+});
+
+test('M30: unknown or No currency never shows Spend; real earlier deadlines keep their row', () => {
+  assert.equal(events(dl('e1', SUN_NIGHT + 72 * HR, { shop: SUN_NIGHT + 2 * HR })).length, 0);
+  assert.equal(events(dl('e1', SUN_NIGHT + 72 * HR, { shop: SUN_NIGHT + 2 * HR, left: 'no' })).length, 0);
+  const [r] = events(dl('e1', SUN_NIGHT + HR, { shop: SUN_NIGHT + 2 * HR, left: 'yes' }));
+  assert.equal(r.stage, 'play');
+});
+
+test('a stored-only fetched event still gives a row', () => {
+  const rows = candidates(base({ checklist: ticked, events: { g: { deadlines: { gone: { name: 'Old fest', end: SUN_NIGHT - 80 * HR, shop: SUN_NIGHT + 10 * HR, left: 'yes' } } } } }), MODS, SUN_NIGHT).filter((c) => c.kind === 'event');
+  assert.equal(rows[0].reason, 'Old fest shop closes Mon 08:00');
+});
+
 test('rest hides all candidates', () => {
   assert.deepEqual(candidates(base({ breaks: { rest: ['2026-12-20'] } }), MODS, SUN_NIGHT), []);
 });

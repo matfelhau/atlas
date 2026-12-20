@@ -59,3 +59,13 @@ test('openHash only allows app routes', () => {
   assert.equal(openHash('#/game/genshin/characters/Kamisato%20Ayaka'), '#/game/genshin/characters/Kamisato%20Ayaka');
   for (const bad of ['', null, undefined, 42, 'javascript:alert(1)', '#/x";alert(1)//', '#/a b', 'https://x.y', '#/' + 'a'.repeat(300)]) assert.equal(openHash(bad), '#/');
 });
+
+test('spec 164: a 360 x 580 panel stays inside a 1366 x 728 work area on all four taskbar edges', () => {
+  const w = { x: 0, y: 0, width: 1366, height: 728 };
+  const big = { width: 360, height: 580 };
+  const icons = [{ x: 1300, y: 728, width: 24, height: 40 }, { x: 1300, y: -40, width: 24, height: 40 }, { x: -48, y: 400, width: 48, height: 24 }, { x: 1366, y: 400, width: 48, height: 24 }];
+  for (const t of icons) {
+    const p = panelPosition(t, w, big);
+    assert.ok(p.x >= 0 && p.y >= 0 && p.x + 360 <= 1366 && p.y + 580 <= 728, JSON.stringify(p));
+  }
+});

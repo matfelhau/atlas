@@ -40,3 +40,42 @@ export function slotChoices(teamsCfg) {
     key: slot.key, label: group.slots.length === 1 ? group.title : `${group.title}: ${slot.title}`,
   })));
 }
+
+// Main pushes authoritative IDs, times and teams on success. Keep run updates
+// independent, including when an optimistic change has to be rolled back.
+function withTargets(state, gameId, targets, sample) {
+  const entry = state.endgameLog?.[gameId] || { runs: [] };
+  const demos = (state.endgameTargetsDemo || []).filter(id => id !== gameId);
+  if (sample) demos.push(gameId);
+  return { ...state, endgameTargetsDemo: demos, endgameLog: {
+    ...state.endgameLog, [gameId]: { ...entry, targets },
+  } };
+}
+
+export function createTargetSync(write, setState) {
+  const pending = new Set();
+  return async (state, gameId, value) => {
+    if (pending.has(gameId)) return false;
+    const sample = state.endgameTargetsDemo?.includes(gameId);
+    const local = sample && !Object.hasOwn(value, 'add');
+    const before = state.endgameLog?.[gameId]?.targets || [];
+    const base = sample && !local ? {} : state.endgameLog;
+    const teams = state.sampleTeams?.[gameId] ? null : state.teams?.[gameId];
+    const next = log.saveTarget(base, state.games, gameId, value, Date.now(), teams);
+    if (!next) return false;
+    const targets = next[gameId].targets;
+    setState(prev => withTargets(prev, gameId, targets, local));
+    if (local) return true;
+    pending.add(gameId);
+    try {
+      if (await write(gameId, value)) return true;
+    } catch {
+      // A disconnected IPC bridge is also a failed save.
+    } finally {
+      pending.delete(gameId);
+    }
+    setState(prev => prev.endgameLog?.[gameId]?.targets === targets
+      ? withTargets(prev, gameId, before, sample) : prev);
+    return false;
+  };
+}

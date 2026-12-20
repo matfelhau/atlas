@@ -27,7 +27,7 @@ test('resources: stored stamina gives current, max, pct and a fixed text', () =>
 
 test('resources: no stored entry gives current null, an empty meter and no note', () => {
   const r = resources(genshin, {}, now);
-  assert.deepEqual(r.stamina, { label: 'Original Resin', current: null, max: 200, pct: 0, over: false, text: '', seen: '' });
+  assert.deepEqual(r.stamina, { label: 'Original Resin', current: null, max: 200, pct: 0, over: false, lost: false, reserve: null, text: '', seen: '' });
 });
 
 test('resources: overflow sets over', () => {
@@ -231,6 +231,33 @@ test('kpis with skip drops the stamina tile and still returns up to max others',
   assert.deepEqual(kpis(genshin, ['characters'], data, now, 4, []), kpis(genshin, ['characters'], data, now, 4));
 });
 
+test('resources: reserve present for a game with the config, with unknown rates', () => {
+  const hsr = games.find((g) => g.id === 'hsr');
+  const r = resources(hsr, { stamina: { hsr: { value: 214, at: now - H, reserve: 1960 } } }, now);
+  assert.deepEqual(r.stamina.reserve, { name: 'Reserved Trailblaze Power', set: true, current: 1960, max: null, pct: null, full: false, text: 'Fill time unknown' });
+  assert.equal(r.stamina.lost, false);
+});
+
+test('resources: reserve not set gives set false, and nothing stored gives the empty reserve', () => {
+  const hsr = games.find((g) => g.id === 'hsr');
+  const a = resources(hsr, { stamina: { hsr: { value: 214, at: now - H } } }, now);
+  assert.deepEqual(a.stamina.reserve, { name: 'Reserved Trailblaze Power', set: false, current: null, max: null, pct: null, full: false, text: '' });
+  const b = resources(hsr, {}, now);
+  assert.deepEqual(b.stamina.reserve, { name: 'Reserved Trailblaze Power', set: false, current: null, max: null, pct: null, full: false, text: '' });
+  assert.equal(b.stamina.current, null);
+});
+
+test('resources: with a known cap the reserve shows current, cap and a fixed fill time', () => {
+  const g = { ...genshin, id: 'x', stamina: { ...genshin.stamina, reserve: { name: 'Reserve', max: 2400, minutes: 18 } } };
+  const r = resources(g, { stamina: { x: { value: 100, at: now - H, reserve: 1000 } } }, now);
+  assert.equal(r.stamina.reserve.max, 2400);
+  assert.match(r.stamina.reserve.text, /^Reserve full .* if you spend nothing$/);
+});
+
+test('resources: a game without the config has reserve null', () => {
+  assert.equal(resources(genshin, { stamina: { genshin: { value: 100, at: now } } }, now).stamina.reserve, null);
+});
+
 test('wishlist target chip: red only when pulls are really missing', async () => {
   const { targetChip } = await import('../src/account.js');
   assert.deepEqual(targetChip({ name: 'Neuvillette', status: 'short', short: 12 }), ['down', 'Short by 12']);
@@ -241,4 +268,21 @@ test('wishlist target chip: red only when pulls are really missing', async () =>
   assert.deepEqual(targetChip({ status: 'unknown', short: null }), ['', 'Unknown']);
   assert.deepEqual(targetChip({ status: 'something-new' }), ['', 'Unknown']);
   assert.deepEqual(targetChip(null), []);
+});
+
+test('showcase: unread level/cons give null, no NaN, and sort stably (unread level last, then name)', () => {
+  const cs = [
+    { id: 'a', name: 'Zed', enka: 1 }, { id: 'b', name: 'Amy', enka: 2 }, { id: 'c', name: 'Bob', enka: 3 }, { id: 'd', name: 'Cat', enka: 4 },
+  ];
+  const bs = {
+    1: { level: 1, cons: 0, cover: { attributes: false, cons: false } },
+    2: { level: 1, cons: 0, cover: { attributes: false, cons: false } },
+    3: { level: 50, cons: 0, cover: { cons: false } },
+    4: { level: 50, cons: 2 },
+  };
+  const rows = showcase(cs, bs, ['a', 'b', 'c', 'd']);
+  assert.deepEqual(rows.map((r) => r.id), ['c', 'd', 'b', 'a']);
+  assert.deepEqual(rows.map((r) => r.level), [50, 50, null, null]);
+  assert.deepEqual(rows.map((r) => r.cons), [null, 2, null, null]);
+  assert.equal(JSON.stringify(rows).includes('NaN'), false);
 });

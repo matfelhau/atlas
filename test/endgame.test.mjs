@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanCycles, nextReset, pickCycle, halfStatus, suggestTeam, unownedFits, addWish, homeLine, worst, nearestMode, evaluate, buildContext, share, sortEnemies, resetText, homeResetText } from '../src/endgame.js';
+import { cleanCycles, nextReset, pickCycle, halfStatus, suggestTeam, unownedFits, addWish, homeLine, worst, nearestMode, evaluate, buildContext, share, sortEnemies, resetText, homeResetText, cycleOf, resultRows, resultStats, depthText, cycleText, starsText, readLevel, readDate, applyRun, record } from '../src/endgame.js';
 
 const MODES = [
   { name: 'Spiral Abyss', halves: [{ slot: 'abyssA', title: 'First half' }, { slot: 'abyssB', title: 'Second half' }] },
@@ -233,4 +233,156 @@ test('helpers: share, enemy order and fixed clock texts', () => {
   assert.equal(resetText(t), 'Wed 16 Dec 04:00');
   assert.equal(homeResetText(t), 'Wed 04:00');
   assert.equal(/[+▲]|\s[–—-]\s/.test(resetText(t) + homeResetText(t)), false);
+});
+
+// --- Results (idea 100) ---
+const A = 'Spiral Abyss';
+const R = (when, o = {}) => ({ at: when, mode: A, stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 92, sure: true, teams: {}, ...o });
+const CYC = (y, m) => at(y, m, 16, 5); // a time inside the cycle that starts on the 16th of month m
+
+test('cycleOf: both sides of the 04:00 reset on the reset day', () => {
+  const before = cycleOf(game, A, at(2026, 12, 16, 2));
+  const after = cycleOf(game, A, at(2026, 12, 16, 3));
+  assert.deepEqual(before, { start: at(2026, 11, 16), end: at(2026, 12, 16) });
+  assert.deepEqual(after, { start: at(2026, 12, 16), end: at(2027, 1, 16) });
+  assert.deepEqual(cycleOf(game, 'Imaginarium Theater', at(2026, 12, 20)), { start: at(2026, 12, 1), end: at(2027, 1, 1) });
+});
+
+test('cycleOf: unknown mode, game without resets and a bad time give null', () => {
+  assert.equal(cycleOf(game, 'Nope', at(2026, 12, 20)), null);
+  assert.equal(cycleOf({ id: 'x' }, A, at(2026, 12, 20)), null);
+  assert.equal(cycleOf(game, A, NaN), null);
+  assert.equal(cycleOf(game, A, undefined), null);
+});
+
+test('resultRows: the best sure run per cycle, newest cycle first, other modes left out', () => {
+  const runs = [
+    R(CYC(2026, 12), { stars: 33 }), R(CYC(2026, 12) + 1e6, { stars: 36 }), R(CYC(2026, 12) + 2e6, { stars: 36, conf: 50, sure: false }),
+    R(CYC(2026, 11), { stars: 30, depth: { floor: 11, chamber: 3 } }), R(CYC(2026, 11) + 1e6, { stars: 30, depth: { floor: 12, chamber: 1 } }),
+    R(CYC(2026, 11) + 2e6, { stars: 30, depth: { floor: 12, chamber: 1 } }),
+    R(at(2026, 12, 20), { mode: 'Imaginarium Theater', stars: null, depth: { act: 8 } }),
+  ];
+  const rows = resultRows(runs, game, A);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map((r) => r.run.stars), [36, 30]);
+  assert.equal(rows[0].run.sure, true, 'a sure 36 beats the unsure 36 and the sure 33');
+  assert.deepEqual(rows[0].cycle, { start: at(2026, 12, 16), end: at(2027, 1, 16) });
+  assert.deepEqual(rows[1].run.depth, { floor: 12, chamber: 1 }, 'then deepest, then newest');
+  assert.equal(rows[1].run.at, CYC(2026, 11) + 2e6);
+  assert.deepEqual(resultRows(runs, game, 'Imaginarium Theater').map((r) => r.run.depth), [{ act: 8 }]);
+});
+
+test('resultRows: a cycle with only unsure runs shows the newest unsure run and is not sure', () => {
+  const runs = [R(CYC(2026, 12), { stars: 36, sure: false, conf: 40 }), R(CYC(2026, 12) + 1e6, { stars: 20, sure: false, conf: 40 })];
+  const [row] = resultRows(runs, game, A);
+  assert.deepEqual([row.sure, row.run.stars], [false, 20]);
+  assert.deepEqual(resultRows([], game, A), []);
+  assert.deepEqual(resultRows(null, game, A), []);
+  assert.deepEqual(resultRows([R(CYC(2026, 12), { mode: 'Nope' })], game, 'Nope'), [], 'a mode with no known cycle');
+});
+
+test('resultRows: two sure reads in one cycle (33 then 36 stars) give one row showing 36; null stars lose', () => {
+  const rows = resultRows([R(CYC(2026, 12), { stars: 33 }), R(CYC(2026, 12) + 1e6, { stars: 36 }), R(CYC(2026, 12) + 2e6, { stars: null, depth: { floor: 12, chamber: 3 } })], game, A);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].run.stars, 36);
+});
+
+test('resultStats: stars of the current cycle are Unknown until a sure run exists', () => {
+  const now = at(2026, 12, 20);
+  const unsure = resultRows([R(CYC(2026, 12), { sure: false, conf: 50 })], game, A);
+  assert.equal(resultStats(unsure, 36, game, A, now).stars, null);
+  const sure = resultRows([R(CYC(2026, 12), { stars: 33 })], game, A);
+  assert.equal(resultStats(sure, 36, game, A, now).stars, 33);
+  const old = resultRows([R(CYC(2026, 11))], game, A);
+  assert.equal(resultStats(old, 36, game, A, now).stars, null, 'last cycle does not count');
+  assert.equal(resultStats([], 36, game, A, now).stars, null);
+});
+
+test('resultStats: three full clears in a row count 3, a lower cycle or a missing cycle ends the count', () => {
+  const now = at(2026, 12, 20);
+  const three = resultRows([R(CYC(2026, 12)), R(CYC(2026, 11)), R(CYC(2026, 10))], game, A);
+  assert.equal(resultStats(three, 36, game, A, now).streak, 3);
+  const lower = resultRows([R(CYC(2026, 12)), R(CYC(2026, 11), { stars: 35 }), R(CYC(2026, 10))], game, A);
+  assert.equal(resultStats(lower, 36, game, A, now).streak, 1);
+  const gap = resultRows([R(CYC(2026, 12)), R(CYC(2026, 10)), R(CYC(2026, 9))], game, A);
+  assert.equal(resultStats(gap, 36, game, A, now).streak, 1, 'no run at all in November ends the count');
+  const unsureBetween = resultRows([R(CYC(2026, 12)), R(CYC(2026, 11), { sure: false, conf: 40 }), R(CYC(2026, 10))], game, A);
+  assert.equal(resultStats(unsureBetween, 36, game, A, now).streak, 1, 'a cycle with no sure run ends the count');
+  const head = resultRows([R(CYC(2026, 12), { sure: false, conf: 40 }), R(CYC(2026, 11)), R(CYC(2026, 10))], game, A);
+  assert.equal(resultStats(head, 36, game, A, now).streak, 2, 'counted back from the newest cycle with a sure run');
+  assert.equal(resultStats([], 36, game, A, now).streak, 0);
+  assert.equal(resultStats(resultRows([R(CYC(2026, 12), { sure: false, conf: 40 })], game, A), 36, game, A, now).streak, 0);
+});
+
+test('resultStats: starsMax null gives an Unknown streak, and the depth is the newest sure row', () => {
+  const now = at(2026, 12, 20);
+  const rows = resultRows([R(CYC(2026, 12), { stars: null, starsMax: null, depth: { act: 8 }, sure: false, conf: 40 }), R(CYC(2026, 11), { stars: null, starsMax: null, depth: { act: 6 } })], game, A);
+  const stats = resultStats(rows, null, game, A, now);
+  assert.deepEqual([stats.stars, stats.streak, stats.depth], [null, null, { act: 6 }]);
+  assert.equal(resultStats([], null, game, A, now).depth, null);
+});
+
+test('depthText has three forms, cycleText a day range and starsText a fraction', () => {
+  assert.equal(depthText({ floor: 12, chamber: 3 }), 'Floor 12, chamber 3');
+  assert.equal(depthText({ act: 8 }), 'Act 8');
+  assert.equal(depthText(null), 'Unknown');
+  assert.equal(depthText({}), 'Unknown');
+  const text = cycleText({ start: at(2026, 12, 16), end: at(2027, 1, 16) });
+  assert.match(text, /^\d{1,2} Dec to \d{1,2} Jan$/);
+  assert.equal(cycleText(null), 'Unknown');
+  assert.equal(starsText(R(1)), '36/36');
+  assert.equal(starsText(R(1, { stars: null })), 'Unknown');
+  assert.equal(starsText(R(1, { starsMax: null, stars: 5 })), '5');
+  assert.match(readDate(at(2026, 12, 18)), /^\d{1,2} Dec$/);
+});
+
+test('readLevel: High from 85, Medium from 70, Not rated without confidence, Check when unsure', () => {
+  assert.deepEqual(readLevel(R(1, { conf: 85 })), { label: 'High', chip: 'up' });
+  assert.deepEqual(readLevel(R(1, { conf: 84 })), { label: 'Medium', chip: '' });
+  assert.deepEqual(readLevel(R(1, { conf: 70 })), { label: 'Medium', chip: '' });
+  assert.deepEqual(readLevel(R(1, { conf: null })), { label: 'Not rated', chip: '' });
+  assert.deepEqual(readLevel(R(1, { conf: 40, sure: false })), { label: 'Check', chip: 'down' });
+  assert.deepEqual(readLevel(R(1, { conf: 95, sure: false })), { label: 'Check', chip: 'down' }, 'a confirmed-later run is sure; an unsure one is always Check');
+});
+
+test('the renderer sees the same log rules as main', () => {
+  const games = ['genshin'];
+  const first = record({}, games, 'genshin', { mode: A, stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 40 }, at(2026, 12, 18));
+  assert.equal(first.status, 'unsure');
+  const confirmed = applyRun(first.all, games, 'genshin', { confirm: at(2026, 12, 18), mode: A });
+  assert.equal(confirmed.genshin.runs[0].sure, true);
+  assert.equal(applyRun(first.all, games, 'genshin', { remove: 1, mode: A }), null);
+});
+
+test('resultStats: "Deepest, last read" is the depth of the newest sure run, not the best run of the cycle', () => {
+  const now = at(2026, 12, 20);
+  const D = (floor, chamber) => ({ floor, chamber });
+  const rows = resultRows([
+    R(CYC(2026, 12), { stars: 36, depth: D(12, 3) }),
+    R(CYC(2026, 12) + 1e6, { stars: 33, depth: D(11, 2) }),
+    R(CYC(2026, 12) + 2e6, { stars: 36, depth: D(12, 3), sure: false, conf: 40 }),
+  ], game, A);
+  assert.equal(rows[0].run.depth.floor, 12, 'the row still shows the best run');
+  assert.deepEqual(resultStats(rows, 36, game, A, now).depth, D(11, 2));
+  assert.equal(rows[0].latest.at, CYC(2026, 12) + 1e6);
+  const onlyUnsure = resultRows([R(CYC(2026, 12), { sure: false, conf: 40 })], game, A);
+  assert.equal(onlyUnsure[0].latest, null);
+  assert.equal(resultStats(onlyUnsure, 36, game, A, now).depth, null);
+});
+
+test('suggestTeam leaves out avoid elements, and without avoid gives the same team as before', () => {
+  const all = Object.fromEntries([['a', 'Pyro'], ['b', 'Hydro'], ['c', 'Hydro'], ['d', 'Electro'], ['e', 'Electro'], ['f', 'Cryo']].map(([id, element]) => [id, { name: id, element, rarity: 5 }]));
+  const ctx = { owned: new Set(Object.keys(all)), chars: all, rows: {} };
+  assert.deepEqual(suggestTeam({ elements: [] }, ctx), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(suggestTeam({ elements: [], avoid: [] }, ctx), ['a', 'b', 'c', 'd']);
+  assert.equal(suggestTeam({ avoid: ['Pyro', 'Hydro'] }, ctx), null, 'only three left');
+  assert.deepEqual(suggestTeam({ avoid: ['Pyro'] }, ctx), ['b', 'c', 'd', 'e']);
+  assert.deepEqual(suggestTeam({ elements: ['Electro'], avoid: ['Hydro'] }, ctx), ['d', 'e', 'a', 'f']);
+});
+
+test('cleanCycles removes elements the game does not have when given the element names', () => {
+  const [c] = cleanCycles([cyc('Spiral Abyss', '2026-12-16', [half({ elements: ['Imaginary', 'Pyro'] })])], MODES, ['Pyro', 'Hydro']);
+  assert.deepEqual(c.halves[0].elements, ['Pyro']);
+  const [d] = cleanCycles([cyc('Spiral Abyss', '2026-12-16', [half({ elements: ['Imaginary'] })])], MODES, ['Pyro', 'Hydro']);
+  assert.equal('elements' in d.halves[0], false);
 });

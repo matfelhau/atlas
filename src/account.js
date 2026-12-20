@@ -1,6 +1,6 @@
 // Ren logikk for kontokortene på Overview (#91): Resources, Pulls, Showcase og From your plan.
 // Bruker bare data Atlas allerede har. Testes i test/account.test.mjs.
-import { summary as staminaSummary } from './stamina.js';
+import { summary as staminaSummary, reserveSummary } from './stamina.js';
 import { overview } from './checklist.js';
 import { pityStatus, totalPulls } from './pulls.js';
 import { summary as savingsSummary } from './savings.js';
@@ -20,8 +20,8 @@ export function resources(game, state = {}, now = Date.now()) {
   if (game.stamina) {
     const s = staminaSummary(state.stamina?.[game.id], now, game.stamina);
     stamina = s
-      ? { label: game.stamina.name, current: s.current, max: s.max, pct: s.pct, over: s.over, text: s.text, seen: s.seen }
-      : { label: game.stamina.name, current: null, max: game.stamina.max, pct: 0, over: false, text: '', seen: '' };
+      ? { label: game.stamina.name, current: s.current, max: s.max, pct: s.pct, over: s.over, lost: s.lost, reserve: s.reserve, text: s.text, seen: s.seen }
+      : { label: game.stamina.name, current: null, max: game.stamina.max, pct: 0, over: false, lost: false, reserve: reserveSummary(null, now, game.stamina), text: '', seen: '' };
   }
   const chips = [];
   if (row?.daily.length) {

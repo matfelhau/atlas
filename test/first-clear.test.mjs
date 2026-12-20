@@ -30,3 +30,36 @@ test('comparison copy, dates and slot titles', () => {
   assert.deepEqual(slotChoices({ groups: [{ title: 'Pair', slots: [{ key:'a',title:'One' },{ key:'b',title:'Two' }] },
     { title:'Solo', slots:[{ key:'c' }] }] }), [{key:'a',label:'Pair: One'},{key:'b',label:'Pair: Two'},{key:'c',label:'Solo'}]);
 });
+
+test('target edits are local for samples, first add starts clean, and sample teams never enter attempts', async () => {
+  const { createTargetSync } = await import('../src/firstClear.js');
+  const game = { id: 'test', firstClearSlots: ['one'] };
+  const sample = { id: 't0', name: 'Demo', attempts: [win] };
+  let state = { games: [game], endgameLog: { test: { runs: [], targets: [sample] } },
+    endgameTargetsDemo: ['test'], teams: { test: { one: ['demo'] } }, sampleTeams: { test: true } };
+  const writes = [];
+  const sync = createTargetSync((id, value) => { writes.push(value); return true; }, fn => { state = fn(state); });
+  assert.ok(await sync(state, 'test', { undo: 't0' }));
+  assert.deepEqual(writes, []);
+  assert.ok(await sync(state, 'test', { add: 'Personal' }));
+  assert.deepEqual(state.endgameTargetsDemo, []);
+  assert.deepEqual(state.endgameLog.test.targets.map(t => t.name), ['Personal']);
+  const attempt = { id: state.endgameLog.test.targets[0].id, won: false, slot: 'one', note: 'Try' };
+  assert.ok(await sync(state, 'test', { attempt }));
+  assert.deepEqual(state.endgameLog.test.targets[0].attempts[0].team, [null,null,null,null]);
+  assert.deepEqual(writes, [{ add: 'Personal' }, { attempt }]);
+});
+
+test('refusal reverts the optimistic target without undoing a concurrent run', async () => {
+  const { createTargetSync } = await import('../src/firstClear.js');
+  let state = { games: [{ id: 'test', firstClearSlots: ['one'] }], endgameLog: { test: { targets: [], runs: [] } } };
+  let resolve;
+  const sync = createTargetSync(() => new Promise(done => { resolve = done; }), fn => { state = fn(state); });
+  const pending = sync(state, 'test', { add: 'Personal' });
+  assert.equal(state.endgameLog.test.targets.length, 1);
+  assert.equal(await sync(state, 'test', { add: 'Double' }), false);
+  state = { ...state, endgameLog: { test: { ...state.endgameLog.test, runs: [{ at: 5 }] } } };
+  resolve(false);
+  assert.equal(await pending, false);
+  assert.deepEqual(state.endgameLog.test, { targets: [], runs: [{ at: 5 }] });
+});

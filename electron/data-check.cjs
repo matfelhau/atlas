@@ -77,6 +77,12 @@ function checkCheckin(g) {
   return [{ level: 'ok', game: g.id, what: 'checkin', text: 'Check-in address is in the file.' }];
 }
 
+// Faste månedlige frister (idé 136, `expiring`): hver oppføring skal være bekreftet i spillet. Listen er tom til den er det.
+function checkExpiring(g) {
+  return (Array.isArray(g.expiring) ? g.expiring : []).map((x) => ({ level: 'info', game: g.id, what: 'expiring',
+    text: `${x.name}: ${x.kind === 'shop' ? 'shop closes' : 'claim ends'} on day ${x.monthly} at ${x.at}. Confirm this against the game.` }));
+}
+
 function checkResets(g, today) {
   const out = [];
   for (const r of g.resets || []) {
@@ -127,6 +133,23 @@ function checkEndgame(endgame, games, today) {
   return out;
 }
 
+// Bosses (spec 165, src/data/<game>-bosses.json): how many bosses have no element advice, and advice for a weekly boss the game does not list.
+// file = { bosses: [{ id, kind, elements?, avoid? }] }, weeklyIds = ids from the weekly boss list.
+function checkBosses(file, weeklyIds, game = 'genshin', elementNames) {
+  const list = Array.isArray(file?.bosses) ? file.bosses : [];
+  const weekly = Array.isArray(weeklyIds) ? [...new Set(weeklyIds)] : []; // several materials can point at the same boss
+  const valid = (l) => (Array.isArray(l) ? l : []).filter((e) => !elementNames || elementNames.includes(e));
+  const has = (b) => valid(b.elements).length + valid(b.avoid).length > 0;
+  const out = list.filter((b) => b.kind === 'weekly' && !weekly.includes(b.id))
+    .map((b) => ({ level: 'warn', game, what: 'bosses', text: `Advice for unknown weekly boss ${b.id}` }));
+  if (elementNames) {
+    for (const b of list) for (const e of [...new Set([...(b.elements || []), ...(b.avoid || [])])]) if (!elementNames.includes(e)) out.push({ level: 'warn', game, what: 'bosses', text: `Unknown element ${e} for boss ${b.id}` });
+  }
+  const none = weekly.filter((id) => !list.some((b) => b.kind === 'weekly' && b.id === id && has(b))).length + list.filter((b) => b.kind === 'world' && !has(b)).length;
+  out.push(none ? { level: 'info', game, what: 'bosses', text: `${none} bosses have no element advice` } : { level: 'ok', game, what: 'bosses', text: 'Every boss has element advice.' });
+  return out;
+}
+
 // Patch changes (src/data/<spill>-patch-changes.json): nyeste versjon som har startet må være lest i de offisielle notatene.
 function checkPatchChanges(g, data, today) {
   const started = (g.patches?.known || []).filter(([, d]) => dayMs(d) <= today).map(([v]) => v).sort(cmp);
@@ -153,16 +176,17 @@ function checkSnapshot(name, snap, now, gameIds) {
 }
 
 // games: liste fra electron/games; banners/events: innholdet i *-snapshot.json; now: ms.
-function checkData({ games, banners, events, endgame, patchChanges, now = Date.now() }) {
+function checkData({ games, banners, events, endgame, patchChanges, bosses, weeklyIds, elementNames, now = Date.now() }) {
   const today = dayMs(isoDay(now));
   const out = [];
-  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today), ...checkCheckin(g), ...checkLivestream(g, today));
+  for (const g of games || []) out.push(...checkPatches(g, today), ...checkResets(g, today), ...checkCheckin(g), ...checkExpiring(g), ...checkLivestream(g, today));
   for (const game of games || []) {
     for (const e of game.doubleDrops || []) {
       if (patchStart(e.end, e.at) <= now) out.push({ level: 'info', game: game.id, what: 'doubleDrops', text: e.name + ' ended on ' + e.end });
     }
   }
   out.push(...checkEndgame(endgame, games, today));
+  if (bosses) out.push(...checkBosses(bosses, weeklyIds, 'genshin', elementNames));
   for (const g of games || []) out.push(...checkPatchChanges(g, patchChanges?.[g.id], today));
   const has = (f) => (games || []).filter((g) => g.features?.includes(f)).map((g) => g.id);
   if (has('banners').length) out.push(...checkSnapshot('banners', banners, now, has('banners')));
@@ -190,4 +214,4 @@ function report(findings, now = Date.now()) {
 
 const needsWork = (findings) => findings.some((f) => f.level === 'stale' || f.level === 'warn');
 
-module.exports = { checkCheckin, SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, checkPatchChanges, report, needsWork };
+module.exports = { checkCheckin, SOON, OLD_SNAPSHOT, OLD_ANCHOR, checkData, checkEndgame, checkBosses, checkPatchChanges, report, needsWork };

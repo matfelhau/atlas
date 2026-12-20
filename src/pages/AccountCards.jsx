@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { resources, pullsCard, showcase, fromPlan, targetChip } from '../account.js';
 import { charHref } from '../character.js';
+import { reserveValue, num } from '../stamina.js';
 
 
 // Kontokortene på Overview (#91): Resources, Pulls, Showcase og From your plan. Detaljene (build-id-er og plankostnad)
@@ -45,9 +46,15 @@ function Resources({ res }) {
       <div className="w-head">Resources<span className="w-note">{s?.seen || ''}</span></div>
       {s && (
         <div className="acct-stamina">
-          <div className="kv-row"><span>{s.label}</span><b>{s.current === null ? 'Unknown' : `${s.current} / ${s.max}`}</b></div>
-          <div className={`meter${s.over ? ' over' : ''}`}><i style={{ width: `${s.pct}%` }} /></div>
+          <div className="kv-row"><span>{s.label}</span><b>{s.current === null ? 'Unknown' : `${num(s.current)} / ${num(s.max)}`}</b></div>
+          <div className={`meter${s.lost ? ' over' : ''}`}><i style={{ width: `${s.pct}%` }} /></div>
           {s.text && <div className="muted small">{s.text}</div>}
+          {s.reserve && (
+            <>
+              <div className="kv-row"><span>{s.reserve.name}</span><b>{reserveValue(s.reserve, 'Unknown')}</b></div>
+              {s.reserve.text && <div className="muted small">{s.reserve.text}</div>}
+            </>
+          )}
         </div>
       )}
       {res.chips.map((c) => (
@@ -97,7 +104,7 @@ function Showcase({ game, mod, rows, loaded }) {
                   {icon && <img className="card-el" src={icon} alt={r.element} />}
                 </div>
                 <div className="card-name">{mod.label ? mod.label(r.name) : r.name}</div>
-                <div className="card-name muted small">{r.level === null ? 'Lv. Unknown' : `Lv. ${r.level}`} · C{r.cons}</div>
+                <div className="card-name muted small">{r.level === null ? 'Lv. Unknown' : `Lv. ${r.level}`} · {r.cons == null ? '—' : `C${r.cons}`}</div>
               </a>
             );
           })}

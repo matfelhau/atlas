@@ -3,6 +3,7 @@
 // Uten valg: alle sjekkene unntatt skjermbilder. Avslutter med kode 1 hvis smoke, first-run eller perf finner noe.
 // På Linux uten skjerm: xvfb-run -a node scripts/qa/run.mjs
 import { _electron as electron } from 'playwright-core';
+import { readPage } from './page-info.mjs';
 import { qaRoot, clickRail } from './navigation.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -42,28 +43,6 @@ async function launch() {
   return { app, page, errors, startupMs };
 }
 
-async function pageInfo(page) {
-  return page.evaluate(() => {
-    const main = document.querySelector('main') || document.body;
-    return {
-      hash: location.hash,
-      h1: main.querySelector('h1')?.textContent?.trim() || '',
-      text: main.innerText,
-      textLength: main.innerText.trim().length,
-      crashed: !!document.querySelector('.crashed'),
-      overflowX: main.scrollWidth - main.clientWidth,
-      // Tekst klemt til en smal søyle (ett ord eller noen bokstaver per linje).
-      squeezed: [...main.querySelectorAll('div, p, span')].filter((e) => {
-        if (e.children.length || e.textContent.trim().length < 25) return false;
-        const r = e.getBoundingClientRect(); const lh = parseFloat(getComputedStyle(e).lineHeight) || 18;
-        return r.width > 0 && r.width < 90 && r.height > lh * 4;
-      }).slice(0, 3).map((e) => e.textContent.trim().slice(0, 40)),
-      brokenImages: [...document.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth === 0 && i.getAttribute('src')).map((i) => i.getAttribute('src')),
-      links: [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')),
-    };
-  });
-}
-
 const go = async (page, hash) => {
   await page.evaluate((h) => { location.hash = h; }, hash);
   await page.waitForTimeout(400);
@@ -87,7 +66,7 @@ async function crawl({ page, errors }, { shots } = {}) {
     const hash = queue.shift(); seen.add(routeKey(hash));
     errors.length = 0;
     await go(page, hash);
-    const info = await pageInfo(page);
+    const info = await page.evaluate(readPage);
     issues.push(...pageIssues(hash, { ...info, errors: [...errors] }));
     visited.push(hash);
     if (shots) await page.screenshot({ path: path.join(shots, `${shotName(hash)}.png`) });

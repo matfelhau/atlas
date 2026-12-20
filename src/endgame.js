@@ -2,6 +2,7 @@ import { uiDate as dm } from './labels.js';
 // Rene hjelpere for Next cycle readiness (Progress › Endgame og Home › Week). Testes i test/endgame.test.mjs.
 // Ingen React og ingen spillnavn her: modusene og lagplassene kommer fra spillmodulen (mod.endgame).
 import { resetEvents, serverTime, parseDay, clock } from './time.js';
+import shared from '../electron/endgame-log.cjs';
 import { mergeTargets, targetRows } from './targets.js';
 
 const DAY = 86_400_000;
@@ -14,7 +15,7 @@ const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const validDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parseDay(s)) && new Date(parseDay(s)).getDate() === Number(s.slice(8, 10));
 
 // Gyldige sykluser: ukjent modus, ugyldig dato, ukjent plass og fiender uten navn fjernes.
-export function cleanCycles(raw, modes) {
+export function cleanCycles(raw, modes, elementNames) {
   if (!Array.isArray(raw)) return [];
   const out = [];
   for (const c of raw) {
@@ -24,7 +25,7 @@ export function cleanCycles(raw, modes) {
     for (const h of c.halves) {
       if (!mode.halves.some((x) => x.slot === h?.slot)) continue;
       const enemies = (Array.isArray(h.enemies) ? h.enemies : []).filter((e) => str(e?.name)).map((e) => ({ name: str(e.name), boss: e.boss === true }));
-      const elements = (Array.isArray(h.elements) ? h.elements : []).map(str).filter(Boolean);
+      const elements = (Array.isArray(h.elements) ? h.elements : []).map(str).filter((e) => e && (!elementNames || elementNames.includes(e)));
       halves.push({ slot: h.slot, enemies, ...(elements.length ? { elements } : {}) });
     }
     if (halves.length) out.push({ mode: mode.name, start: str(c.start), source: str(c.source), halves });
@@ -87,10 +88,11 @@ export function share(rows) {
   return rows?.length ? rows.filter((r) => r.status === 'met').length / rows.length : 0;
 }
 
-// Fire eide figurer til en halvdel: element i `elements`, så andel mål nådd, så sjeldenhet, så navn. null med færre enn fire.
+// Fire eide figurer til en halvdel eller boss: element i `elements` (ikke i `avoid`), så andel mål nådd, så sjeldenhet, så navn. null med færre enn fire.
 export function suggestTeam(half, ctx, used = new Set()) {
   const want = half?.elements || [];
-  const pool = [...(ctx.owned || [])].filter((id) => ctx.chars?.[id] && !used.has(id));
+  const skip = half?.avoid || [];
+  const pool = [...(ctx.owned || [])].filter((id) => ctx.chars?.[id] && !used.has(id) && !skip.includes(ctx.chars[id].element));
   const key = (id) => [want.includes(ctx.chars[id].element) ? 1 : 0, share(ctx.rows?.[id]), ctx.chars[id].rarity || 0];
   pool.sort((a, b) => {
     const ka = key(a), kb = key(b);
@@ -188,3 +190,91 @@ export function evaluate({ game, endgame, teams, ctx, now }) {
     return { mode: mode.name, picked, halves };
   });
 }
+
+// --- Results (idea 100): the endgame result log, one row per cycle and mode. Pure, tested in test/endgame.test.mjs. ---
+export const { cleanLog, cleanRun, record, applyRun, hasRuns, MAX_RUNS, REPEAT } = shared;
+
+// The cycle a time falls in, { start, end } (ms, both fixed reset times), or null when the mode or its resets are unknown.
+export function cycleOf(game, modeName, at) {
+  if (!Number.isFinite(at)) return null;
+  const events = resetEvents(game, at - LOOK_AHEAD, at + LOOK_AHEAD).filter((e) => e.name === modeName).map((e) => e.at ?? e.day).sort((a, b) => a - b);
+  const start = events.filter((t) => t <= at).pop();
+  const end = events.find((t) => t > at);
+  return start === undefined || end === undefined ? null : { start, end };
+}
+
+const depthRank = (d) => (d?.floor ? d.floor * 10 + d.chamber : d?.act ? d.act : -1);
+const starsOf = (r) => (r.stars === null ? -1 : r.stars);
+// Best sure run first: most stars, then deepest, then newest.
+const bestFirst = (a, b) => starsOf(b) - starsOf(a) || depthRank(b.depth) - depthRank(a.depth) || b.at - a.at;
+
+// One row per cycle for a mode, newest cycle first: the best sure run of the cycle, or when the cycle only has unsure runs the
+// newest one. latest is the newest sure run of the cycle (null when there is none), which can differ from run. Runs outside any
+// known cycle are left out. [{ cycle: { start, end }, run, sure, latest }]
+export function resultRows(runs, game, modeName) {
+  const byCycle = new Map();
+  for (const run of Array.isArray(runs) ? runs : []) {
+    if (run?.mode !== modeName) continue;
+    const cycle = cycleOf(game, modeName, run.at);
+    if (!cycle) continue;
+    if (!byCycle.has(cycle.start)) byCycle.set(cycle.start, { cycle, runs: [] });
+    byCycle.get(cycle.start).runs.push(run);
+  }
+  return [...byCycle.values()].sort((a, b) => b.cycle.start - a.cycle.start).map(({ cycle, runs: list }) => {
+    const sure = list.filter((r) => r.sure).sort(bestFirst);
+    const run = sure[0] || [...list].sort((a, b) => b.at - a.at)[0];
+    const latest = [...sure].sort((a, b) => b.at - a.at)[0] || null;
+    return { cycle, run, sure: sure.length > 0, latest };
+  });
+}
+
+// Stats for the picked mode. stars: this cycle's best sure run, streak: cycles in a row at starsMax (counted back from the newest
+// cycle with a sure run, ended by a cycle that is not full, has no sure run or has no run at all), depth: of the newest sure run (the
+// latest reliable read, not the best one).
+// null means Unknown.
+export function resultStats(rows, starsMax, game, modeName, now) {
+  const list = Array.isArray(rows) ? rows : [];
+  const cur = cycleOf(game, modeName, now);
+  const mine = cur && list.find((r) => r.cycle.start === cur.start);
+  const stars = mine?.sure && mine.run.stars !== null ? mine.run.stars : null;
+  let streak = null;
+  if (Number.isInteger(starsMax)) {
+    streak = 0;
+    let prev = null;
+    for (const r of list.slice(Math.max(0, list.findIndex((x) => x.sure)))) {
+      if (!r.sure || r.run.stars !== starsMax || (prev && prev.cycle.start !== r.cycle.end)) break;
+      streak++;
+      prev = r;
+    }
+  }
+  const newest = list.find((r) => r.sure);
+  return { stars, streak, depth: newest ? (newest.latest || newest.run).depth : null };
+}
+
+export function depthText(depth) {
+  if (depth?.floor && depth?.chamber) return `Floor ${depth.floor}, chamber ${depth.chamber}`;
+  if (depth?.act) return `Act ${depth.act}`;
+  return 'Unknown';
+}
+
+// "16 Dec to 15 Jan": the cycle's first day to its last day (the day before the next reset).
+export function cycleText(cycle) {
+  if (!cycle) return 'Unknown';
+  const last = new Date(cycle.end);
+  last.setDate(last.getDate() - 1);
+  const day = (t) => `${dm(t, { day: 'numeric' })} ${dm(t, { month: 'short' })}`;
+  return `${day(cycle.start)} to ${day(last)}`;
+}
+
+// "36/36", or "Unknown" when the run has no stars.
+export const starsText = (run) => (run?.stars === null || run?.stars === undefined ? 'Unknown' : run.starsMax ? `${run.stars}/${run.starsMax}` : String(run.stars));
+
+// The "Read" cell: unsure runs are "Check", otherwise High (85 and up), Medium (70 to 84) or Not rated (no confidence).
+export function readLevel(run) {
+  if (!run?.sure) return { label: 'Check', chip: 'down' };
+  if (run.conf === null || run.conf === undefined) return { label: 'Not rated', chip: '' };
+  return run.conf >= 85 ? { label: 'High', chip: 'up' } : { label: 'Medium', chip: '' };
+}
+
+// The read date as muted text, "18 Dec".
+export const readDate = (at) => `${dm(at, { day: 'numeric' })} ${dm(at, { month: 'short' })}`;

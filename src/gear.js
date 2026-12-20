@@ -1,8 +1,11 @@
+import { propName } from './character.js';
 import shared from '../electron/gear.cjs';
+import checklist from '../electron/checklist.cjs';
+import parse from '../electron/scan-parse.cjs';
 
 // Rene hjelpere for Gear › Artifacts: hvem en nyskannet artefakt passer til (docs/specs/130.md). Testes i test/gear.test.mjs.
 // builds er nøklet på karakterens id: { [id]: { relics: [{ slot, set, ... }], sets? } }.
-export const { cleanWeapon, cleanGear, applyGear, signature } = shared;
+export const { cleanWeapon, cleanGear, applyGear, signature, pieceId } = shared;
 
 // Målstat -> artefaktens stat. Prosent-ATK/HP/DEF har ingen plass her: de har ingen grunnstat å regne mot.
 const PROP = {
@@ -72,14 +75,38 @@ export function rankFits(relic, builds, owned, targetsFor, limit = 3, nameOf = (
   return rows.slice(0, limit);
 }
 
-// Hvem som har artefakten nå: { owner, known }. Et merke fra brukeren vinner. Ellers er det karakteren den ble lest på,
-// så lenge hennes del i den slotten fortsatt er den samme; ellers er eieren ukjent.
+// One owner state per piece, shared by the scan card and the inventory table so they cannot disagree.
+// piece: { relic, char (character it was read on), owner (confirmed "Mark as", or null) }. Gives { owner, known, uncertain }:
+// owner is a character id or null; known is false for "Unknown owner"; uncertain means we cannot tell whether the piece
+// is free (never Fodder, never removable). known with no owner means nobody wears it.
+// Three states: known owner, confirmed unused (known, no owner, not uncertain) and unknown (uncertain). Only confirmed unused
+// may be Remove or Fodder.
+// A confirmed owner is trusted only when no build contradicts it: another build wearing the piece, the owner's own
+// same slot holding another piece, or the character it was read on now holding another piece in that slot.
+export function pieceOwner(piece, allBuilds, gearDemo, sample = gearDemo?.last) {
+  const builds = artifactBuilds(allBuilds, gearDemo, sample);
+  const relic = piece?.relic;
+  const sig = relic ? signature(relic) : null;
+  if (!sig) return { owner: null, known: false, uncertain: true };
+  const wearers = Object.entries(builds || {}).filter(([, b]) => (b?.relics || []).some((r) => signature(r) === sig)).map(([c]) => c);
+  const other = (char) => { const mine = char ? pieceIn(builds?.[char], relic.slot) : null; return !!mine && signature(mine) !== sig; };
+  if (piece.owner) {
+    const clash = wearers.some((c) => c !== piece.owner) || other(piece.owner) || (!!piece.char && piece.char !== piece.owner && other(piece.char));
+    return clash ? { owner: null, known: false, uncertain: true } : { owner: piece.owner, known: true, uncertain: false };
+  }
+  // Two builds hold the same signature: no unique owner, so never pick one by order.
+  if (wearers.length > 1) return { owner: null, known: false, uncertain: true };
+  if (wearers.length) return { owner: wearers[0], known: true, uncertain: false };
+  // Confirmed unused: no build holds it and nothing contradicts that. A piece read on a character screen is contradicted
+  // once that character no longer wears it (moved on, or no build loaded to tell), so we do not know who has it: unknown.
+  return piece.char || piece.unknown ? { owner: null, known: false, uncertain: true } : { owner: null, known: true, uncertain: false };
+}
+
 export function ownerStatus(last, builds) {
   if (!last?.relic) return { owner: null, known: false };
-  if (last.owner) return { owner: last.owner, known: true };
-  const piece = last.char ? pieceIn(builds?.[last.char], last.relic.slot) : null;
-  if (piece && signature(piece) === signature(last.relic)) return { owner: last.char, known: true };
-  return { owner: null, known: false };
+  const { owner, known } = pieceOwner(last, builds);
+  // A piece nobody wears still shows no owner on the card.
+  return { owner, known: known && !!owner };
 }
 
 const HALVES = [['abyssA', 1, 'first'], ['abyssB', 2, 'second']];
@@ -144,11 +171,155 @@ export function weaponStats(rows) {
     unusedFive: filterWeapons(unused, 'five').length };
 }
 
+// --- Artifact inventory (idea 96, docs/specs/96.md) ---
+
+// A signature can occur in both the player's gear and the sample builds.
+export function artifactBuilds(builds, gearDemo, sample) {
+  if (!builds) return undefined;
+  // buildsByChar also tags each sample build. Keep that protection for callers
+  // with just the character map and no outer demo flag.
+  const matches = b => !!(gearDemo?.builds || b?.demo) === !!sample;
+  if (Object.values(builds).every(matches)) return builds;
+  return Object.fromEntries(Object.entries(builds).filter(([, b]) => matches(b)));
+}
+
+// Every artifact Atlas knows: pieces read by the scanner plus the equipped pieces of the builds, one row each.
+// builds is keyed by character id (buildsByChar). Rows: [{ id, relic, wearer, wearerKnown, at, removable }], newest first.
+// wearer is a character id or null. wearerKnown is false only for "Unknown owner": the stored wearer no longer wears the piece.
+// last (optional) is the last scan: a confirmed owner that contradicts the builds makes that piece's owner uncertain.
+export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = null, gearDemo = {}) {
+  const lastSig = last?.relic ? signature(last.relic) : null;
+  const stateOf = (p, sample) => {
+    const same = sample === !!gearDemo.last && lastSig && signature(p.relic) === lastSig;
+    return pieceOwner({
+      relic: p.relic, char: p.char ?? null, unknown: p.unknown === true || (same && last.unknown === true),
+      owner: same ? last.owner ?? null : null,
+    }, builds, gearDemo, sample);
+  };
+  const worn = new Map();
+  for (const [char, build] of Object.entries(builds || {})) {
+    for (const relic of build?.relics || []) {
+      const sig = signature(relic);
+      if (sig && !worn.has(sig)) worn.set(sig, { char, relic, sample: !!(gearDemo.builds || build.demo), at: Number.isFinite(build.scanned) ? build.scanned : 0 });
+    }
+  }
+  const rows = [];
+  const seen = new Set();
+  const push = (id, relic, at, st) => rows.push({ id, relic, wearer: st.owner, wearerName: st.owner ? nameOf(st.owner) : null, wearerKnown: st.known, ownerUncertain: st.uncertain, at, removable: !st.owner && !st.uncertain });
+  for (const p of pieces) {
+    const sig = signature(p.relic);
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    push(p.id, p.relic, p.at, stateOf(p, p.id.startsWith('demo-')));
+  }
+  for (const [sig, w] of worn) {
+    if (seen.has(sig)) continue;
+    const id = (w.sample ? 'demo-' : '') + pieceId(w.relic);
+    push(id, w.relic, w.at, stateOf({ relic: w.relic, char: w.char }, w.sample));
+  }
+  return rows.sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1));
+}
+
+// Verdict for one row, first match wins. Candidates are owned characters with at least one target.
+// targetsFor(id) gives { stat: { min, max } }. Atlas suggests; nothing is changed in the game.
+export function verdict(row, builds, owned, targetsFor, nameOf = (id) => id) {
+  if (row.wearer && row.wearerKnown) return { kind: 'keep', reason: 'In use' };
+  // An uncertain owner is never judged: it is neither Fodder nor removable.
+  if (row.ownerUncertain) return { kind: 'unknown', reason: 'Owner unknown: scan the character to judge this piece' };
+  const candidates = [...new Set(owned || [])].filter((id) => Object.keys(targetsFor(id) || {}).length);
+  const top = rankFits(row.relic, builds, candidates, targetsFor, 1, nameOf)[0];
+  if (top?.kind === 'upgrade') return { kind: 'keep', reason: `Upgrade for ${nameOf(top.char)}` };
+  if (!candidates.length) return { kind: 'unknown', reason: 'Add a build target to judge this piece' };
+  if (row.relic.rarity != null && row.relic.rarity <= 4) return { kind: 'fodder', reason: '4-star or lower' };
+  const used = candidates.some((id) => Object.keys(targetsFor(id) || {}).some((key) => slotValue(row.relic, key) > 0));
+  return used ? { kind: 'maybe', reason: 'Might fit later' } : { kind: 'fodder', reason: 'No target uses these stats' };
+}
+
+// Substat props that any candidate's target uses (shown as strong chips).
+export function usedProps(owned, targetsFor) {
+  const out = new Set();
+  for (const id of new Set(owned || [])) for (const key of Object.keys(targetsFor(id) || {})) if (PROP[key]) out.add(PROP[key]);
+  return out;
+}
+
+export const FILTERS = [['all', 'All pieces'], ['keep', 'Keep'], ['maybe', 'Maybe'], ['fodder', 'Fodder']];
+export const PAGE = 50;
+
+// Items are { row, verdict }. "All pieces" shows everything, including pieces with no verdict.
+export const filterInventory = (items, filter) => (filter === 'all' ? items : items.filter((i) => i.verdict.kind === filter));
+
+// Counts for the stats row. verdicts is parallel to rows. "Unused" is every row nobody wears whose owner is certain:
+// "Unknown owner" rows are never counted as Unused. "fodder" counts the Fodder verdicts.
+export function invStats(rows, verdicts) {
+  const equipped = rows.filter((r) => r.wearer).length;
+  const unused = rows.filter((r) => !r.wearer && !r.ownerUncertain).length;
+  return { read: rows.length, equipped, unused, fodder: verdicts.filter((v) => v?.kind === 'fodder').length };
+}
+
+// Runs logged and 5-star pieces per run. perRun is null with no runs.
+export function runStats(runs = []) {
+  const n = runs.length;
+  return { runs: n, perRun: n ? runs.reduce((sum, r) => sum + r.five, 0) / n : null };
+}
+
+// The last `weeks` game weeks, oldest first: [{ week, runs, perRun }]. week is the date the game week started (reset = game.checklist.reset).
+export function runsByWeek(runs = [], reset, now, weeks = 8) {
+  const current = checklist.gameWeek(now, reset);
+  if (!current) return [];
+  const start = Date.parse(current + 'T00:00:00Z');
+  const keys = Array.from({ length: weeks }, (_, i) => new Date(start - (weeks - 1 - i) * 7 * 86_400_000).toISOString().slice(0, 10));
+  const by = new Map(keys.map((k) => [k, []]));
+  for (const r of runs) by.get(checklist.gameWeek(r.at, reset))?.push(r);
+  return keys.map((week) => ({ week, ...runStats(by.get(week)) }));
+}
+
+// Runs per domain, most runs first, "Unknown" (no domain read) last. Names are grouped with norm; the newest spelling is shown.
+export function runsByDomain(runs = []) {
+  const groups = new Map();
+  for (const r of [...runs].sort((a, b) => a.at - b.at)) {
+    const key = r.domain ? parse.norm(r.domain) || 'unknown' : 'unknown';
+    const g = groups.get(key) || { name: 'Unknown', list: [] };
+    if (key !== 'unknown') g.name = r.domain;
+    g.list.push(r);
+    groups.set(key, g);
+  }
+  return [...groups.entries()]
+    .map(([key, g]) => ({ name: g.name, unknown: key === 'unknown', ...runStats(g.list) }))
+    .sort((a, b) => a.unknown - b.unknown || b.runs - a.runs || a.name.localeCompare(b.name))
+    .map(({ unknown, ...rest }) => rest);
+}
+
+// Capture the source from the rendered row. The latest state can already be in another demo mode.
+export function followSource(state, gameId, rowId) {
+  if (rowId == null) return state.gearDemo?.last ? 'demo' : 'personal';
+  if (rowId.startsWith('demo-')) return 'demo';
+  const stored = state.gear?.[gameId]?.pieces?.some(p => p.id === rowId);
+  return !stored && state.builds?.[gameId]?.demo ? 'demo' : 'personal';
+}
+
 // Demo copies never enter IPC. Owner changes keep their existing optimistic update.
 // Real weapon changes wait for main's IDs, including the first add over sample rows.
-export function planGearChange(state, gameId, value) {
+export function planGearChange(state, gameId, value, source) {
   const action = shared.rendererAction(state.games, gameId, value);
   if (!action) return null;
+  if (['follow', 'link', 'reject', 'unfollow'].includes(action)) {
+    if (action === 'follow' && source !== 'demo' && source !== 'personal') return null;
+    const sample = action === 'follow' ? source === 'demo' : value[action].startsWith('demo-');
+    if (!sample) return { persist: true, gear: null };
+    if (state.settings?.demo === false) return null;
+    const gear = applyGear(state.gear, [gameId], gameId, value);
+    if (!gear) return null;
+    if (action === 'follow') {
+      const t = gear[gameId].tracked.at(-1);
+      t.id = 'demo-' + t.id;
+    }
+    return { persist: false, gear };
+  }
+  if (action === 'removePiece' || action === 'removeRun') {
+    const sample = action === 'removePiece' ? value.removePiece.startsWith('demo-') : !!state.gearDemo?.runs;
+    const gear = applyGear(state.gear, [gameId], gameId, value, state.owned?.[gameId]);
+    return gear && { persist: !sample, gear };
+  }
   if (action === 'worn') {
     const owned = state.owned?.[gameId];
     if (state.sampleOwned?.includes(gameId) || !Array.isArray(owned) || !owned.includes(value.worn.char)) return null;
@@ -175,11 +346,12 @@ export function withSavedWeapons(state, gameId, weapons) {
 export function createGearSync(call, setState) {
   let issued = 0;
   const shown = new Map();
-  return async (state, gameId, value) => {
-    const change = planGearChange(state, gameId, value);
+  return async (state, gameId, value, source) => {
+    const change = planGearChange(state, gameId, value, source);
     if (!change) return false;
+    const history = ['follow', 'link', 'reject', 'unfollow'].some(k => k in value);
     if (change.gear) {
-      const field = 'owner' in value ? 'last' : 'weapons';
+      const field = history ? 'tracked' : 'owner' in value ? 'last' : 'removePiece' in value ? 'pieces' : 'removeRun' in value ? 'runs' : 'weapons';
       setState(prev => withGearField(prev, gameId, field, change.gear[gameId][field]));
     }
     if (!change.persist) return true;
@@ -188,10 +360,11 @@ export function createGearSync(call, setState) {
     if (change.gear) return reply !== false;
     const worn = 'worn' in value;
     if (worn ? !reply || typeof reply !== 'object' || Array.isArray(reply) : !Array.isArray(reply)) return false;
-    const key = gameId + (worn ? ':worn' : ':weapons');
+    const key = gameId + (history ? ':tracked' : worn ? ':worn' : ':weapons');
     if (ticket <= (shown.get(key) ?? 0)) return true;
     shown.set(key, ticket);
     setState(prev => {
+      if (history) return withGearField(prev, gameId, 'tracked', reply);
       if (!worn) return withSavedWeapons(prev, gameId, reply);
       if (prev.sampleOwned?.includes(gameId)) return prev;
       return withGearField(prev, gameId, 'worn', reply);
@@ -328,4 +501,67 @@ export async function savePiece(write, close, showError) {
   try { saved = await write(); } catch { /* report the failure below */ }
   if (saved) close();
   else showError('Could not save changes. Try again.');
+}
+
+export const { MAX_TRACKED, rollLevel, pendingId } = shared;
+
+// Only equal measurements on both sides prove a value at an unread roll level.
+export function historyRows(tracked) {
+  const snaps = tracked?.snaps || [];
+  if (!snaps.length) return { cols: [], rows: [], firstLevel: null };
+  const cols = snaps.at(-1).subs.map(s => s.prop);
+  const firstLevel = rollLevel(snaps[0].level);
+  const rows = [];
+  let previous = null;
+  for (const snap of snaps) {
+    const level = rollLevel(snap.level);
+    const current = new Map(snap.subs.map(s => [s.prop, s.value]));
+    if (previous) {
+      for (let missed = previous.level + 4; missed < level; missed += 4) {
+        const cells = cols.map(prop => {
+          const value = previous.values.get(prop);
+          return value !== undefined && value === current.get(prop)
+            ? { prop, value, state: 'value' } : { prop, value: null, state: 'unknown' };
+        });
+        rows.push({ level: missed, read: false, cells });
+      }
+    }
+    const changed = previous && level === previous.level + 4
+      ? cols.filter(prop => current.has(prop) && current.get(prop) !== previous.values.get(prop)) : [];
+    const rolled = changed.length === 1 ? changed[0] : null;
+    const cells = cols.map(prop => ({
+      prop, value: current.get(prop) ?? null,
+      state: !current.has(prop) ? 'none' : prop === rolled ? 'rolled' : 'value',
+    }));
+    rows.push({ level, read: true, cells });
+    previous = { level, values: current };
+  }
+  return { cols, rows, firstLevel };
+}
+
+export function followRequest(relic, char, known) {
+  return known ? { follow: relic, char } : { follow: relic };
+}
+
+export function wearerLines(tracked, nameOf = id => id) {
+  const name = w => w.unknown ? 'Unknown owner' : w.char ? nameOf(w.char) : 'Not equipped';
+  return {
+    now: name(tracked.wearers.at(-1)),
+    earlier: tracked.wearers.slice(0, -1).map(w => ({ name: name(w), until: w.last })),
+  };
+}
+
+export function trackedTitle({ base, snaps }) {
+  return [base.setName || 'Unknown set', slotName(base.slot), propName(snaps.at(-1).main.prop)].join(' \u00b7 ');
+}
+
+export function followState(relic, tracked = []) {
+  if (shared.matchRead(tracked, relic).some(m => m.kind === 'same')) return 'following';
+  return tracked.length >= MAX_TRACKED ? 'full' : 'free';
+}
+
+export function pendingText({ pending }, nameOf = id => id) {
+  if (!pending) return '';
+  const wearer = pending.char ? ' on ' + nameOf(pending.char) : '';
+  return `Read at level ${pending.relic.level}${wearer}. Is this the same piece?`;
 }

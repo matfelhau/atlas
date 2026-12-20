@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { render, classes } from './helpers/render.mjs';
 import {
   CHANGELOG, AREAS, baseVersion, isPreviewVersion, pickVersion, counts, groupByArea, dateText, changesText,
-  versionSub, seenKey, hasUnseen, versionLabel, updateText, problems,
+  versionSub, seenKey, seenOnShow, MAX_ITEMS, hasUnseen, versionLabel, updateText, problems,
 } from '../src/changelog.js';
 import { search } from '../src/nav.js';
 
@@ -36,8 +36,25 @@ test('format check catches the usual mistakes', () => {
     { version: '0.9.0', status: 'preview', date: '2027-01-01', highlights: [], items: [] },
   ];
   const p = problems(bad).join('\n');
-  for (const re of [/x\.y\.z/, /status must be/, /YYYY-MM-DD/, /at most 3/, /title and text/, /bad area "Nowhere"/, /bad type "oops"/, /no full stop/, /capital letter/, /duplicate line/, /only the newest/, /at least one item/, /newest version must come first/]) assert.match(p, re);
+  for (const re of [/x\.y\.z/, /status must be/, /YYYY-MM-DD/, /at most 3/, /title and text/, /bad area "Nowhere"/, /bad type "oops"/, /no full stop/, /capital letter/, /duplicate line/, /preview versions must come before released/, /at least one item/, /newest version must come first/]) assert.match(p, re);
   assert.match(problems([log[0], log[0]]).join('\n'), /duplicate version/);
+});
+
+test('the log is split into versions: several previews on top, a cap per version', () => {
+  const many = Array.from({ length: MAX_ITEMS + 1 }, (_, i) => it('new', 'Home', `Line ${i}`));
+  const v = (version, status, date, items) => ({ version, status, date, highlights: [], items });
+  assert.deepEqual(problems([v('0.2.1', 'preview', '2027-01-11', [it('new', 'Home', 'A')]), log[0], log[1]]), []);
+  assert.match(problems([v('0.2.1', 'preview', '2027-01-11', many)]).join('\n'), /at most \d+ lines per version/);
+  assert.deepEqual(problems([v('0.2.1', 'preview', '2027-01-11', many.slice(0, MAX_ITEMS))]), []);
+  assert.match(problems([log[1], v('0.0.9', 'preview', '2026-12-01', [it('new', 'Home', 'A')])]).join('\n'), /preview versions must come before released/);
+});
+
+test('the real changelog keeps every version under the cap and the newest preview is the next patch', () => {
+  for (const e of CHANGELOG) assert.ok(e.items.length <= MAX_ITEMS, `${e.version} has ${e.items.length} lines`);
+  const pkg = require('../package.json');
+  const [ma, mi, pa] = pkg.version.split('.').map(Number);
+  if (CHANGELOG[0].status === 'preview') assert.equal(CHANGELOG[0].version, `${ma}.${mi}.${pa + 1}`);
+  else assert.equal(CHANGELOG[0].version, pkg.version);
 });
 
 test('versions: base, preview and which one to open', () => {
@@ -74,6 +91,16 @@ test('dates and labels', () => {
   assert.equal(versionLabel('0.1.3-preview.186'), 'Atlas 0.1.3 Preview');
   assert.equal(versionLabel('0.1.2'), 'Atlas 0.1.2');
   assert.equal(versionLabel(undefined), 'Atlas');
+});
+
+test('the dot is only cleared when the installed version is shown', () => {
+  // På 0.2.0 Preview: en eldre versjon via lenke rører ikke prikken; 0.2.0 i lista fjerner den.
+  assert.equal(seenOnShow(log[1], '0.2.0-preview.4', log), null);
+  assert.equal(seenOnShow(log[0], '0.2.0-preview.4', log), seenKey('0.2.0-preview.4', log));
+  assert.equal(seenOnShow(log[1], '0.1.0', log), seenKey('0.1.0', log));
+  assert.equal(seenOnShow(log[0], '0.1.0', log), null);
+  assert.equal(seenOnShow(null, '0.2.0', log), null);
+  assert.equal(seenOnShow(log[0], '', log), seenKey('', log));
 });
 
 test('the footer dot: unseen until the newest version and item count are seen', () => {

@@ -25,6 +25,7 @@ import Exploration from './Exploration.jsx';
 import Endgame from './Endgame.jsx';
 import ModeRuns from './ModeRuns.jsx';
 import GearWeapons from './GearWeapons.jsx';
+import { followSource } from '../gear.js';
 import GearArtifacts from './GearArtifacts.jsx';
 import GearRolls from './GearRolls.jsx';
 import GameToday from './GameToday.jsx';
@@ -33,7 +34,9 @@ import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
 import HallOfFame from './HallOfFame.jsx';
 import Collection from './Collection.jsx';
+import GameCollections from './GameCollections.jsx';
 import Scanner from './Scanner.jsx';
+import SeasonBoard from './SeasonBoard.jsx';
 import RosterGaps from './RosterGaps.jsx';
 import CharacterNotes from './CharacterNotes.jsx';
 import PatchChanges from './PatchChanges.jsx';
@@ -43,10 +46,11 @@ import { menuFor, resolve, pick } from '../workspace.js';
 import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
+import { listIsDemo, wishlistReal } from '../wishlistSync.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -68,7 +72,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
   }, [lastKey, game.id, lastPage]);
   const setMine = (id, selected) => setOwned(game.id, id, selected);
   const wish = state.wishlist?.[game.id] || [];
-  const setWish = (ids) => setWishlist(game.id, ids);
+  const setWish = (ids, picked) => setWishlist(game.id, ids, picked);
 
   // #/game/<spill>/characters/<id>/<fane>: egen side for én karakter.
   const char = current === 'characters' && route.item ? mod.find(route.item) : null;
@@ -96,7 +100,9 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
             </div>
           )}
 
-      {current === 'gallery' ? (
+      {current === 'board' ? (
+        <SeasonBoard game={game} value={state.seasonBoard?.[game.id]} setValue={(v) => setSeasonBoard(game.id, v)} />
+      ) : current === 'gallery' ? (
         <Gallery key={game.id} gameId={game.id} mod={mod} state={state} />
       ) : current === 'characters' && view === 'ranks' ? (
         <Ranks key={game.id} game={game} state={state} mod={mod} setRank={setRank} />
@@ -110,7 +116,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'characters' && view === 'patch-changes' ? (
         <PatchChanges game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} demoRows={state.settings?.demo ? state.patchChangesDemo : null} />
       ) : current === 'characters' ? (
-        <Characters gameName={game.short || game.name} view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : char?.name ?? route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
+        <Characters gameName={game.short || game.name} wishDemo={listIsDemo(state, game.id)} wishReal={wishlistReal(state, game.id)} view={view} story={state.story?.[game.id]} storyDemo={state.storyDemo} key={route.item} gameId={game.id} mod={mod} query={view === 'story' ? item : char?.name ?? route.item} owned={owned} builds={state.builds?.[game.id]} setOwned={setMine} wish={wish} setWish={setWish} pins={state.pins} togglePin={(cid) => togglePin(game.id, cid)} teams={state.teams?.[game.id]} scannerOn={!!state.settings?.scanner} playing={(state.playing || []).includes(game.id)} />
       ) : current === 'plan' && view === 'goals' ? (
         <Goals breaks={state.breaks} game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
@@ -120,11 +126,11 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'exploration' ? (
         <Exploration game={game} progress={state.progress?.[game.id]} demo={(state.areasDemo || []).includes(game.id)} />
       ) : current === 'endgame' ? (
-        <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} />
+        <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} results={state.endgameLog?.[game.id]} scannerOn={!!state.settings?.scanner} setRun={setEndgameRun} targets={state.endgameLog?.[game.id]?.targets} setTarget={value => setTarget(game.id, value)} />
       ) : current === 'mode-runs' ? (
         <ModeRuns game={game} state={state} setModeRuns={window.atlas.setModeRuns} />
       ) : current === 'pulls' && view === 'savings' ? (
-        <Savings game={game} walletLog={state.walletLog?.[game.id]} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
+        <Savings game={game} wishlistDemo={(state.wishlistDemo || []).includes(game.id)} demoPulls={(state.pullsDemo || []).includes(game.id)} walletLog={state.walletLog?.[game.id]} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} setSettings={(v) => setSavings(game.id, v)} wishlist={wish} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'plan' ? (
         <Prep game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wishlist={wish} plan={state.plan?.[game.id]} events={buildEvents(game.id, state.eventFeed?.[game.id], state.events?.[game.id])} />
       ) : current === 'gear' && view === 'weapons' ? (
@@ -132,13 +138,18 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'gear' && view === 'rolls' ? (
         <GearRolls game={game} state={state} mod={mod} setGear={setGear} />
       ) : current === 'gear' ? (
-        <GearArtifacts game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} />
+        <GearArtifacts view={view} gearDemo={{ ...state.gearDemo, builds: !!state.builds?.[game.id]?.demo }} tracked={state.gear?.[game.id]?.tracked || []}
+          follow={(request, rowId) => setGear(game.id, request, followSource(state, game.id, rowId))} unfollow={id => setGear(game.id, { unfollow: id })}
+          link={id => setGear(game.id, { link: id })} reject={id => setGear(game.id, { reject: id })}
+          game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} pieces={state.gear?.[game.id]?.pieces || []} runs={state.gear?.[game.id]?.runs || []} removePiece={(id) => setGear(game.id, { removePiece: id })} removeRun={(at) => setGear(game.id, { removeRun: at })} />
       ) : current === 'teams' ? (
         <Teams gameId={game.id} builds={state.builds?.[game.id]} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
       ) : current === 'versions' && view === 'recap' ? (
         <Recap game={game} state={state} feats={feats} currency={mod?.events?.currency} />
       ) : current === 'versions' ? (
         <Versions game={game} sessions={state.sessions} view={view} mod={mod} ticks={state.updateDay?.[game.id]} setTick={(v, id, done) => setUpdateDay(game.id, v, id, done)} board={state.livestream?.[game.id]} setBoard={(v, b) => setLivestream(game.id, v, b)} />
+      ) : current === 'collections' ? (
+        <GameCollections game={game} dex={state.dex?.[game.id]} sample={!!state.dexDemo} setDex={setDex} readDex={(id) => window.atlas.readDex(id)} />
       ) : current === 'collection' ? (
         <Collection state={state} setObtained={setObtained} gameId={game.id} />
       ) : current === 'scanner' ? (
@@ -152,7 +163,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'journal' && view === 'plan' ? (
         <SessionPlan game={game} value={state.sessionPlan?.[game.id]} sessions={s.list} checks={state.checklist?.checks} setPlan={(v) => setSessionPlan(game.id, v)} setCheck={setCheck} />
       ) : current === 'today' ? (
-        <GameToday game={game} realm={state.realm} cooldowns={state.cooldowns} checks={state.checklist?.checks} setCooldown={setCooldown} demo={!!state.settings?.demo} scannerOn={!!state.settings?.scanner} />
+        <GameToday game={game} realm={state.realm} cooldowns={state.cooldowns} checks={state.checklist?.checks} setCooldown={setCooldown} daily={state.dailyRead?.[game.id]} resolve={resolveDaily} demo={!!state.settings?.demo} scannerOn={!!state.settings?.scanner} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} away={state.away} setAway={setAway} />
       ) : current === 'pulls' && view === 'spending' ? (

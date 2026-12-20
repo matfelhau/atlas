@@ -195,3 +195,64 @@ test('livestream: warns within 21 days with no entry, quiet beyond, info for an 
   // no patches: nothing to check
   assert.deepEqual(ls([game({})]), []);
 });
+
+test('checkBosses: info for missing advice, warn for an unknown weekly boss, ok when all have advice', () => {
+  const { checkBosses } = require('../electron/data-check.cjs');
+  const none = checkBosses({ bosses: [] }, ['a', 'b']);
+  assert.deepEqual(none.map((f) => [f.level, f.text]), [['info', '2 bosses have no element advice']]);
+  const mixed = checkBosses({ bosses: [{ id: 'a', kind: 'weekly', elements: ['Pyro'] }, { id: 'gone', kind: 'weekly', elements: ['Pyro'] }, { id: 'w', kind: 'world' }] }, ['a', 'b']);
+  assert.deepEqual(mixed.map((f) => [f.level, f.text]), [['warn', 'Advice for unknown weekly boss gone'], ['info', '2 bosses have no element advice']]);
+  const ok = checkBosses({ bosses: [{ id: 'a', kind: 'weekly', avoid: ['Pyro'] }, { id: 'w', kind: 'world', elements: ['Hydro'] }] }, ['a']);
+  assert.deepEqual(ok.map((f) => f.level), ['ok']);
+  assert.deepEqual(checkBosses(null, null).map((f) => f.level), ['ok']);
+  const all = checkData({ games: [], bosses: { bosses: [] }, weeklyIds: ['a'], now: NOW });
+  assert.equal(all.filter((f) => f.what === 'bosses').length, 1);
+});
+
+test('checkBosses: duplicate weekly ids (many materials per boss) count each boss once', () => {
+  const { checkBosses } = require('../electron/data-check.cjs');
+  const ids = ['a', 'a', 'a', 'b', 'b', 'c'];
+  assert.deepEqual(checkBosses({ bosses: [] }, ids).map((f) => f.text), ['3 bosses have no element advice']);
+  const some = checkBosses({ bosses: [{ id: 'a', kind: 'weekly', elements: ['Pyro'] }] }, ids);
+  assert.deepEqual(some.map((f) => f.text), ['2 bosses have no element advice']);
+});
+
+test('checkBosses: an unknown element is a warning and does not count as advice', () => {
+  const { checkBosses } = require('../electron/data-check.cjs');
+  const out = checkBosses({ bosses: [{ id: 'a', kind: 'weekly', elements: ['Imaginary'] }, { id: 'w', kind: 'world', avoid: ['Quantum', 'Pyro'] }] }, ['a'], 'genshin', ['Pyro', 'Hydro']);
+  assert.deepEqual(out.map((f) => [f.level, f.text]), [['warn', 'Unknown element Imaginary for boss a'], ['warn', 'Unknown element Quantum for boss w'], ['info', '1 bosses have no element advice']]);
+  assert.equal(out.some((f) => f.level === 'ok'), false);
+});
+
+test('scripts/data-check.cjs runs in a plain Node process without crashing on import (offline)', () => {
+  const { spawnSync } = require('node:child_process');
+  const path = require('node:path');
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'data-check.cjs'), '--offline'], {
+    encoding: 'utf8', timeout: 60000, env: { ...process.env, NODE_OPTIONS: '' },
+  });
+  assert.doesNotMatch(r.stderr, /ERR_IMPORT_ATTRIBUTE_MISSING|ERR_MODULE_NOT_FOUND|SyntaxError/);
+  assert.match(r.stdout, /Star Rail characters: HoYoWiki check skipped/, r.stderr);
+});
+
+test('genshin element names in the CommonJS data file match the UI list', async () => {
+  const names = require('../src/data/genshin-elements.json');
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'games', 'genshin.js'), 'utf8');
+  const ui = [...src.slice(src.indexOf('export const ELEMENTS'), src.indexOf('const ICON')).matchAll(/\['(\w+)', '\w+'\]/g)].map((m) => m[1]);
+  assert.deepEqual(names, ui);
+});
+
+// Idé 136: faste månedlige frister i spillfilen gir info-rader som ber om bekreftelse; tom eller manglende liste gir ingen.
+test('checkExpiring: shop and claim entries give info rows, empty or missing expiring gives none', () => {
+  const expiring = [
+    { id: 'shop', name: "Paimon's Bargains", kind: 'shop', monthly: 1, at: '04:00 UTC+1' },
+    { id: 'pass', name: 'Battle pass', kind: 'claim', monthly: 15, at: '04:00 UTC+1' },
+  ];
+  const rows = checkData({ games: [game({ expiring })], now: NOW }).filter((r) => r.what === 'expiring');
+  assert.deepEqual(rows, [
+    { level: 'info', game: 'g', what: 'expiring', text: "Paimon's Bargains: shop closes on day 1 at 04:00 UTC+1. Confirm this against the game." },
+    { level: 'info', game: 'g', what: 'expiring', text: 'Battle pass: claim ends on day 15 at 04:00 UTC+1. Confirm this against the game.' },
+  ]);
+  assert.deepEqual(checkData({ games: [game({ expiring: [] })], now: NOW }).filter((r) => r.what === 'expiring'), []);
+  assert.deepEqual(checkData({ games: [game()], now: NOW }).filter((r) => r.what === 'expiring'), []);
+  assert.deepEqual(checkData({ games: [game({ expiring: 'x' })], now: NOW }).filter((r) => r.what === 'expiring'), [], 'not a list');
+});

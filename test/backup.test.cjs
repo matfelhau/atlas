@@ -831,6 +831,45 @@ test('restoreFlow: a game polled between preview and confirm still restores', as
   assert.notEqual(r?.stale, true);
 });
 
+// ---- protectedNames (idé 163) ----
+const packAt = (atMs) => ({ format: 1, at: atMs, version: '', files: { 'atlas-data.json': DATA } });
+const putB = (dir, name, atMs) => { fs.mkdirSync(path.join(dir, Backup.DIR), { recursive: true }); fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify(packAt(atMs))); };
+
+test('protectedNames: none, one, several kinds, unreadable newest', () => {
+  const dir = tmp();
+  assert.deepEqual(Backup.protectedNames(dir), []);
+  putB(dir, Backup.fileName('daily', at(10)), at(10));
+  assert.deepEqual(Backup.protectedNames(dir), [Backup.fileName('daily', at(10))]);
+  putB(dir, Backup.fileName('restore', at(11)), at(11));
+  putB(dir, Backup.fileName('manual', at(12)), at(12));
+  assert.deepEqual(Backup.protectedNames(dir), [Backup.fileName('manual', at(12)), Backup.fileName('restore', at(11))]);
+  // newest file is unreadable: the newest readable one is protected instead
+  fs.writeFileSync(path.join(dir, Backup.DIR, Backup.fileName('manual', at(14))), '{broken');
+  assert.equal(Backup.protectedNames(dir)[0], Backup.fileName('manual', at(12)));
+  // newest backup is a restore copy: one name only
+  putB(dir, Backup.fileName('restore', at(15)), at(15));
+  assert.deepEqual(Backup.protectedNames(dir), [Backup.fileName('restore', at(15))]);
+});
+
+test('prune never removes a protected name, also when the clock is set back', () => {
+  const dir = tmp();
+  // A restore copy whose bundle time is the newest, but whose name sorts oldest (clock set back).
+  const old = Backup.fileName('restore', at(1));
+  putB(dir, old, at(28));
+  for (let d = 2; d <= 8; d++) putB(dir, Backup.fileName('restore', at(d)), at(d));
+  assert.equal(Backup.protectedNames(dir)[0], old);
+  Backup.prune(dir);
+  assert.ok(files(dir).includes(old));
+  assert.equal(files(dir).filter((n) => n.includes('restore')).length, 5);
+  // 20 daily backups: the newest readable and the newest restore copy stay
+  const d2 = tmp();
+  putB(d2, Backup.fileName('restore', at(1)), at(1));
+  for (let d = 1; d <= 20; d++) Backup.create(d2, 'daily', { at: at(d) });
+  const names = Backup.protectedNames(d2);
+  for (const n of names) assert.ok(files(d2).includes(n));
+  assert.ok(files(d2).includes(Backup.fileName('restore', at(1))));
+});
+
 test('rank-only game additions and removals appear in restore previews', () => {
   const ranks = { hsr: { 'march-7th': { rank: 0, at: 100, src: 'manual' } } };
   assert.equal(Backup.compare(pack({ ranks: [] }), cur({})).ok, false);
@@ -838,9 +877,189 @@ test('rank-only game additions and removals appear in restore previews', () => {
   assert.equal(Backup.compare(pack({}), cur({ ranks })).groups.removed.games.count, 1);
 });
 
+// scanner-games: a backup whose only game content is scanned.hsr must list Star Rail, and restore must return it unchanged.
+test('scanned is a game section; a backup with only scanned.hsr shows Star Rail in compare and the restore preview, and restores unchanged', async () => {
+  assert.ok(Backup.GAME_SECTIONS.includes('scanned'));
+  assert.ok(!Backup.OTHER_SECTIONS.includes('scanned'));
+  const scanned = { hsr: { seele: { level: 80, levelMax: 80, stats: { crit_rate: 12.5 }, weapon: { name: 'In the Night', id: 20000, level: 70, rank: 1 }, at: 1765000000000 } } };
+  const sr = { id: 'hsr', name: 'hsr' };
+  const added = Backup.compare(pack({ scanned }), cur({}), nm);
+  assert.deepEqual(added.groups.added.games.rows, [sr]);
+  assert.equal(added.groups.removed.games.count, 0);
+  const removed = Backup.compare(pack({}), cur({ scanned }), nm);
+  assert.deepEqual(removed.groups.removed.games.rows, [sr]);
+  assert.equal(removed.groups.added.games.count, 0);
+
+  const dir = tmp();
+  write(dir, 'atlas-data.json', { version: 1, sessions: [], scanned });
+  const name = Backup.create(dir, 'manual', { at: at(14) });
+  write(dir, 'atlas-data.json', { version: 1, sessions: [] });
+  const preview = Backup.compare(Backup.raw(dir, name), cur({}), nm);
+  assert.deepEqual(preview.groups.added.games.rows, [sr]);
+  const ok = await Backup.restoreFlow(dir, name, { confirmed: true, at: at(15) });
+  assert.equal(ok, true);
+  assert.deepEqual(read(dir, 'atlas-data.json').scanned, scanned);
+});
+
+// ---- Only copies that inspect() accepts are protected or counted (idé 163 review) ----
+const putBad = (dir, name, atMs) => { fs.mkdirSync(path.join(dir, Backup.DIR), { recursive: true }); fs.writeFileSync(path.join(dir, Backup.DIR, name), JSON.stringify({ format: 1, at: atMs, version: '', files: { 'atlas-data.json': { ...DATA, version: {} } } })); };
+
+test('protectedNames skips a newer archive that passes valid() but fails inspect()', () => {
+  const dir = tmp();
+  putB(dir, Backup.fileName('daily', at(10)), at(10));
+  putB(dir, Backup.fileName('restore', at(11)), at(11));
+  putBad(dir, Backup.fileName('manual', at(12)), at(12));
+  putBad(dir, Backup.fileName('restore', at(13)), at(13));
+  assert.equal(Backup.inspect(JSON.parse(fs.readFileSync(path.join(dir, Backup.DIR, Backup.fileName('manual', at(12))), 'utf8'))).ok, false);
+  assert.deepEqual(Backup.protectedNames(dir), [Backup.fileName('restore', at(11))]);
+});
+
+test('prune never deletes the last restorable copy when newer archives have version: {}', () => {
+  const dir = tmp();
+  putB(dir, Backup.fileName('daily', at(1)), at(1)); // the only restorable daily copy
+  for (let d = 2; d <= 20; d++) putBad(dir, Backup.fileName('daily', at(d)), at(d));
+  Backup.prune(dir);
+  assert.ok(files(dir).includes(Backup.fileName('daily', at(1))));
+  // Damaged copies do not use up the quota either: all restorable ones within KEEP survive.
+  const d2 = tmp();
+  for (let d = 1; d <= 14; d++) putB(d2, Backup.fileName('daily', at(d)), at(d));
+  for (let d = 15; d <= 28; d++) putBad(d2, Backup.fileName('daily', at(d)), at(d));
+  Backup.prune(d2);
+  for (let d = 1; d <= 14; d++) assert.ok(files(d2).includes(Backup.fileName('daily', at(d))), String(d));
+});
+
 test('mode logs count as game data even without any recorded sessions', () => {
   const { modeRuns } = require('./fixtures/data/0.1.88-mode-runs.json');
   assert.equal(Backup.compare(pack({ modeRuns: [] }), cur({})).ok, false);
   assert.equal(Backup.compare(pack({ modeRuns }), cur({})).groups.added.games.count, 1);
   assert.equal(Backup.compare(pack({}), cur({ modeRuns })).groups.removed.games.count, 1);
+});
+
+// ---- Review: one validated read for protection and retention ----
+test('prune postpones deletion under alternating read errors (oldest name, newest timestamp)', () => {
+  const dir = tmp();
+  const oldName = Backup.fileName('daily', at(1));
+  putB(dir, oldName, at(28)); // oldest filename, newest internal time: protected
+  for (let d = 2; d <= 15; d++) putB(dir, Backup.fileName('daily', at(d)), at(d));
+  assert.equal(files(dir).length, 15);
+  // every second read of the protected copy fails, like an alternating EIO
+  const real = fs.readFileSync; let n = 0;
+  fs.readFileSync = function (p, ...a) { if (typeof p === 'string' && p.endsWith(oldName) && n++ % 2 === 0) { const e = new Error('EIO'); e.code = 'EIO'; throw e; } return real.call(this, p, ...a); };
+  try { assert.equal(Backup.prune(dir), 0); } finally { fs.readFileSync = real; }
+  assert.equal(files(dir).length, 15);
+  assert.equal(Backup.prune(dir), 1); // reads fine again: one over quota goes, never the protected one
+  assert.ok(files(dir).includes(oldName));
+  assert.equal(files(dir).length, 14);
+});
+
+test('protectedState is uncertain on a read error but not on missing or broken JSON', () => {
+  const dir = tmp();
+  const n = Backup.fileName('daily', at(3));
+  putB(dir, n, at(3));
+  fs.writeFileSync(path.join(dir, Backup.DIR, Backup.fileName('daily', at(4))), '{broken');
+  assert.equal(Backup.protectedState(dir).uncertain, false);
+  const real = fs.readFileSync;
+  fs.readFileSync = function (p, ...a) { if (typeof p === 'string' && p.endsWith(n)) { const e = new Error('EIO'); e.code = 'EIO'; throw e; } return real.call(this, p, ...a); };
+  try { assert.equal(Backup.protectedState(dir).uncertain, true); } finally { fs.readFileSync = real; }
+});
+
+// Codex 026aaa22: only regular files are backups. A symlink is never protected, never counted, never deleted.
+const symlinkOrSkip = (t, target, link) => {
+  try { fs.symlinkSync(target, link); return true; } catch (err) {
+    if (process.platform === 'win32' && (err.code === 'EPERM' || err.code === 'EACCES')) { t.skip('cannot create symlinks on Windows without privilege'); return false; }
+    throw err;
+  }
+};
+const packText = (atMs) => JSON.stringify({ format: 1, at: atMs, version: '', files: { 'atlas-data.json': DATA } });
+
+test('a symlinked backup is never protected, counted or pruned; the only regular copy is protected and survives', (t) => {
+  const dir = tmp(); const outside = tmp();
+  fs.mkdirSync(path.join(dir, Backup.DIR));
+  const real = Backup.fileName('daily', at(10));
+  fs.writeFileSync(path.join(dir, Backup.DIR, real), packText(at(10)));
+  const target = path.join(outside, 'pack.json'); fs.writeFileSync(target, packText(at(18)));
+  const link = Backup.fileName('daily', at(18));
+  if (!symlinkOrSkip(t, target, path.join(dir, Backup.DIR, link))) return;
+  assert.deepEqual(Backup.protectedNames(dir), [real]);
+  assert.equal(Backup.protectedState(dir).uncertain, false);
+  assert.equal(Backup.prune(dir), 0);
+  assert.deepEqual(files(dir), [real, link].sort());
+  assert.equal(fs.readFileSync(target, 'utf8'), packText(at(18)));
+});
+
+test('prune: a symlink does not use a retention slot, so the oldest regular copy is not removed', (t) => {
+  const dir = tmp(); const outside = tmp();
+  fs.mkdirSync(path.join(dir, Backup.DIR));
+  const regular = [];
+  for (let d = 1; d <= Backup.KEEP.manual; d++) {
+    const n = Backup.fileName('manual', at(d)); regular.push(n);
+    fs.writeFileSync(path.join(dir, Backup.DIR, n), packText(at(d)));
+  }
+  const target = path.join(outside, 'pack.json'); fs.writeFileSync(target, packText(at(20)));
+  const link = Backup.fileName('manual', at(20));
+  if (!symlinkOrSkip(t, target, path.join(dir, Backup.DIR, link))) return;
+  assert.equal(Backup.prune(dir), 0);
+  assert.deepEqual(files(dir), [...regular, link].sort());
+  assert.ok(fs.lstatSync(path.join(dir, Backup.DIR, link)).isSymbolicLink());
+});
+
+// Codex 8e2cdb10: an unsafe backups folder (a link) is rejected before anything is read or written.
+const snapshotTree = (root) => {
+  const out = {};
+  const walk = (p) => {
+    for (const n of fs.readdirSync(p).sort()) {
+      const f = path.join(p, n); const st = fs.lstatSync(f);
+      if (st.isDirectory()) walk(f); else out[path.relative(root, f)] = { text: fs.readFileSync(f, 'utf8'), mtime: st.mtimeMs };
+    }
+  };
+  walk(root);
+  return out;
+};
+
+for (const kind of ['valid', 'invalid']) {
+  test(`auto and create leave a linked backups folder untouched (${kind} daily file)`, (t) => {
+    const dir = tmp(); const outside = tmp();
+    write(dir, 'atlas-data.json', DATA);
+    const daily = Backup.fileName('daily', at(10));
+    fs.writeFileSync(path.join(outside, daily), kind === 'valid' ? packText(at(10)) : '{"format":1,"files":{"atlas-data.json":[]}}');
+    if (!symlinkOrSkip(t, outside, path.join(dir, Backup.DIR))) return;
+    const before = snapshotTree(outside);
+    assert.equal(Backup.folderState(dir), 'unsafe');
+    assert.deepEqual(Backup.auto(dir, { at: at(10), version: '2' }), []);
+    assert.equal(Backup.create(dir, 'daily', { at: at(10) }), null);
+    assert.equal(Backup.create(dir, 'update', { at: at(10) }), null);
+    assert.equal(Backup.create(dir, 'restore', { at: at(10) }), null);
+    assert.deepEqual(snapshotTree(outside), before);
+  });
+}
+
+test('auto creates a missing backups folder as a real directory', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  assert.equal(Backup.auto(dir, { at: at(10) }).length, 1);
+  assert.equal(fs.lstatSync(path.join(dir, Backup.DIR)).isDirectory(), true);
+});
+
+test('restore writes nothing when the safety backup cannot be made (linked backups folder)', (t) => {
+  const dir = tmp(); const outside = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const before = fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8');
+  const other = { format: 1, at: at(1), version: '', files: { 'atlas-data.json': { version: 1, sessions: [], owned: {} } } };
+  if (!symlinkOrSkip(t, outside, path.join(dir, Backup.DIR))) return;
+  const outBefore = snapshotTree(outside);
+  assert.equal(Backup.restore(dir, 'x', { pack: other, at: at(2) }), false);
+  assert.equal(Backup.restoreSafely(dir, Backup.fileName('daily', at(1)), { pack: other, at: at(2) }), false);
+  assert.equal(fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8'), before);
+  assert.deepEqual(snapshotTree(outside), outBefore);
+});
+
+test('restore writes nothing when the safety backup fails to write', () => {
+  const dir = tmp();
+  write(dir, 'atlas-data.json', DATA);
+  const before = fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8');
+  const other = { format: 1, at: at(1), version: '', files: { 'atlas-data.json': { version: 1, sessions: [], owned: {} } } };
+  const real = fs.writeFileSync;
+  fs.writeFileSync = function (p, ...a) { if (String(p).includes(Backup.DIR)) throw new Error('disk full'); return real.call(this, p, ...a); };
+  try { assert.equal(Backup.restoreSafely(dir, Backup.fileName('daily', at(1)), { pack: other, at: at(2) }), false); } finally { fs.writeFileSync = real; }
+  assert.equal(fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8'), before);
 });

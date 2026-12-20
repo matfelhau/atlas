@@ -33,7 +33,8 @@ Every scheduled run writes one line about what it did to the shared log
 - The notes are the PR titles merged since the commit the previous preview was built from. That
   commit is stored as a hidden `<!-- atlas-commit: … -->` marker in each preview release's body.
   Without a marker (older previews) the newest 10 commits are listed.
-- Merge, release, `docs:`/`ci:`/`chore:` commits and idea-register rounds are left out. At most 12
+- Merge, release, `docs:`/`ci:`/`chore:`/`test:` commits, idea-register rounds, Maya rounds, specs,
+  QA crawler and agent-team (Codex, Gemini, Plan team) work are left out (`NOISE` in `electron/release-notes.cjs`). At most 12
   items; the rest becomes "…and N more changes".
 - The notes go on the GitHub release (body) and into `preview.yml` (`ATLAS_NOTES_FILE` →
   `releaseInfo.releaseNotesFile` in `build/preview.config.cjs`). The app reads them through
@@ -44,8 +45,11 @@ Every scheduled run writes one line about what it did to the shared log
 - **What's new page (idea 86):** the app also has a hand-written changelog in `src/changelogData.js`,
   shown at `#/whats-new` and opened from the footer. Every user-facing PR adds one short line
   (type `new`/`improved`/`fixed`, an area, plain English, no PR or idea numbers) to the version at
-  the top (`status: 'preview'`). When a version is released, set it to `released` with its date and
-  add the next version on top. `test/changelog.test.mjs` checks the format and that the app version is listed.
+  the top (`status: 'preview'`). **Keep the log split into versions:** once the top version has
+  30 lines, start the next one on top and bump the patch in `package.json` (the Preview builds are
+  then named after it). A version may hold at most 40 lines (`MAX_ITEMS`, checked by the test).
+  Fold small follow-ups into an existing line instead of adding a new one. When a stable version
+  is released, set every `preview` version to `released` with its date. `test/changelog.test.mjs` checks the format and that the app version is listed.
 
 ## 2. Weekly data check (patch dates, banners, resets)
 
@@ -63,12 +67,18 @@ A scheduled task runs every Monday. Each run:
 3. For every `Out of date` or `Check this week` line about patches or resets, it checks official
    sources (HoYoverse news and livestream announcements, the publisher's site, or reliable game
    press) and updates `patches.known` and `resets` in `electron/games/<game>.cjs`, with the source
-   in the file's comment. Never guess a date: a predicted date stays predicted (the app already
+   in the file's comment (for Wuthering Waves, the version notices on https://wutheringwaves.kurogames.com/en/main/news are the source for `patches`, with a `sources` entry). Never guess a date: a predicted date stays predicted (the app already
    shows it as "Expected") until it is announced. For an `endgame` line ("No lineup for the ... reset"),
    it adds the cycle to `src/data/genshin-endgame.json` from official sources only (HoYoverse news,
    or the in-game lineup once it is live), with the source URL in `source`: `mode`, `start` (the
    reset day, `YYYY-MM-DD`) and `halves` with `slot`, `enemies` and, only if the source names them,
    `elements`. No leaks, no guesses; without an official lineup the app shows "Next lineup not known yet".
+   For a `bosses` line ("{n} bosses have no element advice", "Advice for unknown weekly boss {id}"; spec 165),
+   it extends `scripts/genshin-details.cjs` once so it writes the `world` entries of `src/data/genshin-bosses.json`
+   (every `BOSS` enemy from `genshin-db` that is not a weekly boss, never typed from memory). It adds `elements`
+   (what the source says works) and `avoid` (what the source says the boss is immune to) only from an official source
+   (the in-game Adventurer Handbook and Living Beings archive, or the boss's page on https://wiki.hoyolab.com), with
+   its URL in `source`. A boss the source says nothing about gets neither. No Game8, Prydwen or Reddit. `npm test` validates the file.
    For a `patch-changes` line ("Patch changes for {v} are not checked"), it reads the official
    update details for that version (Genshin: the HoYoLAB official account's update details notice,
    Maya M8; official notices only, never leaks or wikis) and adds the version to

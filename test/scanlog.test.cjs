@@ -4,7 +4,7 @@ const L = require('../electron/scanlog.cjs');
 
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;
-const e = (over = {}) => ({ at: NOW - 1000, char: 'mualani', screen: 'attributes', status: 'saved', changed: 1, fields: ['level'], ms: 800, size: [1920, 1080], error: '', ...over });
+const e = (over = {}) => ({ at: NOW - 1000, game: 'genshin', char: 'mualani', screen: 'attributes', status: 'saved', changed: 1, fields: ['level'], ms: 800, size: [1920, 1080], error: '', ...over });
 
 test('progress entries identify a category or region without a character', () => {
   for (const field of ['ach.wonders', 'map.mondstadt']) {
@@ -18,7 +18,7 @@ test('read gives an empty log for anything that is not a log', () => {
 });
 
 test('read drops invalid entries', () => {
-  const bad = [null, 5, {}, e({ at: 'x' }), e({ at: 0 }), e({ status: 'ok' }), e({ screen: 'map' }), e({ char: 7 }), e({ changed: -1 }), e({ changed: 1.5 }), e({ ms: 'x' }),
+  const bad = [null, 5, {}, e({ at: 'x' }), e({ at: 0 }), e({ status: 'ok' }), e({ screen: 'Map' }), e({ screen: 'a' }), e({ screen: 'x'.repeat(25) }), e({ game: undefined }), e({ game: '' }), e({ game: 'x'.repeat(41) }), e({ game: 7 }), e({ char: 7 }), e({ changed: -1 }), e({ changed: 1.5 }), e({ ms: 'x' }),
     e({ size: [1920] }), e({ size: [0, 1080] }), e({ fields: 'level' }), e({ error: 5 })];
   assert.deepEqual(L.read({ entries: [...bad, e()] }, NOW).entries, [e()]);
 });
@@ -37,7 +37,7 @@ test('read sorts newest first and caps at 500', () => {
 });
 
 test('read fills missing optional parts and trims long text and lists', () => {
-  const log = L.read({ entries: [{ at: NOW - 5, status: 'failed', error: 'x'.repeat(300), fields: Array.from({ length: 20 }, (_, i) => `f${i}`) }] }, NOW);
+  const log = L.read({ entries: [{ at: NOW - 5, game: 'genshin', status: 'failed', error: 'x'.repeat(300), fields: Array.from({ length: 20 }, (_, i) => `f${i}`) }] }, NOW);
   const x = log.entries[0];
   assert.deepEqual([x.char, x.screen, x.changed, x.ms, x.size], [null, null, 0, 0, null]);
   assert.equal(x.error.length, 120);
@@ -98,8 +98,56 @@ test('screenOf maps each field to its screen', () => {
 });
 
 test('screen bag is accepted with no character, and its field is kept', () => {
-  const entry = L.cleanEntry({ at: NOW - 5, char: null, screen: 'bag', status: 'unsure', changed: 0, fields: ['bag.104302'], ms: 40, size: [1920, 1080], error: '' });
+  const entry = L.cleanEntry({ at: NOW - 5, game: 'genshin', char: null, screen: 'bag', status: 'unsure', changed: 0, fields: ['bag.104302'], ms: 40, size: [1920, 1080], error: '' });
   assert.deepEqual([entry.screen, entry.char, entry.status, entry.fields], ['bag', null, 'unsure', ['bag.104302']]);
-  assert.ok(L.SCREENS.includes('bag'));
-  assert.equal(L.cleanEntry({ at: NOW - 5, screen: 'inventory', status: 'saved' }), null);
+  assert.ok(L.isScreen('bag'));
+  assert.equal(L.cleanEntry({ at: NOW - 5, game: 'genshin', screen: 'Inventory', status: 'saved' }), null);
+});
+
+test('screens inventory and rewards are accepted, with and without a wearer', () => {
+  for (const screen of ['inventory', 'rewards']) {
+    assert.ok(L.isScreen(screen));
+    assert.equal(L.cleanEntry({ at: NOW - 5, game: 'genshin', char: null, screen, status: 'saved', changed: 1, fields: ['relic'] }).screen, screen);
+  }
+  assert.equal(L.cleanEntry({ at: NOW - 5, game: 'genshin', char: 'yelan', screen: 'inventory', status: 'saved' }).char, 'yelan');
+});
+
+test('a screen id is any reader id: lowercase letters and dashes, 2 to 24 characters', () => {
+  for (const ok of ['bag', 'sets', 'piece', 'rank', 'a-b', 'x'.repeat(24)]) assert.ok(L.isScreen(ok), ok);
+  for (const bad of ['a', '', 'Bag', '1ab', '-ab', 'a_b', 'x'.repeat(25), null, 7]) assert.ok(!L.isScreen(bad), String(bad));
+  assert.equal(L.cleanEntry(e({ screen: 'piece' })).screen, 'piece');
+});
+
+test('forGame keeps only the entries of one game', () => {
+  const log = { entries: [e({ at: 3 }), e({ at: 2, game: 'other' }), e({ at: 1 })] };
+  assert.deepEqual(L.forGame(log, 'genshin').entries.map((x) => x.at), [3, 1]);
+  assert.deepEqual(L.forGame(log, 'other').entries.map((x) => x.at), [2]);
+  assert.deepEqual(L.forGame(log, 'none'), { entries: [] });
+  assert.deepEqual(L.forGame(null, 'genshin'), { entries: [] });
+});
+
+test('changedFields takes the slots from the two records, in the order of the newer one', () => {
+  const part = (slot, v) => ({ slot, main: { prop: 'p', value: v }, subs: [] });
+  const before = { relics: [part('b', 1), part('z', 1)] };
+  const after = { relics: [part('a', 1), part('b', 2)] };
+  assert.deepEqual(L.changedFields(before, after).map((c) => c.field), ['relic.a', 'relic.b', 'relic.z']);
+  assert.deepEqual(L.changedFields({}, { relics: [{ main: 1 }, null, part('q', 1)] }).map((c) => c.field), ['relic.q']);
+  assert.deepEqual(L.changedFields({ relics: 'x' }, {}), []);
+});
+
+test('endgame is a known screen: an entry with it is kept, with no character and the two fields (idea 100)', () => {
+  const entry = L.cleanEntry({ at: NOW - 5, game: 'genshin', char: null, screen: 'endgame', status: 'saved', changed: 1, fields: ['endgame.stars', 'endgame.depth'], ms: 90, size: [1920, 1080], error: '' });
+  assert.deepEqual([entry.screen, entry.char, entry.status, entry.fields], ['endgame', null, 'saved', ['endgame.stars', 'endgame.depth']]);
+  assert.ok(L.isScreen('endgame'));
+  assert.equal(L.cleanEntry({ at: NOW, game: 'genshin', screen: 'Endgame', status: 'saved' }), null);
+});
+
+test('daily screen entries are valid without a character', () => {
+  assert.ok(L.isScreen('daily'));
+  for (const status of ['saved', 'unchanged', 'unsure']) {
+    const row = e({ char: null, screen: 'daily', status, fields: ['daily.commissions'] });
+    assert.deepEqual(L.cleanEntry(row), row);
+  }
+  const row = e({ char: null, screen: 'daily', fields: ['daily.pass'] });
+  assert.deepEqual(L.record({ entries: [] }, row, NOW).entries, [row]);
 });

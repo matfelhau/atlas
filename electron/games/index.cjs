@@ -16,8 +16,10 @@
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
+//   daily                     { reader?: false, commissions: { name, label, check? }, pass: { name, label } }: daily commissions and Battle Pass read from the screen (Today-siden, spec 101). check = id til et daglig sjekklisteelement. Valgfri. Se electron/daily-read.cjs.
+//   collections               { source, window, reader, categories: [{ id, label }] }: samlingsboken i spillet (Collections-siden). reader er false til lesingen er målt mot ekte skjermbilder. Valgfri. Se electron/dex.cjs.
 //   cooldowns                 [{ id, name, own: true }], [{ id, name, hours: [lengder] }] eller [{ id, name, checklist: id til et ukentlig sjekklisteelement }]: ting med egen ventetid (Today-siden). Valgfri. Se electron/cooldowns.cjs.
-//   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). Valgfri.
+//   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). reserve = { name, max, minutes } for en andre pool over taket (Star Rail); max og minutter er begge null til datasjekken har fylt dem. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
@@ -30,7 +32,10 @@
 //   exploration               { area, areas, reader: false, kinds: [{ id, label }] }: the counters typed per area on Progress › Exploration (spec 71). Valgfri.
 //   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
+//   endgameRead               { [navn i resets]: { label, depth: 'floor-chamber' | 'act', starsMax: null | 1-99, slots?: [lagplasser] } }: hva resultatskjermen til en endgame-modus viser (idé 100, se scan/genshin-hud.cjs parseEndgame). Valgfri.
+//   expiring                  [{ id, name, kind: 'claim' | 'shop', monthly: 1-28, at: '04:00 UTC+1' }]: faste månedlige frister (idé 136), vises i Reset lanes og Next 24 hours. Valgfri, kan være tom. Legges til først når den ukentlige datasjekken har bekreftet dem. Se electron/expiring.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at. Valgfri until: 'YYYY-MM-DD' = ingen ny syklus starter på eller etter den datoen.
+//   sources                   valgfritt: { [blokk]: { from: tekst på 1–200 tegn, read: 'YYYY-MM-DD' } }. Har et spill feltet, må hver av processes, patches, checklist, stamina, pulls og resets i filen ha en kilde.
 //   weeklyBosses              { name, runs, cost, after, unit, bosses }: the Weekly bosses widget on Progress › Endgame (#117, #151). runs = reward runs per week, cost = price of one, after = price after them (0 = none), unit = word after a price; runs, cost and after may be null (unknown). bosses = [{ id, name }] or null when the list comes from the game's details file. Optional.
 //   doubleDrops  Optional official domain or ley line notices. See doubledrops.cjs.
 const DoubleDrops = require('../doubledrops.cjs');
@@ -42,11 +47,14 @@ const { validateModel } = require('../savings.cjs');
 const { validBoss } = require('../weeklybosses.cjs'); // same id rule as the stored ticks
 const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
+const { validateConfig: validateExpiring } = require('../expiring.cjs');
 const { validateConfig: validateLivestream } = require('../livestream.cjs');
+// 'wuwa' is NOT listed: its process name is unconfirmed, and the spec (docs/specs/wuwa.md) says the file
+// cannot ship until the name is read from Task Manager. Add it here once `sources.processes` is a real read.
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim', 'playtime'];
-const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery'];
+const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery', 'collections', 'season-board'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -124,12 +132,31 @@ function validate(g) {
     if (!Number.isInteger(r.max) || r.max < 1 || r.max > 12) bad('ranks.max must be an integer from 1 to 12');
   }
   if (g.genre !== undefined && !GENRES.includes(g.genre)) bad(`genre must be one of ${GENRES.join(', ')}`);
+  if (g.sources !== undefined) {
+    const src = g.sources;
+    if (!src || typeof src !== 'object' || Array.isArray(src)) bad('sources must be an object');
+    for (const [k, v] of Object.entries(src)) {
+      if (!v || typeof v.from !== 'string' || !v.from.trim() || v.from.length > 200) bad(`sources.${k}.from must be 1 to 200 characters`);
+      if (!DAY.test(v.read || '') || new Date(`${v.read}T00:00:00Z`).toISOString().slice(0, 10) !== v.read) bad(`sources.${k}.read must be a day like 2026-12-20`);
+    }
+    for (const k of ['processes', 'patches', 'checklist', 'stamina', 'pulls', 'resets']) if (g[k] !== undefined && !src[k]) bad(`sources.${k} is missing`);
+  }
   const ex = g.exploration;
   if (ex !== undefined) {
     if (!ex || typeof ex.area !== 'string' || !ex.area || typeof ex.areas !== 'string' || !ex.areas) bad('exploration.area and exploration.areas are missing');
     const kinds = ex.kinds;
     if (!Array.isArray(kinds) || !kinds.length || kinds.length > 10 || kinds.some((k) => !/^[a-z0-9-]+$/.test(k?.id || '') || typeof k.label !== 'string' || !k.label)
       || new Set(kinds.map((k) => k.id)).size !== kinds.length) bad('exploration.kinds must be 1 to 10 { id, label } with different ids');
+  }
+  const dl = g.daily;
+  if (dl !== undefined) {
+    if (!dl || typeof dl !== 'object' || Array.isArray(dl)) bad('daily must be an object');
+    if (dl.reader !== undefined && dl.reader !== false) bad('daily.reader can only be false');
+    for (const k of ['commissions', 'pass']) {
+      const d = dl[k];
+      if (!d || typeof d.name !== 'string' || !d.name.trim() || typeof d.label !== 'string' || !d.label.trim()) bad(`daily.${k} needs a name and a label`);
+    }
+    if (dl.commissions.check !== undefined && !(g.checklist?.daily || []).some((i) => i.id === dl.commissions.check)) bad('daily.commissions.check must be the id of a daily checklist item');
   }
   const wb = g.weeklyBosses;
   if (wb !== undefined) {
@@ -149,6 +176,25 @@ function validate(g) {
     if (!(Number.isInteger(st.max) && st.max > 0 && st.max <= 10000)) bad('stamina.max must be a whole number');
     if (!(Number.isInteger(st.minutes) && st.minutes > 0 && st.minutes <= 600)) bad('stamina.minutes must be a whole number of minutes per point');
     if (st.checklist !== undefined && !(g.checklist?.daily || []).some((i) => i.id === st.checklist)) bad('stamina.checklist must be the id of a daily checklist item');
+    const rs = st.reserve;
+    if (rs !== undefined) {
+      if (!rs || typeof rs !== 'object' || typeof rs.name !== 'string' || !rs.name) bad('stamina.reserve.name is missing');
+      const unknown = rs.max === null && rs.minutes === null;
+      const known = Number.isInteger(rs.max) && rs.max >= 1 && rs.max <= 100000 && Number.isInteger(rs.minutes) && rs.minutes >= 1 && rs.minutes <= 600;
+      if (!unknown && !known) bad('stamina.reserve.max and minutes must both be null, or a whole cap (1 to 100000) and whole minutes per point (1 to 600)');
+    }
+  }
+  const er = g.endgameRead;
+  if (er !== undefined) {
+    const names = (g.resets || []).map((r) => r.name);
+    if (!er || typeof er !== 'object' || Array.isArray(er) || !Object.keys(er).length) bad('endgameRead must be an object keyed by a resets name');
+    for (const [name, c] of Object.entries(er)) {
+      if (!names.includes(name)) bad(`endgameRead.${name} is not a resets name`);
+      if (!c || typeof c.label !== 'string' || !c.label.trim()) bad(`endgameRead.${name}.label is missing`);
+      if (c.depth !== 'floor-chamber' && c.depth !== 'act') bad(`endgameRead.${name}.depth must be floor-chamber or act`);
+      if (c.starsMax !== null && !(Number.isInteger(c.starsMax) && c.starsMax >= 1 && c.starsMax <= 99)) bad(`endgameRead.${name}.starsMax must be null or 1 to 99`);
+      if (c.slots !== undefined && !(Array.isArray(c.slots) && c.slots.length <= 4 && c.slots.every((x) => typeof x === 'string' && /^[A-Za-z][A-Za-z0-9]{0,23}$/.test(x)))) bad(`endgameRead.${name}.slots must be up to 4 slot names`);
+    }
   }
   const rm = g.realm;
   if (rm !== undefined) {
@@ -206,8 +252,21 @@ function validate(g) {
   }
   if (g.passes !== undefined) validatePasses(g.passes, g, bad);
   if (g.checkin !== undefined) validateCheckin(g.checkin, bad);
+  if (g.expiring !== undefined) validateExpiring(g.expiring, bad);
   if (g.cooldownsText !== undefined && !['title', 'sub'].every(k => typeof g.cooldownsText?.[k] === 'string' && g.cooldownsText[k].trim())) bad('cooldownsText needs a title and sub');
   if (g.cooldowns !== undefined) validateCooldowns(g.cooldowns, (g.checklist?.weekly || []).map((i) => i.id), bad);
+  if (g.collections !== undefined) {
+    const c = g.collections;
+    const okText = (v) => typeof v === 'string' && v.length > 0 && v.length <= 60;
+    if (!c || typeof c !== 'object' || !okText(c.source) || !okText(c.window) || typeof c.reader !== 'boolean') bad('collections needs source, window and reader');
+    if (!Array.isArray(c.categories) || !c.categories.length || c.categories.length > 12) bad('collections.categories must be a list of 1 to 12');
+    const seen = new Set();
+    for (const k of c.categories) {
+      if (!k || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(k.id || '') || !okText(k.label) || seen.has(k.id)) bad('collections.categories need a unique id and a label');
+      seen.add(k.id);
+    }
+  }
+  if (g.features.includes('collections') && !g.collections) bad("feature 'collections' needs collections");
   if (g.features.includes('cooldowns') && !g.cooldowns) bad("feature 'cooldowns' needs cooldowns");
   for (const r of g.resets || []) {
     if (!r.name || !TIME.test(r.at || '')) bad(`reset ${JSON.stringify(r)} needs a name and "at"`);

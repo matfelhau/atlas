@@ -20,7 +20,7 @@ function Attempt({ attempt, n, find }) {
           const c = find(id);
           const name = c?.name || id;
           return c?.icon || c?.remote ? <img key={id} src={c.icon || c.remote} alt={name} title={name} />
-            : <span className="ph" key={id} title={name}>{name}</span>;
+            : <span className="ph" key={id} title={name} />;
         })}
       </span> : <span className="muted"> Unknown</span>}
       {attempt.note && <div className="muted">“{attempt.note}”</div>}
@@ -41,9 +41,10 @@ export async function submitAttempt(onAction, attempt, draft, setDraft) {
   return true;
 }
 
-function LogForm({ target, slots, form, onAction }) {
+function LogForm({ target, slots, form, onAction, hidden }) {
   const [slot, setSlot] = useState(form.slot || slots[0]?.key);
   const [draft, setDraft] = useState({ note: form.note || '' });
+  if (hidden) return null;
   function log(won) {
     return submitAttempt(onAction, { id: target.id, won, slot }, draft, setDraft);
   }
@@ -83,7 +84,7 @@ function Target({ target, slots, find, form, onAction }) {
     {fail && <Attempt attempt={fail} n={win ? attempts - 1 : attempts} find={find} />}
     {win && <Attempt attempt={win} n={attempts} find={find} />}
     {win && <p className="muted">{fail ? changedText(changed, id => find(id)?.name || id) : 'Cleared on the first logged attempt.'}</p>}
-    {!win && attempts < MAX_ATTEMPTS && <LogForm target={target} slots={slots} form={form} onAction={onAction} />}
+    <LogForm hidden={!!win || attempts >= MAX_ATTEMPTS} target={target} slots={slots} form={form} onAction={onAction} />
     <div className="kv-row">
       {attempts > 0 && <button className="btn ghost small" onClick={() => onAction({ undo: target.id })}>Undo last attempt</button>}
       <button className="btn ghost small" onClick={() => onAction({ remove: target.id })}>Remove target</button>
@@ -102,9 +103,9 @@ export function FirstClearView({ targets = [], picked, slots = [], find = () => 
     setName('');
     setAdding(false);
   }
-  function save(e) {
+  async function save(e) {
     e.preventDefault();
-    if (!name.trim() || onAction({ add: name.trim() }) === false) return;
+    if (!name.trim() || !await onAction({ add: name.trim() })) return;
     setSelected(null);
     cancel();
   }

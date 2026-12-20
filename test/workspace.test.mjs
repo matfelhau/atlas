@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { menuFor, resolve, pick, LEGACY, GENRES } from '../src/workspace.js';
 
 const gacha = { id: 'genshin', genre: 'gacha', pulls: { banners: [] } };
-const ALL = ['characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds'];
+const ALL = ['collections', 'characters', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'odds', 'season-board'];
 const keys = (m) => m.map((s) => [s.key, s.items.map((i) => i.key)]);
 
 test('mode runs follows Endgame in Progress, with a configured name and no tabs', () => {
@@ -98,8 +98,8 @@ test('life-sim template has Play, Season and Collect', () => {
   const g = { id: 'pp', genre: 'life-sim' };
   assert.deepEqual(keys(menuFor(g, ALL)), [
     ['play', ['overview', 'versions', 'journal']],
-    ['season', ['plan']],
-    ['collect', ['characters', 'collection']],
+    ['season', ['board', 'plan']],
+    ['collect', ['collections', 'characters', 'collection']],
   ]);
   assert.deepEqual(keys(menuFor(g, ['journal'])), [['play', ['overview', 'journal']]]);
 });
@@ -272,7 +272,7 @@ test('Scanner has Health, Activity and Review, and the Scanner item shows the op
 test('Home journal (idea 72) is under Season after Plan, only with the homes feature, life-sim only', () => {
   const pp = { id: 'petit-planet', genre: 'life-sim' };
   const season = (f, g = pp) => menuFor(g, f).find((s) => s.key === 'season');
-  assert.deepEqual(season([...ALL, 'homes']).items.map((i) => i.key), ['plan', 'home-journal']);
+  assert.deepEqual(season([...ALL, 'homes']).items.map((i) => i.key), ['board', 'plan', 'home-journal']);
   const item = season(['homes']).items[0];
   assert.deepEqual([item.key, item.label, item.href, item.views], ['home-journal', 'Home journal', '#/game/petit-planet/home-journal', []]);
   assert.equal(menuFor(pp, ALL).flatMap((s) => s.items).some((i) => i.key === 'home-journal'), false, 'no homes feature, no page');
@@ -342,12 +342,14 @@ test('rolls alone opens Gear without tabs, including on the direct route', () =>
   }
 });
 
-test('Substat rolls follows Artifacts without changing the Gear default', () => {
+test('Upgrade history follows Artifacts without changing the Gear default', () => {
   const menu = menuFor(gacha, ['gear', 'rolls']);
   const { item, view } = pick(menu, resolve(['gear'], gacha));
   assert.equal(view, 'weapons');
-  assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts', 'rolls']);
-  assert.deepEqual(item.views[2], { key: 'rolls', label: 'Substat rolls', href: '#/game/genshin/gear/rolls' });
+  assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts', 'history', 'rolls']);
+  assert.deepEqual(item.views[2], { key: 'history', label: 'Upgrade history', href: '#/game/genshin/gear/history' });
+  assert.equal(pick(menu, resolve(['gear', 'history'], gacha)).view, 'history');
+  assert.deepEqual(item.views[3], { key: 'rolls', label: 'Substat rolls', href: '#/game/genshin/gear/rolls' });
   assert.equal(pick(menu, resolve(['gear', 'rolls'], gacha)).view, 'rolls');
   assert.equal(pick(menuFor(gacha, ['gear']), resolve(['gear', 'rolls'], gacha)).view, 'weapons');
 });
@@ -364,7 +366,10 @@ test('the Gear route renders the rolls page for a manual game with no characters
 test('gear defaults to weapons', () => {
   const menu = menuFor(gacha, ['gear']);
   const { item, view } = pick(menu, resolve(['gear'], gacha));
-  assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts']);
+  assert.deepEqual(item.views.map(v => v.key), ['weapons', 'artifacts', 'history']);
+  const other = { ...gacha, id: 'zzz' };
+  const views = pick(menuFor(other, ['gear']), resolve(['gear'], other)).item.views;
+  assert.ok(!views.some(v => v.key === 'history'));
   assert.equal(view, 'weapons');
 });
 
@@ -379,6 +384,23 @@ test('Versions has a Livestream view after Update day for every game with patche
     assert.equal(pick(m, { page: 'versions', view: 'livestream' }).view, 'livestream');
     assert.equal(menuFor(g, []).flatMap((s) => s.items).some((i) => i.key === 'versions'), false);
   }
+});
+
+test('Season board (spec 69) is the first Season page and only shows with feature season-board', () => {
+  const g = { id: 'pp', genre: 'life-sim' };
+  const season = (f) => menuFor(g, f).find((s) => s.key === 'season')?.items.map((i) => [i.key, i.label, i.href]);
+  assert.deepEqual(season(['season-board', 'goals']), [['board', 'Season board', '#/game/pp/board'], ['plan', 'Plan', '#/game/pp/plan']]);
+  assert.deepEqual(season(['goals']), [['plan', 'Plan', '#/game/pp/plan']]);
+  assert.equal(menuFor({ id: 'x', genre: 'gacha' }, ['season-board']).some((s) => s.key === 'season'), false);
+});
+
+test('Collections is the first Collect page for life-sim and only with the collections feature (idea 70)', () => {
+  const g = { id: 'pp', genre: 'life-sim' };
+  const collect = (f) => menuFor(g, f).find((s) => s.key === 'collect')?.items.map((i) => i.key);
+  assert.deepEqual(collect(['collections', 'characters']), ['collections', 'characters', 'collection']);
+  assert.deepEqual(collect(['characters']), ['characters', 'collection']);
+  assert.equal(menuFor(g, ['collections']).find((s) => s.key === 'collect').items[0].href, '#/game/pp/collections');
+  assert.equal(menuFor({ id: 'gi', genre: 'gacha' }, ['collections', 'characters']).some((s) => s.items.some((i) => i.key === 'collections')), false);
 });
 
 // Spill brukeren la til selv (spec 67): bare sider som virker uten spilldata.
@@ -430,4 +452,10 @@ test('life-sim Today follows Overview only with cooldowns', () => {
   const pages = features => menuFor({ id: 'p', genre: 'life-sim' }, features)[0].items;
   assert.equal(pages([]).some(i => i.key === 'today'), false);
   assert.equal(pages(['cooldowns'])[1].href, '#/game/p/today');
+});
+
+test('a gacha game with journal and goals but no pulls has only Play and Progress (Wuthering Waves)', () => {
+  const m = menuFor({ id: 'wuwa', genre: 'gacha' }, ['journal', 'goals']);
+  assert.deepEqual(m.map((s) => s.key), ['play', 'progress']);
+  assert.ok(!m.some((s) => ['account', 'pulls'].includes(s.key)));
 });

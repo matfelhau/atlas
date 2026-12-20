@@ -1,6 +1,6 @@
 {
   "name": "atlas",
-  "version": "0.1.2",
+  "version": "0.1.6",
   "description": "Atlas – game library and play time",
   "main": "electron/main.cjs",
   "scripts": {
@@ -26,6 +26,7 @@
     "axe-core": "^4.14.1",
     "electron": "^45.8.0",
     "electron-builder": "^26.18.0",
+    "happy-dom": "^21.0.4",
     "pixelmatch": "^8.0.0",
     "playwright-core": "^1.63.0",
     "pngjs": "^7.0.0",
@@ -54,6 +55,7 @@
       "src/data/genshin-story.json",
       "src/data/genshin-details.json",
       "src/games/genshin-codex.json",
+      "test/fixtures/scan-*.json",
       "package.json",
       "!node_modules/@tesseract.js-data/eng/4.0.0/**",
       "!node_modules/tesseract.js-core/*.wasm.js",

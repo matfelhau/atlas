@@ -63,6 +63,14 @@ test('features keeps only tabs the game has a module for', () => {
   assert.deepEqual(features({ id: 'genshin' }, modules), []);
 });
 
+test('collections needs a category list on the game config, not a module', () => {
+  const cfg = { collections: { categories: [{ id: 'a', label: 'A' }] } };
+  assert.deepEqual(features({ id: 'petit-planet', features: ['collections'], ...cfg }, modules), ['collections']);
+  assert.deepEqual(features({ id: 'petit-planet', features: ['collections'], collections: { categories: [] } }, modules), []);
+  assert.deepEqual(features({ id: 'petit-planet', features: ['collections'] }, modules), []);
+  assert.deepEqual(features(genshin, modules).includes('collections'), false);
+});
+
 test('characterGroups has one group per game with characters', () => {
   const groups = characterGroups([genshin, nte], modules);
   assert.equal(groups.length, 1);
@@ -194,7 +202,7 @@ test('homes (Home journal) needs no module and is on for Petit Planet only', asy
   const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
   assert.deepEqual(features({ id: 'x', features: ['homes'] }, {}), ['homes']);
   for (const g of games) assert.equal(features(g, modules).includes('homes') || features(g, {}).includes('homes'), g.id === 'petit-planet', g.id);
-  assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), ['journal', 'goals', 'homes', 'cooldowns']);
+  assert.deepEqual(features(games.find((g) => g.id === 'petit-planet'), {}), ['journal', 'goals', 'homes', 'cooldowns', 'collections', 'season-board']);
 });
 
 test('patch-changes needs the patchChanges field on the module (idea 98)', () => {
@@ -202,6 +210,14 @@ test('patch-changes needs the patchChanges field on the module (idea 98)', () =>
   const mod = { characters: [furina], find: () => null };
   assert.deepEqual(features(g, { genshin: mod }), ['characters']);
   assert.deepEqual(features(g, { genshin: { ...mod, patchChanges: { updated: null, versions: {} } } }), ['characters', 'patch-changes']);
+});
+
+test('feature season-board needs no module and Petit Planet has it', async () => {
+  const pp = { id: 'petit-planet', features: ['season-board'] };
+  assert.deepEqual(features(pp, {}), ['season-board']);
+  const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
+  assert.ok(games.find((g) => g.id === 'petit-planet').features.includes('season-board'));
+  assert.equal(games.filter((g) => g.features.includes('season-board')).length, 1);
 });
 
 test('exploration needs kinds in the game config, not a module', () => {
@@ -245,6 +261,25 @@ test('Gaps uses verified role keys and roster ids, including a populated demo', 
   const m = matrix(chars, demo.OWNED, builds, ROLES, elements);
   assert.ok(gapKpis(m).filled >= 6);
   assert.ok(biggestGaps(m, ROLES, elements, [], {}, Date.now()).length >= 3);
+});
+
+test('the real boss file passes cleanBosses unchanged, with https sources and known kinds (spec 165)', async () => {
+  await import('./helpers/render.mjs');
+  const { BOSSES } = await import('../src/games/genshin-bosses.js');
+  const { cleanBosses } = await import('../src/bosses.js');
+  const { ELEMENTS } = await import('../src/games/genshin.js');
+  const file = (await import('../src/data/genshin-bosses.json', { with: { type: 'json' } })).default;
+  assert.match(file.updated, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(cleanBosses(file.bosses, ELEMENTS.map(([n]) => n)), file.bosses);
+  const kinds = BOSSES.kinds.map((k) => k.id);
+  assert.deepEqual(kinds, ['weekly', 'world']);
+  for (const b of file.bosses) {
+    assert.ok(kinds.includes(b.kind), b.id);
+    if (b.elements || b.avoid) assert.match(b.source, /^https:\/\//, `${b.id} names an https source`);
+  }
+  assert.ok(features({ id: 'genshin', features: [] }, { genshin: {} }) !== null);
+  const { gameModule } = await import('../src/games/index.js');
+  assert.equal(gameModule('genshin').bosses, BOSSES);
 });
 
 test('every module bond has a name, level, tab, max 1-99 and close 1 to max - 1', async () => {

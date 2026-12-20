@@ -313,6 +313,122 @@ test('Petit Planet enables named groups and cooldownsText requires both strings'
   }
 });
 
+// Idea 100: endgameRead
+test('validate accepts endgameRead keyed by a resets name, and the shipped Genshin config matches its module slots', async () => {
+  const resets = [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }, { name: 'B', monthly: 16, at: '04:00 UTC+1' }];
+  assert.doesNotThrow(() => validate({ ...base(), resets, endgameRead: { A: { label: 'Result', depth: 'floor-chamber', starsMax: 36, slots: ['one', 'two'] }, B: { label: 'Other', depth: 'act', starsMax: null } } }));
+  const genshin = load().find((g) => g.id === 'genshin');
+  await import('./helpers/render.mjs'); // registers the loader hooks that let src modules import JSON
+  const { ENDGAME } = await import('../src/games/genshin-endgame.js');
+  for (const m of ENDGAME.modes) {
+    assert.deepEqual(genshin.endgameRead[m.name].slots, m.halves.map((h) => h.slot), `${m.name} slots are the module's team slots`);
+    assert.ok(genshin.resets.some((r) => r.name === m.name));
+  }
+});
+
+test('validate rejects a broken endgameRead', () => {
+  const resets = [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }];
+  const ok = { label: 'Result', depth: 'act', starsMax: null };
+  for (const [er, re] of [
+    [{ Z: ok }, /not a resets name/],
+    [{ A: { ...ok, label: '' } }, /label/],
+    [{ A: { ...ok, depth: 'time' } }, /depth/],
+    [{ A: { ...ok, starsMax: 0 } }, /starsMax/],
+    [{ A: { ...ok, starsMax: 100 } }, /starsMax/],
+    [{ A: { ...ok, starsMax: 1.5 } }, /starsMax/],
+    [{ A: { ...ok, starsMax: undefined } }, /starsMax/],
+    [{ A: { ...ok, slots: 'x' } }, /slots/],
+    [{ A: { ...ok, slots: ['a b'] } }, /slots/],
+    [{}, /endgameRead/],
+    [[], /endgameRead/],
+    [null, /endgameRead/],
+  ]) assert.throws(() => validate({ ...base(), resets, endgameRead: er }), re);
+  assert.throws(() => validate({ ...base(), endgameRead: { A: ok } }), /not a resets name/, 'a game without resets');
+});
+
+test('daily config is validated when a game file loads (idea 101)', () => {
+  const checklist = { reset: { hour: 4, utcOffset: 1 }, daily: [{ id: 'commissions', label: 'Daily commissions' }] };
+  const daily = (over = {}) => ({ commissions: { name: 'Daily commissions', label: 'Commission', check: 'commissions' }, pass: { name: 'Battle Pass', label: 'Battle Pass' }, ...over });
+  const g = (d) => ({ ...base(), checklist, daily: d });
+  assert.doesNotThrow(() => validate(g(daily())));
+  assert.doesNotThrow(() => validate(g(daily({ reader: false }))));
+  assert.doesNotThrow(() => validate(g(daily({ commissions: { name: 'A', label: 'B' } }))));
+  assert.throws(() => validate(g('x')), /object/);
+  assert.throws(() => validate(g(daily({ reader: true }))), /reader/);
+  assert.throws(() => validate(g(daily({ pass: { name: 'Pass' } }))), /daily.pass needs/);
+  assert.throws(() => validate(g(daily({ commissions: undefined }))), /daily.commissions needs/);
+  assert.throws(() => validate(g(daily({ commissions: { name: 'A', label: 'B', check: 'nope' } }))), /check must be/);
+});
+
+test('Genshin declares daily with the reader off until real screenshots exist', () => {
+  const d = games.find((x) => x.id === 'genshin').daily;
+  assert.equal(d.reader, false);
+  assert.equal(d.commissions.name, 'Daily commissions');
+  assert.equal(d.commissions.check, 'commissions');
+  assert.equal(d.pass.name, 'Battle Pass');
+  assert.equal(games.find((x) => x.id === 'hsr').daily, undefined);
+});
+
+test('stamina.reserve is validated: both null or both whole numbers (spec 140)', () => {
+  const g = (reserve) => ({ ...base(), stamina: { name: 'Power', max: 300, minutes: 6, reserve } });
+  assert.doesNotThrow(() => validate(g({ name: 'Reserve', max: null, minutes: null })));
+  assert.doesNotThrow(() => validate(g({ name: 'Reserve', max: 2400, minutes: 18 })));
+  assert.doesNotThrow(() => validate({ ...base(), stamina: { name: 'Power', max: 300, minutes: 6 } }));
+  for (const r of [{ name: 'R', max: null, minutes: 18 }, { name: 'R', max: 2400, minutes: null }, { name: 'R', max: 2400, minutes: 0 }, { name: 'R', max: 2400, minutes: 601 },
+    { name: 'R', max: 0, minutes: 5 }, { name: 'R', max: 100001, minutes: 5 }, { name: 'R', max: 1.5, minutes: 5 }, { max: 2400, minutes: 18 }, { name: '', max: 2400, minutes: 18 }, null]) {
+    assert.throws(() => validate(g(r)), /stamina\.reserve/, JSON.stringify(r));
+  }
+  assert.deepEqual(games.find((x) => x.id === 'hsr').stamina.reserve, { name: 'Reserved Trailblaze Power', max: null, minutes: null });
+  assert.equal(games.find((x) => x.id === 'genshin').stamina.reserve, undefined);
+  assert.equal(games.find((x) => x.id === 'zzz').stamina.reserve, undefined);
+});
+
+test('Wuthering Waves file: gacha, one non-launcher process, unique among shipped games', () => {
+  const wuwa = games.withDefaults(validate(require('./fixtures/games/wuwa-unconfirmed.cjs')));
+  assert.equal(wuwa.genre, 'gacha');
+  assert.deepEqual(wuwa.features, ['journal', 'versions', 'goals']);
+  assert.equal(wuwa.processes.length, 1);
+  assert.match(wuwa.processes[0], /^[^\\/]+\.exe$/i);
+  assert.ok(!/launcher|hyp\.exe/i.test(wuwa.processes[0]));
+  for (const g of games) assert.ok(!g.processes.some((p) => p.toLowerCase() === wuwa.processes[0].toLowerCase()), g.id);
+  assert.match(decodeURIComponent(wuwa.icon), />WW</);
+  assert.equal(initials('Wuthering Waves'), 'WW');
+});
+
+// Spec docs/specs/wuwa.md "Hard rule": electron/** is packed, so the shipped file must not hold the
+// unconfirmed process name or its read date. Those live in test/fixtures/games/wuwa-unconfirmed.cjs.
+test('Wuthering Waves is not shipped while its process name is unconfirmed', () => {
+  const path = require('node:path');
+  const file = path.join(__dirname, '../electron/games/wuwa.cjs');
+  const w = require(file);
+  assert.ok(!require('node:fs').readFileSync(file, 'utf8').includes('Client-Win64-Shipping'), 'no unconfirmed exe name in the shipped file');
+  assert.equal(w.processes, undefined);
+  assert.equal(w.sources, undefined);
+  assert.throws(() => validate(w), /processes must be/, 'the file cannot ship until processes is read');
+  assert.ok(!games.some((g) => g.id === 'wuwa'));
+});
+
+test('sources: every present block has an entry with from and read', () => {
+  const ok = { from: 'In-game screen', read: '2026-12-20' };
+  const g = (o) => ({ ...base(), sources: { processes: ok }, ...o });
+  assert.doesNotThrow(() => validate(g()));
+  assert.doesNotThrow(() => validate(base()), 'a game without sources is not checked');
+  assert.doesNotThrow(() => validate({ ...base(), stamina: { name: 'S', max: 10, minutes: 5 } }));
+  assert.throws(() => validate(g({ stamina: { name: 'S', max: 10, minutes: 5 } })), /sources.stamina is missing/);
+  assert.throws(() => validate({ ...base(), sources: {} }), /sources.processes is missing/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, read: '2026-02-31' } } })), /read must be/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, read: 'today' } } })), /read must be/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, from: '' } } })), /from must be/);
+  assert.throws(() => validate(g({ sources: { processes: { ...ok, from: 'x'.repeat(201) } } })), /from must be/);
+  assert.doesNotThrow(() => validate(g({ sources: { processes: { ...ok, from: 'x'.repeat(200) } } })));
+  assert.throws(() => validate(g({ sources: [] })), /must be an object/);
+  const fx = require('./fixtures/games/wuwa-unconfirmed.cjs');
+  assert.doesNotThrow(() => validate(fx), 'fixture has a source for its process block');
+  assert.throws(() => validate({ ...fx, sources: {} }), /sources.processes is missing/);
+  const w = require('../electron/games/wuwa.cjs');
+  for (const k of ['processes', 'patches', 'checklist', 'stamina', 'pulls', 'resets']) if (w[k] !== undefined) assert.ok(w.sources?.[k], k);
+});
+
 test('weeklyBosses config is validated (#151)', () => {
   const wb = (o) => ({ ...base(), weeklyBosses: { name: 'Echo of War', runs: 3, cost: 30, after: 0, unit: 'power', bosses: [{ id: 'a-b', name: 'A B' }], ...o } });
   assert.doesNotThrow(() => validate(wb({})));

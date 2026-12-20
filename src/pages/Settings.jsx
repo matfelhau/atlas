@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import Logo from '../Logo.jsx';
-import { scanText } from '../character.js';
+import { scanRow } from './ScanSettingsRow.jsx';
 import { shortGame } from '../labels.js';
 import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
 import settingsLib from '../../electron/settings.cjs';
@@ -14,6 +14,8 @@ import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
 import { backupLabel, backupSummary, chooseBackup, pinBackup } from '../backups.js';
 import RestorePreview from '../RestorePreview.jsx';
+import StoragePanel from '../StoragePanel.jsx';
+import { summaryText } from '../storage.js';
 import { errorLogText, report } from '../errorlog.js';
 import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
 
@@ -27,7 +29,7 @@ const UPDATE_TEXT = {
   error: () => 'Could not check for updates. Atlas will try again later.',
 };
 
-export default function Settings({ state, section = 'general', restore = false, toggleFavourite }) {
+export default function Settings({ state, section = 'general', restore = false, storage = false, toggleFavourite }) {
   const [query, setQuery] = useState('');
   const backups = state.backups || [];
   const [pick, setPick] = useState('');
@@ -118,12 +120,7 @@ export default function Settings({ state, section = 'general', restore = false, 
         <button className="btn small" onClick={async () => setPathError({ id: g.id, text: (await window.atlas.pickGamePath(g.id))?.error || '' })}>Set game file</button>
         {s.gamePaths[g.id] && <button className="btn ghost small" onClick={() => set('gamePaths', Object.fromEntries(Object.entries(s.gamePaths).filter(([k]) => k !== g.id)))}>Clear</button>}
       </span>) })),
-    { id: 'scan', section: 'games', title: 'Read character screens', text: `Genshin builds. ${scanText(s.scanner, state.builds?.genshin?.scan)}`, detail: scanText(s.scanner, state.builds?.genshin?.scan), control: (
-      <span className="set-buttons">
-        <a className="text-btn" href="#/game/genshin/characters/scan-status">See what is scanned</a>
-        <a className="text-btn" href="#/game/genshin/scanner/health">Scanner health</a>
-        <Toggle label="Read character screens" on={s.scanner} onChange={(v) => set('scanner', v)} />
-      </span>) },
+    scanRow(state, (v) => set('scanner', v)),
 
     { ...GALLERY_ROW, text: 'Not available yet. ' + GALLERY_ROW.text, control: (
       <Toggle label={GALLERY_ROW.title} on={s.autoShots} disabled={!s.autoShots} onChange={v => set('autoShots', v)} />) },
@@ -147,6 +144,8 @@ export default function Settings({ state, section = 'general', restore = false, 
       </span>) },
     { id: 'folder', section: 'data', title: 'Data folder', text: state.app.data, control: (
       <button className="btn" onClick={() => window.atlas.openDataFolder()}>Open</button>) },
+    { id: 'storage', section: 'data', title: 'Atlas storage', text: summaryText(), control: (
+      <button className="btn" onClick={() => { location.hash = storage ? '#/settings/data' : '#/settings/data/storage'; }}>{storage ? 'Hide storage' : 'Show storage'}</button>) },
     { id: 'delete', section: 'data', title: 'Delete play history', text: 'Removes all recorded sessions. Asks before deleting.', control: (
       <button className="btn danger" disabled={!state.realSessions} onClick={() => window.atlas.clearHistory()}>Delete</button>) },
     { id: 'errors', section: 'data', title: 'Error log', text: errorLogText(errorList), control: (
@@ -160,8 +159,8 @@ export default function Settings({ state, section = 'general', restore = false, 
   const hits = useMemo(() => filterRows(rows, query), [rows.map((r) => r.id + r.text).join('|'), query]);
   const searching = query.trim() !== '';
   const counts = countBySection(searching ? hits : []);
-  const shown = hits.filter((r) => r.section === section && r.id !== 'add-game');
-  const yourGames = section === 'games' && (!searching || hits.some((r) => r.id === 'add-game'));
+  const shown = hits.filter((r) => r.section === section && r.id !== 'add-game' && r.id !== 'find-installed');
+  const yourGames = section === 'games' && (!searching || hits.some((r) => r.id === 'add-game' || r.id === 'find-installed'));
 
   // Søk hopper til første seksjon med treff (blir hvis den nåværende har treff).
   useEffect(() => {
@@ -199,6 +198,7 @@ export default function Settings({ state, section = 'general', restore = false, 
                   <Row title={r.label || r.title} text={r.detail ?? r.text}>{r.control}</Row>
                   {r.id === 'restore' && restore && gone && <div className="empty"><span>The backup you were previewing is no longer available.</span><span className="muted">Atlas removes the oldest copies. Choose another backup. Nothing was changed.</span></div>}
                   {r.id === 'restore' && restore && chosen && <RestorePreview name={chosen} games={state.games} onCancel={() => { location.hash = '#/settings/data'; }} />}
+                  {r.id === 'storage' && storage && <StoragePanel onPreview={(name) => { setPick(name); location.hash = '#/settings/data/restore'; }} onClose={() => { location.hash = '#/settings/data'; }} />}
                 </Fragment>
               ))}
             </section>

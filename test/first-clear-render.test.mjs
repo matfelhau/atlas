@@ -62,3 +62,20 @@ test('newest by default, compare one swap, first try, caps', async () => {
   assert.doesNotMatch(capped, /Add target|Log failed|Log win/);
   assert.match(capped, /Undo last attempt/);
 });
+
+test('Endgame embeds First clear for games with team slots only', async () => {
+  const page = '../../src/pages/Endgame.jsx';
+  const props = { game: { id: 'test' }, mod: {}, targets: [target([])] };
+  assert.doesNotMatch(await render(page, props), /First clear/);
+  props.mod.teams = { groups: [{ title: 'Trial', slots: [{ key: 'test' }] }] };
+  assert.match(await render(page, props), /First clear.*Goal t1.*Trial.*Log win/);
+});
+
+test('the Results widget precedes First clear and missing portraits use the shared empty placeholder', async () => {
+  const game = (await import('../electron/games/genshin.cjs')).default;
+  const { ENDGAME } = await import('../src/games/genshin-endgame.js');
+  const { TEAMS } = await import('../src/games/genshin-teams.js');
+  const mod = { teams: TEAMS, endgame: ENDGAME, find: () => null };
+  const html = await render('../../src/pages/Endgame.jsx', { game, mod, targets: [target([fail])] });
+  assert.match(html, /Results.*First clear.*class="sf-chars".*class="ph" title="a"><\/span>/);
+});

@@ -76,6 +76,12 @@ module.exports = {
   // Daily web check-in (spec 129). url stays null until the weekly data check has copied the official address from HoYoLAB.
   passes: [{ id: 'welkin', name: 'Blessing of the Welkin Moon' }],
   checkin: { name: 'HoYoLAB daily check-in', url: null, reset: { hour: 0, utcOffset: 8 } },
+  // Daily screens (idea 101): name = UI word, label = text that must be on screen, check = id of the daily checklist item a full read ticks.
+  // reader: false keeps the screen reader off until Mathias has supplied real screenshots and the regions are checked (docs/specs/101.md, open question 1).
+  daily: { reader: false, commissions: { name: 'Daily commissions', label: 'Commission', check: 'commissions' }, pass: { name: 'Battle Pass', label: 'Battle Pass' } },
+  // Idé 136: monthly shop and claim deadlines. Empty until the weekly data check has confirmed the reset time in the game
+  // (candidate: { id: 'shop', name: "Paimon's Bargains", kind: 'shop', monthly: 1, at: '04:00 UTC+1' }, docs/specs/136.md).
+  expiring: [],
   stamina: { name: 'Original Resin', max: 200, minutes: 8, checklist: 'resin' },
   // Serenitea Pot: coins per time per trust rank. Bare tall bekreftet i spillet (skjermbilde som fixture) fylles inn; resten er null,
   // og da vises bare det skanneren leste. Taket leses fra skjermen, aldri fra en tabell.
@@ -94,6 +100,15 @@ module.exports = {
     { id: 'transformer', name: 'Parametric Transformer', hours: [166] },
     { id: 'bounties', name: 'Reputation bounties', checklist: 'bounties' },
   ],
+  // Endgame result reader (idea 100): what the result summary of each mode must show. `label` is the text that must be on screen,
+  // `depth` is 'floor-chamber' ("12-3") or 'act' ("Act 8"), `starsMax` is the star total or null when stars are not read,
+  // `slots` are the team slots (src/games/genshin-endgame.js) copied from Teams when a read is saved. The wording must be
+  // checked on real screenshots before the reader is switched on (docs/specs/100.md, Open questions).
+  firstClearSlots: ['abyssA', 'abyssB', 'theater', 'overworld'],
+  endgameRead: {
+    'Spiral Abyss': { label: 'Deepest Descent', depth: 'floor-chamber', starsMax: 36, slots: ['abyssA', 'abyssB'] },
+    'Imaginarium Theater': { label: 'Imaginarium Theater', depth: 'act', starsMax: null, slots: ['theater'] },
+  },
   resets: [
     { name: 'Spiral Abyss', monthly: 16, at: '04:00 UTC+1' },
     { name: 'Imaginarium Theater', monthly: 1, at: '04:00 UTC+1' },

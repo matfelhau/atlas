@@ -13,7 +13,7 @@ import UpdateBar from './UpdateBar.jsx';
 import Footer from './Footer.jsx';
 import WhatsNew from './pages/WhatsNew.jsx';
 import TrayPanel from './TrayPanel.jsx';
-import { parseRoute, isTrayRoute, railActive, settingsPage, settingsRestore, startRoute, legacyRedirect } from './nav.js';
+import { parseRoute, isTrayRoute, railActive, settingsPage, settingsRestore, settingsStorage, startRoute, legacyRedirect } from './nav.js';
 import { characterGroups, gameModule, features } from './games/index.js';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import ContextMenu, { openMenu } from './ContextMenu.jsx';
@@ -23,15 +23,18 @@ import { readProfile, profileView } from './profile.js';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
-import { applyPulls } from './pulls.js';
+import { pullsAfterSave } from './pulls.js';
 import { applyJournal } from './journal.js';
 import { applyVersionNote } from './versionDiary.js';
-import { applySavings } from './savings.js';
+import { savingsAfterSave, savingsAfterPulls } from './savings.js';
 import { applySpending } from './spending.js';
 import { applyGoals } from './goals.js';
 import { applyResolutions } from './resolutions.js';
 import { applyToggle } from './weeklyBosses.js';
 import { setCount as applyBagCount } from './bag.js';
+import { createTargetSync } from './firstClear.js';
+import { applyRun as applyEndgameRun } from './endgame.js';
+import { createDexSync } from './dexSync.js';
 import { createGearSync } from './gear.js';
 import { editCharNotes } from './charNotes.js';
 import { applyPlayed } from './played.js';
@@ -43,6 +46,7 @@ import { applySessionPlan, stampCheck } from './sessionPlan.js';
 import { applyHomeJournal } from './homeJournal.js';
 import { applyTick } from './updateDay.js';
 import { applyBoard } from './livestream.js';
+import { createSeasonSync } from './seasonSync.js';
 import { applyStamina } from './stamina.js';
 import { applyCooldown } from './cooldowns.js';
 import { changePass } from './passes.js';
@@ -51,6 +55,7 @@ import { applyProfile } from './profile.js';
 import { applyTokens } from './a11y.js';
 import { ColourBlindContext } from './a11yContext.js';
 import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, isFavouriteGame } from './pins.js';
+import { wishlistAfterEdit } from './wishlistSync.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -98,6 +103,7 @@ export default function App() {
   const [state, setState] = useAtlas();
   const [scrolled, setScrolled] = useState(false);
   const started = useRef(false);
+  const seasonSave = useRef(null);
   // Startside: bare ved oppstart, og bare når Atlas åpnes uten en egen rute.
   useEffect(() => {
     if (!state || started.current) return;
@@ -110,8 +116,10 @@ export default function App() {
   const { textSize, highContrast } = state?.settings || {};
   useEffect(() => { applyTokens(document.documentElement, { textSize, highContrast }); }, [textSize, highContrast]);
   // Husk siden som vises (nylig besøkt). Bruker nyeste state via ref, så effekten bare går ved ruteskifte.
+  const dexSave = useRef(null);
   const latest = useRef(state);
   latest.current = state;
+  const [saveTarget] = useState(() => createTargetSync((id, value) => window.atlas.setEndgameTarget(id, value), setState));
   const [saveGear] = useState(() => createGearSync((gameId, value) => window.atlas.setGear(gameId, value), setState));
   const hash = route.join('/');
   // Gamle toppnivå-ruter (#/collection, #/pulls, #/compare ...) flyttes til ny plass.
@@ -136,9 +144,11 @@ export default function App() {
 
   const setOwned = window.atlas.setOwned;
 
-  const setWishlist = (gameId, ids) => {
-    setState({ ...state, wishlist: { ...state.wishlist, [gameId]: ids } });
-    window.atlas.setWishlist(gameId, ids);
+  const setWishlist = (gameId, ids, picked) => {
+    const edit = wishlistAfterEdit(latest.current || state, gameId, ids, picked);
+    latest.current = edit.state; // to raske valg før neste render bygger på hverandre
+    setState(edit.state);
+    window.atlas.setWishlist(gameId, ids, edit.shownDemo, edit.delta);
   };
 
   const setPlan = (gameId, items) => {
@@ -152,9 +162,10 @@ export default function App() {
     window.atlas.setObtained(gameId, charId, values);
   };
   const setPulls = (gameId, value) => {
-    const pulls = applyPulls(state.pulls, state.games, gameId, value);
+    const isDemo = (state.pullsDemo || []).includes(gameId);
+    const pulls = pullsAfterSave(state.pulls, state.games, gameId, value, isDemo);
     if (!pulls) return;
-    setState({ ...state, pulls });
+    setState({ ...state, pulls, pullsDemo: (state.pullsDemo || []).filter((id) => id !== gameId), savings: savingsAfterPulls(state.savings, pulls, gameId) });
     window.atlas.setPulls(gameId, value);
   };
   // Korrigert spilletid: main lagrer og sender ny state (øktene er kuttet der), så ingen lokal oppdatering her.
@@ -172,7 +183,8 @@ export default function App() {
     window.atlas.setVersionNote(gameId, version, value);
   };
   const setSavings = (gameId, value) => {
-    const savings = applySavings(state.savings, state.games, gameId, value);
+    // Same strip as main: a save from the demo reserve drops it, as a reload would.
+    const savings = savingsAfterSave(state.savings, state.games, gameId, value);
     if (!savings) return;
     setState({ ...state, savings });
     window.atlas.setSavings(gameId, value);
@@ -246,6 +258,10 @@ export default function App() {
     if (next) setState({ ...state, livestream: next, livestreamDemo: (state.livestreamDemo || []).filter((g) => g !== gameId) });
     window.atlas.setLivestream(gameId, version, board);
   };
+  // The page sends one operation (tick, remove, add, edit); main applies it to the stored board and answers with the saved board,
+  // and only the newest reply is shown (src/seasonSync.js). Resolves to true only when main saved it.
+  if (!seasonSave.current) seasonSave.current = createSeasonSync((gameId, op) => window.atlas.changeSeasonBoard(gameId, op), (gameId, board) => setState((st) => ({ ...st, seasonBoard: { ...st.seasonBoard, [gameId]: board } })));
+  const setSeasonBoard = (gameId, op) => seasonSave.current(gameId, op);
   const setUpdateDay = (gameId, version, itemId, done) => {
     const next = applyTick(state.updateDay, state.games, gameId, version, itemId, done);
     if (next) setState({ ...state, updateDay: next });
@@ -254,7 +270,7 @@ export default function App() {
   const setStamina = (gameId, value) => {
     const stamina = applyStamina(state.stamina, state.games, gameId, value);
     if (!stamina) return;
-    setState({ ...state, stamina });
+    setState({ ...state, stamina, staminaDemo: (state.staminaDemo || []).filter((x) => x !== gameId) });
     window.atlas.setStamina(gameId, value);
   };
   const setPass = async (gameId, passId, change) => {
@@ -303,13 +319,24 @@ export default function App() {
     setState(prev => editCharNotes(prev, gameId, value, now, sample));
     if (!sample) window.atlas.setCharNote(gameId, value);
   };
-  const setGear = (gameId, value) => saveGear(latest.current, gameId, value);
+  const setGear = (gameId, value, source) => saveGear(latest.current, gameId, value, source);
   const setBag = (gameId, id, value) => {
     const bag = applyBagCount(state.bag, state.games.map((g) => g.id), gameId, id, value);
     if (!bag) return;
     setState({ ...state, bag });
     window.atlas.setBag(gameId, id, value);
   };
+  const setTarget = (gameId, value) => saveTarget(latest.current, gameId, value);
+  const setEndgameRun = (gameId, value) => {
+    const endgameLog = applyEndgameRun(state.endgameLog, state.games.map((g) => g.id), gameId, value);
+    if (!endgameLog) return;
+    setState({ ...state, endgameLog });
+    window.atlas.setEndgameRun(gameId, value);
+  };
+  const resolveDaily = (gameId, kind, use) => { window.atlas.dailyReadResolve(gameId, kind, use); };
+  // Resolves to true only when the main process saved the count. The page shows the table main answers with (src/dexSync.js), never a count built from its own copy.
+  if (!dexSave.current) dexSave.current = createDexSync((gameId, value) => window.atlas.setDex(gameId, value), (dex) => setState((st) => ({ ...st, dex, dexDemo: false })));
+  const setDex = (gameId, value) => dexSave.current(gameId, value);
   const setPlayed = (gameId, value) => {
     const played = applyPlayed(state.played, state.games, gameId, value, dayKey(Date.now()));
     if (!played) return;
@@ -369,9 +396,9 @@ export default function App() {
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
         <ErrorBoundary key={hash}>
         {page === 'settings' ? (
-          <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
+          <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (
