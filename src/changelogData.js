@@ -19,6 +19,7 @@ export const CHANGELOG = [
       { type: 'fixed', area: 'Look and feel', text: 'Profile facts, artifact best fits and check-in buttons are no longer cut or squeezed in narrow windows' },
       { type: 'improved', area: 'Look and feel', text: 'Page titles show the page name once' },
       { type: 'improved', area: 'Look and feel', text: 'Side menu items have small icons' },
+      { type: 'improved', area: 'Games', text: 'The side menu always fits the window: close sections you do not use, and it scrolls on its own' },
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
       { type: 'improved', area: 'Games', text: 'Stamina moves to a slim strip at the top of Home, one small card per game' },
       { type: 'new', area: 'Games', text: 'Server and resets in Settings shows reset times on your clock and lets you set when your day starts' },
