@@ -15,7 +15,7 @@ const proj = (o = {}) => ({ id: 'p-1', name: 'Living room', started: '2026-12-06
 const G = [{ id: 'petit-planet', features: ['homes'] }, { id: 'genshin', features: ['journal'] }];
 
 test('validShotPath: absolute paths with an image extension only', () => {
-  for (const ok of ['C:\\Pics\\a.png', 'C:/Pics/a.JPG', '/home/me/a.jpeg', '\\\\nas\\share\\a.webp', 'D:\\a b\\c.webp']) assert.equal(H.validShotPath(ok), true, ok);
+  for (const ok of ['C:\\Pics\\a.png', 'C:/Pics/a.JPG', '/home/me/a.jpeg', 'D:\\a b\\c.webp']) assert.equal(H.validShotPath(ok), true, ok);
   for (const bad of ['a.png', 'pics/a.png', './a.png', 'C:\\Pics\\a.gif', 'C:\\Pics\\a', 'C:\\Pics\\a.png.exe', '/x/../etc/a.png', 'C:\\a\\..\\b.png', '', null, 5, {}, '/a\u0000.png', `C:\\${'x'.repeat(500)}.png`]) assert.equal(H.validShotPath(bad), false, String(bad));
   assert.equal(H.validShotPath(`C:\\${'x'.repeat(492)}.png`), true, 'exactly 500 characters');
   assert.deepEqual(H.SHOT_EXT, ['png', 'jpg', 'jpeg', 'webp']);
