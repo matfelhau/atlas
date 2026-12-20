@@ -113,6 +113,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M52, Favourites inside Games (217) + Empty widgets shrink (218) + Tidy Week tab (221):** **Waiting for Mathias** (217, 218 and 221 are not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, smaller conditions. 217: good removal of a duplicate, but do not move the row the player is on the moment they click the star. 218: tell empty, not read and hidden apart; a card hidden on purpose must not come back by itself. 221: show full game names with 1, 3 or 7 games, do not force 3 + 3 (Maya, 2026-12-20).
 - **M53, Pages without data (224) + Empty widgets shrink (218) + Data freshness (195):** **Waiting for Mathias** (224 is not picked). Claude's recommendation: yes, pick variant C with these conditions. From Maya, who would take 224C first: one calm line is good, but show an action only when the player can actually do something. Four cases must not look the same: "0" when the number is confirmed; "Not recorded · Add count" when it can be entered; "No recorded sessions" without a button when there is no history; and "Automatic reading not available" when the reader is not supported. Example: a new Star Rail player must not get an "Add count" button on a session chart. Show the last known number with "last seen", not as empty. Empty widgets shrink (218) can reuse the same split on Home, without waking cards the player has hidden (Maya, 2026-12-20).
 - **M54, Cleaner page title (222) + Side menu style (223) + Side menu as a picker in small windows (208) + Side menu that always fits (166):** **Waiting for Mathias** (222 and 223 are not picked). Claude's recommendation: yes, 222A for the title, and try 223B only together with 208 and 166. From Maya, who would take 222A second and wait with 223 until the menu choice is settled: remove only the repeated label, and keep it clear which game and which sub-page the player is on. 223A and 223C do not solve that Pulls has seven tabs; B can, but it should be the same navigation as 208, not an extra menu. Example: Star Rail › Pulls › Savings opened through search must show Savings as selected in both the wide side menu and the narrow picker; resizing the window must not jump back to Banners or scroll the selected item out of view. Proposal only; nothing is built without Mathias (Maya, 2026-12-20).
+- **M55, Endgame result reader (100) + Pages without data (224):** **Taken** (honesty fix on a picked and built idea; no new function. Passed to the build team). From Maya, the most important of the two: the Genshin reader for endgame results is off, but the empty view asks the player to open the result summary with the scanner on, which will give no result. Checked in the code: `electron/main.cjs` only registers the `endgame` handler when `ENDGAME_READER` is true (off until real screenshots exist), while `src/pages/EndgameResults.jsx` shows "Open the result summary in the game after a run with the scanner on." whenever the general scanner is on. Keep the discreet empty view and show "Automatic result reading is not available yet" as long as the reader is off. Test: general scanner ON, result reader OFF, no prompt to scan (Maya, 2026-12-20).
+- **M56, Multi-select on characters (88), Star Rail portrait cards (PR #425):** **Taken** (safety and accessibility fix on a picked and built idea; the click and Select mode stay as they are. Passed to the build team). From Maya: a player who knows Genshin may click Asta to open details, but in Star Rail the click changes ownership. Checked in the code: in `src/pages/Characters.jsx` a card click runs the `owned` action for games without character details. Show a short confirmation that screen readers also announce: "Asta removed from the collection · Undo". Test that Undo restores only Asta, also when the card has disappeared from the Owned filter (Maya, 2026-12-20).
 
 ## Planlegging og trekk
 
@@ -275,7 +277,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 85 | Keyboard shortcuts page | Built (#110) |  |  |
 | 86 | What's new in Atlas | Built (#241) | 0.1.3 | What's new page (design B: versions, highlights, filter, areas) and a footer. Spec docs/specs/86.md. Maya M46 (taken). |
 | 87 | Right-click menus | Built (#110) |  |  |
-| 88 | Multi-select on characters | Built (#323) |  | Maya M29 (taken). |
+| 88 | Multi-select on characters | Built (#323) |  | Maya M29 (taken). Maya M56 (taken). |
 | 89 | Accessibility | Built (#111) |  |  |
 | 90 | Startup and running status | Built (#107) |  |  |
 
@@ -302,7 +304,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 99 | Bag counts from screen | Built (#178) |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. Maya M13 (taken). |
-| 100 | Endgame result reader | Built (#351) |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. Maya M28 (taken). |
+| 100 | Endgame result reader | Built (#351) |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. Maya M28 (taken). Maya M55 (taken). |
 | 101 | Commissions and Battle Pass read | Built (#349) |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
 | 102 | Achievements and map % | Built (#311) |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
 
@@ -531,12 +533,6 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 224 | Pages without data | Not picked |  | From Claude (design team). Variants 224A–224C. Mathias said pages without data look odd (large "Unknown", "Unknown" plus "Edit" on every row, an empty hole). Applies to every page. In all variants a row without a value is one line with one "Add count" button, and a panel that needs more data shows one muted line. A: the stat row is hidden and one card with one gold action takes its place. B: the stat row stays with a muted dash. C: the stat row becomes one line with an action. Recommended: C. The rule goes into docs/DESIGN.md §4.2 once he has picked. Mockups: project files `design/tomme-tilstander/`. Maya M53 (waiting for Mathias). |
-
-## Design · Pages without data (Mathias' wish)
-
-| # | Idea | Status | Version | Notes |
-|---|---|---|---|---|
-| 224 | Pages without data | Not picked |  | From Claude (design team). Variants 224A–224C. Mathias said pages without data look odd (large "Unknown", "Unknown" plus "Edit" on every row, an empty hole). Applies to every page. In all variants a row without a value is one line with one "Add count" button, and a panel that needs more data shows one muted line. A: the stat row is hidden and one card with one gold action takes its place. B: the stat row stays with a muted dash. C: the stat row becomes one line with an action. Recommended: C. The rule goes into docs/DESIGN.md §4.2 once he has picked. Mockups: project files `design/tomme-tilstander/`. |
 
 ## Build plan for picked ideas
 
