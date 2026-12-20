@@ -4,6 +4,9 @@ import { overview } from './checklist.js';
 import { gameEvents, startOfDay } from './time.js';
 import { effective, visible } from './shelf.js';
 import { homePart } from './dailyRead.js';
+import { doNow } from './doNow.js';
+import { streakWarnings } from './today.js';
+import { roundRows, order as roundOrder, forToday, finished, summaryText } from './round.js';
 
 // Ren logikk for Home-fanen "Today": én statuslinje per spill. Testes i test/home.test.mjs.
 // Alt er faste tidspunkt og tall regnet ut når siden tegnes, ingen nedtelling.
@@ -42,4 +45,70 @@ export function statusLines(state, now = Date.now()) {
     if (p) parts.push({ text: `${p.version ?? 'Update'} ${p.expected ? '~' : ''}${dateText(p.at || p.day)}` });
     return { game, parts, empty: parts.length === 0 };
   });
+}
+
+// "Weekly reset" in the header, as a fixed day: "Mon 21". Null when no game has a weekly reset.
+const resetDay = (t) => uiDate(t, { weekday: 'short', day: 'numeric' });
+
+// The note in the Today widget header: "{done} of {total} done. Weekly reset Mon 21." Empty without checklist items.
+export function headNote({ done, total, weeklyReset } = {}) {
+  if (!(total > 0)) return '';
+  const base = `${done} of ${total} done.`;
+  return Number.isFinite(weeklyReset) ? `${base} Weekly reset ${resetDay(weeklyReset)}.` : base;
+}
+
+const STREAK_LINES = 2;
+
+// Everything the Today widget on Home shows (spec 215), from state that already exists.
+// One status source (Maya M47): checklist ticks are read through overview(), like Busy day and the tray.
+// A weekly item that is a shown Do first row has first: true and is not repeated in its column (the count still includes it).
+export function todayList(state, mods = {}, now = Date.now(), details = {}, { max = 3, expanded = false } = {}) {
+  const games = Array.isArray(state?.games) ? state.games : [];
+  state = { ...state, games }; // helpers below read state.games
+  const shown = games.filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
+  const shownIds = new Set(shown.map((g) => g.id));
+
+  const d = doNow(state, mods, now, Infinity, details);
+  // The "n dailies left" summary rows are dropped: those items are listed right below, per game.
+  const all = d.rows.filter((r) => r.kind !== 'daily');
+  const rows = expanded ? all : all.slice(0, max);
+  const doFirst = { rows, more: expanded ? 0 : all.length - rows.length, fewer: expanded && all.length > max, count: all.length, calm: !d.hidden && all.length === 0, hidden: d.hidden };
+  const first = new Set(rows.filter((r) => r.kind === 'weekly').map((r) => `${r.act.gameId}/${r.act.itemId}`));
+
+  const ov = overview(shown, state?.checklist, now);
+  const rr = new Map(roundRows(state, now).filter((r) => shownIds.has(r.game.id)).map((r) => [r.game.id, r]));
+  const byOverview = new Map(ov.rows.map((r) => [r.game.id, r]));
+  const mark = (gameId, list) => list.map((i) => ({ id: i.id, label: i.label, done: i.done, first: !i.done && first.has(`${gameId}/${i.id}`) }));
+
+  const columns = [];
+  for (const game of shown) {
+    const r = byOverview.get(game.id);
+    // A round game with a checklist but no items still gets a column, with only its title row.
+    if (!r && !rr.has(game.id)) continue;
+    columns.push({
+      game,
+      done: r?.done ?? 0, total: r?.total ?? 0,
+      daily: r ? mark(game.id, r.daily) : [], weekly: r ? mark(game.id, r.weekly) : [],
+      dailyReset: r?.dailyReset ?? null, weeklyReset: r?.weeklyReset ?? null,
+      streak: null, round: rr.get(game.id) || null,
+    });
+  }
+
+  const streaks = [];
+  const col = new Map(columns.map((c) => [c.game.id, c]));
+  for (const w of streakWarnings(state, now)) {
+    if (!shownIds.has(w.game)) continue;
+    if (col.has(w.game)) col.get(w.game).streak = w.days;
+    else if (streaks.length < STREAK_LINES) streaks.push({ game: w.game, name: w.name, days: w.days });
+  }
+
+  const round = forToday(state?.round, now);
+  const active = !!round && !round.endedAt && !finished(round);
+  const over = !!round && finished(round);
+  return {
+    hidden: doFirst.hidden && !columns.length && !streaks.length,
+    done: ov.done, total: ov.total, weeklyReset: ov.weeklyReset,
+    doFirst, games: columns, streaks,
+    round: { active, over, startable: !active && roundOrder(state, now).length > 0, summary: over ? summaryText(round) : null },
+  };
 }
