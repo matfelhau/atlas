@@ -889,10 +889,10 @@ module.exports.savingsSources = function savingsSources(data, demoOn, now = Date
 };
 
 // Lagring av lommeboka (set-pulls) uten Electron: gir { pulls, walletLog } å legge i lagret data, eller null om verdien avvises.
-module.exports.savePulls = function savePulls(data, games, gameId, value, demoOn, now = Date.now()) {
+module.exports.savePulls = function savePulls(data, games, gameId, value, demoOn, now = Date.now(), typed) {
   const { applyPulls } = require('./pulls.cjs');
   const WalletLog = require('./walletlog.cjs');
-  const next = applyPulls(data?.pulls, games, gameId, module.exports.stripDemoPulls(value, data?.pulls?.[gameId], gameId, demoOn) || {});
+  const next = applyPulls(data?.pulls, games, gameId, module.exports.stripDemoPulls(value, data?.pulls?.[gameId], gameId, demoOn, typed) || {});
   if (!next) return null;
   return { pulls: next, walletLog: WalletLog.appendReading(data?.walletLog, gameId, next[gameId]?.wallet, 'manual', now) };
 };
@@ -949,9 +949,9 @@ module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameI
 
 // Fjerner demo-pulls før lagring: bare feltene som fortsatt har demo-verdien, og bare når brukeren ikke har egne pulls for spillet.
 // Gir null når ingenting er igjen.
-module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, demoOn) {
+module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, demoOn, typed) {
   if (!demoOn || !Object.hasOwn(module.exports.PULLS, gameId) || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
-  return require('./pulls.cjs').stripDemoEntry(value, module.exports.PULLS[gameId]());
+  return require('./pulls.cjs').stripDemoEntry(value, module.exports.PULLS[gameId](), typed);
 };
 
 // Fjerner demo-reserven før lagring. withDemoData merker den med demoReserve: true, og bare reserven som bærer merket fjernes.

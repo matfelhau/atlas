@@ -889,3 +889,13 @@ test('stripDemoWishlist / stripDemoPulls ignore inherited keys like "constructor
   assert.equal(demo.stripDemoPulls(v, undefined, 'constructor', true), v);
   assert.equal(demo.stripDemoPulls(v, undefined, '__proto__', true), v);
 });
+
+test('staminaStrip on the demo state has two cards with a number and one without (spec 220)', async () => {
+  const { staminaStrip } = await import('../src/home.js');
+  const games = require('../electron/games/index.cjs');
+  const d = demo.withDemoData({ stamina: {} }, true, NOW);
+  const cards = staminaStrip({ games, stamina: d.stamina }, NOW);
+  assert.deepEqual(cards.map((c) => [c.game.id, c.set]), [['genshin', true], ['hsr', true], ['zzz', false]]);
+  assert.equal(cards[1].current, '214');
+  assert.equal(cards[1].reserve.label, 'Reserve 1,960');
+});

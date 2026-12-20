@@ -707,8 +707,8 @@ ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
   store.save();
 });
 // Pulls: lommebok, pity og 5★-logg per spill. Valideringen ligger i electron/pulls.cjs (delt med src/pulls.js).
-ipcMain.handle('set-pulls', (_e, gameId, value) => {
-  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now());
+ipcMain.handle('set-pulls', (_e, gameId, value, typed) => {
+  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now(), Array.isArray(typed) ? typed : undefined);
   if (!saved) return;
   store.data.pulls = saved.pulls;
   store.data.walletLog = saved.walletLog; // idé 124

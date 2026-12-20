@@ -518,7 +518,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 217 | Favourites inside Games | Picked |  | From Claude. Put the favourite star on each Games row and drop the separate Favourite games widget. All games are listed, favourites first. Lives in D: Home › Today › Games. Maya M52 (taken). Picked by Mathias in the control panel 2026-12-20. |
 | 218 | Empty widgets shrink | Picked |  | From Claude. Empty widgets (Pinned characters, Since last time, Recently viewed) collapse to one slim line with a hint and Hide, and grow back when they have content. Lives in D: Home › Today. Maya M52 (taken). Maya M53 (taken in part). Picked by Mathias in the control panel 2026-12-20. |
 | 219 | Event rewards as rows | Picked |  | From Claude. Show Event rewards as one compact row per event (name + deadline, reward, Claim); deadlines within 3 days highlighted. Six events take about 260 px instead of 740. Lives in D: Home › Today › Event rewards. Maya M50 (taken). Picked by Mathias in the control panel 2026-12-20. |
-| 220 | Stamina strip at the top | Picked |  | From Claude. Move stamina to a slim strip of one small card per game right under the Home header (value, meter, full at, Edit/Set); drop the Stamina widget. Lives in D: Home › Today, under the header. Maya M51 (taken). Picked by Mathias in the control panel 2026-12-20. |
+| 220 | Stamina strip at the top | Built (#507) |  | From Claude. Move stamina to a slim strip of one small card per game right under the Home header (value, meter, full at, Edit/Set); drop the Stamina widget. Lives in D: Home › Today, under the header. Maya M51 (taken). Picked by Mathias in the control panel 2026-12-20. |
 | 221 | Tidy Week tab | Picked |  | From Claude. Week tab: game cards in an even 3 + 3 grid with full names, and the bottom widgets paired so no gaps are left (This week + Daily streak, When you play + Records, Passes + Time off + Wrapped). Lives in D: Home › Week. Maya M52 (taken). Picked by Mathias in the control panel 2026-12-20. |
 
 ## Klient · Runde 3 · Sidemeny og sidetittel
@@ -533,6 +533,23 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 224 | Pages without data | Picked |  | From Claude (design team). Variants 224A–224C. Mathias said pages without data look odd (large "Unknown", "Unknown" plus "Edit" on every row, an empty hole). Applies to every page. In all variants a row without a value is one line with one "Add count" button, and a panel that needs more data shows one muted line. A: the stat row is hidden and one card with one gold action takes its place. B: the stat row stays with a muted dash. C: the stat row becomes one line with an action. Recommended: C. The rule goes into docs/DESIGN.md §4.2 once he has picked. Mockups: project files `design/tomme-tilstander/`. Maya M53 (taken in part). Picked by Mathias in the control panel 2026-12-20 (variant B). |
+
+## Runde 19 – seks idé-agenter (20. des)
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 225 | Specialty runs (Genshin Impact) | Not picked |  | From Claude. Shows which local specialties your plan still needs, with 48 h respawn timers per region and a short suggested route. Lives in D: Genshin Impact › Plan. |
+| 226 | Card collection (Genshin Impact TCG) | Not picked |  | From Claude. Tracks your Genius Invokation TCG cards, what is missing and how to get it, with progress per set. Lives in D: Genshin Impact › Collection. |
+| 227 | SP and Break check (Star Rail) | Not picked |  | From Claude. Checks each saved team's Skill Point balance and Break Effect against its target. Lives in D: Honkai: Star Rail › Teams. |
+| 228 | World chests (Star Rail) | Not picked |  | From Claude. Shows chests found and missing per world, read from the map screen. Lives in D: Honkai: Star Rail › Exploration. |
+| 229 | Endgame squad splitter (ZZZ) | Not picked |  | From Claude. Splits your built agents into three non-overlapping Deadly Assault squads and shows the single upgrade that helps most. Lives in D: Zenless Zone Zero › Endgame. |
+| 230 | Inter-Knot level (ZZZ) | Not picked |  | From Claude. Shows your Inter-Knot level, EXP pace, upcoming level rewards and today's Daily Engagement. Lives in D: Zenless Zone Zero › Overview. |
+| 231 | Tacet Field drops (Wuthering Waves) | Not picked |  | From Claude. Every Tacet Field run is logged from the reward screen, showing drops per set, cost and main stat, and the Waveplates spent per 5★ echo. Lives in D: Wuthering Waves › Plan. |
+| 232 | Resonance chains (Wuthering Waves) | Not picked |  | From Claude. Shows each resonator's chain level, what the next node gives and the copies it needs, with ready-to-unlock nodes on top. Lives in D: Wuthering Waves › Characters. |
+| 233 | Team coverage (NTE) | Not picked |  | From Claude. Shows which elements and roles your NTE roster covers, and the best teams you can build from owned characters. Lives in D: Neverness to Everness › Teams. |
+| 234 | Birthdays and festivals (Petit Planet) | Not picked |  | From Claude. Lists the next 14 days of birthdays and festivals with a gift and crafting check against your stock. Lives in D: Petit Planet › Plan. |
+| 235 | Alert rules | Not picked |  | From Claude. Build your own notification rules, like resin at 150 or pity at 70, with quiet hours and a limit of one alert per day. Lives in D: Settings › Alerts. |
+| 236 | Focus time | Not picked |  | From Claude. See how much of the time a game was open you actually played, split into open, in focus and active. Lives in D: Insights › Focus time. |
 
 ## Build plan for picked ideas
 

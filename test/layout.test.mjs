@@ -36,7 +36,7 @@ test('move reorders, clamps, and ignores unknown ids', () => {
 test('shift moves one visible step and skips hidden widgets', () => {
   let d = L.defaultLayout('today');
   d = L.setHidden(d, 'checklist', true);
-  assert.deepEqual(ids(L.shift(d, 'status', 1)).slice(8, 11), ['checklist', 'stamina', 'status']);
+  assert.deepEqual(ids(L.shift(d, 'status', 1)).slice(8, 11), ['checklist', 'checkin', 'status']);
   assert.equal(L.shift(d, 'streak-warning', -1), d);
   assert.equal(L.shift(d, 'calendar', 1), d);
   assert.equal(L.shift(d, 'checklist', 1), d); // hidden widgets are not moved
@@ -45,9 +45,9 @@ test('shift moves one visible step and skips hidden widgets', () => {
 
 test('resize accepts S/M/L only', () => {
   const d = L.defaultLayout('today');
-  assert.equal(L.resize(d, 'stamina', 'L').find((e) => e.id === 'stamina').size, 'L');
-  assert.equal(L.resize(d, 'stamina', 'XL'), d);
-  assert.equal(L.resize(d, 'stamina', 'S'), d);
+  assert.equal(L.resize(d, 'checkin', 'L').find((e) => e.id === 'checkin').size, 'L');
+  assert.equal(L.resize(d, 'checkin', 'XL'), d);
+  assert.equal(L.resize(d, 'checkin', 'S'), d);
   assert.equal(L.resize(d, 'ghost', 'L'), d);
 });
 
@@ -71,7 +71,7 @@ test('normalize drops unknown ids and duplicates, fixes sizes, appends new widge
     null, 'x', { size: 'M' },
   ];
   const n = L.normalize('today', raw);
-  assert.deepEqual(ids(n), ['calendar', 'status', 'streak-warning', 'welcome', 'round', 'since', 'next24', 'pins', 'recents', 'favourites', 'checklist', 'stamina', 'checkin', 'coming', 'rewards']);
+  assert.deepEqual(ids(n), ['calendar', 'status', 'streak-warning', 'welcome', 'round', 'since', 'next24', 'pins', 'recents', 'favourites', 'checklist', 'checkin', 'coming', 'rewards']);
   assert.deepEqual(n[0], { id: 'calendar', size: 'S', hidden: true });
   assert.deepEqual(n[1], { id: 'status', size: 'L', hidden: false });
 });
@@ -83,7 +83,7 @@ test('a saved layout without the check-in widget gets it appended (spec 129)', (
   assert.deepEqual(n.at(-1), { id: 'checkin', size: 'S', hidden: false });
   assert.ok(L.defaultLayout('today').some((e) => e.id === 'checkin' && e.size === 'S'));
   const d = L.defaultLayout('today');
-  assert.equal(d[d.findIndex((e) => e.id === 'stamina') + 1].id, 'checkin', 'placed after stamina');
+  assert.equal(d[d.findIndex((e) => e.id === 'checklist') + 1].id, 'checkin', 'placed after the checklist');
 });
 
 test('normalize handles invalid input', () => {
@@ -115,7 +115,7 @@ test('layout round-trips through settings and the store', () => {
   const a = new Store(dir);
   assert.deepEqual(settings.read(a.data).homeLayout, {});
   let t = L.setHidden(L.move(L.defaultLayout('today'), 'calendar', 0), 'rewards', true);
-  t = L.resize(t, 'stamina', 'M');
+  t = L.resize(t, 'checkin', 'M');
   assert.equal(settings.write(a.data, 'homeLayout', L.toSettings(settings.read(a.data).homeLayout, 'today', t)), true);
   assert.equal(settings.write(a.data, 'homeLayout', L.toSettings(settings.read(a.data).homeLayout, 'week', L.defaultLayout('week'))), true);
   a.flush();
@@ -200,4 +200,13 @@ test('a saved week layout without "when" gets it appended, visible, size M', () 
   const def = L.defaultLayout('week');
   assert.equal(def[def.findIndex((e) => e.id === 'week') + 1].id, 'when');
   assert.equal(shared.layoutOk({ week: out }), true);
+});
+
+test('a saved layout with the removed stamina widget drops it and keeps the other ids in order (spec 220)', () => {
+  const saved = L.defaultLayout('today');
+  const withOld = [...saved.slice(0, 3), { id: 'stamina', size: 'S', hidden: false }, ...saved.slice(3)];
+  const n = L.normalize('today', withOld);
+  assert.ok(!ids(n).includes('stamina'));
+  assert.deepEqual(ids(n), ids(saved));
+  assert.notEqual(L.label('today', 'stamina'), 'Stamina');
 });

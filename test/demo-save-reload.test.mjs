@@ -95,3 +95,42 @@ test('personal reserve of 15 without a personal wallet: Unknown and no chance, l
   const demoView = await view(before);
   assert.equal(demoView.s.reserve.free, 14);
 });
+
+// Codex on #512: the wallet is stripped per field. Only what the player typed becomes real; the other demo fields
+// stay demo (stripped from pulls and walletLog), live and after reload.
+const mainSaveHsr = (value, typed) => {
+  const saved = demo.savePulls({}, games, 'hsr', value, true, NOW, typed);
+  return { pulls: saved.pulls, walletLog: saved.walletLog };
+};
+const reloadHsr = (stored) => demo.withDemoData(stored, true, NOW);
+
+test('HSR: editing only tickets keeps the 16,000 demo currency out of pulls and walletLog', () => {
+  const before = shown({});
+  const value = { ...before.pulls.hsr, wallet: { currency: 16000, items: 1 } };
+  const stored = mainSaveHsr(value, ['items']);
+  assert.deepEqual(stored.pulls.hsr.wallet, { items: 1 });
+  assert.deepEqual(stored.walletLog.hsr.map((r) => [r.currency, r.items]), [[0, 1]]);
+  const live = pullsAfterSave(before.pulls, games, 'hsr', value, true, ['items']);
+  assert.deepEqual(live.hsr.wallet, { items: 1 });
+  assert.deepEqual(live.hsr, reloadHsr(stored).pulls.hsr);
+  assert.equal(stored.pulls.hsr.guaranteed, undefined, 'the demo guarantee is stripped too');
+});
+
+test('HSR: editing only currency strips the demo tickets', () => {
+  const before = shown({});
+  const value = { ...before.pulls.hsr, wallet: { currency: 320, items: 0 } };
+  const stored = mainSaveHsr(value, ['currency']);
+  assert.deepEqual(stored.pulls.hsr.wallet, { currency: 320 });
+  assert.deepEqual(stored.walletLog.hsr.map((r) => [r.currency, r.items]), [[320, 0]]);
+  const live = pullsAfterSave(before.pulls, games, 'hsr', value, true, ['currency']);
+  assert.deepEqual(live.hsr, reloadHsr(stored).pulls.hsr);
+});
+
+test('a typed field equal to its demo value is the player\'s own value', () => {
+  const value = { wallet: { currency: 16000, items: 0 } };
+  assert.deepEqual(mainSaveHsr(value, ['currency']).pulls.hsr.wallet, { currency: 16000 });
+});
+
+test('without a typed list, wallet fields equal to demo are stripped per field', () => {
+  assert.deepEqual(demo.stripDemoPulls({ wallet: { currency: 16000, items: 1 } }, undefined, 'hsr', true), { wallet: { items: 1 } });
+});
