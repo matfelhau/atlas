@@ -90,6 +90,13 @@ function liveRound(state, shown, now) {
   return { state: { ...state, games: shown, round: { ...round, games: out } }, blockers };
 }
 
+// The round calls the widget makes for a press on a row. Hidden active games (blockers) are skipped first, so the round has
+// moved on to the shown game and main accepts it (launch needs current or failed).
+export const roundActions = (kind, id, blockers = []) => [
+  ...blockers.map((b) => ['skip', b]),
+  [kind, id],
+];
+
 // Everything the Today widget on Home shows (spec 215), from state that already exists.
 // One status source (Maya M47): checklist ticks are read through overview(), like Busy day and the tray.
 // A weekly item that is a shown Do first row has first: true and is not repeated in its column (the count still includes it).

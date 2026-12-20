@@ -1157,12 +1157,12 @@ ipcMain.handle('round', async (_e, action, gameId, order) => {
     delete round.launch;
     if (first) await launchGame(first);
   } else if (action === 'launch') {
-    const g = round?.games.find((x) => x.id === gameId);
-    if (!g || !['current', 'failed'].includes(g.status)) return { ok: false };
+    if (!Round.canLaunch(round, gameId)) return { ok: false };
+    const g = round.games.find((x) => x.id === gameId);
     if (g.status === 'failed') round = { ...round, games: round.games.map((x) => (x.id === gameId ? { ...x, status: 'current' } : x)) };
     await launchGame(gameId);
   } else if (action === 'skip') {
-    if (gameId != null && !round?.games.some((x) => x.id === gameId)) return { ok: false };
+    if (!Round.canSkip(round, gameId)) return { ok: false };
     round = Round.skip(round, now, gameId ?? undefined, tracker?.running || new Set());
   }
   else if (action === 'end') round = Round.end(round, now);

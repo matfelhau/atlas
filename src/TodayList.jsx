@@ -6,7 +6,7 @@ import { shortGame } from './labels.js';
 import { resetLabel, resetTime } from './checklist.js';
 import { Toggle } from './settingsParts.jsx';
 import { moveId } from './round.js';
-import { todayList, headNote, todayOrder, todayEdit, keepHidden } from './home.js';
+import { todayList, headNote, todayOrder, todayEdit, keepHidden, roundActions } from './home.js';
 
 const BUTTON = { pass: 'Mark collected', weekly: 'Done', event: 'Claimed', shop: 'Spent', upgrade: 'Open plan' };
 const CHIP = { done: 'chip up', running: 'chip strong', current: 'chip', skipped: 'chip', failed: 'chip down' };
@@ -134,11 +134,12 @@ export default function TodayList({ state, setPass, setCheck, setEvents }) {
     else if (a.type === 'spent') setEvents(a.gameId, setLeft(state.events?.[a.gameId], { id: a.eventId, name: a.name, end: a.end }, 'no'));
     else if (a.type === 'link') window.location.hash = a.href;
   };
+  const runRound = async (kind, id) => { for (const [a, g] of roundActions(kind, id, data.round.blockers)) await window.atlas.round(a, g); };
   const on = {
     act, tick: setCheck, more: () => setExpanded((x) => !x),
     start: () => window.atlas.round('start', null, todayOrder(state, now)),
-    launch: (id) => window.atlas.round('launch', id),
-    skip: async (id) => { for (const b of data.round.blockers) await window.atlas.round('skip', b); await window.atlas.round('skip', id); },
+    launch: (id) => runRound('launch', id),
+    skip: (id) => runRound('skip', id),
     end: () => window.atlas.round('end'),
     setPath: async (id) => { const r = await window.atlas.pickGamePath(id); setPathError(r?.error || ''); },
     edit: () => { setSaved(current); setEditing(true); },
