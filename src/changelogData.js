@@ -7,6 +7,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.1.8',
+    status: 'preview',
+    date: '2026-12-20',
+    highlights: [],
+    items: [
+      { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
+    ],
+  },
+  {
     version: '0.1.7',
     status: 'preview',
     date: '2026-12-19',
