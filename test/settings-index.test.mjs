@@ -60,3 +60,9 @@ test('searching Settings for join, idle or minimum lands on Tracking through the
   for (const word of ['join', 'idle', 'minimum']) assert.deepEqual(filterRows(EXTRA_ROWS, word).map((r) => r.id), ['tracking-rules'], word);
   assert.equal(jumpSection(filterRows(EXTRA_ROWS, 'join'), 'general', SETTINGS_SECTIONS), 'tracking');
 });
+
+test('searching for "day starts" finds a Games entry, since the row moved into Server and resets (spec 194)', () => {
+  const hits = filterRows(EXTRA_ROWS, 'day starts');
+  assert.deepEqual(hits.map((r) => [r.id, r.section]), [['day-starts', 'games']]);
+  assert.equal(jumpSection(hits, 'tracking', SETTINGS_SECTIONS), 'games');
+});

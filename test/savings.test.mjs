@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween, walletValue, netByVersion, averageNet, reserveStatus, crossGame } from '../src/savings.js';
+import { incomeUntil, needFor, allocate, nextPatch, weekly, summary, daysBetween, walletValue, netByVersion, averageNet, reserveStatus, crossGame, ownPace, incomeFor, drawOrder, runwayGame, runway, runwayText, conflictText } from '../src/savings.js';
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const MODEL = { income: [
@@ -409,14 +409,14 @@ test('crossGame: saving a wallet from demo gives the same Home row at once as af
   assert.equal(immediate.at, saveAt); // the date of the user's own reading, not the demo log
   assert.equal(immediate.target, null); // the demo wishlist target is gone with the demo wallet
   const s = homeState(after, true, saveAt);
-  assert.deepEqual(s.pullsDemo, []);
+  assert.deepEqual(s.pullsDemo, ['hsr']);
 });
 
 test('crossGame: a real wishlist without a wallet gets no demo balance', () => {
   const data = { wishlist: { genshin: ['neuvillette'] }, pulls: {}, walletLog: {} };
   const s = homeState(data, true, DEMO_NOW);
-  assert.deepEqual(s.pullsDemo, ['genshin']); // the Pulls page still shows the sample wallet
-  assert.deepEqual(s.wishlistDemo, []);
+  assert.deepEqual(s.pullsDemo, ['genshin', 'hsr']); // the Pulls page still shows the sample wallet
+  assert.deepEqual(s.wishlistDemo, ['hsr']);
   const r = row(s, DEMO_NOW);
   assert.equal(r.have, null);
   assert.equal(r.currency, null);
@@ -435,7 +435,7 @@ test('Replace with an empty balance, restart with demo on: Savings keeps own rea
   const replaced = { pulls: {}, walletLog: { genshin: readings }, wishlist: {} }; // Replace emptied the balance, the log stayed
   const reloaded = JSON.parse(JSON.stringify(replaced)); // restart: the store is read again
   const s = homeState(reloaded, true, DEMO_NOW);
-  assert.deepEqual(s.pullsDemo, ['genshin']);
+  assert.deepEqual(s.pullsDemo, ['genshin', 'hsr']);
   // (a) Savings data and render keep both personal readings and the 1600 balance
   assert.deepEqual(s.walletLog.genshin, readings);
   const g = cjs('../electron/games/index.cjs').find((x) => x.id === 'genshin');
@@ -458,6 +458,197 @@ test('Demo wallet with no real log still gets the sample log date on Home; a sav
   assert.ok(row(sample, DEMO_NOW).at > 0);
   const data = { pulls: { genshin: { wallet: { currency: 1600, items: 2 } } }, walletLog: {}, wishlist: {} };
   const s = homeState(data, true, DEMO_NOW);
-  assert.deepEqual(s.pullsDemo, []);
+  assert.deepEqual(s.pullsDemo, ['hsr']);
   assert.equal(row(s, DEMO_NOW).at, null);
+});
+
+// ---- Pull runway (spec 207) ----
+const RW_NOW = at(2026, 12, 20);
+const RW_BANNER = { id: 'character', hard: 90, soft: 74, guarantee: true };
+const rwGame = (id, extra = {}) => ({ id, name: `Game ${id}`, short: id.toUpperCase(), pulls: { rate: 160, currency: 'Jade', item: 'Pass', banners: [RW_BANNER] }, ...extra });
+const RW_PATCHES = { cycle: 42, known: [['0.9', '2026-06-20'], ['1.0', '2026-08-01'], ['1.1', '2026-09-12'], ['1.2', '2026-10-24'], ['1.3', '2026-12-05']] };
+const rwMods = { a: { characters: [{ id: 'c1', name: 'One' }, { id: 'c2', name: 'Two' }, { id: 'c3', name: 'Three' }] }, b: { characters: [{ id: 'c1', name: 'One' }] } };
+const rwState = (extra = {}) => ({ games: [rwGame('a'), rwGame('b')], sessions: [], ...extra });
+const rwr = (y, m, d, wallet) => ({ at: at(y, m, d), currency: wallet, items: 0 });
+// Each finished version gains 6400 currency over 40 of its 42 days, except 1.2 which gains 12800.
+const RW_LOG = [rwr(2026, 6, 21, 0), rwr(2026, 7, 30, 6400), rwr(2026, 8, 2, 6400), rwr(2026, 9, 11, 12800), rwr(2026, 9, 13, 12800), rwr(2026, 10, 23, 19200), rwr(2026, 10, 25, 19200), rwr(2026, 12, 4, 32000)];
+
+test('drawOrder: dated first and earliest first, ties and undated keep the given order', () => {
+  const t = (id, date) => ({ id, name: id, date });
+  assert.deepEqual(drawOrder([t('u1', null), t('late', 50), t('u2', null), t('early', 10), t('tie1', 30), t('tie2', 30)]).map((x) => x.id), ['early', 'tie1', 'tie2', 'late', 'u1', 'u2']);
+  assert.deepEqual(drawOrder(null), []);
+});
+
+test('runwayGame M40: 100 pulls, pity 10 and the guarantee give 80 then 20, and the second conflicts', () => {
+  const v = { pity: { character: 10 }, guaranteed: { character: true } };
+  const [x, y] = runwayGame(rwGame('a'), v, [{ id: 'c1', name: 'One', date: null }, { id: 'c2', name: 'Two', date: null }], () => null, 100);
+  assert.equal(x.need, 80); assert.equal(x.take, 80); assert.equal(x.short, 0); assert.equal(x.conflictWith, null);
+  assert.equal(y.need, 180); assert.equal(y.available, 20); assert.equal(y.take, 20); assert.equal(y.short, 160); assert.deepEqual(y.conflictWith, ['One']);
+});
+
+test('runwayGame: a lone short target is not a conflict, two covered targets have none', () => {
+  const [alone] = runwayGame(rwGame('a'), null, [{ id: 'c1', name: 'One', date: null }], () => null, 10);
+  assert.equal(alone.short, 170); assert.equal(alone.conflictWith, null);
+  const two = runwayGame(rwGame('a'), null, [{ id: 'c1', name: 'One', date: null }, { id: 'c2', name: 'Two', date: null }], () => null, 400);
+  assert.deepEqual(two.map((x) => x.short), [0, 0]); assert.deepEqual(two.map((x) => x.conflictWith), [null, null]);
+});
+
+test('runwayGame: income counts only for dated targets, null income uses the balance only', () => {
+  const d = at(2026, 12, 30);
+  const rows = (income) => runwayGame(rwGame('a'), null, [{ id: 'c1', name: 'One', date: d }, { id: 'c2', name: 'Two', date: null }], income, 100);
+  const [dated, undated] = rows(() => 50);
+  assert.equal(dated.income, 50); assert.equal(dated.available, 150);
+  assert.equal(undated.income, null); assert.equal(undated.available, 0); // 150 is not carried: 100 minus 150 allocated is 0
+  const [cold] = rows(() => null);
+  assert.equal(cold.income, null); assert.equal(cold.available, 100);
+});
+
+test('runwayGame: pity and guarantee only count for the first target, an unknown balance gives null', () => {
+  const v = { pity: { character: 50 }, guaranteed: { character: true } };
+  const [x, y] = runwayGame(rwGame('a'), v, [{ id: 'c1', name: 'One', date: null }, { id: 'c2', name: 'Two', date: null }], () => null, 500);
+  assert.equal(x.need, 40); assert.equal(y.need, 180);
+  const rows = runwayGame(rwGame('a'), v, [{ id: 'c1', name: 'One', date: at(2026, 12, 30) }, { id: 'c2', name: 'Two', date: null }], () => 9, null);
+  for (const r of rows) { assert.equal(r.available, null); assert.equal(r.take, null); assert.equal(r.short, null); assert.equal(r.conflictWith, null); assert.equal(r.income, null); }
+});
+
+test('ownPace: three full finished versions, the newest three of more, never the current or partial ones, 0 gives null', () => {
+  const g = rwGame('a', { patches: RW_PATCHES, savings: { income: [] } });
+  assert.equal(ownPace(RW_LOG, g, {}, RW_NOW, 160), 25600 / 126); // 1.0, 1.1 and 1.2 over 3 x 42 days; 0.9 is the fourth and is left out
+  const withCurrent = [...RW_LOG, rwr(2026, 12, 6, 32000), rwr(2026, 12, 19, 99000)];
+  assert.equal(ownPace(withCurrent, g, {}, RW_NOW, 160), 25600 / 126, 'the current version is left out');
+  const partial = RW_LOG.filter((r) => r.at !== at(2026, 10, 25) && r.at !== at(2026, 12, 4)); // 1.2 has no span
+  assert.equal(ownPace(partial, g, {}, RW_NOW, 160), 19200 / 126, '1.2 has no span, so 0.9 takes its place');
+  const short = [...RW_LOG.filter((r) => r.at !== at(2026, 12, 4)), rwr(2026, 10, 30, 99000)]; // 1.2 covers 5 of 42 days: partial
+  assert.equal(ownPace(short, g, {}, RW_NOW, 160), 19200 / 126, 'a partial row is left out');
+  const flat = RW_LOG.map((r) => ({ ...r, currency: 5 }));
+  assert.equal(ownPace(flat, g, {}, RW_NOW, 160), null);
+  assert.equal(ownPace([], g, {}, RW_NOW, 160), null);
+  assert.equal(ownPace(undefined, g, {}, RW_NOW, 160), null);
+  assert.equal(ownPace(RW_LOG, rwGame('a'), {}, RW_NOW, 160), null, 'no patches, no versions');
+});
+
+test('incomeFor: own wins over model, model without a log, unknown without both', () => {
+  const model = { income: [{ id: 'daily', name: 'Daily', amount: 160, unit: 'currency', per: 'day' }] };
+  const date = at(2026, 12, 30); // 10 days
+  const own = incomeFor(rwGame('a', { patches: RW_PATCHES, savings: model }), { savings: {}, walletLog: { a: RW_LOG } }, date, RW_NOW);
+  assert.equal(own.kind, 'own'); assert.equal(own.pulls, Math.floor((25600 / 126) * 10 / 160));
+  const m = incomeFor(rwGame('a', { savings: model }), { walletLog: {} }, date, RW_NOW);
+  assert.deepEqual([m.kind, m.pulls], ['model', 10]);
+  const u = incomeFor(rwGame('a'), {}, date, RW_NOW);
+  assert.deepEqual([u.kind, u.pulls], ['unknown', null]);
+});
+
+test('incomeFor: an event reward is not counted twice', () => {
+  const model = { income: [{ id: 'ev', name: 'Event', amount: 320, unit: 'currency', per: 'day' }, { id: 'daily', name: 'Daily', amount: 160, unit: 'currency', per: 'day' }] };
+  const state = { events: { a: { manual: [{ id: 'ev', name: 'Event', end: at(2027, 1, 1), reward: 100 }], claimed: [], rewards: {}, deadlines: {} } } };
+  const r = incomeFor(rwGame('a', { savings: model }), state, at(2026, 12, 30), RW_NOW);
+  assert.equal(r.pulls, 10, 'only the daily source: the id of the event is skipped');
+});
+
+const bn = (start, ids = ['c1']) => ({ name: 'B', version: '1', start, end: start + 21 * 86_400_000, featured: ids, featuredRare: [] });
+
+test('runway: one entry per crossGame row, dates only from known banners, a now banner is today', () => {
+  const st = rwState({ wishlist: { a: ['c1', 'c2', 'c3'], b: ['c1'] }, pulls: { a: { wallet: { currency: 16000 } }, b: { wallet: { currency: 16000 } } },
+    banners: { a: [bn(at(2026, 12, 28, 11), ['c1']), bn(at(2026, 12, 1, 11), ['c2']), bn(at(2026, 10, 1, 11), ['c3'])] } });
+  const rows = runway(st, rwMods, RW_NOW);
+  assert.equal(rows.length, 2);
+  const [a, b] = rows;
+  assert.deepEqual(a.targets.map((t) => [t.id, t.date, t.live]), [['c2', new Date(2026, 11, 20).getTime(), true], ['c1', new Date(2026, 11, 28).getTime(), false], ['c3', null, false]]);
+  assert.equal(b.targets[0].date, null, 'a game with no banner list has no date');
+  assert.equal(b.targets[0].name, 'One');
+});
+
+test('runway: targets in different games never conflict, even on the same day', () => {
+  const day = at(2027, 1, 7, 11);
+  const st = rwState({ wishlist: { a: ['c1'], b: ['c1'] }, pulls: { a: { wallet: { currency: 1600 } }, b: { wallet: { currency: 1600 } } }, banners: { a: [bn(day)], b: [bn(day)] } });
+  const rows = runway(st, rwMods, RW_NOW);
+  assert.deepEqual(rows.map((r) => r.conflicts), [[], []]);
+  assert.equal(rows[0].targets[0].short, 170);
+  assert.equal(rows[0].targets[0].conflictWith, null);
+});
+
+test('runway: a demo wishlist next to a saved wallet gives no targets, and an unknown wallet gives no maths', () => {
+  const st = rwState({ wishlist: { a: ['c1', 'c2'] }, wishlistDemo: ['a'], pulls: { a: { wallet: { currency: 1600 } } } });
+  assert.deepEqual(runway(st, rwMods, RW_NOW)[0].targets, []);
+  const own = rwState({ wishlist: { a: ['c1', 'c2'] }, wishlistDemo: [], pullsDemo: ['a'], pulls: { a: { wallet: { currency: 1600 } } } });
+  const [a] = runway(own, rwMods, RW_NOW);
+  assert.equal(a.have, null);
+  assert.deepEqual(a.targets.map((t) => t.available), [null, null]);
+  assert.deepEqual(a.conflicts, []); assert.deepEqual(a.series, []);
+});
+
+test('runway: series has 9 points with a known balance and income, and none otherwise', () => {
+  const model = { income: [{ id: 'daily', name: 'Daily', amount: 160, unit: 'currency', per: 'day' }] };
+  const st = { games: [rwGame('a', { savings: model }), rwGame('b')], sessions: [], pulls: { a: { wallet: { currency: 1600 } }, b: { wallet: { currency: 1600 } } } };
+  const [a, b] = runway(st, rwMods, RW_NOW);
+  assert.equal(a.series.length, 9); assert.equal(a.series[0].pulls, 10); assert.equal(a.series[8].pulls, 10 + 56);
+  assert.deepEqual(b.series, []); assert.equal(b.incomeKind, 'unknown');
+  assert.deepEqual(runway({ ...st, pulls: {} }, rwMods, RW_NOW)[0].series, []);
+  const own = runway({ ...st, games: [rwGame('a', { patches: RW_PATCHES, savings: model })], walletLog: { a: RW_LOG } }, rwMods, RW_NOW)[0];
+  assert.equal(own.incomeKind, 'own'); assert.equal(own.series.length, 9);
+});
+
+test('runway: changing one game\'s wallet leaves every other entry deep-equal', () => {
+  const base = rwState({ wishlist: { a: ['c1'], b: ['c1'] }, pulls: { a: { wallet: { currency: 1600 } }, b: { wallet: { currency: 3200 } } } });
+  const x = runway(base, rwMods, RW_NOW);
+  const y = runway({ ...base, pulls: { ...base.pulls, a: { wallet: { currency: 9999 } } } }, rwMods, RW_NOW);
+  assert.notDeepEqual(x[0], y[0]);
+  assert.deepEqual(x[1], y[1]);
+});
+
+test('runway: the chance only for the first target and only with a curve', () => {
+  const curves = { a: { character: { base: 0.006, softStart: 74, step: 0.06, hard: 90, featured: 0.5, guaranteeAfterLoss: true } } };
+  const st = rwState({ wishlist: { a: ['c1', 'c2'], b: ['c1'] }, pulls: { a: { wallet: { currency: 16000 }, pity: { character: 10 }, guaranteed: { character: true } }, b: { wallet: { currency: 16000 } } } });
+  const [a, b] = runway(st, rwMods, RW_NOW, curves);
+  assert.equal(a.odds.name, 'One'); assert.equal(a.odds.pulls, 100);
+  assert.equal(b.odds, null);
+  assert.equal(runway(st, rwMods, RW_NOW)[0].odds, null);
+});
+
+test('runwayText and conflictText: every string, with singular and plural', () => {
+  const v = { pity: { character: 10 }, guaranteed: { character: true } };
+  const st = rwState({ wishlist: { a: ['c1', 'c2'], b: [] }, pulls: { a: { wallet: { currency: 16000 }, ...v }, b: { wallet: { currency: 160 } } },
+    banners: { a: [bn(at(2026, 12, 24, 11), ['c1'])] } });
+  const [a, b] = runway(st, rwMods, RW_NOW).map(runwayText);
+  assert.equal(a.label, 'A pulls now'); assert.equal(a.have, '100'); assert.equal(a.income, 'Income unknown.');
+  assert.deepEqual(a.targets.map((t) => t.title), ['One · 24 Dec', 'Two']);
+  assert.deepEqual(a.targets.map((t) => t.right), ['80 of 80 pulls', '20 of 180 pulls']);
+  assert.equal(a.targets[0].under, '100 now.');
+  assert.equal(a.targets[1].under, 'No confirmed banner. Income is not counted.');
+  assert.deepEqual(a.targets[0].chips, [{ text: 'Covered', kind: 'up' }]);
+  assert.deepEqual(a.targets[1].chips, [{ text: 'Date unknown', kind: 'plain' }, { text: '160 short', kind: 'plain' }, { text: 'Conflict', kind: 'down' }]);
+  assert.deepEqual(a.conflicts, ['Game a: One and Two draw on the same pulls. Two is 160 short.']);
+  assert.equal(a.hint, null); assert.equal(a.bars, null); assert.equal(a.noTarget, null);
+  assert.equal(b.noTarget, 'No wishlist target.'); assert.equal(b.have, '1');
+  assert.equal(conflictText({ first: ['A', 'B'], target: 'C', short: 1 }, 'G'), 'G: A, B and C draw on the same pulls. C is 1 short.');
+});
+
+test('runwayText: unknown wallet, own pace, fixed sources, dated line with income and allocation, chance and bars', () => {
+  const model = { income: [{ id: 'daily', name: 'Daily', amount: 160, unit: 'currency', per: 'day' }] };
+  const curves = { a: { character: { base: 0.006, softStart: 74, step: 0.06, hard: 90, featured: 0.5, guaranteeAfterLoss: true } } };
+  const mk = (extra) => runwayText(runway({ games: [rwGame('a', { savings: model })], sessions: [], wishlist: { a: ['c1', 'c2'] }, ...extra }, rwMods, RW_NOW, curves)[0]);
+  const unknown = mk({});
+  assert.equal(unknown.have, null); assert.equal(unknown.hint, 'No wallet saved. Enter your pulls on the Pulls page.'); assert.equal(unknown.income, null);
+  assert.deepEqual(unknown.targets.map((t) => [t.right, t.meter, t.chips.map((c) => c.text)]), [['Unknown', null, ['Date unknown']], ['Unknown', null, ['Date unknown']]]);
+  const day = at(2026, 12, 30, 11);
+  const fixed = mk({ pulls: { a: { wallet: { currency: 3200 } } }, banners: { a: [bn(day, ['c1']), bn(day, ['c2'])] } });
+  assert.equal(fixed.income, 'Income from fixed sources. Estimate.');
+  assert.equal(fixed.targets[0].under, '20 now. 10 expected by 30 Dec.');
+  assert.equal(fixed.targets[1].under, '20 now. 10 expected by 30 Dec. 30 go to One.');
+  assert.match(fixed.chance, /^Estimate/);
+  assert.deepEqual(fixed.bars, { label: 'Pulls by week', note: 'The first bar is what you have. The rest is an estimate.' });
+  const live = mk({ pulls: { a: { wallet: { currency: 3200 } } }, banners: { a: [bn(at(2026, 12, 19, 11), ['c1'])] } });
+  assert.equal(live.targets[0].title, 'One · On banner now');
+  const own = runwayText(runway({ games: [rwGame('a', { patches: RW_PATCHES, savings: model })], sessions: [], pulls: { a: { wallet: { currency: 3200 } } }, walletLog: { a: RW_LOG } }, rwMods, RW_NOW)[0]);
+  assert.equal(own.income, 'Income from your last 3 versions.');
+});
+
+test('runway: a hidden demo wallet does not leak its pity and guarantee into need (worst case instead)', () => {
+  const mk = (pulls) => rwState({ wishlist: { a: ['c1'] }, wishlistDemo: [], pullsDemo: ['a'], pulls: { a: pulls } });
+  const demo = { wallet: { currency: 1600 }, pity: { character: 89 }, guaranteed: { character: true } };
+  const [hidden] = runway(mk(demo), rwMods, RW_NOW);
+  assert.equal(hidden.have, null);
+  const [bare] = runway(mk({ wallet: { currency: 1600 } }), rwMods, RW_NOW);
+  assert.ok(bare.targets[0].need > 0);
+  assert.equal(hidden.targets[0].need, bare.targets[0].need, 'need is the worst case, not shortened by demo pity');
 });

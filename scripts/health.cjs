@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Kodehelse-rapport (rutine 5 i docs/ROUTINES.md): eksporter ingen bruker, filer ingen importerer
-// og filer som har blitt for store. Bare en rapport; den endrer ingenting. Brukes av den ukentlige
+// Kodehelse-rapport (rutine 10 i docs/ROUTINES.md): eksporter ingen bruker, filer ingen importerer
+// og filer som har blitt for store. Bare en rapport; den endrer ingenting. Brukes av den daglige
 // kodehelse-agenten, som sjekker hvert funn med grep før noe fjernes.
 //   npm run health            tekstrapport
 //   npm run health -- --json  samme som JSON

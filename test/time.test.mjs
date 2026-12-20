@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   streak, streakStrip, duration, hours, startOfDay, ago, stats, buckets, summary, rhythm, niceMax,
   groupByDay, dayBlocks, activeDays, cumulative, playedLast, DAY, HOUR,
@@ -158,27 +159,54 @@ test('resetEvents: monthly resets land on that day every month, at the server ti
   assert.equal(ev[0].at, serverTime(new Date(2026, 11, 16).getTime(), '04:00 UTC+1'));
 });
 
-test('resetEvents includes the server month at the exact boundary and respects retirement', async () => {
-  const { resetEvents } = await import('../src/time.js');
-  const rule = { monthly: 1, at: '04:00 UTC+8' };
-  const game = { id: 'test', resets: [
-    { ...rule, name: 'A', until: '2027-02-01' },
-    { ...rule, name: 'B' },
-  ] };
+// The time zone is switched in a child process (process.execPath) so the main test process never
+// touches process.env.TZ; on Windows deleting TZ afterwards does not restore the zone.
+const timeUrl = new URL('../src/time.js', import.meta.url).href;
+const boundaryScript = `
+import { resetEvents } from ${JSON.stringify(timeUrl)};
+const HOUR = 3600000;
+const rule = { monthly: 1, at: '04:00 UTC+8' };
+const game = { id: 'test', resets: [{ ...rule, name: 'A', until: '2027-02-01' }, { ...rule, name: 'B' }] };
+const jan = Date.UTC(2026, 11, 31, 20);
+const feb = Date.UTC(2027, 0, 31, 20);
+const pick = (ev) => ev.map((e) => [e.name, e.at]);
+console.log(JSON.stringify({
+  before: pick(resetEvents(game, jan - HOUR, jan - 1)),
+  exact: pick(resetEvents(game, jan, jan)),
+  after: pick(resetEvents(game, jan + 1, feb)),
+  zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+}));
+`;
+const runBoundary = (tz) => {
+  const env = { ...process.env };
+  if (tz === undefined) delete env.TZ; else env.TZ = tz;
+  const out = spawnSync(process.execPath, ['--input-type=module', '-e', boundaryScript], { env, encoding: 'utf8' });
+  assert.equal(out.status, 0, out.stderr);
+  return JSON.parse(out.stdout);
+};
+
+test('resetEvents includes the server month at the exact boundary and respects retirement', () => {
   const jan = Date.UTC(2026, 11, 31, 20);
   const feb = Date.UTC(2027, 0, 31, 20);
-  const zone = process.env.TZ;
-  try {
-    for (const tz of ['UTC', 'America/Los_Angeles', 'Asia/Shanghai', 'Pacific/Honolulu']) {
-      process.env.TZ = tz;
-      assert.deepEqual(resetEvents(game, jan - HOUR, jan - 1), [], tz);
-      assert.deepEqual(resetEvents(game, jan, jan).map(e => [e.name, e.at]), [['A', jan], ['B', jan]], tz);
-      assert.deepEqual(resetEvents(game, jan + 1, feb).map(e => [e.name, e.at]), [['B', feb]], tz);
-    }
-  } finally {
-    if (zone === undefined) delete process.env.TZ;
-    else process.env.TZ = zone;
+  const before = process.env.TZ;
+  // with TZ set to several zones, and with TZ unset (the machine's own zone)
+  for (const tz of ['UTC', 'America/Los_Angeles', 'Asia/Shanghai', 'Pacific/Honolulu', undefined]) {
+    const r = runBoundary(tz);
+    if (tz) assert.equal(r.zone, tz);
+    assert.deepEqual(r.before, [], String(tz));
+    assert.deepEqual(r.exact, [['A', jan], ['B', jan]], String(tz));
+    assert.deepEqual(r.after, [['B', feb]], String(tz));
   }
+  assert.equal(process.env.TZ, before, 'the main process TZ is never touched');
+});
+
+test('the zone switch leaves the main process zone alone', () => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const had = Object.prototype.hasOwnProperty.call(process.env, 'TZ');
+  const tz = runBoundary('Pacific/Honolulu').zone;
+  assert.equal(tz, 'Pacific/Honolulu');
+  assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, zone);
+  assert.equal(Object.prototype.hasOwnProperty.call(process.env, 'TZ'), had);
 });
 
 test('resetEvents: cycles count forward from a known reset, never backwards', async () => {
@@ -311,4 +339,107 @@ test('buckets 1y sums play into months and leaves out older play', () => {
   const older = s('g', new Date(2025, 4, 10, 20).getTime(), HOUR);
   const b = buckets([inside, older], '1y', now);
   assert.equal(b.reduce((n, x) => n + x.ms, 0), HOUR);
+});
+
+/* ---------- day start (spec 194): play days start at the player's hour; game resets are not moved ---------- */
+const T = await import('../src/time.js');
+const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).getTime(); // Jan 2027: the 11th is a Monday
+const withStart = (hour, fn) => { T.setDayStart(hour); try { return fn(); } finally { T.setDayStart(0); } };
+const late = [{ game: 'g', start: at(12, 1), end: at(12, 2) }]; // Tuesday 01:00 to 02:00
+
+test('playDay: before and after the hour, and hour 0 equals the calendar day', () => {
+  withStart(4, () => {
+    assert.equal(T.playDay(at(12, 3, 59)), at(11, 0));
+    assert.equal(T.playDay(at(12, 4)), at(12, 0));
+    assert.equal(T.playDay(at(12, 23, 59)), at(12, 0));
+    assert.equal(T.nextPlayDay(at(12, 5)), at(13, 4));
+    assert.equal(T.nextPlayDay(at(12, 1)), at(12, 4));
+    assert.equal(T.getDayStart(), 4);
+  });
+  assert.equal(T.playDay(at(12, 0)), at(12, 0));
+  assert.equal(T.nextPlayDay(at(12, 5)), at(13, 0));
+});
+
+test('setDayStart ignores values outside 0 to 23', () => {
+  T.setDayStart(25); assert.equal(T.getDayStart(), 0);
+  T.setDayStart(2.5); assert.equal(T.getDayStart(), 0);
+  T.setDayStart('4'); assert.equal(T.getDayStart(), 0);
+});
+
+test('daily splits at the day start and names the day by its start date', () => {
+  const night = [{ game: 'g', start: at(12, 3), end: at(12, 5) }];
+  withStart(4, () => {
+    const d = T.daily(night);
+    assert.equal(d.get(at(11, 0)).ms, HOUR);
+    assert.equal(d.get(at(12, 0)).ms, HOUR);
+    assert.equal(d.size, 2);
+    assert.equal(T.daily(late).get(at(11, 0)).ms, HOUR);
+  });
+  assert.equal(T.daily(late).get(at(12, 0)).ms, HOUR);
+});
+
+test('a 01:00 session counts on Monday with day start 04:00 and on Tuesday with 00:00', () => {
+  const now = at(14, 12);
+  withStart(4, () => {
+    const w = T.week(late, now);
+    assert.equal(w[0].ms, HOUR); assert.equal(w[1].ms, 0);
+    const bars = buckets(late, '7d', now);
+    assert.equal(bars.find((b) => b.from === at(11, 4)).ms, HOUR);
+    assert.equal(bars.reduce((n, b) => n + b.ms, 0), HOUR);
+    assert.equal(T.groupByDay(late)[0].day, at(11, 0));
+    assert.equal(T.activeDays(late, at(10, 0), at(15, 0)), 1);
+    assert.equal(T.streak(late, at(12, 3)).current, 1, 'at 03:00 today is still Monday');
+  });
+  const w = T.week(late, now);
+  assert.equal(w[1].ms, HOUR); assert.equal(w[0].ms, 0);
+  assert.equal(buckets(late, '7d', now).find((b) => b.from === at(12, 0)).ms, HOUR);
+  assert.equal(T.groupByDay(late)[0].day, at(12, 0));
+});
+
+test('today in play-time views is the play day of now', () => {
+  withStart(4, () => {
+    const w = T.week(late, at(12, 2)); // Tuesday 02:00 is still Monday
+    assert.equal(w.find((d) => d.now).day, at(11, 0));
+    const bars = buckets([], '7d', at(12, 2));
+    assert.equal(bars[6].now, true);
+    assert.equal(bars[6].from, at(11, 4));
+    assert.equal(T.periodFrom('7d', at(12, 2)), at(5, 4));
+    assert.equal(T.playedLast(late, 1, at(12, 2)), HOUR);
+    assert.equal(T.playedLast(late, 1, at(12, 5)), 0);
+    assert.equal(T.streakStrip(late, 3, at(12, 2)).cells[2].day, at(11, 0));
+  });
+});
+
+test('a session across the day start is split at it and stays whole in total', () => {
+  const across = [{ game: 'g', start: at(12, 3), end: at(12, 6) }];
+  withStart(4, () => assert.equal([...T.daily(across).values()].reduce((n, d) => n + d.ms, 0), 3 * HOUR));
+  assert.equal(T.activeDays(across, at(12, 0), at(13, 0)), 1);
+  withStart(4, () => assert.equal(T.activeDays(across, at(11, 0), at(13, 0)), 2));
+});
+
+test('dayBlocks places sessions on the line that runs from the day start', () => {
+  withStart(4, () => {
+    const [b] = T.dayBlocks(at(11, 0), late);
+    assert.ok(Math.abs(b.left - 21 / 24) < 1e-9);
+    assert.ok(Math.abs(b.width - 1 / 24) < 1e-9);
+  });
+});
+
+test('records and wrapped follow the play day; stored sessions are not changed', () => {
+  const copy = JSON.stringify(late);
+  withStart(4, () => {
+    assert.equal(T.records(late).bestDay.day, at(11, 0));
+    assert.equal(T.wrapped(late, at(1, 0), at(31, 0)).daysPlayed, 1);
+  });
+  assert.equal(JSON.stringify(late), copy);
+});
+
+test('startOfDay, dayKey, rhythm and resetEvents stay on the calendar', () => {
+  withStart(4, () => {
+    assert.equal(T.startOfDay(at(12, 2)), at(12, 0));
+    assert.equal(T.dayKey(at(12, 2)), '2027-01-12');
+    assert.equal(T.rhythm(late)[1][1], HOUR);
+    const g = { id: 'g', resets: [{ name: 'A', monthly: 16, at: '04:00 UTC+1' }] };
+    assert.deepEqual(T.resetEvents(g, at(1, 0), at(31, 0)), withStart(0, () => T.resetEvents(g, at(1, 0), at(31, 0))));
+  });
 });

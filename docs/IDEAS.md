@@ -478,7 +478,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 191 | Rotation sheets (Wuthering Waves) | Picked |  | From Claude. Variants 191A–191B. Per-team rotation sheet with Concerto chain and an Energy Regen check against the stats scanned from the Attributes screen. Lives in D: Wuthering Waves › Teams. Maya M36 (taken). Picked by Mathias in the control panel 2026-12-20 (variant A). |
 | 192 | Recipe and crop planner (Petit Planet) | Picked |  | From Claude. Pick recipes and see missing ingredients, what to plant and when the crops are ready. Lives in D: Petit Planet › Plan. Maya M36 (taken). Picked by Mathias in the control panel 2026-12-20. |
 | 193 | Ascension planner (NTE) | Picked |  | From Claude. Set level targets per character and get a farming list of what's missing. Lives in D: Neverness to Everness › Plan. Maya M36 (taken). Picked by Mathias in the control panel 2026-12-20. |
-| 194 | Server clocks and day start | Picked |  | From Claude. Variants 194A–194B. Shows each game's real reset times on your clock, lets you set when your day starts, and warns when daylight saving shifts them. Lives in D: Settings › Games › Server & resets. Maya M33 (taken). Picked by Mathias in the control panel 2026-12-20 (variant A). |
+| 194 | Server clocks and day start | Built (#509) |  | From Claude. Variants 194A–194B. Shows each game's real reset times on your clock, lets you set when your day starts, and warns when daylight saving shifts them. Lives in D: Settings › Games › Server & resets. Maya M33 (taken). Picked by Mathias in the control panel 2026-12-20 (variant A). |
 | 195 | Data freshness | Picked |  | From Claude. Variants 195A–195B. Shows which tracked numbers are fresh or stale and which in-game screen to open to refresh them. Lives in D: Home › Today (and Settings › Tracking for the threshold). Maya M32 (taken in part). Maya M53 (taken in part). Picked by Mathias in the control panel 2026-12-20 (variant A). |
 
 ## Runde 18 · Seks idé-agenter
@@ -496,7 +496,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 204 | Achievements (Petit Planet) | Picked |  | From Claude. Achievement tracker with closest-to-done list, categories and claimable gems. Lives in D: Petit Planet › Collection. Picked by Mathias in the control panel 2026-12-20. |
 | 205 | Consoles and modules (NTE) | Picked |  | From Claude. NTE gear page with console sets, active bonuses and swap suggestions. Lives in D: Neverness to Everness › Gear. Picked by Mathias in the control panel 2026-12-20. |
 | 206 | Tracking rules | Built (#492) |  | From Claude. Choose what counts as playing time (idle timeout, minimum session, merge gap, launchers) with a 30-day before/after preview. Lives in D: Settings › Tracking rules. Maya M42 (taken). Picked by Mathias in the control panel 2026-12-20. |
-| 207 | Pull runway | Picked |  | From Claude. A forecast of pulls available on each wishlist banner date across all games, with conflict warnings. Lives in D: Home › Week. Maya M40 (taken). Picked by Mathias in the control panel 2026-12-20. |
+| 207 | Pull runway | Built (#512) |  | From Claude. A forecast of pulls available on each wishlist banner date across all games, with conflict warnings. Lives in D: Home › Week. Maya M40 (taken). Picked by Mathias in the control panel 2026-12-20. |
 
 ## Klient · Runde 2 · Små vinduer og snarveier
 

@@ -173,7 +173,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'pulls' && view === 'odds' ? (
         <Odds game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wish={wish} />
       ) : current === 'pulls' && view === 'pity' ? (
-        <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v) => setPulls(game.id, v)} /></div>
+        <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v, typed) => setPulls(game.id, v, typed)} /></div>
       ) : current === 'pulls' && view === 'reruns' ? (
         <Reruns game={game} mod={mod} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} runs={state.banners?.[game.id + 'Runs']} wish={wish} />
       ) : current === 'pulls' ? (
