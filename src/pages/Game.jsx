@@ -50,7 +50,7 @@ import { listIsDemo, wishlistReal } from '../wishlistSync.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setEndgameRun, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -126,7 +126,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'exploration' ? (
         <Exploration game={game} progress={state.progress?.[game.id]} demo={(state.areasDemo || []).includes(game.id)} />
       ) : current === 'endgame' ? (
-        <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} />
+        <Endgame game={game} mod={mod} plan={state.plan?.[game.id] || []} weekly={state.weeklyBosses?.[game.id]} toggle={(bossId) => toggleBoss(game.id, bossId)} state={state} wish={wish} setWish={setWish} results={state.endgameLog?.[game.id]} scannerOn={!!state.settings?.scanner} setRun={setEndgameRun} />
       ) : current === 'mode-runs' ? (
         <ModeRuns game={game} state={state} setModeRuns={window.atlas.setModeRuns} />
       ) : current === 'pulls' && view === 'savings' ? (

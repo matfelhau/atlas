@@ -97,6 +97,62 @@ function parseBag(text, words, cell, materials) {
   return { id: String(mat.id), count: hits[0].count, conf: hits[0].conf };
 }
 
+// Endgame result screen (idea 100). config: the game's `endgameRead`, { [mode]: { label, depth: 'floor-chamber' | 'act', starsMax } }.
+// The mode's label must be on screen. Stars are a "{n}/{max}" token where max equals starsMax (not read when starsMax is null),
+// depth is "12-3" (floor and chamber) or "Act 8". Values outside the game's limits are dropped as misreads. At least one of
+// stars or depth is needed. conf is the lowest word confidence among the words holding those digits, null when there are none.
+// Gives { mode, stars, starsMax, depth, conf } or null. Never a guess. The wording must be checked on real screenshots (docs/specs/100.md).
+const inRange = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+const squash = (s) => String(s ?? '').replace(/\s+/g, '');
+
+function endgameStars(text, max) {
+  if (!Number.isInteger(max)) return null;
+  for (const m of text.matchAll(/(?<!\d)(\d{1,2})\s*\/\s*(\d{1,2})(?!\d)/g)) {
+    const n = Number(m[1]);
+    if (Number(m[2]) === max && n <= max) return { value: n, token: squash(m[0]) };
+  }
+  return null;
+}
+
+function endgameDepth(text, kind) {
+  if (kind === 'act') {
+    for (const m of text.matchAll(/\bact\s*(\d{1,2})(?!\d)/gi)) if (inRange(Number(m[1]), 1, 10)) return { value: { act: Number(m[1]) }, token: m[1] };
+  } else if (kind === 'floor-chamber') {
+    for (const m of text.matchAll(/(?<!\d)(\d{1,2})\s*[-\u2013]\s*(\d)(?!\d)/g)) {
+      const floor = Number(m[1]);
+      const chamber = Number(m[2]);
+      if (inRange(floor, 1, 12) && inRange(chamber, 1, 3)) return { value: { floor, chamber }, token: squash(m[0]) };
+    }
+  }
+  return null;
+}
+
+function parseEndgame(text, words, config) {
+  const t = String(text ?? '');
+  if (!config || typeof config !== 'object') return null;
+  for (const [mode, c] of Object.entries(config)) {
+    if (!c || typeof c.label !== 'string' || !c.label || !t.toLowerCase().includes(c.label.toLowerCase())) continue;
+    const stars = endgameStars(t, c.starsMax);
+    const depth = endgameDepth(t, c.depth);
+    if (!stars && !depth) continue;
+    const tokens = [stars?.token, depth?.token].filter(Boolean);
+    // Words are matched on their digits and separators only, so "(33" and "36)" still count. A token no word matches takes the
+    // lowest confidence of all digit words instead of none, so a misaligned read can never look more reliable than it is.
+    const digitWords = (Array.isArray(words) ? words : [])
+      .map((w) => ({ wt: squash(w?.text).replace(/[^\d/\-\u2013]/g, ''), conf: w?.conf }))
+      .filter((w) => /\d/.test(w.wt) && Number.isFinite(w.conf))
+      .map((w) => ({ wt: w.wt, conf: Math.max(0, Math.min(100, Math.round(w.conf))) }));
+    let conf = null;
+    const lower = (v) => { conf = conf === null ? v : Math.min(conf, v); };
+    for (const k of tokens) {
+      const hits = digitWords.filter((w) => k.includes(w.wt) || w.wt.includes(k));
+      for (const w of hits.length ? hits : digitWords) lower(w.conf);
+    }
+    return { mode, stars: stars ? stars.value : null, starsMax: stars ? c.starsMax : null, depth: depth ? depth.value : null, conf };
+  }
+  return null;
+}
+
 // Daily commissions and Battle Pass (idé 101). Teksten må ha merkelappen fra spillfilen (daily.<kind>.label); uten den leses ingenting.
 // Ordlyden og plasseringen er gjetninger til ekte skjermbilder finnes (docs/specs/101.md, Open questions 1).
 const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -155,7 +211,7 @@ function parseDomainEntry(text) {
 
 const { parseAchievements, parseMapProgress } = require('../progress-text.cjs');
 
-module.exports = { parseDomainEntry, parseAchievements, parseMapProgress, parseBag, parseCommissions, parsePass, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
+module.exports = { parseDomainEntry, parseAchievements, parseMapProgress, parseBag, parseEndgame, parseCommissions, parsePass, parseHud, MAX, parseTeapot, parseShop, MAX_ITEMS };
 
 // --- Collections (idea 70): the collection book's home screen, e.g. "Creatures 96/160" ---
 // Only the numbers are read. The label format and the count position are guesses until real screenshots exist (docs/specs/70.md).

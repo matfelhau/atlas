@@ -135,6 +135,13 @@ test('changedFields takes the slots from the two records, in the order of the ne
   assert.deepEqual(L.changedFields({ relics: 'x' }, {}), []);
 });
 
+test('endgame is a known screen: an entry with it is kept, with no character and the two fields (idea 100)', () => {
+  const entry = L.cleanEntry({ at: NOW - 5, game: 'genshin', char: null, screen: 'endgame', status: 'saved', changed: 1, fields: ['endgame.stars', 'endgame.depth'], ms: 90, size: [1920, 1080], error: '' });
+  assert.deepEqual([entry.screen, entry.char, entry.status, entry.fields], ['endgame', null, 'saved', ['endgame.stars', 'endgame.depth']]);
+  assert.ok(L.isScreen('endgame'));
+  assert.equal(L.cleanEntry({ at: NOW, game: 'genshin', screen: 'Endgame', status: 'saved' }), null);
+});
+
 test('daily screen entries are valid without a character', () => {
   assert.ok(L.isScreen('daily'));
   for (const status of ['saved', 'unchanged', 'unsure']) {

@@ -32,6 +32,7 @@
 //   exploration               { area, areas, reader: false, kinds: [{ id, label }] }: the counters typed per area on Progress › Exploration (spec 71). Valgfri.
 //   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
+//   endgameRead               { [navn i resets]: { label, depth: 'floor-chamber' | 'act', starsMax: null | 1-99, slots?: [lagplasser] } }: hva resultatskjermen til en endgame-modus viser (idé 100, se scan/genshin-hud.cjs parseEndgame). Valgfri.
 //   expiring                  [{ id, name, kind: 'claim' | 'shop', monthly: 1-28, at: '04:00 UTC+1' }]: faste månedlige frister (idé 136), vises i Reset lanes og Next 24 hours. Valgfri, kan være tom. Legges til først når den ukentlige datasjekken har bekreftet dem. Se electron/expiring.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at. Valgfri until: 'YYYY-MM-DD' = ingen ny syklus starter på eller etter den datoen.
 //   sources                   valgfritt: { [blokk]: { from: tekst på 1–200 tegn, read: 'YYYY-MM-DD' } }. Har et spill feltet, må hver av processes, patches, checklist, stamina, pulls og resets i filen ha en kilde.
@@ -181,6 +182,18 @@ function validate(g) {
       const unknown = rs.max === null && rs.minutes === null;
       const known = Number.isInteger(rs.max) && rs.max >= 1 && rs.max <= 100000 && Number.isInteger(rs.minutes) && rs.minutes >= 1 && rs.minutes <= 600;
       if (!unknown && !known) bad('stamina.reserve.max and minutes must both be null, or a whole cap (1 to 100000) and whole minutes per point (1 to 600)');
+    }
+  }
+  const er = g.endgameRead;
+  if (er !== undefined) {
+    const names = (g.resets || []).map((r) => r.name);
+    if (!er || typeof er !== 'object' || Array.isArray(er) || !Object.keys(er).length) bad('endgameRead must be an object keyed by a resets name');
+    for (const [name, c] of Object.entries(er)) {
+      if (!names.includes(name)) bad(`endgameRead.${name} is not a resets name`);
+      if (!c || typeof c.label !== 'string' || !c.label.trim()) bad(`endgameRead.${name}.label is missing`);
+      if (c.depth !== 'floor-chamber' && c.depth !== 'act') bad(`endgameRead.${name}.depth must be floor-chamber or act`);
+      if (c.starsMax !== null && !(Number.isInteger(c.starsMax) && c.starsMax >= 1 && c.starsMax <= 99)) bad(`endgameRead.${name}.starsMax must be null or 1 to 99`);
+      if (c.slots !== undefined && !(Array.isArray(c.slots) && c.slots.length <= 4 && c.slots.every((x) => typeof x === 'string' && /^[A-Za-z][A-Za-z0-9]{0,23}$/.test(x)))) bad(`endgameRead.${name}.slots must be up to 4 slot names`);
     }
   }
   const rm = g.realm;

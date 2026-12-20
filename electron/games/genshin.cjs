@@ -100,6 +100,14 @@ module.exports = {
     { id: 'transformer', name: 'Parametric Transformer', hours: [166] },
     { id: 'bounties', name: 'Reputation bounties', checklist: 'bounties' },
   ],
+  // Endgame result reader (idea 100): what the result summary of each mode must show. `label` is the text that must be on screen,
+  // `depth` is 'floor-chamber' ("12-3") or 'act' ("Act 8"), `starsMax` is the star total or null when stars are not read,
+  // `slots` are the team slots (src/games/genshin-endgame.js) copied from Teams when a read is saved. The wording must be
+  // checked on real screenshots before the reader is switched on (docs/specs/100.md, Open questions).
+  endgameRead: {
+    'Spiral Abyss': { label: 'Deepest Descent', depth: 'floor-chamber', starsMax: 36, slots: ['abyssA', 'abyssB'] },
+    'Imaginarium Theater': { label: 'Imaginarium Theater', depth: 'act', starsMax: null, slots: ['theater'] },
+  },
   resets: [
     { name: 'Spiral Abyss', monthly: 16, at: '04:00 UTC+1' },
     { name: 'Imaginarium Theater', monthly: 1, at: '04:00 UTC+1' },
