@@ -91,7 +91,7 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M18 og M7 venter på svar. De andre ventende M-forslagene følger ideene de gjelder.",
+          "now": "M7 venter på svar (M18 tatt med 20.12). De andre ventende M-forslagene følger ideene de gjelder.",
           "last": {
             "text": "M53 og M54 ført inn (222–224), venter fordi ideene ikke er valgt",
             "pr": 427,
@@ -105,7 +105,7 @@
         }
       ],
       "now": "Har ført inn Mayas gjennomgang av 222–224 (M53, M54). Hun ville tatt 224C først, så 222A, og ventet med 223.",
-      "waiting": "Si ja eller nei til M18 og M7. De andre ventende M-forslagene følger med hvis du velger ideene de gjelder."
+      "waiting": "Si ja eller nei til M7. De andre ventende M-forslagene følger med hvis du velger ideene de gjelder."
     },
     {
       "id": "test",
