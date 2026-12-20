@@ -245,3 +245,22 @@ export function inputEnd(stored, date, time) {
   }
   return localEnd(date, time);
 }
+
+// Frister som vises på en rad (idé 219, Maya M50): én del per kjent frist som ligger fram i tid, i tidsrekkefølge.
+// Ukjent claim eller shop gir ingen del og gjettes aldri. Uten noen del: én stage-del med stageText. soon = innen 72 timer (inklusive).
+export const SOON = 3 * DAY;
+export function deadlineParts(event, now = Date.now(), timeZone) {
+  const e = event && typeof event === 'object' ? event : {};
+  const set = (x) => Number.isFinite(x);
+  const at = (ms) => deadlineLabel(ms, now, timeZone);
+  const part = (kind, ms, label) => ({ kind, at: ms, text: `${label} ${at(ms)}`, soon: ms - now <= SOON });
+  const parts = [];
+  if (set(e.end) && e.end > now && !e.claimed) parts.push(part('play', e.end, 'Play by'));
+  if (set(e.claim) && e.claim > now && !e.claimed) parts.push(part('claim', e.claim, 'Claim by'));
+  if (set(e.shop) && e.shop > now && e.left !== 'no') parts.push(part('shop', e.shop, 'Shop closes'));
+  if (parts.length) return parts.sort((a, b) => a.at - b.at);
+  return [{ kind: 'stage', at: set(e.end) ? e.end : null, text: set(e.end) ? stageText(e, now, timeZone) : '', soon: false }];
+}
+
+// Knappen på raden: Atlas sender aldri input til et spill, så den merker bare belønningen som hentet i Atlas.
+export const markText = (claimed) => (claimed ? 'Marked claimed' : 'Mark claimed');

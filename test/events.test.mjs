@@ -351,3 +351,54 @@ test('visibleEvents cuts to the limit and opens the rest on request', () => {
   assert.deepEqual(visibleEvents(l.slice(0, 6), false), { shown: l.slice(0, 6), hidden: 0 });
   assert.deepEqual(visibleEvents(null, false), { shown: [], hidden: 0 });
 });
+
+// ---- deadlineParts, markText (idé 219)
+{
+  const { deadlineParts, markText } = await import('../src/events.js');
+  const { test: t2 } = await import('node:test');
+  const assert2 = (await import('node:assert/strict')).default;
+  const H = 3_600_000;
+  const N = Date.UTC(2026, 0, 5, 12, 0);
+  const P = (e) => deadlineParts(e, N, 'UTC');
+  t2('deadlineParts: play far ahead is one muted part; 72 hours is soon; one minute more is not', () => {
+    const far = P({ end: N + 240 * H });
+    assert2.equal(far.length, 1);
+    assert2.equal(far[0].kind, 'play');
+    assert2.equal(far[0].soon, false);
+    assert2.equal(P({ end: N + 72 * H })[0].soon, true);
+    assert2.equal(P({ end: N + 72 * H + 60_000 })[0].soon, false);
+    assert2.equal(P({ end: N + 24 * H })[0].soon, true);
+    assert2.match(P({ end: N + 24 * H })[0].text, /^Play by Tue 12:00$/);
+  });
+  t2('deadlineParts: play and claim in time order with their own soon', () => {
+    const p = P({ end: N + 48 * H, claim: N + 120 * H });
+    assert2.deepEqual(p.map((x) => [x.kind, x.soon]), [['play', true], ['claim', false]]);
+  });
+  t2('deadlineParts: ended play with claim ahead gives only claim; unknown claim with shop ahead gives only shop', () => {
+    assert2.deepEqual(P({ end: N - H, claim: N + 48 * H }).map((x) => x.kind), ['claim']);
+    assert2.deepEqual(P({ end: N - H, shop: N + 48 * H, left: null }).map((x) => x.kind), ['shop']);
+  });
+  t2('deadlineParts: claimed drops play and claim, keeps shop, falls back to a stage part', () => {
+    assert2.deepEqual(P({ end: N + 24 * H, claim: N + 48 * H, shop: N + 60 * H, claimed: true }).map((x) => x.kind), ['shop']);
+    const s = P({ end: N - 24 * H, claimed: true });
+    assert2.deepEqual(s.map((x) => x.kind), ['stage']);
+    assert2.match(s[0].text, /^Ended /);
+    assert2.equal(s[0].soon, false);
+  });
+  t2('deadlineParts: shop with left yes or unknown shows, no hides, passed time hides', () => {
+    for (const left of ['yes', null]) assert2.deepEqual(P({ end: N - H, shop: N + 24 * H, left }).map((x) => x.kind), ['shop']);
+    assert2.deepEqual(P({ end: N - H, shop: N + 24 * H, left: 'no' }).map((x) => x.kind), ['stage']);
+    assert2.deepEqual(P({ end: N - H, shop: N - 1, left: 'yes' }).map((x) => x.kind), ['stage']);
+  });
+  t2('deadlineParts: bad input gives one stage part and does not throw', () => {
+    for (const bad of [null, undefined, {}, 'x']) {
+      const p = P(bad);
+      assert2.equal(p.length, 1);
+      assert2.equal(p[0].kind, 'stage');
+    }
+  });
+  t2('markText', () => {
+    assert2.equal(markText(true), 'Marked claimed');
+    assert2.equal(markText(false), 'Mark claimed');
+  });
+}

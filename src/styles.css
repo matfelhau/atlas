@@ -945,13 +945,15 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* Event rewards (kort på Library) */
 .event-rewards .events { display: grid; gap: 6px; margin-top: 10px; }
-.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 72px auto auto; column-gap: 10px; }
+.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 72px auto auto; gap: 0 10px; padding-block: 6px; }
 /* Navn over sluttdato, så navnet ikke klemmes i et smalt panel; felt og knapper står ved siden av begge. */
 .event-rewards .evr > .event-name { grid-column: 1; grid-row: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-rewards .evr > .evr-end { grid-column: 1; grid-row: 2; }
-.event-rewards .evr > :not(.event-name):not(.evr-end):not(.text-btn) { grid-row: 1 / span 3; }
-.event-rewards .evr > .text-btn { grid-column: 1; grid-row: 3; }
-.event-rewards .evr-end { display: flex; align-items: center; gap: 8px; }
+.event-rewards .evr > :not(.event-name):not(.evr-end) { grid-row: 1 / span 2; }
+/* At most 48 px per row (spec 219): one line each for name and deadlines, the deadline line is clipped with an ellipsis, the full text is in its title. */
+.event-rewards .evr > .event-name { line-height: 18px; }
+.event-rewards .evr-end { display: block; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.event-rewards .evr-end .chip { margin: 0; padding: 0 8px; line-height: 16px; }
 .event-rewards .evr-dl-panel { padding: 4px 10px 8px; border-left: 3px solid var(--line); }
 .event-rewards .evr-dl-value { display: flex; align-items: center; gap: 6px; }
 .event-rewards .evr-dl-value .search { height: 28px; width: auto; }
@@ -959,7 +961,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .event-rewards .evr.done { opacity: .55; }
 .event-rewards .evr .btn { padding: 4px 12px; font-size: 12px; }
 .event-rewards .evr .search.num { height: 28px; }
-.event-rewards .evr-end { white-space: nowrap; font-size: 12px; }
+.event-rewards .evr-end { font-size: 12px; }
 .event-rewards .w-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .event-rewards .evr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 /* ---------- Pulls: pity på tvers av spill ---------- */

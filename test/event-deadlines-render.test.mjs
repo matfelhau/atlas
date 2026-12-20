@@ -55,14 +55,14 @@ test('stage chips are plain: Check shop for unknown currency, Currency left for 
   assert.equal(no.includes('Check shop'), false);
 });
 
-test('rows show the time text of their stage and a Deadlines text button under the name', async () => {
+test('rows show the time text of their stage', async () => {
   const ended = Math.floor(now / H) * H - 6 * H;
   const html = await card({ manual: [ev('a', 'Fest A', now + 24 * H, 420), ev('b', 'Fest B', ended, 300), ev('z', 'Fest Z', ended)], claimed: [], rewards: {},
     deadlines: { b: { name: 'Fest B', end: ended, claim: now + 48 * H } } });
   assert.match(html, /Play by /);
   assert.match(html, /Claim by /);
   assert.equal(html.includes('Fest Z'), false, 'an ended event with no later deadline is not listed');
-  assert.equal((html.match(/<button class="text-btn"/g) || []).length, 2);
+  assert.equal((html.match(/class="text-btn"[^>]*>Deadlines/g) || []).length, 0, 'no Deadlines text button in a row');
   const c = classes(html);
   for (const k of ['widget', 'w-head', 'w-note', 'event-row', 'btn']) assert.ok(c.has(k), `uses .${k}`);
   assert.match(html, /class="widget event-rewards"/);
@@ -84,4 +84,93 @@ test('seven open events: six shown, a Show 1 more button (not plain text) with t
   assert.equal(html.includes('more open'), false);
   assert.ok(html.includes('Live fest'), 'the live event is in the first six');
   assert.equal(html.includes('Ended 5'), false, 'the last check-shop event is the hidden one');
+});
+
+const rows = (html) => html.split('class="event-row evr').slice(1).map((r) => r.split('</div>')[0]);
+
+test('one row per event with name, line, reward field and one small button; no Deadlines text button', async () => {
+  const html = await card({ manual: [ev('a', 'Fest A', now + 48 * H, 100), ev('b', 'Fest B', now + 240 * H, 50)], claimed: [], rewards: {}, deadlines: {} });
+  const r = rows(html);
+  assert.equal(r.length, 2);
+  for (const row of r) {
+    assert.equal((row.match(/class="event-name"/g) || []).length, 1);
+    assert.equal((row.match(/class="evr-end"/g) || []).length, 1);
+    assert.equal((row.match(/class="search num"/g) || []).length, 1);
+    assert.equal((row.match(/<button/g) || []).length, 1);
+    assert.equal(row.includes('Deadlines'), false);
+  }
+});
+
+test('deadline parts: soon part is chip strong, later part muted, in order; far single part is muted without Unknown', async () => {
+  const end = Math.floor(now / H) * H + 48 * H;
+  const html = await card({ manual: [ev('a', 'Fest A', end, 1), ev('b', 'Fest B', now + 240 * H, 1)], claimed: [], rewards: {},
+    deadlines: { a: { name: 'Fest A', end, claim: end + 72 * H } } });
+  const [a, b] = rows(html);
+  assert.match(a, /<span class="chip strong">Play by [^<]+<\/span> \u00B7 <span class="muted">Claim by [^<]+<\/span>/);
+  assert.match(b, /<span class="muted">Play by [^<]+<\/span>/);
+  assert.equal(b.includes('chip strong'), false);
+  for (const t of ['Claim by', 'Unknown']) assert.equal(b.includes(t), false);
+});
+
+test('ended play with claim in 3 days: Claim by is strong and there is no Play by', async () => {
+  const ended = Math.floor(now / H) * H - 6 * H;
+  const html = await card({ manual: [ev('a', 'Fest A', ended, 1)], claimed: [], rewards: {}, deadlines: { a: { name: 'Fest A', end: ended, claim: now + 60 * H } } });
+  assert.match(html, /<span class="chip strong">Claim by /);
+  assert.equal(html.includes('Play by'), false);
+});
+
+test('shop part: hidden when currency left is No, shown with Check shop when Unknown', async () => {
+  const ended = Math.floor(now / H) * H - 6 * H;
+  const dl = (left) => ({ manual: [ev('c', 'Fest C', ended)], claimed: [], rewards: {}, deadlines: { c: { name: 'Fest C', end: ended, shop: now + 120 * H, ...(left ? { left } : {}) } } });
+  const no = await card(dl('no'));
+  assert.equal(no.includes('Shop closes'), false);
+  const unknown = await card(dl(null));
+  assert.match(unknown, /Shop closes /);
+  assert.match(unknown, /Check shop/);
+});
+
+test('mark button: Mark claimed with aria-pressed false and label; Marked claimed and dimmed when claimed; no Claim button', async () => {
+  const html = await card({ manual: [ev('a', 'Fest A', now + 48 * H, 1), ev('b', 'Fest B', now + 72 * H, 1)], claimed: ['b'], rewards: {}, deadlines: {} });
+  const [a, b] = rows(html);
+  assert.match(a, /<button class="btn small" aria-pressed="false" aria-label="Mark Fest A as claimed in Atlas">Mark claimed<\/button>/);
+  assert.match(b, /^ done"/);
+  assert.match(b, /aria-pressed="true"[^>]*>Marked claimed<\/button>/);
+  assert.equal(/>Claimed?<\/button>/.test(html), false);
+  assert.equal(/>Claim<\/button>/.test(html), false);
+});
+
+test('bottom line and two small buttons, neither primary; at stake chip has no triangle', async () => {
+  const html = await card({ manual: [ev('a', 'Fest A', now + 48 * H, 300)], claimed: [], rewards: {}, deadlines: {} });
+  const foot = html.match(/<div class="w-foot">(.*?)<\/div>/)[1];
+  assert.ok(foot.includes('Atlas does not claim rewards. Claim in the game, then mark it here.'));
+  assert.equal((foot.match(/<button class="btn small"/g) || []).length, 2);
+  assert.ok(foot.includes('>Deadlines</button>') && foot.includes('>Add event</button>'));
+  assert.equal(foot.includes('primary'), false);
+  assert.match(html, /<span class="chip down">300 at stake this week<\/span>/);
+  assert.equal(/[\u25B2\u25BC]/.test(html), false);
+  assert.equal(/\d+:\d+:\d+|countdown/i.test(html), false);
+});
+
+test('empty list shows the empty line; no events game renders nothing', async () => {
+  const empty = await card({ manual: [], claimed: [], rewards: {}, deadlines: {} });
+  assert.ok(empty.includes('No open events. Add one below, or wait for the next list.'));
+  const none = await render(page, { games: [{ ...genshin, id: 'x', features: [] }], state: {}, setEvents: noop });
+  assert.equal(none.includes('widget'), false);
+});
+
+// Spec 219: rows are at most 48 px. Pin the numbers that make it so (measured 46 px at 1440 px wide in Electron).
+test('event row CSS keeps a row within 48 px: no row gap, 6 px padding, one clipped 16 px line for deadlines', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const rule = (sel) => [...css.matchAll(new RegExp(`^${sel.replace(/[.>]/g, '\\$&')} \\{([^}]*)\\}`, 'gm'))].map((m) => m[1]).join(' ');
+  const evr = rule('.event-rewards .evr');
+  assert.match(evr, /gap: 0 10px/);
+  assert.match(evr, /padding-block: 6px/);
+  const name = rule('.event-rewards .evr > .event-name');
+  assert.match(name, /line-height: 18px/);
+  const end = rule('.event-rewards .evr-end');
+  assert.match(end, /line-height: 16px/);
+  assert.match(end, /white-space: nowrap/);
+  assert.match(end, /text-overflow: ellipsis/);
+  assert.match(rule('.event-rewards .evr-end .chip'), /margin: 0; padding: 0 8px; line-height: 16px/);
+  assert.ok(6 * 2 + 18 + 16 <= 48);
 });

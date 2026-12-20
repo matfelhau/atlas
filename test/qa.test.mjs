@@ -218,3 +218,12 @@ test('startupTime: median of the valid starts, so one outlier is tolerated and t
   assert.ok(Number.isNaN(startupTime([])));
   assert.equal(issues([]).length, 1);
 });
+
+test('pageIssues: an event reward row taller than 48 px is reported (spec 219)', () => {
+  const base = { hash: '#/home', h1: 'Home', textLength: 500, text: '', overflowX: 0, panels: [], clipped: [] };
+  assert.deepEqual(pageIssues('#/home', { ...base, eventRows: [46, 48] }), []);
+  const [i] = pageIssues('#/home', { ...base, eventRows: [46, 61.2] });
+  assert.equal(i.kind, 'tall-row');
+  assert.match(i.detail, /61\.2px/);
+  assert.deepEqual(layoutIssues('#/home', { ...base, eventRows: [90] }, 1000).map((x) => x.kind), ['tall-row']);
+});
