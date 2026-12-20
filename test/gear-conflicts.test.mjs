@@ -1,7 +1,7 @@
 // Gear check on Teams (docs/specs/134.md): pure helpers in src/gearConflicts.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { comparePieces, teamGear, setupCheck, headNote, snapshot, savedText, rowTitle, dateText } from '../src/gearConflicts.js';
+import { gearSources, comparePieces, teamGear, setupCheck, headNote, snapshot, savedText, rowTitle, dateText } from '../src/gearConflicts.js';
 import shared from '../electron/gear.cjs';
 
 const st = (prop, value) => ({ prop: `FIGHT_PROP_${prop}`, value });
@@ -197,4 +197,30 @@ test('demo loadouts: two halves, one shared sands and one levelled goblet, never
   const mixed = setupCheck({ slots: [{ key: 'abyssA', title: 'A', ids: ['raiden-shogun'] }, { key: 'abyssB', title: 'B', ids: ['furina'] }],
     builds: { furina: build([relic()], 2) }, loadouts: { abyssA: l.abyssA }, pieces: [] });
   assert.equal(mixed.rows.length, 0, 'sample saved gear is not compared with real gear');
+});
+
+test('gearSources: sample teams ignore the player\'s own builds and saved gear (spec 134)', () => {
+  const own = { xiangling: build([relic()], 1), nahida: build([relic()], 2) };
+  const inv = [piece(relic(), { char: 'xiangling' })];
+  const sl = slots(['xiangling'], ['nahida']);
+  // Without the filter the player's own gear on sample teams wrongly gives Shared.
+  assert.equal(setupCheck({ slots: sl, builds: own, pieces: inv }).shared, 1);
+  const s = gearSources(true, own, { abyssA: { at: 1, gear: { xiangling: { at: 1, relics: [relic()] } } } });
+  assert.deepEqual(s.builds, {});
+  assert.deepEqual(s.loadouts, {});
+  const out = setupCheck({ slots: sl, builds: s.builds, loadouts: s.loadouts, pieces: inv });
+  assert.equal(out.shared, 0);
+  assert.equal(out.rows.length, 0);
+  assert.equal(out.noGear, true);
+});
+
+test('gearSources: sample teams keep sample builds and sample saved gear; real teams keep everything', () => {
+  const builds = { a: build([relic()], 1, { demo: true }), b: build([relic()], 2) };
+  const loadouts = { abyssA: { demo: true, at: 1, gear: {} }, abyssB: { at: 1, gear: {} } };
+  const s = gearSources(true, builds, loadouts);
+  assert.deepEqual(Object.keys(s.builds), ['a']);
+  assert.deepEqual(Object.keys(s.loadouts), ['abyssA']);
+  const r = gearSources(false, builds, loadouts);
+  assert.equal(r.builds, builds);
+  assert.equal(r.loadouts, loadouts);
 });

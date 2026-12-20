@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildsByChar } from './roster.js';
-import { setupCheck, headNote, rowTitle, snapshot, savedText } from './gearConflicts.js';
+import { setupCheck, gearSources, headNote, rowTitle, snapshot, savedText } from './gearConflicts.js';
 
 // Gear check under a team group with unique slots (Genshin: Spiral Abyss). docs/specs/134.md.
 // Presentational. check comes from setupCheck(); slots are [{ key, title }]; names is a function (id) => name;
@@ -59,13 +59,14 @@ export default function GearCheck({ mod, group, data, builds, words, loadouts, p
   const byChar = useMemo(() => buildsByChar(mod.characters, builds, (c) => details?.characters?.[c.id]), [mod, builds, details]);
   const slots = group.slots.map((s) => ({ ...s, ids: (data[s.key] || []).filter(Boolean) }));
   const mine = loadouts || {};
-  const check = setupCheck({ slots, builds: byChar, loadouts: mine, pieces });
+  const src = gearSources(!!sample, byChar, mine);
+  const check = setupCheck({ slots, builds: src.builds, loadouts: src.loadouts, pieces });
   const on = {
     save: (key) => {
-      const value = snapshot(slots.find((s) => s.key === key)?.ids, byChar, Date.now());
+      const value = snapshot(slots.find((s) => s.key === key)?.ids, src.builds, Date.now());
       if (value) setLoadout(key, value);
     },
     clear: (key) => setLoadout(key, null),
   };
-  return <GearCheckView check={check} slots={group.slots} names={names} words={words} saved={mine} sample={!!sample} on={on} />;
+  return <GearCheckView check={check} slots={group.slots} names={names} words={words} saved={src.loadouts} sample={!!sample} on={on} />;
 }

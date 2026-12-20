@@ -39,6 +39,14 @@ export function teamGear(ids, builds, saved) {
   return out;
 }
 
+// Sample teams use the sample builds and the sample saved gear only, never the player's own (spec 134).
+// Real teams use everything. builds is keyed by character id, loadouts by slot key.
+export function gearSources(sample, builds = {}, loadouts = {}) {
+  if (!sample) return { builds, loadouts };
+  const keep = (map) => Object.fromEntries(Object.entries(map || {}).filter(([, v]) => v?.demo === true));
+  return { builds: keep(builds), loadouts: keep(loadouts) };
+}
+
 // slots: [{ key, title, ids }]. loadouts: { [slotKey]: loadout } of this game. pieces: the inventory (state.gear[gameId].pieces).
 export function setupCheck({ slots = [], builds = {}, loadouts = {}, pieces = [] }) {
   const members = slots.map((s) => (s.ids || []).filter(Boolean));
