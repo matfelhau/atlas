@@ -26,6 +26,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Home Today has a wide main column and a narrow side column, so tall widgets no longer leave empty gaps' },
       { type: 'improved', area: 'Home', text: 'Favourite stars are on the Games list on Home, and the Favourite games widget is gone' },
       { type: 'improved', area: 'Games', text: 'Stamina moves to a slim strip at the top of Home, one small card per game' },
+      { type: 'new', area: 'Settings and data', text: 'Choose what counts as playing in Settings, with a preview on your last 30 days' },
       { type: 'improved', area: 'Home', text: 'Event rewards are one compact row per event, with each deadline named and Mark claimed as the row button' },
       { type: 'new', area: 'Games', text: 'Server and resets in Settings shows reset times on your clock and lets you set when your day starts' },
       { type: 'new', area: 'Games', text: 'Teams checks if both Spiral Abyss halves use the same artifact, and can save the gear of each half' },

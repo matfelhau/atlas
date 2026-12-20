@@ -54,6 +54,13 @@ test('screenshot privacy and automatic capture are searchable in Games', async (
   assert.equal(filterRows([GALLERY_ROW], 'screenshots UID')[0].section, 'games');
 });
 
+test('searching Settings for join, idle or minimum lands on Tracking through the tracking-rules entry', () => {
+  const entry = EXTRA_ROWS.find((r) => r.id === 'tracking-rules');
+  assert.equal(entry.section, 'tracking');
+  for (const word of ['join', 'idle', 'minimum']) assert.deepEqual(filterRows(EXTRA_ROWS, word).map((r) => r.id), ['tracking-rules'], word);
+  assert.equal(jumpSection(filterRows(EXTRA_ROWS, 'join'), 'general', SETTINGS_SECTIONS), 'tracking');
+});
+
 test('searching for "day starts" finds a Games entry, since the row moved into Server and resets (spec 194)', () => {
   const hits = filterRows(EXTRA_ROWS, 'day starts');
   assert.deepEqual(hits.map((r) => [r.id, r.section]), [['day-starts', 'games']]);

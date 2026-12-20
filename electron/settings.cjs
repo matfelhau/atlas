@@ -11,9 +11,11 @@ const { SETTINGS: GALLERY } = require('./gallery.cjs');
 const { SETTINGS: SERVERS } = require('./servers.cjs');
 const { SETTINGS: STARTUP, LOGIN_KEY } = require('./startup.cjs');
 const { GAP_CHOICES, DEFAULT_GAP } = require('./sessionmerge.cjs');
+const { SETTINGS: TRACKRULES } = require('./trackrules.cjs');
 
 const DEFAULTS = {
   ...GALLERY.defaults,
+  ...TRACKRULES.defaults, // sporingsregler: minste økt og stille-timeout (idé 206)
   keepRunning: true,      // lukk vindu = fortsett i systemstatusfeltet
   paused: false,          // pause all tidsmåling
   disabledGames: [],      // spill som ikke skal måles
@@ -43,6 +45,7 @@ const CURRENCIES = ['NOK', 'SEK', 'DKK', 'EUR', 'USD', 'GBP'];
 
 const VALID = {
   ...GALLERY.valid,
+  ...TRACKRULES.valid,
   density: (v) => DENSITIES.includes(v),
   startPage: (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,40}$/.test(v),
   currency: (v) => CURRENCIES.includes(v),
