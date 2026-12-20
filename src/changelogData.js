@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'fixed', area: 'Settings and data', text: 'Missing reset times show a dash with one explanation per game' },
       { type: 'fixed', area: 'Characters', text: 'Collection shows the full month and acquisition choices beside the character portrait' },
       { type: 'improved', area: 'Look and feel', text: 'Being short of a material or of pulls is marked calmly instead of in red' },
       { type: 'fixed', area: 'Games', text: 'Missing achievement counts and map progress use a quiet dash while recorded zeros stay visible' },
