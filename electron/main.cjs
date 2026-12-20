@@ -276,7 +276,7 @@ function state() {
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
-    banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
+    banners: SHOT ? { genshin: demo.banners(Date.now()) } : banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
     walletLog: (() => { const w = savingsSrc.walletLog; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
     valuehist: ValueHist.read(dd.valuehist || store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)

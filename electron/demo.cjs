@@ -217,6 +217,8 @@ module.exports.PLAN = [
   { id: 'demo-5', char: 'sucrose', kind: 'talent', slot: 1, from: 6, to: 8 },
 ];
 module.exports.WISHLIST = ['neuvillette', 'mavuika'];
+// Sample wishlists per game (Pull runway, spec 207). Star Rail's two targets have no banner list, so they read "Date unknown".
+module.exports.WISHLISTS = { genshin: module.exports.WISHLIST, hsr: ['astra-yao', 'hearthlorn'] };
 
 // Demo-plan og -ønskeliste i det vinduet ser: bare når demo er på og brukeren ikke har egne for spillet. Endrer aldri data.
 function sampleBagAndPlan(data) {
@@ -228,14 +230,14 @@ module.exports.withDemoLists = function withDemoLists(data, demoOn) {
   const plan = { ...(data?.plan || {}) };
   const wishlist = { ...(data?.wishlist || {}) };
   if (demoOn && sampleBagAndPlan(data)) plan.genshin = module.exports.PLAN;
-  if (demoOn && !wishlist.genshin?.length) wishlist.genshin = module.exports.WISHLIST;
+  for (const [id, ids] of Object.entries(module.exports.WISHLISTS)) if (demoOn && !wishlist[id]?.length) wishlist[id] = ids;
   return { plan, wishlist };
 };
 // Games whose wishlist from withDemoLists is the sample list (the user has none), so the window can tell it from their own.
-module.exports.demoWishlistGames = (data, demoOn) => (demoOn && !data?.wishlist?.genshin?.length ? ['genshin'] : []);
+module.exports.demoWishlistGames = (data, demoOn) => Object.keys(module.exports.WISHLISTS).filter((id) => demoOn && !data?.wishlist?.[id]?.length);
 
 // Spill der ønskelista vinduet ser er demo-lista (state.wishDemo). Vinduet sender det tilbake når det lagrer.
-module.exports.wishDemo = (data, demoOn) => (demoOn && !data?.wishlist?.genshin?.length ? { genshin: true } : {});
+module.exports.wishDemo = (data, demoOn) => Object.fromEntries(module.exports.demoWishlistGames(data, demoOn).map((id) => [id, true]));
 
 // Fjerner demo-elementer før lagring, så de aldri havner i brukerens data (også om demo slås av etterpå).
 // Planen: elementer med id "demo-*". Ønskelisten: demo-figurene, men bare når det var demo-lista som ble vist
@@ -244,9 +246,10 @@ module.exports.stripDemoPlan = (items) => (Array.isArray(items) ? items.filter((
 // `shown`: vinduet sa selv om lista det redigerte var demo-lista (state.wishDemo). Den er sannheten når den er satt,
 // for med flere redigeringer før svaret fra main er lagret-lista ikke tom lenger selv om vinduet fortsatt viser demo-figurene.
 module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameId, demoOn, shown) {
-  if (!Array.isArray(ids) || !demoOn || gameId !== 'genshin') return ids;
+  const sample = module.exports.WISHLISTS[gameId];
+  if (!Array.isArray(ids) || !demoOn || !sample) return ids;
   if (typeof shown === 'boolean' ? !shown : stored?.length) return ids;
-  return ids.filter((id) => !module.exports.WISHLIST.includes(id));
+  return ids.filter((id) => !sample.includes(id));
 };
 // Det som lagres når vinduet sender en ønskeliste: demo-figurer fjernes, så dedupe og maks 50.
 module.exports.storeWishlist = function storeWishlist(ids, stored, gameId, demoOn, shown) {
@@ -471,6 +474,9 @@ module.exports.stamina = (now = Date.now()) => staminaFor('genshin', now);
 // Demo-reserve for Savings: 10 av de 24 demo-pullene (3840 primogems).
 module.exports.savings = () => ({ reserve: 10 });
 module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
+// Sample Star Rail wallet (Pull runway, spec 207): 100 pulls, pity 10 and the guarantee, so two targets draw on one balance.
+module.exports.hsrPulls = () => ({ wallet: { currency: 16000, items: 0 }, pity: { character: 10 }, guaranteed: { character: true } });
+module.exports.PULLS = { genshin: module.exports.pulls, hsr: module.exports.hsrPulls };
 module.exports.progress = (now = Date.now()) => {
   const { slug } = require('./gameprogress.cjs');
   const stamp = { src: 'scan', at: now, conf: 95 };
@@ -839,7 +845,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   const sta = {};
   for (const id of ['genshin', 'hsr']) if (empty(data?.stamina?.[id])) sta[id] = staminaFor(id, now);
   if (Object.keys(sta).length) { out.stamina = { ...(data?.stamina || {}), ...sta }; out.staminaDemo = Object.keys(sta); }
-  if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
+  for (const [id, sample] of Object.entries(module.exports.PULLS)) if (empty(data?.pulls?.[id])) out.pulls = { ...(out.pulls || data?.pulls || {}), [id]: sample() };
   if (empty(data?.savings?.genshin) && empty(data?.pulls?.genshin)) out.savings = { ...(data?.savings || {}), genshin: { ...module.exports.savings(), demoReserve: true } };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.progress?.nte?.areas)) out.areas = { nte: module.exports.areas(now) };
@@ -876,7 +882,7 @@ module.exports.savingsSources = function savingsSources(data, demoOn, now = Date
     walletLog: dd.walletLog || data?.walletLog || {},
     wishlist,
     wishlistDemo: Object.keys(wishlist).filter((id) => wishlist[id] !== data?.wishlist?.[id]),
-    pullsDemo: dd.pulls ? ['genshin'] : [],
+    pullsDemo: Object.keys(dd.pulls || {}).filter((id) => dd.pulls[id] !== data?.pulls?.[id]),
     // Games whose log above is the sample log. A demo wallet next to the user's own log has no entry here (Home takes no date from it).
     walletLogDemo: Object.keys(dd.walletLog || {}).filter((id) => dd.walletLog[id] !== data?.walletLog?.[id]),
   };
@@ -944,8 +950,8 @@ module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameI
 // Fjerner demo-pulls før lagring: bare feltene som fortsatt har demo-verdien, og bare når brukeren ikke har egne pulls for spillet.
 // Gir null når ingenting er igjen.
 module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, demoOn) {
-  if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
-  return require('./pulls.cjs').stripDemoEntry(value, module.exports.pulls());
+  if (!demoOn || !module.exports.PULLS[gameId] || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
+  return require('./pulls.cjs').stripDemoEntry(value, module.exports.PULLS[gameId]());
 };
 
 // Fjerner demo-reserven før lagring. withDemoData merker den med demoReserve: true, og bare reserven som bærer merket fjernes.
@@ -1072,4 +1078,10 @@ module.exports.INSTALLED = {
   ],
   sources: ['steam', 'epic', 'hoyoplay'],
   partial: false,
+};
+
+// SHOT mode only (spec 207): a sample Genshin banner list where the first sample wishlist character starts 14 days after now.
+module.exports.banners = (now = Date.now()) => {
+  const start = new Date(now); start.setHours(11, 0, 0, 0); start.setDate(start.getDate() + 14);
+  return [{ name: 'Sample banner', version: null, start: +start, end: +start + 21 * DAY, featured: [module.exports.WISHLIST[0]], featuredRare: [] }];
 };

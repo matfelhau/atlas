@@ -18,11 +18,11 @@ import BusyDay from '../BusyDay.jsx';
 import { Toggle } from '../settingsParts.jsx';
 import { busyDay, isOn } from '../busyDay.js';
 import { wishEvents } from '../banners.js';
-import { characterNames, gameModule } from '../games/index.js';
+import { characterNames, gameModule, pullRates } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
 import { summary, fromForm, reserveSummary, reserveValue, num, formDefaults, format as whenText } from '../stamina.js';
 import { statusLines } from '../home.js';
-import { crossGame } from '../savings.js';
+import { crossGame, runway, runwayText } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
@@ -109,6 +109,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         <LayoutArea tab="week" layout={layout} editing={editing} onChange={setDraft} items={{
           kpis: <Kpis breaks={state.breaks} games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />,
           'pull-savings': <PullSavingsWidget state={state} now={Date.now()} />,
+          'pull-runway': <PullRunwayWidget state={state} now={Date.now()} />,
           lanes: <Lanes state={state} />,
           games: (
             <div className="games compact">
@@ -348,6 +349,62 @@ export function PullSavingsWidget({ state, now }) {
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+/* ---------- Pull runway: pulls per ønskelistemål, per spill (spec 207) ---------- */
+
+const chipClass = { up: 'chip up', down: 'chip down', plain: 'chip' };
+
+export function PullRunwayWidget({ state, now }) {
+  const mods = Object.fromEntries((state?.games || []).map((g) => [g.id, gameModule(g.id)]));
+  const rates = Object.fromEntries((state?.games || []).map((g) => [g.id, pullRates(g.id)]));
+  const rows = runway(state, mods, now, rates);
+  return (
+    <section className="widget pull-runway">
+      <div className="w-head">Pull runway</div>
+      <div className="w-note">From your saved wallets and wishlists</div>
+      {rows.length === 0 ? (
+        <div className="empty"><div>No games with pulls.</div><div className="muted">Games with a pull currency show up here.</div></div>
+      ) : rows.map((row) => {
+        const t = runwayText(row);
+        const max = Math.max(1, ...row.series.map((p) => p.pulls));
+        return (
+          <div key={row.game.id}>
+            <div className="statbar kpis">
+              <a className="stat" href={row.href} title={t.name}>
+                <div className="big">{t.have === null ? <span className="muted">–</span> : t.have}</div>
+                <div className="label">{t.label}</div>
+              </a>
+            </div>
+            {t.hint && <div className="muted small">{t.hint}</div>}
+            {t.income && <div className="muted small">{t.income}</div>}
+            {t.conflicts.map((c) => <div key={c} className="small"><span className="chip down">Conflict</span> {c}</div>)}
+            {t.noTarget && <div className="muted small">{t.noTarget}</div>}
+            {t.targets.map((x) => (
+              <div key={x.id}>
+                <div className="kv-row">
+                  <span>{x.title} {x.chips.map((c) => <span key={c.text} className={chipClass[c.kind]}>{c.text}</span>)}</span>
+                  <b className="num">{x.right}</b>
+                </div>
+                {x.meter !== null && <div className="meter"><i style={{ width: `${Math.round(x.meter * 100)}%` }} /></div>}
+                {x.under && <div className="muted small">{x.under}</div>}
+              </div>
+            ))}
+            {t.chance && <div className="muted small">{t.chance}</div>}
+            {t.bars && (
+              <>
+                <div className="muted small">{t.bars.label}</div>
+                <div className="savings-chart">
+                  {row.series.map((p, i) => <div key={p.day} className="savings-bar"><i style={{ height: `${(p.pulls / max) * 100}%` }} title={`${p.pulls} pulls${i === 0 ? '' : ' est.'}`} /><span className="muted">{i === 0 ? 'Today' : shortDate(p.day)}</span></div>)}
+                </div>
+                <div className="muted small">{t.bars.note}</div>
+              </>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }
