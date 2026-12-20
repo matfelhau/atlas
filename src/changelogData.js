@@ -25,6 +25,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Games', text: 'Server and resets in Settings shows reset times on your clock and lets you set when your day starts' },
       { type: 'new', area: 'Games', text: 'Teams checks if both Spiral Abyss halves use the same artifact, and can save the gear of each half' },
       { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
+      { type: 'new', area: 'Planning', text: 'Banner plan for Star Rail: see if your pulls cover the character and the Light Cone together' },
       { type: 'new', area: 'Home', text: 'Pull runway on Home shows the pulls you will have for each wishlist target, per game' },
       { type: 'new', area: 'Settings and data', text: 'The footer shows your last backup, when banners were checked, the scanner state and new errors' },
     ],

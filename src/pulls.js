@@ -58,6 +58,10 @@ export function recent(log, n = 4) {
   return (Array.isArray(log) ? log : []).map((e, i) => [e, i]).sort(([a, i], [b, j]) => (a.date < b.date ? 1 : a.date > b.date ? -1 : j - i)).slice(0, n).map(([e]) => e);
 }
 
+// Feltene en logget pull gjør til spillerens egne (eget argument typed): oppføringen selv, og garantien når pullen lar den stå på banneret.
+// Uten dette fjernes en tapt 50/50 på demo-banneret igjen ved lagring fordi garantien er lik demo-verdien.
+export const typedForLog = (next, entry) => ['log', ...(next?.guaranteed?.[entry?.banner] === true ? [`guaranteed.${entry.banner}`] : [])];
+
 // Legg til en 5★: telleren for banneret nullstilles. Tapt 50/50 gir garanti neste gang, vunnet fjerner den,
 // ukjent (null) lar flagget stå. Gir null hvis oppføringen er ugyldig.
 export function addPull(value, entry, cfg) {

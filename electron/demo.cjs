@@ -489,8 +489,9 @@ module.exports.stamina = (now = Date.now()) => staminaFor('genshin', now);
 // Demo-reserve for Savings: 10 av de 24 demo-pullene (3840 primogems).
 module.exports.savings = () => ({ reserve: 10 });
 module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
-// Sample Star Rail wallet (Pull runway, spec 207): 100 pulls, pity 10 and the guarantee, so two targets draw on one balance.
-module.exports.hsrPulls = () => ({ wallet: { currency: 16000, items: 0 }, pity: { character: 10 }, guaranteed: { character: true } });
+// Sample Star Rail (Pull runway, spec 207, and the Pulls page, #186): 100 pulls (16000 jade), character pity 10 and the guarantee,
+// Light Cone pity 23 and guaranteed, and one logged 5★ that won the 50/50. Two targets draw on one balance. Sample counters, not game rules.
+module.exports.hsrPulls = () => ({ wallet: { currency: 16000, items: 0 }, pity: { character: 10, weapon: 23 }, guaranteed: { character: true, weapon: true }, log: [{ date: '2026-11-20', name: 'Himeko', pity: 62, banner: 'character', won5050: true }] });
 module.exports.PULLS = { genshin: module.exports.pulls, hsr: module.exports.hsrPulls };
 module.exports.progress = (now = Date.now()) => {
   const { slug } = require('./gameprogress.cjs');
