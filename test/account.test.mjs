@@ -27,7 +27,7 @@ test('resources: stored stamina gives current, max, pct and a fixed text', () =>
 
 test('resources: no stored entry gives current null, an empty meter and no note', () => {
   const r = resources(genshin, {}, now);
-  assert.deepEqual(r.stamina, { label: 'Original Resin', current: null, max: 200, pct: 0, over: false, text: '', seen: '' });
+  assert.deepEqual(r.stamina, { label: 'Original Resin', current: null, max: 200, pct: 0, over: false, lost: false, reserve: null, text: '', seen: '' });
 });
 
 test('resources: overflow sets over', () => {
@@ -229,6 +229,33 @@ test('kpis with skip drops the stamina tile and still returns up to max others',
   assert.equal(out.length, 4);
   assert.deepEqual(out.map((k) => k.key), all.filter((k) => k.key !== 'stamina').slice(0, 4).map((k) => k.key));
   assert.deepEqual(kpis(genshin, ['characters'], data, now, 4, []), kpis(genshin, ['characters'], data, now, 4));
+});
+
+test('resources: reserve present for a game with the config, with unknown rates', () => {
+  const hsr = games.find((g) => g.id === 'hsr');
+  const r = resources(hsr, { stamina: { hsr: { value: 214, at: now - H, reserve: 1960 } } }, now);
+  assert.deepEqual(r.stamina.reserve, { name: 'Reserved Trailblaze Power', set: true, current: 1960, max: null, pct: null, full: false, text: 'Fill time unknown' });
+  assert.equal(r.stamina.lost, false);
+});
+
+test('resources: reserve not set gives set false, and nothing stored gives the empty reserve', () => {
+  const hsr = games.find((g) => g.id === 'hsr');
+  const a = resources(hsr, { stamina: { hsr: { value: 214, at: now - H } } }, now);
+  assert.deepEqual(a.stamina.reserve, { name: 'Reserved Trailblaze Power', set: false, current: null, max: null, pct: null, full: false, text: '' });
+  const b = resources(hsr, {}, now);
+  assert.deepEqual(b.stamina.reserve, { name: 'Reserved Trailblaze Power', set: false, current: null, max: null, pct: null, full: false, text: '' });
+  assert.equal(b.stamina.current, null);
+});
+
+test('resources: with a known cap the reserve shows current, cap and a fixed fill time', () => {
+  const g = { ...genshin, id: 'x', stamina: { ...genshin.stamina, reserve: { name: 'Reserve', max: 2400, minutes: 18 } } };
+  const r = resources(g, { stamina: { x: { value: 100, at: now - H, reserve: 1000 } } }, now);
+  assert.equal(r.stamina.reserve.max, 2400);
+  assert.match(r.stamina.reserve.text, /^Reserve full .* if you spend nothing$/);
+});
+
+test('resources: a game without the config has reserve null', () => {
+  assert.equal(resources(genshin, { stamina: { genshin: { value: 100, at: now } } }, now).stamina.reserve, null);
 });
 
 test('wishlist target chip: red only when pulls are really missing', async () => {

@@ -1,6 +1,41 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readPage } from '../scripts/qa/page-info.mjs';
 import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, layoutIssues, sparseData, SPARSE_GAMES, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
+
+// The text fits its own 300px box. Only an ancestor can cut it off (#418).
+function inspectText({ width = 200, textWidth = 300, selector = 'h2', within, overflowX = 'hidden', scroll = false, scale = 1 } = {}) {
+  const main = {
+    innerText: 'Synthetic page with a heading', scrollWidth: 500, clientWidth: 500,
+    querySelector: () => null, querySelectorAll: s => s.split(', ').includes(selector) ? [heading] : [],
+  };
+  const clip = { parentElement: main, overflowX, clientWidth: width, clientLeft: 1, offsetWidth: width + 2,
+    getBoundingClientRect: () => ({ left: 9, width: (width + 2) * scale }) };
+  const heading = {
+    textContent: 'Heading', childElementCount: 0, clientWidth: 300, scrollWidth: 300, overflowX: 'visible',
+    parentElement: { parentElement: clip, overflowX: scroll ? 'auto' : 'visible' },
+    closest: s => s.split(', ').includes(within), getBoundingClientRect: () => ({ width: 300, height: 20 }),
+  };
+  const document = {
+    querySelector: s => s === 'main' ? main : null, querySelectorAll: () => [],
+    createRange: () => ({ selectNodeContents() {}, getBoundingClientRect: () => ({ left: 10, right: 10 + textWidth, width: textWidth, height: 20 }) }),
+  };
+  return readPage({ document, location: { hash: '#/' }, getComputedStyle: e => e }).clipped;
+}
+
+test('page QA detects text clipped by a narrower ancestor even when the text fits its own box', () => {
+  assert.deepEqual(inspectText(), [{ text: 'Heading' }]);
+  assert.deepEqual(inspectText({ selector: '.big', overflowX: 'clip' }), [{ text: 'Heading' }]);
+  assert.deepEqual(inspectText({ width: 300 }), []);
+  assert.deepEqual(inspectText({ textWidth: 150 }), []);
+  assert.deepEqual(inspectText({ scale: 2 }), [], 'do not compare scaled coordinates to unscaled clientWidth');
+});
+
+test('page QA ignores intentional scrolling, cards and floating content', () => {
+  for (const within of ['.card', '.cards', '.menu', '[role="menu"]', 'dialog', '[role="dialog"]']) assert.deepEqual(inspectText({ within }), []);
+  assert.deepEqual(inspectText({ scroll: true }), []);
+  assert.deepEqual(inspectText({ overflowX: 'scroll' }), []);
+});
 
 test('routeKey: ids collapse, views stay apart', () => {
   assert.equal(routeKey('#/'), 'home');
