@@ -42,6 +42,8 @@ test('patch tomorrow: one day of resin, one strip day', () => {
   const q = prepSummary(state({ plan: [item('p1', 200)] }), MOD, at(2027, 1, 26));
   assert.equal(q.resin.short, 40);
   assert.ok(q.checklist.some((c) => c.id === 'resin'));
+  // Being short is not a fault (DESIGN.md §4.2 rule 10): the line is plain, never red.
+  assert.equal(q.checklist.find((c) => c.id === 'resin').tone, 'warn');
 });
 
 test('on patch day the next patch is a later one', () => {
@@ -67,6 +69,8 @@ test('items without weekdays or resin never light the strip; a closed domain is 
   const p = prepSummary(state({ plan: [item('c', 60, [3, 5])] }), MOD, at(2027, 1, 25));
   assert.equal(p.farm[0].openDays, 0);
   assert.ok(p.checklist.some((c) => c.id === 'days-c'));
+  // A source that never opens before the patch is a real blocker, so it stays red.
+  assert.equal(p.checklist.find((c) => c.id === 'days-c').tone, 'down');
 });
 
 test('enough vs short pulls', () => {
@@ -76,6 +80,7 @@ test('enough vs short pulls', () => {
   const poor = prepSummary(state({ pulls: { wallet: { currency: 0 } } }), MOD, at(2026, 12, 20));
   assert.ok(poor.pulls.short > 0);
   assert.ok(poor.checklist.some((c) => c.id === 'pulls'));
+  assert.equal(poor.checklist.find((c) => c.id === 'pulls').tone, 'warn');
 });
 
 test('module without plan config gives no resin or strip', () => {
