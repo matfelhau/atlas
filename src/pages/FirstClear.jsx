@@ -72,6 +72,7 @@ function Target({ target, slots, find, form, onAction, active }) {
   const [slot, setSlot] = useState(form.slot || slots[0]?.key);
   const [draft, setDraft] = useState({ note: form.note || '' });
   if (!active) return null;
+  if (target.pendingId) return <p className="muted">Saving target…</p>;
   const { attempts, days, fail, win, changed } = summary(target);
   const stats = [['Attempts logged', attempts], ['Days with attempts', days]];
   if (fail && win) stats.push(['Changed', comparisonLabel(changed)]);

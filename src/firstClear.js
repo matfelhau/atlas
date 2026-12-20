@@ -59,11 +59,17 @@ export function createTargetSync(write, setState) {
     const sample = state.endgameTargetsDemo?.includes(gameId);
     const local = sample && !Object.hasOwn(value, 'add');
     const before = state.endgameLog?.[gameId]?.targets || [];
+    // A successful reply can arrive before the state push with main's ID.
+    // Never issue another edit using a provisional list.
+    if (before.some(t => t.pendingId)) return false;
     const base = sample && !local ? {} : state.endgameLog;
     const teams = state.sampleTeams?.[gameId] ? null : state.teams?.[gameId];
     const next = log.saveTarget(base, state.games, gameId, value, Date.now(), teams);
     if (!next) return false;
     const targets = next[gameId].targets;
+    // Renderer only. The pushed state replaces this provisional row, even
+    // when the two clocks happened to generate the same ID.
+    if (Object.hasOwn(value, 'add')) targets.at(-1).pendingId = true;
     setState(prev => withTargets(prev, gameId, targets, local));
     if (local) return true;
     pending.add(gameId);

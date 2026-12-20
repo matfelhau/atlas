@@ -53,6 +53,18 @@ async function setup(t, ids) {
     assert.equal(input('Attempt note').value, note);
     assert.equal(button(slot).getAttribute('aria-pressed'), 'true');
   };
+  const waitingForId = () => {
+    assert.equal(!!input('Attempt note'), false);
+    assert.equal(!!button('Second'), false);
+    assert.equal(!!button('Remove target'), false);
+  };
+  const assignId = () => act(async () => {
+    const targets = state.endgameLog.g.targets;
+    const temp = targets.at(-1);
+    const permanent = { ...target('t' + (Number(temp.id.slice(1)) + 25)), name: temp.name };
+    state.endgameLog.g.targets = [...targets.slice(0, -1), permanent];
+    render();
+  });
   const answer = ok => act(async () => { reply(ok); });
   const replace = ids => act(async () => {
     state.endgameLog.g.targets = ids.map(target);
@@ -61,7 +73,7 @@ async function setup(t, ids) {
   await click('Second');
   await type('Keep this');
   check('Keep this', 'Second');
-  return { click, type, pick, check, answer, replace };
+  return { click, type, pick, check, answer, replace, assignId, waitingForId };
 }
 
 test('a refused optimistic add restores the original note and slot', async t => {
@@ -69,7 +81,7 @@ test('a refused optimistic add restores the original note and slot', async t => 
   await ui.click('Add target');
   await ui.type('New boss', 'Boss or challenge name');
   await ui.click('Save');
-  ui.check('', 'First');
+  ui.waitingForId();
   await ui.answer(false);
   ui.check('Keep this', 'Second');
 });
@@ -113,3 +125,25 @@ test('a refused removal keeps the draft but a confirmed deletion retires the ID'
   await ui.replace(['t1']);
   ui.check('', 'First');
 });
+
+for (const replyFirst of [true, false]) {
+  test('no edits against temporary IDs when main assigns the ID ' + (replyFirst ? 'after' : 'before') + ' the IPC reply', async t => {
+    const ui = await setup(t, ['t1']);
+    await ui.click('Add target');
+    await ui.type('New boss', 'Boss or challenge name');
+    await ui.click('Save');
+    ui.waitingForId();
+    if (replyFirst) {
+      await ui.answer(true);
+      ui.waitingForId();
+    }
+    await ui.assignId();
+    ui.check('', 'First');
+    await ui.click('Second');
+    await ui.type('New note');
+    if (!replyFirst) await ui.answer(true);
+    ui.check('New note', 'Second');
+    await ui.pick('t1');
+    ui.check('Keep this', 'Second');
+  });
+}

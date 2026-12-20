@@ -44,7 +44,11 @@ test('target edits are local for samples, first add starts clean, and sample tea
   assert.ok(await sync(state, 'test', { add: 'Personal' }));
   assert.deepEqual(state.endgameTargetsDemo, []);
   assert.deepEqual(state.endgameLog.test.targets.map(t => t.name), ['Personal']);
-  const attempt = { id: state.endgameLog.test.targets[0].id, won: false, slot: 'one', note: 'Try' };
+  // A reply alone cannot make the local clock's ID safe to edit.
+  const pending = state.endgameLog.test.targets[0];
+  assert.equal(await sync(state, 'test', { remove: pending.id }), false);
+  state.endgameLog.test.targets = [{ id: 't100', name: pending.name, attempts: [] }];
+  const attempt = { id: 't100', won: false, slot: 'one', note: 'Try' };
   assert.ok(await sync(state, 'test', { attempt }));
   assert.deepEqual(state.endgameLog.test.targets[0].attempts[0].team, [null,null,null,null]);
   assert.deepEqual(writes, [{ add: 'Personal' }, { attempt }]);
