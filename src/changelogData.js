@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'fixed', area: 'Games', text: 'Missing achievement counts and map progress use a quiet dash while recorded zeros stay visible' },
       { type: 'fixed', area: 'Look and feel', text: 'Profile facts, artifact best fits and check-in buttons are no longer cut or squeezed in narrow windows' },
       { type: 'improved', area: 'Look and feel', text: 'Side menu items have small icons' },
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
