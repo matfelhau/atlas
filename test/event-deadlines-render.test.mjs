@@ -157,3 +157,20 @@ test('empty list shows the empty line; no events game renders nothing', async ()
   const none = await render(page, { games: [{ ...genshin, id: 'x', features: [] }], state: {}, setEvents: noop });
   assert.equal(none.includes('widget'), false);
 });
+
+// Spec 219: rows are at most 48 px. Pin the numbers that make it so (measured 46 px at 1440 px wide in Electron).
+test('event row CSS keeps a row within 48 px: no row gap, 6 px padding, one clipped 16 px line for deadlines', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const rule = (sel) => [...css.matchAll(new RegExp(`^${sel.replace(/[.>]/g, '\\$&')} \\{([^}]*)\\}`, 'gm'))].map((m) => m[1]).join(' ');
+  const evr = rule('.event-rewards .evr');
+  assert.match(evr, /gap: 0 10px/);
+  assert.match(evr, /padding-block: 6px/);
+  const name = rule('.event-rewards .evr > .event-name');
+  assert.match(name, /line-height: 18px/);
+  const end = rule('.event-rewards .evr-end');
+  assert.match(end, /line-height: 16px/);
+  assert.match(end, /white-space: nowrap/);
+  assert.match(end, /text-overflow: ellipsis/);
+  assert.match(rule('.event-rewards .evr-end .chip'), /margin: 0; padding: 0 8px; line-height: 16px/);
+  assert.ok(6 * 2 + 18 + 16 <= 48);
+});
