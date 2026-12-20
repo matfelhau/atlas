@@ -231,7 +231,7 @@ test('endgameLog: older files get an empty store, the fixture keeps its runs and
   const d = load('0.1.87-endgame-log.json').store.data;
   assert.equal(d.endgameLog.genshin.runs.length, 2);
   assert.deepEqual(Log.cleanLog(d.endgameLog).genshin, {
-    targets: [], runs: d.endgameLog.genshin.runs.map(r => ({ ...r, score: null, cycles: null })),
+    targets: [], runs: d.endgameLog.genshin.runs.map(r => ({ ...r, score: null, rank: null, cycles: null })),
   });
   assert.deepEqual(migrate({ endgameLog: [] }).endgameLog, {}, 'a wrong type falls back to an empty store');
 });
@@ -559,10 +559,10 @@ test('score and cycle history survives a real save and reload next to legacy run
   store.data.endgameLog = Log.cleanLog({ ...store.data.endgameLog, genshin: legacy });
   store.flush();
   const after = new Store(dir).data.endgameLog;
-  assert.deepEqual(after.hsr.runs, original);
+  assert.deepEqual(after.hsr.runs, original.map(r => ({ ...r, rank: null })));
   assert.equal(after.hsr.runs[0].cycles, 0);
   assert.equal(after.hsr.runs[1].score, 13200);
-  assert.deepEqual(after.genshin.runs, legacy.runs.map(r => ({ ...r, score: null, cycles: null })));
+  assert.deepEqual(after.genshin.runs, legacy.runs.map(r => ({ ...r, score: null, rank: null, cycles: null })));
 });
 
 test('First clear and recorded results survive saving and reopening one log', () => {
@@ -571,7 +571,7 @@ test('First clear and recorded results survive saving and reopening one log', ()
   const { store, dir } = load(file);
   const all = raw(file).endgameLog;
   assert.deepEqual(Log.cleanLog(store.data.endgameLog), {
-    genshin: { ...all.genshin, runs: all.genshin.runs.map(r => ({ ...r, score: null, cycles: null })) },
+    genshin: { ...all.genshin, runs: all.genshin.runs.map(r => ({ ...r, score: null, rank: null, cycles: null })) },
   });
   assert.equal(all.genshin.targets[0].attempts.at(-1).won, true);
   store.data.endgameLog = Log.applyTarget(all, ['genshin'], 'genshin', { undo: 't1' }, 10);
@@ -608,9 +608,17 @@ test('switching demo and games across restarts keeps personal results, First cle
   second.data.endgameLog = Log.applyTarget(second.data.endgameLog, ids, 'genshin', { remove: 't1' }, 21);
   second.flush();
   const third = new Store(dir);
-  assert.deepEqual(third.data.endgameLog.hsr, hsr);
+  assert.deepEqual(third.data.endgameLog.hsr, { ...hsr, runs: hsr.runs.map(r => ({ ...r, rank: null })) });
   assert.deepEqual(third.data.endgameLog.genshin, { runs: original.runs, targets: [] });
   assert.equal(overlay(third.data).endgameLog, undefined, 'explicitly cleared targets stay empty');
   assert.deepEqual(third.data.weeklyCaps, caps);
   assert.equal(third.data.endgameLog.zzz, undefined);
+});
+
+test('ranked and legacy results survive cleaning and restart', () => {
+  const { store, dir } = load('0.1.101-endgame-score.json');
+  store.data.endgameLog = require('../electron/endgame-log.cjs').cleanLog(store.data.endgameLog);
+  store.flush();
+  const { runs } = new Store(dir).data.endgameLog.fixture;
+  assert.deepEqual(runs.map(r => [r.rank, r.score, r.stars]), [['X', 38420, null], [null, null, 1]]);
 });

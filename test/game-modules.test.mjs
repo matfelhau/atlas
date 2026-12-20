@@ -165,14 +165,14 @@ test('endgame also shows for a game with weeklyBosses and no module (#151)', asy
   assert.equal(features(games.find((x) => x.id === 'nte'), {}).includes('endgame'), false);
 });
 
-test('endgame needs characters and loadDetails, and every ENDGAME mode is a reset in the game file', async () => {
+test('endgame supports a standalone endgame module, and every ENDGAME mode is a reset in the game file', async () => {
   await import('./helpers/render.mjs'); // registers the JSON loader used by the game modules
   const { ENDGAME } = await import('../src/games/genshin-endgame.js');
   const games = (await import('node:module')).createRequire(import.meta.url)('../electron/games/index.cjs');
   const genshin = games.find((g) => g.id === 'genshin');
   assert.ok(genshin.features.includes('endgame'));
   const g = { id: 'genshin', features: ['endgame'] };
-  assert.deepEqual(features(g, { genshin: { characters: [furina], loadDetails() {}, plan: {} } }), ['endgame']);
+  assert.deepEqual(features(g, { genshin: { endgame: ENDGAME } }), ['endgame']);
   assert.deepEqual(features(g, { genshin: { characters: [furina], plan: {} } }), []);
   assert.deepEqual(features(g, { genshin: { loadDetails() {}, plan: {} } }), []);
   const resets = genshin.resets.map((r) => r.name);

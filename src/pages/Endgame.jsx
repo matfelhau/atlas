@@ -22,8 +22,9 @@ export default function Endgame({ game, mod, plan, weekly, toggle, state, wish, 
     return () => { live = false; };
   }, [mod]);
 
-  const rules = rulesOf(game); // null: the game has no weeklyBosses config, so no widget (never a Genshin fallback)
   const needsKnown = !!(mod?.plan && mod?.loadDetails);
+  // Standalone boss lists (151) do not need planning data.
+  const rules = needsKnown || Array.isArray(game.weeklyBosses?.bosses) ? rulesOf(game) : null;
   // Avkrysninger fra en tidligere uke gjelder ikke lenger, selv om appen har stått på over nullstillingen.
   const week = weekKey(Date.now(), game.checklist?.reset);
   const done = weekly?.week === week ? weekly.done : [];
@@ -35,13 +36,22 @@ export default function Endgame({ game, mod, plan, weekly, toggle, state, wish, 
   const name = (id) => details?.materials?.[id]?.name || id;
   const who = (id) => mod?.find?.(id)?.name || id;
 
+  const readiness = mod?.endgame?.cycles?.length > 0 && state && details;
+  const showResults = mod?.endgame?.modes?.length > 0 && game.endgameRead;
+  if (!rules && !showResults && !mod?.teams && !(mod?.bosses && state && details) && !readiness) {
+    return <div className="empty">
+      <span>Nothing to show here yet</span>
+      <span className="muted">Results appear when the scanner can read this game's result screens.</span>
+    </div>;
+  }
+
   return (
     <>
       {rules && <WeeklyBosses game={game} rows={rows} empty={needsKnown && !loading && needs.length === 0 && rows.length > 0} loading={loading} rules={rules} needsKnown={needsKnown} note={noteText(left, rules, game.checklist?.reset)} name={name} who={who} toggle={toggle} />}
-      {mod?.endgame && game.endgameRead && <EndgameResults game={game} mod={mod} canRead={!!game.features?.includes('scanner')} demo={state?.endgameLogDemo?.includes(game.id)} runs={results?.runs || []} scannerOn={scannerOn} setRun={setRun} />}
+      {showResults && <EndgameResults game={game} mod={mod} canRead={!!game.features?.includes('scanner')} demo={state?.endgameLogDemo?.includes(game.id)} runs={results?.runs || []} scannerOn={scannerOn} setRun={setRun} />}
       {mod?.teams && <FirstClear mod={mod} targets={targets} setTarget={setTarget} />}
       {mod?.bosses && state && details && <BossTeams game={game} mod={mod} details={details} state={state} wish={wish} setWish={setWish} />}
-      {mod?.endgame && state && details && <Readiness game={game} mod={mod} details={details} state={state} wish={wish} setWish={setWish} />}
+      {readiness && <Readiness game={game} mod={mod} details={details} state={state} wish={wish} setWish={setWish} />}
     </>
   );
 }

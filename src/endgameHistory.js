@@ -1,4 +1,5 @@
 // Results history (64). Reuse the shared calendar and labels without changing the result log.
+import { bestRun } from './endgameRank.js';
 import { uiDate as dm } from './labels.js';
 import { parseDay, resetEvents, serverTime, startOfDay } from './time.js';
 
@@ -62,21 +63,41 @@ export function betterRun(a, b, value) {
   return diff >= 0 ? a : b;
 }
 
-export function resultRows(runs, game, name, value = game.endgameRead?.[name]?.value) {
+export function resultRows(runs, game, name, read = game.endgameRead?.[name]) {
+  const value = typeof read === 'string' ? read : read?.value;
+  // An explicit history metric keeps the cycles/score tie-break from spec 64.
+  const ranked = !value && (read?.score || read?.ranks);
   const rows = new Map();
   for (const run of runs || []) {
     if (run?.mode !== name || !Number.isFinite(run.at)) continue;
     const cycle = cycleOf(game, name, run.at);
     const key = cycle ? cycle.start : 'day-' + startOfDay(run.at);
     const prev = rows.get(key);
-    const best = prev ? betterRun(prev.run, run, value) : run;
+    const best = !prev ? run : ranked ? bestRun([prev.run, run], read.ranks) : betterRun(prev.run, run, value);
     const latest = run.sure && (!prev?.latest || run.at > prev.latest.at) ? run : prev?.latest ?? null;
-    rows.set(key, { cycle, run: best, sure: !!latest, latest });
+    const bestScore = run.sure && run.score != null ? Math.max(prev?.bestScore ?? 0, run.score) : prev?.bestScore ?? null;
+    const topRank = prev?.topRank || (run.sure && run.rank != null && run.rank === read?.ranks?.[0]);
+    rows.set(key, { cycle, run: best, sure: !!latest, latest, change: null, ...(ranked ? { bestScore, topRank } : {}) });
   }
-  return [...rows.values()].sort((a, b) => b.run.at - a.run.at);
+  const sorted = [...rows.values()].sort((a, b) => b.run.at - a.run.at);
+  for (const [i, row] of sorted.entries()) {
+    const prev = sorted[i + 1];
+    if (row.cycle && prev?.cycle?.end === row.cycle.start && row.run.score != null && row.bestScore != null && prev.bestScore != null) {
+      row.change = row.bestScore - prev.bestScore;
+    }
+  }
+  return sorted;
 }
 
-export function resultStats(rows, starsMax, game, name, now) {
+export function cycleDone(rows, read, game, name, now) {
+  const current = cycleOf(game, name, now);
+  const row = current && rows.find(r => r.cycle?.start === current.start);
+  return !!row?.sure && ((read.starsMax != null && row.run.stars === read.starsMax)
+    || (!!read.ranks?.length && (row.topRank || row.run.rank === read.ranks[0])));
+}
+
+export function resultStats(rows, read, game, name, now) {
+  const starsMax = Number.isInteger(read) ? read : read?.starsMax;
   const current = cycleOf(game, name, now);
   const mine = current && rows.find(r => r.cycle?.start === current.start);
   const latest = rows.find(r => r.sure)?.latest;
@@ -92,7 +113,9 @@ export function resultStats(rows, starsMax, game, name, now) {
     }
   }
   const best = mine?.sure ? mine.run : null;
-  return { stars: best?.stars ?? null, score: best?.score ?? null, streak, depth: latest?.depth ?? null };
+  const scores = rows.filter(r => r.sure).map(r => r.bestScore ?? r.run.score).filter(Number.isInteger);
+  const bestScore = scores.length ? Math.max(...scores) : null;
+  return { bestScore, rank: best?.rank ?? null, stars: best?.stars ?? null, score: mine?.bestScore ?? best?.score ?? null, streak, depth: latest?.depth ?? null };
 }
 
 export const isZeroCycle = run => run?.sure === true && run.cycles === 0;
