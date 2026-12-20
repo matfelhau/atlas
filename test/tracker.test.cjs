@@ -324,3 +324,62 @@ test('a restart while still paused marks the open session paused even before any
   new Tracker(store, [one('a', 'A.exe')], () => {}, () => true);
   assert.equal(store.data.sessions[0].paused, true);
 });
+
+// Review fix for PR 492: a pause arriving while a process-list read is still pending must still close the session.
+const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
+
+test('a pause tick during a pending process read still keeps the 60 s session, and the late read does not reopen it', async () => {
+  const flag = { paused: false };
+  const ctx = setup({ skip: () => flag.paused });
+  const t0 = ctx.clock.t;
+  await ctx.t.tick(); // t0
+  ctx.clock.t = t0 + 20_000; await ctx.t.tick();
+  ctx.clock.t = t0 + 40_000; await ctx.t.tick();
+  // the next read is slow (100 ms) and still pending when the pause arrives
+  const slow = deferred();
+  ctx.t.list = () => slow.promise;
+  ctx.clock.t = t0 + 55_000;
+  const inFlight = ctx.t.tick();
+  ctx.clock.t = t0 + 60_000;
+  flag.paused = true;
+  await ctx.t.tick(); // pause tick while busy
+  assert.deepEqual(ctx.store.data.sessions, [{ game: 'a', start: t0, end: t0 + 60_000, paused: true }]);
+  assert.equal(ctx.store.data.active.a, undefined);
+  slow.resolve(new Set(['a.exe']));
+  await inFlight;
+  assert.deepEqual(ctx.store.data.sessions, [{ game: 'a', start: t0, end: t0 + 60_000, paused: true }]);
+  assert.equal(ctx.store.data.active.a, undefined, 'the late read does not reopen a paused game');
+});
+
+test('a pause during a pending read that then fails, a restart and 5 more minutes: two sessions, 25 minutes', async () => {
+  const { mergeSessions, gapMs } = require('../electron/sessionmerge.cjs');
+  const flag = { paused: false };
+  const ctx = setup({ skip: () => flag.paused });
+  await tickFor(ctx, 20);
+  const slow = deferred();
+  ctx.t.list = () => slow.promise;
+  ctx.clock.t += INTERVAL;
+  const inFlight = ctx.t.tick();
+  flag.paused = true;
+  await ctx.t.tick(); // pause tick while busy
+  slow.reject(new Error('tasklist failed'));
+  await inFlight.catch(() => {});
+  assert.equal(ctx.store.data.sessions.length, 1);
+  assert.equal(ctx.store.data.sessions[0].paused, true);
+  // restart, still paused
+  const again = new Tracker(ctx.store, [one('a', 'A.exe')], () => {}, () => flag.paused);
+  again.now = () => ctx.clock.t;
+  again.list = async () => new Set(['a.exe']);
+  ctx.t = again;
+  await tickFor(ctx, 1);
+  flag.paused = false;
+  await ctx.t.tick();
+  await tickFor(ctx, 5);
+  ctx.t.stop();
+  const stored = ctx.store.data.sessions;
+  assert.equal(stored.length, 2);
+  const shown = mergeSessions(stored, gapMs(60));
+  assert.equal(shown.length, 2);
+  const total = shown.reduce((n, s) => n + s.end - s.start, 0);
+  assert.ok(total >= 24.5 * MIN && total <= 26 * MIN, `total ${total / MIN} min`);
+});

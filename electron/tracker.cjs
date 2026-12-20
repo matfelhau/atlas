@@ -108,18 +108,21 @@ class Tracker {
       delete a.idleFrom;
     }
   }
+  // Pausen lagres uavhengig av prosesslisten og av en lesing som pågår: en åpen økt for et pauset spill avsluttes ved
+  // pausetidspunktet (nå), også når tasklist er treg eller feiler.
+  applyPause() {
+    const pauseAt = this.now();
+    let pausedNow = false;
+    for (const id of Object.keys(this.store.data.active)) {
+      if (this.safeSkip(id)) { this.close(id, pauseAt, { paused: true }); pausedNow = true; }
+    }
+    if (pausedNow) { this.store.save(1500); this.onChange(); }
+  }
   async tick() {
+    this.applyPause(); // før busy-sjekken, så en pause aldri venter på en pågående lesing
     if (this.busy) return;
     this.busy = true;
     try {
-      // Pausen lagres uavhengig av prosesslisten: en åpen økt for et pauset spill avsluttes ved pausetidspunktet (nå),
-      // også når tasklist feiler.
-      const pauseAt = this.now();
-      let pausedNow = false;
-      for (const id of Object.keys(this.store.data.active)) {
-        if (this.safeSkip(id)) { this.close(id, pauseAt, { paused: true }); pausedNow = true; }
-      }
-      if (pausedNow) { this.store.save(1500); this.onChange(); }
       const names = await this.list();
       if (!names) return;
       this.names = names;
