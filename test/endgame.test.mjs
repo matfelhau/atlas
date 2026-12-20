@@ -278,7 +278,8 @@ test('resultRows: a cycle with only unsure runs shows the newest unsure run and 
   assert.deepEqual([row.sure, row.run.stars], [false, 20]);
   assert.deepEqual(resultRows([], game, A), []);
   assert.deepEqual(resultRows(null, game, A), []);
-  assert.deepEqual(resultRows([R(CYC(2026, 12), { mode: 'Nope' })], game, 'Nope'), [], 'a mode with no known cycle');
+  const outside = R(CYC(2026, 12), { mode: 'Nope' });
+  assert.deepEqual(resultRows([outside], game, 'Nope'), [{ cycle: null, run: outside, sure: true, latest: outside }], 'unknown cycle keeps the read day (64)');
 });
 
 test('resultRows: two sure reads in one cycle (33 then 36 stars) give one row showing 36; null stars lose', () => {

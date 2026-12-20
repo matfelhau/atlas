@@ -314,7 +314,8 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .b { position: relative; width: 100%; max-width: 34px; border-radius: 4px 4px 1px 1px; background: color-mix(in srgb, var(--accent) 70%, transparent); transition: background .12s; }
 .col.hover .b, .col.now .b { background: var(--accent); }
 .b.none { height: 2px; background: var(--raised); }
-.b.unknown { height: 8px; max-width: 34px; background: repeating-linear-gradient(135deg, var(--dim) 0 2px, transparent 2px 5px); }
+.endgame .chart2 .col .b.best { background: color-mix(in srgb, var(--gold) 70%, transparent); }
+.b.unknown, .endgame .chart2 .col .b.unknown { height: 8px; max-width: 34px; background: repeating-linear-gradient(135deg, var(--dim) 0 2px, transparent 2px 5px); }
 .tick { position: absolute; bottom: -19px; font-size: 11px; color: var(--dim); white-space: nowrap; }
 .col.now .tick { color: var(--text); }
 
