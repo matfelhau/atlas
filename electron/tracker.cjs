@@ -43,7 +43,11 @@ class Tracker {
     this.running = new Set();
     this.names = null; // hele prosesslisten fra siste sjekk (brukes til å se om en annen Atlas kjører)
     // Økter som var åpne da appen sist ble lukket/krasjet, avsluttes ved siste kjente tidspunkt.
-    for (const id of Object.keys(store.data.active)) this.close(id, (store.data.active[id] || {}).seen);
+    // Er tidsmålingen fortsatt på pause ved oppstart, markeres økten som pauset.
+    for (const id of Object.keys(store.data.active)) this.close(id, (store.data.active[id] || {}).seen, { paused: Boolean(this.safeSkip(id)) });
+  }
+  safeSkip(id) {
+    try { return this.skip(id); } catch { return false; }
   }
   static watch(games) {
     return games.map((g) => ({ id: g.id, exe: g.processes.map((p) => p.toLowerCase()) }));
@@ -108,6 +112,14 @@ class Tracker {
     if (this.busy) return;
     this.busy = true;
     try {
+      // Pausen lagres uavhengig av prosesslisten: en åpen økt for et pauset spill avsluttes ved pausetidspunktet (nå),
+      // også når tasklist feiler.
+      const pauseAt = this.now();
+      let pausedNow = false;
+      for (const id of Object.keys(this.store.data.active)) {
+        if (this.safeSkip(id)) { this.close(id, pauseAt, { paused: true }); pausedNow = true; }
+      }
+      if (pausedNow) { this.store.save(1500); this.onChange(); }
       const names = await this.list();
       if (!names) return;
       this.names = names;
@@ -126,7 +138,6 @@ class Tracker {
           active[g.id].seen = now;
           this.trackIdle(active[g.id], now);
         } else if (active[g.id] && (skipped || now - active[g.id].seen >= GRACE)) {
-          // Pause: aldri senere enn nå (seen + 10 s kan ligge etter pausetidspunktet).
           this.close(g.id, Math.min(now, active[g.id].seen + INTERVAL / 2), { paused: skipped });
           changed = true;
         }

@@ -284,3 +284,43 @@ test('a restored idle list keeps its valid stretches and drops junk entries', ()
   new Tracker(store, [one('a', 'A.exe')], () => {});
   assert.deepEqual(Object.values(store.data.idle), [[{ from: 5 * MIN, to: 15 * MIN }]]);
 });
+
+// Review fixes for PR 492, round 2.
+test('readings at 0, 20 and 40 s and a pause at 60 s: the session ends at the pause (60 s) and is kept', async () => {
+  const flag = { paused: false };
+  const ctx = setup({ skip: () => flag.paused });
+  const t0 = ctx.clock.t;
+  for (const s of [0, 20, 40]) { ctx.clock.t = t0 + s * 1000; await ctx.t.tick(); }
+  ctx.clock.t = t0 + 60_000;
+  flag.paused = true;
+  await ctx.t.tick();
+  assert.deepEqual(ctx.store.data.sessions, [{ game: 'a', start: t0, end: t0 + 60_000, paused: true }]);
+});
+
+test('a pause survives a failed process read and a restart: 20 min + pause + 5 min stay two sessions', async () => {
+  const { mergeSessions, gapMs } = require('../electron/sessionmerge.cjs');
+  const flag = { paused: false };
+  const ctx = setup({ skip: () => flag.paused });
+  await tickFor(ctx, 20);
+  flag.paused = true;
+  ctx.t.list = async () => null; // tasklist fails during the pause
+  await tickFor(ctx, 10);
+  assert.equal(ctx.store.data.sessions.length, 1);
+  assert.equal(ctx.store.data.sessions[0].paused, true);
+  const again = new Tracker(ctx.store, [one('a', 'A.exe')], () => {}, () => flag.paused);
+  again.now = () => ctx.clock.t;
+  again.list = async () => new Set(['a.exe']);
+  ctx.t = again;
+  flag.paused = false;
+  await tickFor(ctx, 5);
+  ctx.t.stop();
+  const stored = ctx.store.data.sessions;
+  assert.equal(stored.length, 2);
+  assert.equal(mergeSessions(stored, gapMs(15)).length, 2);
+});
+
+test('a restart while still paused marks the open session paused even before any tick', () => {
+  const store = fakeStore({ a: { start: 0, seen: 5 * MIN } });
+  new Tracker(store, [one('a', 'A.exe')], () => {}, () => true);
+  assert.equal(store.data.sessions[0].paused, true);
+});
