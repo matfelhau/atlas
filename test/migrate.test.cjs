@@ -413,6 +413,17 @@ test('own timers survive reopen alongside every previously stored field', () => 
   assert.deepEqual(raw(file), { ...previous, cooldowns: rows });
 });
 
+test('dailyRead: older files get an empty store, the daily fixture keeps its reads and they pass cleanDaily (idea 101)', () => {
+  const Daily = require('../electron/daily-read.cjs');
+  assert.deepEqual(load('0.1.80-exploration.json').store.data.dailyRead, {});
+  assert.deepEqual(EMPTY.dailyRead, {});
+  const d = load('0.1.88-commissions-read.json').store.data;
+  assert.equal(d.dailyRead.genshin.commissions.done, 3);
+  assert.equal(d.dailyRead.genshin.held.commissions.done, 4);
+  assert.deepEqual(Daily.cleanDaily(d.dailyRead), d.dailyRead);
+  assert.deepEqual(migrate({ dailyRead: [] }).dailyRead, {}, 'a wrong type falls back to an empty store');
+});
+
 test('stamina reserve (spec 140): the 0.1.89 fixture keeps its reserve, older entries stay valid and need no new key', () => {
   const Stamina = require('../electron/stamina.cjs');
   const d = load('0.1.89-reserve-power.json').store.data;

@@ -28,6 +28,9 @@ const REGIONS = {
   bagGrid: [0.05, 0.13, 0.66, 0.95], // rutenettet; tallet står under hver rute
   // Endgame result (idea 100). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av resultatskjermen (docs/specs/100.md).
   endgame: [0.2, 0.1, 0.8, 0.9], // resultatsammendraget midt på skjermen: modusnavn, "12-3" eller "Act 8" og "36/36"
+  // Daily commissions and Battle Pass (idea 101). Plasseringen er en gjetning til ekte skjermbilder finnes (docs/specs/101.md, Open questions 1).
+  commissions: [0.1, 0.05, 0.45, 0.3], // "Commission 3/4" på kommisjonssiden
+  pass: [0.05, 0.05, 0.6, 0.45], // "Battle Pass", nivå og fremgang
   // Artifact inventory and domain rewards (ideas 96 and 123). Må kontrolleres mot ekte 16:9-skjermbilder (docs/specs/96.md).
   invDetail: [0.7, 0.08, 0.985, 0.75], // detaljpanelet til det valgte artefaktet i inventaret
   domainTitle: [0.3, 0.02, 0.7, 0.2], // domenenavnet på inngangsskjermen før runden
@@ -538,6 +541,29 @@ async function endgame(s, frames, now) {
   for (const frame of frames) await endgameOne(s, frame, now);
 }
 
+// Kommisjonene og Battle Pass (idé 101): hver skjerm leses én gang per uendret bilde, og bare når teksten har merkelappen fra spillfilen
+// (game.daily.<kind>.label). Ingenting lagres her; handleren daily gir tilbake hva som skjedde, som føres i skannerloggen (screen 'daily').
+async function daily(s, frames, now) {
+  for (const frame of frames) {
+    for (const kind of ['commissions', 'pass']) {
+      const label = s.game?.daily?.[kind]?.label;
+      if (!label) continue;
+      const t0 = Date.now();
+      const a = await s.area(kind, frame, now, 'bright', '6');
+      if (!a) continue;
+      const reading = kind === 'commissions' ? hud.parseCommissions(a.text, a.words, label) : hud.parsePass(a.text, a.words, label);
+      if (!reading) continue;
+      const status = s.emit('daily', kind, reading, now) || null;
+      if (status) {
+        s.onRead?.({
+          at: now, char: null, screen: 'daily', status, changed: status === 'saved' ? 1 : 0,
+          fields: [`daily.${kind}`], ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
+        });
+      }
+    }
+  }
+}
+
 // Artefakt-inventaret (idé 96): detaljpanelet til ett valgt artefakt: samme tekst som karakterskjermen gir, pluss en linje
 // "Equipped: {navn}" når en karakter har det på seg. Gir { relic, char } (char er null uten linje, eller når navnet ikke finnes; unknownOwner er true når linjen finnes uten treff),
 // eller null når teksten ikke er et artefakt. Ordlyden "Equipped:" må kontrolleres mot ekte skjermbilder.
@@ -620,7 +646,7 @@ module.exports = {
   measured: { size: [2560, 1440], version: null, date: null },
   // Leserne som er slått på. artifact (ingen skjermbilde-fixture for én enkelt del), profile, realm, bag, endgame og resin er ikke målt mot skjermbilder ennå (se unmeasured).
   confirmed: ['attributes', 'weapon', 'sets', 'talents', 'constellation'],
-  unmeasured: ['artifact', 'profile', 'realm', 'bag', 'endgame', 'resin', 'inventory', 'rewards'],
+  unmeasured: ['artifact', 'profile', 'realm', 'bag', 'endgame', 'daily', 'resin', 'inventory', 'rewards'],
   fixture: 'scan-mualani.json',
   regions: REGIONS,
   ocr: { head: ['warm', '6'], panel: [['bright', '6'], ['warm', '3']] },
@@ -636,6 +662,7 @@ module.exports = {
     { id: 'realm', handler: 'realm', run: realm },
     { id: 'bag', handler: 'bag', run: bag },
     { id: 'endgame', handler: 'endgame', run: endgame },
+    { id: 'daily', handler: 'daily', run: daily },
     { id: 'inventory', handler: 'inventory', run: inventory },
     { id: 'rewards', handler: 'run', run: rewards },
     { id: 'resin', handler: 'resin', run: resin },

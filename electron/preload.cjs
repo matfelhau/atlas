@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('atlas', {
   setUpdateDay: (gameId, version, itemId, done) => ipcRenderer.invoke('set-update-day', gameId, version, itemId, done),
   setStamina: (gameId, value) => ipcRenderer.invoke('set-stamina', gameId, value, true), // alltid fra skjemaet = brukerens egne tall
   setEndgameRun: (gameId, value) => ipcRenderer.invoke('set-endgame-run', gameId, value),
+  dailyReadResolve: (gameId, kind, use) => ipcRenderer.invoke('daily-read-resolve', gameId, kind, use),
   setBag: (gameId, id, value) => ipcRenderer.invoke('set-bag', gameId, id, value),
   setDex: (gameId, value) => ipcRenderer.invoke('set-dex', gameId, value),
   readDex: (gameId) => ipcRenderer.invoke('read-dex', gameId),

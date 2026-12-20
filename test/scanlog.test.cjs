@@ -141,3 +141,13 @@ test('endgame is a known screen: an entry with it is kept, with no character and
   assert.ok(L.isScreen('endgame'));
   assert.equal(L.cleanEntry({ at: NOW, game: 'genshin', screen: 'Endgame', status: 'saved' }), null);
 });
+
+test('daily screen entries are valid without a character', () => {
+  assert.ok(L.isScreen('daily'));
+  for (const status of ['saved', 'unchanged', 'unsure']) {
+    const row = e({ char: null, screen: 'daily', status, fields: ['daily.commissions'] });
+    assert.deepEqual(L.cleanEntry(row), row);
+  }
+  const row = e({ char: null, screen: 'daily', fields: ['daily.pass'] });
+  assert.deepEqual(L.record({ entries: [] }, row, NOW).entries, [row]);
+});

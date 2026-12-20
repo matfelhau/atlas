@@ -43,9 +43,11 @@ test('accuracy table has the four columns and the not enough reads cell', async 
   assert.match(html, /<td>Weapon<\/td><td class="num">5<\/td><td class="num">1<\/td><td class="num">80%<\/td>/);
   assert.match(html, /Not enough reads/);
   assert.match(html, /<td>Achievements and map<\/td>/);
+  assert.match(html, /<td>Endgame result<\/td>/);
+  assert.match(html, /<td>Daily screens<\/td>/);
   assert.match(html, /<td>Artifact inventory<\/td>/);
   assert.match(html, /<td>Domain rewards<\/td>/);
-  assert.equal((html.match(/<tr>/g) || []).length, 12);
+  assert.equal((html.match(/<tr>/g) || []).length, 13);
 });
 
 test('Test a read is a plain btn and Clear log is btn danger; both sit in one row', async () => {
