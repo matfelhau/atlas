@@ -99,9 +99,8 @@ function parseBag(text, words, cell, materials) {
 
 // Endgame result screen (idea 100). config: the game's `endgameRead`, { [mode]: { label, depth: 'floor-chamber' | 'act', starsMax } }.
 // The mode's label must be on screen. Stars are a "{n}/{max}" token where max equals starsMax (not read when starsMax is null),
-// depth is "12-3" (floor and chamber) or "Act 8". Values outside the game's limits are dropped as misreads. At least one of
-// stars or depth is needed. conf is the lowest word confidence among the words holding those digits, null when there are none.
-// Gives { mode, stars, starsMax, depth, conf } or null. Never a guess. The wording must be checked on real screenshots (docs/specs/100.md).
+// depth is a floor and chamber, act or stage. At least one of stars, depth or score is needed. conf is the lowest word confidence among the words holding those digits, null when there are none.
+// Gives { mode, stars, starsMax, depth, score, cycles, conf } or null. Never a guess. The wording must be checked on real screenshots (docs/specs/100.md).
 const inRange = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 const squash = (s) => String(s ?? '').replace(/\s+/g, '');
 
@@ -115,6 +114,10 @@ function endgameStars(text, max) {
 }
 
 function endgameDepth(text, kind) {
+  if (kind === 'stage') {
+    const stage = labelledNumber(text, 'Stage', 99);
+    return stage && stage.value > 0 ? { value: { stage: stage.value }, token: stage.token } : null;
+  }
   if (kind === 'act') {
     for (const m of text.matchAll(/\bact\s*(\d{1,2})(?!\d)/gi)) if (inRange(Number(m[1]), 1, 10)) return { value: { act: Number(m[1]) }, token: m[1] };
   } else if (kind === 'floor-chamber') {
@@ -127,6 +130,18 @@ function endgameDepth(text, kind) {
   return null;
 }
 
+// Only consume an entire integer after the configured label. A malformed
+// separator or decimal must not turn into a shorter, seemingly valid score.
+function labelledNumber(text, label, max, grouped = false) {
+  if (typeof label !== 'string' || !label.trim()) return null;
+  const re = new RegExp('(?:^|[^\\p{L}\\d])' + esc(label.trim()) + '\\s*:?\\s*(\\d+(?:[,. \\u00a0\\u202f]\\d+)*)(?![\\p{L}\\d]|\\s*[/:,.]\\s*\\d)', 'iu');
+  const raw = re.exec(text)?.[1];
+  if (!raw || (!/^\d+$/.test(raw) && !(grouped && /^\d{1,3}([,. \u00a0\u202f])\d{3}(?:\1\d{3})*$/.test(raw)))) return null;
+  const token = raw.replace(/\D/g, '');
+  const value = Number(token);
+  return inRange(value, 0, max) ? { value, token } : null;
+}
+
 function parseEndgame(text, words, config) {
   const t = String(text ?? '');
   if (!config || typeof config !== 'object') return null;
@@ -134,8 +149,10 @@ function parseEndgame(text, words, config) {
     if (!c || typeof c.label !== 'string' || !c.label || !t.toLowerCase().includes(c.label.toLowerCase())) continue;
     const stars = endgameStars(t, c.starsMax);
     const depth = endgameDepth(t, c.depth);
-    if (!stars && !depth) continue;
-    const tokens = [stars?.token, depth?.token].filter(Boolean);
+    const score = labelledNumber(t, c.scoreLabel, 9999999, true);
+    const cycles = labelledNumber(t, c.cyclesLabel, 99);
+    if (!stars && !depth && !score) continue;
+    const tokens = [stars?.token, depth?.token, score?.token, cycles?.token].filter(Boolean);
     // Words are matched on their digits and separators only, so "(33" and "36)" still count. A token no word matches takes the
     // lowest confidence of all digit words instead of none, so a misaligned read can never look more reliable than it is.
     const digitWords = (Array.isArray(words) ? words : [])
@@ -148,7 +165,8 @@ function parseEndgame(text, words, config) {
       const hits = digitWords.filter((w) => k.includes(w.wt) || w.wt.includes(k));
       for (const w of hits.length ? hits : digitWords) lower(w.conf);
     }
-    return { mode, stars: stars ? stars.value : null, starsMax: stars ? c.starsMax : null, depth: depth ? depth.value : null, conf };
+    return { mode, stars: stars ? stars.value : null, starsMax: stars ? c.starsMax : null, depth: depth ? depth.value : null,
+      score: score?.value ?? null, cycles: cycles?.value ?? null, conf };
   }
   return null;
 }

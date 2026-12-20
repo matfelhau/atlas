@@ -5,7 +5,7 @@ import { buildContext, evaluate, nearestMode, homeLine, homeResetText, STATUS } 
 
 // Home › Week: en linje per spill med endgame, bare de siste 7 dagene før nullstillingen.
 export default function NextCycle({ games, state }) {
-  const ready = games.filter((g) => features(g).includes('endgame') && gameModule(g.id)?.endgame);
+  const ready = games.filter((g) => features(g).includes('endgame') && gameModule(g.id)?.endgame && gameModule(g.id)?.loadDetails);
   if (!ready.length) return null;
   return <Lines games={ready} state={state} />;
 }

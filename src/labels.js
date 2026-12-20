@@ -8,3 +8,6 @@ export function uiDate(value, options) {
 export const shortGame = (game) => game?.short || game?.name;
 
 export const MONTHS = Array.from({ length: 12 }, (_, i) => uiDate(new Date(2000, i, 1), { month: 'short' }));
+
+// "1 session", "2 sessions": antall med riktig entall/flertall.
+export const countOf = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
