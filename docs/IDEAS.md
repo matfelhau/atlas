@@ -496,7 +496,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 204 | Achievements (Petit Planet) | Picked |  | From Claude. Achievement tracker with closest-to-done list, categories and claimable gems. Lives in D: Petit Planet › Collection. Picked by Mathias in the control panel 2026-12-20. |
 | 205 | Consoles and modules (NTE) | Picked |  | From Claude. NTE gear page with console sets, active bonuses and swap suggestions. Lives in D: Neverness to Everness › Gear. Picked by Mathias in the control panel 2026-12-20. |
 | 206 | Tracking rules | Picked |  | From Claude. Choose what counts as playing time (idle timeout, minimum session, merge gap, launchers) with a 30-day before/after preview. Lives in D: Settings › Tracking rules. Maya M42 (taken). Picked by Mathias in the control panel 2026-12-20. |
-| 207 | Pull runway | Picked |  | From Claude. A forecast of pulls available on each wishlist banner date across all games, with conflict warnings. Lives in D: Home › Week. Maya M40 (taken). Picked by Mathias in the control panel 2026-12-20. |
+| 207 | Pull runway | Built (#512) |  | From Claude. A forecast of pulls available on each wishlist banner date across all games, with conflict warnings. Lives in D: Home › Week. Maya M40 (taken). Picked by Mathias in the control panel 2026-12-20. |
 
 ## Klient · Runde 2 · Små vinduer og snarveier
 
@@ -525,7 +525,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 222 | Cleaner page title | Picked |  | From Claude (client team). Variants 222A–222C. Drop the repeated section label in game page titles (PULLS Pulls): A plain big title, B title and tabs on one row, C title with a one-line number summary. Lives in D: Every game and Insights › page title. Maya M54 (taken in part). Picked by Mathias in the control panel 2026-12-20 (variant A). |
+| 222 | Cleaner page title | Built (#494) |  | From Claude (client team). Variants 222A–222C. Drop the repeated section label in game page titles (PULLS Pulls): A plain big title, B title and tabs on one row, C title with a one-line number summary. Lives in D: Every game and Insights › page title. Maya M54 (taken in part). Picked by Mathias in the control panel 2026-12-20 (variant A). |
 | 223 | Side menu style | Built (#511) |  | From Claude (client team). Variants 223A–223C. Three side-menu styles: A line icons per item, B sub-pages nested under the active page instead of a tab row, C no section labels with dividers and an accent bar on the active item. Lives in D: Every game › side menu. Maya M54 (taken in part). Picked by Mathias in the control panel 2026-12-20 (variant A). |
 
 ## Design · Pages without data (Mathias' wish)

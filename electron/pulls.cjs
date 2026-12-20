@@ -65,12 +65,11 @@ function applyPulls(all, games, gameId, value) {
 // Tar bort det som fortsatt er demo-verdier (d) fra en pulls-rad før lagring, felt for felt: hver lommebokverdi, hvert
 // pity- og garantitall og hver loggoppføring for seg. Brukes av main (electron/demo.cjs stripDemoPulls) og av vinduet
 // (src/pulls.js), så skjermen etter lagring viser det samme som etter omstart. Gir null når ingenting eget er igjen.
-// value.typed (fra skjemaet) lister feltene spilleren selv skrev inn: 'wallet.currency', 'wallet.items', 'pity.<id>',
-// 'guaranteed.<id>', og 'log' (siste oppføring er ny). De beholdes selv om de er lik demo-tallet. typed lagres aldri.
-function stripDemoEntry(value, d) {
+// typed (eget siste argument, ligger aldri i verdien) lister feltene spilleren selv skrev inn: 'wallet.currency',
+// 'wallet.items', 'pity.<id>', 'guaranteed.<id>' og 'log' (siste oppføring er ny). De beholdes selv om de er lik demo-tallet.
+function stripDemoEntry(value, d, typed) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
-  const { typed, ...rest0 } = value;
-  const out = { ...rest0 };
+  const out = { ...value };
   if (!d || typeof d !== 'object') return value;
   const own = new Set(Array.isArray(typed) ? typed : []);
   if (out.wallet && typeof out.wallet === 'object' && d.wallet) {

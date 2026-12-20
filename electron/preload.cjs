@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('atlas', {
   exportImage: (gameId, rect) => ipcRenderer.invoke('export-image', gameId, rect),
   setWishlist: (gameId, ids, shownDemo, delta) => ipcRenderer.invoke('set-wishlist', gameId, ids, shownDemo, delta),
   setObtained: (gameId, charId, values) => ipcRenderer.invoke('set-obtained', gameId, charId, values),
-  setPulls: (gameId, value) => ipcRenderer.invoke('set-pulls', gameId, value),
+  setPulls: (gameId, value, typed) => ipcRenderer.invoke('set-pulls', gameId, value, typed),
   setVersionNote: (gameId, version, value) => ipcRenderer.invoke('set-version-note', gameId, version, value),
   setAway: (gameId, start, ranges) => ipcRenderer.invoke('set-away', gameId, start, ranges),
   setJournal: (gameId, start, value) => ipcRenderer.invoke('set-journal', gameId, start, value),

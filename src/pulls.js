@@ -4,8 +4,8 @@ import shared from '../electron/pulls.cjs';
 export const { MAX_LOG, validDay, cleanEntry, cleanPulls, applyPulls, stripDemoEntry } = shared;
 // Live pulls after a save, the same as main (set-pulls): while the shown row is the demo one, demo wallet, pity and
 // guarantee are dropped, so odds after an edit match a reload. isDemo: the row on screen is demo data.
-export const pullsAfterSave = (pulls, games, gameId, value, isDemo) =>
-  applyPulls(pulls, games, gameId, isDemo ? stripDemoEntry(value, pulls?.[gameId]) || {} : value);
+export const pullsAfterSave = (pulls, games, gameId, value, isDemo, typed) =>
+  applyPulls(pulls, games, gameId, isDemo ? stripDemoEntry(value, pulls?.[gameId], typed) || {} : value);
 
 // Antall pulls lommeboken rekker. rate = valuta per pull (160 for Genshin, HSR og ZZZ).
 // Gir null (ukjent, ikke 0) når lommeboken mangler eller verken currency eller items er et tall.
@@ -58,7 +58,7 @@ export function recent(log, n = 4) {
   return (Array.isArray(log) ? log : []).map((e, i) => [e, i]).sort(([a, i], [b, j]) => (a.date < b.date ? 1 : a.date > b.date ? -1 : j - i)).slice(0, n).map(([e]) => e);
 }
 
-// Feltene en logget pull gjør til spillerens egne (value.typed): oppføringen selv, og garantien når pullen lar den stå på banneret.
+// Feltene en logget pull gjør til spillerens egne (eget argument typed): oppføringen selv, og garantien når pullen lar den stå på banneret.
 // Uten dette fjernes en tapt 50/50 på demo-banneret igjen ved lagring fordi garantien er lik demo-verdien.
 export const typedForLog = (next, entry) => ['log', ...(next?.guaranteed?.[entry?.banner] === true ? [`guaranteed.${entry.banner}`] : [])];
 

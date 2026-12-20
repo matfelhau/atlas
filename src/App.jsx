@@ -162,12 +162,12 @@ export default function App() {
     setState({ ...state, obtained });
     window.atlas.setObtained(gameId, charId, values);
   };
-  const setPulls = (gameId, value) => {
+  const setPulls = (gameId, value, typed) => {
     const isDemo = (state.pullsDemo || []).includes(gameId);
-    const pulls = pullsAfterSave(state.pulls, state.games, gameId, value, isDemo);
+    const pulls = pullsAfterSave(state.pulls, state.games, gameId, value, isDemo, typed);
     if (!pulls) return;
     setState({ ...state, pulls, pullsDemo: (state.pullsDemo || []).filter((id) => id !== gameId), savings: savingsAfterPulls(state.savings, pulls, gameId) });
-    window.atlas.setPulls(gameId, value);
+    window.atlas.setPulls(gameId, value, typed);
   };
   // Korrigert spilletid: main lagrer og sender ny state (øktene er kuttet der), så ingen lokal oppdatering her.
   const setAway = (gameId, start, ranges) => window.atlas.setAway(gameId, start, ranges);

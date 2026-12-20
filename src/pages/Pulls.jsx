@@ -21,7 +21,7 @@ export default function Pulls({ state, setPulls }) {
         <div className="stat"><div className="stat-value">{all.count}</div><div className="label">Top-rank pulls logged</div><span className="chip">{games.length} {games.length === 1 ? 'game' : 'games'}</span></div>
       </div>
       <div className="pulls-cols">
-        {games.map((g) => <Column key={g.id} game={g} value={state.pulls?.[g.id]} save={(v) => setPulls(g.id, v)} />)}
+        {games.map((g) => <Column key={g.id} game={g} value={state.pulls?.[g.id]} save={(v, typed) => setPulls(g.id, v, typed)} />)}
       </div>
     </div>
   );
@@ -70,8 +70,8 @@ export function Column({ game, value = {}, save }) {
         <button className="btn" aria-pressed={edit} onClick={() => { setEdit(!edit); setAdd(false); }}>Edit counters</button>
         <button className="btn" aria-pressed={add} onClick={() => { setAdd(!add); setEdit(false); }}>Add {rank}</button>
       </div>
-      {edit && <EditForm cfg={cfg} value={value} save={(v) => { save(v); setEdit(false); }} />}
-      {add && <AddForm cfg={cfg} value={value} save={(v) => { save(v); setAdd(false); }} />}
+      {edit && <EditForm cfg={cfg} value={value} save={(v, typed) => { save(v, typed); setEdit(false); }} />}
+      {add && <AddForm cfg={cfg} value={value} save={(v, typed) => { save(v, typed); setAdd(false); }} />}
     </section>
   );
 }
@@ -80,7 +80,7 @@ function EditForm({ cfg, value, save }) {
   const [d, setD] = useState({ currency: value.wallet?.currency ?? '', items: value.wallet?.items ?? '', pity: { ...value.pity }, guaranteed: { ...value.guaranteed } });
   const [typed, setTyped] = useState([]);
   const touch = (k) => setTyped((t) => (t.includes(k) ? t : [...t, k]));
-  const submit = () => save({ ...value, typed, wallet: { currency: num(d.currency), items: num(d.items) }, pity: Object.fromEntries(Object.entries(d.pity).map(([k, v]) => [k, num(v)])), guaranteed: d.guaranteed });
+  const submit = () => save({ ...value, wallet: { currency: num(d.currency), items: num(d.items) }, pity: Object.fromEntries(Object.entries(d.pity).map(([k, v]) => [k, num(v)])), guaranteed: d.guaranteed }, typed);
   return (
     <div className="pulls-form">
       <label className="muted">{cfg.currency}<input className="search" type="number" min="0" value={d.currency} onChange={(e) => { touch('wallet.currency'); setD({ ...d, currency: e.target.value }); }} /></label>
@@ -109,7 +109,7 @@ function AddForm({ cfg, value, save }) {
       <select className="search" value={e.won} onChange={(x) => setE({ ...e, won: x.target.value })}>
         <option value="">Guaranteed or unknown</option><option value="won">Won 50/50</option><option value="lost">Lost 50/50</option>
       </select>
-      <button className="btn primary" disabled={!next} onClick={() => save({ ...next, typed: typedForLog(next, entry) })}>Add</button>
+      <button className="btn primary" disabled={!next} onClick={() => save(next, typedForLog(next, entry))}>Add</button>
     </div>
   );
 }
