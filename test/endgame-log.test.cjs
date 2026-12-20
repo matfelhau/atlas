@@ -12,7 +12,7 @@ const run = (o = {}) => ({ at: NOW, mode: 'Spiral Abyss', stars: 36, starsMax: 3
 test('a valid read is saved as a sure run with the time and the teams', () => {
   const r = Log.record({}, GAMES, 'genshin', read(), NOW);
   assert.equal(r.status, 'saved');
-  assert.deepEqual(r.all.genshin.runs, [{ at: NOW, mode: 'Spiral Abyss', stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 92, sure: true, teams: { abyssA: ['a', 'b', 'c', 'd'] } }]);
+  assert.deepEqual(r.all.genshin.runs, [{ at: NOW, mode: 'Spiral Abyss', score: null, cycles: null, stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 92, sure: true, teams: { abyssA: ['a', 'b', 'c', 'd'] } }]);
 });
 
 test('a read with confidence below 70 is stored with sure false, and a null confidence is sure', () => {
@@ -120,14 +120,14 @@ test('cleanLog drops invalid runs and sorts newest first', () => {
   const out = Log.cleanLog({ genshin: { runs: [...bad, ...good] }, hsr: 5, '': { runs: [] }, nested: { runs: 'x' } });
   assert.deepEqual(out.genshin.runs.map((r) => r.at), [9, 5]);
   assert.deepEqual(Object.keys(out).sort(), ['genshin', 'nested']);
-  assert.deepEqual(out.nested, { runs: [] });
+  assert.deepEqual(out.nested, { runs: [], targets: [] });
   assert.deepEqual(Log.cleanLog(null), {});
   assert.deepEqual(Log.cleanLog([]), {});
 });
 
 test('cleanRun fills defaults and cleans the teams', () => {
   const c = Log.cleanRun({ at: 1, mode: 'M', depth: { act: 2 }, sure: true, teams: { theater: ['a', 'a', 'b', '', 'c', 'd'] }, extra: 1 });
-  assert.deepEqual(c, { at: 1, mode: 'M', stars: null, starsMax: null, depth: { act: 2 }, conf: null, sure: true, teams: { theater: ['a', null, 'b', null] } });
+  assert.deepEqual(c, { at: 1, mode: 'M', score: null, cycles: null, stars: null, starsMax: null, depth: { act: 2 }, conf: null, sure: true, teams: { theater: ['a', null, 'b', null] } });
   assert.deepEqual(Log.cleanRun({ at: 1, mode: 'M', stars: 3, sure: false }).teams, {});
   assert.equal(Log.cleanRun({ at: 1, mode: 'M', stars: 3, sure: false }).starsMax, null);
 });
@@ -167,4 +167,109 @@ test('two reads of one mode at the same millisecond keep distinct ids', () => {
   assert.equal(new Set(ats).size, 2);
   const removed = Log.applyRun(all, GAMES, 'genshin', { remove: ats[0], mode: 'Spiral Abyss' });
   assert.equal(removed.genshin.runs.length, 1);
+});
+
+const { cleanAttempt, cleanTargets, cleanLog, applyTarget } = require('../electron/endgame-log.cjs');
+
+const teams = { a: ['a', 'b', 'b'], empty: [] };
+const apply = (all, action, at = 10) => applyTarget(all, ['g'], 'g', action, at, teams);
+const attempt = (won, slot = 'a') => ({ attempt: { id: 't10', slot, won, note: 'x'.repeat(121) } });
+
+test('target actions preserve runs and other games, including colliding timestamps', () => {
+  const runs = [run()];
+  const all = { g: { runs }, other: { runs: [1], targets: [] } };
+  const a = apply(all, { add: '  Challenge ' });
+  const b = apply(a, { add: 'Again' });
+  assert.deepEqual(b.g.targets.map(t => [t.id, t.name]), [['t10', 'Challenge'], ['t11', 'Again']]);
+  assert.equal(b.g.runs, runs);
+  assert.deepEqual(b.other, all.other);
+  assert.deepEqual(apply(b, { remove: 't11' }), a);
+  assert.deepEqual(cleanLog(all).g, { runs: runs.map(r => ({ ...r, score: null, cycles: null })), targets: [] });
+  assert.deepEqual(all.g, { runs });
+  for (const bad of [{ add: ' ' }, { remove: 't12' }, { undo: 't10' }, { add: 'X', undo: 't10' },
+    attempt(false, 'missing'), attempt(false, 'constructor'), attempt('yes')]) assert.equal(apply(a, bad), null);
+  assert.equal(applyTarget(a, ['g'], 'x', { add: 'x' }, 1, teams), null);
+});
+
+test('snapshot is independent, win locks attempts and undo reopens', () => {
+  const a = apply({}, { add: 'Test' });
+  const b = apply(a, attempt(false));
+  const c = apply(b, attempt(true, 'empty'));
+  const [fail, win] = c.g.targets[0].attempts;
+  assert.deepEqual(fail, { at: 10, won: false, team: ['a','b',null,null], note: 'x'.repeat(120) });
+  assert.notEqual(fail.team, teams.a);
+  assert.deepEqual(win.team, [null,null,null,null]);
+  assert.equal(apply(c, attempt(false)), null);
+  assert.deepEqual(apply(c, { undo: 't10' }), b);
+  assert.deepEqual(apply(b, { undo: 't10' }), a);
+  assert.equal(apply(c, { remove: 't10' }).g.targets.length, 0);
+  assert.deepEqual(cleanLog(JSON.parse(JSON.stringify(c))), c);
+});
+
+test('clock rollback cannot insert a win before a failure and break undo', () => {
+  const failed = apply(apply({}, { add: 'Test' }), attempt(false), 3);
+  assert.equal(apply(failed, attempt(true), 2), null);
+  const won = apply(failed, attempt(true), 3);
+  assert.deepEqual(won.g.targets[0].attempts.map(a => [a.at, a.won]), [[3, false], [3, true]]);
+  assert.deepEqual(apply(won, { undo: 't10' }), failed);
+});
+
+test('cleaning and both caps', () => {
+  const row = { id: 't10', name: 'X', attempts: [{ at: 2, won: true }, { won: false }, { at: 1, won: false }] };
+  assert.equal(cleanAttempt({ at: -1, won: false }), null);
+  const cleaned = cleanTargets([row, row, { ...row, id: 'bad' }]);
+  assert.equal(cleaned.length, 1);
+  assert.deepEqual(cleaned[0].attempts.map(a => a.at), [1, 2]);
+  let state = {};
+  for (let i = 0; i < 20; i++) state = apply(state, { add: 'Test' });
+  assert.equal(apply(state, { add: 'Over' }), null);
+  state.g.targets[0].attempts = Array(200).fill({ at: 5, won: false });
+  assert.equal(apply(state, attempt(true)), null);
+});
+
+test('scanner, confirmation and deletion preserve manual targets and other games', () => {
+  const targets = [{ id: 't1', name: 'Boss', attempts: [] }];
+  const all = { genshin: { targets }, hsr: { targets } };
+  const recorded = Log.record(all, GAMES, 'genshin', read({ conf: 1 }), NOW).all;
+  assert.deepEqual(recorded.genshin.targets, targets);
+  const logged = Log.applyTarget(recorded, GAMES, 'genshin', { attempt: { id: 't1', slot: 'a', won: true } }, NOW, teams);
+  assert.deepEqual(logged.genshin.runs, recorded.genshin.runs);
+  const confirmed = Log.applyRun(logged, GAMES, 'genshin', { confirm: NOW, mode: 'Spiral Abyss' });
+  assert.equal(confirmed.genshin.runs[0].sure, true);
+  const removed = Log.applyRun(confirmed, GAMES, 'genshin', { remove: NOW, mode: 'Spiral Abyss' });
+  assert.deepEqual(removed.genshin, { runs: [], targets: logged.genshin.targets });
+  assert.deepEqual(removed.hsr.targets, targets);
+});
+
+test('only configured slots are accepted, with empty slots allowed before Teams has been saved', async () => {
+  const games = [require('../electron/games/genshin.cjs')];
+  const { TEAMS } = await import('../src/games/genshin-teams.js');
+  assert.deepEqual(games[0].firstClearSlots, TEAMS.groups.flatMap(g => g.slots.map(s => s.key)));
+  const all = Log.saveTarget({}, games, 'genshin', { add: 'Boss' }, 10);
+  assert.equal(Log.saveTarget(all, games, 'genshin', attempt(false, 'fake'), 11, { fake: ['x'] }), null);
+  const action = attempt(false, 'overworld');
+  const logged = team => Log.saveTarget(all, games, 'genshin', action, 11, team).genshin.targets[0].attempts[0];
+  assert.deepEqual(logged().team, [null, null, null, null]);
+  assert.deepEqual(logged({ overworld: ['mine'] }).team, ['mine', null, null, null]);
+  assert.equal(Log.saveTarget(all, games, 'genshin', { attempt: { ...action.attempt, team: ['spoof'] } }, 11), null);
+  assert.equal(Log.saveTarget(all, [{ id: 'hsr' }], 'hsr', { add: 'X' }, 1), null);
+});
+
+test('target IPC uses the saved roster and returns the authoritative state after saving', () => {
+  const fs = require('node:fs');
+  const src = fs.readFileSync(require.resolve('../electron/main.cjs'), 'utf8');
+  const body = src.split("ipcMain.handle('set-endgame-target', ")[1]?.split('\n});')[0];
+  assert.ok(body);
+  const calls = [];
+  const store = { data: { teams: { genshin: { abyssA: ['real'] } } }, save: () => calls.push('save') };
+  const handler = require('node:vm').runInNewContext('(' + body + '\n})', {
+    games: [require('../electron/games/genshin.cjs')], store, EndgameLog: Log, push: () => calls.push('push'),
+  });
+  assert.equal(handler(null, 'genshin', { add: 'Mine' }), true);
+  const id = store.data.endgameLog.genshin.targets[0].id;
+  assert.equal(handler(null, 'genshin', { attempt: { id, slot: 'abyssA', won: false } }), true);
+  assert.equal(handler(null, 'genshin', { remove: 't0' }), false);
+  assert.deepEqual(calls, ['save', 'push', 'save', 'push']);
+  assert.equal(store.data.endgameLog.genshin.targets[0].attempts[0].team[0], 'real');
+  assert.match(fs.readFileSync(require.resolve('../electron/preload.cjs'), 'utf8'), /setEndgameTarget: .*invoke\('set-endgame-target', gameId, value\)/);
 });

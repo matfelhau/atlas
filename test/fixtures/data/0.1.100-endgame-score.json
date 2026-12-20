@@ -1,0 +1,34 @@
+{
+  "endgameLog": {
+    "hsr": {
+      "runs": [
+        {
+          "at": 300,
+          "mode": "Memory of Chaos",
+          "stars": 36,
+          "starsMax": 36,
+          "depth": {
+            "stage": 12
+          },
+          "score": null,
+          "cycles": 0,
+          "conf": 92,
+          "sure": true,
+          "teams": {}
+        },
+        {
+          "at": 200,
+          "mode": "Pure Fiction",
+          "stars": null,
+          "starsMax": null,
+          "depth": null,
+          "score": 13200,
+          "cycles": null,
+          "conf": 92,
+          "sure": true,
+          "teams": {}
+        }
+      ]
+    }
+  }
+}

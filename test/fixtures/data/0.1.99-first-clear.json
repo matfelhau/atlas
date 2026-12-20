@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "active": {},
+  "away": {},
+  "bag": {},
+  "breaks": {
+    "rest": [],
+    "trips": []
+  },
+  "charNotes": {},
+  "checkin": {},
+  "checklist": {},
+  "cooldowns": {},
+  "customGames": [],
+  "customGamesRemoved": [],
+  "dailyRead": {},
+  "dex": {},
+  "doubleDrops": {},
+  "endgameLog": {
+    "genshin": {
+      "runs": [
+        {
+          "at": 3,
+          "mode": "Spiral Abyss",
+          "stars": 12,
+          "starsMax": 36,
+          "depth": null,
+          "conf": 80,
+          "sure": true,
+          "teams": {}
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "name": "Challenge",
+          "attempts": [
+            {
+              "at": 1,
+              "won": false,
+              "team": [
+                "a",
+                "b",
+                null,
+                null
+              ],
+              "note": "First try"
+            },
+            {
+              "at": 2,
+              "won": true,
+              "team": [
+                "a",
+                "c",
+                null,
+                null
+              ],
+              "note": ""
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "eventLog": {},
+  "events": {},
+  "gallery": {},
+  "gear": {},
+  "goals": {},
+  "homeJournal": {},
+  "inbox": {
+    "items": [],
+    "read": []
+  },
+  "journal": {},
+  "livestream": {},
+  "modeRuns": {},
+  "notes": {},
+  "notified": {},
+  "obtained": {},
+  "owned": {},
+  "passes": {},
+  "pins": {
+    "version": 1,
+    "pinned": [],
+    "recents": [],
+    "favourites": []
+  },
+  "plan": {},
+  "played": {},
+  "profile": {},
+  "progress": {},
+  "pulls": {},
+  "ranks": {},
+  "realm": {},
+  "resinLog": {},
+  "resolutions": {},
+  "review": {
+    "items": [],
+    "choices": {}
+  },
+  "savings": {},
+  "scanlog": {
+    "entries": []
+  },
+  "scanned": {},
+  "seasonBoard": {},
+  "seasons": {},
+  "sessionPlan": {},
+  "sessions": [],
+  "shelf": {},
+  "spending": {},
+  "stamina": {},
+  "story": {},
+  "targets": {},
+  "teams": {},
+  "updateDay": {},
+  "valuehist": {},
+  "versionNotes": {},
+  "visit": {
+    "last": 0,
+    "current": 0
+  },
+  "walletLog": {},
+  "weeklyBosses": {},
+  "welcome": {},
+  "wishlist": {}
+}
