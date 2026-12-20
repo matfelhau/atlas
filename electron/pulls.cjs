@@ -62,24 +62,38 @@ function applyPulls(all, games, gameId, value) {
   return next;
 }
 
-// Tar bort det som fortsatt er demo-verdier (d) fra en pulls-rad før lagring: samme lommebok, og pity/garanti med
-// demo-figuren. Brukes av main (electron/demo.cjs stripDemoPulls) og av vinduet (src/pulls.js), så skjermen etter
-// lagring viser det samme som etter omstart. Gir null når ingenting eget er igjen.
+// Tar bort det som fortsatt er demo-verdier (d) fra en pulls-rad før lagring, felt for felt: hver lommebokverdi, hvert
+// pity- og garantitall og hver loggoppføring for seg. Brukes av main (electron/demo.cjs stripDemoPulls) og av vinduet
+// (src/pulls.js), så skjermen etter lagring viser det samme som etter omstart. Gir null når ingenting eget er igjen.
+// value.typed (fra skjemaet) lister feltene spilleren selv skrev inn: 'wallet.currency', 'wallet.items', 'pity.<id>',
+// 'guaranteed.<id>', og 'log' (siste oppføring er ny). De beholdes selv om de er lik demo-tallet. typed lagres aldri.
 function stripDemoEntry(value, d) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const { typed, ...rest0 } = value;
+  const out = { ...rest0 };
   if (!d || typeof d !== 'object') return value;
-  const out = { ...value };
-  if (out.wallet && d.wallet && out.wallet.currency === d.wallet.currency && out.wallet.items === d.wallet.items) delete out.wallet;
-  // Every banner key the sample has: a counter that still holds the sample number goes, one the player changed stays.
+  const own = new Set(Array.isArray(typed) ? typed : []);
+  if (out.wallet && typeof out.wallet === 'object' && d.wallet) {
+    const wallet = { ...out.wallet };
+    for (const k of Object.keys(d.wallet)) if (wallet[k] === d.wallet[k] && !own.has(`wallet.${k}`)) delete wallet[k];
+    if (Object.keys(wallet).length) out.wallet = wallet; else delete out.wallet;
+  }
+  // Every banner key the sample has: a counter that still holds the sample number goes, one the player changed or typed stays.
   const drop = (key) => {
     if (!out[key] || typeof out[key] !== 'object' || !d[key]) return;
     const rest = { ...out[key] };
-    for (const id of Object.keys(d[key])) if (rest[id] === d[key][id]) delete rest[id];
+    for (const id of Object.keys(d[key])) if (rest[id] === d[key][id] && !own.has(`${key}.${id}`)) delete rest[id];
     if (Object.keys(rest).length) out[key] = rest; else delete out[key];
   };
   drop('pity');
   drop('guaranteed');
-  if (Array.isArray(out.log) && Array.isArray(d.log) && JSON.stringify(out.log) === JSON.stringify(d.log)) delete out.log;
+  // Each sample log entry goes (the sample is a fixed list); an entry the player added never matches by position when typed.
+  if (Array.isArray(out.log) && Array.isArray(d.log)) {
+    const sample = d.log.map((e) => JSON.stringify(e));
+    const last = own.has('log') ? out.log.length - 1 : -1;
+    const log = out.log.filter((e, i) => i === last || !sample.includes(JSON.stringify(e)));
+    if (log.length) out.log = log; else delete out.log;
+  }
   return Object.keys(out).length ? out : null;
 }
 

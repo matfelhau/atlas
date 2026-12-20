@@ -95,3 +95,42 @@ test('personal reserve of 15 without a personal wallet: Unknown and no chance, l
   const demoView = await view(before);
   assert.equal(demoView.s.reserve.free, 14);
 });
+
+// Codex on #475: demo isolation per field and per entry (HSR sample: wallet 24000 / 0, a Himeko log entry, pity 41 / 23).
+const mainSaveHsr = (data, value) => ({ ...data, pulls: applyPulls(data.pulls, games, 'hsr', demo.stripDemoPulls(value, data.pulls?.hsr, 'hsr', true) || {}) });
+const hsrShown = (data) => demo.withDemoData(data, true, NOW).pulls.hsr;
+
+test('changing only items on the demo wallet does not persist the demo currency 24000, screen and restart agree', () => {
+  const before = demo.withDemoData({}, true, NOW).pulls;
+  assert.equal(before.hsr.wallet.currency, 24000);
+  const value = { ...before.hsr, wallet: { currency: 24000, items: 7 }, typed: ['wallet.items'] };
+  const live = pullsAfterSave(before, games, 'hsr', value, true);
+  const stored = mainSaveHsr({}, value);
+  assert.deepEqual(stored.pulls.hsr.wallet, { items: 7 });
+  assert.deepEqual(live.hsr, stored.pulls.hsr);
+  assert.equal(hsrShown(stored).wallet.currency, undefined, 'currency stays unknown after restart');
+});
+
+test('a personal pull over the demo row never persists the demo Himeko or demo pity', () => {
+  const before = demo.withDemoData({}, true, NOW).pulls;
+  const entry = { name: 'Seele', pity: 30, date: '2026-12-01', banner: 'character', won5050: true };
+  const value = { ...before.hsr, pity: { ...before.hsr.pity, character: 0 }, log: [...before.hsr.log, entry], typed: ['log'] };
+  const live = pullsAfterSave(before, games, 'hsr', value, true);
+  const stored = mainSaveHsr({}, value);
+  assert.deepEqual(stored.pulls.hsr.log, [entry]);
+  assert.equal(JSON.stringify(stored).includes('Himeko'), false);
+  assert.deepEqual(live.hsr, stored.pulls.hsr);
+  assert.equal(stored.pulls.hsr.pity?.weapon, undefined, 'unknown pity stays unknown');
+  assert.equal(hsrShown(stored).log.length, 1);
+});
+
+test('a value the player typed that equals the sample is kept, an untouched one is not', () => {
+  const before = demo.withDemoData({}, true, NOW).pulls;
+  const typedSame = mainSaveHsr({}, { ...before.hsr, typed: ['wallet.currency', 'pity.character'] });
+  assert.deepEqual(typedSame.pulls.hsr, { wallet: { currency: 24000 }, pity: { character: 41 } });
+  assert.deepEqual(mainSaveHsr({}, { ...before.hsr, typed: [] }).pulls, {});
+  // A log entry typed to equal Himeko is the new last entry and is kept.
+  const himeko = before.hsr.log[0];
+  const stored = mainSaveHsr({}, { ...before.hsr, log: [himeko, himeko], typed: ['log'] });
+  assert.deepEqual(stored.pulls.hsr.log, [himeko]);
+});
