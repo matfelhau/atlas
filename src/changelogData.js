@@ -16,6 +16,7 @@ export const CHANGELOG = [
       { title: 'Safer data', text: 'Atlas waits out locked files and keeps readable backups.' },
     ],
     items: [
+      { type: 'improved', area: 'Games', text: 'Star Rail characters show as portrait cards like Genshin, and a click marks them owned' },
       { type: 'fixed', area: 'Look and feel', text: 'The notification bell opens its panel again, also with larger text and an update waiting' },
       { type: 'fixed', area: 'Stats and records', text: 'Panels on Overview and Sessions no longer overlap, and All time looks right with little play' },
       { type: 'improved', area: 'Look and feel', text: 'Search fields and the notification bell work better with keyboard and screen readers' },

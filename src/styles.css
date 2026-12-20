@@ -183,6 +183,11 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 .card:not(.owned):hover .card-art img { opacity: .6; }
 .card:not(.owned):hover .card-name { color: var(--text); }
 .card.picked { box-shadow: 0 0 0 2px var(--select); }
+/* Portrettkort som knapp (Star Rail: klikk merker eid), ser ut som lenkekortet. */
+button.card { width: 100%; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.card-initial { display: grid; place-items: center; width: 100%; height: 100%; font-size: 32px; font-weight: 600; color: var(--muted); }
+.card-wish { color: var(--select); }
+.roster-hint { margin: -4px 0 16px; }
 .kv-row.picked { background: var(--hover); box-shadow: inset 2px 0 0 var(--select); }
 .select-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .select-bar .muted { margin-right: 4px; }
