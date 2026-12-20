@@ -17,6 +17,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'fixed', area: 'Look and feel', text: 'The notification bell opens its panel again, also with larger text and an update waiting' },
+      { type: 'fixed', area: 'Stats and records', text: 'Panels on Overview and Sessions no longer overlap, and All time looks right with little play' },
       { type: 'improved', area: 'Look and feel', text: 'Search fields and the notification bell work better with keyboard and screen readers' },
       { type: 'improved', area: 'Scanner', text: 'The screen scanner is set up per game, ready for Star Rail and Zenless Zone Zero (off for now)' },
       { type: 'fixed', area: 'Scanner', text: 'Uncertain Genshin HP readings go to review even when the number is rounded or split by spaces' },
@@ -39,6 +40,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
       { type: 'new', area: 'Home', text: 'The tray panel shows what to do now, one action per game, with a link to the rest' },
       { type: 'new', area: 'Games', text: 'Add your own game from a template and track its play time' },
+      { type: 'new', area: 'Games', text: 'Daily commissions and Battle Pass level on Genshin Today, read from the game screens' },
       { type: 'new', area: 'Games', text: 'Track your reserved Trailblaze Power in the Stamina widget and the Star Rail Resources card' },
       { type: 'new', area: 'Games', text: 'Bosses and suggested teams in Genshin Endgame: a team from your owned characters for every boss' },
       { type: 'new', area: 'Games', text: 'See your artifacts with Keep, Maybe or Fodder verdicts and log domain drops in Genshin Gear' },

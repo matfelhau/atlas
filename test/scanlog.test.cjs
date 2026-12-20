@@ -134,3 +134,13 @@ test('changedFields takes the slots from the two records, in the order of the ne
   assert.deepEqual(L.changedFields({}, { relics: [{ main: 1 }, null, part('q', 1)] }).map((c) => c.field), ['relic.q']);
   assert.deepEqual(L.changedFields({ relics: 'x' }, {}), []);
 });
+
+test('daily screen entries are valid without a character', () => {
+  assert.ok(L.isScreen('daily'));
+  for (const status of ['saved', 'unchanged', 'unsure']) {
+    const row = e({ char: null, screen: 'daily', status, fields: ['daily.commissions'] });
+    assert.deepEqual(L.cleanEntry(row), row);
+  }
+  const row = e({ char: null, screen: 'daily', fields: ['daily.pass'] });
+  assert.deepEqual(L.record({ entries: [] }, row, NOW).entries, [row]);
+});
