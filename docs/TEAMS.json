@@ -271,17 +271,17 @@
           "name": "Forbedre app-rammen",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KY4yw5uLTE9yWz8MLU4Xc4Ao",
           "status": "aktiv",
-          "now": "Runde 2 med rammeideer er lagt på idépanelet.",
+          "now": "Runde 3: designvarianter for sidemeny og sidetittel (Mathias ba om det).",
           "last": {
-            "text": "Klient · Runde 2, ideene 208–212",
+            "text": "Klient · Runde 3, ideene 222–223",
             "pr": null,
-            "at": "2026-12-19T18:40:00Z"
+            "at": "2026-12-20T00:20:00Z"
           },
           "next": {
-            "text": "Klient · Runde 3",
-            "at": "2026-12-19T21:12:00Z"
+            "text": "Klient · Runde 4",
+            "at": "2026-12-20T18:12:00Z"
           },
-          "updated": "2026-12-19T18:40:00Z"
+          "updated": "2026-12-20T00:20:00Z"
         }
       ],
       "now": "Klikker gjennom appen og foreslår forbedringer til menyer, footer og navigasjon.",
