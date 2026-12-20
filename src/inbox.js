@@ -51,8 +51,12 @@ export function ago(at, now) {
 
 // Panelet under bjella er position: fixed, så tittellinjens overflow: hidden ikke klipper det bort.
 // Ankret til høyre kant av knappen, 6 px under, og alltid helt innenfor vinduet med 8 px marg.
+// rect og winW er skjermpiksler; scale er tekststørrelsen (zoom på .app), som også ganger opp top/right,
+// så svaret deles på den.
 export const PANEL_WIDTH = 340;
-export function panelPos(rect, winW, width = PANEL_WIDTH) {
-  const right = Math.min(Math.max(8, winW - rect.right), Math.max(8, winW - width - 8));
-  return { top: Math.round(rect.bottom + 6), right: Math.round(right) };
+export function panelPos(rect, winW, scale = 1, width = PANEL_WIDTH) {
+  const s = scale > 0 ? scale : 1;
+  const w = winW / s;
+  const right = Math.min(Math.max(8, (winW - rect.right) / s), Math.max(8, w - width - 8));
+  return { top: Math.round((rect.bottom + 6) / s), right: Math.round(right) };
 }

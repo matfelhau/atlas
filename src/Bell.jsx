@@ -18,7 +18,12 @@ export default function Bell({ inbox, setInbox }) {
     // Esc lukker panelet og gir fokus tilbake til bjella, så tastaturbrukere ikke starter fra toppen igjen.
     const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus(); } };
     // Panelet ligger fast i vinduet, så det følger knappen når vinduet endrer størrelse.
-    const place = () => button.current && setPos(panelPos(button.current.getBoundingClientRect(), window.innerWidth));
+    const place = () => {
+      const el = button.current;
+      if (!el) return;
+      const scale = parseFloat(getComputedStyle(el.closest('.app') || document.documentElement).zoom) || 1;
+      setPos(panelPos(el.getBoundingClientRect(), window.innerWidth, scale));
+    };
     place();
     window.addEventListener('mousedown', onDown);
     window.addEventListener('keydown', onKey);

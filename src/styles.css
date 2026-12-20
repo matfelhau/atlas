@@ -61,7 +61,8 @@ b { font-weight: 600; }
 
 /* ---------- ramme ---------- */
 .app { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: 40px 1fr 28px; height: 100%; }
-.titlebar { grid-column: 2; grid-row: 1; position: relative; z-index: 10; -webkit-app-region: drag; transition: background .15s; }
+/* z-index 11: over oppdateringsstripen (10), så bjellepanelet og søkelista ikke dekkes av den. */
+.titlebar { grid-column: 2; grid-row: 1; position: relative; z-index: 11; -webkit-app-region: drag; transition: background .15s; }
 /* Sidene ruller under en gjennomsiktig tittellinje, så spillbanneret kan gå helt til toppen. Linjen blir solid når man har rullet. */
 .titlebar.scrolled { background: var(--bg); }
 .rail {
