@@ -26,12 +26,15 @@ test('strip: one section.widget.stamina-row per game, no w-head, Edit and Set ar
   for (const k of ['thumb', 'stamina-main', 'stamina-top', 'stamina-name', 'meter', 'stamina-sub']) assert.ok(c.has(k), k);
 });
 
-test('strip: a card with a number shows value / cap, a meter and Last seen', async () => {
-  const html = await view([genshin], { genshin: { value: 100, at: ago(1) } });
-  assert.match(html, /<b>10\d<span class="muted"> \/ 200<\/span><\/b>/);
-  assert.equal(count(html, /class="meter"/g), 1);
-  assert.match(html, /<span class="muted">Last seen Today \d\d:\d\d<\/span><span class="">Full at /);
-});
+for (const [hour, seen] of [[0, 'Yesterday 23:15'], [1, 'Today 00:15']]) {
+  test(`strip: a card shows value / cap, a meter and Last seen ${seen}`, async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 21, hour, 15) });
+    const html = await view([genshin], { genshin: { value: 100, at: ago(1) } });
+    assert.match(html, /<b>10\d<span class="muted"> \/ 200<\/span><\/b>/);
+    assert.equal(count(html, /class="meter"/g), 1);
+    assert.ok(html.includes(`<span class="muted">Last seen ${seen}</span><span class="">Full at `));
+  });
+}
 
 test('strip: a card with nothing stored shows a muted dash and Not recorded, no meter and no digit in the top line', async () => {
   const html = await view([genshin], {});
