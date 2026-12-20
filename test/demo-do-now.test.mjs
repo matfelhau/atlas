@@ -18,7 +18,10 @@ const emptyProfile = { sessions: [], plan: {}, bag: {}, events: {}, passes: {}, 
 function demoState(now) {
   const dd = demo.withDemoData(emptyProfile, true, now, null);
   const { plan } = demo.withDemoLists(emptyProfile, true);
-  return { games, checklist: emptyProfile.checklist, plan, events: dd.events, eventFeed: {}, passes: dd.passes, passesDemo: Object.keys(dd.passes) };
+  return {
+    games, shelf: dd.shelf, breaks: dd.breaks, checklist: emptyProfile.checklist, plan,
+    events: dd.events, eventFeed: {}, passes: dd.passes, passesDemo: Object.keys(dd.passes),
+  };
 }
 
 // Every weekday, at several hours, with and without the plan details loaded.
@@ -45,19 +48,24 @@ test('the demo events still show: one in Do now, all three stages on the event l
 });
 
 // Spec 215: the Today widget on demo data shows Do first rows, game columns and a streak.
-test('todayList on demo state: a Do first row, two game columns and a streak', async () => {
+test('todayList on demo state: a Do first row, two game columns and a streak', async (t) => {
   const { todayList } = await import('../src/home.js');
-  const now = new Date(2026, 11, 16, 12).getTime();
-  const t = todayList(demoState(now), mods, now, details);
-  assert.ok(t.doFirst.rows.length >= 1, 'a Do first row');
-  assert.ok(t.games.length >= 2, `${t.games.length} columns`);
-  // Demo sessions are made relative to the real clock, so look for a streak on any of the last 14 days.
-  const all = demo();
-  const real = Date.now();
-  const streaks = Array.from({ length: 14 }, (_, k) => real - k * 24 * 3600e3).filter((at) => {
-    const s = { ...demoState(at), sessions: all.filter((x) => x.start < at) };
-    const r = todayList(s, mods, at, details);
-    return r.games.some((c) => c.streak !== null) || r.streaks.length > 0;
-  });
-  assert.ok(streaks.length >= 7, `streak on ${streaks.length} of 14 days`);
+  t.mock.timers.enable({ apis: ['Date'], now: 0 });
+  for (const [hour, minute] of [[23, 48], [0, 1], [12, 0], [18, 30]]) {
+    let streaks = 0;
+    for (let day = 7; day <= 20; day++) {
+      const now = new Date(2026, 11, day, hour, minute).getTime();
+      // Each startup generates its own history. Replaying a later startup's sessions
+      // counts evening play on the sampled day, which correctly hides the warning.
+      t.mock.timers.setTime(now);
+      const view = todayList({ ...demoState(now), sessions: demo() }, mods, now, details);
+      const label = new Date(now).toString();
+      assert.ok(view.doFirst.rows.length >= 1, label);
+      assert.ok(view.games.length >= 2, label);
+      const chip = view.games.some(c => c.streak !== null);
+      if (day === 20 && hour === 23) assert.ok(chip, label);
+      if (chip) streaks++;
+    }
+    assert.ok(streaks >= 7, `${hour}:${minute}: streak on ${streaks} of 14 days`);
+  }
 });
