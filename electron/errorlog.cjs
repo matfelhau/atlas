@@ -37,6 +37,11 @@ function summary(list, since = 0) {
   return { entries: l.length, total: l.reduce((n, x) => n + (x.count || 1), 0), crashes: l.filter((x) => x.kind === 'crash').length, latest: l.at(-1) || null };
 }
 
+// Antall oppføringer nyere enn `at` (ms), for «No new errors» i footeren.
+function newSince(list, at = 0) {
+  return (Array.isArray(list) ? list : []).filter((x) => x && (x.last ?? x.t) > at).length;
+}
+
 // Rapport som tekst (kopieres eller legges ved en feilmelding).
 function report(list) {
   return (Array.isArray(list) ? list : []).map((x) => `${new Date(x.t).toISOString()} ${x.kind}${x.count > 1 ? ` x${x.count}` : ''} ${x.where ? `[${x.where}] ` : ''}${x.message}${x.version ? ` (Atlas ${x.version})` : ''}${x.stack ? `\n${x.stack}` : ''}`).join('\n\n');
@@ -62,4 +67,4 @@ class ErrorLog {
   clear() { this.list = []; try { fs.rmSync(this.file, { force: true }); } catch { /* ignorer */ } }
 }
 
-module.exports = { MAX, MERGE_MS, KINDS, entry, add, summary, report, ErrorLog };
+module.exports = { MAX, MERGE_MS, KINDS, entry, add, summary, newSince, report, ErrorLog };

@@ -60,3 +60,12 @@ test('ErrorLog: persists, survives a corrupt file, clears', () => {
   assert.equal(fs.existsSync(path.join(dir, 'errors.json')), false);
   assert.deepEqual(new E.ErrorLog(dir).list, []);
 });
+
+test('newSince counts entries newer than the seen time', () => {
+  assert.equal(E.newSince([], 100), 0);
+  assert.equal(E.newSince([{ t: 50 }, { t: 100 }, { t: 101 }], 100), 1);
+  assert.equal(E.newSince([{ t: 50, last: 200 }], 100), 1);
+  assert.equal(E.newSince([{ t: 50 }, { t: 60 }], 0), 2);
+  assert.equal(E.newSince(null, 0), 0);
+  assert.equal(E.newSince(undefined), 0);
+});

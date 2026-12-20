@@ -17,6 +17,7 @@ export const CHANGELOG = [
       { type: 'fixed', area: 'Look and feel', text: 'Profile facts, artifact best fits and check-in buttons are no longer cut or squeezed in narrow windows' },
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
       { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
+      { type: 'new', area: 'Settings and data', text: 'The footer shows your last backup, when banners were checked, the scanner state and new errors' },
     ],
   },
   {
