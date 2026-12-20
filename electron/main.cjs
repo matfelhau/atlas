@@ -283,7 +283,7 @@ function state() {
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
-    banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
+    banners: SHOT ? { genshin: demo.banners(Date.now()) } : banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
     walletLog: (() => { const w = savingsSrc.walletLog; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
     valuehist: ValueHist.read(dd.valuehist || store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
@@ -490,6 +490,18 @@ function startGenshin(layout, game, shared) {
   });
 }
 
+// Sagt rett ut på hvert vindu (Electron har dem som standard): en senere endring kan da ikke slå dem av uten at testen ser det (#476).
+const SECURE_PREFS = { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, webviewTag: false };
+
+// Vinduene viser bare appens egen side. Nye vinduer nektes (http(s)-lenker åpnes i nettleseren; andre protokoller
+// kunne startet programmer på PC-en, electron/links.cjs), og siden kan ikke navigere bort fra appen (#476).
+function lockNavigation(contents) {
+  contents.setWindowOpenHandler(({ url }) => { if (isSafeExternal(url)) shell.openExternal(url); return { action: 'deny' }; });
+  // Samme side (Reload-knappen, ruter etter #) er lov; alt annet stoppes.
+  const page = (u) => String(u).split('#')[0];
+  contents.on('will-navigate', (e, url) => { if (page(url) !== page(contents.getURL())) e.preventDefault(); });
+}
+
 function createWindow(hash) {
   const to = typeof hash === 'string' ? TrayPanel.openHash(hash) : null;
   if (win) {
@@ -510,14 +522,13 @@ function createWindow(hash) {
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0E1013', symbolColor: '#9B9C9E', height: 40 },
     ...(SHOT ? { x: -5000, y: 0 } : {}),
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
+    webPreferences: { ...SECURE_PREFS, preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
   });
   win.setMenu(null);
   win.webContents.on('render-process-gone', (_e, d) => logError('crash', `Window closed unexpectedly: ${d.reason} (exit code ${d.exitCode})`, 'window'));
   win.loadFile(path.join(DIST, 'index.html'), to ? { hash: to.slice(1) } : undefined);
   win.once('ready-to-show', () => (SHOT ? win.showInactive() : win.show()));
-  // Bare http(s) åpnes i nettleseren; andre protokoller kunne startet programmer på PC-en (electron/links.cjs).
-  win.webContents.setWindowOpenHandler(({ url }) => { if (isSafeExternal(url)) shell.openExternal(url); return { action: 'deny' }; });
+  lockNavigation(win.webContents);
   // Lukking ødelegger vinduet (frigjør minne); målingen fortsetter fra systemstatusfeltet,
   // med mindre "Keep running in the tray" er slått av.
   win.on('closed', () => {
@@ -553,9 +564,10 @@ function togglePanel() {
     panel = new BrowserWindow({
       ...size, ...pos, show: false, frame: false, resizable: false, movable: false, maximizable: false, minimizable: false,
       skipTaskbar: true, alwaysOnTop: true, fullscreenable: false, backgroundColor: '#16191D',
-      webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false },
+      webPreferences: { ...SECURE_PREFS, preload: path.join(__dirname, 'preload.cjs'), spellcheck: false },
     });
     panel.setMenu(null);
+    lockNavigation(panel.webContents);
     panel.loadFile(path.join(DIST, 'index.html'), { hash: '/tray' });
     panel.on('blur', () => panel?.hide());
     panel.on('closed', () => { panel = null; });
@@ -714,8 +726,8 @@ ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
   store.save();
 });
 // Pulls: lommebok, pity og 5★-logg per spill. Valideringen ligger i electron/pulls.cjs (delt med src/pulls.js).
-ipcMain.handle('set-pulls', (_e, gameId, value) => {
-  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now());
+ipcMain.handle('set-pulls', (_e, gameId, value, typed) => {
+  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now(), Array.isArray(typed) ? typed : undefined);
   if (!saved) return;
   store.data.pulls = saved.pulls;
   store.data.walletLog = saved.walletLog; // idé 124
@@ -818,9 +830,11 @@ ipcMain.handle('home-shot-pick', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Images', extensions: HomeJournal.SHOT_EXT }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const f = r.filePaths[0];
+  // Sjekk stien før filen røres: en nettverkssti skal ikke engang få en stat (#474).
+  if (!HomeJournal.validShotPath(f)) return null;
   try {
     const st = fs.statSync(f);
-    if (!st.isFile() || st.size > HomeJournal.MAX_SHOT_BYTES || !HomeJournal.validShotPath(f)) return null;
+    if (!st.isFile() || st.size > HomeJournal.MAX_SHOT_BYTES) return null;
     return { path: f, day: HomeJournal.dayOf(st.mtimeMs) };
   } catch {
     return null;
@@ -1501,6 +1515,7 @@ async function screenshots() {
   routes.push(['roadmap', '#/insights/roadmap']);
   routes.push(['resolutions', '#/insights/resolutions']);
   routes.push(['game-week', '#/game/genshin/overview/week']);
+  routes.push(['title', '#/game/genshin/pulls/savings']);
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
   await snap('version-diary-tall-900', '#/home/week', 900, 1500);

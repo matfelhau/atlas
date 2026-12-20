@@ -4,7 +4,9 @@ const GAP = 30000, PER_DAY = 20;
 const SETTINGS = { defaults: { autoShots: false }, valid: { autoShots: v => typeof v === 'boolean' } };
 
 const validFolder = dir => typeof dir === 'string' && dir.length <= 400 &&
-  /^(?:[a-z]:[\\/]|\/|\\\\[^\\/]+[\\/][^\\/]+)/i.test(dir) &&
+  // Local folders only: opening a network path (\\server\share, //server/share) makes Windows send the
+  // user's login hash to that server, and the path can come from an imported file (#474).
+  /^(?:[a-z]:[\\/]|\/(?![\\/]))/i.test(dir) &&
   !dir.includes('\0') && !dir.split(/[\\/]/).includes('..');
 const validKey = key => typeof key === 'string' && key.length > 0 && key.length <= 1000 &&
   !['__proto__', 'constructor', 'prototype'].includes(key);

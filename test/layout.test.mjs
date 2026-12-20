@@ -175,6 +175,14 @@ test('week has pull-savings right after kpis, size L, and normalize appends it f
   assert.deepEqual(n[n.length - 1], { id: 'pull-savings', size: 'L', hidden: false });
 });
 
+test('week has pull-runway right after pull-savings, size L, and normalize appends it for old layouts', () => {
+  const d = L.defaultLayout('week');
+  const i = d.findIndex((e) => e.id === 'pull-savings');
+  assert.deepEqual(d[i + 1], { id: 'pull-runway', size: 'L', hidden: false });
+  const n = L.normalize('week', d.filter((e) => e.id !== 'pull-runway'));
+  assert.deepEqual(n[n.length - 1], { id: 'pull-runway', size: 'L', hidden: false });
+});
+
 test('monthly passes and time off follow streaks', () => {
   const week = ids(L.WIDGETS.week);
   const start = week.indexOf('streaks') + 1;

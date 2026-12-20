@@ -93,10 +93,10 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       <div className="ws">
         <SideMenu menu={menu} current={current} label={`${game.name} sections`} />
         <div className="ws-body">
-          {entry && <div className="ws-head"><span className="ws-crumb">{section?.label}</span><h2>{entry.label}</h2></div>}
+          {entry && <div className="ws-head"><h2>{entry.label}</h2></div>}
           {entry?.views.length > 0 && (
             <div className="tabs">
-              {entry.views.map((v) => <a key={v.key} href={v.href} className={v.key === view ? 'on' : ''}>{v.label}</a>)}
+              {entry.views.map((v) => <a key={v.key} href={v.href} className={v.key === view ? 'on' : ''} aria-current={v.key === view ? 'page' : undefined}>{v.label}</a>)}
             </div>
           )}
 
@@ -173,7 +173,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'pulls' && view === 'odds' ? (
         <Odds game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wish={wish} />
       ) : current === 'pulls' && view === 'pity' ? (
-        <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v) => setPulls(game.id, v)} /></div>
+        <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v, typed) => setPulls(game.id, v, typed)} /></div>
       ) : current === 'pulls' && view === 'reruns' ? (
         <Reruns game={game} mod={mod} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} runs={state.banners?.[game.id + 'Runs']} wish={wish} />
       ) : current === 'pulls' ? (
