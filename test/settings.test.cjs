@@ -106,3 +106,10 @@ test('gallery capture is opt-in and only accepts booleans', () => {
   assert.equal(settings.valid('autoShots', true), true);
   assert.equal(settings.valid('autoShots', 1), false);
 });
+
+test('errorsSeenAt: default 0, accepts 0 and a time, rejects the rest', () => {
+  assert.equal(settings.read({}).errorsSeenAt, 0);
+  assert.equal(settings.valid('errorsSeenAt', 0), true);
+  assert.equal(settings.valid('errorsSeenAt', Date.now()), true);
+  for (const v of [-1, '5', NaN, Infinity, null]) assert.equal(settings.valid('errorsSeenAt', v), false);
+});

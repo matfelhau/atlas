@@ -41,6 +41,8 @@ export default function Settings({ state, section = 'general', restore = false, 
   const [errorList, setErrorList] = useState([]);
   useEffect(() => { window.atlas.errors?.().then((l) => setErrorList(Array.isArray(l) ? l : [])).catch(() => {}); }, [section]);
   const s = state.settings;
+  // Åpner du Data, regnes feilene som sett: footeren går tilbake til «No new errors».
+  useEffect(() => { if (section === 'data' && state.health?.newErrors > 0) window.atlas.setSetting('errorsSeenAt', Date.now()); }, [section, state.health?.newErrors]);
   // Samme validering som main bruker; ugyldige verdier sendes aldri.
   const set = (k, v) => { if (settingsLib.valid(k, v)) window.atlas.setSetting(k, v); };
   const disabled = new Set(s.disabledGames);

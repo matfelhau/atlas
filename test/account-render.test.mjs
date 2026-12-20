@@ -52,7 +52,7 @@ test('Resources shows the stamina row, meter and fixed text, with chips', async 
   assert.match(html, /Original Resin<\/span><b>\d+ \/ 200<\/b>/);
   assert.match(html, /<div class="meter"><i style="width:\d+%">/);
   assert.match(html, /Full at /);
-  assert.match(html, /Seen /);
+  assert.match(html, /Last seen /);
   assert.match(html, /<span class="chip">2 dailies left<\/span>/);
   assert.match(html, /<span class="chip">2 weekly tasks left<\/span>/);
 });
