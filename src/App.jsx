@@ -13,7 +13,7 @@ import UpdateBar from './UpdateBar.jsx';
 import Footer from './Footer.jsx';
 import WhatsNew from './pages/WhatsNew.jsx';
 import TrayPanel from './TrayPanel.jsx';
-import { parseRoute, isTrayRoute, railActive, settingsPage, settingsRestore, settingsStorage, startRoute, legacyRedirect } from './nav.js';
+import { parseRoute, isTrayRoute, railActive, settingsPage, settingsRestore, settingsStorage, settingsResets, startRoute, legacyRedirect } from './nav.js';
 import { characterGroups, gameModule, features } from './games/index.js';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import ContextMenu, { openMenu } from './ContextMenu.jsx';
@@ -38,7 +38,7 @@ import { createDexSync } from './dexSync.js';
 import { createGearSync } from './gear.js';
 import { editCharNotes } from './charNotes.js';
 import { applyPlayed } from './played.js';
-import { dayKey } from './time.js';
+import { dayKey, setDayStart } from './time.js';
 import { applyShelf, railGames } from './shelf.js';
 import { applyWelcome } from './welcome.js';
 import { applyCheck } from './checklist.js';
@@ -134,6 +134,7 @@ export default function App() {
     window.atlas.setPins(next);
   }, [hash, !!state]);
   if (!state) return <div className="app" />;
+  setDayStart(state.settings.dayRollover); // play-time days start at this hour (spec 194); game resets are not moved
   if (isTrayRoute(location.hash)) return <TrayPanel state={state} setState={setState} />;
 
   const [page, id, tab, extra, sub] = route;
@@ -396,7 +397,7 @@ export default function App() {
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
         <ErrorBoundary key={hash}>
         {page === 'settings' ? (
-          <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
+          <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} resets={settingsResets(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
           <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (

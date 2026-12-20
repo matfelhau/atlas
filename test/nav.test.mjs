@@ -332,3 +332,12 @@ test('settingsStorage matches only settings/data/storage', async () => {
   assert.equal(settingsStorage(['settings', 'data', 'restore']), false);
   assert.equal(settingsStorage(['home']), false);
 });
+
+test('settingsResets matches only settings/games/resets (spec 194)', async () => {
+  const { settingsResets, settingsPage } = await import('../src/nav.js');
+  assert.equal(settingsResets(['settings', 'games', 'resets']), true);
+  assert.equal(settingsResets(['settings', 'games']), false);
+  assert.equal(settingsResets(['settings', 'data', 'resets']), false);
+  assert.equal(settingsResets(['home']), false);
+  assert.equal(settingsPage(['settings', 'games', 'resets']), 'games');
+});

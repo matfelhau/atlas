@@ -7,6 +7,7 @@ const { SETTINGS: ROUND } = require('./round.cjs');
 const { SETTINGS: PRIVACY } = require('./privacy.cjs');
 const { SETTINGS: A11Y } = require('./a11y.cjs');
 const { SETTINGS: GALLERY } = require('./gallery.cjs');
+const { SETTINGS: SERVERS } = require('./servers.cjs');
 const { SETTINGS: STARTUP, LOGIN_KEY } = require('./startup.cjs');
 const { GAP_CHOICES, DEFAULT_GAP } = require('./sessionmerge.cjs');
 
@@ -29,6 +30,7 @@ const DEFAULTS = {
   ...ROUND.defaults,      // Daily round: rekkefølge og spillfiler (idé 147)
   ...PRIVACY.defaults,    // personvern: hvem som kan se status, spilletid, figurer og UID (nobody som standard; ingenting sendes)
   ...A11Y.defaults,       // tilgjengelighet: tekststørrelse, høy kontrast, fargeblind-trygge diagrammer
+  ...SERVERS.defaults,    // servere: { spill: server-id } for nullstillingstider (idé 194)
   ...STARTUP.defaults,    // oppstart: start minimert i systemstatusfeltet
   ...NOTIFY.defaults,     // varsler: Windows-hovedbryter, Bell/Windows per type, gruppering, dempede spill, hold, stille timer
 };
@@ -54,6 +56,7 @@ const VALID = {
   ...ROUND.valid,
   ...PRIVACY.valid,
   ...A11Y.valid,
+  ...SERVERS.valid,
   ...STARTUP.valid,
   [LOGIN_KEY]: (v) => typeof v === 'boolean', // gyldig å sende, men lagres av operativsystemet (main), ikke her
   ...NOTIFY.valid,

@@ -1,0 +1,8 @@
+{
+  "settings": {
+    "gameServers": {
+      "genshin": "europe",
+      "hsr": "asia-pacific"
+    }
+  }
+}
