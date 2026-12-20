@@ -5,7 +5,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export function closedFor(setting, id) {
   if (!isObj(setting) || !Object.hasOwn(setting, id)) return [];
   const keys = setting[id];
-  return Array.isArray(keys) ? keys.filter((k) => typeof k === 'string') : [];
+  return Array.isArray(keys) && keys.every((k) => typeof k === 'string') ? keys : []; // one bad entry makes the list invalid, as in electron/sidemenu.cjs
 }
 
 // { sections: [{ key, label, open, pages, items, shown }], active: { section, item } | null }

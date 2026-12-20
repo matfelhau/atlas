@@ -22,7 +22,7 @@ function withClosed(map, id, keys) {
     const { [id]: _drop, ...rest } = base;
     return rest;
   }
-  if (has && base[id].length === keys.length && base[id].every((k, i) => k === keys[i])) return base;
+  if (has && Array.isArray(base[id]) && base[id].length === keys.length && base[id].every((k, i) => k === keys[i])) return base;
   if (!has && Object.keys(base).length >= MAX_MENUS) return null;
   return { ...base, [id]: [...keys] };
 }

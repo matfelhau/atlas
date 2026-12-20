@@ -48,3 +48,9 @@ test('settings.menuClosed defaults to {} and refuses bad values', () => {
   assert.equal(settings.write(d, 'menuClosed', { hsr: ['play'] }), true);
   assert.deepEqual(settings.read(d).menuClosed, { hsr: ['play'] });
 });
+
+test('withClosed does not throw on a corrupt stored value and replaces it', () => {
+  for (const bad of ['play', 5, null, { length: 1 }]) {
+    assert.deepEqual(sm.withClosed({ a: bad }, 'a', ['play']), { a: ['play'] });
+  }
+});

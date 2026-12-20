@@ -12,7 +12,7 @@ test('closedFor reads a valid map and gives [] otherwise', () => {
   assert.deepEqual(closedFor({ g: ['play'] }, 'other'), []);
   for (const bad of [undefined, null, 'x', 5, []]) assert.deepEqual(closedFor(bad, 'g'), []);
   assert.deepEqual(closedFor({ g: 'play' }, 'g'), []);
-  assert.deepEqual(closedFor({ g: ['play', 3] }, 'g'), ['play']);
+  assert.deepEqual(closedFor({ g: ['play', 3] }, 'g'), [], 'any non-string entry makes the list invalid');
 });
 
 test('menuModel: nothing closed shows everything', () => {

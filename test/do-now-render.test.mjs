@@ -17,7 +17,9 @@ test('first run renders nothing', async () => {
   assert.equal(await run({ checklist: undefined }), '');
 });
 
-test('card is a .widget with .w-head Do now, rows have .btn.small buttons and no primary, overflow is a .text-btn', async () => {
+test('card is a .widget with .w-head Do now, rows have .btn.small buttons and no primary, overflow is a .text-btn', async (t) => {
+  // A fixed Wednesday: on Sunday the weekly rows (reset within 24 h) fill the card and the dailies summary is cut off.
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 16, 12, 0).getTime() });
   const html = await run({});
   const c = classes(html);
   for (const k of ['widget', 'w-head', 'btn', 'small']) assert.ok(c.has(k), `uses .${k}`);
