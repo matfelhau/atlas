@@ -125,14 +125,14 @@ const w = (text, conf) => ({ text, conf, box: { x: 0, y: 0, width: 10, height: 1
 
 test('endgame: Abyss stars and depth, with the lowest confidence of the words that hold the digits', () => {
   const text = 'Deepest Descent 12-3\nStars 36/36';
-  assert.deepEqual(parseEndgame(text, [w('Deepest', 20), w('12-3', 91), w('36/36', 84)], CFG), { mode: 'Spiral Abyss', stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 84 });
+  assert.deepEqual(parseEndgame(text, [w('Deepest', 20), w('12-3', 91), w('36/36', 84)], CFG), { mode: 'Spiral Abyss', score: null, cycles: null, stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 84 });
   assert.equal(parseEndgame(text, [w('12-3', 91), w('36/36', 55)], CFG).conf, 55);
   assert.equal(parseEndgame(text, [w('12', 60), w('3', 90), w('36/36', 99)], CFG).conf, 60, 'a split depth is still found');
 });
 
 test('endgame: stars only and depth only are reads, no words gives conf null', () => {
-  assert.deepEqual(parseEndgame('Deepest Descent 33/36', [], CFG), { mode: 'Spiral Abyss', stars: 33, starsMax: 36, depth: null, conf: null });
-  assert.deepEqual(parseEndgame('Deepest Descent 11-2', [w('11-2', 77)], CFG), { mode: 'Spiral Abyss', stars: null, starsMax: null, depth: { floor: 11, chamber: 2 }, conf: 77 });
+  assert.deepEqual(parseEndgame('Deepest Descent 33/36', [], CFG), { mode: 'Spiral Abyss', score: null, cycles: null, stars: 33, starsMax: 36, depth: null, conf: null });
+  assert.deepEqual(parseEndgame('Deepest Descent 11-2', [w('11-2', 77)], CFG), { mode: 'Spiral Abyss', score: null, cycles: null, stars: null, starsMax: null, depth: { floor: 11, chamber: 2 }, conf: 77 });
   assert.equal(parseEndgame('Deepest Descent 11-2', [w('Deepest', 10)], CFG).conf, null, 'words without the digits do not count');
   assert.equal(parseEndgame('Deepest Descent 11-2', [{ text: '11-2' }], CFG).conf, null, 'a word without conf does not count');
   assert.equal(parseEndgame('Deepest Descent 11-2', null, CFG).conf, null);
@@ -161,7 +161,7 @@ test('endgame: values outside the limits are dropped as misreads', () => {
 });
 
 test('endgame: a Theater act is read with stars null, and stars are not read when starsMax is null', () => {
-  assert.deepEqual(parseEndgame('Imaginarium Theater\nAct 8', [w('8', 88), w('Act', 12)], CFG), { mode: 'Imaginarium Theater', stars: null, starsMax: null, depth: { act: 8 }, conf: 88 });
+  assert.deepEqual(parseEndgame('Imaginarium Theater\nAct 8', [w('8', 88), w('Act', 12)], CFG), { mode: 'Imaginarium Theater', score: null, cycles: null, stars: null, starsMax: null, depth: { act: 8 }, conf: 88 });
   assert.equal(parseEndgame('Imaginarium Theater Act 8 12/36', [], CFG).stars, null);
   assert.equal(parseEndgame('Imaginarium Theater 12/36', [], CFG), null, 'no act and no readable stars');
 });
