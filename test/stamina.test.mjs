@@ -291,3 +291,12 @@ test('M39 model: 297 normal and 2398 reserve at 12:00 give normal full 12:18 and
   assert.equal(s.reserve.text, 'Reserve full Today 12:54 if you spend nothing');
   assert.equal(s.reserve.full, false);
 });
+
+test('canSubmit and openEdit: a disabled strip never saves and shows no open form', async () => {
+  const { canSubmit, openEdit } = await import('../src/stamina.js');
+  assert.equal(canSubmit(true, true), false);
+  assert.equal(canSubmit(false, false), false);
+  assert.equal(canSubmit(false, true), true);
+  assert.equal(openEdit('genshin', true), null);
+  assert.equal(openEdit('genshin', false), 'genshin');
+});

@@ -1,12 +1,16 @@
 import { useRef, useState } from 'react';
 import { shouldCloseForm, draftKey } from '../dexForm.js';
-import { rows as dexRows, kpis as dexKpis, changes as dexChanges, hasValues, MAX_COUNT } from '../dex.js';
+import { rows as dexRows, kpis as dexKpis, changes as dexChanges, MAX_COUNT } from '../dex.js';
 import { uiDate } from '../labels.js';
 import { clock } from '../time.js';
+import { valueState } from '../missing.js';
+import { StatValue, MissingRow, PanelNote, ReasonLine } from '../Missing.jsx';
 
 const dateOf = (t) => uiDate(t, { day: 'numeric', month: 'short' });
 const stamp = (t) => `${dateOf(t)} ${clock(t)}`;
 const num = (n) => n.toLocaleString('en-GB');
+const st = (value) => valueState({ value });
+const stat = (x, f) => st(x === null ? null : f(x));
 // Collections (idea 70): the game's own collection book, counts per category. Atlas stores only the numbers.
 export default function GameCollections({ game, dex, sample = false, setDex, readDex }) {
   const [result, setResult] = useState(null);
@@ -62,21 +66,21 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
 
       <div className="statbar kpis">
         <div className="stat">
-          {stats.have === null ? <div className="big muted">Unknown</div> : <div className="big">{num(stats.have)} of {num(stats.total)}</div>}
+          <StatValue state={stat(stats.have, () => `${num(stats.have)} of ${num(stats.total)}`)} />
           <div className="label">Registered</div>
           {stats.have !== null && <span className="chip">In {stats.counted} of {stats.categories} categories</span>}
         </div>
         <div className="stat">
-          {stats.pct === null ? <div className="big muted">Unknown</div> : <div className="big">{stats.pct}%</div>}
+          <StatValue state={stat(stats.pct, (p) => `${p}%`)} />
           <div className="label">Complete</div>
         </div>
         <div className="stat">
-          {stats.newSince === null ? <div className="big muted">Unknown</div> : <div className="big">{num(stats.newSince.n)}</div>}
+          <StatValue state={stat(stats.newSince, (n) => num(n.n))} />
           <div className="label">New since last read</div>
           {stats.newSince !== null && <span className="chip">On {dateOf(stats.newSince.day)}</span>}
         </div>
         <div className="stat">
-          {stats.lastAt === null ? <div className="big muted">Unknown</div> : <div className="big">{stamp(stats.lastAt)}</div>}
+          <StatValue state={stat(stats.lastAt, stamp)} />
           <div className="label">Last read</div>
         </div>
       </div>
@@ -84,16 +88,13 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
       {sample && <p className="muted">These are sample numbers. Press Edit on a category to type your own.</p>}
       {refused && <p className="muted" role="alert">{refused}</p>}
 
-      {!hasValues(dex) && (
-        <div className="empty">
-          <span>No counts yet</span>
-          <span className="muted">Type a category's numbers with Edit.</span>
-        </div>
-      )}
+      {list.length === 0 && stats.have === null && <ReasonLine states={[st(null)]} />}
 
       <section className="widget">
         <div className="w-head">Categories<span className="w-note">From the {source} home screen</span></div>
-        {list.map((r) => (
+        {list.map((r) => r.have === null && editing !== r.id ? (
+          <MissingRow key={r.id} label={r.label} state={st(null)} onAdd={() => edit(r)} />
+        ) : (
           <div key={r.id}>
             <div className="kv-row">
               <span>{r.label}</span>
@@ -102,8 +103,7 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
                   <input className="search" inputMode="numeric" placeholder="Have" aria-label={`Have in ${r.label}`} value={have} onChange={(e) => setHave(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />{' '}
                   <input className="search" inputMode="numeric" placeholder="Total" aria-label={`Total in ${r.label}`} value={total} onChange={(e) => setTotal(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
                 </span>
-              ) : r.have === null ? <span className="muted">Unknown</span>
-                : <b>{r.total === null ? `${num(r.have)}, total unknown` : `${num(r.have)} of ${num(r.total)}`}</b>}
+              ) : <b>{r.total === null ? `${num(r.have)}, total unknown` : `${num(r.have)} of ${num(r.total)}`}</b>}
             </div>
             {r.share !== null && editing !== r.id && <div className="meter"><i style={{ width: `${Math.round(r.share * 100)}%` }} /></div>}
             <div className="kv-row">
@@ -148,17 +148,14 @@ export function GameCollectionsView({ config, dex, sample = false, result, busy 
               <p className="muted">Atlas reads only the game window and never clicks for you. No picture is saved.</p>
             </>
           ) : (
-            <p className="muted">Screen reading for this page is not switched on yet. Type the numbers with Edit.</p>
+            <p className="muted">Automatic reading not available. Type the numbers with Add count.</p>
           )}
         </section>
 
         <section className="widget">
           <div className="w-head">Changes</div>
           {feed.length === 0 ? (
-            <div className="empty">
-              <span>No changes yet</span>
-              <span className="muted">A change shows here the second time a category is read or typed.</span>
-            </div>
+            <PanelNote text="Shows after a category is counted twice." />
           ) : feed.map((c, i) => (
             <div key={i} className="kv-row">
               <span>{c.label} <span className="muted">{c.from} to {c.to}</span></span>

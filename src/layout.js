@@ -19,7 +19,6 @@ export const WIDGETS = {
     { id: 'recents', label: 'Recently viewed', size: 'M' },
     { id: 'favourites', label: 'Favourite games', size: 'S' },
     { id: 'status', label: 'Games', size: 'L' },
-    { id: 'stamina', label: 'Stamina', size: 'S' },
     { id: 'checkin', label: 'Daily check-in', size: 'S' },
     { id: 'coming', label: 'Coming up', size: 'S' },
     { id: 'rewards', label: 'Event rewards', size: 'S' },
