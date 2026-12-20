@@ -1025,6 +1025,9 @@ module.exports.customSessions = (now = Date.now()) => {
   });
 };
 // Øktene vinduet ser: demoøktene til demospillet legges bare til når alt annet også er demo (eller tomt).
+// Øktene vinduet og forhåndsvisningen av sporingsreglene ser (spec 206): egne økter vinner, demo bare når ingen er lagret. Aldri blandet.
+module.exports.viewSessions = (data, demoOn, samples, builds, showDemoGame, gameIds, now = Date.now()) =>
+  module.exports.visibleSessions(module.exports.activity(data, demoOn, samples, builds).sessions, showDemoGame, now).filter((x) => gameIds.has(x.game));
 // Ekte økter og demoøkter blandes aldri, ellers teller demo med i personlige totaler.
 module.exports.visibleSessions = (actSessions, showDemoGame, now = Date.now()) => {
   const list = Array.isArray(actSessions) ? actSessions : [];

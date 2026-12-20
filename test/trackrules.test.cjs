@@ -247,3 +247,29 @@ test('preview: rules never write to sessions, away or journal', () => {
   R.preview(sessions, data, rules(), rules({ minSession: 10, idleTimeout: 5, mergeGap: 60 }), NOW);
   assert.deepEqual({ sessions, ...data }, copy);
 });
+
+// Spec 206: forhåndsvisningen følger state(): egne økter vinner, demo bare uten lagrede økter, aldri blandet.
+test('preview sessions: own 10 min beats demo 5 min with demo off and on', () => {
+  const demo = require('../electron/demo.cjs');
+  const own = at(1, 10, 10);
+  const sample = { game: 'genshin', start: day(1, 12), end: day(1, 12) + 5 * MIN, demo: true };
+  const ids = new Set(['genshin']);
+  const data = { sessions: [own], owned: {} };
+  for (const on of [false, true]) {
+    const list = demo.viewSessions(data, on, [sample], {}, false, ids);
+    assert.deepEqual(list, [own], `demo ${on}`);
+    const p = R.preview(list, {}, rules(), rules(), NOW);
+    assert.equal(p.before.ms, 10 * MIN, `demo ${on}`);
+  }
+});
+
+test('preview sessions: no own sessions and demo on uses only demo sessions', () => {
+  const demo = require('../electron/demo.cjs');
+  const a = { game: 'genshin', start: day(1, 12), end: day(1, 12) + 5 * MIN, demo: true };
+  const b = { game: 'hsr', start: day(2, 12), end: day(2, 12) + 7 * MIN, demo: true };
+  const ids = new Set(['genshin', 'hsr']);
+  const data = { sessions: [], owned: {} };
+  assert.deepEqual(demo.viewSessions(data, true, [a, b], {}, false, ids), [a, b]);
+  assert.deepEqual(demo.viewSessions(data, false, [a, b], {}, false, ids), []);
+  assert.ok(demo.viewSessions(data, true, [a, b], {}, false, ids).every((x) => x.demo), 'no own session mixed in');
+});

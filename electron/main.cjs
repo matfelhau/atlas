@@ -184,8 +184,7 @@ function rawSessions(s) {
   const showDemoGame = customGames.some((g) => g.demo);
   const shown = showDemoGame ? [...games, ...customGames.map(CustomGames.toGame)] : games; // demospillet bare i minnet
   const act = demo.activity(store.data, s.demo, demoSessions, builds);
-  const ids = new Set(shown.map((g) => g.id));
-  const sessions = demo.visibleSessions(act.sessions, showDemoGame).filter((x) => ids.has(x.game));
+  const sessions = demo.viewSessions(store.data, s.demo, demoSessions, builds, showDemoGame, new Set(shown.map((g) => g.id)));
   return { builds, customGames, showDemoGame, shown, act, sessions };
 }
 
