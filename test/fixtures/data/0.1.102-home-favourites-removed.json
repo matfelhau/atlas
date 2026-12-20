@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "homeLayout": {
+      "today": [
+        {
+          "id": "calendar",
+          "size": "L",
+          "hidden": false
+        },
+        {
+          "id": "favourites",
+          "size": "S",
+          "hidden": false
+        },
+        {
+          "id": "status",
+          "size": "M",
+          "hidden": true
+        },
+        {
+          "id": "checklist",
+          "size": "L",
+          "hidden": false
+        }
+      ]
+    }
+  },
+  "pins": {
+    "favourites": [
+      "hsr"
+    ]
+  }
+}

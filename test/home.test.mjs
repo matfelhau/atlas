@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Oslo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { statusLines, nextPatch, staminaStrip } from '../src/home.js';
+import { statusLines, nextPatch, staminaStrip, gameOrder, gameRows, orderPending } from '../src/home.js';
 
 const now = new Date(2026, 11, 18, 12, 0).getTime();
 const resin = { name: 'Resin', max: 200, minutes: 8 };
@@ -376,4 +376,46 @@ test('strip: a fill time after midnight reads Tomorrow', () => {
   const late = new Date(2026, 11, 18, 23, 0).getTime();
   const [c] = staminaStrip({ games: [full], stamina: { g: { value: 150, at: late } } }, late);
   assert.match(c.text, /^Full at Tomorrow /);
+});
+
+// Spec 217: favoritter først, rekkefølgen fryses mens widgeten står.
+const g = (id) => ({ id, name: id.toUpperCase(), short: id });
+const st = (favourites, games = [g('a'), g('b'), g('c')], extra = {}) => ({ games, pins: { favourites }, ...extra });
+const idsOf = (rows) => rows.map((r) => r.game.id);
+
+test('gameOrder: games order without favourites, picked order with them', () => {
+  assert.deepEqual(gameOrder(st([]), now), ['a', 'b', 'c']);
+  assert.deepEqual(gameOrder(st(['c', 'b']), now), ['c', 'b', 'a']);
+});
+
+test('gameOrder: removed favourite ignored, shelf-hidden game left out, bad state empty', () => {
+  assert.deepEqual(gameOrder(st(['zzz', 'b']), now), ['b', 'a', 'c']);
+  assert.deepEqual(gameOrder(st([], undefined, { shelf: { b: { hidden: true } } }), now).includes('b'), gameOrder(st([]), now).includes('b') && false);
+  assert.deepEqual(gameOrder({}, now), []);
+  assert.deepEqual(gameOrder(null, now), []);
+});
+
+test('gameRows: favourite flag, frozen order, unknown ids last, missing games skipped, null equals gameOrder', () => {
+  const s = st(['b']);
+  assert.deepEqual(gameRows(s, now).map((r) => [r.game.id, r.favourite]), [['b', true], ['a', false], ['c', false]]);
+  const frozen = ['a', 'b', 'c'];
+  assert.deepEqual(idsOf(gameRows(s, now, frozen)), ['a', 'b', 'c']);
+  assert.equal(gameRows(s, now, frozen)[1].favourite, true);
+  assert.deepEqual(idsOf(gameRows(s, now, ['c'])), ['c', 'a', 'b']);
+  assert.deepEqual(idsOf(gameRows(s, now, ['x', 'c', 'a', 'b'])), ['c', 'a', 'b']);
+  assert.deepEqual(idsOf(gameRows(s, now, null)), gameOrder(s, now));
+  assert.deepEqual(gameRows(null, now), []);
+});
+
+test('gameRows: a game without data keeps its empty flag', () => {
+  assert.equal(gameRows(st([]), now)[0].empty, true);
+});
+
+test('orderPending: false when fresh, true after a toggle on the old order, false when nothing moves', () => {
+  const before = st([]);
+  const order = gameOrder(before, now);
+  assert.equal(orderPending(before, order, now), false);
+  assert.equal(orderPending(st(['c']), order, now), true);
+  assert.equal(orderPending(st(['a']), order, now), false);
+  assert.equal(orderPending(st(['c']), gameOrder(st(['c']), now), now), false);
 });
