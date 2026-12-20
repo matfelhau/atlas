@@ -91,7 +91,7 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M18 og M7 venter på svar. De andre ventende M-forslagene følger ideene de gjelder.",
+          "now": "M7 venter på svar (M18 tatt med 20.12). De andre ventende M-forslagene følger ideene de gjelder.",
           "last": {
             "text": "M55 og M56 ført inn og tatt med, sendt til Bygg-teamet",
             "pr": 432,
@@ -105,7 +105,7 @@
         }
       ],
       "now": "Har ført inn to Maya-forbedringer (M55, M56) og sendt dem til Bygg: ærlig tomvisning for sluttspillresultater og Angre i Star Rail.",
-      "waiting": "Si ja eller nei til M18 og M7. De andre ventende M-forslagene følger med hvis du velger ideene de gjelder."
+      "waiting": "Si ja eller nei til M7. De andre ventende M-forslagene følger med hvis du velger ideene de gjelder."
     },
     {
       "id": "test",
@@ -378,9 +378,9 @@
       },
       "inputs": {
         "total": 56,
-        "taken": 33,
+        "taken": 34,
         "covered": 1,
-        "waiting": 21,
+        "waiting": 20,
         "dropped": 1
       },
       "updated": "2026-12-20T01:55:00Z"
