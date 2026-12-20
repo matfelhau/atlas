@@ -43,6 +43,7 @@ const TEMPLATES = {
         { key: 'luck', label: 'Luck', needs: 'pulls' },
         { key: 'spending', label: 'Spending', needs: 'pulls' },
         { key: 'odds', label: 'Odds', needs: 'odds' },
+        { key: 'pair', label: 'Banner plan', needs: 'pair' },
       ] },
     ] },
     { key: 'progress', label: 'Progress', pages: [

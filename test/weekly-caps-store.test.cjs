@@ -35,7 +35,7 @@ test('validateConfig rejects bad lists', () => {
 });
 
 test('game files: weeklyCaps needs a checklist and a real weekly item', () => {
-  const g = { id: 'x', name: 'X', processes: ['x.exe'], accent: '#aabbcc', features: [], checklist: CL };
+  const g = { id: 'x', name: 'X', processes: ['x.exe'], accent: '#aabbcc', features: [], servers: [{ id: 'europe', name: 'Europe', utcOffset: 1 }], checklist: CL };
   assert.doesNotThrow(() => validate({ ...g, weeklyCaps: [cap({ checklist: 'hunt' })] }));
   assert.throws(() => validate({ ...g, weeklyCaps: [cap({ checklist: 'missing' })] }), /weekly checklist item/);
   const { checklist, ...noList } = g;
