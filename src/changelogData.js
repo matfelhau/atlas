@@ -43,6 +43,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
       { type: 'new', area: 'Home', text: 'The tray panel shows what to do now, one action per game, with a link to the rest' },
       { type: 'new', area: 'Games', text: 'Add your own game from a template and track its play time' },
+      { type: 'new', area: 'Games', text: 'Endgame results in Genshin: stars and depth per Abyss and Theater cycle' },
       { type: 'new', area: 'Games', text: 'Daily commissions and Battle Pass level on Genshin Today, read from the game screens' },
       { type: 'new', area: 'Games', text: 'Track your reserved Trailblaze Power in the Stamina widget and the Star Rail Resources card' },
       { type: 'new', area: 'Games', text: 'Bosses and suggested teams in Genshin Endgame: a team from your owned characters for every boss' },

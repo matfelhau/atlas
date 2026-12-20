@@ -323,6 +323,39 @@ test('gear terms are optional bounded labels for supported views', () => {
   assert.ok(games.find(g => g.id === 'genshin').features.includes('artifacts'));
 });
 
+// Idea 100: endgameRead
+test('validate accepts endgameRead keyed by a resets name, and the shipped Genshin config matches its module slots', async () => {
+  const resets = [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }, { name: 'B', monthly: 16, at: '04:00 UTC+1' }];
+  assert.doesNotThrow(() => validate({ ...base(), resets, endgameRead: { A: { label: 'Result', depth: 'floor-chamber', starsMax: 36, slots: ['one', 'two'] }, B: { label: 'Other', depth: 'act', starsMax: null } } }));
+  const genshin = load().find((g) => g.id === 'genshin');
+  await import('./helpers/render.mjs'); // registers the loader hooks that let src modules import JSON
+  const { ENDGAME } = await import('../src/games/genshin-endgame.js');
+  for (const m of ENDGAME.modes) {
+    assert.deepEqual(genshin.endgameRead[m.name].slots, m.halves.map((h) => h.slot), `${m.name} slots are the module's team slots`);
+    assert.ok(genshin.resets.some((r) => r.name === m.name));
+  }
+});
+
+test('validate rejects a broken endgameRead', () => {
+  const resets = [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }];
+  const ok = { label: 'Result', depth: 'act', starsMax: null };
+  for (const [er, re] of [
+    [{ Z: ok }, /not a resets name/],
+    [{ A: { ...ok, label: '' } }, /label/],
+    [{ A: { ...ok, depth: 'time' } }, /depth/],
+    [{ A: { ...ok, starsMax: 0 } }, /starsMax/],
+    [{ A: { ...ok, starsMax: 100 } }, /starsMax/],
+    [{ A: { ...ok, starsMax: 1.5 } }, /starsMax/],
+    [{ A: { ...ok, starsMax: undefined } }, /starsMax/],
+    [{ A: { ...ok, slots: 'x' } }, /slots/],
+    [{ A: { ...ok, slots: ['a b'] } }, /slots/],
+    [{}, /endgameRead/],
+    [[], /endgameRead/],
+    [null, /endgameRead/],
+  ]) assert.throws(() => validate({ ...base(), resets, endgameRead: er }), re);
+  assert.throws(() => validate({ ...base(), endgameRead: { A: ok } }), /not a resets name/, 'a game without resets');
+});
+
 test('daily config is validated when a game file loads (idea 101)', () => {
   const checklist = { reset: { hour: 4, utcOffset: 1 }, daily: [{ id: 'commissions', label: 'Daily commissions' }] };
   const daily = (over = {}) => ({ commissions: { name: 'Daily commissions', label: 'Commission', check: 'commissions' }, pass: { name: 'Battle Pass', label: 'Battle Pass' }, ...over });

@@ -115,6 +115,80 @@ test('bag: a word with no conf gives conf null, and a bad box is skipped', () =>
   assert.equal(parseBag('Guide to Freedom', [{ text: '7' }, { text: '7', box: { x: 'a' } }], CELL, MATS), null);
 });
 
+// Endgame result screen (idea 100): parseEndgame with a made-up config, so the real wording is not tested here.
+const { parseEndgame } = require('../electron/scan/genshin-hud.cjs');
+const CFG = {
+  'Spiral Abyss': { label: 'Deepest Descent', depth: 'floor-chamber', starsMax: 36 },
+  'Imaginarium Theater': { label: 'Imaginarium Theater', depth: 'act', starsMax: null },
+};
+const w = (text, conf) => ({ text, conf, box: { x: 0, y: 0, width: 10, height: 10 } });
+
+test('endgame: Abyss stars and depth, with the lowest confidence of the words that hold the digits', () => {
+  const text = 'Deepest Descent 12-3\nStars 36/36';
+  assert.deepEqual(parseEndgame(text, [w('Deepest', 20), w('12-3', 91), w('36/36', 84)], CFG), { mode: 'Spiral Abyss', stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 84 });
+  assert.equal(parseEndgame(text, [w('12-3', 91), w('36/36', 55)], CFG).conf, 55);
+  assert.equal(parseEndgame(text, [w('12', 60), w('3', 90), w('36/36', 99)], CFG).conf, 60, 'a split depth is still found');
+});
+
+test('endgame: stars only and depth only are reads, no words gives conf null', () => {
+  assert.deepEqual(parseEndgame('Deepest Descent 33/36', [], CFG), { mode: 'Spiral Abyss', stars: 33, starsMax: 36, depth: null, conf: null });
+  assert.deepEqual(parseEndgame('Deepest Descent 11-2', [w('11-2', 77)], CFG), { mode: 'Spiral Abyss', stars: null, starsMax: null, depth: { floor: 11, chamber: 2 }, conf: 77 });
+  assert.equal(parseEndgame('Deepest Descent 11-2', [w('Deepest', 10)], CFG).conf, null, 'words without the digits do not count');
+  assert.equal(parseEndgame('Deepest Descent 11-2', [{ text: '11-2' }], CFG).conf, null, 'a word without conf does not count');
+  assert.equal(parseEndgame('Deepest Descent 11-2', null, CFG).conf, null);
+});
+
+test('endgame: the label is required, and so is at least one value', () => {
+  assert.equal(parseEndgame('Stars 36/36 12-3', [], CFG), null);
+  assert.equal(parseEndgame('Deepest Descent', [], CFG), null);
+  assert.equal(parseEndgame('', [], CFG), null);
+  assert.equal(parseEndgame(null, [], CFG), null);
+  assert.equal(parseEndgame('Deepest Descent 12-3', [], null), null);
+  assert.equal(parseEndgame('Deepest Descent 12-3', [], {}), null);
+  assert.equal(parseEndgame('deepest descent 12-3', [], CFG).depth.floor, 12, 'the label is not case sensitive');
+});
+
+test('endgame: values outside the limits are dropped as misreads', () => {
+  assert.equal(parseEndgame('Deepest Descent 40/36', [], CFG), null, 'stars above the max');
+  assert.equal(parseEndgame('Deepest Descent 30/40', [], CFG), null, 'another max is not our total');
+  assert.equal(parseEndgame('Deepest Descent 13-1', [], CFG), null, 'floor 13');
+  assert.equal(parseEndgame('Deepest Descent 0-1', [], CFG), null);
+  assert.equal(parseEndgame('Deepest Descent 12-4', [], CFG), null, 'chamber 4');
+  assert.deepEqual(parseEndgame('Deepest Descent 13-1 36/36', [], CFG).depth, null, 'a bad depth keeps the good stars');
+  assert.equal(parseEndgame('Deepest Descent 13-1 36/36', [], CFG).stars, 36);
+  assert.equal(parseEndgame('Imaginarium Theater Act 11', [], CFG), null, 'act 11');
+  assert.equal(parseEndgame('Imaginarium Theater Act 0', [], CFG), null);
+});
+
+test('endgame: a Theater act is read with stars null, and stars are not read when starsMax is null', () => {
+  assert.deepEqual(parseEndgame('Imaginarium Theater\nAct 8', [w('8', 88), w('Act', 12)], CFG), { mode: 'Imaginarium Theater', stars: null, starsMax: null, depth: { act: 8 }, conf: 88 });
+  assert.equal(parseEndgame('Imaginarium Theater Act 8 12/36', [], CFG).stars, null);
+  assert.equal(parseEndgame('Imaginarium Theater 12/36', [], CFG), null, 'no act and no readable stars');
+});
+
+test('endgame: the confidence is clamped to 0 to 100 and rounded', () => {
+  assert.equal(parseEndgame('Deepest Descent 12-3', [w('12-3', 87.6)], CFG).conf, 88);
+  assert.equal(parseEndgame('Deepest Descent 12-3', [w('12-3', 130)], CFG).conf, 100);
+});
+
+test('endgame: words that carry brackets or stray marks still count, so a low-confidence star count is never read as sure', () => {
+  const text = 'Deepest Descent 11-2\nStars (33 / 36)';
+  const words = [w('11-2', 95), w('(33', 15), w('/', 90), w('36)', 15)];
+  assert.equal(parseEndgame(text, words, CFG).conf, 15, 'the 15 on the star digits wins over the 95 on the depth');
+  const Log = require('../electron/endgame-log.cjs');
+  const read = parseEndgame(text, words, CFG);
+  const saved = Log.record({}, ['genshin'], 'genshin', { ...read, teams: {} }, 1766000000000);
+  assert.equal(saved.status, 'unsure');
+  assert.equal(saved.all.genshin.runs[0].sure, false);
+});
+
+test('endgame: a token that no word matches takes the lowest digit-word confidence, and no words still gives null', () => {
+  const text = 'Deepest Descent 12-3';
+  assert.equal(parseEndgame(text, [w('1', 30), w('2', 90), w('3', 90)], CFG).conf, 30);
+  assert.equal(parseEndgame(text, [w('Deepest', 10), w('Descent', 10)], CFG).conf, null, 'no digit words at all');
+  assert.equal(parseEndgame(text, [], CFG).conf, null);
+});
+
 // Daily commissions and Battle Pass (idea 101): text fixtures, since the wording is not checked on real screenshots yet.
 const { parseCommissions, parsePass } = require('../electron/scan/genshin-hud.cjs');
 const dw = (text, conf) => ({ text, conf, box: { x: 0, y: 0, width: 10, height: 10 } });
