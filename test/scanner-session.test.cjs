@@ -1,8 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const vm = require('node:vm');
 const Scanner = require('../electron/scanner.cjs');
+const Store = require('../electron/store.cjs');
 const settings = require('../electron/settings.cjs');
 
 // Exercise the actual setting change and IPC handlers without starting Electron.
@@ -26,7 +29,7 @@ function setup(stage) {
       await release.promise;
     }
   };
-  const store = { data: {}, save() {} };
+  const store = { data: {}, save() {}, flush() {} };
   const layout = {
     confirmed: ['level'], slots: [], regions: { head: [0, 0, 1, 0.2], panel: [0, 0.2, 1, 1], dexHome: [0, 0, 1, 1] },
     ocr: { head: ['bright', 'head'], panel: [['bright', 'panel']] },
@@ -80,6 +83,63 @@ function setup(stage) {
     },
   };
 }
+
+function savedOptIn(t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-screen-consent-'));
+  const store = new Store(dir);
+  t.after(() => {
+    store.cancel();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const events = [];
+  const warnings = [];
+  const change = vm.runInNewContext(source + '\nchange', {
+    ipcMain: { handle() {} }, Startup: {}, settings, store,
+    scanners: { game: { cancelPending: () => events.push('cancel') } },
+    push: () => events.push(settings.read(store.data).scanner),
+    dialog: { showErrorBox: (title, message) => warnings.push([title, message].join(' ')) },
+  });
+  const reload = () => settings.read(new Store(dir).data);
+  change('scanner', true);
+  store.flush();
+  assert.equal(reload().scanner, true);
+  change('density', 'compact');
+  assert.equal(reload().density, 'comfortable', 'unrelated writes are still batched');
+  events.length = 0;
+  const flush = store.flush.bind(store);
+  store.flush = () => { events.push('flush'); flush(); };
+  return { store, events, warnings, reload, disable: () => change('scanner', false) };
+}
+
+test('opting out survives immediate restart without a timer or quit hook', t => {
+  const s = savedOptIn(t);
+  s.disable();
+  s.store.cancel(); // Simulate process loss without running the pending autosave.
+  const after = s.reload();
+  assert.equal(after.scanner, false);
+  assert.equal(after.density, 'compact');
+  assert.deepEqual(s.events, ['cancel', 'flush', false]);
+  assert.deepEqual(s.warnings, []);
+});
+
+test('failed opt-out write keeps reading off, warns and retries with pending settings', t => {
+  const s = savedOptIn(t);
+  const write = t.mock.method(fs, 'writeFileSync', () => {
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+  });
+  const result = s.disable();
+  write.mock.restore();
+  assert.equal(result, false);
+  assert.equal(settings.read(s.store.data).scanner, false);
+  assert.deepEqual(s.events, ['cancel', 'flush', false]);
+  assert.match(s.warnings[0], /restart|next time/i);
+  assert.equal(s.reload().scanner, true);
+  assert.ok(s.store.timer);
+  t.mock.timers.tick(1500);
+  assert.equal(s.reload().scanner, false);
+  assert.equal(s.reload().density, 'compact');
+});
 
 for (const stage of ['capture', 'ocr']) {
   for (const action of ['probe', 'dex', 'tick']) {

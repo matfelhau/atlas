@@ -679,6 +679,18 @@ function change(key, value) {
     if (!settings.write(store.data, key, value)) return;
     if (key === 'scanner' && !value) {
       for (const s of Object.values(scanners)) s.cancelPending();
+      // A restart before the next autosave must not reinstate the previous opt-in.
+      try {
+        store.flush();
+      } catch {
+        store.save(); // flush cleared any pending write, including unrelated changes.
+        push();
+        dialog.showErrorBox('Could not save screen reading settings',
+          'Screen reading is off now. Atlas will retry saving. If you restart before it saves, screen reading may turn back on.');
+        return false;
+      }
+      push();
+      return true;
     }
     // Start minimised endrer argumentene til en allerede slått på oppstart.
     if (key === 'gameServers') rebuildGames();
