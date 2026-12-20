@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Dash, StatValue } from '../Missing.jsx';
+import { valueState } from '../missing.js';
 import { elementIcon, loadDetails, ELEMENT_TONE, CHARACTERS } from '../games/genshin.js';
 import {
   CHAR_TABS, charTab, switchList, neighbours, charHref, switchKey, artSources, enkaIcon, setBonuses,
@@ -41,9 +43,13 @@ function ConflictCards({ c, manual }) {
 const KINDS = ['Normal attack', 'Elemental skill', 'Elemental burst'];
 const SHORT = ['Normal', 'Skill', 'Burst'];
 
-export default function Character({ game, c, tab, owned, setOwned, wish = [], setWish, builds, history, valuehist, manual, scannerOn, targets, setTargets, pinned = false, togglePin }) {
+export default function Character(props) {
   const [d, setD] = useState(null);
   useEffect(() => { let live = true; loadDetails().then((all) => live && setD(all)); return () => { live = false; }; }, []);
+  return <CharacterView {...props} data={d} />;
+}
+
+export function CharacterView({ data: d, game, c, tab, owned, setOwned, wish = [], setWish, builds, history, valuehist, manual, scannerOn, targets, setTargets, pinned = false, togglePin }) {
   const details = d?.characters?.[c.id] || null;
   const build = buildFor(builds, details);
   const current = charTab(tab);
@@ -105,7 +111,7 @@ export default function Character({ game, c, tab, owned, setOwned, wish = [], se
           <>
             <div className="hero-nums">
               <div><div className="big">{build.level}</div><div className="label">Level</div></div>
-              <div><div className="big">C{build.cons}</div><div className="label">Cons.</div></div>
+              <div><StatValue state={valueState({ value: build.cons })}>C{build.cons}</StatValue><div className="label">Cons.</div></div>
             </div>
             <div className="hero-tal">
               {levels.map((t, i) => (
@@ -350,7 +356,7 @@ function Talents({ c, details, levels, build }) {
 // Som Constellation-fanen i spillet, men rett over figuren uten eget panel: de seks ikonene i en bue
 // (låste med hengelås), og teksten til den valgte under. Klikk et ikon for å lese det.
 function Constellations({ c, details, build }) {
-  const have = build ? build.cons : 0;
+  const have = build?.cons;
   const [pick, setPick] = useState(() => firstCons(have));
   // Ny karakter eller builden kom etter at siden åpnet: vis den neste som mangler igjen.
   useEffect(() => { setPick(firstCons(have)); }, [c.id, have]);
@@ -358,19 +364,22 @@ function Constellations({ c, details, build }) {
   const k = details.cons[pick];
   return (
     <div>
-      <div className="cons-title"><b>{details.constellation}</b><span className="muted">{build ? `${have} of 6 unlocked` : 'Open the character in Genshin or press Add level, cons and talents to set which you have'}</span></div>
+      <div className="cons-title"><b>{details.constellation}</b><span className="muted">
+        {!build ? 'Open the character in Genshin or press Add level, cons and talents to set which you have'
+          : have == null ? <><Dash /> Constellation not recorded. Use Edit to add it.</> : `${have} of 6 unlocked`}
+      </span></div>
       <div className="sky">
         <svg className="sky-arc" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={consArcPath()} /></svg>
         {CONS_ARC.map(([x, y], i) => (
           <button key={i} className={`sky-node${i < have ? ' on' : ''}${i === pick ? ' pick' : ''}`} style={{ left: `${x}%`, top: `${y}%` }}
             onClick={() => setPick(i)} aria-label={`C${i + 1} ${details.cons[i].name}`} aria-pressed={i === pick}>
             <span className="sky-ico"><Img srcs={consIconSources(c, details, i)} /></span>
-            {i >= have && <svg className="sky-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" /></svg>}
+            {have != null && i >= have && <svg className="sky-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" /></svg>}
           </button>
         ))}
       </div>
-      <section className={pick < have ? 'cons' : 'cons off'}>
-        <div className="cons-n">C{pick + 1}{pick < have ? '' : ' · Locked'}</div>
+      <section className={have != null && pick >= have ? 'cons off' : 'cons'}>
+        <div className="cons-n">C{pick + 1}{have != null && pick >= have ? ' · Locked' : ''}</div>
         <b>{k.name}</b>
         <div className="desc"><Rich text={k.desc} /></div>
       </section>
@@ -396,7 +405,8 @@ function Materials({ details, build, materials }) {
   if (!details) return <div className="widget empty muted">No material data for this character yet.</div>;
   const base = build ? talentLevels(build, details).map((t) => t.base) : [1, 1, 1];
   const talents = details.talents.length ? talentCost(details.costs.talent, base) : [];
-  const ascension = ascensionCost(details.costs.ascend, build ? build.ascension : 0);
+  const missingAscension = build && build.ascension == null;
+  const ascension = missingAscension ? [] : ascensionCost(details.costs.ascend, build?.ascension ?? 0);
   const days = [...new Set([...talents, ...ascension].map(([id]) => farmDays(materials[id]?.days) && id))].filter(Boolean);
   return (
     <div className="char-two">
@@ -406,8 +416,9 @@ function Materials({ details, build, materials }) {
       </section>
       <div className="char-stack">
         <section className="widget">
-          <div className="w-head">Ascension <span className="w-note">{build ? `${build.ascension} / 6` : 'From level 1'}</span></div>
-          {ascension.length ? <MatList list={ascension} materials={materials} /> : <div className="muted small">Fully ascended.</div>}
+          <div className="w-head">Ascension <span className="w-note">{!build ? 'From level 1' : missingAscension ? <Dash /> : `${build.ascension} / 6`}</span></div>
+          {missingAscension ? <div className="muted small">Shows after ascension is recorded.</div>
+            : ascension.length ? <MatList list={ascension} materials={materials} /> : <div className="muted small">Fully ascended.</div>}
         </section>
         {days.length > 0 && (
           <section className="widget">
@@ -441,8 +452,8 @@ function About({ details, build, mine, toggle, wished, toggleWish }) {
         )}
         {build && <>
           <div className="kv2"><span>Friendship</span><span>{build.friendship}</span></div>
-          <div className="kv2"><span>Ascension</span><span>{build.ascension} / 6</span></div>
-          <div className="kv2"><span>Constellation</span><span>C{build.cons}</span></div>
+          <div className="kv2"><span>Ascension</span><span>{build.ascension == null ? <Dash /> : `${build.ascension} / 6`}</span></div>
+          <div className="kv2"><span>Constellation</span><span>{build.cons == null ? <Dash /> : `C${build.cons}`}</span></div>
         </>}
       </section>
     </div>
