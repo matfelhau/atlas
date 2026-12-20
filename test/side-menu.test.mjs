@@ -7,6 +7,17 @@ const game = { id: 'g', genre: 'gacha' };
 const menu = menuFor(game, ['characters', 'teams', 'gear'], { characters: 3 });
 const sec = (m, k) => m.sections.find((s) => s.key === k);
 
+test('closedFor applies the same rules as electron/sidemenu.cjs (invalid ids, duplicates, too many keys give [])', async () => {
+  const { closedOk } = (await import('../electron/sidemenu.cjs')).default;
+  const many = Array.from({ length: 13 }, (_, i) => `s${i}`);
+  for (const keys of [['account', '../x'], ['account', 'account'], ['Account'], [''], ['a'.repeat(31)], many]) {
+    assert.equal(closedOk({ g: keys }), false, 'main refuses it');
+    assert.deepEqual(closedFor({ g: keys }, 'g'), [], JSON.stringify(keys));
+  }
+  assert.deepEqual(closedFor({ g: [] }, 'g'), []);
+  assert.deepEqual(closedFor({ g: ['account', 'pulls'] }, 'g'), ['account', 'pulls']);
+});
+
 test('closedFor reads a valid map and gives [] otherwise', () => {
   assert.deepEqual(closedFor({ g: ['play', 'account'] }, 'g'), ['play', 'account']);
   assert.deepEqual(closedFor({ g: ['play'] }, 'other'), []);

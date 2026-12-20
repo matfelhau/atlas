@@ -29,4 +29,4 @@ function withClosed(map, id, keys) {
 
 const SETTINGS = { defaults: { menuClosed: {} }, valid: { menuClosed: closedOk } };
 
-module.exports = { MAX_MENUS, MAX_KEYS, keyOk, closedOk, withClosed, SETTINGS };
+module.exports = { MAX_MENUS, MAX_KEYS, keyOk, keysOk, closedOk, withClosed, SETTINGS };

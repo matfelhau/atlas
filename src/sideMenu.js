@@ -1,3 +1,5 @@
+import shared from '../electron/sidemenu.cjs';
+
 // Side menu model, shared by the wide menu (#166) and the narrow picker (#208). Pure: no React, no DOM.
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -5,7 +7,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export function closedFor(setting, id) {
   if (!isObj(setting) || !Object.hasOwn(setting, id)) return [];
   const keys = setting[id];
-  return Array.isArray(keys) && keys.every((k) => typeof k === 'string') ? keys : []; // one bad entry makes the list invalid, as in electron/sidemenu.cjs
+  return shared.keysOk(keys) ? keys : []; // the same rules as electron/sidemenu.cjs: valid key ids only, no duplicates, at most 12
 }
 
 // { sections: [{ key, label, open, pages, items, shown }], active: { section, item } | null }
