@@ -16,6 +16,7 @@ export const CHANGELOG = [
       { title: 'Safer data', text: 'Atlas waits out locked files and keeps readable backups.' },
     ],
     items: [
+      { type: 'fixed', area: 'Stats and records', text: 'Panels on Overview and Sessions no longer overlap, and All time looks right with little play' },
       { type: 'improved', area: 'Look and feel', text: 'Search fields and the notification bell work better with keyboard and screen readers' },
       { type: 'improved', area: 'Scanner', text: 'The screen scanner is set up per game, ready for Star Rail and Zenless Zone Zero (off for now)' },
       { type: 'fixed', area: 'Scanner', text: 'Uncertain Genshin HP readings go to review even when the number is rounded or split by spaces' },
