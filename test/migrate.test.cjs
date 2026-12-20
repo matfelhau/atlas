@@ -230,7 +230,7 @@ test('endgameLog: older files get an empty store, the fixture keeps its runs and
   assert.deepEqual(EMPTY.endgameLog, {});
   const d = load('0.1.87-endgame-log.json').store.data;
   assert.equal(d.endgameLog.genshin.runs.length, 2);
-  assert.deepEqual(Log.cleanLog(d.endgameLog), d.endgameLog);
+  assert.deepEqual(Log.cleanLog(d.endgameLog).genshin, { ...d.endgameLog.genshin, targets: [] });
   assert.deepEqual(migrate({ endgameLog: [] }).endgameLog, {}, 'a wrong type falls back to an empty store');
 });
 
@@ -547,4 +547,18 @@ test('unknown wearer and pending owner survive cleaning without changing a confi
   assert.deepEqual(history, raw(file).gear.genshin.tracked[0]);
   assert.deepEqual(history.wearers.map(w => w.unknown), [undefined, true]);
   assert.equal(history.pending.unknown, true);
+});
+
+test('First clear and recorded results survive saving and reopening one log', () => {
+  const Log = require('../electron/endgame-log.cjs');
+  const file = '0.1.99-first-clear.json';
+  const { store, dir } = load(file);
+  const all = raw(file).endgameLog;
+  assert.deepEqual(Log.cleanLog(store.data.endgameLog), all);
+  assert.equal(all.genshin.targets[0].attempts.at(-1).won, true);
+  store.data.endgameLog = Log.applyTarget(all, ['genshin'], 'genshin', { undo: 't1' }, 10);
+  store.flush();
+  const after = new Store(dir).data.endgameLog.genshin;
+  assert.equal(after.targets[0].attempts.length, 1);
+  assert.deepEqual(after.runs, all.genshin.runs);
 });

@@ -731,6 +731,19 @@ module.exports.endgameLog = (now = Date.now()) => {
   ].sort((a, b) => b.at - a.at) };
 };
 
+module.exports.firstClear = (now = Date.now()) => {
+  const team = module.exports.TEAMS.abyssA;
+  const attempts = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(now);
+    day.setDate(day.getDate() - (2 - Math.floor(i / 3)));
+    const won = i === 6;
+    const at = won ? now : day.setHours(12, i * 5, 0, 0);
+    const note = won ? 'Swapped one character, burst earlier' : i === 5 ? 'Ran out of shields in the second half' : '';
+    return { at, won, team: won ? [...team.slice(0, 3), 'yelan'] : [...team], note };
+  });
+  return { genshin: { targets: [{ id: 't0', name: 'Spiral Abyss floor 12', attempts }] } };
+};
+
 // Daily commissions and Battle Pass reads for Genshin (idea 101), as electron/daily-read.cjs stores them: 3 of 4 commissions read
 // 20 minutes ago and pass level 41 the same day. Only in memory; it never ticks the stored checklist.
 module.exports.dailyRead = (now = Date.now()) => {
@@ -779,7 +792,16 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
-  if (!require('./endgame-log.cjs').hasRuns(data?.endgameLog, 'genshin')) out.endgameLog = { ...(data?.endgameLog || {}), genshin: module.exports.endgameLog(now) };
+  const log = data?.endgameLog;
+  const sampleRuns = !require('./endgame-log.cjs').hasRuns(log, 'genshin');
+  const sampleTargets = !Array.isArray(log?.genshin?.targets);
+  if (sampleRuns || sampleTargets) {
+    out.endgameLog = { ...log, genshin: {
+      ...log?.genshin,
+      ...(sampleRuns ? module.exports.endgameLog(now) : {}),
+      ...(sampleTargets ? module.exports.firstClear(now).genshin : {}),
+    } };
+  }
   const read = data?.dailyRead?.genshin;
   if (!read?.commissions && !read?.pass && !Object.keys(read?.held || {}).length) out.dailyRead = { ...(data?.dailyRead || {}), genshin: module.exports.dailyRead(now) };
   if (empty(data?.dex?.['petit-planet']?.cats)) out.dex = { ...(data?.dex || {}), 'petit-planet': module.exports.dex(now) };
