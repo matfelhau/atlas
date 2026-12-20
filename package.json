@@ -16,6 +16,7 @@
     "release:sync-notes": "node scripts/release.cjs sync-notes",
     "data:check": "node scripts/data-check.cjs",
     "health": "node scripts/health.cjs",
+    "drift:check": "node scripts/drift-check.mjs",
     "design:check": "node scripts/design/lint.mjs"
   },
   "keywords": [],

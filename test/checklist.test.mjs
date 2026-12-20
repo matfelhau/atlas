@@ -239,7 +239,7 @@ test('overview handles empty and odd input', () => {
 });
 
 test('game checklist validation in the registry', () => {
-  const base = () => ({ id: 'x-game', name: 'X', processes: ['X.exe'], accent: '#112233', features: [] });
+  const base = () => ({ id: 'x-game', name: 'X', processes: ['X.exe'], accent: '#112233', features: [], servers: [{ id: 'europe', name: 'Europe', utcOffset: 1 }] });
   const ok = { reset: EU, daily: [{ id: 'a', label: 'A' }], weekly: [{ id: 'w', label: 'W', day: 1 }] };
   assert.ok(validate({ ...base(), checklist: ok }));
   assert.ok(validate({ ...base(), checklist: { reset: EU, weekly: [{ id: 'w', label: 'W' }] } })); // bare ukentlig er lov

@@ -71,5 +71,5 @@ export const BIG_UNKNOWN_TODO = [
   'src/pages/Livestream.jsx', 'src/pages/Odds.jsx', 'src/pages/PatchChanges.jsx', 'src/pages/Recap.jsx',
   'src/pages/Savings.jsx', 'src/pages/SessionPlan.jsx', 'src/pages/Spending.jsx',
   // Ikke på PR-planen i spec 224, med dynamisk verdi (const unknown / UNKNOWN). Flyttes til PR 3 eller fjernes når de er konvertert.
-  'src/pages/Exploration.jsx', 'src/pages/GameAchievements.jsx', 'src/pages/GearArtifacts.jsx', 'src/pages/PlayedLog.jsx',
+  'src/pages/Exploration.jsx', 'src/pages/GearArtifacts.jsx', 'src/pages/PlayedLog.jsx',
 ];

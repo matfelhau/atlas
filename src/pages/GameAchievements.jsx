@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { categoryRows, kpis, mapRows } from '../gameProgress.js';
+import { StatValue, MissingRow } from '../Missing.jsx';
+import { valueState } from '../missing.js';
 import { uiDate } from '../labels.js';
 
 const date = at => uiDate(at, { day: 'numeric', month: 'short' });
-const unknown = 'Unknown';
+
 
 function Stat({ value, label, chip }) {
   return (
     <div className="stat">
-      <div className="big">{value ?? unknown}</div>
+      <StatValue state={valueState({ value })} />
       <div className="label">{label}</div>
       {chip && <span className="chip">{chip}</span>}
     </div>
@@ -73,17 +75,23 @@ export function GameAchievementsView({ progress, config, regions, rate, save, de
           chip={minPrimos != null && rate > 0 && Math.floor(minPrimos / rate) + ' pulls or more'} />
         <Stat value={total ? Math.round(100 * done / total) + '%' : null} label="Complete" />
       </div>
+      {!categories ? <p className="muted">Add a category to see your progress.</p>
+        : !newSince && <p className="muted">New achievements appear after two readings.</p>}
       <div className="stats">
         <div className="side">
           <div className="widget">
             <div className="w-head">Map progress<span className="w-note">Read from the map screen</span></div>
             {map.map(r => (
               <div key={r.id}>
-                <div className="kv-row">
-                  <span>{r.name}</span>
-                  {r.pct == null ? <span className="muted">{unknown}</span> : <span>{r.pct}%</span>}
-                  {controls('map.' + r.id, r.pct == null ? null : { map: { region: r.id, pct: null } })}
-                </div>
+                {r.pct == null ? (
+                  <MissingRow label={r.name} state={valueState()} action="Set" onAdd={() => setEdit('map.' + r.id)} />
+                ) : (
+                  <div className="kv-row">
+                    <span>{r.name}</span>
+                    <span>{r.pct}%</span>
+                    {controls('map.' + r.id, { map: { region: r.id, pct: null } })}
+                  </div>
+                )}
                 {edit === 'map.' + r.id && <Editor demo={demo} region={r} save={save} close={close} />}
               </div>
             ))}
@@ -91,15 +99,15 @@ export function GameAchievementsView({ progress, config, regions, rate, save, de
           <div className="widget">
             <div className="w-head">How it reads</div>
             {config?.reader ? <p>Open the achievements screen in the game and scroll the category list. Open the map and select a region to read its exploration progress. Atlas reads when the screen stands still. Atlas never clicks for you.</p>
-              : <p>Screen reading for this page is not switched on yet. Type the numbers with Edit.</p>}
-            <span className="muted">{lastAt == null ? 'Last read: Unknown' : 'Last read ' + date(lastAt) + ' ' +
+              : <p>Screen reading for this page is not switched on yet. Enter the numbers manually.</p>}
+            <span className="muted">{lastAt == null ? 'No readings yet' : 'Last read ' + date(lastAt) + ' ' +
               new Date(lastAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
         </div>
         <div className="widget">
           <div className="w-head">Categories<span className="w-note">Read from the achievements screen</span>{!empty && !editor && add}</div>
           {empty && !editor && <div className="empty">No achievement counts yet
-            <span className="muted">Add a category, or open the achievements screen in the game with the scanner on.</span>{add}
+            <span className="muted">{config?.reader ? 'Add a category or open the achievements screen with the scanner on.' : 'Enter your counts from the achievements screen.'}</span>{add}
           </div>}
           {editor}
           {rows.map(row => (
