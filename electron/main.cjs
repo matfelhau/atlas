@@ -486,6 +486,15 @@ function startGenshin(layout, game, shared) {
 // Sagt rett ut på hvert vindu (Electron har dem som standard): en senere endring kan da ikke slå dem av uten at testen ser det (#476).
 const SECURE_PREFS = { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, webviewTag: false };
 
+// Vinduene viser bare appens egen side. Nye vinduer nektes (http(s)-lenker åpnes i nettleseren; andre protokoller
+// kunne startet programmer på PC-en, electron/links.cjs), og siden kan ikke navigere bort fra appen (#476).
+function lockNavigation(contents) {
+  contents.setWindowOpenHandler(({ url }) => { if (isSafeExternal(url)) shell.openExternal(url); return { action: 'deny' }; });
+  // Samme side (Reload-knappen, ruter etter #) er lov; alt annet stoppes.
+  const page = (u) => String(u).split('#')[0];
+  contents.on('will-navigate', (e, url) => { if (page(url) !== page(contents.getURL())) e.preventDefault(); });
+}
+
 function createWindow(hash) {
   const to = typeof hash === 'string' ? TrayPanel.openHash(hash) : null;
   if (win) {
@@ -512,8 +521,7 @@ function createWindow(hash) {
   win.webContents.on('render-process-gone', (_e, d) => logError('crash', `Window closed unexpectedly: ${d.reason} (exit code ${d.exitCode})`, 'window'));
   win.loadFile(path.join(DIST, 'index.html'), to ? { hash: to.slice(1) } : undefined);
   win.once('ready-to-show', () => (SHOT ? win.showInactive() : win.show()));
-  // Bare http(s) åpnes i nettleseren; andre protokoller kunne startet programmer på PC-en (electron/links.cjs).
-  win.webContents.setWindowOpenHandler(({ url }) => { if (isSafeExternal(url)) shell.openExternal(url); return { action: 'deny' }; });
+  lockNavigation(win.webContents);
   // Lukking ødelegger vinduet (frigjør minne); målingen fortsetter fra systemstatusfeltet,
   // med mindre "Keep running in the tray" er slått av.
   win.on('closed', () => {
@@ -552,6 +560,7 @@ function togglePanel() {
       webPreferences: { ...SECURE_PREFS, preload: path.join(__dirname, 'preload.cjs'), spellcheck: false },
     });
     panel.setMenu(null);
+    lockNavigation(panel.webContents);
     panel.loadFile(path.join(DIST, 'index.html'), { hash: '/tray' });
     panel.on('blur', () => panel?.hide());
     panel.on('closed', () => { panel = null; });
@@ -814,9 +823,11 @@ ipcMain.handle('home-shot-pick', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Images', extensions: HomeJournal.SHOT_EXT }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const f = r.filePaths[0];
+  // Sjekk stien før filen røres: en nettverkssti skal ikke engang få en stat (#474).
+  if (!HomeJournal.validShotPath(f)) return null;
   try {
     const st = fs.statSync(f);
-    if (!st.isFile() || st.size > HomeJournal.MAX_SHOT_BYTES || !HomeJournal.validShotPath(f)) return null;
+    if (!st.isFile() || st.size > HomeJournal.MAX_SHOT_BYTES) return null;
     return { path: f, day: HomeJournal.dayOf(st.mtimeMs) };
   } catch {
     return null;

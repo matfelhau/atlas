@@ -9,7 +9,7 @@ const G = require('../electron/gallery.cjs');
 const Store = require('../electron/store.cjs');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const NETWORK = ['\\\\evil\\share\\a.png', '//evil/share/a.png', '\\\\?\\UNC\\evil\\share\\a.png', '\\\\.\\UNC\\evil\\share\\a.png', '\\\\?\\C:\\a.png', '\\/evil/share/a.png'];
+const NETWORK = ['\\\\evil\\share\\a.png', '//evil/share/a.png', '\\\\?\\UNC\\evil\\share\\a.png', '\\\\.\\UNC\\evil\\share\\a.png', '\\\\?\\C:\\a.png', '\\/evil/share/a.png', '/\\evil/share/a.png', '/\\?\\UNC\\evil\\share\\a.png'];
 
 test('#474 validShotPath rejects network and device paths, keeps local ones', () => {
   for (const p of NETWORK) assert.equal(H.validShotPath(p), false, p);
@@ -26,7 +26,7 @@ test('#474 readShot never touches the file system for a stored network path', (t
 });
 
 test('#474 cleanGallery drops network folders from stored or imported data', () => {
-  const folders = ['C:\\Shots', '\\\\evil\\share\\shots', '//evil/share', '\\\\?\\UNC\\evil\\share', '/home/me/shots'];
+  const folders = ['C:\\Shots', '\\\\evil\\share\\shots', '//evil/share', '/\\evil/share', '\\/evil/share', '/\\?\\UNC\\evil\\share', '\\\\?\\UNC\\evil\\share', '/home/me/shots'];
   assert.deepEqual(G.cleanGallery({ folders }).folders, ['C:\\Shots', '/home/me/shots']);
 });
 
@@ -42,6 +42,31 @@ test('#476 every BrowserWindow uses the explicit secure webPreferences', () => {
     assert.match(b, /^webPreferences:\s*\{\s*\.\.\.SECURE_PREFS,/, 'spreads SECURE_PREFS first');
     assert.doesNotMatch(b, /contextIsolation|sandbox|nodeIntegration|webSecurity|webviewTag/, 'and does not override it');
   }
+});
+
+test('#476 both windows refuse new windows and navigation away from the app', () => {
+  const src = read('electron/main.cjs');
+  const lock = src.match(/function lockNavigation\(contents\) \{([^]*?)\n\}/)?.[1] || '';
+  assert.match(lock, /setWindowOpenHandler\([^]*action: 'deny'/);
+  assert.match(lock, /on\('will-navigate', \(e, url\) => \{ if \(page\(url\) !== page\(contents\.getURL\(\)\)\) e\.preventDefault\(\); \}\)/);
+  // The rule itself: same page with another hash is allowed, anything else is stopped.
+  const page = (u) => String(u).split('#')[0];
+  const here = 'file:///C:/Atlas/dist/index.html#/game/nte';
+  assert.equal(page('file:///C:/Atlas/dist/index.html#/') === page(here), true);
+  assert.equal(page('https://evil.example/') === page(here), false);
+  assert.equal(page('file:///C:/Windows/x.html') === page(here), false);
+  assert.match(src, /lockNavigation\(win\.webContents\)/);
+  assert.match(src, /lockNavigation\(panel\.webContents\)/);
+  assert.equal((src.match(/setWindowOpenHandler\(/g) || []).length, 1, 'only through lockNavigation');
+});
+
+test('#474 the picker checks the path before touching the file, and gallery refs use the cleaned folder list', () => {
+  const src = read('electron/main.cjs');
+  const pick = src.slice(src.indexOf("ipcMain.handle('home-shot-pick'"));
+  assert.ok(pick.indexOf('validShotPath(f)') > 0 && pick.indexOf('validShotPath(f)') < pick.indexOf('fs.statSync(f)'));
+  const ipc = read('electron/gallery-ipc.cjs');
+  assert.match(ipc, /current\(id\)\.folders\[ref\.folder\]/);
+  assert.doesNotMatch(ipc, /data\(\)\.gallery\?\.\[id\]\?\.folders\?\.\[ref\.folder\]/);
 });
 
 test('#477 save(): an earlier planned write is kept, a shorter delay brings it forward, one write only', (t) => {
