@@ -33,6 +33,8 @@ import WelcomeBack from '../WelcomeBack.jsx';
 import { filterComing } from '../shelf.js';
 import NextCycle from './NextCycle.jsx';
 import LayoutArea from '../LayoutArea.jsx';
+import { valueState } from '../missing.js';
+import { StatValue } from '../Missing.jsx';
 import WhenYouPlay from '../WhenYouPlay.jsx';
 import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
@@ -336,7 +338,7 @@ export function PullSavingsWidget({ state, now }) {
         <div className="statbar kpis">
           {rows.map((r) => (
             <a key={r.game.id} className="stat" href={r.href}>
-              <div className="big">{r.have === null ? <span className="muted">Unknown</span> : n(r.have)}</div>
+              <StatValue state={valueState({ value: r.have === null ? null : n(r.have) })} />
               <div className="label">{shortGame(r.game)} pulls</div>
               {r.have === null ? (
                 <div className="muted small">No wallet saved. Enter your pulls on the Pulls page.</div>

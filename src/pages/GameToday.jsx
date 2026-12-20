@@ -2,6 +2,8 @@ import { coinsNow, shopRows, fmtCoins } from '../realm.js';
 import { useState } from 'react';
 import { dayKey, clock } from '../time.js';
 import { uiDate } from '../labels.js';
+import { valueState, REASON } from '../missing.js';
+import { Dash, StatValue, PanelNote } from '../Missing.jsx';
 import { commissionsView, passView, confLevel, CONF_LABEL, readText } from '../dailyRead.js';
 import { cards, readyText, confirmedText, parseReady, LABEL_MAX, MAX_LENGTH, OWN_MAX } from '../cooldowns.js';
 
@@ -65,7 +67,7 @@ export function OwnCard({ card, name, act, now, open = false }) {
       )}
       {!card.items.length && (
         <>
-          <div className="muted">Unknown</div>
+          <div><Dash /></div>
           <p className="muted">Nothing entered. Add a timer when you start something in game.</p>
         </>
       )}
@@ -102,7 +104,7 @@ function Cooldowns({ game, entries, checks, setCooldown, now }) {
             </div>
           ) : (
             <>
-              {c.state === 'unknown' && <div className="muted">Unknown</div>}
+              {c.state === 'unknown' && <div><Dash /></div>}
               <div className="kv-row">
                 <span className={c.state === 'unknown' ? 'muted' : undefined}>{readyText(c, now)}</span>
                 {c.state === 'ready' && <span className="chip up">Ready</span>}
@@ -144,13 +146,10 @@ function Held({ text, kind, game, resolve }) {
   );
 }
 
-function NoRead({ hint, scannerOn }) {
-  return (
-    <div className="empty">
-      <span>No read yet</span>
-      <span className="muted">{scannerOn ? hint : 'Turn on the scanner in Settings to read this.'}</span>
-    </div>
-  );
+// Why a daily read is missing: the game has no reader, the scanner is off, or nothing was read yet. One muted line, never a button.
+function NoRead({ hint, scannerOn, game }) {
+  const text = game?.daily?.reader === false ? REASON.reader : scannerOn ? hint : 'Turn on the scanner in Settings to read this.';
+  return <PanelNote text={text} />;
 }
 
 export function CommissionsCard({ game, entry, scannerOn, now, resolve }) {
@@ -161,7 +160,7 @@ export function CommissionsCard({ game, entry, scannerOn, now, resolve }) {
   return (
     <section className="widget">
       <div className="w-head">{d.name}{known && <ReadNote conf={v.conf} at={v.at} now={now} reset={game.checklist?.reset} />}</div>
-      <div className={v.state === 'fresh' ? 'big' : 'big muted'}>{v.state === 'fresh' ? `${v.done}/${v.total}` : 'Unknown'}</div>
+      <StatValue state={valueState({ value: v.state === 'fresh' ? `${v.done}/${v.total}` : null, why: game.daily?.reader === false ? 'reader' : 'add' })} />
       <div className="label">Done today</div>
       {v.state === 'fresh' && (v.left === 0 ? <span className="chip up">All done today</span> : <div>{v.left} left today</div>)}
       {v.state === 'old' && (
@@ -171,7 +170,7 @@ export function CommissionsCard({ game, entry, scannerOn, now, resolve }) {
         </>
       )}
       {v.held && <Held kind="commissions" game={game} resolve={resolve} text={`Read as ${v.held.done}/${v.held.total}. Low confidence.`} />}
-      {!known && !v.held && <NoRead scannerOn={scannerOn} hint="Open the commissions page in the game with the scanner on." />}
+      {!known && !v.held && <NoRead game={game} scannerOn={scannerOn} hint="Open the commissions page in the game with the scanner on." />}
     </section>
   );
 }
@@ -186,7 +185,7 @@ export function PassCard({ game, entry, scannerOn, now, resolve }) {
   return (
     <section className="widget">
       <div className="w-head">{d.name}{known && <ReadNote conf={v.conf} at={v.at} now={now} reset={game.checklist?.reset} />}</div>
-      <div className={known ? 'big' : 'big muted'}>{known ? `Level ${v.level}` : 'Unknown'}</div>
+      <StatValue state={valueState({ value: known ? `Level ${v.level}` : null, why: game.daily?.reader === false ? 'reader' : 'add' })} />
       <div className="label">Level</div>
       {known && (
         <>
@@ -200,7 +199,7 @@ export function PassCard({ game, entry, scannerOn, now, resolve }) {
         </>
       )}
       {v.held && <Held kind="pass" game={game} resolve={resolve} text={`Read as level ${v.held.level}. Low confidence.`} />}
-      {!known && !v.held && <NoRead scannerOn={scannerOn} hint="Open the Battle Pass in the game with the scanner on." />}
+      {!known && !v.held && <NoRead game={game} scannerOn={scannerOn} hint="Open the Battle Pass in the game with the scanner on." />}
     </section>
   );
 }
@@ -233,7 +232,7 @@ function Realm({ game, entry, demo, scannerOn, now }) {
         <div className="w-head">Coins in the teapot{c.state !== 'unknown' && <span className="w-note">{c.full || (c.exact ? 'Exact' : 'Estimate')}</span>}</div>
         {c.state === 'unknown' ? (
           <>
-            <div className="muted">Unknown</div>
+            <div><Dash /></div>
             <div className="muted">{c.text}</div>
           </>
         ) : (
@@ -254,7 +253,7 @@ function Realm({ game, entry, demo, scannerOn, now }) {
         <div className="w-head">Shop this week{old && <span className="w-note">New week: not scanned yet</span>}</div>
         {rows.length === 0 ? (
           <>
-            <div className="muted">Unknown</div>
+            <div><Dash /></div>
             <div className="muted">Open the realm shop in game to read this week's purchases.</div>
           </>
         ) : rows.map((r) => (
