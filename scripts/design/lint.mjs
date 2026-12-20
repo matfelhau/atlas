@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { BUTTON_CLASSES, FONT_SIZES, RADII } from '../../src/design.js';
+import { BUTTON_CLASSES, FONT_SIZES, RADII, BIG_UNKNOWN_TODO } from '../../src/design.js';
 
 // Den åpne <button ...>-taggen fra posisjon i, med klammer telt slik at `=>` i onClick ikke avslutter den.
 export function openTag(src, i) {
@@ -80,6 +80,24 @@ export function auditButtons(src, file = '') {
   return out;
 }
 
+// Elementer med klassen big eller stat-value som har ordet "Unknown" i innholdet (docs/specs/224.md): bruk Dash/StatValue i src/Missing.jsx.
+export function auditUnknown(src, file = '') {
+  const out = [];
+  for (const m of src.matchAll(/<([A-Za-z][\w.]*)\s[^<]*?className=/g)) {
+    const tag = openTag(src, m.index);
+    if (!classTokens(tag).some((t) => t === 'big' || t === 'stat-value')) continue;
+    if (tag.endsWith('/>')) continue;
+    const name = m[1]; let depth = 1; let end = src.length;
+    for (const t of src.slice(m.index + tag.length).matchAll(new RegExp(`<(/?)${name.replace('.', '\\.')}(?=[\\s>/])[^>]*?(/?)>`, 'g'))) {
+      if (t[2] === '/') continue;
+      depth += t[1] ? -1 : 1;
+      if (depth === 0) { end = m.index + tag.length + t.index; break; }
+    }
+    if (/Unknown/.test(src.slice(m.index + tag.length, end))) out.push({ file, line: src.slice(0, m.index).split('\n').length });
+  }
+  return out;
+}
+
 const OVERLAY = /^#(000|fff)([0-9a-f])?$|^#(000000|ffffff)([0-9a-f]{2})?$/i;
 
 // CSS: hex-farger kun i :root (svart/hvitt med gjennomsiktighet er lov som skygge/glans),
@@ -120,13 +138,17 @@ export function auditRepo(root) {
   const buttons = walk(join(root, 'src')).filter((f) => f.endsWith('.jsx'))
     .flatMap((f) => auditButtons(readFileSync(f, 'utf8'), relative(root, f).split('\\').join('/')));
   const css = auditCss(readFileSync(join(root, 'src/styles.css'), 'utf8'));
-  return { buttons, css };
+  const all = walk(join(root, 'src')).filter((f) => f.endsWith('.jsx'))
+    .flatMap((f) => auditUnknown(readFileSync(f, 'utf8'), relative(root, f).split('\\').join('/')));
+  const unknown = all.filter((u) => !BIG_UNKNOWN_TODO.includes(u.file));
+  return { buttons, css, unknown, all };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { buttons, css } = auditRepo(process.cwd());
+  const { buttons, css, unknown } = auditRepo(process.cwd());
+  for (const u of unknown) console.log(`${u.file}:${u.line}  large "Unknown" in a stat: use StatValue from src/Missing.jsx`);
   for (const b of buttons) console.log(`${b.file}:${b.line}  button class not in src/design.js: ${b.classes.join(', ')}`);
   for (const c of css) console.log(`src/styles.css:${c.line}  ${c.kind} ${c.value} is outside the design scale (docs/DESIGN.md)`);
-  if (buttons.length || css.length) process.exit(1);
+  if (buttons.length || css.length || unknown.length) process.exit(1);
   console.log('Design check passed.');
 }

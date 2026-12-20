@@ -48,7 +48,7 @@ test('empty: heading, sub, three cards in the shared classes and Cooldowns above
 
 test('unknown timer: Unknown and the hint in .muted, no w-note', async () => {
   const [exp] = sections(await render(page, props, 'Today'));
-  assert.match(exp, /<div class="muted">Unknown<\/div>/);
+  assert.match(exp, /<div><span class="muted" role="img" aria-label="Unknown">—<\/span><\/div>/);
   assert.match(exp, /<span class="muted">Start it in game, then press Started now\.<\/span>/);
   assert.equal(exp.includes('w-note'), false);
 });

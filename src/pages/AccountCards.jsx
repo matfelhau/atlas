@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { resources, pullsCard, showcase, fromPlan, targetChip } from '../account.js';
 import { charHref } from '../character.js';
 import { reserveValue, num } from '../stamina.js';
+import { valueState } from '../missing.js';
+import { StatValue, MissingRow } from '../Missing.jsx';
 
 
 // Kontokortene på Overview (#91): Resources, Pulls, Showcase og From your plan. Detaljene (build-id-er og plankostnad)
@@ -26,7 +28,7 @@ export function AccountView({ game, mod, feats, state, owned, details = null, no
   const enkaOf = (c) => details?.characters?.[c.id]?.enka;
   const show = hasChars ? showcase(mod.characters, state.builds?.[game.id], owned, 5, enkaOf) : [];
   const steps = hasPlan ? fromPlan(mod, state.plan?.[game.id], details, now) : [];
-  const first = [res && <Resources key="r" res={res} />, pulls && <Pulls key="p" pulls={pulls} rank={game.pulls.ranks?.[5]} />].filter(Boolean);
+  const first = [res && <Resources key="r" res={res} />, pulls && <Pulls key="p" game={game} pulls={pulls} rank={game.pulls.ranks?.[5]} />].filter(Boolean);
   const second = [
     hasChars && <Showcase key="s" game={game} mod={mod} rows={show} loaded={loaded} />,
     hasPlan && <Plan key="f" game={game} steps={steps} />,
@@ -46,12 +48,12 @@ function Resources({ res }) {
       <div className="w-head">Resources<span className="w-note">{s?.seen || ''}</span></div>
       {s && (
         <div className="acct-stamina">
-          <div className="kv-row"><span>{s.label}</span><b>{s.current === null ? 'Unknown' : `${num(s.current)} / ${num(s.max)}`}</b></div>
+          <MissingRow label={s.label} state={valueState({ value: s.current === null ? null : `${num(s.current)} / ${num(s.max)}` })} action="Set" href="#/" />
           <div className={`meter${s.lost ? ' over' : ''}`}><i style={{ width: `${s.pct}%` }} /></div>
           {s.text && <div className="muted small">{s.text}</div>}
           {s.reserve && (
             <>
-              <div className="kv-row"><span>{s.reserve.name}</span><b>{reserveValue(s.reserve, 'Unknown')}</b></div>
+              <MissingRow label={s.reserve.name} state={valueState({ value: s.reserve.set ? reserveValue(s.reserve, '') : null })} action="Set" />
               {s.reserve.text && <div className="muted small">{s.reserve.text}</div>}
             </>
           )}
@@ -64,7 +66,7 @@ function Resources({ res }) {
   );
 }
 
-function Pulls({ pulls, rank = 'top-rank' }) {
+function Pulls({ game, pulls, rank = 'top-rank' }) {
   const t = pulls.target;
   const [tone, label] = targetChip(t);
   return (
@@ -72,7 +74,7 @@ function Pulls({ pulls, rank = 'top-rank' }) {
       <div className="w-head">Pulls</div>
       <div className="acct-pulls">
         <div className="acct-pity">
-          <div className="big">{pulls.pity === null ? 'Unknown' : pulls.pity}</div>
+          <StatValue state={valueState({ value: pulls.pity === null ? null : String(pulls.pity) })} />
           <div className="label">of {pulls.hard} pity</div>
           <div className="meter"><i style={{ width: `${pulls.pct}%` }} /></div>
         </div>
@@ -80,7 +82,7 @@ function Pulls({ pulls, rank = 'top-rank' }) {
           {pulls.guaranteed !== null && (
             <div className="kv-row"><span>Next {rank}</span><span className={`chip${pulls.guaranteed ? ' up' : ''}`}>{pulls.guaranteed ? 'Guaranteed' : '50/50'}</span></div>
           )}
-          <div className="kv-row"><span>Saved</span><b>{pulls.have === null ? 'Unknown' : `${pulls.have} pulls`}</b></div>
+          <MissingRow label="Saved" state={valueState({ value: pulls.have === null ? null : `${pulls.have} pulls` })} action="Add pulls" href={`#/game/${game.id}/pulls`} />
           {t && <div className="kv-row"><span>First wishlist target</span><span>{t.name} <span className={`chip${tone ? ` ${tone}` : ''}`}>{label}</span></span></div>}
         </div>
       </div>

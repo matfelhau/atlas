@@ -103,3 +103,19 @@ test('When you play keeps its heading on one line and wraps the note under the g
   assert.match(css, /\.when \.heat-note \{[^}]*white-space: normal/);
   assert.match(css, /\.area-empty \{/);
 });
+
+// Pages without data (docs/specs/224.md): no new large "Unknown" in a stat.
+test('auditUnknown flags a big or stat-value element with the word Unknown, also nested', async () => {
+  const { auditUnknown } = await import('../scripts/design/lint.mjs');
+  const src = 'a\n<div className="big muted">Unknown</div>\n<div className="big">{x ? <span className="muted">Unknown</span> : 1}</div>\n<b className="stat-value">{v ?? \'Unknown\'}</b>\n<div className="big">12</div>\n<span className="chip">Unknown owner</span>\n<div className={v ? \'big\' : \'big muted\'}><Dash /></div>';
+  assert.deepEqual(auditUnknown(src, 'X.jsx'), [{ file: 'X.jsx', line: 2 }, { file: 'X.jsx', line: 3 }, { file: 'X.jsx', line: 4 }]);
+  assert.deepEqual(auditUnknown('<div className="big"><div className="x">1</div></div>\n<p>Unknown</p>'), []);
+});
+
+test('no file outside BIG_UNKNOWN_TODO has a large Unknown, and every file in it still does', async () => {
+  const { BIG_UNKNOWN_TODO } = await import('../src/design.js');
+  const { unknown, all } = auditRepo(root);
+  assert.deepEqual(unknown, [], 'use Dash and StatValue from src/Missing.jsx instead of a large Unknown');
+  const files = new Set(all.map((u) => u.file));
+  for (const f of BIG_UNKNOWN_TODO) assert.ok(files.has(f), `${f} no longer has a large Unknown: remove it from BIG_UNKNOWN_TODO`);
+});
