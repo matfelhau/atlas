@@ -72,3 +72,20 @@ test('applyLoadout refuses a ninth slot', () => {
   assert.equal(L.applyLoadout(all, ids, 'genshin', 'extra', value()), null);
   assert.ok(L.applyLoadout(all, ids, 'genshin', 's0', value()));
 });
+
+test('prototype names are rejected as game, slot and character keys', () => {
+  const evil = JSON.parse('{"__proto__":{"abyssA":{"at":1,"gear":{}}},"genshin":{"constructor":{"at":1,"gear":{"raiden":{"at":1,"relics":[]}}},"prototype":{"at":1,"gear":{}}}}');
+  assert.deepEqual(L.cleanLoadouts(evil), {});
+  const gear = JSON.parse(JSON.stringify({ x: 1 }).replace('{"x":1}', '{"__proto__":{"at":1,"relics":[{"slot":"sands"}]},"raiden":{"at":5,"relics":[]}}'));
+  assert.deepEqual(L.cleanLoadouts({ genshin: { abyssA: { at: 1, gear } } }), {});
+  for (const slot of ['constructor', 'prototype', '__proto__']) assert.equal(L.applyLoadout({}, ids, 'genshin', slot, value()), null);
+  assert.equal(L.applyLoadout({}, ['__proto__', 'constructor'], 'constructor', 'abyssA', value()), null);
+  assert.equal(L.applyLoadout({}, ids, 'genshin', 'constructor', null), null);
+});
+
+test('applyLoadout counts only own slots toward the limit', () => {
+  const full = {};
+  for (let i = 0; i < L.MAX_SLOTS; i++) full['s' + i] = value();
+  assert.equal(L.applyLoadout({ genshin: full }, ids, 'genshin', 'toString', value()), null);
+  assert.ok(L.applyLoadout({ genshin: full }, ids, 'genshin', 's0', value()));
+});

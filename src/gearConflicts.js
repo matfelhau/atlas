@@ -87,7 +87,7 @@ export const rowTitle = (relic) => [relic.setName || 'Unknown set', slotName(rel
 export function snapshot(ids, builds, now) {
   const gear = {};
   for (const id of ids || []) {
-    if (!id || Object.keys(gear).length >= MAX_CHARS) continue;
+    if (!id || Object.keys(gear).length >= MAX_CHARS || builds?.[id]?.demo === true) continue;
     const seen = new Set();
     const relics = (builds?.[id]?.relics || []).map((r) => shared.cleanRelic(r)).filter((r) => r && !seen.has(r.slot) && seen.add(r.slot));
     if (relics.length) gear[id] = { at: scanTime(builds[id]), relics };

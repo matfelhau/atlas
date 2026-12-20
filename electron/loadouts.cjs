@@ -60,7 +60,7 @@ function cleanLoadouts(all) {
     if (!safeKey(gameId) || !plain(slots)) continue;
     const kept = {};
     for (const key of Object.keys(slots)) {
-      if (!KEY.test(key) || Object.keys(kept).length >= MAX_SLOTS) continue;
+      if (!KEY.test(key) || !safeKey(key) || Object.keys(kept).length >= MAX_SLOTS) continue;
       const clean = cleanLoadout(slots[key]);
       if (clean) kept[key] = clean;
     }
@@ -71,7 +71,7 @@ function cleanLoadouts(all) {
 
 // Gives the new map, or null when the game, the slot key or the value is invalid (nothing is stored then). value null removes the slot.
 function applyLoadout(all, gameIds, gameId, slot, value) {
-  if (!Array.isArray(gameIds) || !gameIds.includes(gameId) || typeof slot !== 'string' || !KEY.test(slot)) return null;
+  if (!Array.isArray(gameIds) || !gameIds.includes(gameId) || !safeKey(gameId) || typeof slot !== 'string' || !KEY.test(slot) || !safeKey(slot)) return null;
   const base = cleanLoadouts(all);
   const mine = { ...(base[gameId] || {}) };
   if (value === null) {
@@ -79,7 +79,7 @@ function applyLoadout(all, gameIds, gameId, slot, value) {
   } else {
     const clean = cleanLoadout(value, true);
     if (!clean) return null;
-    if (!(slot in mine) && Object.keys(mine).length >= MAX_SLOTS) return null;
+    if (!Object.hasOwn(mine, slot) && Object.keys(mine).length >= MAX_SLOTS) return null;
     mine[slot] = clean;
   }
   const next = { ...base };

@@ -31,7 +31,7 @@ export function GearCheckView({ check, slots, names, words, saved = {}, sample =
           <div><b>{s.title}</b><div><span className="muted">{savedText(saved[s.key])}</span></div></div>
           <span>
             <button className="btn small" disabled={sample} onClick={() => on.save(s.key)}>Save current gear</button>
-            {saved[s.key] && <button className="text-btn" onClick={() => on.clear(s.key)}>Clear saved gear</button>}
+            {saved[s.key] && <button className="text-btn" disabled={sample} onClick={() => on.clear(s.key)}>Clear saved gear</button>}
           </span>
         </div>
       ))}

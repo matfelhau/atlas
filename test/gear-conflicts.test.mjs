@@ -169,6 +169,12 @@ test('snapshot leaves out a member without a build and returns null when nobody 
   assert.equal(snapshot([], builds, 1), null);
 });
 
+test('snapshot skips demo builds so sample gear is never saved', () => {
+  const builds = { raiden: build([relic()], 5, { demo: true }), xiangling: build([relic()], 6) };
+  assert.deepEqual(snapshot(['raiden', 'xiangling'], builds, 9), { at: 9, gear: { xiangling: { at: 6, relics: [shared.cleanRelic(relic())] } } });
+  assert.equal(snapshot(['raiden'], builds, 9), null);
+});
+
 test('savedText: saved with a fixed date, or not saved', () => {
   const at = new Date(2026, 11, 18, 21, 40).getTime();
   assert.equal(dateText(at), '18 Dec 21:40');

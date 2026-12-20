@@ -55,6 +55,8 @@ test('sample teams disable saving and say so', async () => {
   const html = await view(check(two, []), { sample: true });
   assert.equal((html.match(/<button class="btn small" disabled=""/g) || []).length, 2);
   assert.match(html, /Sample teams\. Pick your own teams to save gear\./);
+  const saved = await view(check(two, []), { sample: true, saved: { abyssA: { at: 1, gear: {} } } });
+  assert.match(saved, /<button class="text-btn" disabled="">Clear saved gear<\/button>/);
 });
 
 test('unknown members are named', async () => {
