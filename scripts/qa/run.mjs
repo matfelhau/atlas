@@ -29,8 +29,15 @@ const MAX_PAGES = Number(opt('--max')) || 250;
 const BUDGET = JSON.parse(fs.readFileSync(path.join(HERE, 'scripts/qa/budget.json'), 'utf8'));
 
 // Ny, tom datamappe per start: som en helt ny bruker.
+const homes = []; const apps = [];
+// Kaster en sjekk: lukk Electron-vinduene vi startet før vi avslutter med feil, så ingen prosess blir hengende i CI (#480).
+process.on('uncaughtException', async (e) => { console.error(e); await Promise.allSettled(apps.map((a) => a.close())); process.exit(1); });
+// Rydd opp datamappene fra denne kjøringen når prosessen avsluttes, også etter en feil (#480).
+process.on('exit', () => { for (const dir of homes) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); });
+
 async function launch({ data } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-qa-'));
+  homes.push(home);
   if (data) fs.writeFileSync(path.join(home, 'atlas-data.json'), JSON.stringify(data));
   const t0 = Date.now();
   const app = await electron.launch({
@@ -38,6 +45,7 @@ async function launch({ data } = {}) {
     cwd: ROOT,
     env: { ...process.env, XDG_CONFIG_HOME: home, APPDATA: home, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' },
   });
+  apps.push(app);
   const page = await app.firstWindow();
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });

@@ -15,6 +15,7 @@ import { SETTINGS_SECTIONS } from '../nav.js';
 import { backupLabel, backupSummary, chooseBackup, pinBackup } from '../backups.js';
 import RestorePreview from '../RestorePreview.jsx';
 import StoragePanel from '../StoragePanel.jsx';
+import ResetsPanel from '../ResetsPanel.jsx';
 import { summaryText } from '../storage.js';
 import { errorLogText, report } from '../errorlog.js';
 import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
@@ -29,7 +30,9 @@ const UPDATE_TEXT = {
   error: () => 'Could not check for updates. Atlas will try again later.',
 };
 
-export default function Settings({ state, section = 'general', restore = false, storage = false, toggleFavourite }) {
+const ALIAS = { 'day-starts': 'resets' };
+
+export default function Settings({ state, section = 'general', restore = false, storage = false, resets = false, toggleFavourite }) {
   const [query, setQuery] = useState('');
   const backups = state.backups || [];
   const [pick, setPick] = useState('');
@@ -87,8 +90,9 @@ export default function Settings({ state, section = 'general', restore = false, 
       <select className="btn" aria-label="Join short breaks" value={s.mergeGap} onChange={(e) => set('mergeGap', Number(e.target.value))}>
         {settingsLib.GAP_CHOICES.map((m) => <option key={m} value={m}>{m ? `Under ${m} min` : 'Off'}</option>)}
       </select>) },
-    { id: 'rollover', section: 'tracking', title: 'Day starts at', text: 'When a new day begins for daily things. Play after midnight but before this hour can still count for the day before. Saved now; day views will use it step by step.', control: (
-      <HourSelect label="Day starts at" value={s.dayRollover} onChange={(v) => set('dayRollover', v)} />) },
+
+    { id: 'resets', section: 'games', title: 'Server and resets', text: 'When each game resets on your clock, which server it uses and when your day starts.', control: (
+      <button className="btn" onClick={() => { location.hash = resets ? '#/settings/games' : '#/settings/games/resets'; }}>{resets ? 'Hide resets' : 'Show resets'}</button>) },
 
     { id: 'shortcuts', section: 'interface', title: 'Keyboard shortcuts', text: 'See every shortcut. You can also press ? anywhere.', control: (
       <button className="btn" onClick={() => window.dispatchEvent(new Event('atlas:shortcuts'))}>Show shortcuts</button>) },
@@ -158,7 +162,9 @@ export default function Settings({ state, section = 'general', restore = false, 
     ...EXTRA_ROWS,
   ];
 
-  const hits = useMemo(() => filterRows(rows, query), [rows.map((r) => r.id + r.text).join('|'), query]);
+  const found = useMemo(() => filterRows(rows, query), [rows.map((r) => r.id + r.text).join('|'), query]);
+  // A hit on a search-only entry (day-starts) shows the row that holds the setting.
+  const hits = useMemo(() => { const ids = new Set(found.map((r) => ALIAS[r.id] || r.id)); return rows.filter((r) => ids.has(r.id) && !ALIAS[r.id]); }, [found]);
   const searching = query.trim() !== '';
   const counts = countBySection(searching ? hits : []);
   const shown = hits.filter((r) => r.section === section && r.id !== 'add-game' && r.id !== 'find-installed');
@@ -200,6 +206,7 @@ export default function Settings({ state, section = 'general', restore = false, 
                   <Row title={r.label || r.title} text={r.detail ?? r.text}>{r.control}</Row>
                   {r.id === 'restore' && restore && gone && <div className="empty"><span>The backup you were previewing is no longer available.</span><span className="muted">Atlas removes the oldest copies. Choose another backup. Nothing was changed.</span></div>}
                   {r.id === 'restore' && restore && chosen && <RestorePreview name={chosen} games={state.games} onCancel={() => { location.hash = '#/settings/data'; }} />}
+                  {r.id === 'resets' && resets && <ResetsPanel state={state} onClose={() => { location.hash = '#/settings/games'; }} />}
                   {r.id === 'storage' && storage && <StoragePanel onPreview={(name) => { setPick(name); location.hash = '#/settings/data/restore'; }} onClose={() => { location.hash = '#/settings/data'; }} />}
                 </Fragment>
               ))}

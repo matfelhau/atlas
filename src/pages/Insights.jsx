@@ -29,7 +29,7 @@ export function InsightsShell({ view, views = INSIGHTS_VIEWS, closed = [], onTog
         <div className="ws">
           <SideMenu menu={menu} current={view} label="Insights sections" closed={closed} onToggle={onToggle} />
           <div className="ws-body">
-            {entry && <div className="ws-head"><span className="ws-crumb">{section.label}</span><h2>{entry.label}</h2></div>}
+            {entry && <div className="ws-head"><h2>{entry.label}</h2></div>}
             {body}
           </div>
         </div>

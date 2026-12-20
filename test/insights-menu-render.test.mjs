@@ -38,7 +38,7 @@ test('Insights shows grouped links with nine views and marks Roadmap', async () 
   assert.deepEqual([...html.matchAll(/class="ws-label"><button[^>]*><svg.*?<\/svg><span>([^<]+)/g)].map((m) => m[1]), ['Reports', 'Play', 'Ahead']);
   assert.deepEqual([...html.matchAll(/href="#\/insights\/([^"]+)"/g)].map((m) => m[1]), ['report', 'wrapped', 'resolutions', 'compare', 'timeline', 'shift', 'first30', 'roadmap', 'pulls']);
   assert.deepEqual(active(html), ['#/insights/roadmap']);
-  assert.match(html, /class="ws-crumb">Ahead<\/span><h2>Roadmap<\/h2>/);
+  assert.match(html, /<div class="ws-head"><h2>Roadmap<\/h2><\/div>/);
   assert.match(html, /class="insights-body">Content</);
 });
 
