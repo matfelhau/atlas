@@ -93,10 +93,10 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       <div className="ws">
         <SideMenu menu={menu} current={current} label={`${game.name} sections`} />
         <div className="ws-body">
-          {entry && <div className="ws-head"><span className="ws-crumb">{section?.label}</span><h2>{entry.label}</h2></div>}
+          {entry && <div className="ws-head"><h2>{entry.label}</h2></div>}
           {entry?.views.length > 0 && (
             <div className="tabs">
-              {entry.views.map((v) => <a key={v.key} href={v.href} className={v.key === view ? 'on' : ''}>{v.label}</a>)}
+              {entry.views.map((v) => <a key={v.key} href={v.href} className={v.key === view ? 'on' : ''} aria-current={v.key === view ? 'page' : undefined}>{v.label}</a>)}
             </div>
           )}
 
