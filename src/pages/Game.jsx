@@ -25,6 +25,7 @@ import Exploration from './Exploration.jsx';
 import Endgame from './Endgame.jsx';
 import ModeRuns from './ModeRuns.jsx';
 import GearWeapons from './GearWeapons.jsx';
+import { followSource } from '../gear.js';
 import GearArtifacts from './GearArtifacts.jsx';
 import GearRolls from './GearRolls.jsx';
 import GameToday from './GameToday.jsx';
@@ -137,7 +138,10 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'gear' && view === 'rolls' ? (
         <GearRolls game={game} state={state} mod={mod} setGear={setGear} />
       ) : current === 'gear' ? (
-        <GearArtifacts game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} pieces={state.gear?.[game.id]?.pieces || []} runs={state.gear?.[game.id]?.runs || []} removePiece={(id) => setGear(game.id, { removePiece: id })} removeRun={(at) => setGear(game.id, { removeRun: at })} />
+        <GearArtifacts view={view} gearDemo={{ ...state.gearDemo, builds: !!state.builds?.[game.id]?.demo }} tracked={state.gear?.[game.id]?.tracked || []}
+          follow={(request, rowId) => setGear(game.id, request, followSource(state, game.id, rowId))} unfollow={id => setGear(game.id, { unfollow: id })}
+          link={id => setGear(game.id, { link: id })} reject={id => setGear(game.id, { reject: id })}
+          game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} pieces={state.gear?.[game.id]?.pieces || []} runs={state.gear?.[game.id]?.runs || []} removePiece={(id) => setGear(game.id, { removePiece: id })} removeRun={(at) => setGear(game.id, { removeRun: at })} />
       ) : current === 'teams' ? (
         <Teams gameId={game.id} builds={state.builds?.[game.id]} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
       ) : current === 'versions' && view === 'recap' ? (

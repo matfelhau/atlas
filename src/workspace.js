@@ -25,6 +25,7 @@ const TEMPLATES = {
       { key: 'gear', label: 'Gear', needs: ['gear', 'rolls'], views: [
         { key: 'weapons', label: 'Weapons', needs: 'gear' },
         { key: 'artifacts', label: 'Artifacts', needs: 'gear' },
+        { key: 'history', label: 'Upgrade history', needs: 'gear', gameId: 'genshin' },
         { key: 'rolls', label: 'Substat rolls', needs: 'rolls' },
       ] },
       { key: 'collection', label: 'Collection', needs: 'characters' },
@@ -121,7 +122,7 @@ export function menuFor(game, features, counts = {}) {
       if (!has(game, features, p.needs)) continue;
       let views = [];
       if (p.views) {
-        views = p.views.filter((v) => has(game, features, v.needs)).map((v) => ({
+        views = p.views.filter((v) => (!v.gameId || game.id === v.gameId) && has(game, features, v.needs)).map((v) => ({
           key: v.key,
           label: menuLabel(game, v),
           href: `${base(game)}/${p.key}/${v.key}`,
