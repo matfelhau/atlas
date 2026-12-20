@@ -52,8 +52,11 @@ test('todayList on demo state: a Do first row, two game columns and a streak', a
   assert.ok(t.doFirst.rows.length >= 1, 'a Do first row');
   assert.ok(t.games.length >= 2, `${t.games.length} columns`);
   // Demo sessions are made relative to the real clock, so look for a streak on any of the last 14 days.
+  // Always at noon: a streak warning goes away once that day's demo session is played, so in the evening
+  // fewer days show one and the count depended on when the test ran (6 of 14 after 19:00 Oslo time).
   const all = demo();
-  const real = Date.now();
+  const today = new Date();
+  const real = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12).getTime();
   const streaks = Array.from({ length: 14 }, (_, k) => real - k * 24 * 3600e3).filter((at) => {
     const s = { ...demoState(at), sessions: all.filter((x) => x.start < at) };
     const r = todayList(s, mods, at, details);
