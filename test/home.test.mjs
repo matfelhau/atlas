@@ -256,3 +256,15 @@ test('headNote: with reset, without reset, zero total', () => {
   assert.equal(headNote({ done: 0, total: 0, weeklyReset: 5 }), '');
   assert.equal(headNote(), '');
 });
+
+test('todayList: a hidden game is not in Do first or the round order, even when saved first', async () => {
+  const { todayOrder: order } = await import('../src/home.js');
+  const state = mk({ shelf: { hsr: { status: 'dropped', at: SUN } }, settings: { roundOrder: ['hsr', 'genshin'] } });
+  const visibleOnly = todayList(mk({ games: [gi] , settings: { roundOrder: ['genshin'] } }), mods, SUN, {}, { max: 20 });
+  const t = todayList(state, mods, SUN, {}, { max: 20 });
+  assert.ok(!t.doFirst.rows.some((r) => r.game === 'hsr' || r.act?.gameId === 'hsr'), 'no hsr row in Do first');
+  assert.deepEqual(t.doFirst.rows.map((r) => r.key), visibleOnly.doFirst.rows.map((r) => r.key));
+  assert.deepEqual(order(state, SUN), ['genshin'], 'start order drops the hidden game');
+  assert.equal(t.round.startable, true);
+  assert.deepEqual(order(mk({ shelf: { hsr: { status: 'dropped', at: SUN }, genshin: { status: 'dropped', at: SUN } }, settings: { roundOrder: ['hsr', 'genshin'] } }), SUN), []);
+});

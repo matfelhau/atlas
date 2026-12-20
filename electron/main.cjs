@@ -1126,7 +1126,9 @@ ipcMain.handle('set-setting', (_e, key, value) => { if (key === 'gamePaths' && !
 // shell.openPath uten argumenter er den eneste måten et spill startes på, og bare herfra.
 const roundIds = (fallback) => {
   const ids = games.filter((g) => g.checklist).map((g) => g.id);
-  const saved = settings.read(store.data).roundOrder.filter((id) => ids.includes(id));
+  // The renderer's order only lists shown games (hidden/shelved ones are dropped there, src/round.js), so it also limits the saved order.
+  const shown = Round.validOrder(fallback) ? fallback : null;
+  const saved = settings.read(store.data).roundOrder.filter((id) => ids.includes(id) && (!shown || shown.includes(id)));
   if (saved.length) return saved;
   return Round.validOrder(fallback) ? fallback.filter((id) => ids.includes(id)) : ids; // standardrekkefølgen regnes ut i rendereren (src/round.js)
 };

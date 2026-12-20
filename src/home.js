@@ -59,6 +59,10 @@ export function headNote({ done, total, weeklyReset } = {}) {
 
 const STREAK_LINES = 2;
 
+const shownGames = (state, now) => (Array.isArray(state?.games) ? state.games : []).filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
+// The round order Today starts from: the saved or default order without hidden or shelved games.
+export const todayOrder = (state, now = Date.now()) => roundOrder({ ...state, games: shownGames(state, now) }, now);
+
 // Everything the Today widget on Home shows (spec 215), from state that already exists.
 // One status source (Maya M47): checklist ticks are read through overview(), like Busy day and the tray.
 // A weekly item that is a shown Do first row has first: true and is not repeated in its column (the count still includes it).
@@ -67,8 +71,9 @@ export function todayList(state, mods = {}, now = Date.now(), details = {}, { ma
   state = { ...state, games }; // helpers below read state.games
   const shown = games.filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
   const shownIds = new Set(shown.map((g) => g.id));
+  const vs = { ...state, games: shown }; // hidden and shelved games take no part in Do first or the round order
 
-  const d = doNow(state, mods, now, Infinity, details);
+  const d = doNow(vs, mods, now, Infinity, details);
   // The "n dailies left" summary rows are dropped: those items are listed right below, per game.
   const all = d.rows.filter((r) => r.kind !== 'daily');
   const rows = expanded ? all : all.slice(0, max);
@@ -109,6 +114,6 @@ export function todayList(state, mods = {}, now = Date.now(), details = {}, { ma
     hidden: doFirst.hidden && !columns.length && !streaks.length,
     done: ov.done, total: ov.total, weeklyReset: ov.weeklyReset,
     doFirst, games: columns, streaks,
-    round: { active, over, startable: !active && roundOrder(state, now).length > 0, summary: over ? summaryText(round) : null },
+    round: { active, over, startable: !active && roundOrder(vs, now).length > 0, summary: over ? summaryText(round) : null },
   };
 }

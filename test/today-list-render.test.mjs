@@ -23,7 +23,7 @@ const noop = () => {};
 const on = { act: noop, tick: noop, more: noop, start: noop, launch: noop, skip: noop, end: noop, setPath: noop, edit: noop, done: noop, toggle: noop, move: noop };
 const state = (o = {}) => ({ games: [gi, sr], checklist: ticked, plan: {}, events: {}, eventFeed: {}, sessions: [], ...o });
 const view = (s, now = SUN, extra = {}, opts) => render(page, { data: todayList(s, mods, now, {}, opts), edit: [], editing: false, pathError: '', on, ...extra }, 'TodayListView');
-const labels = (html) => [...html.matchAll(/<div class="check-sub"><span>([^<]*)<\/span>/g)].map((m) => m[1]);
+const labels = (html) => [...html.matchAll(/<div class="check-sub"><span class="muted">([^<]*)<\/span>/g)].map((m) => m[1]);
 
 test('first run with no checklist game renders nothing', async () => {
   assert.equal(await view(state({ games: [plain], checklist: undefined })), '');
@@ -48,11 +48,11 @@ test('one widget with the head Today, a note, small buttons in the head and no p
 test('section labels: Do first before Per game, with the count on the right', async () => {
   const html = await view(state());
   assert.deepEqual(labels(html).slice(0, 2), ['Do first', 'Per game']);
-  assert.match(html, /<span>Do first<\/span><span>4 things<\/span>/);
-  assert.match(html, /<span>Daily<\/span><span>Resets \d\d:\d\d<\/span>/);
-  assert.match(html, /<span>Weekly<\/span><span>Resets Mon \d\d:\d\d<\/span>/);
+  assert.match(html, /<span class="muted">Do first<\/span><span class="muted">4 things<\/span>/);
+  assert.match(html, /<span class="muted">Daily<\/span><span class="muted">Resets \d\d:\d\d<\/span>/);
+  assert.match(html, /<span class="muted">Weekly<\/span><span class="muted">Resets Mon \d\d:\d\d<\/span>/);
   const one = await view(state({ games: [{ ...gi, checklist: { ...gi.checklist, weekly: [gi.checklist.weekly[0]] } }] }));
-  assert.match(one, /<span>1 thing<\/span>/);
+  assert.match(one, /<span class="muted">1 thing<\/span>/);
 });
 
 test('Do first: three rows with a small button, the rest behind a text button that toggles', async () => {
@@ -82,7 +82,7 @@ test('shown once: a weekly in a Do first row is not repeated in its column, but 
 
 test('calm line is muted text, with no calm class', async () => {
   const html = await view(state(), MON);
-  assert.match(html, /<span>Do first<\/span><\/div><p class="muted">Nothing urgent\.<\/p>/);
+  assert.match(html, /<span class="muted">Do first<\/span><\/div><p class="muted">Nothing urgent\.<\/p>/);
   assert.equal(classes(html).has('do-now-row'), false);
   assert.equal(html.includes('calm'), false);
 });
@@ -209,4 +209,9 @@ test('M30: Spent does not claim; the act is spent, and the claim row is back aft
   const after = setLeft(user, { id: spend.act.eventId, name: spend.act.name, end: spend.act.end }, 'no', SUN);
   assert.deepEqual(after.claimed, []);
   assert.equal(rowsOf(after)[0].title, 'Claim Test run rewards');
+});
+
+test('section labels use the muted class so they pass colour contrast', async () => {
+  const html = await view(state());
+  assert.match(html, /<div class="check-sub"><span class="muted">Do first<\/span>/);
 });

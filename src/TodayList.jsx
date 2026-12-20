@@ -6,7 +6,7 @@ import { shortGame } from './labels.js';
 import { resetLabel, resetTime } from './checklist.js';
 import { Toggle } from './settingsParts.jsx';
 import { editList, moveId, order } from './round.js';
-import { todayList, headNote } from './home.js';
+import { todayList, headNote, todayOrder } from './home.js';
 
 const BUTTON = { pass: 'Mark collected', weekly: 'Done', event: 'Claimed', shop: 'Spent', upgrade: 'Open plan' };
 const CHIP = { done: 'chip up', running: 'chip strong', current: 'chip', skipped: 'chip', failed: 'chip down' };
@@ -15,7 +15,7 @@ const CHIP_TEXT = { running: 'Running', current: 'Next', skipped: 'Skipped', fai
 const thing = (n) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 
 // Part label: label on the left, plain text on the right.
-const Label = ({ left, right }) => <div className="check-sub"><span>{left}</span>{right !== undefined && <span>{right}</span>}</div>;
+const Label = ({ left, right }) => <div className="check-sub"><span className="muted">{left}</span>{right !== undefined && <span className="muted">{right}</span>}</div>;
 
 function Column({ c, round, on }) {
   const { game, round: r } = c;
@@ -136,7 +136,7 @@ export default function TodayList({ state, setPass, setCheck, setEvents }) {
   };
   const on = {
     act, tick: setCheck, more: () => setExpanded((x) => !x),
-    start: () => window.atlas.round('start', null, order(state, now)),
+    start: () => window.atlas.round('start', null, todayOrder(state, now)),
     launch: (id) => window.atlas.round('launch', id),
     skip: (id) => window.atlas.round('skip', id),
     end: () => window.atlas.round('end'),
