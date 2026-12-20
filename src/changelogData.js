@@ -16,6 +16,7 @@ export const CHANGELOG = [
       { title: 'Safer data', text: 'Atlas waits out locked files and keeps readable backups.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Log attempts in Genshin Endgame and compare your first clear with your last failed team' },
       { type: 'new', area: 'Characters', text: 'Follow a Genshin artifact to see how its substats change as you level it' },
       { type: 'improved', area: 'Games', text: 'Star Rail characters show as portrait cards like Genshin, and a click marks them owned' },
       { type: 'fixed', area: 'Look and feel', text: 'The notification bell opens its panel again, also with larger text and an update waiting' },

@@ -240,7 +240,8 @@ function state() {
     storyDemo,
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
     endgameLog: EndgameLog.cleanLog(dd.endgameLog || store.data.endgameLog), // resultater lest fra endgame-skjermen, per spill (electron/endgame-log.cjs); demo-rader bare i minnet
-    endgameLogDemo: dd.endgameLog ? ['genshin'] : [], // spill der loggen over er demo-data
+    endgameLogDemo: dd.endgameLog && !EndgameLog.hasRuns(store.data.endgameLog, 'genshin') ? ['genshin'] : [],
+    endgameTargetsDemo: dd.endgameLog && !Array.isArray(store.data.endgameLog?.genshin?.targets) ? ['genshin'] : [],
     dexDemo: !!dd.dex, // Collections viser eksempeltall (skrivebeskyttet i siden)
     dex: Dex.cleanAll(dd.dex || store.data.dex, games), // samlingsbok-tall per spill (electron/dex.cjs); demo-rader bare i minnet
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
@@ -961,6 +962,15 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   if (!next) return false;
   store.data.bag = next;
   store.save();
+  return true;
+});
+// First clear: only main assigns permanent IDs, timestamps and saved team members.
+ipcMain.handle('set-endgame-target', (_e, gameId, value) => {
+  const next = EndgameLog.saveTarget(store.data.endgameLog, games, gameId, value, Date.now(), store.data.teams?.[gameId]);
+  if (!next) return false;
+  store.data.endgameLog = next;
+  store.save();
+  push();
   return true;
 });
 // Endgame results: { confirm: at, mode } og { remove: at, mode } (electron/endgame-log.cjs). Skanneren er den eneste som legger til resultater.

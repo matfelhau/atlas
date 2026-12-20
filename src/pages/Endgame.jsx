@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Readiness from './Readiness.jsx';
+import FirstClear from './FirstClear.jsx';
 import EndgameResults from './EndgameResults.jsx';
 import BossTeams from './BossTeams.jsx';
 import { bossNeeds, bossList, bossesFor, rulesOf, discountLeft, noteText, weekKey, DISCOUNTED_RUNS, FULL_PRICE, UNKNOWN } from '../weeklyBosses.js';
@@ -12,7 +13,7 @@ const DEFAULT_RULES = { name: 'Weekly bosses', runs: DISCOUNTED_RUNS, cost: BOSS
 export const list = (names) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', '));
 
 // Progress › Endgame: ukentlige bosser. Bossene kommer fra oppgraderingsplanen (talentsteg som bruker bossmateriale).
-export default function Endgame({ game, mod, plan, weekly, toggle, state, wish, setWish, results, scannerOn, setRun }) {
+export default function Endgame({ game, mod, plan, weekly, toggle, state, wish, setWish, results, scannerOn, setRun, targets, setTarget }) {
   const [details, setDetails] = useState(null);
   useEffect(() => {
     if (!mod?.loadDetails) return undefined;
@@ -38,6 +39,7 @@ export default function Endgame({ game, mod, plan, weekly, toggle, state, wish, 
     <>
       {rules && <WeeklyBosses game={game} rows={rows} empty={needsKnown && !loading && needs.length === 0 && rows.length > 0} loading={loading} rules={rules} needsKnown={needsKnown} note={noteText(left, rules, game.checklist?.reset)} name={name} who={who} toggle={toggle} />}
       {mod?.endgame && game.endgameRead && <EndgameResults game={game} mod={mod} runs={results?.runs || []} scannerOn={scannerOn} setRun={setRun} />}
+      {mod?.teams && <FirstClear mod={mod} targets={targets} setTarget={setTarget} />}
       {mod?.bosses && state && details && <BossTeams game={game} mod={mod} details={details} state={state} wish={wish} setWish={setWish} />}
       {mod?.endgame && state && details && <Readiness game={game} mod={mod} details={details} state={state} wish={wish} setWish={setWish} />}
     </>
