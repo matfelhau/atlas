@@ -851,3 +851,13 @@ test('First clear samples use three local dates, never replace targets and never
   assert.equal(sample(scanned).hsr.runs.length, 12);
   assert.equal(sample({ ...scanned, hsr: { runs: scanned.genshin.runs } }), undefined);
 });
+
+test('staminaStrip on the demo state has two cards with a number and one without (spec 220)', async () => {
+  const { staminaStrip } = await import('../src/home.js');
+  const games = require('../electron/games/index.cjs');
+  const d = demo.withDemoData({ stamina: {} }, true, NOW);
+  const cards = staminaStrip({ games, stamina: d.stamina }, NOW);
+  assert.deepEqual(cards.map((c) => [c.game.id, c.set]), [['genshin', true], ['hsr', true], ['zzz', false]]);
+  assert.equal(cards[1].current, '214');
+  assert.equal(cards[1].reserve.label, 'Reserve 1,960');
+});

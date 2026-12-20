@@ -993,6 +993,9 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .stamina-top b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .stamina-sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
 .stamina-row.over .meter i, .meter.over i { background: var(--neg); }
+.stamina-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.stamina-strip .widget { padding: 10px 12px; }
+.stamina-strip .stamina-sub { flex-wrap: wrap; gap: 2px 10px; }
 .stamina-form { display: flex; flex-wrap: wrap; gap: 6px; }
 .stamina-form input { width: 92px; padding: 6px 8px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line-strong); color: var(--text); font: inherit; font-size: 13px; }
 
