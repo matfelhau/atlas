@@ -67,4 +67,16 @@ class ErrorLog {
   clear() { this.list = []; try { fs.rmSync(this.file, { force: true }); } catch { /* ignorer */ } }
 }
 
-module.exports = { MAX, MERGE_MS, KINDS, entry, add, summary, newSince, report, ErrorLog };
+// Logs an error and calls onNew() when a new entry was stored (the footer's error counter push).
+// Shared by the main-process logger and the renderer's log-error IPC handler.
+function logAndNotify(log, onNew, kind, err, where = '') {
+  const stored = !!log?.log(kind, err, where);
+  if (stored && onNew) onNew();
+  return stored;
+}
+const RENDERER_KINDS = ['renderer', 'render', 'promise'];
+function logRendererError(log, onNew, kind, message, stack, where) {
+  return RENDERER_KINDS.includes(kind) ? logAndNotify(log, onNew, kind, { message, stack }, where) : false;
+}
+
+module.exports = { MAX, MERGE_MS, KINDS, entry, add, summary, newSince, report, logAndNotify, logRendererError, ErrorLog };

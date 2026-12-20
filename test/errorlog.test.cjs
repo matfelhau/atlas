@@ -69,3 +69,23 @@ test('newSince counts entries newer than the seen time', () => {
   assert.equal(E.newSince(null, 0), 0);
   assert.equal(E.newSince(undefined), 0);
 });
+
+test('renderer errors via the IPC path trigger the footer push; main path too', () => {
+  let pushes = 0;
+  const fake = { log: () => true };
+  assert.equal(E.logRendererError(fake, () => pushes++, 'render', 'boom', 'stack', '#/a'), true);
+  assert.equal(pushes, 1);
+  assert.equal(E.logRendererError(fake, () => pushes++, 'main', 'nope', '', ''), false); // not a renderer kind
+  assert.equal(pushes, 1);
+  assert.equal(E.logRendererError({ log: () => false }, () => pushes++, 'render', 'x', '', ''), false); // not stored
+  assert.equal(E.logRendererError(null, () => pushes++, 'render', 'x', '', ''), false);
+  assert.equal(pushes, 1);
+  assert.equal(E.logAndNotify(fake, () => pushes++, 'main', new Error('e')), true);
+  assert.equal(pushes, 2);
+});
+
+test('main.cjs routes both the logger and the log-error handler through the shared helper', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.cjs'), 'utf8');
+  assert.match(src, /ErrorLog\.logAndNotify\(errors, pushSoon/);
+  assert.match(src, /ipcMain\.handle\('log-error'[^\n]*ErrorLog\.logRendererError\(errors, pushSoon/);
+});

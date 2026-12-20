@@ -133,7 +133,7 @@ let pending = new Map(); // holdte varsler (nøkkel -> hendelse), i minnet; avle
 let errors = null; // lokal feil- og krasjlogg (errors.json), se electron/errorlog.cjs
 const logError = (kind, err, where = '') => {
   console.error(kind, where, err);
-  try { if (errors?.log(kind, err, where)) pushSoon(); } catch { /* loggen må aldri krasje appen */ }
+  try { ErrorLog.logAndNotify(errors, pushSoon, kind, err, where); } catch { /* loggen må aldri krasje appen */ }
 };
 // Én state-push 2 sekunder etter en ny feil; feil i mellomtiden deler den (footerens feilteller).
 let errorPush = null;
@@ -1301,7 +1301,7 @@ ipcMain.handle('installed:add', (_e, rows) => {
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
 // Feilloggen: rendereren melder feil (validert i errorlog.cjs), Settings leser og tømmer.
-ipcMain.handle('log-error', (_e, kind, message, stack, where) => (['renderer', 'render', 'promise'].includes(kind) ? errors?.log(kind, { message, stack }, where) : false));
+ipcMain.handle('log-error', (_e, kind, message, stack, where) => ErrorLog.logRendererError(errors, pushSoon, kind, message, stack, where));
 ipcMain.handle('errors', () => errors?.list || []);
 ipcMain.handle('clear-errors', () => { errors?.clear(); push(); return true; });
 ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
