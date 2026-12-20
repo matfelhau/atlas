@@ -1,4 +1,5 @@
 import { shortGame } from './labels.js';
+import { iconFor, INSIGHTS_ICONS } from './menuIcons.js';
 // Ren navigasjonslogikk for toppbaren (testes i test/nav.test.mjs).
 import { matchesShortcut } from './shortcuts.js';
 
@@ -142,7 +143,7 @@ export function insightsMenu(views = INSIGHTS_VIEWS) {
   return INSIGHTS_MENU.map(({ key, label, views }) => {
     const keys = key === 'ahead' ? [...views, ...extra] : views;
     const items = keys.filter((k) => labels.has(k)).map((k) => ({
-      key: k, label: labels.get(k), href: insightsHref(k), views: [],
+      key: k, label: labels.get(k), href: insightsHref(k), views: [], icon: iconFor(k, INSIGHTS_ICONS),
     }));
     return { key, label, items };
   }).filter((s) => s.items.length);
