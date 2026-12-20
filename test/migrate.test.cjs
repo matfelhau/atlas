@@ -488,6 +488,20 @@ test('gear: stored pieces survive upgrade and remain readable alongside legacy g
   assert.deepEqual(Gear.cleanWorn(piece, game.gear), piece);
 });
 
+test('weeklyCaps: older files get an empty store key and the new fixture keeps its reads (spec 141)', () => {
+  assert.deepEqual(load('0.1.30-checkin.json').store.data.weeklyCaps, {});
+  assert.deepEqual(EMPTY.weeklyCaps, {});
+  const d = load('0.1.97-weekly-caps.json').store.data;
+  const zzz = require('../electron/games/zzz.cjs');
+  const caps = require('../electron/weeklycaps.cjs').read(d.weeklyCaps, [zzz]);
+  assert.deepEqual(Object.keys(caps.zzz.reads).sort(), ['hollow-zero', 'ridu']);
+  assert.equal(caps.zzz.reads['hollow-zero'].max, null);
+  const { gameWeek } = require('../electron/checklist.cjs');
+  for (const r of Object.values(caps.zzz.reads)) assert.equal(gameWeek(r.at, zzz.checklist.reset, 1), caps.zzz.week, 'a read was made in the week it is stored under');
+  assert.ok(new Date(caps.zzz.reads.ridu.at).getUTCFullYear() === 2026, 'fixture reads are dated 2026');
+  assert.deepEqual(migrate({ weeklyCaps: [] }).weeklyCaps, {}, 'a wrong type falls back to {}');
+});
+
 test('scanner games: scanned defaults to empty and the fixture keeps its reads; old log entries get a game', () => {
   const Scanned = require('../electron/scanned.cjs');
   const ScanLog = require('../electron/scanlog.cjs');

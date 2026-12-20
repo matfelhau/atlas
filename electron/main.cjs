@@ -38,6 +38,7 @@ const Away = require('./away.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
+const WeeklyCaps = require('./weeklycaps.cjs');
 const GameProgress = require('./gameprogress.cjs');
 const progressRegions = require('../src/games/genshin-codex.json').regions;
 const progressGames = games.filter(g => g.features.includes('achievements')).map(g => g.id);
@@ -226,6 +227,7 @@ function state() {
     progressDemo: !!dd.progress,
     areasDemo: Object.keys(dd.areas || {}), // spill der distriktene er demo-data (bare i minnet, #71)
     sessionPlan: dd.sessionPlan || store.data.sessionPlan || {}, // demo-mal bare i minnet (Busy day); Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
+    weeklyCaps: WeeklyCaps.read(dd.weeklyCaps ?? store.data.weeklyCaps, games), // ukentlige tak (spec 141); demo-lesinger bare i minnet, ingen skriving fra vinduet
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     updateDay: UpdateDay.read(store.data.updateDay), // Update day: avkrysninger per spill og versjon (electron/updateday.cjs)
     livestream: dd.livestream || Livestream.read(store.data.livestream), // Livestream day: koder og reveals per spill og versjon (electron/livestream.cjs); demo-rader bare i minnet
