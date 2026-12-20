@@ -5,8 +5,8 @@ import { toggleClaimed, setLeft } from './events.js';
 import { shortGame } from './labels.js';
 import { resetLabel, resetTime } from './checklist.js';
 import { Toggle } from './settingsParts.jsx';
-import { editList, moveId, order } from './round.js';
-import { todayList, headNote, todayOrder } from './home.js';
+import { moveId } from './round.js';
+import { todayList, headNote, todayOrder, todayEdit, keepHidden } from './home.js';
 
 const BUTTON = { pass: 'Mark collected', weekly: 'Done', event: 'Claimed', shop: 'Spent', upgrade: 'Open plan' };
 const CHIP = { done: 'chip up', running: 'chip strong', current: 'chip', skipped: 'chip', failed: 'chip down' };
@@ -123,9 +123,9 @@ export default function TodayList({ state, setPass, setCheck, setEvents }) {
   const now = Date.now();
   const data = todayList(state, mods, now, details, { expanded });
   const byId = new Map(state.games.map((g) => [g.id, g]));
-  const current = saved || order(state, now);
-  const edit = editList(state, current).map((e) => ({ ...e, game: byId.get(e.id) })).filter((e) => e.game);
-  const store = (ids) => { setSaved(ids); window.atlas.setSetting('roundOrder', ids); };
+  const current = saved || todayOrder(state, now);
+  const edit = todayEdit(state, current, now).map((e) => ({ ...e, game: byId.get(e.id) })).filter((e) => e.game);
+  const store = (ids) => { setSaved(ids); window.atlas.setSetting('roundOrder', keepHidden(state, ids, now)); };
   const act = (r) => {
     const a = r.act;
     if (a.type === 'pass') setPass(a.gameId, a.passId, { collected: true });
@@ -138,7 +138,7 @@ export default function TodayList({ state, setPass, setCheck, setEvents }) {
     act, tick: setCheck, more: () => setExpanded((x) => !x),
     start: () => window.atlas.round('start', null, todayOrder(state, now)),
     launch: (id) => window.atlas.round('launch', id),
-    skip: (id) => window.atlas.round('skip', id),
+    skip: async (id) => { for (const b of data.round.blockers) await window.atlas.round('skip', b); await window.atlas.round('skip', id); },
     end: () => window.atlas.round('end'),
     setPath: async (id) => { const r = await window.atlas.pickGamePath(id); setPathError(r?.error || ''); },
     edit: () => { setSaved(current); setEditing(true); },

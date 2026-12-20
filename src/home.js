@@ -6,7 +6,7 @@ import { effective, visible } from './shelf.js';
 import { homePart } from './dailyRead.js';
 import { doNow } from './doNow.js';
 import { streakWarnings } from './today.js';
-import { roundRows, order as roundOrder, forToday, finished, summaryText } from './round.js';
+import { roundRows, order as roundOrder, forToday, finished, summaryText, editList } from './round.js';
 
 // Ren logikk for Home-fanen "Today": én statuslinje per spill. Testes i test/home.test.mjs.
 // Alt er faste tidspunkt og tall regnet ut når siden tegnes, ingen nedtelling.
@@ -63,6 +63,33 @@ const shownGames = (state, now) => (Array.isArray(state?.games) ? state.games : 
 // The round order Today starts from: the saved or default order without hidden or shelved games.
 export const todayOrder = (state, now = Date.now()) => roundOrder({ ...state, games: shownGames(state, now) }, now);
 
+// Edit order rows: only shown games. Ids of hidden games in the saved order are kept apart (see keepHidden).
+export const todayEdit = (state, ids, now = Date.now()) => editList({ ...state, games: shownGames(state, now) }, ids);
+// A new saved order from the editor (shown ids) keeps the hidden games' ids at the end, so they return in place-ish when shown again.
+export function keepHidden(state, ids, now = Date.now()) {
+  const shown = new Set(shownGames(state, now).map((g) => g.id));
+  return [...ids, ...roundOrder(state, now).filter((id) => !shown.has(id) && !ids.includes(id))];
+}
+
+const ACTIVE = ['current', 'running', 'failed'];
+// The active round as the widget shows it. When the game the round waits on was hidden after the start (and no shown game is
+// active), the first shown pending game is presented as current, so Start, Skip and Set game file stay available.
+// blockers: the hidden active games, which have to be skipped first so the round itself moves on to that game.
+function liveRound(state, shown, now) {
+  const round = forToday(state?.round, now);
+  const ids = new Set(shown.map((g) => g.id));
+  if (!round || round.endedAt) return { state: { ...state, games: shown }, blockers: [] };
+  const games = round.games.filter((g) => ids.has(g.id));
+  const blockers = round.games.filter((g) => !ids.has(g.id) && ACTIVE.includes(g.status)).map((g) => g.id);
+  let out = games;
+  if (blockers.length && !games.some((g) => ACTIVE.includes(g.status))) {
+    const i = games.findIndex((g) => g.status === 'pending');
+    if (i >= 0) out = games.map((g, k) => (k === i ? { ...g, status: 'current' } : g));
+    else blockers.length = 0;
+  } else blockers.length = 0;
+  return { state: { ...state, games: shown, round: { ...round, games: out } }, blockers };
+}
+
 // Everything the Today widget on Home shows (spec 215), from state that already exists.
 // One status source (Maya M47): checklist ticks are read through overview(), like Busy day and the tray.
 // A weekly item that is a shown Do first row has first: true and is not repeated in its column (the count still includes it).
@@ -81,7 +108,8 @@ export function todayList(state, mods = {}, now = Date.now(), details = {}, { ma
   const first = new Set(rows.filter((r) => r.kind === 'weekly').map((r) => `${r.act.gameId}/${r.act.itemId}`));
 
   const ov = overview(shown, state?.checklist, now);
-  const rr = new Map(roundRows(state, now).filter((r) => shownIds.has(r.game.id)).map((r) => [r.game.id, r]));
+  const live = liveRound(state, shown, now);
+  const rr = new Map(roundRows(live.state, now).filter((r) => shownIds.has(r.game.id)).map((r) => [r.game.id, r]));
   const byOverview = new Map(ov.rows.map((r) => [r.game.id, r]));
   const mark = (gameId, list) => list.map((i) => ({ id: i.id, label: i.label, done: i.done, first: !i.done && first.has(`${gameId}/${i.id}`) }));
 
@@ -114,7 +142,7 @@ export function todayList(state, mods = {}, now = Date.now(), details = {}, { ma
     hidden: doFirst.hidden && !columns.length && !streaks.length,
     done: ov.done, total: ov.total, weeklyReset: ov.weeklyReset,
     doFirst, games: columns, streaks,
-    round: { active, over, startable: !active && roundOrder(vs, now).length > 0, summary: over ? summaryText(round) : null },
+    round: { active, over, blockers: live.blockers, startable: !active && roundOrder(vs, now).length > 0, summary: over ? summaryText(round) : null },
   };
 }
 

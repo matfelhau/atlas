@@ -200,7 +200,7 @@ test('todayList: streak chip on a game with a column, muted line for one without
 
 test('todayList: round states', () => {
   const idle = todayList(mk(), mods, SUN);
-  assert.deepEqual(idle.round, { active: false, over: false, startable: true, summary: null });
+  assert.deepEqual(idle.round, { active: false, over: false, blockers: [], startable: true, summary: null });
   assert.ok(idle.games.every((c) => c.round && c.round.status === 'idle'));
   const noOrder = todayList(mk({ games: [plain] }), mods, SUN);
   assert.equal(noOrder.round.startable, false);
@@ -267,6 +267,40 @@ test('todayList: a hidden game is not in Do first or the round order, even when 
   assert.deepEqual(order(state, SUN), ['genshin'], 'start order drops the hidden game');
   assert.equal(t.round.startable, true);
   assert.deepEqual(order(mk({ shelf: { hsr: { status: 'dropped', at: SUN }, genshin: { status: 'dropped', at: SUN } }, settings: { roundOrder: ['hsr', 'genshin'] } }), SUN), []);
+});
+
+test('todayList: HSR hidden mid-round keeps Genshin actionable (current = first shown pending game)', async () => {
+  const { todayEdit, keepHidden } = await import('../src/home.js');
+  const key = dayKey(SUN);
+  const round = { startedAt: SUN, day: key, games: [{ id: 'hsr', status: 'current' }, { id: 'genshin', status: 'pending' }] };
+  const hidden = { hsr: { status: 'dropped', at: SUN } };
+  const settings = { roundOrder: ['hsr', 'genshin'], gamePaths: { genshin: 'C:/g.exe' } };
+  // Before hiding: hsr is current, genshin has no actions.
+  const before = todayList(mk({ round, settings }), mods, SUN);
+  assert.equal(before.games.find((c) => c.game.id === 'genshin').round.status, 'pending');
+  assert.deepEqual(before.round.blockers, []);
+  // After hiding hsr: genshin is the current game, with Start (path known) and Skip, and the round is still active.
+  const t = todayList(mk({ round, settings, shelf: hidden }), mods, SUN);
+  const g = t.games.find((c) => c.game.id === 'genshin').round;
+  assert.deepEqual([g.status, g.canStart, g.pathKnown], ['current', true, true]);
+  assert.equal(t.round.active, true);
+  assert.deepEqual(t.round.blockers, ['hsr'], 'the hidden game is skipped first so the round moves on');
+  // Without a game file, "Set game file" is offered for the current game.
+  const noPath = todayList(mk({ round, settings: { roundOrder: ['hsr', 'genshin'] }, shelf: hidden }), mods, SUN).games.find((c) => c.game.id === 'genshin').round;
+  assert.deepEqual([noPath.status, noPath.pathKnown, noPath.canStart], ['current', false, false]);
+  // A shown game that is already active is left alone.
+  const both = { ...round, games: [{ id: 'hsr', status: 'current' }, { id: 'genshin', status: 'running' }] };
+  const r2 = todayList(mk({ round: both, settings, shelf: hidden }), mods, SUN);
+  assert.equal(r2.games.find((c) => c.game.id === 'genshin').round.status, 'running');
+  assert.deepEqual(r2.round.blockers, []);
+  // Nothing shown left pending: no promotion, no blockers.
+  const done = { ...round, games: [{ id: 'hsr', status: 'current' }, { id: 'genshin', status: 'done', seenAt: SUN, lastSeen: SUN }] };
+  assert.deepEqual(todayList(mk({ round: done, settings, shelf: hidden }), mods, SUN).round.blockers, []);
+  // Edit order lists shown games only, and saving keeps the hidden id at the end.
+  const state = mk({ settings, shelf: hidden });
+  assert.deepEqual(todayEdit(state, ['hsr', 'genshin'], SUN).map((e) => e.id), ['genshin']);
+  assert.deepEqual(keepHidden(state, ['genshin'], SUN), ['genshin', 'hsr']);
+  assert.deepEqual(keepHidden(mk(), ['hsr', 'genshin'], SUN), ['hsr', 'genshin']);
 });
 
 // ---- staminaStrip (spec 220) ----
