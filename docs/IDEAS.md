@@ -457,7 +457,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 166 | Side menu that always fits | Not picked |  | From Claude (client team). Variants 166A–166B. The game side menu never gets cut off on short windows: sections collapse (remembered per game) and the menu scrolls on its own. Lives in D: Every game › side menu. Maya M31 (waiting for Mathias). Maya M41 (waiting for Mathias). Maya M54 (waiting for Mathias). |
+| 166 | Side menu that always fits | Built (#471) |  | From Claude (client team). Variants 166A–166B. The game side menu never gets cut off on short windows: sections collapse (remembered per game) and the menu scrolls on its own. Lives in D: Every game › side menu. Maya M31 (waiting for Mathias). Maya M41 (waiting for Mathias). Maya M54 (waiting for Mathias). |
 | 167 | Numbers in the side menu | Not picked |  | From Claude (client team). Short values next to side-menu items (Today: 2 left, Pulls: 47 pity, Gear: 4 to farm), using the existing count style. Lives in D: Every game › side menu. Maya M36 (waiting for Mathias). |
 | 168 | Rail at a glance | Not picked |  | From Claude (client team). Rail game icons get a small dot when something is waiting today, and a hover card with name, last played and 2–3 things due. Lives in D: Rail (left strip). Maya M36 (waiting for Mathias). |
 | 169 | Footer status line | Not picked |  | From Claude (client team). Variants 169A–169B. Use the empty right side of the footer for health: last backup, data freshness, scanner, new errors (A: always shown; B: only when something needs you). Lives in D: Footer, every page. Maya M32 (waiting for Mathias). |
