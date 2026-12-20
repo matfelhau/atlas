@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'Open your roster and up to four owned characters from the Rich overview, with pinned characters first' },
+      { type: 'fixed', area: 'Characters', text: 'Genshin shows a dash for missing constellation and ascension levels and keeps recorded zeros visible' },
       { type: 'fixed', area: 'Characters', text: 'Collection shows the full month and acquisition choices beside the character portrait' },
       { type: 'improved', area: 'Look and feel', text: 'Being short of a material or of pulls is marked calmly instead of in red' },
       { type: 'fixed', area: 'Games', text: 'Missing achievement counts and map progress use a quiet dash while recorded zeros stay visible' },
@@ -27,6 +28,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Home Today has a wide main column and a narrow side column, so tall widgets no longer leave empty gaps' },
       { type: 'improved', area: 'Home', text: 'Favourite stars are on the Games list on Home, and the Favourite games widget is gone' },
       { type: 'improved', area: 'Games', text: 'Stamina moves to a slim strip at the top of Home, one small card per game' },
+      { type: 'new', area: 'Settings and data', text: 'Choose what counts as playing in Settings, with a preview on your last 30 days' },
       { type: 'improved', area: 'Home', text: 'Event rewards are one compact row per event, with each deadline named and Mark claimed as the row button' },
       { type: 'new', area: 'Games', text: 'Server and resets in Settings shows reset times on your clock and lets you set when your day starts' },
       { type: 'new', area: 'Games', text: 'Teams checks if both Spiral Abyss halves use the same artifact, and can save the gear of each half' },

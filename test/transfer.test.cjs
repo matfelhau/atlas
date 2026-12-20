@@ -325,3 +325,14 @@ test('merge keeps every stored period, also for a hidden game, and the cap only 
   assert.deepEqual(merged.trips, trips);
   assert.equal(T.preview(file, current).sections.find(x => x.key === 'breaks').add, 1);
 });
+
+test('export and import keep paused: true and the idle stretches (spec 206)', () => {
+  const d = data();
+  d.sessions.push({ game: 'genshin', start: 100_000, end: 400_000, paused: true, extra: 'x' });
+  d.idle = { 'genshin:100000': [{ from: 110_000, to: 410_000 }] };
+  const f = parsed(T.buildExport({ data: d, builds: {}, settings: settings.DEFAULTS, version: '0.1.3', now: NOW }));
+  const paused = f.data.sessions.find((s) => s.start === 100_000);
+  assert.deepEqual(paused, { game: 'genshin', start: 100_000, end: 400_000, paused: true });
+  assert.equal('paused' in f.data.sessions[0], false);
+  assert.deepEqual(f.data.idle, d.idle);
+});

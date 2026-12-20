@@ -30,6 +30,7 @@ const EMPTY = {
   gear: {},
   goals: {},
   homeJournal: {},
+  idle: {},
   inbox: { items: [], read: [] },
   journal: {},
   livestream: {},

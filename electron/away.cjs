@@ -81,27 +81,33 @@ function applyAway(all, games, sessions, gameId, start, ranges) {
   return next;
 }
 
-// Kutter strekkene ut av øktene. Gir en ny liste med biter; input røres ikke. Hver bit etter et strekk har cut: true
+// Kutter strekk ut av øktene. rangesFor(s) gir sorterte, ikke overlappende strekk inne i økten (eller null/tom for ingen kutt).
+// Gir en ny liste med biter; input røres ikke. Hver bit etter et strekk har cut: true
 // (mergeSessions slår den aldri sammen med biten før). Biten før et strekk som går ut økten har endCut: true
-// (mergeSessions slår den aldri sammen med økten som kommer etterpå). `rec` husker den lagrede økten biten kommer fra (for journalen).
-function cutSessions(sessions, all) {
-  if (!Array.isArray(sessions)) return [];
-  if (!all || typeof all !== 'object') return sessions.slice();
+// (mergeSessions slår den aldri sammen med økten som kommer etterpå). Med withRec husker biten den lagrede økten den kommer fra (`rec`, for journalen).
+function cutRanges(sessions, rangesFor, withRec = true) {
   const out = [];
   for (const s of sessions) {
-    const ranges = real(s) && Array.isArray(all[sessionKey(s.game, s.start)]) ? cleanRanges(s, all[sessionKey(s.game, s.start)]) : null;
+    const ranges = rangesFor(s);
     if (!ranges || !ranges.length) { out.push(s); continue; }
-    const rec = { start: s.start, end: s.end, away: ranges };
+    const rec = withRec ? { rec: { start: s.start, end: s.end, away: ranges } } : {};
     let cursor = s.start, cut = false;
     for (const r of ranges) {
-      if (r.from > cursor) out.push({ ...s, start: cursor, end: r.from, rec, ...(cut ? { cut: true } : {}) });
+      if (r.from > cursor) out.push({ ...s, start: cursor, end: r.from, ...rec, ...(cut ? { cut: true } : {}) });
       cursor = r.to;
       cut = true;
     }
-    if (cursor < s.end) out.push({ ...s, start: cursor, end: s.end, rec, cut: true });
+    if (cursor < s.end) out.push({ ...s, start: cursor, end: s.end, ...rec, cut: true });
     else if (out.length) out[out.length - 1].endCut = true; // strekket går ut økten: neste økt skal heller ikke fylle det igjen
   }
   return out;
 }
 
-module.exports = { ERR, MAX_STRETCHES, MAX_ENTRIES, checkRanges, cleanRanges, cleanAway, applyAway, cutSessions };
+// Kutter de lagrede strekkene (store.data.away) ut av øktene.
+function cutSessions(sessions, all) {
+  if (!Array.isArray(sessions)) return [];
+  if (!all || typeof all !== 'object') return sessions.slice();
+  return cutRanges(sessions, (s) => (real(s) && Array.isArray(all[sessionKey(s.game, s.start)]) ? cleanRanges(s, all[sessionKey(s.game, s.start)]) : null));
+}
+
+module.exports = { ERR, MAX_STRETCHES, MAX_ENTRIES, checkRanges, cleanRanges, cleanAway, applyAway, cutSessions, cutRanges };

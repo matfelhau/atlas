@@ -126,3 +126,26 @@ test('demo sessions are never joined with real ones', () => {
   const out = mergeSessions([s('genshin', 0, 30), { ...s('genshin', 35, 60), demo: true }, { ...s('genshin', 62, 90), demo: true }], gapMs(15));
   assert.deepEqual(out.map((x) => [x.start / MIN, x.end / MIN, !!x.demo]), [[0, 30, false], [35, 90, true]]);
 });
+
+test('a session with paused: true is never joined with the next one, even inside the gap', () => {
+  const out = mergeSessions([{ ...s('genshin', 0, 20), paused: true }, s('genshin', 30, 35)], gapMs(60));
+  assert.equal(out.length, 2);
+  assert.equal(out[0].end, 20 * MIN);
+  assert.equal(out[0].paused, true);
+});
+
+test('an unflagged session still joins, and the flag follows the part that ends last', () => {
+  assert.equal(mergeSessions([s('genshin', 0, 20), s('genshin', 30, 35)], gapMs(60)).length, 1);
+  const parts = [s('genshin', 0, 20), { ...s('genshin', 25, 40), paused: true }, s('genshin', 45, 50)];
+  const out = mergeSessions(parts, gapMs(15));
+  assert.equal(out.length, 2, 'the first two join, the third stays apart because the joined session ends paused');
+  assert.equal(out[0].end, 40 * MIN);
+  assert.equal(out[0].paused, true);
+  assert.equal('paused' in out[1], false);
+});
+
+test('a session without the flag (saved before spec 206) behaves as before', () => {
+  const out = mergeSessions([s('genshin', 0, 20), s('genshin', 21, 30)], gapMs(15));
+  assert.equal(out.length, 1);
+  assert.equal('paused' in out[0], false);
+});
