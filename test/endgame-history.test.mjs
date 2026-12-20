@@ -137,3 +137,46 @@ test('the shared hover and newest-bar background cannot hide the unknown pattern
   assert.match(css, /\.chart2 \.col \.b\.unknown\s*\{[^}]*repeating-linear-gradient/);
   assert.match(css, /\.chart2 \.col \.b\.best\s*\{[^}]*var\(--gold\) 70%/);
 });
+
+for (const value of ['score', 'stars']) {
+  test('configured ' + value + ' ranks two unsure reads in either order without awarding a clear', async () => {
+    const reads = { [mode]: { value } };
+    const fixture = { ...game, endgameRead: reads };
+    const older = run(9, { sure: false, stars: 33, score: 13200, cycles: 0 });
+    const newer = run(10, { sure: false, stars: 33, score: 300, cycles: 3 });
+    for (const pair of [[older, newer], [newer, older]]) {
+      assert.equal(betterRun(...pair, value), older);
+      const runs = [...pair, run(2, { stars: 30, score: 200 })];
+      const rows = resultRows(runs, fixture, mode);
+      assert.equal(rows[0].run, older);
+      assert.equal(rows[0].sure, false);
+      assert.equal(rows[0].latest, null);
+      assert.equal(zeroCycleCount(rows), 0);
+      const bar = historyBars(rows, value).at(-1);
+      assert.equal(bar.unknown, true);
+      assert.equal(bar.gold, false);
+      const html = await render('../../src/pages/EndgameResults.jsx', {
+        game: fixture, modes: [{ name: mode }], reads, runs, now: day(11),
+      }, 'ResultsView');
+      assert.match(html, /b unknown/);
+      assert.match(html, /chip down">Check/);
+      assert.doesNotMatch(html, /b best|chip strong">0 cycles|>3 cycles</);
+      if (value === 'score') assert.match(html, />13,200</);
+    }
+  });
+}
+
+test('the default stars chart does not opt unconfigured modes into ranked unsure reads', async () => {
+  const reads = { [mode]: { starsMax: 36 } };
+  const fixture = { ...game, endgameRead: reads };
+  const older = run(9, { sure: false, stars: 36, starsMax: 36 });
+  const newer = run(10, { sure: false, stars: 20, starsMax: 36 });
+  for (const runs of [[older, newer], [newer, older]]) {
+    assert.equal(resultRows(runs, fixture, mode)[0].run, newer);
+    const html = await render('../../src/pages/EndgameResults.jsx', {
+      game: fixture, modes: [{ name: mode }], reads, runs, now: day(11),
+    }, 'ResultsView');
+    assert.match(html, />20\/36</);
+    assert.doesNotMatch(html, />36\/36</);
+  }
+});

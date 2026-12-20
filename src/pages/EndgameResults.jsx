@@ -25,7 +25,7 @@ export function ResultsView({ game, modes: configured, canRead = true, demo = fa
   const read = reads[mode?.name] || {};
   const value = read.value || 'stars';
   const starsMax = read.starsMax ?? null;
-  const rows = useMemo(() => (mode ? resultRows(runs, game, mode.name, value) : []), [runs, game, mode, value]);
+  const rows = useMemo(() => (mode ? resultRows(runs, game, mode.name, read.value) : []), [runs, game, mode, read.value]);
   const stats = useMemo(() => (mode ? resultStats(rows, starsMax, game, mode.name, now) : null), [rows, starsMax, game, mode, now]);
   if (!mode) return null;
   const halves = mode.halves || [];

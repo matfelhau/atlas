@@ -52,9 +52,10 @@ export function cycleText(cycle, at) {
 const rank = d => d?.floor ? d.floor * 10 + d.chamber : d?.stage ?? d?.act ?? -1;
 const metric = (r, value) => value === 'score' ? r.score ?? -1 : -(r.cycles ?? 100);
 
-export function betterRun(a, b, value = 'stars') {
-  // Keep the newest read for review when neither result is confirmed.
-  if (!a.sure && !b.sure) return a.at >= b.at ? a : b;
+export function betterRun(a, b, value) {
+  // Only modes with an explicit metric rank unconfirmed reads (64).
+  // Older modes keep the newest one for review (100).
+  if (value == null && !a.sure && !b.sure) return a.at >= b.at ? a : b;
   if (a.sure !== b.sure) return a.sure ? a : b;
   const diff = (a.stars ?? -1) - (b.stars ?? -1) || metric(a, value) - metric(b, value)
     || rank(a.depth) - rank(b.depth) || a.at - b.at;
