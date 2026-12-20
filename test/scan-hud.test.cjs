@@ -115,6 +115,69 @@ test('bag: a word with no conf gives conf null, and a bad box is skipped', () =>
   assert.equal(parseBag('Guide to Freedom', [{ text: '7' }, { text: '7', box: { x: 'a' } }], CELL, MATS), null);
 });
 
+// Daily commissions and Battle Pass (idea 101): text fixtures, since the wording is not checked on real screenshots yet.
+const { parseCommissions, parsePass } = require('../electron/scan/genshin-hud.cjs');
+const dw = (text, conf) => ({ text, conf, box: { x: 0, y: 0, width: 10, height: 10 } });
+
+test('commissions: reads done and total next to the label, with the lowest conf of the digit words', () => {
+  const words = [dw('Commission', 40), dw('3/4', 91), dw('Done', 30)];
+  assert.deepEqual(parseCommissions('Daily Commission 3/4', words, 'Commission'), { done: 3, total: 4, conf: 91 });
+  assert.deepEqual(parseCommissions('Commission\n0 / 4', [dw('0', 88), dw('4', 72)], 'Commission'), { done: 0, total: 4, conf: 72 });
+});
+
+test('commissions: the label is needed, and the match ignores case', () => {
+  assert.equal(parseCommissions('Progress 3/4', [], 'Commission'), null);
+  assert.equal(parseCommissions('3/4', [], 'Commission'), null);
+  assert.equal(parseCommissions('commission 3/4', [], 'Commission').done, 3);
+  assert.equal(parseCommissions('Commission 3/4', [], ''), null);
+  assert.equal(parseCommissions('Commission 3/4', [], undefined), null);
+});
+
+test('commissions: impossible values are rejected', () => {
+  assert.equal(parseCommissions('Commission 5/4', [], 'Commission'), null);
+  assert.equal(parseCommissions('Commission 1/0', [], 'Commission'), null);
+  assert.equal(parseCommissions('Commission 1/12', [], 'Commission'), null);
+  assert.equal(parseCommissions(null, [], 'Commission'), null);
+});
+
+test('commissions: no words gives conf null', () => {
+  assert.equal(parseCommissions('Commission 3/4', [], 'Commission').conf, null);
+  assert.equal(parseCommissions('Commission 3/4', undefined, 'Commission').conf, null);
+});
+
+const PASS_TEXT = 'Battle Pass\nLv. 41\n612/1000\nThis week 1,640/10,000';
+test('pass: level with both progress pairs and the lowest word confidence', () => {
+  const words = [dw('Lv.', 20), dw('41', 90), dw('612/1000', 75), dw('1,640/10,000', 82)];
+  assert.deepEqual(parsePass(PASS_TEXT, words, 'Battle Pass'), { level: 41, xp: 612, xpMax: 1000, week: 1640, weekMax: 10000, conf: 75 });
+  assert.equal(parsePass('Battle Pass Level 7', [], 'Battle Pass').level, 7);
+});
+
+test('pass: level only leaves the rest null', () => {
+  assert.deepEqual(parsePass('Battle Pass Lv.41', [dw('Lv.41', 66)], 'Battle Pass'), { level: 41, xp: null, xpMax: null, week: null, weekMax: null, conf: 66 });
+});
+
+test('pass: a pair on a week line is the weekly one, even when it comes first', () => {
+  const r = parsePass('Battle Pass Lv. 3\nThis week 20/100', [], 'Battle Pass');
+  assert.deepEqual([r.xp, r.week, r.weekMax], [null, 20, 100]);
+});
+
+test('pass: no label, no level or an impossible level gives null', () => {
+  assert.equal(parsePass('Lv. 41 612/1000', [], 'Battle Pass'), null);
+  assert.equal(parsePass('Battle Pass 612/1000', [], 'Battle Pass'), null);
+  assert.equal(parsePass('Battle Pass Lv. 0', [], 'Battle Pass'), null);
+  assert.equal(parsePass('Battle Pass Lv. 100', [], 'Battle Pass'), null);
+  assert.equal(parsePass('Battle Pass Lv. 5', [], ''), null);
+});
+
+test('pass: a pair above its maximum is skipped', () => {
+  const r = parsePass('Battle Pass Lv. 5\n900/100', [], 'Battle Pass');
+  assert.deepEqual([r.xp, r.xpMax], [null, null]);
+});
+
+test('pass: no words gives conf null', () => {
+  assert.equal(parsePass(PASS_TEXT, [], 'Battle Pass').conf, null);
+});
+
 // --- Artifact inventory and domain entry (ideas 96 and 123) ---
 const { parseDomainEntry } = require('../electron/scan/genshin-hud.cjs');
 const { parseInventoryPiece } = require('../electron/scan/genshin.cjs');

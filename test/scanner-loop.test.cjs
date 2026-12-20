@@ -15,7 +15,7 @@ const games = require('../electron/games/index.cjs');
 const fixtures = require('./fixtures/scan-mualani.json');
 const data = genshin.namesFrom(require('../src/data/genshin-characters.json'), require('../src/data/genshin-details.json'));
 // Skannerens hendelser ligger i handlers (resin, realm, bag, relic).
-const wire = ({ onResin, onRealm, onBag, onRelic, onInventory, onRun, ...rest }) => ({ ...rest, handlers: Object.fromEntries(Object.entries({ resin: onResin, realm: onRealm, bag: onBag, relic: onRelic, inventory: onInventory, run: onRun }).filter(([, f]) => f)) });
+const wire = ({ onResin, onRealm, onBag, onRelic, onDaily, onInventory, onRun, ...rest }) => ({ ...rest, handlers: Object.fromEntries(Object.entries({ resin: onResin, realm: onRealm, bag: onBag, relic: onRelic, daily: onDaily, inventory: onInventory, run: onRun }).filter(([, f]) => f)) });
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-loop-'));
 
 const W = 320;
@@ -656,6 +656,74 @@ test('a manual test read (probe) leaves the last check time alone, also when it 
   const never = new Scanner(tmp(), { layout: genshin, game, capture: async () => [frame()], encode: (b) => b, ocr: async () => 'x', data });
   await never.probe(1);
   assert.equal(never.cost, null, 'no automatic check yet: still unknown');
+});
+
+// Daily screens (idea 101): the daily reader looks at each region once per unchanged picture, only with a daily handler and a label.
+const LABELS = { commissions: { name: 'Daily commissions', label: 'Commission' }, pass: { name: 'Battle Pass', label: 'Battle Pass' } };
+const dailyScanner = (replies, opts = {}) => {
+  const { labels = LABELS, ...rest } = opts;
+  const ocr = async () => { const r = replies.shift() ?? ''; ocr.words = r.words || []; return r.text ?? r; };
+  return new Scanner(tmp(), { layout: genshin, game: { ...game, daily: labels }, capture: async () => [frame()], encode: (b) => b, ocr, data, ...wire({ onRealm: () => {}, ...rest }) });
+};
+const runDaily = (s, now) => genshin.idle.find((r) => r.id === 'daily').run(s, [frame()], now);
+const DAILY = { text: 'Commission 3/4', words: [{ text: '3/4', conf: 88, box: { x: 0, y: 0, width: 5, height: 5 } }] };
+
+test('daily: a commissions read reaches the daily handler once per picture and is logged as the daily screen', async () => {
+  const got = [];
+  const log = [];
+  const s = dailyScanner([DAILY, 'x', 'x', 'x', 'x'], { onDaily: (k, r, now) => { got.push([k, r, now]); return 'saved'; }, onRead: (e) => log.push(e) });
+  await runDaily(s, 1);
+  assert.deepEqual(got, [], 'first check only waits');
+  await runDaily(s, 2);
+  assert.deepEqual(got, [['commissions', { done: 3, total: 4, conf: 88 }, 2]]);
+  await runDaily(s, 3);
+  assert.equal(got.length, 1, 'the same picture is not read again');
+  assert.equal(log.length, 1);
+  assert.deepEqual([log[0].screen, log[0].status, log[0].changed, log[0].char, log[0].fields], ['daily', 'saved', 1, null, ['daily.commissions']]);
+});
+
+test('daily: unchanged and unsure statuses are logged, null status logs nothing', async () => {
+  for (const [status, changed] of [['unchanged', 0], ['unsure', 0]]) {
+    const log = [];
+    const s = dailyScanner([DAILY, DAILY], { onDaily: () => status, onRead: (e) => log.push(e) });
+    await runDaily(s, 1);
+    await runDaily(s, 2);
+    assert.deepEqual([log[0].status, log[0].changed], [status, changed]);
+  }
+  const log = [];
+  const s = dailyScanner([DAILY], { onDaily: () => null, onRead: (e) => log.push(e) });
+  await runDaily(s, 1);
+  await runDaily(s, 2);
+  assert.deepEqual(log, []);
+});
+
+test('daily: text without the label, or no label configured, gives nothing', async () => {
+  const got = [];
+  const s = dailyScanner(['Quest 3/4', 'Quest 3/4'], { onDaily: (...a) => got.push(a) });
+  await runDaily(s, 1);
+  await runDaily(s, 2);
+  assert.deepEqual(got, []);
+  const none = dailyScanner([DAILY, DAILY], { onDaily: (...a) => got.push(a), labels: undefined });
+  none.game = { ...game, daily: undefined };
+  await runDaily(none, 1);
+  await runDaily(none, 2);
+  assert.deepEqual(got, []);
+});
+
+test('daily: tick runs the daily reader without a character screen, and skips it while one is open', async () => {
+  const got = [];
+  const off = dailyScanner([], { onDaily: () => 'saved' });
+  await off.tick(1);
+  assert.ok(off.areaSig.commissions, 'the daily region was looked at');
+  const head = fixtures.attributes.head;
+  const on = dailyScanner([head, head, ...fixtures.attributes.passes], { onDaily: (...a) => { got.push(a); return 'saved'; } });
+  await on.tick(1);
+  await on.tick(2);
+  assert.deepEqual(got, []);
+  assert.equal(on.areaSig.commissions, undefined, 'a character screen skips the daily regions');
+  const noCb = dailyScanner([]);
+  await noCb.tick(1);
+  assert.equal(noCb.areaSig.commissions, undefined, 'without a daily handler nothing is read');
 });
 
 // --- Artifact inventory (idea 96) and domain rewards (idea 123) ---
