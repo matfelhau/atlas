@@ -168,6 +168,7 @@ test('pageIssues: a large Unknown is big-unknown, except on the pages still to c
   assert.deepEqual(pageIssues('#/game/genshin/collections', info('#/game/genshin/collections', [])), []);
   assert.equal(bigUnknownTodo('#/game/genshin/journal/plan'), true);
   assert.equal(bigUnknownTodo('#/game/genshin/today'), false);
+  assert.equal(bigUnknownTodo('#/game/genshin/achievements'), false);
 });
 
 test('layoutIssues: only layout findings, tagged with the width, and not what the page already reported', () => {

@@ -2,6 +2,7 @@ import { uiDate, shortGame } from '../labels.js';
 import { lanes } from '../lanes.js';
 import { clock } from '../time.js';
 import LaneCaps from './LaneCaps.jsx';
+import { serverNote, clockNotice } from '../serverClocks.js';
 
 const dayText = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 const KIND = { 'banner-end': 'Banner ends', event: 'Event ends', claim: 'Claim by', shop: 'Shop closes', patch: 'Patch', reset: 'Reset' };
@@ -16,6 +17,8 @@ export default function Lanes({ state, now = Date.now() }) {
   if (!r.lanes.length) return null;
   const name = (id) => { const g = state.games.find((x) => x.id === id); return shortGame(g); };
   const next = r.busy[0];
+  const gs = state.settings?.gameServers;
+  const notice = clockNotice(state.games, now).text?.line;
 
   return (
     <section className="widget lanes">
@@ -37,7 +40,7 @@ export default function Lanes({ state, now = Date.now() }) {
           <div key={l.game.id} className="lanes-row" role="row" style={{ '--accent': l.game.accent }}>
             <a className="lanes-game" href={`#/game/${l.game.id}`}>
               <span className="thumb"><img src={l.game.icon} alt="" /></span>
-              <span><b>{shortGame(l.game)}</b>{l.daily && <span className="muted small">Daily reset {l.daily}</span>}</span>
+              <span><b>{shortGame(l.game)}</b>{l.daily && <span className="muted small">Daily reset {l.daily}{serverNote(l.game, gs) && ` · ${serverNote(l.game, gs)}`}</span>}</span>
             </a>
             <div className="lanes-cols">
               {r.days.map((d) => <i key={d.index} className={`lanes-bg${d.busy ? ' busy' : ''}`} style={{ gridColumn: d.index + 1 }} />)}
@@ -62,6 +65,7 @@ export default function Lanes({ state, now = Date.now() }) {
         <span><i className="lanes-sw mark" />Event end, claim, shop, patch or reset</span>
         <span><i className="lanes-sw busy" />Busy day: 2+ games</span>
       </div>
+      {notice && <div className="lanes-note muted small">{notice}</div>}
       {next ? (
         <div className="lanes-note">
           <span className="chip down">Busy day</span>

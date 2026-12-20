@@ -40,7 +40,7 @@ export const isNoise = (text) => NOISE.some((r) => r.test(String(text)));
 
 // Routes of the pages in BIG_UNKNOWN_TODO (src/design.js), skipped by the big-unknown check until PR 2 and PR 3 of spec 224 convert them.
 // Delete this list together with BIG_UNKNOWN_TODO.
-export const BIG_UNKNOWN_ROUTES = /^(home|journal|settings)(\/|$)|(^|\/)(savings|odds|spending|patch-changes|livestream|endgame|rolls|recap|home-journal|first30)(\/|$)|^game\/[^/]+\/journal\/plan|^records\/played|^game\/[^/]+\/(achievements|exploration|gear\/artifacts)(\/|$)/;
+export const BIG_UNKNOWN_ROUTES = /^(home|journal|settings)(\/|$)|(^|\/)(savings|odds|spending|patch-changes|livestream|endgame|rolls|recap|home-journal|first30)(\/|$)|^game\/[^/]+\/journal\/plan|^records\/played|^game\/[^/]+\/(exploration|gear\/artifacts)(\/|$)/;
 export const bigUnknownTodo = (hash) => BIG_UNKNOWN_ROUTES.test(routeKey(hash));
 
 const BAD_TEXT = /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date/g;

@@ -37,6 +37,7 @@ const { applyJournal } = require('./journal.cjs');
 const Away = require('./away.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
+const Loadouts = require('./loadouts.cjs');
 const Checklist = require('./checklist.cjs');
 const WeeklyCaps = require('./weeklycaps.cjs');
 const GameProgress = require('./gameprogress.cjs');
@@ -88,6 +89,7 @@ const Welcome = require('./welcome.cjs');
 const Realm = require('./realm.cjs');
 const Cooldowns = require('./cooldowns.cjs');
 const Passes = require('./passes.cjs');
+const Servers = require('./servers.cjs');
 let samplePasses = null;
 const Checkin = require('./checkin.cjs');
 const ScanLog = require('./scanlog.cjs');
@@ -167,7 +169,8 @@ function dropContext(demoOn, plan) {
 // Det vinduet får se. Demo-økter legges på i minnet og lagres aldri.
 // Innebygde spill pluss brukerens egne (electron/customgames.cjs). Kalles etter at filen er lest og etter hver endring.
 function rebuildGames() {
-  games = [...builtIn, ...CustomGames.cleanCustomGames(store.data.customGames, builtIn).map(CustomGames.toGame)];
+  const chosen = settings.read(store.data).gameServers; // reset times follow the chosen server (spec 194)
+  games = [...builtIn.map((g) => Servers.withServer(g, chosen)), ...CustomGames.cleanCustomGames(store.data.customGames, builtIn).map(CustomGames.toGame)];
 }
 
 function state() {
@@ -227,6 +230,7 @@ function state() {
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     sampleTeams: demo.sampleTeamGames(dd),
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
+    loadouts: dd.loadouts || Loadouts.cleanLoadouts(store.data.loadouts), // lagret utstyr per lagdel (electron/loadouts.cjs); demo-utstyret bare i minnet
     homeJournal: dd.homeJournal || store.data.homeJournal || {}, // Home journal: prosjekter per spill (electron/homejournal.cjs), demo-prosjekter bare i minnet
     progress: { genshin: GameProgress.cleanProgress(dd.progress ? progressPreview || dd.progress.genshin : store.data.progress.genshin),
       ...Object.fromEntries(areaGames.map(id => [id, GameProgress.cleanProgress(dd.areas?.[id] ? areasPreview[id] || dd.areas[id] : store.data.progress[id], kindIdsOf(id))])) },
@@ -283,7 +287,7 @@ function state() {
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
-    banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
+    banners: SHOT ? { genshin: demo.banners(Date.now()) } : banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
     walletLog: (() => { const w = savingsSrc.walletLog; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
     valuehist: ValueHist.read(dd.valuehist || store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
@@ -490,6 +494,18 @@ function startGenshin(layout, game, shared) {
   });
 }
 
+// Sagt rett ut på hvert vindu (Electron har dem som standard): en senere endring kan da ikke slå dem av uten at testen ser det (#476).
+const SECURE_PREFS = { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, webviewTag: false };
+
+// Vinduene viser bare appens egen side. Nye vinduer nektes (http(s)-lenker åpnes i nettleseren; andre protokoller
+// kunne startet programmer på PC-en, electron/links.cjs), og siden kan ikke navigere bort fra appen (#476).
+function lockNavigation(contents) {
+  contents.setWindowOpenHandler(({ url }) => { if (isSafeExternal(url)) shell.openExternal(url); return { action: 'deny' }; });
+  // Samme side (Reload-knappen, ruter etter #) er lov; alt annet stoppes.
+  const page = (u) => String(u).split('#')[0];
+  contents.on('will-navigate', (e, url) => { if (page(url) !== page(contents.getURL())) e.preventDefault(); });
+}
+
 function createWindow(hash) {
   const to = typeof hash === 'string' ? TrayPanel.openHash(hash) : null;
   if (win) {
@@ -510,14 +526,13 @@ function createWindow(hash) {
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0E1013', symbolColor: '#9B9C9E', height: 40 },
     ...(SHOT ? { x: -5000, y: 0 } : {}),
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
+    webPreferences: { ...SECURE_PREFS, preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
   });
   win.setMenu(null);
   win.webContents.on('render-process-gone', (_e, d) => logError('crash', `Window closed unexpectedly: ${d.reason} (exit code ${d.exitCode})`, 'window'));
   win.loadFile(path.join(DIST, 'index.html'), to ? { hash: to.slice(1) } : undefined);
   win.once('ready-to-show', () => (SHOT ? win.showInactive() : win.show()));
-  // Bare http(s) åpnes i nettleseren; andre protokoller kunne startet programmer på PC-en (electron/links.cjs).
-  win.webContents.setWindowOpenHandler(({ url }) => { if (isSafeExternal(url)) shell.openExternal(url); return { action: 'deny' }; });
+  lockNavigation(win.webContents);
   // Lukking ødelegger vinduet (frigjør minne); målingen fortsetter fra systemstatusfeltet,
   // med mindre "Keep running in the tray" er slått av.
   win.on('closed', () => {
@@ -553,9 +568,10 @@ function togglePanel() {
     panel = new BrowserWindow({
       ...size, ...pos, show: false, frame: false, resizable: false, movable: false, maximizable: false, minimizable: false,
       skipTaskbar: true, alwaysOnTop: true, fullscreenable: false, backgroundColor: '#16191D',
-      webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false },
+      webPreferences: { ...SECURE_PREFS, preload: path.join(__dirname, 'preload.cjs'), spellcheck: false },
     });
     panel.setMenu(null);
+    lockNavigation(panel.webContents);
     panel.loadFile(path.join(DIST, 'index.html'), { hash: '/tray' });
     panel.on('blur', () => panel?.hide());
     panel.on('closed', () => { panel = null; });
@@ -646,6 +662,7 @@ function change(key, value) {
     if (key === 'disabledGames' && Array.isArray(value)) value = GameIds.cleanDisabledGames(value, demo.CUSTOM_GAMES.map((g) => g.id), CustomGames.cleanCustomGames(store.data.customGames, builtIn));
     if (!settings.write(store.data, key, value)) return;
     // Start minimised endrer argumentene til en allerede slått på oppstart.
+    if (key === 'gameServers') rebuildGames();
     if (key === 'startMinimised') applyLogin(app.getLoginItemSettings().openAtLogin, value);
   }
   store.save();
@@ -714,8 +731,8 @@ ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
   store.save();
 });
 // Pulls: lommebok, pity og 5★-logg per spill. Valideringen ligger i electron/pulls.cjs (delt med src/pulls.js).
-ipcMain.handle('set-pulls', (_e, gameId, value) => {
-  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now());
+ipcMain.handle('set-pulls', (_e, gameId, value, typed) => {
+  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now(), Array.isArray(typed) ? typed : undefined);
   if (!saved) return;
   store.data.pulls = saved.pulls;
   store.data.walletLog = saved.walletLog; // idé 124
@@ -804,6 +821,13 @@ ipcMain.handle('set-teams', (_e, gameId, teams) => {
   // Refresh the team source after main strips sample slots from the first save.
   if (demo.replacedSampleTeams(teams, submitted, clean)) push();
 });
+// Saved gear for the halves of a setup (Gear check, spec 134). Cleaning lives in electron/loadouts.cjs (shared with the window).
+ipcMain.handle('set-loadout', (_e, gameId, slot, value) => {
+  const next = Loadouts.applyLoadout(store.data.loadouts, games.map((g) => g.id), gameId, slot, value);
+  if (!next) return;
+  store.data.loadouts = next;
+  store.save();
+});
 // Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
 registerEvents({ ipcMain, gameIds: games.map((g) => g.id), data: () => store.data, save: () => store.save(), strip: demo.stripDemoEvents, archive: archiveEvents, push });
 // Home journal: hele prosjektlisten for ett spill (demo-prosjekter strippes først). Rensingen ligger i electron/homejournal.cjs.
@@ -818,9 +842,11 @@ ipcMain.handle('home-shot-pick', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Images', extensions: HomeJournal.SHOT_EXT }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const f = r.filePaths[0];
+  // Sjekk stien før filen røres: en nettverkssti skal ikke engang få en stat (#474).
+  if (!HomeJournal.validShotPath(f)) return null;
   try {
     const st = fs.statSync(f);
-    if (!st.isFile() || st.size > HomeJournal.MAX_SHOT_BYTES || !HomeJournal.validShotPath(f)) return null;
+    if (!st.isFile() || st.size > HomeJournal.MAX_SHOT_BYTES) return null;
     return { path: f, day: HomeJournal.dayOf(st.mtimeMs) };
   } catch {
     return null;
@@ -1133,7 +1159,9 @@ ipcMain.handle('set-setting', (_e, key, value) => { if (key === 'gamePaths' && !
 // shell.openPath uten argumenter er den eneste måten et spill startes på, og bare herfra.
 const roundIds = (fallback) => {
   const ids = games.filter((g) => g.checklist).map((g) => g.id);
-  const saved = settings.read(store.data).roundOrder.filter((id) => ids.includes(id));
+  // The renderer's order only lists shown games (hidden/shelved ones are dropped there, src/round.js), so it also limits the saved order.
+  const shown = Round.validOrder(fallback) ? fallback : null;
+  const saved = settings.read(store.data).roundOrder.filter((id) => ids.includes(id) && (!shown || shown.includes(id)));
   if (saved.length) return saved;
   return Round.validOrder(fallback) ? fallback.filter((id) => ids.includes(id)) : ids; // standardrekkefølgen regnes ut i rendereren (src/round.js)
 };
@@ -1155,12 +1183,12 @@ ipcMain.handle('round', async (_e, action, gameId, order) => {
     delete round.launch;
     if (first) await launchGame(first);
   } else if (action === 'launch') {
-    const g = round?.games.find((x) => x.id === gameId);
-    if (!g || !['current', 'failed'].includes(g.status)) return { ok: false };
+    if (!Round.canLaunch(round, gameId)) return { ok: false };
+    const g = round.games.find((x) => x.id === gameId);
     if (g.status === 'failed') round = { ...round, games: round.games.map((x) => (x.id === gameId ? { ...x, status: 'current' } : x)) };
     await launchGame(gameId);
   } else if (action === 'skip') {
-    if (gameId != null && !round?.games.some((x) => x.id === gameId)) return { ok: false };
+    if (!Round.canSkip(round, gameId)) return { ok: false };
     round = Round.skip(round, now, gameId ?? undefined, tracker?.running || new Set());
   }
   else if (action === 'end') round = Round.end(round, now);
@@ -1382,6 +1410,7 @@ ipcMain.handle('import-apply', async (_e, opts) => {
   try { fs.copyFileSync(store.file, store.file.replace(/\.json$/, '.before-import.json')); } catch { /* sikkerhetskopi er best effort */ }
   store.applyImport(result.data);
   if (result.settings) for (const [k, v] of Object.entries(result.settings)) settings.write(store.data, k, v);
+  if (result.settings && Servers.needsGamesRebuild(Object.keys(result.settings))) rebuildGames();
   if (result.builds && scanner) { scanner.save(result.builds); scanner.chars = result.builds; recordHistory(); }
   store.flush();
   pendingImport = null;
@@ -1495,16 +1524,23 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['gear-history', '#/game/genshin/gear/history'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['collections', '#/game/petit-planet/collections'], ['select', '#/game/genshin/characters/select'], ['season-board', '#/game/petit-planet/board'], ['restore-preview', '#/settings/data/restore'], ['settings-storage', '#/settings/data/storage'], ['tray', '#/tray'], ['menu-icons', '#/game/genshin/endgame'], ['menu-icons-life', '#/game/petit-planet']];
+  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['gear-history', '#/game/genshin/gear/history'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['collections', '#/game/petit-planet/collections'], ['select', '#/game/genshin/characters/select'], ['season-board', '#/game/petit-planet/board'], ['restore-preview', '#/settings/data/restore'], ['settings-storage', '#/settings/data/storage'], ['settings-resets', '#/settings/games/resets'], ['pair-hsr', '#/game/hsr/pulls/pair'], ['tray', '#/tray'], ['menu-icons', '#/game/genshin/endgame'], ['menu-icons-life', '#/game/petit-planet']];
   routes.push(['your-games', '#/settings/games'], ['custom-game', '#/game/u-hearthgrove-valley']);
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['roadmap', '#/insights/roadmap']);
   routes.push(['resolutions', '#/insights/resolutions']);
   routes.push(['game-week', '#/game/genshin/overview/week']);
+  routes.push(['title', '#/game/genshin/pulls/savings']);
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
   await snap('version-diary-tall-900', '#/home/week', 900, 1500);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
+  await snap('menu-short', '#/game/genshin/endgame', 1280, 560);
+  win.setContentSize(1280, 800);
+  await win.webContents.executeJavaScript(`location.hash='#/game/genshin/endgame'`);
+  await new Promise((r) => setTimeout(r, 800));
+  await win.webContents.executeJavaScript(`[...document.querySelectorAll('.ws-menu .ws-label button')].find((b) => b.textContent.startsWith('Account'))?.click()`);
+  await snap('menu-closed', '#/game/genshin/endgame', 1280, 800);
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);
   for (const t of ['talents', 'constellations']) await snap(`character-${t}-900`, `#/game/genshin/characters/raiden-shogun/${t}`, 900, 620);
   await snap('character-talents-short', '#/game/genshin/characters/raiden-shogun/talents', 1280, 800);

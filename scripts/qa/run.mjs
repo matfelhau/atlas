@@ -6,7 +6,9 @@
 // På Linux uten skjerm: xvfb-run -a node scripts/qa/run.mjs
 import { _electron as electron } from 'playwright-core';
 import { readPage } from './page-info.mjs';
+import { capture, gallery, openGallery } from './gallery.mjs';
 import { qaRoot, clickRail, checkSelectionAcrossResize } from './navigation.mjs';
+import { checkCollection } from './collection.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,7 +22,7 @@ const argApp = (() => { const i = process.argv.indexOf('--app'); return i > 0 ? 
 const ROOT = argApp || HERE;
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-const all = !args.some((a) => ['--smoke', '--first-run', '--perf', '--a11y', '--shots'].includes(a));
+const all = !args.some((a) => ['--smoke', '--first-run', '--perf', '--a11y', '--shots', '--gallery'].includes(a));
 const want = (k) => all || args.includes(k);
 const EXTRA_ROUTES = ['#/home/week', '#/game/genshin/characters/friendship'];
 const BASE_WIDTH = 1280;
@@ -29,8 +31,15 @@ const MAX_PAGES = Number(opt('--max')) || 250;
 const BUDGET = JSON.parse(fs.readFileSync(path.join(HERE, 'scripts/qa/budget.json'), 'utf8'));
 
 // Ny, tom datamappe per start: som en helt ny bruker.
+const homes = []; const apps = [];
+// Kaster en sjekk: lukk Electron-vinduene vi startet før vi avslutter med feil, så ingen prosess blir hengende i CI (#480).
+process.on('uncaughtException', async (e) => { console.error(e); await Promise.allSettled(apps.map((a) => a.close())); process.exit(1); });
+// Rydd opp datamappene fra denne kjøringen når prosessen avsluttes, også etter en feil (#480).
+process.on('exit', () => { for (const dir of homes) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); });
+
 async function launch({ data } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-qa-'));
+  homes.push(home);
   if (data) fs.writeFileSync(path.join(home, 'atlas-data.json'), JSON.stringify(data));
   const t0 = Date.now();
   const app = await electron.launch({
@@ -38,6 +47,7 @@ async function launch({ data } = {}) {
     cwd: ROOT,
     env: { ...process.env, XDG_CONFIG_HOME: home, APPDATA: home, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' },
   });
+  apps.push(app);
   const page = await app.firstWindow();
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
@@ -85,7 +95,7 @@ async function widthIssues(page, hash, found) {
   return out;
 }
 
-async function crawl({ page, errors }, { shots, widths } = {}) {
+async function crawl({ page, errors }, { shots, widths, archive } = {}) {
   const seen = new Set(); const queued = new Set(['home']); const queue = ['#/']; const issues = []; const visited = [];
   while (queue.length && visited.length < MAX_PAGES) {
     const hash = queue.shift(); seen.add(routeKey(hash));
@@ -95,6 +105,7 @@ async function crawl({ page, errors }, { shots, widths } = {}) {
     const here = pageIssues(hash, { ...info, errors: [...errors] });
     issues.push(...here);
     visited.push(hash);
+    if (archive) archive.rows.push(await capture(page, archive.dir, hash, archive));
     if (shots) await page.screenshot({ path: path.join(shots, `${shotName(hash)}.png`) });
     if (shots && hash === '#/') { await smallShot(page, shots); await busyShot(page, shots); }
     if (widths) issues.push(...await widthIssues(page, hash, here));
@@ -102,6 +113,7 @@ async function crawl({ page, errors }, { shots, widths } = {}) {
     // Sider som nås med en knapp, ikke en lenke (crawleren følger bare lenker).
     if (hash === '#/') queue.push(...nextRoutes(EXTRA_ROUTES, seen, queued));
   }
+  if (archive && queue.length) throw Error('Gallery reached the page limit');
   return { issues, visited };
 }
 
@@ -140,6 +152,21 @@ async function a11y(page) {
 const sections = []; let failed = false;
 const section = (title, issues, blocking) => { sections.push(issuesMarkdown(title, issues)); if (blocking && issues.length) failed = true; console.log(`${title}: ${issues.length} problem(s)`); for (const i of issues) console.log(`  ${i.kind} ${i.hash || ''} ${i.detail}`); };
 
+const galleryDir = opt('--gallery');
+if (galleryDir) {
+  const archive = openGallery(galleryDir, ROOT, process.env.GITHUB_SHA);
+  fs.mkdirSync(galleryDir, { recursive: true });
+  const demo = await launch();
+  try {
+    const { issues } = await crawl(demo, { archive });
+    section('Gallery', [...issues, ...await logged(demo.page)], true);
+    fs.writeFileSync(path.join(galleryDir, 'index.html'), gallery(archive.rows, process.env.GITHUB_SHA));
+    fs.writeFileSync(path.join(galleryDir, 'images.json'), JSON.stringify(archive.images));
+  } finally {
+    await demo.app.close();
+  }
+}
+
 const shots = opt('--shots');
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
@@ -162,6 +189,7 @@ if (want('--smoke') || want('--perf') || want('--a11y') || shots) {
     if (args.includes('--click')) await clickRail(s.page);
     if (want('--smoke')) section('Menu selection across resize', await checkSelectionAcrossResize(s.page), true);
     const { issues, visited } = await crawl(s, { shots, widths: want('--smoke') });
+    if (want('--smoke')) section('Collection editor at 900 and 1280 px', await checkCollection(s.page, go, shots), true);
     if (want('--smoke')) section(`Smoke test with demo data (${visited.length} pages, ${[BASE_WIDTH, ...WIDTHS].join(', ')} px wide)`, [...issues, ...await logged(s.page)], true);
   }
   if (want('--a11y')) section('Accessibility (contrast and keyboard, report only)', await a11y(s.page), false);

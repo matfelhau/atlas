@@ -32,7 +32,7 @@ function registerGallery({ ipcMain, games, fs, dialog, nativeImage, shell, pictu
 
   async function resolve(id, ref) {
     if (!Number.isInteger(ref?.folder) || !isImage(ref.name)) return null;
-    const dir = ref.folder === -1 ? auto(id) : data().gallery?.[id]?.folders?.[ref.folder];
+    const dir = ref.folder === -1 ? auto(id) : current(id).folders[ref.folder];
     if (!dir || ref.key !== fileKey(dir, ref.name, ref.at) || !listed.get(id)?.has(ref.key)) return null;
     const file = path.join(dir, ref.name);
     try {

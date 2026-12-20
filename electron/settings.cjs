@@ -2,11 +2,13 @@
 // Nye innstillinger legges til her; ukjente nøkler avvises.
 const { SETTINGS: NOTIFY, migrate } = require('./notify.cjs');
 const { SETTINGS: OVERVIEW } = require('./overview.cjs');
+const { SETTINGS: SIDEMENU } = require('./sidemenu.cjs');
 const { SETTINGS: LAYOUT } = require('./layout.cjs');
 const { SETTINGS: ROUND } = require('./round.cjs');
 const { SETTINGS: PRIVACY } = require('./privacy.cjs');
 const { SETTINGS: A11Y } = require('./a11y.cjs');
 const { SETTINGS: GALLERY } = require('./gallery.cjs');
+const { SETTINGS: SERVERS } = require('./servers.cjs');
 const { SETTINGS: STARTUP, LOGIN_KEY } = require('./startup.cjs');
 const { GAP_CHOICES, DEFAULT_GAP } = require('./sessionmerge.cjs');
 
@@ -26,10 +28,12 @@ const DEFAULTS = {
   busyDay: '',            // Busy day: '' (av) eller lokal dag 'YYYY-MM-DD' bryteren ble slått på; er av igjen neste dag
   whatsNewSeen: '',       // What's new: siste endringslogg brukeren har åpnet ("versjon:antall"), styrer prikken i footeren
   ...OVERVIEW.defaults,   // spilloversikt: Compact/Rich og siste side per spill
+  ...SIDEMENU.defaults,   // sidemeny: lukkede seksjoner per spill
   ...LAYOUT.defaults,     // Home: rekkefølge, størrelse og skjulte widgets per fane
   ...ROUND.defaults,      // Daily round: rekkefølge og spillfiler (idé 147)
   ...PRIVACY.defaults,    // personvern: hvem som kan se status, spilletid, figurer og UID (nobody som standard; ingenting sendes)
   ...A11Y.defaults,       // tilgjengelighet: tekststørrelse, høy kontrast, fargeblind-trygge diagrammer
+  ...SERVERS.defaults,    // servere: { spill: server-id } for nullstillingstider (idé 194)
   ...STARTUP.defaults,    // oppstart: start minimert i systemstatusfeltet
   ...NOTIFY.defaults,     // varsler: Windows-hovedbryter, Bell/Windows per type, gruppering, dempede spill, hold, stille timer
 };
@@ -52,10 +56,12 @@ const VALID = {
   errorsSeenAt: (v) => Number.isFinite(v) && v >= 0,
   scanner: (v) => typeof v === 'boolean',
   ...OVERVIEW.valid,
+  ...SIDEMENU.valid,
   ...LAYOUT.valid,
   ...ROUND.valid,
   ...PRIVACY.valid,
   ...A11Y.valid,
+  ...SERVERS.valid,
   ...STARTUP.valid,
   [LOGIN_KEY]: (v) => typeof v === 'boolean', // gyldig å sende, men lagres av operativsystemet (main), ikke her
   ...NOTIFY.valid,

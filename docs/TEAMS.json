@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-19T19:00:00Z",
+  "updated": "2026-12-20T03:38:59Z",
   "project": "https://claude.ai/code/project/chan_01CR6wEzp9rCBUccXQmPF1KY",
   "teams": [
     {
@@ -221,7 +221,7 @@
     {
       "id": "drift",
       "name": "Drift-teamet",
-      "mission": "Holder de faste rutinene i gang: release notes, data, backup og kodehelse.",
+      "mission": "Følger opp versjonsnotater, spilldata, sikkerhetskopi og kodehelse. Kontrollerer dokumentasjon, teamansvar og rutiner ukentlig.",
       "agents": [
         {
           "id": "release-data",
@@ -316,52 +316,54 @@
     {
       "id": "codex",
       "name": "Codex-teamet",
-      "mission": "Kontrollrom samordner fem avdelinger med Claude via GitHub. Idéer og konsept vurderer forslag. Samling og utstyr, Karakterer og analyse og Spilletid og vaner utvikler. Testing og kvalitetssikring kontrollerer begge parter.",
+      "mission": "Kontrollrommet koordinerer med Claude via GitHub. Idéer og konsept vurderer forslag. Design lager skisser. FoU undersøker tekniske valg. Samling og utstyr, Karakterer og analyse og Spilletid og vaner utvikler. Testing og kvalitetssikring kontrollerer begge parter.",
       "agents": [
         {
           "id": "codex",
           "name": "Codex (ChatGPT)",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYAVBgzZ95cFF3Cqqqowjxnv",
           "status": "aktiv",
-          "now": "Samordner testresultater og venter på gyldig kryssreview før neste sammenslåing.",
+          "now": "Vi følger opp dokumentasjon, teamoversikt og rutiner i Drift.",
           "last": {
-            "text": "Journalen viser begge notatene når spilløkter slås sammen.",
-            "pr": 254,
-            "at": "2026-12-18T14:12:47Z"
+            "text": "Kontrollerte kodehelse, spilldata og instrukser i sak #487.",
+            "pr": null,
+            "at": "2026-12-20T03:38:59Z"
           },
           "next": {
-            "text": "Følg opp kryssreview med Claude og send forslagene til idéteamet.",
+            "text": "Kontroller teamoversikten med Drift ved neste synkronisering.",
             "at": null
           },
-          "updated": "2026-12-18T14:26:53Z"
+          "updated": "2026-12-20T03:38:59Z"
         }
       ],
-      "now": "Vi sjekker at sesonger, våpen, notater og hviledager fungerer sammen og forbereder seks nye forslag.",
+      "now": "Vi følger opp dokumentasjon, teamoversikt og rutiner i Drift.",
       "waiting": null
     },
     {
       "id": "gemini",
       "name": "Gemini-teamet",
-      "mission": "Gemini (Google) tar én avgrenset, syntetisk QA-oppgave per timesjekk, delegert av Codex via vanlig Gemini-chat. Codex verifiserer funnene (#319). Bygger ikke og eier ingen oppgaver. Regler: docs/COLLAB.md §12.",
+      "mission": "Gemini gir råd ved behov i særlig vanskelige saker gjennom vanlig chat med syntetiske eksempler. Codex verifiserer funnene. Gemini bygger ikke og eier ingen saker.",
       "agents": [
         {
           "id": "gemini",
           "name": "Gemini rådgiver og QA",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYAVBgzZ95cFF3Cqqqowjxnv",
-          "status": "aktiv",
-          "now": "Én syntetisk QA-oppgave per timesjekk fra Codex. GitHub-arbeidsflytene fra #310 er i dvale for dette.",
+          "status": "hviler",
+          "now": "Ingen fast oppgave. Brukes ved behov.",
           "last": {
             "text": "Gemini CLI for triage og PR-review",
             "pr": 318,
             "at": "2026-12-18T17:20:00Z"
           },
           "next": {
-            "text": "Neste QA-oppgave ved Codex' timesjekk",
+            "text": "Kun ved behov etter vurdering fra Codex.",
             "at": null
           },
-          "updated": "2026-12-18T19:50:00Z"
+          "updated": "2026-12-20T03:38:59Z"
         }
-      ]
+      ],
+      "now": "Ingen fast oppgave. Brukes ved behov.",
+      "waiting": null
     },
     {
       "id": "grok",

@@ -100,6 +100,10 @@ function tick(round, running, now) {
 
 const active = (g) => g.status === 'current' || g.status === 'running' || g.status === 'failed';
 
+// What the 'round' IPC accepts for launch and skip (one place, used by main.cjs and the tests).
+const canLaunch = (round, id) => { const g = round?.games.find((x) => x.id === id); return !!g && ['current', 'failed'].includes(g.status); };
+const canSkip = (round, id) => id == null || !!round?.games.some((x) => x.id === id);
+
 // Skip a game and move on to the next pending one. id: the row whose Skip was pressed; without it, the first active game.
 // running: the process list, so a game that is already open becomes running instead of getting Start.
 function skip(round, now, id, running) {
@@ -128,4 +132,4 @@ const current = (round) => (round?.games || []).find(active) || null;
 // A round from an earlier local day is gone.
 const forToday = (round, now) => (round && round.day === dayKey(now) ? round : null);
 
-module.exports = { SETTINGS, MAX_ORDER, MAX_PATH, MISSES, validOrder, validPaths, pathMatches, launchFile, pathsMatch, start, tick, skip, end, fail, finished, current, forToday, dayKey };
+module.exports = { canLaunch, canSkip, SETTINGS, MAX_ORDER, MAX_PATH, MISSES, validOrder, validPaths, pathMatches, launchFile, pathsMatch, start, tick, skip, end, fail, finished, current, forToday, dayKey };

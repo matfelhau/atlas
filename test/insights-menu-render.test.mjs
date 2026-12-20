@@ -35,10 +35,10 @@ test('Insights shows grouped links with nine views and marks Roadmap', async () 
   for (const c of ['ws', 'ws-menu', 'ws-body']) assert.ok(classes(html).has(c));
   for (const c of ['tabs', 'btn']) assert.ok(!classes(html).has(c));
   assert.match(html, /aria-label="Insights sections"/);
-  assert.deepEqual([...html.matchAll(/class="ws-label">([^<]+)/g)].map((m) => m[1]), ['Reports', 'Play', 'Ahead']);
+  assert.deepEqual([...html.matchAll(/class="ws-label"><button[^>]*><svg.*?<\/svg><span>([^<]+)/g)].map((m) => m[1]), ['Reports', 'Play', 'Ahead']);
   assert.deepEqual([...html.matchAll(/href="#\/insights\/([^"]+)"/g)].map((m) => m[1]), ['report', 'wrapped', 'resolutions', 'compare', 'timeline', 'shift', 'first30', 'roadmap', 'pulls']);
   assert.deepEqual(active(html), ['#/insights/roadmap']);
-  assert.match(html, /class="ws-crumb">Ahead<\/span><h2>Roadmap<\/h2>/);
+  assert.match(html, /<div class="ws-head"><h2>Roadmap<\/h2><\/div>/);
   assert.match(html, /class="insights-body">Content</);
 });
 
@@ -49,6 +49,13 @@ test('Insights marks the resolved view without carrying over URL parameters', as
     assert.ok(classes(html).has('ws-menu'));
     assert.deepEqual(active(html), ['#/insights/' + view]);
   }
+});
+
+test('Insights hides the links of a closed section and keeps the others', async () => {
+  const html = await render('../../src/pages/Insights.jsx', { view: 'roadmap', views: nine, closed: ['play'], children: 'Content' }, 'InsightsShell');
+  const hrefs = [...html.matchAll(/href="#\/insights\/([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs, ['report', 'wrapped', 'resolutions', 'roadmap', 'pulls']);
+  assert.match(html, /aria-label="Play, 4 pages"/);
 });
 
 test('every Insights menu link holds an icon', async () => {
