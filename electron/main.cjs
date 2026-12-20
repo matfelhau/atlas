@@ -283,7 +283,7 @@ function state() {
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
     realSessions: store.data.sessions.length,
-    banners: banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
+    banners: SHOT ? { genshin: demo.banners(Date.now()) } : banners ? { genshin: banners.data.genshin, genshinLast: banners.data.last || {}, genshinRuns: banners.data.runs || {} } : {},
     walletLog: (() => { const w = savingsSrc.walletLog; return Object.fromEntries(Object.keys(w).map((id) => [id, WalletLog.readLog(w, id, Date.now())])); })(), // lommebokloggen per spill (idé 124)
     valuehist: ValueHist.read(dd.valuehist || store.data.valuehist), // verdihistorikk per karakter (electron/valuehist.cjs)
     manuals: manualRecords(), // verdiene du la inn for hånd, med siste skanning, for konflikter (idé 77)
@@ -714,8 +714,8 @@ ipcMain.handle('set-obtained', (_e, gameId, charId, values) => {
   store.save();
 });
 // Pulls: lommebok, pity og 5★-logg per spill. Valideringen ligger i electron/pulls.cjs (delt med src/pulls.js).
-ipcMain.handle('set-pulls', (_e, gameId, value) => {
-  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now());
+ipcMain.handle('set-pulls', (_e, gameId, value, typed) => {
+  const saved = demo.savePulls(store.data, games, gameId, value, settings.read(store.data).demo, Date.now(), Array.isArray(typed) ? typed : undefined);
   if (!saved) return;
   store.data.pulls = saved.pulls;
   store.data.walletLog = saved.walletLog; // idé 124

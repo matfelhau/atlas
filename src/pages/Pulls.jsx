@@ -21,7 +21,7 @@ export default function Pulls({ state, setPulls }) {
         <div className="stat"><div className="stat-value">{all.count}</div><div className="label">Top-rank pulls logged</div><span className="chip">{games.length} {games.length === 1 ? 'game' : 'games'}</span></div>
       </div>
       <div className="pulls-cols">
-        {games.map((g) => <Column key={g.id} game={g} value={state.pulls?.[g.id]} save={(v) => setPulls(g.id, v)} />)}
+        {games.map((g) => <Column key={g.id} game={g} value={state.pulls?.[g.id]} save={(v, typed) => setPulls(g.id, v, typed)} />)}
       </div>
     </div>
   );
@@ -70,7 +70,7 @@ export function Column({ game, value = {}, save }) {
         <button className="btn" aria-pressed={edit} onClick={() => { setEdit(!edit); setAdd(false); }}>Edit counters</button>
         <button className="btn" aria-pressed={add} onClick={() => { setAdd(!add); setEdit(false); }}>Add {rank}</button>
       </div>
-      {edit && <EditForm cfg={cfg} value={value} save={(v) => { save(v); setEdit(false); }} />}
+      {edit && <EditForm cfg={cfg} value={value} save={(v, typed) => { save(v, typed); setEdit(false); }} />}
       {add && <AddForm cfg={cfg} value={value} save={(v) => { save(v); setAdd(false); }} />}
     </section>
   );
@@ -78,11 +78,13 @@ export function Column({ game, value = {}, save }) {
 
 function EditForm({ cfg, value, save }) {
   const [d, setD] = useState({ currency: value.wallet?.currency ?? '', items: value.wallet?.items ?? '', pity: { ...value.pity }, guaranteed: { ...value.guaranteed } });
-  const submit = () => save({ ...value, wallet: { currency: num(d.currency), items: num(d.items) }, pity: Object.fromEntries(Object.entries(d.pity).map(([k, v]) => [k, num(v)])), guaranteed: d.guaranteed });
+  const [typed, setTyped] = useState([]);
+  const touch = (k) => setTyped((t) => (t.includes(k) ? t : [...t, k]));
+  const submit = () => save({ ...value, wallet: { currency: num(d.currency), items: num(d.items) }, pity: Object.fromEntries(Object.entries(d.pity).map(([k, v]) => [k, num(v)])), guaranteed: d.guaranteed }, typed);
   return (
     <div className="pulls-form">
-      <label className="muted">{cfg.currency}<input className="search" type="number" min="0" value={d.currency} onChange={(e) => setD({ ...d, currency: e.target.value })} /></label>
-      <label className="muted">{itemPlural(cfg.item)}<input className="search" type="number" min="0" value={d.items} onChange={(e) => setD({ ...d, items: e.target.value })} /></label>
+      <label className="muted">{cfg.currency}<input className="search" type="number" min="0" value={d.currency} onChange={(e) => { touch('currency'); setD({ ...d, currency: e.target.value }); }} /></label>
+      <label className="muted">{itemPlural(cfg.item)}<input className="search" type="number" min="0" value={d.items} onChange={(e) => { touch('items'); setD({ ...d, items: e.target.value }); }} /></label>
       {cfg.banners.map((b) => (
         <div key={b.id} className="pulls-form-row">
           <label className="muted">{b.name} pity<input className="search" type="number" min="0" max={b.hard - 1} value={d.pity[b.id] ?? ''} onChange={(e) => setD({ ...d, pity: { ...d.pity, [b.id]: e.target.value } })} /></label>

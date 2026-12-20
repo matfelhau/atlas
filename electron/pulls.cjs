@@ -65,11 +65,18 @@ function applyPulls(all, games, gameId, value) {
 // Tar bort det som fortsatt er demo-verdier (d) fra en pulls-rad før lagring: samme lommebok, og pity/garanti med
 // demo-figuren. Brukes av main (electron/demo.cjs stripDemoPulls) og av vinduet (src/pulls.js), så skjermen etter
 // lagring viser det samme som etter omstart. Gir null når ingenting eget er igjen.
-function stripDemoEntry(value, d) {
+// typed: wallet-feltene brukeren selv har skrevet i skjemaet ('currency', 'items'). De beholdes alltid; de andre
+// feltene fjernes hver for seg når de fortsatt er demo-verdien (Codex på #512).
+function stripDemoEntry(value, d, typed) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
   if (!d || typeof d !== 'object') return value;
   const out = { ...value };
-  if (out.wallet && d.wallet && out.wallet.currency === d.wallet.currency && out.wallet.items === d.wallet.items) delete out.wallet;
+  if (out.wallet && typeof out.wallet === 'object' && d.wallet) {
+    const own = Array.isArray(typed) ? typed : [];
+    const wallet = { ...out.wallet };
+    for (const k of ['currency', 'items']) if (!own.includes(k) && wallet[k] === d.wallet[k]) delete wallet[k];
+    if (Object.keys(wallet).length) out.wallet = wallet; else delete out.wallet;
+  }
   const drop = (key) => {
     if (!out[key] || typeof out[key] !== 'object' || !d[key] || out[key].character !== d[key].character) return;
     const { character, ...rest } = out[key];
