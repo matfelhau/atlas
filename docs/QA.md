@@ -179,6 +179,8 @@ Click-through: 0 problems on 161 pages with demo data and 156 on first run; star
 
 ## Screenshot gallery
 
+Automated merges using GITHUB_TOKEN do not trigger a push workflow. The gallery also refreshes from main after the explicitly dispatched Preview finishes, using the same per-view cache.
+
 Each run checks every linked view. A matching route, width, rendered markup, geometry, control values and shared asset fingerprint allow reuse of a checksum-verified JPEG. The header identifies the checked commit. Each link identifies the original capture commit. Shared CSS, fonts, artwork or runtime changes can refresh all images. Missing caches, broken images and unsupported dynamic content force fresh captures. Only the current crawl enters the ZIP, so removed pages disappear. Cached images are an optimization, never a substitute for PR visual regression tests.
 
 Open [Screenshot gallery](https://github.com/matfelhau/atlas/actions/workflows/screenshots.yml), select the latest successful main run and download `atlas-gallery-<sha>`. Extract the whole ZIP and open `index.html`. Select any image for its original size. Compare the SHA with the change under review. If a newer run failed or is pending, the last successful gallery can be out of date.

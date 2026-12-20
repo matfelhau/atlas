@@ -3,7 +3,32 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { capture, gallery } from '../scripts/qa/gallery.mjs';
+import { capture, gallery, openGallery } from '../scripts/qa/gallery.mjs';
+
+test('a trailing slash still finds the previous manifest, and asset changes invalidate cached views', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gallery-state-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = path.join(root, 'gallery');
+  const old = path.join(root, 'gallery-previous');
+  fs.mkdirSync(old);
+  fs.mkdirSync(path.join(root, 'dist'));
+  fs.writeFileSync(path.join(root, 'index.html'), '<main></main>');
+  const open = () => openGallery(dir + path.sep, root, 'f'.repeat(40));
+  assert.deepEqual(open().old, {});
+  fs.writeFileSync(path.join(old, 'images.json'), '{');
+  assert.deepEqual(open().old, {});
+  fs.writeFileSync(path.join(old, 'images.json'), '{"sample":1}');
+  assert.equal(open().old.sample, 1);
+  const before = open().shared;
+  fs.writeFileSync(path.join(root, 'dist', 'style.css'), 'main { color: red }');
+  assert.notEqual(open().shared, before);
+});
+
+test('gallery also covers automated merges that dispatch Preview instead of triggering push', () => {
+  const yml = fs.readFileSync(new URL('../.github/workflows/screenshots.yml', import.meta.url),'utf8');
+  assert.match(yml, /workflow_run:[\s\S]*workflows: \[Preview\]/);
+  assert.match(yml, /github.event.workflow_run.event == 'workflow_dispatch'/);
+});
 
 test('reuse only verified views, record the source and recover from missing images', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gallery-'));

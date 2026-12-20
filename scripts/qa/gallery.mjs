@@ -11,7 +11,7 @@ const revision = /^[a-f0-9]{40}$/;
 
 export function openGallery(dir, root, sha) {
   if (!revision.test(sha)) throw Error('Missing revision');
-  const previous = dir + '-previous';
+  const previous = path.resolve(dir) + '-previous';
   let old = {};
   try {
     old = JSON.parse(fs.readFileSync(path.join(previous, 'images.json'), 'utf8')) ?? {};

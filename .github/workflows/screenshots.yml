@@ -12,6 +12,10 @@ on:
       - 'scripts/qa/**'
       - '.github/workflows/screenshots.yml'
   workflow_dispatch:
+  workflow_run:
+    workflows: [Preview]
+    types: [completed]
+    branches: [main]
   # Keep the artifact available even when the UI has not changed for two weeks.
   schedule:
     - cron: '27 5 * * 1'
@@ -21,7 +25,12 @@ permissions:
 
 jobs:
   gallery:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'workflow_dispatch' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     concurrency:
       group: atlas-main-screenshots
       cancel-in-progress: true
