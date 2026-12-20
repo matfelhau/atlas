@@ -19,6 +19,7 @@ export const SECTION_LABELS = {
 export const EXTRA_ROWS = [
   { id: 'notify-types', section: 'notifications', title: 'Notification settings', text: 'Bell and Windows popups per type, quiet hours, muted games' },
   { id: 'privacy', section: 'privacy', title: 'Privacy', text: 'Who can see your status, play time, characters and UID: Nobody, Groups or Friends. Preview what a friend would see.' },
+  { id: 'tracking-rules', section: 'tracking', title: 'Tracking rules', text: 'What counts as playing: join short breaks, minimum session, idle timeout. Preview on your last 30 days and tracked programs' },
   // Day starts at lives inside the Server and resets panel (spec 194); a hit here shows that row.
   { id: 'day-starts', section: 'games', title: 'Day starts at', text: 'The hour your day starts for play time. Set it under Server and resets.' },
   { id: 'add-game', section: 'games', title: 'Add game', text: 'Add your own game from a template: gacha, life-sim or play time only' },
