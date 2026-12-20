@@ -32,6 +32,7 @@ import { applyGoals } from './goals.js';
 import { applyResolutions } from './resolutions.js';
 import { applyToggle } from './weeklyBosses.js';
 import { setCount as applyBagCount } from './bag.js';
+import { createTargetSync } from './firstClear.js';
 import { applyRun as applyEndgameRun } from './endgame.js';
 import { createDexSync } from './dexSync.js';
 import { createGearSync } from './gear.js';
@@ -118,6 +119,7 @@ export default function App() {
   const dexSave = useRef(null);
   const latest = useRef(state);
   latest.current = state;
+  const [saveTarget] = useState(() => createTargetSync((id, value) => window.atlas.setEndgameTarget(id, value), setState));
   const [saveGear] = useState(() => createGearSync((gameId, value) => window.atlas.setGear(gameId, value), setState));
   const hash = route.join('/');
   // Gamle toppnivå-ruter (#/collection, #/pulls, #/compare ...) flyttes til ny plass.
@@ -324,6 +326,7 @@ export default function App() {
     setState({ ...state, bag });
     window.atlas.setBag(gameId, id, value);
   };
+  const setTarget = (gameId, value) => saveTarget(latest.current, gameId, value);
   const setEndgameRun = (gameId, value) => {
     const endgameLog = applyEndgameRun(state.endgameLog, state.games.map((g) => g.id), gameId, value);
     if (!endgameLog) return;
@@ -395,7 +398,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (

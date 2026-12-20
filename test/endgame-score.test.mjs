@@ -70,11 +70,11 @@ test('samples are per game, six distinct clears even after resets start, no repl
   const visible = demo.withDemoData({ endgameLog: saved }, true, now).endgameLog;
   assert.deepEqual(visible.hsr, saved.hsr);
   assert.ok(visible.genshin.runs.length);
-  const own = { genshin: { runs: [run] } };
+  const own = { genshin: { runs: [run], targets: [] } };
   const view = demo.withDemoData({ endgameLog: own }, true, now).endgameLog;
   assert.deepEqual(view.genshin, own.genshin);
   assert.equal(view.hsr.runs.length, 12);
-  assert.deepEqual(Log.cleanLog({ hsr: view.hsr }).hsr, view.hsr);
+  assert.deepEqual(Log.cleanLog({ hsr: view.hsr }).hsr, { ...view.hsr, targets: [] });
   assert.deepEqual(Object.keys(own), ['genshin']);
   assert.equal(demo.withDemoData({}, false, now).endgameLog, undefined);
   assert.equal(demo.withDemoData({ endgameLog: { ...saved, ...own } }, true, now).endgameLog, undefined);

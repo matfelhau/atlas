@@ -69,6 +69,7 @@ const EMPTY = {
   visit: { last: 0, current: 0 },
   walletLog: {},
   weeklyBosses: {},
+  weeklyCaps: {},
   welcome: {},
   wishlist: {},
 };
