@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { menuFor } from '../src/workspace.js';
+import { iconFor, INSIGHTS_ICONS } from '../src/menuIcons.js';
 import { SHORTCUTS_HREF, HOME_LINKS, INSIGHTS_VIEWS, INSIGHTS_MENU, insightsLayout, insightsMenu, insightsView, insightsHref, legacyRedirect, settingsSection, railActive, parseRoute, search, history, visit, move, canBack, canForward } from '../src/nav.js';
 
 const five = ['report', 'compare', 'timeline', 'wrapped', 'pulls'].map((k) => [k, k]);
@@ -20,7 +21,7 @@ test('Insights groups built views in menu order and keeps new views reachable', 
   assert.deepEqual(groups(nine), [['reports', 'report', 'wrapped', 'resolutions'], ['play', 'compare', 'timeline', 'shift', 'first30'], ['ahead', 'roadmap', 'pulls']]);
   assert.deepEqual(groups([['future', 'Future'], ['pulls', 'Pulls']]), [['ahead', 'pulls', 'future']]);
   for (const item of insightsMenu(nine).flatMap((s) => s.items)) {
-    assert.deepEqual(item, { key: item.key, label: new Map(nine).get(item.key), href: insightsHref(item.key), views: [] });
+    assert.deepEqual(item, { key: item.key, label: new Map(nine).get(item.key), href: insightsHref(item.key), views: [], icon: iconFor(item.key, INSIGHTS_ICONS) });
   }
 });
 

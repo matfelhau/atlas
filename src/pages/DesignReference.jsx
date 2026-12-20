@@ -2,6 +2,8 @@
 // Skjermbildetestene tar bilde av den, så en endring i en felles stil synes her først.
 import { useState } from 'react';
 import SideMenu from '../SideMenu.jsx';
+import MenuIcon from '../MenuIcon.jsx';
+import { ICONS } from '../menuIcons.js';
 import { insightsMenu } from '../nav.js';
 import { Toggle, Row } from '../settingsParts.jsx';
 import { FONT_SIZES, RADII } from '../design.js';
@@ -84,6 +86,13 @@ export default function DesignReference() {
           {COLOURS.map(([v, use]) => (
             <div key={v} className="dr-swatch"><i style={{ background: `var(${v})` }} /><b>{v}</b><span className="muted">{use}</span></div>
           ))}
+        </div>
+      </section>
+
+      <section className="widget">
+        <div className="w-head">Menu icons<span className="w-note">src/menuIcons.js</span></div>
+        <div className="dr-row">
+          {Object.keys(ICONS).map((n) => <div key={n}><MenuIcon name={n} /> <span className="muted">{n}</span></div>)}
         </div>
       </section>
 

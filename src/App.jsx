@@ -11,6 +11,7 @@ import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import Footer from './Footer.jsx';
+import { items as footerItems } from './footerStatus.js';
 import WhatsNew from './pages/WhatsNew.jsx';
 import TrayPanel from './TrayPanel.jsx';
 import { parseRoute, isTrayRoute, railActive, settingsPage, settingsRestore, settingsStorage, settingsResets, startRoute, legacyRedirect } from './nav.js';
@@ -415,7 +416,7 @@ export default function App() {
         )}
         </ErrorBoundary>
       </main>
-      <Footer version={state.app?.version} update={state.update} seen={state.settings.whatsNewSeen} active={page === 'whats-new'} />
+      <Footer version={state.app?.version} update={state.update} status={footerItems(state)} seen={state.settings.whatsNewSeen} active={page === 'whats-new'} />
       <ShortcutsOverlay />
       <ContextMenu />
     </div>
