@@ -100,9 +100,15 @@ export function overlaps(panels) {
   return out;
 }
 
-// Oppstart måles opptil STARTUP_TRIES ganger når den er over budsjett; den beste gyldige målingen teller.
+// Oppstart over budsjett måles STARTUP_TRIES ganger i alt, og medianen av de gyldige målingene teller:
+// én treg uteligger på en treg CI-maskin tåles, to trege av tre feiler.
 export const STARTUP_TRIES = 3;
-export const bestStartup = (times) => { const ok = (times || []).filter((t) => Number.isFinite(t) && t > 0); return ok.length ? Math.min(...ok) : NaN; };
+export function startupTime(times) {
+  const ok = (times || []).filter((t) => Number.isFinite(t) && t > 0).sort((a, b) => a - b);
+  if (!ok.length) return NaN;
+  const mid = Math.floor(ok.length / 2);
+  return ok.length % 2 ? ok[mid] : (ok[mid - 1] + ok[mid]) / 2;
+}
 
 // Ytelse mot budsjett. metrics: { startupMs, memoryMB }. budget: samme nøkler (maks).
 export function perfIssues(metrics, budget) {

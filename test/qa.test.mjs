@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readPage } from '../scripts/qa/page-info.mjs';
-import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, bestStartup, STARTUP_TRIES, layoutIssues, sparseData, SPARSE_GAMES, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
+import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, startupTime, STARTUP_TRIES, layoutIssues, sparseData, SPARSE_GAMES, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
 
 // The text fits its own 300px box. Only an ancestor can cut it off (#418).
 function inspectText({ width = 200, textWidth = 300, selector = 'h2', within, overflowX = 'hidden', scroll = false, scale = 1 } = {}) {
@@ -193,11 +193,16 @@ test('sparseData: demo off and one short session per game, all in the past', () 
   for (const s of d.sessions) { assert.equal(s.end - s.start, 240_000); assert.ok(s.end < now); }
 });
 
-test('bestStartup: the fastest valid start counts, a slow runner does not fail the budget on its own', () => {
+test('startupTime: median of the valid starts, so one outlier is tolerated and two slow starts fail', () => {
+  const budget = { startupMs: 8000 };
+  const issues = (times) => perfIssues({ startupMs: startupTime(times) }, budget);
   assert.equal(STARTUP_TRIES, 3);
-  assert.equal(bestStartup([9794, 3100, 3300]), 3100);
-  assert.equal(bestStartup([4000]), 4000);
-  assert.equal(bestStartup([NaN, 0, 5000]), 5000);
-  assert.ok(Number.isNaN(bestStartup([])));
-  assert.deepEqual(perfIssues({ startupMs: bestStartup([9000, 9500, 8800]), memoryMB: 1 }, { startupMs: 8000 }).length, 1);
+  assert.equal(startupTime([9794, 3100, 3300]), 3300);
+  assert.deepEqual(issues([9794, 3100, 3300]), []);
+  assert.equal(startupTime([9800, 9100, 7900]), 9100);
+  assert.equal(issues([9800, 9100, 7900]).length, 1);
+  assert.equal(startupTime([4000]), 4000);
+  assert.equal(startupTime([NaN, 0, 5000, 7000]), 6000);
+  assert.ok(Number.isNaN(startupTime([])));
+  assert.equal(issues([]).length, 1);
 });
