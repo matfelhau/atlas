@@ -1,10 +1,10 @@
 import CollectionEditor from '../CollectionEditor.jsx';
-import { uiDate, shortGame } from '../labels.js';
+import { shortGame } from '../labels.js';
+import { monthTitle } from '../MonthPicker.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { characterGroups, gameModule } from '../games/index.js';
 import { collectionItems, groupByMonth, obtainedDate, howLabel } from '../collection.js';
 
-const monthName = (m) => uiDate(new Date(+m.slice(0, 4), +m.slice(5) - 1, 1), { month: 'long', year: 'numeric' });
 
 // gameId: vises inne i et spills arbeidsflate (bare det spillet, uten egen tittel og spillvelger).
 export default function Collection({ state, setObtained, gameId = '' }) {
@@ -62,7 +62,7 @@ export default function Collection({ state, setObtained, gameId = '' }) {
         {months.map(({ month, items: list }) => (
           <section key={month || 'unknown'} className="coll-month">
             <div className="coll-when">
-              <b>{month ? monthName(month) : <span className="muted" role="img" aria-label="Unknown date">—</span>}</b>
+              <b>{month ? monthTitle(month) : <span className="muted" role="img" aria-label="Unknown date">—</span>}</b>
               <span className="muted">{list.length} {month ? 'new' : (list.length === 1 ? 'character' : 'characters')}</span>
             </div>
             <div className="coll-cards">

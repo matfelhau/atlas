@@ -29,6 +29,19 @@ test('month values stay compatible with saved collections across years', () => {
 });
 
 const editor = manual => render('../../src/CollectionEditor.jsx', {name:'Anastasya', manual, estimate:'2025-01'});
+test('the timeline and picker agree on four-digit years below 0100', async () => {
+  const { default: games } = await import('../electron/games/index.cjs');
+  const { gameModule } = await import('../src/games/index.js');
+  const game = games.find(g => g.id === 'genshin');
+  const id = gameModule('genshin').characters[0].id;
+  const html = await render('../../src/pages/Collection.jsx', { gameId: game.id, state: {
+    games: [game], owned: { genshin: [id] }, obtained: { genshin: { [id]: { date: '0099-12' } } }
+  } });
+  for (const markup of [html, await editor({ date: '0099-12' })]) {
+    assert.match(markup, /December 99</);
+    assert.doesNotMatch(markup, /December 1999/);
+  }
+});
 test('editor shows whole month, selected method and all options without native popups', async () => {
   const html = await editor({ date:'2026-12', how:'banner' });
   assert.doesNotMatch(html, /<select|type="month"/);
