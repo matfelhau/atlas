@@ -5,6 +5,12 @@ import { render } from './helpers/render.mjs';
 import { countOf } from '../src/labels.js';
 
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+
+test('Today shelf is a single scrollable row with fading edges', () => {
+  assert.match(rule('.today-shelf'), /flex-wrap:\s*nowrap/);
+  assert.match(rule('.today-shelf'), /overflow-x:\s*auto/);
+  assert.match(css, /\.today-shelf[^{}]*\{[^}]*mask-image:/);
+});
 const rule = (sel) => css.match(new RegExp(`${sel.replace(/[.>+*:()]/g, '\\$&')}\\s*\\{([^}]+)\\}`))?.[1] || '';
 
 test('countOf: singular for one, plural otherwise', () => {
