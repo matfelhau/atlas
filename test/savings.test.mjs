@@ -642,3 +642,13 @@ test('runwayText: unknown wallet, own pace, fixed sources, dated line with incom
   const own = runwayText(runway({ games: [rwGame('a', { patches: RW_PATCHES, savings: model })], sessions: [], pulls: { a: { wallet: { currency: 3200 } } }, walletLog: { a: RW_LOG } }, rwMods, RW_NOW)[0]);
   assert.equal(own.income, 'Income from your last 3 versions.');
 });
+
+test('runway: a hidden demo wallet does not leak its pity and guarantee into need (worst case instead)', () => {
+  const mk = (pulls) => rwState({ wishlist: { a: ['c1'] }, wishlistDemo: [], pullsDemo: ['a'], pulls: { a: pulls } });
+  const demo = { wallet: { currency: 1600 }, pity: { character: 89 }, guaranteed: { character: true } };
+  const [hidden] = runway(mk(demo), rwMods, RW_NOW);
+  assert.equal(hidden.have, null);
+  const [bare] = runway(mk({ wallet: { currency: 1600 } }), rwMods, RW_NOW);
+  assert.ok(bare.targets[0].need > 0);
+  assert.equal(hidden.targets[0].need, bare.targets[0].need, 'need is the worst case, not shortened by demo pity');
+});

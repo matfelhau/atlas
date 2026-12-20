@@ -354,7 +354,7 @@ export function runway(state, mods = {}, now = Date.now(), rates = {}) {
   return crossGame(state, mods, now).map((r) => {
     const { game, have } = r;
     const id = game.id;
-    const value = state.pulls?.[id];
+    const value = have === null ? null : state.pulls?.[id]; // a hidden demo wallet never lends its pity or guarantee
     const names = mods?.[id]?.characters || [];
     const banners = Array.isArray(state.banners?.[id]) ? state.banners[id] : null;
     const src = incomeSource(game, state, now, r.log);

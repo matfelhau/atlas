@@ -246,7 +246,7 @@ module.exports.stripDemoPlan = (items) => (Array.isArray(items) ? items.filter((
 // `shown`: vinduet sa selv om lista det redigerte var demo-lista (state.wishDemo). Den er sannheten når den er satt,
 // for med flere redigeringer før svaret fra main er lagret-lista ikke tom lenger selv om vinduet fortsatt viser demo-figurene.
 module.exports.stripDemoWishlist = function stripDemoWishlist(ids, stored, gameId, demoOn, shown) {
-  const sample = module.exports.WISHLISTS[gameId];
+  const sample = Object.hasOwn(module.exports.WISHLISTS, gameId) ? module.exports.WISHLISTS[gameId] : null;
   if (!Array.isArray(ids) || !demoOn || !sample) return ids;
   if (typeof shown === 'boolean' ? !shown : stored?.length) return ids;
   return ids.filter((id) => !sample.includes(id));
@@ -950,7 +950,7 @@ module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameI
 // Fjerner demo-pulls før lagring: bare feltene som fortsatt har demo-verdien, og bare når brukeren ikke har egne pulls for spillet.
 // Gir null når ingenting er igjen.
 module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, demoOn) {
-  if (!demoOn || !module.exports.PULLS[gameId] || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
+  if (!demoOn || !Object.hasOwn(module.exports.PULLS, gameId) || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
   return require('./pulls.cjs').stripDemoEntry(value, module.exports.PULLS[gameId]());
 };
 

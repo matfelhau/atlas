@@ -881,3 +881,11 @@ test('sample Star Rail wallet and wishlist are stripped before saving, own value
   assert.deepEqual(demo.wishDemo({ wishlist: { hsr: ['x'] } }, true), { genshin: true });
   assert.deepEqual(demo.withDemoData({ pulls: { hsr: { pity: { character: 1 } } } }, true, Date.now()).pulls.hsr, { pity: { character: 1 } });
 });
+
+test('stripDemoWishlist / stripDemoPulls ignore inherited keys like "constructor"', () => {
+  assert.deepEqual(demo.stripDemoWishlist(['a', 'b'], [], 'constructor', true), ['a', 'b']);
+  assert.deepEqual(demo.stripDemoWishlist(['a'], [], 'toString', true, false), ['a']);
+  const v = { wallet: { currency: 5 } };
+  assert.equal(demo.stripDemoPulls(v, undefined, 'constructor', true), v);
+  assert.equal(demo.stripDemoPulls(v, undefined, '__proto__', true), v);
+});
