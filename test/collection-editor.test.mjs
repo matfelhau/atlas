@@ -4,6 +4,17 @@ import { render } from './helpers/render.mjs';
 import { getMonthChoice, shiftYear } from '../src/monthChoice.js';
 import { cleanValues, HOWS } from '../src/collection.js';
 
+test('open editor QA catches clipped labels and controls outside the viewport', async () => {
+  const { checkEditorBounds } = await import('../scripts/qa/collection.mjs');
+  const button = { textContent: 'September 2026', scrollWidth: 120, clientWidth: 120,
+    getBoundingClientRect: () => ({ left: 780, right: 900 }) };
+  const root = { querySelectorAll: () => [button] };
+  assert.deepEqual(checkEditorBounds(root, 900), []);
+  assert.deepEqual(checkEditorBounds(root, 880), ['September 2026']);
+  button.scrollWidth++;
+  assert.deepEqual(checkEditorBounds(root, 900), ['September 2026']);
+});
+
 test('no date has a quiet dash and an accessible edit action, no characters stays empty', async () => {
   const { default: games } = await import('../electron/games/index.cjs');
   const { gameModule } = await import('../src/games/index.js');
