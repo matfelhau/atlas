@@ -67,8 +67,8 @@ test('withDemoData: staminaDemo lists only games filled from demo, never an own 
 });
 
 test('Home Stamina: opening Edit on a demo row renders empty inputs', async () => {
-  // the form state starts empty; the demo prop reaches formDefaults through Stamina
-  const html = await render('../../src/pages/Home.jsx', { games: [hsr], data: { hsr: demo.staminaFor('hsr', NOW) }, demo: ['hsr'], setStamina() {} }, 'Stamina');
+  // the form state starts empty; the staminaDemo list reaches formDefaults through StaminaStrip
+  const html = await render('../../src/StaminaStrip.jsx', { state: { games: [hsr], stamina: { hsr: demo.staminaFor('hsr', NOW) }, staminaDemo: ['hsr'] }, setStamina() {} });
   assert.match(html, />Edit<\/button>/);
   assert.equal(summary(demo.staminaFor('hsr', NOW), NOW, hsr.stamina).current > 0, true);
 });

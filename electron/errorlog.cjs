@@ -37,6 +37,11 @@ function summary(list, since = 0) {
   return { entries: l.length, total: l.reduce((n, x) => n + (x.count || 1), 0), crashes: l.filter((x) => x.kind === 'crash').length, latest: l.at(-1) || null };
 }
 
+// Antall oppføringer nyere enn `at` (ms), for «No new errors» i footeren.
+function newSince(list, at = 0) {
+  return (Array.isArray(list) ? list : []).filter((x) => x && (x.last ?? x.t) > at).length;
+}
+
 // Rapport som tekst (kopieres eller legges ved en feilmelding).
 function report(list) {
   return (Array.isArray(list) ? list : []).map((x) => `${new Date(x.t).toISOString()} ${x.kind}${x.count > 1 ? ` x${x.count}` : ''} ${x.where ? `[${x.where}] ` : ''}${x.message}${x.version ? ` (Atlas ${x.version})` : ''}${x.stack ? `\n${x.stack}` : ''}`).join('\n\n');
@@ -62,4 +67,16 @@ class ErrorLog {
   clear() { this.list = []; try { fs.rmSync(this.file, { force: true }); } catch { /* ignorer */ } }
 }
 
-module.exports = { MAX, MERGE_MS, KINDS, entry, add, summary, report, ErrorLog };
+// Logs an error and calls onNew() when a new entry was stored (the footer's error counter push).
+// Shared by the main-process logger and the renderer's log-error IPC handler.
+function logAndNotify(log, onNew, kind, err, where = '') {
+  const stored = !!log?.log(kind, err, where);
+  if (stored && onNew) onNew();
+  return stored;
+}
+const RENDERER_KINDS = ['renderer', 'render', 'promise'];
+function logRendererError(log, onNew, kind, message, stack, where) {
+  return RENDERER_KINDS.includes(kind) ? logAndNotify(log, onNew, kind, { message, stack }, where) : false;
+}
+
+module.exports = { MAX, MERGE_MS, KINDS, entry, add, summary, newSince, report, logAndNotify, logRendererError, ErrorLog };
