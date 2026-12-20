@@ -470,7 +470,11 @@ module.exports.staminaFor = staminaFor;
 module.exports.stamina = (now = Date.now()) => staminaFor('genshin', now);
 // Demo-reserve for Savings: 10 av de 24 demo-pullene (3840 primogems).
 module.exports.savings = () => ({ reserve: 10 });
-module.exports.pulls = () => ({ wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
+// Star Rail (#186): 150 pulls, character pity 41 (one logged 5★ that won the 50/50), Light Cone pity 23 and guaranteed. Sample counters, not game rules.
+module.exports.PULLS_DEMO_GAMES = ['genshin', 'hsr'];
+module.exports.pulls = (gameId = 'genshin') => (gameId === 'hsr'
+  ? { wallet: { currency: 24000, items: 0 }, pity: { character: 41, weapon: 23 }, guaranteed: { weapon: true }, log: [{ date: '2026-11-20', name: 'Himeko', pity: 62, banner: 'character', won5050: true }] }
+  : { wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
 module.exports.progress = (now = Date.now()) => {
   const { slug } = require('./gameprogress.cjs');
   const stamp = { src: 'scan', at: now, conf: 95 };
@@ -825,7 +829,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   const sta = {};
   for (const id of ['genshin', 'hsr']) if (empty(data?.stamina?.[id])) sta[id] = staminaFor(id, now);
   if (Object.keys(sta).length) { out.stamina = { ...(data?.stamina || {}), ...sta }; out.staminaDemo = Object.keys(sta); }
-  if (empty(data?.pulls?.genshin)) out.pulls = { ...(data?.pulls || {}), genshin: module.exports.pulls() };
+  for (const id of module.exports.PULLS_DEMO_GAMES) if (empty(data?.pulls?.[id])) out.pulls = { ...(out.pulls || data?.pulls || {}), [id]: module.exports.pulls(id) };
   if (empty(data?.savings?.genshin) && empty(data?.pulls?.genshin)) out.savings = { ...(data?.savings || {}), genshin: { ...module.exports.savings(), demoReserve: true } };
   if (empty(data?.progress?.genshin)) out.progress = { ...(data?.progress || {}), genshin: module.exports.progress(now) };
   if (empty(data?.progress?.nte?.areas)) out.areas = { nte: module.exports.areas(now) };
@@ -862,7 +866,7 @@ module.exports.savingsSources = function savingsSources(data, demoOn, now = Date
     walletLog: dd.walletLog || data?.walletLog || {},
     wishlist,
     wishlistDemo: Object.keys(wishlist).filter((id) => wishlist[id] !== data?.wishlist?.[id]),
-    pullsDemo: dd.pulls ? ['genshin'] : [],
+    pullsDemo: module.exports.PULLS_DEMO_GAMES.filter((id) => dd.pulls && dd.pulls[id] !== data?.pulls?.[id]),
     // Games whose log above is the sample log. A demo wallet next to the user's own log has no entry here (Home takes no date from it).
     walletLogDemo: Object.keys(dd.walletLog || {}).filter((id) => dd.walletLog[id] !== data?.walletLog?.[id]),
   };
@@ -930,8 +934,8 @@ module.exports.stripDemoStamina = function stripDemoStamina(value, stored, gameI
 // Fjerner demo-pulls før lagring: bare feltene som fortsatt har demo-verdien, og bare når brukeren ikke har egne pulls for spillet.
 // Gir null når ingenting er igjen.
 module.exports.stripDemoPulls = function stripDemoPulls(value, stored, gameId, demoOn) {
-  if (!demoOn || gameId !== 'genshin' || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
-  return require('./pulls.cjs').stripDemoEntry(value, module.exports.pulls());
+  if (!demoOn || !module.exports.PULLS_DEMO_GAMES.includes(gameId) || !empty(stored) || !value || typeof value !== 'object' || Array.isArray(value)) return value;
+  return require('./pulls.cjs').stripDemoEntry(value, module.exports.pulls(gameId));
 };
 
 // Fjerner demo-reserven før lagring. withDemoData merker den med demoReserve: true, og bare reserven som bærer merket fjernes.

@@ -467,3 +467,19 @@ test('Genshin and Star Rail carry their weeklyBosses config (#151)', () => {
   assert.equal(by.zzz.features.includes('endgame'), false);
   assert.equal(by.nte.features.includes('endgame'), false);
 });
+
+test('pulls.pair names two different banners without their own item, and feature pair needs it (#186)', () => {
+  const hsr = games.load().find((g) => g.id === 'hsr') || require('../electron/games/hsr.cjs');
+  assert.doesNotThrow(() => validate(hsr));
+  assert.deepEqual(hsr.pulls.pair, { first: 'character', second: 'weapon' });
+  const withPair = (pair, banners = hsr.pulls.banners) => ({ ...hsr, pulls: { ...hsr.pulls, banners, pair } });
+  assert.throws(() => validate(withPair({ first: 'character', second: 'nope' })), /pulls\.pair/);
+  assert.throws(() => validate(withPair({ first: 'character', second: 'character' })), /pulls\.pair/);
+  assert.throws(() => validate(withPair(null)), /pulls\.pair/);
+  const extra = { id: 'bangboo', name: 'Bangboo banner', hard: 80, soft: 60, guarantee: true, item: 'Test ticket' };
+  assert.doesNotThrow(() => validate(withPair({ first: 'character', second: 'weapon' }, [...hsr.pulls.banners, extra])));
+  assert.throws(() => validate(withPair({ first: 'character', second: 'bangboo' }, [...hsr.pulls.banners, extra])), /own pull item/);
+  for (const item of ['', '  ', 5]) assert.throws(() => validate(withPair({ first: 'character', second: 'weapon' }, [{ ...hsr.pulls.banners[0], item }, hsr.pulls.banners[1]])), /item/);
+  const { pair, ...noPair } = hsr.pulls;
+  assert.throws(() => validate({ ...hsr, pulls: noPair }), /feature 'pair' needs pulls\.pair/);
+});

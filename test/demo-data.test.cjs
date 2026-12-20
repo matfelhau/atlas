@@ -49,7 +49,7 @@ test('demo data never replaces what the user has', () => {
     progress: { genshin: { ach: { example: {} } }, nte: { areas: { example: {} } } },
     played: { zzz: { status: 'backlog' } },
     stamina: { genshin: { value: 10, at: 5 }, hsr: { value: 20, at: 5, reserve: 7 } },
-    pulls: { genshin: { pity: { character: 3 } } },
+    pulls: { genshin: { pity: { character: 3 } }, hsr: { pity: { weapon: 2 } } },
     goals: { 'petit-planet': [{ id: 'mine' }] },
     resolutions: { 2026: [{ id: 'mine', created: NOW, kind: 'goal', game: 'petit-planet', goal: 'mine' }] },
     cooldowns: { 'petit-planet': demo.cooldowns(NOW)['petit-planet'], genshin: { transformer: { readyAt: null, at: NOW, src: 'manual' } } },
@@ -848,4 +848,20 @@ test('First clear samples use three local dates, never replace targets and never
   assert.deepEqual(sample(empty).genshin.targets, []);
   const scanned = Log.record(empty, ['genshin'], 'genshin', { mode: 'X', stars: 1 }, 22).all;
   assert.equal(sample(scanned), undefined);
+});
+
+test('Star Rail sample pulls: only when nothing is stored, listed in pullsDemo, stripped before saving (#186)', () => {
+  const d = demo.withDemoData({}, true, NOW);
+  assert.deepEqual(d.pulls.hsr, { wallet: { currency: 24000, items: 0 }, pity: { character: 41, weapon: 23 }, guaranteed: { weapon: true }, log: [{ date: '2026-11-20', name: 'Himeko', pity: 62, banner: 'character', won5050: true }] });
+  assert.ok(demo.HSR_OWNED.includes('himeko'));
+  assert.deepEqual(demo.savingsSources({}, true, NOW).pullsDemo, ['genshin', 'hsr']);
+  assert.deepEqual(demo.savingsSources({}, false, NOW).pullsDemo, []);
+  const mine = { pulls: { hsr: { pity: { character: 3 } } } };
+  assert.deepEqual(demo.withDemoData(mine, true, NOW).pulls.hsr, { pity: { character: 3 } });
+  assert.deepEqual(demo.savingsSources(mine, true, NOW).pullsDemo, ['genshin']);
+  assert.equal(demo.stripDemoPulls(d.pulls.hsr, undefined, 'hsr', true), null);
+  const edited = { ...d.pulls.hsr, pity: { character: 41, weapon: 50 } };
+  assert.deepEqual(demo.stripDemoPulls(edited, undefined, 'hsr', true), { pity: { weapon: 50 } });
+  assert.deepEqual(demo.stripDemoPulls(d.pulls.hsr, { pity: { weapon: 1 } }, 'hsr', true), d.pulls.hsr, 'own pulls: nothing stripped');
+  assert.equal(demo.stripDemoPulls(d.pulls.hsr, undefined, 'zzz', true), d.pulls.hsr, 'other games unchanged');
 });

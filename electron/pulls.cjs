@@ -70,13 +70,16 @@ function stripDemoEntry(value, d) {
   if (!d || typeof d !== 'object') return value;
   const out = { ...value };
   if (out.wallet && d.wallet && out.wallet.currency === d.wallet.currency && out.wallet.items === d.wallet.items) delete out.wallet;
+  // Every banner key the sample has: a counter that still holds the sample number goes, one the player changed stays.
   const drop = (key) => {
-    if (!out[key] || typeof out[key] !== 'object' || !d[key] || out[key].character !== d[key].character) return;
-    const { character, ...rest } = out[key];
+    if (!out[key] || typeof out[key] !== 'object' || !d[key]) return;
+    const rest = { ...out[key] };
+    for (const id of Object.keys(d[key])) if (rest[id] === d[key][id]) delete rest[id];
     if (Object.keys(rest).length) out[key] = rest; else delete out[key];
   };
   drop('pity');
   drop('guaranteed');
+  if (Array.isArray(out.log) && Array.isArray(d.log) && JSON.stringify(out.log) === JSON.stringify(d.log)) delete out.log;
   return Object.keys(out).length ? out : null;
 }
 

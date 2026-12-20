@@ -26,7 +26,9 @@
 //   livestream                { known: [{ version, date: 'YYYY-MM-DD', at?: '20:00 UTC+8', confirmed?: true }] }: strømmedato fra den offisielle kunngjøringen (valgfri, trenger patches). Fylles av den ukentlige datasjekken. Se electron/livestream.cjs.
 //   savings                   inntektsmodell for Savings-fanen: { income: [{ id, name, amount, unit, per, on?, toggle? }] }. Se electron/savings.cjs.
 //   spending                  valgfritt, krever pulls: { presets: [{ id, type, name }] } = forslag til kjøp i Spending-fanen. Bare navn og type, aldri pris. Se electron/spending.cjs.
-//   pulls                     bare for gacha-spill: { currency, item, rate, ranks: { 5, 4 }, banners: [{ id, name, hard, soft, guarantee }] }.
+//   pulls                     bare for gacha-spill: { currency, item, rate, ranks: { 5, 4 }, banners: [{ id, name, hard, soft, guarantee, item? }], pair?: { first, second } }.
+//                             item = valgfritt: navnet på en annen pull-gjenstand som banneret bruker (ikke i budsjettet).
+//                             pair = de to banneridene Banner plan (#186) setter på ett budsjett. Feature 'pair' krever pair; et pair-banner kan ikke ha item.
 //   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
 //                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
 //   exploration               { area, areas, reader: false, kinds: [{ id, label }] }: the counters typed per area on Progress › Exploration (spec 71). Valgfri.
@@ -56,7 +58,7 @@ const { validateConfig: validateLivestream } = require('../livestream.cjs');
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim', 'playtime'];
-const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery', 'collections', 'season-board'];
+const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery', 'collections', 'season-board', 'pair'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -236,6 +238,13 @@ function validate(g) {
       if (!b || !/^[a-z0-9-]+$/.test(b.id || '') || !b.name || ids.has(b.id)) bad(`bad pulls banner ${JSON.stringify(b)}`);
       ids.add(b.id);
       if (!Number.isInteger(b.hard) || b.hard < 2 || !Number.isInteger(b.soft) || b.soft < 1 || b.soft >= b.hard) bad(`pulls banner ${b.id} needs whole numbers with soft < hard`);
+      if (b.item !== undefined && !(typeof b.item === 'string' && b.item.trim())) bad(`pulls banner ${b.id} item must be a non-empty string`);
+    }
+    if (u.pair !== undefined) {
+      const { first, second } = u.pair || {};
+      const pick = (id) => u.banners.find((b) => b.id === id);
+      if (!pick(first) || !pick(second) || first === second) bad('pulls.pair needs two different banner ids from pulls.banners');
+      else if (pick(first).item || pick(second).item) bad('pulls.pair cannot use a banner with its own pull item');
     }
   }
   if (g.tags !== undefined && (!Array.isArray(g.tags) || !g.tags.length || g.tags.length > 12 || new Set(g.tags).size !== g.tags.length
@@ -246,6 +255,7 @@ function validate(g) {
     validatePresets(g.spending, bad);
   }
   if (g.features.includes('savings') && !(g.pulls && g.savings && g.patches)) bad("feature 'savings' needs pulls, savings and patches");
+  if (g.features.includes('pair') && !g.pulls?.pair) bad("feature 'pair' needs pulls.pair");
   if (g.features.includes('prep') && !(g.pulls && g.patches && g.features.includes('plan'))) bad("feature 'prep' needs pulls, patches and the plan feature");
   if (g.checklist !== undefined) validateChecklist(g.checklist, bad);
   if (g.doubleDrops !== undefined) {

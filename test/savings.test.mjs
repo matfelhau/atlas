@@ -409,13 +409,13 @@ test('crossGame: saving a wallet from demo gives the same Home row at once as af
   assert.equal(immediate.at, saveAt); // the date of the user's own reading, not the demo log
   assert.equal(immediate.target, null); // the demo wishlist target is gone with the demo wallet
   const s = homeState(after, true, saveAt);
-  assert.deepEqual(s.pullsDemo, []);
+  assert.deepEqual(s.pullsDemo, ['hsr']); // only Star Rail still shows its sample
 });
 
 test('crossGame: a real wishlist without a wallet gets no demo balance', () => {
   const data = { wishlist: { genshin: ['neuvillette'] }, pulls: {}, walletLog: {} };
   const s = homeState(data, true, DEMO_NOW);
-  assert.deepEqual(s.pullsDemo, ['genshin']); // the Pulls page still shows the sample wallet
+  assert.deepEqual(s.pullsDemo, ['genshin', 'hsr']); // the Pulls page still shows the sample wallet
   assert.deepEqual(s.wishlistDemo, []);
   const r = row(s, DEMO_NOW);
   assert.equal(r.have, null);
@@ -435,7 +435,7 @@ test('Replace with an empty balance, restart with demo on: Savings keeps own rea
   const replaced = { pulls: {}, walletLog: { genshin: readings }, wishlist: {} }; // Replace emptied the balance, the log stayed
   const reloaded = JSON.parse(JSON.stringify(replaced)); // restart: the store is read again
   const s = homeState(reloaded, true, DEMO_NOW);
-  assert.deepEqual(s.pullsDemo, ['genshin']);
+  assert.deepEqual(s.pullsDemo, ['genshin', 'hsr']);
   // (a) Savings data and render keep both personal readings and the 1600 balance
   assert.deepEqual(s.walletLog.genshin, readings);
   const g = cjs('../electron/games/index.cjs').find((x) => x.id === 'genshin');
@@ -458,6 +458,6 @@ test('Demo wallet with no real log still gets the sample log date on Home; a sav
   assert.ok(row(sample, DEMO_NOW).at > 0);
   const data = { pulls: { genshin: { wallet: { currency: 1600, items: 2 } } }, walletLog: {}, wishlist: {} };
   const s = homeState(data, true, DEMO_NOW);
-  assert.deepEqual(s.pullsDemo, []);
+  assert.deepEqual(s.pullsDemo, ['hsr']);
   assert.equal(row(s, DEMO_NOW).at, null);
 });

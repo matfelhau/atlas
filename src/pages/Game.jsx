@@ -19,6 +19,7 @@ import { build as buildEvents } from '../events.js';
 import Spending from './Spending.jsx';
 import Luck from './Luck.jsx';
 import Odds from './Odds.jsx';
+import PullPlan from './PullPlan.jsx';
 import Goals from './Goals.jsx';
 import GameAchievements from './GameAchievements.jsx';
 import Exploration from './Exploration.jsx';
@@ -172,6 +173,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
         <Luck game={game} value={state.pulls?.[game.id]} />
       ) : current === 'pulls' && view === 'odds' ? (
         <Odds game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wish={wish} />
+      ) : current === 'pulls' && view === 'pair' ? (
+        <PullPlan game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wish={wish} demoPulls={(state.pullsDemo || []).includes(game.id)} wishlistDemo={(state.wishlistDemo || []).includes(game.id)} />
       ) : current === 'pulls' && view === 'pity' ? (
         <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v) => setPulls(game.id, v)} /></div>
       ) : current === 'pulls' && view === 'reruns' ? (

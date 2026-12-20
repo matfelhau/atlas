@@ -16,7 +16,7 @@ const NOW = new Date(2026, 11, 19, 12).getTime();
 // What main stores and what a reload then shows, from an empty store.
 const shown = (data) => {
   const dd = demo.withDemoData(data, true, NOW);
-  return { savings: dd.savings || data.savings || {}, pulls: dd.pulls || data.pulls || {}, pullsDemo: dd.pulls ? ['genshin'] : [] };
+  return { savings: dd.savings || data.savings || {}, pulls: dd.pulls || data.pulls || {}, pullsDemo: ['genshin', 'hsr'].filter((id) => dd.pulls && dd.pulls[id] !== data.pulls?.[id]) };
 };
 const mainSaveSavings = (data, value) => ({ ...data, savings: applySavings(data.savings, games, 'genshin', demo.stripDemoSavings(value)) });
 const mainSavePulls = (data, value) => ({ ...data, pulls: applyPulls(data.pulls, games, 'genshin', demo.stripDemoPulls(value, data.pulls?.genshin, 'genshin', true) || {}) });
@@ -42,13 +42,13 @@ test('a reserve the user typed is kept the same live and after reload', () => {
 
 test('wallet 120 over demo pulls: demo pity and guarantee are dropped live, as after reload', () => {
   const before = shown({});
-  assert.deepEqual(before.pullsDemo, ['genshin']);
+  assert.deepEqual(before.pullsDemo, ['genshin', 'hsr']);
   const value = { ...before.pulls.genshin, wallet: { currency: 120 } };
   const live = pullsAfterSave(before.pulls, games, 'genshin', value, true);
   const stored = mainSavePulls({}, value);
   const reload = shown(stored);
   assert.deepEqual(live.genshin, reload.pulls.genshin);
-  assert.deepEqual(reload.pullsDemo, [], 'a reload shows the personal row');
+  assert.deepEqual(reload.pullsDemo, ['hsr'], 'a reload shows the personal row for Genshin');
   assert.equal(live.genshin.guaranteed?.character, undefined, 'no demo guarantee survives');
   // Then reserve 90: savings also match, so the odds read the same pulls state before and after reload.
   const savings = savingsAfterPulls(before.savings, live, 'genshin');
@@ -81,7 +81,7 @@ test('personal reserve of 15 without a personal wallet: Unknown and no chance, l
   const live = { ...before, savings: savingsAfterSave(before.savings, games, 'genshin', value) };
   const reload = shown(mainSaveSavings({}, value));
   for (const st of [live, reload]) {
-    assert.deepEqual(st.pullsDemo, ['genshin'], 'the wallet on screen is the demo one');
+    assert.deepEqual(st.pullsDemo, ['genshin', 'hsr'], 'the wallet on screen is the demo one');
     assert.equal(st.savings.genshin.reserve, 15);
     const { s, html } = await view(st);
     assert.equal(s.reserve.free, null);
