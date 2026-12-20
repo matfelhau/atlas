@@ -25,6 +25,29 @@ test('#474 readShot never touches the file system for a stored network path', (t
   assert.equal(stat.mock.callCount() + file.mock.callCount(), 0);
 });
 
+test('#474 an older network picture stays listed when another project is saved, but is never read and cannot be added anew', (t) => {
+  const unc = '\\\\nas\\share\\old.png';
+  const games = [{ id: 'g', features: ['homes'] }];
+  const a = { id: 'p-1', name: 'A', started: '2026-12-01', steps: [], need: [], shots: [{ path: unc, day: '2026-12-02' }, { path: 'C:\\Pics\\a.png', day: '2026-12-03' }] };
+  const stored = { g: H.cleanProjects([a]) };
+  assert.deepEqual(stored.g[0].shots.map((s) => s.path), [unc, 'C:\\Pics\\a.png'], 'kept on load and restart');
+  // Creating project B sends the whole list back: A keeps its old reference.
+  const b = { id: 'p-2', name: 'B', started: '2026-12-20', steps: [], need: [], shots: [] };
+  const saved = H.applyHomeJournal(stored, games, 'g', [stored.g[0], b]);
+  assert.deepEqual(saved.g[0].shots.map((s) => s.path), [unc, 'C:\\Pics\\a.png']);
+  assert.deepEqual(H.cleanProjects(saved.g)[0].shots.map((s) => s.path), [unc, 'C:\\Pics\\a.png'], 'and after a restart');
+  // A network path that was not stored before is refused, in any project.
+  const fresh = '\\\\evil\\share\\new.png';
+  const tried = H.applyHomeJournal(saved, games, 'g', [saved.g[0], { ...b, shots: [{ path: fresh, day: '2026-12-20' }, { path: unc, day: '2026-12-20' }] }]);
+  assert.deepEqual(tried.g[1].shots.map((s) => s.path), [unc], 'known reference may move, a new one may not appear');
+  assert.equal(H.applyHomeJournal({}, games, 'g', [{ ...b, shots: [{ path: fresh, day: '2026-12-20' }] }]).g[0].shots.length, 0);
+  // The stored network reference is never opened.
+  const stat = t.mock.method(fs, 'statSync', () => { throw new Error('must not be called'); });
+  assert.equal(H.readShot(saved, 'g', unc), null);
+  assert.equal(stat.mock.callCount(), 0);
+  for (const bad of ['\\\\nas\\share\\a.exe', '\\\\nas\\..\\a.png', '\\\\']) assert.equal(H.storedShotPath(bad), false, bad);
+});
+
 test('#474 cleanGallery drops network folders from stored or imported data', () => {
   const folders = ['C:\\Shots', '\\\\evil\\share\\shots', '//evil/share', '/\\evil/share', '\\/evil/share', '/\\?\\UNC\\evil\\share', '\\\\?\\UNC\\evil\\share', '/home/me/shots'];
   assert.deepEqual(G.cleanGallery({ folders }).folders, ['C:\\Shots', '/home/me/shots']);
@@ -33,7 +56,7 @@ test('#474 cleanGallery drops network folders from stored or imported data', () 
 test('#476 every BrowserWindow uses the explicit secure webPreferences', () => {
   const src = read('electron/main.cjs');
   const secure = src.match(/const SECURE_PREFS = \{([^}]*)\}/)?.[1] || '';
-  for (const rule of [/contextIsolation:\s*true/, /sandbox:\s*true/, /nodeIntegration:\s*false/, /webSecurity:\s*true/]) assert.match(secure, rule);
+  for (const rule of [/contextIsolation:\s*true/, /sandbox:\s*true/, /nodeIntegration:\s*false/, /webSecurity:\s*true/, /webviewTag:\s*false/]) assert.match(secure, rule);
   const windows = (src.match(/new BrowserWindow\(/g) || []).length;
   const prefs = src.match(/webPreferences:\s*\{[^}]*\}/g) || [];
   assert.ok(windows >= 2);

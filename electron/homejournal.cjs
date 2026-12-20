@@ -63,8 +63,13 @@ function cleanNeed(n) {
   return { name, count: n.count };
 }
 
+// En nettverkssti som allerede er lagret (eldre data). Den beholdes som en oppføring brukeren kan se og fjerne,
+// men filen leses aldri (readShot krever validShotPath). Nye nettverksstier slipper ikke inn (applyHomeJournal).
+const networkPath = (p) => typeof p === 'string' && /^[\\/]{2}/.test(p);
+const storedShotPath = (p) => validShotPath(p) || (networkPath(p) && validShotPath(`C:\\${p.replace(/^[\\/]+/, '')}`));
+
 function cleanShot(s) {
-  if (!plain(s) || !validShotPath(s.path) || !validDay(s.day)) return null;
+  if (!plain(s) || !storedShotPath(s.path) || !validDay(s.day)) return null;
   return { path: s.path, day: s.day };
 }
 
@@ -122,7 +127,11 @@ const hasHomes = (game) => !!game && Array.isArray(game.features) && game.featur
 function applyHomeJournal(all, games, gameId, l) {
   const game = Array.isArray(games) ? games.find((g) => g && g.id === gameId) : null;
   if (!hasHomes(game) || !Array.isArray(l)) return null;
-  return { ...(plain(all) ? all : {}), [gameId]: cleanProjects(l) };
+  // Nettverksstier som ikke allerede ligger i lagret data for spillet, avvises: bare eldre oppføringer får bli.
+  const before = plain(all) && Array.isArray(all[gameId]) ? all[gameId] : [];
+  const known = new Set(before.flatMap((pr) => (pr && Array.isArray(pr.shots) ? pr.shots.map((sh) => sh && sh.path) : [])));
+  const next = cleanProjects(l).map((pr) => ({ ...pr, shots: pr.shots.filter((sh) => validShotPath(sh.path) || known.has(sh.path)) }));
+  return { ...(plain(all) ? all : {}), [gameId]: next };
 }
 
 // Er stien lagret i et prosjekt for dette spillet? Bare da får hovedprosessen lese filen.
@@ -151,5 +160,5 @@ function dayOf(ms) {
 
 module.exports = {
   MAX_PROJECTS, MAX_STEPS, MAX_NEED, MAX_SHOTS, MAX_NAME, MAX_STEP, MAX_ITEM, MAX_COUNT, MAX_SHOT_BYTES, SHOT_EXT,
-  validShotPath, cleanStep, cleanNeed, cleanShot, finishedOf, cleanProject, cleanProjects, applyHomeJournal, shotStored, readShot, dayOf,
+  validShotPath, storedShotPath, cleanStep, cleanNeed, cleanShot, finishedOf, cleanProject, cleanProjects, applyHomeJournal, shotStored, readShot, dayOf,
 };
