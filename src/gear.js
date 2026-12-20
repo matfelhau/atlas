@@ -521,8 +521,12 @@ export function historyRows(tracked) {
   return { cols, rows, firstLevel };
 }
 
+export function followRequest(relic, char, known) {
+  return known ? { follow: relic, char } : { follow: relic };
+}
+
 export function wearerLines(tracked, nameOf = id => id) {
-  const name = w => w.char ? nameOf(w.char) : 'Not equipped';
+  const name = w => w.unknown ? 'Unknown owner' : w.char ? nameOf(w.char) : 'Not equipped';
   return {
     now: name(tracked.wearers.at(-1)),
     earlier: tracked.wearers.slice(0, -1).map(w => ({ name: name(w), until: w.last })),

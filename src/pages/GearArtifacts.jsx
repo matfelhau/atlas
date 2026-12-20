@@ -5,7 +5,7 @@ import { mergeTargets } from '../targets.js';
 import { buildsByChar } from '../roster.js';
 import { formatProp, propName } from '../character.js';
 import { MAX_TRACKED, historyRows, trackedTitle, followState, pendingId, pendingText, wearerLines } from '../gear.js';
-import { rankFits, ownerStatus, teamConflict, conflictText, abyssTeams, slotName, NOT_SCORED, inventory, verdict, invStats, usedProps, filterInventory, FILTERS, PAGE, runStats, runsByWeek, runsByDomain } from '../gear.js';
+import { rankFits, pieceOwner, followRequest, teamConflict, conflictText, abyssTeams, slotName, NOT_SCORED, inventory, verdict, invStats, usedProps, filterInventory, FILTERS, PAGE, runStats, runsByWeek, runsByDomain } from '../gear.js';
 
 const propLabel = (prop) => {
   const names = { CRITICAL: 'CRIT Rate', CRITICAL_HURT: 'CRIT DMG', CHARGE_EFFICIENCY: 'Energy Recharge', ELEMENT_MASTERY: 'Elemental Mastery', HP: 'HP', ATTACK: 'ATK', DEFENSE: 'DEF', HP_PERCENT: 'HP%', ATTACK_PERCENT: 'ATK%', DEFENSE_PERCENT: 'DEF%', HEAL_ADD: 'Healing Bonus' };
@@ -39,7 +39,7 @@ export function Artifacts({ tracked, follow, game, mod, owned = [], builds, targ
   const name = (id) => mod.find(id)?.name || id;
   const relic = last?.relic || null;
   const fits = useMemo(() => rankFits(relic, builds, owned, (id) => mergeTargets(PRESETS, targets, id).targets, 3, name), [relic, builds, owned, targets]);
-  const { owner, known } = ownerStatus(last, builds);
+  const { owner, known } = pieceOwner(last, builds);
   const top = fits[0];
   const conflict = top && known ? teamConflict(top.char, owner, teams) : null;
   const rows = abyssTeams(teams);
@@ -88,7 +88,7 @@ export function Artifacts({ tracked, follow, game, mod, owned = [], builds, targ
         <div className="kv-row"><b>{relic.setName || 'Unknown set'} · {slotName(relic.slot)}{relic.level != null ? ` +${relic.level}` : ''}</b>{!known && <span className="chip">Unknown owner</span>}</div>
         <div className="kv-row"><span>{fmt(relic.main)}</span><span className="muted">Main stat</span></div>
         {relic.subs.map((s, i) => <div className="kv-row" key={i}><span>{fmt(s)}</span><span className="muted">Substat</span></div>)}
-        <FollowButton relic={relic} wearer={last.char} tracked={tracked} follow={follow} />
+        <FollowButton relic={relic} wearer={owner} known={known} tracked={tracked} follow={follow} />
         {known && owner && <div className="w-note">Worn by {name(owner)}</div>}
       </section>
       <section className="widget">
@@ -169,7 +169,7 @@ export function Inventory({ tracked, follow, items = [], strong = new Set(), nam
                     <td>{relic.subs.map((s, i) => <span key={i} className={strong.has(s.prop) ? 'chip strong' : 'chip'}>{fmt(s)}</span>)}{' '}</td>
                     <td>{row.wearer ? <a href={`#/game/${gameId}/characters/${row.wearer}`}>{name(row.wearer)}</a> : row.wearerKnown ? <span className="chip">Unused</span> : <span className="chip">Unknown owner</span>}</td>
                     <td><span className={cls} title={v.reason}>{label}</span></td>
-                    <td><FollowButton rowId={row.id} relic={relic} wearer={row.wearer} tracked={tracked} follow={follow} />{row.removable && <button className="btn ghost small" onClick={() => removePiece?.(row.id)}>Remove</button>}</td>
+                    <td><FollowButton rowId={row.id} relic={relic} wearer={row.wearer} known={row.wearerKnown} tracked={tracked} follow={follow} />{row.removable && <button className="btn ghost small" onClick={() => removePiece?.(row.id)}>Remove</button>}</td>
                   </tr>
                 );
               })}</tbody>
@@ -234,13 +234,13 @@ export function DomainDrops({ runs = [], reset, now = Date.now(), removeRun }) {
   );
 }
 
-function FollowButton({ rowId, relic, wearer, tracked, follow }) {
+function FollowButton({ rowId, relic, wearer, known, tracked, follow }) {
   const state = followState(relic, tracked);
   if (state === 'following') return <span className="chip">Following</span>;
   const full = state === 'full';
   return <button className="btn small" disabled={full || relic.level == null}
     title={full ? 'You follow 20 pieces. Stop following one first.' : undefined}
-    onClick={() => follow(relic, wearer ?? null, rowId)}>Follow upgrades</button>;
+    onClick={() => follow(followRequest(relic, wearer, known), rowId)}>Follow upgrades</button>;
 }
 
 export function ConfirmRemoval({ onRemove, onKeep }) {

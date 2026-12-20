@@ -128,3 +128,54 @@ test('a stale demo follow cannot cross IPC after changing demo mode, even with i
   assert.deepEqual(calls, [['genshin', op]]);
   assert.equal(gear.followSource({ builds: { genshin: { demo: true } } }, 'genshin', 'p-build'), 'demo');
 });
+
+test('follow from scan and inventory preserves unknown, unused and confirmed owners through reload', async () => {
+  const { relic } = last;
+  const builds = { a: { relics: [relic] }, b: { relics: [relic] } };
+  for (const [scan, byChar, expected] of [
+    [{ relic, char: null, unknown: true }, {}, 'Unknown owner'],
+    [{ relic, char: 'a' }, builds, 'Unknown owner'],
+    [{ relic, char: null }, {}, 'Not equipped'],
+    [{ relic, char: 'a', owner: 'b' }, {}, 'Worn by B'],
+  ]) {
+    const { owner, known } = gear.pieceOwner(scan, byChar);
+    const [row] = gear.inventory([{ ...scan, id: 'p-a', at: 1 }], byChar, nameOf, scan);
+    for (const [char, isKnown] of [[owner, known], [row.wearer, row.wearerKnown]]) {
+      const op = gear.followRequest(relic, char, isKnown);
+      const saved = G.rendererChange({}, games, 'genshin', op);
+      const { tracked } = G.cleanGear(JSON.parse(JSON.stringify(saved.gear))).genshin;
+      assert.ok((await show({ tracked })).includes('class="chip">' + expected + '</span>'), expected);
+    }
+  }
+});
+
+test('an unmatched scan remains distinct from a confirmed empty slot even on a pending answer', () => {
+  const base = { ...last.relic, level: 4 };
+  const start = G.rendererChange({}, games, 'genshin', { follow: base, char: null }).gear;
+  const read = (all, level, unknownOwner, at) => G.recordScan(all, ['genshin'], 'genshin',
+    { patch: { relic: { ...base, level } }, char: null, unknownOwner }, at);
+  const at = start.genshin.tracked[0].seen + 1;
+  const unknown = read(start, 4, true, at);
+  assert.equal(gear.wearerLines(unknown.genshin.tracked[0]).now, 'Unknown owner');
+  const empty = read(unknown, 4, false, at + 1);
+  assert.equal(gear.wearerLines(empty.genshin.tracked[0]).now, 'Not equipped');
+  assert.equal(empty.genshin.tracked[0].wearers.length, 3);
+  const waiting = G.cleanGear(read(empty, 8, true, at + 2));
+  const token = G.pendingId(waiting.genshin.tracked[0]);
+  const confirmed = read(waiting, 8, false, at + 2);
+  assert.equal(G.rendererChange(confirmed, games, 'genshin', { link: token }), null);
+  const linked = G.rendererChange(waiting, games, 'genshin', { link: token });
+  assert.equal(gear.wearerLines(G.cleanGear(linked.gear).genshin.tracked[0]).now, 'Unknown owner');
+});
+
+test('an unmatched equipped name does not promote the last cached character to a new confirmed wearer', () => {
+  const { relic } = last;
+  const start = G.rendererChange({}, games, 'genshin', follow).gear;
+  const at = start.genshin.tracked[0].seen + 1;
+  const known = G.recordScan(start, ['genshin'], 'genshin', { patch: { relic }, char: last.char }, at);
+  const next = G.recordScan(known, ['genshin'], 'genshin', { patch: { relic }, char: null, unknownOwner: true }, at + 1);
+  assert.equal(next.genshin.last.char, last.char);
+  const lines = gear.wearerLines(G.cleanGear(next).genshin.tracked[0]);
+  assert.equal(lines.now, 'Unknown owner');
+  assert.deepEqual(lines.earlier, [{ name: last.char, until: at }]);
+});

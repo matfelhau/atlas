@@ -135,6 +135,8 @@ const rollLevel = level => Math.floor(level / 4) * 4;
 const trackId = (relic, now) => 't-' + hash(signature(relic) + ':' + now);
 const time = at => num(at) && at >= 0;
 const validChar = char => char === null || id(char);
+// A missing wearer is unknown. Explicit null is a confirmed unequipped piece.
+const wearer = (char, unknown = false) => unknown && char === null ? { char, unknown: true } : { char };
 const newest = t => ({ ...t.base, ...t.snaps.at(-1) });
 const snapshot = ({ level, main, subs }, at) => ({ level, main, subs, at });
 
@@ -170,13 +172,13 @@ function cleanTracked(t) {
   const wearers = [];
   for (const w of t.wearers) {
     if (!plain(w) || !validChar(w.char) || !time(w.first) || !time(w.last) || w.last < w.first) return null;
-    wearers.push({ char: w.char, first: w.first, last: w.last });
+    wearers.push({ ...wearer(w.char, w.unknown === true), first: w.first, last: w.last });
   }
   let pending = null;
   if (t.pending != null) {
     const { relic, char, at } = t.pending;
     if (!validChar(char) || !time(at) || !canFollow(prev, relic)) return null;
-    pending = { relic: cleanRelic(relic), char, at };
+    pending = { relic: cleanRelic(relic), ...wearer(char, t.pending.unknown === true), at };
   }
   return { id: t.id, pinnedAt: t.pinnedAt, seen: t.seen, base: { set, setName, slot, rarity },
     snaps, wearers, pending, rejected: [...t.rejected] };
@@ -198,7 +200,7 @@ function cleanHistory(list) {
 function pendingId(t) {
   if (!t.pending) return null;
   const { relic, char, at } = t.pending;
-  return t.id + '|' + JSON.stringify([char, at, signature(relic)]);
+  return t.id + '|' + JSON.stringify([char, t.pending.unknown === true, at, signature(relic)]);
 }
 
 function matchRead(tracked, relic) {
@@ -214,16 +216,17 @@ function matchRead(tracked, relic) {
   return matches;
 }
 
-function seenOn(t, char, at) {
+function seenOn(t, char, at, unknown = false) {
   if (at < t.seen) return t;
   const last = t.wearers.at(-1);
-  const wearers = last.char === char
+  const current = wearer(char, unknown);
+  const wearers = last.char === char && last.unknown === current.unknown
     ? [...t.wearers.slice(0, -1), { ...last, last: at }]
-    : [...t.wearers, { char, first: at, last: at }].slice(-MAX_WEARERS);
+    : [...t.wearers, { ...current, first: at, last: at }].slice(-MAX_WEARERS);
   return { ...t, seen: at, wearers };
 }
 
-function trackRead(entry, relic, char, now) {
+function trackRead(entry, relic, char, now, unknown = false) {
   if (!entry.tracked) return { ...entry, tracked: [] };
   if (!entry.tracked.length || !validChar(char) || !time(now)) return entry;
   const reads = matchRead(entry.tracked, relic);
@@ -233,9 +236,9 @@ function trackRead(entry, relic, char, now) {
   const tracked = entry.tracked.map(t => {
     if (occupied && t.pending && signature(t.pending.relic) === occupied) t = { ...t, pending: null };
     const kind = matches.get(t.id);
-    if (kind === 'same') return seenOn(t, char, now);
+    if (kind === 'same') return seenOn(t, char, now, unknown);
     if (kind !== 'similar' || (t.pending && t.pending.at > now)) return t;
-    return { ...t, pending: { relic: cleanRelic(relic), char, at: now } };
+    return { ...t, pending: { relic: cleanRelic(relic), ...wearer(char, unknown), at: now } };
   });
   return { ...entry, tracked };
 }
@@ -250,7 +253,7 @@ function changeHistory(tracked, op, now) {
     const sig = signature(r);
     const rest = tracked.map(t => t.pending && signature(t.pending.relic) === sig ? { ...t, pending: null } : t);
     return [...rest, { id: trackId(r, now), pinnedAt: now, seen: now, base: { set, setName, slot, rarity },
-      snaps: [snapshot(r, now)], wearers: [{ char, first: now, last: now }], pending: null, rejected: [] }];
+      snaps: [snapshot(r, now)], wearers: [{ ...wearer(char, op.char === undefined), first: now, last: now }], pending: null, rejected: [] }];
   }
   const key = Object.keys(op)[0];
   if (typeof op[key] !== 'string') return null;
@@ -267,7 +270,7 @@ function changeHistory(tracked, op, now) {
   const snaps = t.snaps.filter(s => rollLevel(s.level) !== rollLevel(relic.level));
   snaps.push(snapshot(relic, at));
   return tracked.map(x => {
-    if (x === t) return { ...seenOn(t, char, at), snaps, pending: null };
+    if (x === t) return { ...seenOn(t, char, at, t.pending.unknown), snaps, pending: null };
     // Another candidate can already have a different pending read. Leave that question intact.
     return x.pending && signature(x.pending.relic) === sig ? { ...x, pending: null } : x;
   });
@@ -491,7 +494,8 @@ function recordScan(all, gameIds, gameId, result, now) {
   const keep = sameRelic && (unknown || prev.char === char) ? prev.owner : null;
   const next = applyGear(all, gameIds, gameId, { last: { relic, char, at: now, owner: keep, ...(unknown && !char ? { unknown: true } : {}) } });
   const pieces = next && upsertPiece(next[gameId].pieces, relic, result.char, now, unknown);
-  return pieces && { ...next, [gameId]: trackRead({ ...next[gameId], pieces }, relic, char, now) };
+  // History records the actual read, not the cached character retained on the last-scan card.
+  return pieces && { ...next, [gameId]: trackRead({ ...next[gameId], pieces }, relic, unknown ? null : char, now, unknown) };
 }
 
 // Skanneren har lest en utstyrt del (relikvie, disk) på en karakter (patch.piece fra et spill med sink 'emit').
