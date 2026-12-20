@@ -41,10 +41,7 @@ export async function submitAttempt(onAction, attempt, draft, setDraft) {
   return true;
 }
 
-function LogForm({ target, slots, form, onAction, hidden }) {
-  const [slot, setSlot] = useState(form.slot || slots[0]?.key);
-  const [draft, setDraft] = useState({ note: form.note || '' });
-  if (hidden) return null;
+function LogForm({ target, slots, slot, setSlot, draft, setDraft, onAction }) {
   function log(won) {
     return submitAttempt(onAction, { id: target.id, won, slot }, draft, setDraft);
   }
@@ -71,7 +68,10 @@ function comparisonLabel(changed) {
   return n ? `${n} ${n === 1 ? 'character' : 'characters'}` : 'Same team';
 }
 
-function Target({ target, slots, find, form, onAction }) {
+function Target({ target, slots, find, form, onAction, active }) {
+  const [slot, setSlot] = useState(form.slot || slots[0]?.key);
+  const [draft, setDraft] = useState({ note: form.note || '' });
+  if (!active) return null;
   const { attempts, days, fail, win, changed } = summary(target);
   const stats = [['Attempts logged', attempts], ['Days with attempts', days]];
   if (fail && win) stats.push(['Changed', comparisonLabel(changed)]);
@@ -84,7 +84,8 @@ function Target({ target, slots, find, form, onAction }) {
     {fail && <Attempt attempt={fail} n={win ? attempts - 1 : attempts} find={find} />}
     {win && <Attempt attempt={win} n={attempts} find={find} />}
     {win && <p className="muted">{fail ? changedText(changed, id => find(id)?.name || id) : 'Cleared on the first logged attempt.'}</p>}
-    <LogForm hidden={!!win || attempts >= MAX_ATTEMPTS} target={target} slots={slots} form={form} onAction={onAction} />
+    {!win && attempts < MAX_ATTEMPTS && <LogForm target={target} slots={slots} slot={slot} setSlot={setSlot}
+      draft={draft} setDraft={setDraft} onAction={onAction} />}
     <div className="kv-row">
       {attempts > 0 && <button className="btn ghost small" onClick={() => onAction({ undo: target.id })}>Undo last attempt</button>}
       <button className="btn ghost small" onClick={() => onAction({ remove: target.id })}>Remove target</button>
@@ -96,6 +97,19 @@ export function FirstClearView({ targets = [], picked, slots = [], find = () => 
   const [selected, setSelected] = useState(picked);
   const [adding, setAdding] = useState(!!form.adding);
   const [name, setName] = useState(form.name || '');
+  // A target can disappear temporarily while a removal or the first personal
+  // add is in flight. Retain its keyed form until main accepts the new list.
+  const [pending, setPending] = useState([]);
+  const retained = pending.filter(old => !targets.some(t => t.id === old.id));
+  async function changeList(value) {
+    if (pending.length) return false;
+    setPending(targets);
+    try {
+      return await onAction(value);
+    } finally {
+      setPending([]);
+    }
+  }
   const target = targets.find(t => t.id === selected) || targets.at(-1);
   const canAdd = targets.length < MAX_TARGETS;
   const add = canAdd && !adding && <button className="btn small" onClick={() => setAdding(true)}>Add target</button>;
@@ -105,7 +119,7 @@ export function FirstClearView({ targets = [], picked, slots = [], find = () => 
   }
   async function save(e) {
     e.preventDefault();
-    if (!name.trim() || !await onAction({ add: name.trim() })) return;
+    if (!name.trim() || !await changeList({ add: name.trim() })) return;
     setSelected(null);
     cancel();
   }
@@ -124,11 +138,11 @@ export function FirstClearView({ targets = [], picked, slots = [], find = () => 
         <button type="button" className="btn ghost small" onClick={cancel}>Cancel</button>
       </span>
     </form>}
-    {target && <>
-      {targets.length > 1 ? <select className="btn" aria-label="Target" value={target.id} onChange={e => setSelected(e.target.value)}>
-        {targets.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-      </select> : <b>{target.name}</b>}
-      <Target key={target.id} target={target} slots={slots} find={find} form={form} onAction={onAction} />
-    </>}
+    {target && (targets.length > 1 ? <select className="btn" aria-label="Target" value={target.id} onChange={e => setSelected(e.target.value)}>
+      {targets.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+    </select> : <b>{target.name}</b>)}
+    {[...targets, ...retained].map(t => <Target key={t.id} target={t} active={t === target}
+      slots={slots} find={find} form={form}
+      onAction={value => value.remove ? changeList(value) : onAction(value)} />)}
   </section>;
 }
