@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addPull, combined, pityStatus, recent, stats, totalPulls, itemPlural } from '../pulls.js';
+import { addPull, typedForLog, combined, pityStatus, recent, stats, totalPulls, itemPlural } from '../pulls.js';
 
 const pct = (r) => (r === null ? '–' : `${Math.round(r * 100)}%`);
 const avg = (a) => (a === null ? '–' : Math.round(a));
@@ -109,7 +109,7 @@ function AddForm({ cfg, value, save }) {
       <select className="search" value={e.won} onChange={(x) => setE({ ...e, won: x.target.value })}>
         <option value="">Guaranteed or unknown</option><option value="won">Won 50/50</option><option value="lost">Lost 50/50</option>
       </select>
-      <button className="btn primary" disabled={!next} onClick={() => save({ ...next, typed: ['log'] })}>Add</button>
+      <button className="btn primary" disabled={!next} onClick={() => save({ ...next, typed: typedForLog(next, entry) })}>Add</button>
     </div>
   );
 }

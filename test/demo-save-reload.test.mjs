@@ -134,3 +134,34 @@ test('a value the player typed that equals the sample is kept, an untouched one 
   const stored = mainSaveHsr({}, { ...before.hsr, log: [himeko, himeko], typed: ['log'] });
   assert.deepEqual(stored.pulls.hsr.log, [himeko]);
 });
+
+// Codex on #475: a lost Light Cone 50/50 logged over the demo row (demo guaranteed.weapon is also true) keeps the guarantee after restart.
+test('a lost Light Cone pull over the demo row keeps the player\'s own guarantee, screen and restart agree', async () => {
+  const { addPull, typedForLog } = await import('../src/pulls.js');
+  const { guaranteeKnown } = await import('../src/odds.js');
+  const hsr = games.find((g) => g.id === 'hsr');
+  const before = demo.withDemoData({}, true, NOW).pulls;
+  assert.equal(before.hsr.guaranteed.weapon, true, 'the sample already says guaranteed');
+  const entry = { name: 'Cone', pity: 40, date: '2026-12-01', banner: 'weapon', won5050: false };
+  const next = addPull(before.hsr, entry, hsr.pulls);
+  assert.deepEqual(typedForLog(next, entry), ['log', 'guaranteed.weapon']);
+  const value = { ...next, typed: typedForLog(next, entry) };
+  const live = pullsAfterSave(before, games, 'hsr', value, true);
+  const stored = mainSaveHsr({}, value);
+  assert.equal(stored.pulls.hsr.guaranteed.weapon, true);
+  assert.deepEqual(live.hsr, stored.pulls.hsr);
+  const reloaded = hsrShown(stored);
+  assert.equal(reloaded.guaranteed.weapon, true, 'still guaranteed after restart');
+  assert.equal(guaranteeKnown(reloaded, 'weapon', hsr.pulls.rates?.weapon), true);
+  // Without the typed guarantee (the old AddForm) the flag was stripped, which is the bug.
+  const old = mainSaveHsr({}, { ...next, typed: ['log'] });
+  assert.equal(old.pulls.hsr.guaranteed?.weapon, undefined);
+});
+
+test('typedForLog: a won 50/50 or an unknown result that clears the guarantee types only the log', async () => {
+  const { addPull, typedForLog } = await import('../src/pulls.js');
+  const hsr = games.find((g) => g.id === 'hsr');
+  const before = demo.withDemoData({}, true, NOW).pulls.hsr;
+  const won = { name: 'Cone', pity: 40, date: '2026-12-01', banner: 'weapon', won5050: true };
+  assert.deepEqual(typedForLog(addPull(before, won, hsr.pulls), won), ['log']);
+});
