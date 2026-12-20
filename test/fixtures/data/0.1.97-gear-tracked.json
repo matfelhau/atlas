@@ -1,0 +1,64 @@
+{
+  "gear": {
+    "genshin": {
+      "tracked": [
+        {
+          "id": "t-123",
+          "pinnedAt": 100,
+          "seen": 100,
+          "base": {
+            "slot": "flower",
+            "set": 1,
+            "setName": "Test",
+            "rarity": 5
+          },
+          "snaps": [
+            {
+              "level": 4,
+              "at": 100,
+              "main": {
+                "prop": "FIGHT_PROP_HP",
+                "value": 1530
+              },
+              "subs": [
+                {
+                  "prop": "FIGHT_PROP_CRITICAL",
+                  "value": 3.9
+                }
+              ]
+            }
+          ],
+          "wearers": [
+            {
+              "char": null,
+              "first": 100,
+              "last": 100
+            }
+          ],
+          "pending": {
+            "relic": {
+              "slot": "flower",
+              "set": 1,
+              "setName": "Test",
+              "rarity": 5,
+              "level": 12,
+              "main": {
+                "prop": "FIGHT_PROP_HP",
+                "value": 3155
+              },
+              "subs": [
+                {
+                  "prop": "FIGHT_PROP_CRITICAL",
+                  "value": 7.8
+                }
+              ]
+            },
+            "at": 200,
+            "char": "a"
+          },
+          "rejected": []
+        }
+      ]
+    }
+  }
+}

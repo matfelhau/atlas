@@ -26,6 +26,8 @@ const REGIONS = {
   // Bag counts (idea 99). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av inventaret (docs/specs/99.md).
   bagDetail: [0.7, 0.08, 0.985, 0.3], // navnet på valgt materiale i panelet til høyre
   bagGrid: [0.05, 0.13, 0.66, 0.95], // rutenettet; tallet står under hver rute
+  // Endgame result (idea 100). Plasseringen må kontrolleres mot ekte 16:9-skjermbilder av resultatskjermen (docs/specs/100.md).
+  endgame: [0.2, 0.1, 0.8, 0.9], // resultatsammendraget midt på skjermen: modusnavn, "12-3" eller "Act 8" og "36/36"
   // Daily commissions and Battle Pass (idea 101). Plasseringen er en gjetning til ekte skjermbilder finnes (docs/specs/101.md, Open questions 1).
   commissions: [0.1, 0.05, 0.45, 0.3], // "Commission 3/4" på kommisjonssiden
   pass: [0.05, 0.05, 0.6, 0.45], // "Battle Pass", nivå og fremgang
@@ -514,6 +516,31 @@ async function bag(s, frames, now) {
   for (const frame of frames) await bagOne(s, frame, now);
 }
 
+// Resultatsammendraget etter en Abyss- eller Theater-runde (idé 100): stå-stille-sjekk, så parseEndgame på teksten.
+// Ingenting lagres her; handleren endgame får lesingen og gir tilbake hva som skjedde, som føres i skannerloggen. Bare bilder fra spillvinduet leses.
+// Spillets config (endgameRead) må finnes, ellers leses ikke skjermen.
+async function endgameOne(s, frame, now) {
+  const t0 = Date.now();
+  const a = await s.area('endgame', frame, now, 'bright', '6');
+  if (!a) return null;
+  const reading = hud.parseEndgame(a.text, a.words, s.game.endgameRead);
+  if (!reading) return null;
+  const status = s.emit('endgame', reading, now) || null;
+  if (status) {
+    s.onRead?.({
+      at: now, char: null, screen: 'endgame', status, changed: status === 'saved' ? 1 : 0,
+      fields: [reading.stars !== null && 'endgame.stars', reading.depth && 'endgame.depth'].filter(Boolean),
+      ms: Date.now() - t0, size: [frame.width, frame.height], error: '',
+    });
+  }
+  return reading;
+}
+
+async function endgame(s, frames, now) {
+  if (!s.game?.endgameRead) return;
+  for (const frame of frames) await endgameOne(s, frame, now);
+}
+
 // Kommisjonene og Battle Pass (idé 101): hver skjerm leses én gang per uendret bilde, og bare når teksten har merkelappen fra spillfilen
 // (game.daily.<kind>.label). Ingenting lagres her; handleren daily gir tilbake hva som skjedde, som føres i skannerloggen (screen 'daily').
 async function daily(s, frames, now) {
@@ -617,9 +644,9 @@ async function resin(s, frames, now) {
 module.exports = {
   id: 'genshin',
   measured: { size: [2560, 1440], version: null, date: null },
-  // Leserne som er slått på. artifact (ingen skjermbilde-fixture for én enkelt del), profile, realm, bag og resin er ikke målt mot skjermbilder ennå (se unmeasured).
+  // Leserne som er slått på. artifact (ingen skjermbilde-fixture for én enkelt del), profile, realm, bag, endgame og resin er ikke målt mot skjermbilder ennå (se unmeasured).
   confirmed: ['attributes', 'weapon', 'sets', 'talents', 'constellation'],
-  unmeasured: ['artifact', 'profile', 'realm', 'bag', 'daily', 'resin', 'inventory', 'rewards'],
+  unmeasured: ['artifact', 'profile', 'realm', 'bag', 'endgame', 'daily', 'resin', 'inventory', 'rewards'],
   fixture: 'scan-mualani.json',
   regions: REGIONS,
   ocr: { head: ['warm', '6'], panel: [['bright', '6'], ['warm', '3']] },
@@ -634,6 +661,7 @@ module.exports = {
   idle: [
     { id: 'realm', handler: 'realm', run: realm },
     { id: 'bag', handler: 'bag', run: bag },
+    { id: 'endgame', handler: 'endgame', run: endgame },
     { id: 'daily', handler: 'daily', run: daily },
     { id: 'inventory', handler: 'inventory', run: inventory },
     { id: 'rewards', handler: 'run', run: rewards },

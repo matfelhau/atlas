@@ -1,0 +1,53 @@
+{
+  "endgameLog": {
+    "genshin": {
+      "runs": [
+        {
+          "at": 1766000000000,
+          "mode": "Spiral Abyss",
+          "stars": 36,
+          "starsMax": 36,
+          "depth": {
+            "floor": 12,
+            "chamber": 3
+          },
+          "conf": 92,
+          "sure": true,
+          "teams": {
+            "abyssA": [
+              "raiden-shogun",
+              "xiangling",
+              "bennett",
+              "xingqiu"
+            ],
+            "abyssB": [
+              "nahida",
+              "furina",
+              "zhongli",
+              "kaedehara-kazuha"
+            ]
+          }
+        },
+        {
+          "at": 1765900000000,
+          "mode": "Imaginarium Theater",
+          "stars": null,
+          "starsMax": null,
+          "depth": {
+            "act": 8
+          },
+          "conf": null,
+          "sure": false,
+          "teams": {
+            "theater": [
+              "kamisato-ayaka",
+              "sucrose",
+              "fischl",
+              "yelan"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
