@@ -1223,7 +1223,7 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .bell .icon-btn { position: relative; display: grid; place-items: center; }
 .bell-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
 .bell-dot.inline { position: static; flex: none; }
-.bell-panel { position: absolute; top: 32px; right: 0; width: 340px; max-height: 70vh; overflow-y: auto; z-index: 30; padding: 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; animation: in .12s ease-out; }
+.bell-panel { -webkit-app-region: no-drag; position: fixed; top: 46px; right: 158px; width: 340px; max-height: 70vh; overflow-y: auto; z-index: 30; padding: 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; animation: in .12s ease-out; }
 .bell-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px; font-size: 13px; }
 .bell-head .btn { margin-left: auto; }
 .bell-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 0 6px; }

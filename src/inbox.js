@@ -48,3 +48,11 @@ export function ago(at, now) {
   if (m < 24 * 60) return `${Math.floor(m / 60)} h`;
   return new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
+
+// Panelet under bjella er position: fixed, så tittellinjens overflow: hidden ikke klipper det bort.
+// Ankret til høyre kant av knappen, 6 px under, og alltid helt innenfor vinduet med 8 px marg.
+export const PANEL_WIDTH = 340;
+export function panelPos(rect, winW, width = PANEL_WIDTH) {
+  const right = Math.min(Math.max(8, winW - rect.right), Math.max(8, winW - width - 8));
+  return { top: Math.round(rect.bottom + 6), right: Math.round(right) };
+}
