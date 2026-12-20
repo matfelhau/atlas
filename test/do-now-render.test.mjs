@@ -17,7 +17,9 @@ test('first run renders nothing', async () => {
   assert.equal(await run({ checklist: undefined }), '');
 });
 
-test('card is a .widget with .w-head Do now, rows have .btn.small buttons and no primary, overflow is a .text-btn', async () => {
+test('card is a .widget with .w-head Do now, rows have .btn.small buttons and no primary, overflow is a .text-btn', async (t) => {
+  // Fast onsdag: søndag kveld fyller ukentlige resets de tre radene, og «dailies left in» faller ut.
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-16T12:00:00+01:00') });
   const html = await run({});
   const c = classes(html);
   for (const k of ['widget', 'w-head', 'btn', 'small']) assert.ok(c.has(k), `uses .${k}`);
