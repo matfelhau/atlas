@@ -378,9 +378,9 @@
       },
       "inputs": {
         "total": 56,
-        "taken": 33,
+        "taken": 34,
         "covered": 1,
-        "waiting": 21,
+        "waiting": 20,
         "dropped": 1
       },
       "updated": "2026-12-20T01:55:00Z"
