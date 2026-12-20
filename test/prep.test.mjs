@@ -42,6 +42,8 @@ test('patch tomorrow: one day of resin, one strip day', () => {
   const q = prepSummary(state({ plan: [item('p1', 200)] }), MOD, at(2027, 1, 26));
   assert.equal(q.resin.short, 40);
   assert.ok(q.checklist.some((c) => c.id === 'resin'));
+  // Being short is not a fault (DESIGN.md §4.2 rule 10): the line is plain, never red.
+  assert.equal(q.checklist.find((c) => c.id === 'resin').tone, 'warn');
 });
 
 test('on patch day the next patch is a later one', () => {
@@ -67,6 +69,8 @@ test('items without weekdays or resin never light the strip; a closed domain is 
   const p = prepSummary(state({ plan: [item('c', 60, [3, 5])] }), MOD, at(2027, 1, 25));
   assert.equal(p.farm[0].openDays, 0);
   assert.ok(p.checklist.some((c) => c.id === 'days-c'));
+  // A source that never opens before the patch is a real blocker, so it stays red.
+  assert.equal(p.checklist.find((c) => c.id === 'days-c').tone, 'down');
 });
 
 test('enough vs short pulls', () => {
@@ -76,6 +80,7 @@ test('enough vs short pulls', () => {
   const poor = prepSummary(state({ pulls: { wallet: { currency: 0 } } }), MOD, at(2026, 12, 20));
   assert.ok(poor.pulls.short > 0);
   assert.ok(poor.checklist.some((c) => c.id === 'pulls'));
+  assert.equal(poor.checklist.find((c) => c.id === 'pulls').tone, 'warn');
 });
 
 test('module without plan config gives no resin or strip', () => {
@@ -153,7 +158,7 @@ test('headline: today, tomorrow and far-away farm days', () => {
 test('headline: pulls short shows gold chip with the number', () => {
   const h = head(state({ plan: [item('b', 60, [1, 4])], pulls: { wallet: { currency: 0 } } }), MODG, at(2027, 1, 20));
   assert.match(tag(h).pulls.text, /^Pulls · short by \d+$/);
-  assert.equal(tag(h).pulls.tone, 'gold');
+  assert.equal(tag(h).pulls.tone, 'strong');
   assert.match(h.note, /Pulls are \d+ short/);
 });
 
@@ -174,7 +179,7 @@ test('headline: singular farm day, short resin and empty plan are not invented',
   assert.equal(tag(one).materials.text, 'Materials · 1 farm day left');
   assert.match(one.note, /the only one before Wed 27 Jan\.$/);
   const bad = head(state({ plan: [item('b', 99999, [1])], pulls: { wallet: { currency: 160 * 200 } } }), MODG, at(2027, 1, 25));
-  assert.equal(tag(bad).materials.tone, 'down');
+  assert.equal(tag(bad).materials.tone, 'strong');
   assert.match(tag(bad).materials.text, /short by .* resin/);
   const empty = head(state({ plan: [], pulls: { wallet: { currency: 160 * 200 } } }), MODG, at(2027, 1, 20));
   assert.equal(empty.headline, 'Nothing planned for 7.4 yet');

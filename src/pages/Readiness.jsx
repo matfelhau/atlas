@@ -122,7 +122,7 @@ export function ReadinessView({ game, modes, shares = {}, include, setInclude, c
                         <span>
                           <span className="chip">On wishlist</span>
                           {p && <span className="muted"> Best {p.best}, worst {p.worst} pulls </span>}
-                          {p?.short > 0 && <span className="chip down">{p.short} pulls short</span>}
+                          {p?.short > 0 && <span className="chip strong">{p.short} pulls short</span>}
                         </span>
                       ) : <button className="btn small" onClick={() => onWish(id)}>Add to wishlist</button>}
                     </div>
