@@ -195,17 +195,23 @@ The Design team reviews every UI PR and every spec in `docs/specs/` with this li
 8. English UI text, sentence case, short, no exclamation marks or emojis.
 9. dpm.lol is the reference for how stats and data are presented.
 10. Chip colour is meaning, not decoration: `chip up` for done or good, `chip down` only when something is wrong or missing and the user should act (Check, Scan again, Unreadable; a logged outcome such as Failed or Missed is plain), `chip strong` for emphasis, plain `chip` for everything neutral. When Atlas does not judge a value (more or less play, fodder, a patch change), the chip is plain.
-11. Buttons and chips say it in words ("Open plan", "Double"), with no arrows or symbols as the label (no "›", "×2", "+", "▲").
+11. Buttons and chips say it in words ("Open plan", "Double"), with no arrows or symbols as the label (no "›", "×2", "+", "▲"). The one exception is an `.icon-btn` with a universal icon (close, remove, favourite star, chevron): it has an `aria-label`, and a toggle uses `aria-pressed` with the shared pressed look, never gold.
 12. A filter row (`.seg`) holds at most six choices. Past that, group the choices or use a `select.btn`.
 13. The same six-choice limit holds for `.tabs`. A page with more views uses the side menu with sections, like a game page, not a longer tab row.
 14. Buttons in a widget header sit at the right end of the `.w-head` itself. `.w-note` is for text (a hint or a hover readout), never for buttons.
 15. Picked has one look: the periwinkle outline (`--select`). A picked chip is `.chip.on`, a picked card is `box-shadow: 0 0 0 2px var(--select)`, a pressed button is `aria-pressed="true"`.
 16. A state that is neither good nor bad is shown with a pattern or an outline, not a new colour: a paused or rest cell is hatched (`repeating-linear-gradient(45deg, var(--track) 0 2px, var(--raised) 2px 5px)`), a not counted cell is outline only (`inset 0 0 0 1px var(--line)`). Gold is the brand, the primary action and a **personal best or record** (rank 1 in Hall of fame, a 0-cycle clear: `.b.best`). It is never an ordinary data series or a status.
-17. Nothing pops over the page: previews and confirmations are panels in the page flow. Inline `left`, `width` or `height` for data positions is fine; inline colours and sizes are not.
+17. Nothing pops over the page: previews and confirmations are panels in the page flow. A menu may float (search results, right-click menu, the side menu picker): it opens on a click, closes on Esc, on a click outside and on a choice, never holds a form, and uses the one floating surface of `.search-results`. Inline `left`, `width` or `height` for data positions is fine; inline colours and sizes are not.
 18. A destructive action (delete, restore over current data) is `.btn.danger`, never `.btn.primary`. Gold never confirms a loss.
 19. An open edit form uses small buttons that mean the same everywhere: "Save" is `.btn.primary.small` (only one form is open at a time), "Cancel" is `.btn.ghost.small`. A confirm row is the named action as `.btn.danger.small` and "Keep" as `.btn.small`.
 20. Nothing the player needs is only in a `title` tooltip. The reason a button is disabled, or what a chip means, is also written as a muted line (usually in the `.w-note`).
 21. In a row with a bar, the `.meter` goes under the row and the numbers sit right-aligned in `.num`, so rows line up down the list.
+22. Missing data is quiet (idea 224, variant B, picked by Mathias 2026-12-20). Sketch: project files `design/tomme-tilstander/B-stille-streker.png`.
+    - A stat row (`.kpis`) keeps all its stats. A missing value is a muted dash ("—" in `.big.muted`, announced as "Unknown"), never the word "Unknown" in big type.
+    - A dash is never alone: the same view has a row with an add button, or one muted line under the stat row that says why.
+    - A row without a value is one `.kv-row` line with at most one `.btn.small` ("Add count", "Add pulls", "Set"). No second line, no "Unknown" plus "Edit".
+    - A button only where the player can act. Five states never look alike: a confirmed number (a real 0 is "0"), a last known number ("Last seen {date}"), "Not recorded" with an add button, "No recorded sessions" without a button, "Automatic reading not available" without a button.
+    - A panel that needs more data shows one muted line that says when it fills ("Shows after a category is counted twice."), not an `.empty` block. `.empty` is for a whole page or list with nothing in it.
 
 ## 5. Data and behaviour rules
 
