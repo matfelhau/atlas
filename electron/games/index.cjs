@@ -16,9 +16,10 @@
 //   tags                      merkelapper for Journal-fanen (valgfri; uten den brukes en generell liste, se electron/journal.cjs).
 //   uidLength                 [min, maks] sifre i spiller-UID (valgfri; standard 9–10), brukes av profilen.
 //   realm                     { ranks: { [trust rank]: { perHour: coins per hour, or null when not confirmed in game } } }: Serenitea Pot (Today-siden). Valgfri. Se electron/realm.cjs.
+//   daily                     { reader?: false, commissions: { name, label, check? }, pass: { name, label } }: daily commissions and Battle Pass read from the screen (Today-siden, spec 101). check = id til et daglig sjekklisteelement. Valgfri. Se electron/daily-read.cjs.
 //   collections               { source, window, reader, categories: [{ id, label }] }: samlingsboken i spillet (Collections-siden). reader er false til lesingen er målt mot ekte skjermbilder. Valgfri. Se electron/dex.cjs.
 //   cooldowns                 [{ id, name, own: true }], [{ id, name, hours: [lengder] }] eller [{ id, name, checklist: id til et ukentlig sjekklisteelement }]: ting med egen ventetid (Today-siden). Valgfri. Se electron/cooldowns.cjs.
-//   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). Valgfri.
+//   stamina                   { name, max, minutes, checklist? }: stamina-verdi (resin m.m.), tak og minutter per punkt. checklist = id til et daglig sjekklisteelement som bruker staminaen (Busy day). reserve = { name, max, minutes } for en andre pool over taket (Star Rail); max og minutter er begge null til datasjekken har fylt dem. Valgfri.
 //   patches                   known: [[versjon, 'YYYY-MM-DD']], cycle: dager mellom patcher (valgfri),
 //                             tredje verdi per patch (valgfri): { maintenance: { start, end, confirmed }, compensation, predownload } for Update day (se electron/updateday.cjs).
 //                             open: når serverne åpner ('11:00 UTC+8'), phase2/phase2At: bannerfase 2.
@@ -146,6 +147,16 @@ function validate(g) {
     if (!Array.isArray(kinds) || !kinds.length || kinds.length > 10 || kinds.some((k) => !/^[a-z0-9-]+$/.test(k?.id || '') || typeof k.label !== 'string' || !k.label)
       || new Set(kinds.map((k) => k.id)).size !== kinds.length) bad('exploration.kinds must be 1 to 10 { id, label } with different ids');
   }
+  const dl = g.daily;
+  if (dl !== undefined) {
+    if (!dl || typeof dl !== 'object' || Array.isArray(dl)) bad('daily must be an object');
+    if (dl.reader !== undefined && dl.reader !== false) bad('daily.reader can only be false');
+    for (const k of ['commissions', 'pass']) {
+      const d = dl[k];
+      if (!d || typeof d.name !== 'string' || !d.name.trim() || typeof d.label !== 'string' || !d.label.trim()) bad(`daily.${k} needs a name and a label`);
+    }
+    if (dl.commissions.check !== undefined && !(g.checklist?.daily || []).some((i) => i.id === dl.commissions.check)) bad('daily.commissions.check must be the id of a daily checklist item');
+  }
   const wb = g.weeklyBosses;
   if (wb !== undefined) {
     if (!wb || typeof wb !== 'object' || Array.isArray(wb)) bad('weeklyBosses must be an object');
@@ -164,6 +175,13 @@ function validate(g) {
     if (!(Number.isInteger(st.max) && st.max > 0 && st.max <= 10000)) bad('stamina.max must be a whole number');
     if (!(Number.isInteger(st.minutes) && st.minutes > 0 && st.minutes <= 600)) bad('stamina.minutes must be a whole number of minutes per point');
     if (st.checklist !== undefined && !(g.checklist?.daily || []).some((i) => i.id === st.checklist)) bad('stamina.checklist must be the id of a daily checklist item');
+    const rs = st.reserve;
+    if (rs !== undefined) {
+      if (!rs || typeof rs !== 'object' || typeof rs.name !== 'string' || !rs.name) bad('stamina.reserve.name is missing');
+      const unknown = rs.max === null && rs.minutes === null;
+      const known = Number.isInteger(rs.max) && rs.max >= 1 && rs.max <= 100000 && Number.isInteger(rs.minutes) && rs.minutes >= 1 && rs.minutes <= 600;
+      if (!unknown && !known) bad('stamina.reserve.max and minutes must both be null, or a whole cap (1 to 100000) and whole minutes per point (1 to 600)');
+    }
   }
   const rm = g.realm;
   if (rm !== undefined) {

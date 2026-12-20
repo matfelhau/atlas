@@ -26,7 +26,7 @@ export const SECTION_LABELS = {
   owned: 'Owned characters', wishlist: 'Wishlist', goals: 'Goals', teams: 'Teams', targets: 'Build targets', obtained: 'Obtained', plan: 'Upgrade plan',
   pulls: 'Pulls', checklist: 'Checklist', updateDay: 'Update day', events: 'Events', stamina: 'Stamina', savings: 'Savings', spending: 'Spending', notified: 'Notifications sent',
   notes: 'Notes', journal: 'Journal', versionNotes: 'Version notes', profile: 'Profile', inbox: 'Inbox', pins: 'Pins', weeklyBosses: 'Weekly bosses', story: 'Story',
-  eventLog: 'Event log', gear: 'Gear', charNotes: 'Character notes', bag: 'Bag', sessionPlan: 'Session plan', resinLog: 'Resin log', realm: 'Realm', scanlog: 'Scan log',
+  eventLog: 'Event log', gear: 'Gear', charNotes: 'Character notes', bag: 'Bag', dailyRead: 'Daily reads', sessionPlan: 'Session plan', resinLog: 'Resin log', realm: 'Realm', scanlog: 'Scan log',
   review: 'Review', valuehist: 'Value history', cooldowns: 'Cooldowns', checkin: 'Check-in', walletLog: 'Wallet log', shelf: 'Game shelf', played: 'Played log', livestream: 'Livestream',
   buildHistory: 'Build history', seasons: 'Seasons', settings: 'Settings',
 };

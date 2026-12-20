@@ -1,8 +1,9 @@
 import { uiDate } from './labels.js';
-import { summary, format, fullAt } from './stamina.js';
+import { summary, format, fullAt, num } from './stamina.js';
 import { overview } from './checklist.js';
 import { gameEvents, startOfDay } from './time.js';
 import { effective, visible } from './shelf.js';
+import { homePart } from './dailyRead.js';
 
 // Ren logikk for Home-fanen "Today": én statuslinje per spill. Testes i test/home.test.mjs.
 // Alt er faste tidspunkt og tall regnet ut når siden tegnes, ingen nedtelling.
@@ -30,9 +31,11 @@ export function statusLines(state, now = Date.now()) {
     const parts = [];
     const s = game.stamina ? summary(state?.stamina?.[game.id], now, game.stamina) : null;
     if (s) {
-      parts.push({ text: `${game.stamina.name} ${s.current}/${s.max}`, strong: true });
+      parts.push({ text: `${game.stamina.name} ${num(s.current)}/${num(s.max)}`, strong: true });
       parts.push({ text: s.over ? s.text : `Full ${format(fullAt(state.stamina[game.id].value, state.stamina[game.id].at, game.stamina), now, true)}` });
     }
+    const daily = homePart(game, state?.dailyRead?.[game.id], now);
+    if (daily) parts.push(daily);
     const c = byId.get(game.id);
     if (c) parts.push({ text: `Checklist ${c.done}/${c.total} done` });
     const p = nextPatch(game, now);
