@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readPage } from '../scripts/qa/page-info.mjs';
-import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, startupTime, STARTUP_TRIES, layoutIssues, sparseData, SPARSE_GAMES, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED } from '../scripts/qa/lib.mjs';
+import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, startupTime, STARTUP_TRIES, layoutIssues, sparseData, SPARSE_GAMES, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED, bigUnknownTodo } from '../scripts/qa/lib.mjs';
 
 // The text fits its own 300px box. Only an ancestor can cut it off (#418).
 function inspectText({ width = 200, textWidth = 300, selector = 'h2', within, overflowX = 'hidden', scroll = false, scale = 1 } = {}) {
@@ -157,6 +157,17 @@ test('pageIssues: overlapping panels and clipped content', () => {
   assert.deepEqual(cut.map((i) => i.kind), ['clipped', 'clipped']);
   assert.match(cut[0].detail, /"When you play" by 38px/);
   assert.match(cut[1].detail, /Text is cut off: "Mostly Saturdays/);
+});
+
+test('pageIssues: a large Unknown is big-unknown, except on the pages still to convert', () => {
+  const info = (hash, bigUnknown) => ({ hash, h1: 'X', text: 'ok text that is long enough', textLength: 40, overflowX: 0, bigUnknown });
+  assert.deepEqual(pageIssues('#/game/petit-planet/collections', info('#/game/petit-planet/collections', ['Unknown'])).map((i) => i.kind), ['big-unknown']);
+  assert.match(pageIssues('#/game/petit-planet/collections', info('#/x', ['Unknown']))[0].detail, /Large Unknown in a stat/);
+  assert.deepEqual(pageIssues('#/game/genshin/pulls/odds', info('#/game/genshin/pulls/odds', ['Unknown'])), []);
+  assert.deepEqual(pageIssues('#/game/genshin/pulls/savings', info('#/game/genshin/pulls/savings', ['Unknown'])), []);
+  assert.deepEqual(pageIssues('#/game/genshin/collections', info('#/game/genshin/collections', [])), []);
+  assert.equal(bigUnknownTodo('#/game/genshin/journal/plan'), true);
+  assert.equal(bigUnknownTodo('#/game/genshin/today'), false);
 });
 
 test('layoutIssues: only layout findings, tagged with the width, and not what the page already reported', () => {
