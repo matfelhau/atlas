@@ -1488,7 +1488,6 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 @media (max-width: 900px) { .lanes-row { grid-template-columns: 44px 1fr; } .lanes-game > span:last-child { display: none; } }
 
 /* Idea 44: Today, streak warning */
-.streak-warning { border-left: 3px solid var(--gold); font-size: 13px; display: grid; gap: 4px; }
 
 /* Idea 54: Settings > Privacy */
 .priv-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1893,3 +1892,4 @@ button.chip { margin-top: 0; }
 .import-installed .roster :is(td, th) { white-space: normal; padding: 8px; text-align: left; vertical-align: middle; }
 .import-installed .roster th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .import-installed .roster .search { width: 140px; }
+.today-list .check-games { margin-top: 10px; }

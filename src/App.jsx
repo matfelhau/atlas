@@ -237,20 +237,6 @@ export default function App() {
     if (next) setState({ ...state, checklist: next, sessionPlan: stampCheck(state.sessionPlan, state.games, gameId, itemId, checked, Date.now()) });
     window.atlas.setCheck(gameId, itemId, checked);
   };
-  // Flere avkrysninger i ett steg ("Mark all done" i Do now): hver bygger på forrige, så ingen går tapt.
-  const setCheckMany = (gameId, itemIds) => {
-    const now = Date.now();
-    let checklist = state.checklist;
-    let sessionPlan = state.sessionPlan;
-    for (const id of itemIds) {
-      const next = applyCheck(checklist, state.games, gameId, id, true, now);
-      if (!next) continue;
-      checklist = next;
-      sessionPlan = stampCheck(sessionPlan, state.games, gameId, id, true, now);
-      window.atlas.setCheck(gameId, id, true);
-    }
-    setState({ ...state, checklist, sessionPlan });
-  };
   const setHomeJournal = (gameId, list) => {
     const homeJournal = applyHomeJournal(state.homeJournal, state.games, gameId, list);
     if (!homeJournal) return;
@@ -420,7 +406,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
         )}
         </ErrorBoundary>
       </main>

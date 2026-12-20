@@ -49,7 +49,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Scanner', text: 'The screen scanner is set up per game, ready for Star Rail and Zenless Zone Zero (off for now)' },
       { type: 'fixed', area: 'Scanner', text: 'Uncertain Genshin HP readings go to review even when the number is rounded or split by spaces' },
       { type: 'fixed', area: 'Look and feel', text: 'Opening an older version on What\'s new keeps the dot for your own version' },
-      { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Do now shows the next one' },
+      { type: 'improved', area: 'Home', text: 'Events keep play, claim and shop deadlines apart, and Today lists the next one' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas retries a save if another app briefly locks your profile' },
       { type: 'fixed', area: 'Settings and data', text: 'Atlas stops safely if your profile is locked at startup' },
       { type: 'new', area: 'Settings and data', text: 'See how much disk space Atlas uses and clear its cache without touching backups' },
