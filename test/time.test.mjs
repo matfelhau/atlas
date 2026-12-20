@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   streak, streakStrip, duration, hours, startOfDay, ago, stats, buckets, summary, rhythm, niceMax,
   groupByDay, dayBlocks, activeDays, cumulative, playedLast, DAY, HOUR,
@@ -158,27 +159,54 @@ test('resetEvents: monthly resets land on that day every month, at the server ti
   assert.equal(ev[0].at, serverTime(new Date(2026, 11, 16).getTime(), '04:00 UTC+1'));
 });
 
-test('resetEvents includes the server month at the exact boundary and respects retirement', async () => {
-  const { resetEvents } = await import('../src/time.js');
-  const rule = { monthly: 1, at: '04:00 UTC+8' };
-  const game = { id: 'test', resets: [
-    { ...rule, name: 'A', until: '2027-02-01' },
-    { ...rule, name: 'B' },
-  ] };
+// The time zone is switched in a child process (process.execPath) so the main test process never
+// touches process.env.TZ; on Windows deleting TZ afterwards does not restore the zone.
+const timeUrl = new URL('../src/time.js', import.meta.url).href;
+const boundaryScript = `
+import { resetEvents } from ${JSON.stringify(timeUrl)};
+const HOUR = 3600000;
+const rule = { monthly: 1, at: '04:00 UTC+8' };
+const game = { id: 'test', resets: [{ ...rule, name: 'A', until: '2027-02-01' }, { ...rule, name: 'B' }] };
+const jan = Date.UTC(2026, 11, 31, 20);
+const feb = Date.UTC(2027, 0, 31, 20);
+const pick = (ev) => ev.map((e) => [e.name, e.at]);
+console.log(JSON.stringify({
+  before: pick(resetEvents(game, jan - HOUR, jan - 1)),
+  exact: pick(resetEvents(game, jan, jan)),
+  after: pick(resetEvents(game, jan + 1, feb)),
+  zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+}));
+`;
+const runBoundary = (tz) => {
+  const env = { ...process.env };
+  if (tz === undefined) delete env.TZ; else env.TZ = tz;
+  const out = spawnSync(process.execPath, ['--input-type=module', '-e', boundaryScript], { env, encoding: 'utf8' });
+  assert.equal(out.status, 0, out.stderr);
+  return JSON.parse(out.stdout);
+};
+
+test('resetEvents includes the server month at the exact boundary and respects retirement', () => {
   const jan = Date.UTC(2026, 11, 31, 20);
   const feb = Date.UTC(2027, 0, 31, 20);
-  const zone = process.env.TZ;
-  try {
-    for (const tz of ['UTC', 'America/Los_Angeles', 'Asia/Shanghai', 'Pacific/Honolulu']) {
-      process.env.TZ = tz;
-      assert.deepEqual(resetEvents(game, jan - HOUR, jan - 1), [], tz);
-      assert.deepEqual(resetEvents(game, jan, jan).map(e => [e.name, e.at]), [['A', jan], ['B', jan]], tz);
-      assert.deepEqual(resetEvents(game, jan + 1, feb).map(e => [e.name, e.at]), [['B', feb]], tz);
-    }
-  } finally {
-    if (zone === undefined) delete process.env.TZ;
-    else process.env.TZ = zone;
+  const before = process.env.TZ;
+  // with TZ set to several zones, and with TZ unset (the machine's own zone)
+  for (const tz of ['UTC', 'America/Los_Angeles', 'Asia/Shanghai', 'Pacific/Honolulu', undefined]) {
+    const r = runBoundary(tz);
+    if (tz) assert.equal(r.zone, tz);
+    assert.deepEqual(r.before, [], String(tz));
+    assert.deepEqual(r.exact, [['A', jan], ['B', jan]], String(tz));
+    assert.deepEqual(r.after, [['B', feb]], String(tz));
   }
+  assert.equal(process.env.TZ, before, 'the main process TZ is never touched');
+});
+
+test('the zone switch leaves the main process zone alone', () => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const had = Object.prototype.hasOwnProperty.call(process.env, 'TZ');
+  const tz = runBoundary('Pacific/Honolulu').zone;
+  assert.equal(tz, 'Pacific/Honolulu');
+  assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, zone);
+  assert.equal(Object.prototype.hasOwnProperty.call(process.env, 'TZ'), had);
 });
 
 test('resetEvents: cycles count forward from a known reset, never backwards', async () => {
