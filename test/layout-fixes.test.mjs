@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { render } from './helpers/render.mjs';
+import { countOf } from '../src/labels.js';
+
+const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+const rule = (sel) => css.match(new RegExp(`${sel.replace(/[.>+*:()]/g, '\\$&')}\\s*\\{([^}]+)\\}`))?.[1] || '';
+
+test('countOf: singular for one, plural otherwise', () => {
+  assert.equal(countOf(1, 'session'), '1 session');
+  assert.equal(countOf(0, 'session'), '0 sessions');
+  assert.equal(countOf(77, 'session'), '77 sessions');
+  assert.equal(countOf(2, 'entry', 'entries'), '2 entries');
+});
+
+test('Overview says "1 session" for a single session', async () => {
+  const start = Date.now() - 24 * 3600000;
+  const html = await render('../../src/pages/Stats.jsx', { game: { id: 'test' }, list: [{ game: 'test', start, end: start + 240000 }] });
+  assert.match(html, /1 session · since/);
+  assert.match(html, /class="chip">1 session</);
+  assert.doesNotMatch(html, /1 sessions/);
+});
+
+test('Best fits rows have their own four columns, not the six plan columns', () => {
+  const jsx = readFileSync(new URL('../src/pages/GearArtifacts.jsx', import.meta.url), 'utf8');
+  assert.match(jsx, /className="plan-row fit-row"/);
+  const cols = rule('.plan-row.fit-row').match(/grid-template-columns:\s*([^;]+)/)?.[1] || '';
+  assert.match(cols, /^40px minmax\(0, 1fr\)/);
+  assert.equal(cols.split(/\s+(?![^(]*\))/).length, 4);
+});
+
+test('Daily check-in buttons move under the text instead of breaking in two', () => {
+  const jsx = readFileSync(new URL('../src/pages/Home.jsx', import.meta.url), 'utf8');
+  assert.match(jsx, /className="widget checkin-widget"/);
+  assert.match(rule('.checkin-widget .set-row'), /flex-wrap:\s*wrap/);
+  assert.match(rule('.checkin-widget .set-buttons'), /white-space:\s*nowrap/);
+});
+
+test('Profile facts drop to one column in a narrow panel', () => {
+  const grid = rule('.kv-grid');
+  assert.match(grid, /repeat\(auto-fit, minmax\(210px, 1fr\)\)/);
+  assert.match(rule('.kv-grid .kv2 > span:last-child'), /overflow-wrap:\s*anywhere/);
+});
+
+test('long chips in a stat cell wrap inside the cell instead of sticking out', () => {
+  const chip = rule('.stat .chip');
+  assert.match(chip, /white-space:\s*normal/);
+  assert.match(chip, /max-width:\s*100%/);
+});
