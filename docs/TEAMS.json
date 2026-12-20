@@ -93,19 +93,19 @@
           "status": "venter",
           "now": "M18 og M7 venter på svar. De andre ventende M-forslagene følger ideene de gjelder.",
           "last": {
-            "text": "M47–M52 ført inn (Home 214–221), venter fordi ideene ikke er valgt",
-            "pr": 416,
-            "at": "2026-12-19T23:25:00Z"
+            "text": "M53 og M54 ført inn (222–224), venter fordi ideene ikke er valgt",
+            "pr": null,
+            "at": "2026-12-20T00:25:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-19T23:25:00Z"
+          "updated": "2026-12-20T00:25:00Z"
         }
       ],
-      "now": "Har ført inn Mayas gjennomgang av Home-ideene 214–221 (M47–M52). Hun ville startet med én Today-liste (215).",
-      "waiting": "Si ja eller nei til M18 og M7. M31–M36, M40–M42, M44, M45 og M47–M52 følger med hvis du velger ideene de gjelder."
+      "now": "Har ført inn Mayas gjennomgang av 222–224 (M53, M54). Hun ville tatt 224C først, så 222A, og ventet med 223.",
+      "waiting": "Si ja eller nei til M18 og M7. De andre ventende M-forslagene følger med hvis du velger ideene de gjelder."
     },
     {
       "id": "test",
@@ -372,18 +372,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M52",
-        "text": "Gjennomgang av Home 214–221: 215 først, så 216, 214A, 219 og 220",
-        "at": "2026-12-19T23:20:45Z"
+        "id": "M54",
+        "text": "Gjennomgang av 222–224: 224C først med fire tydelige tomtilfeller, så 222A",
+        "at": "2026-12-20T00:20:32Z"
       },
       "inputs": {
-        "total": 52,
+        "total": 54,
         "taken": 31,
         "covered": 1,
-        "waiting": 19,
+        "waiting": 21,
         "dropped": 1
       },
-      "updated": "2026-12-19T23:25:00Z"
+      "updated": "2026-12-20T00:25:00Z"
     }
   ]
 }
