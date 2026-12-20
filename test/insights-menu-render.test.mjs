@@ -50,3 +50,10 @@ test('Insights marks the resolved view without carrying over URL parameters', as
     assert.deepEqual(active(html), ['#/insights/' + view]);
   }
 });
+
+test('every Insights menu link holds an icon', async () => {
+  const html = await shell('report', nine);
+  const links = [...html.matchAll(/<a href="#\/insights[^"]*"[^>]*>.*?<\/a>/g)].map((m) => m[0]);
+  assert.ok(links.length >= 9);
+  for (const a of links) assert.match(a, /<svg/);
+});

@@ -79,7 +79,9 @@ class Banners {
     this.fetcher = fetcher;
     this.onChange = onChange;
     this.timer = null;
-    this.data = Banners.newest(Banners.read(this.file), Banners.read(snapshot));
+    const cached = Banners.read(this.file);
+    this.data = Banners.newest(cached, Banners.read(snapshot));
+    this.checkedAt = cached?.updated > 0 ? cached.updated : null; // siste vellykkede henting; den innebygde kopien teller ikke
   }
 
   // Den nyeste av cachen og den innebygde kopien, så en gammel cache ikke vinner over en
@@ -108,6 +110,7 @@ class Banners {
       if (!list.length) return false;
       const full = parse(text, Date.now(), Infinity);
       this.data = { genshin: list, last: lastRuns(full), runs: allRuns(full), updated: Date.now() };
+      this.checkedAt = this.data.updated;
       const tmp = this.file + '.tmp';
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       fs.writeFileSync(tmp, JSON.stringify(this.data));

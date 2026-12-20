@@ -22,7 +22,7 @@ test('resources: stored stamina gives current, max, pct and a fixed text', () =>
   assert.equal(r.stamina.pct, 54);
   assert.equal(r.stamina.over, false);
   assert.match(r.stamina.text, /^Full at /);
-  assert.match(r.stamina.seen, /^Seen /);
+  assert.match(r.stamina.seen, /^Last seen /);
 });
 
 test('resources: no stored entry gives current null, an empty meter and no note', () => {
