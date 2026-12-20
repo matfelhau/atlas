@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readPage } from '../scripts/qa/page-info.mjs';
-import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED, bigUnknownTodo } from '../scripts/qa/lib.mjs';
+import { ITEM_VIEWS, routeKey, shotName, normHash, nextRoutes, isNoise, pageIssues, startupTime, STARTUP_TRIES, layoutIssues, sparseData, SPARSE_GAMES, overlaps, perfIssues, axeIssues, diffStatus, diffMarkdown, issuesMarkdown, CHANGED, bigUnknownTodo } from '../scripts/qa/lib.mjs';
 
 // The text fits its own 300px box. Only an ancestor can cut it off (#418).
 function inspectText({ width = 200, textWidth = 300, selector = 'h2', within, overflowX = 'hidden', scroll = false, scale = 1 } = {}) {
@@ -157,6 +157,54 @@ test('pageIssues: overlapping panels and clipped content', () => {
   assert.deepEqual(cut.map((i) => i.kind), ['clipped', 'clipped']);
   assert.match(cut[0].detail, /"When you play" by 38px/);
   assert.match(cut[1].detail, /Text is cut off: "Mostly Saturdays/);
+});
+
+test('layoutIssues: only layout findings, tagged with the width, and not what the page already reported', () => {
+  const panels = [{ name: 'All time', x: 0, y: 0, w: 350, h: 200 }, { name: 'Last 30 days', x: 316, y: 0, w: 600, h: 200 }];
+  const info = { hash: '#/', h1: 'Home', textLength: 500, text: 'NaN', crashed: false, overflowX: 12, squeezed: [], panels, clipped: [{ panel: 'Profile', by: 3 }], brokenImages: ['x.png'], errors: ['boom'] };
+  const found = layoutIssues('#/game/nte', info, 1000);
+  assert.deepEqual(found.map((i) => i.kind), ['overflow', 'overlap', 'clipped']);
+  assert.ok(found.every((i) => i.hash === '#/game/nte' && i.detail.endsWith('(at 1000 px wide)')));
+  // Same finding already reported at the standard width, or at an earlier width: not repeated.
+  const base = pageIssues('#/game/nte', { ...info, crashed: false, textLength: 99, text: '', brokenImages: [], errors: [], clipped: [{ panel: 'Profile', by: 9 }] });
+  assert.deepEqual(layoutIssues('#/game/nte', info, 1000, base), []);
+  assert.deepEqual(layoutIssues('#/game/nte', info, 1600, found), []);
+  assert.deepEqual(layoutIssues('#/x', { textLength: 500, overflowX: 0, panels: [], clipped: [] }, 1600), []);
+});
+
+test('layoutIssues: a page that is fine at the standard width but blank or crashed at another width is reported', () => {
+  const ok = { hash: '#/x', h1: 'X', textLength: 500, text: 'fine', crashed: false, overflowX: 0, squeezed: [], panels: [], clipped: [] };
+  const base = pageIssues('#/x', ok);
+  assert.deepEqual(base, []);
+  const blank = layoutIssues('#/x', { ...ok, textLength: 0 }, 1000, base);
+  assert.deepEqual(blank.map((i) => [i.kind, i.hash]), [['blank', '#/x']]);
+  assert.match(blank[0].detail, /\(at 1000 px wide\)$/);
+  const crash = layoutIssues('#/x', { ...ok, crashed: true, textLength: 0 }, 1600, base);
+  assert.deepEqual(crash.map((i) => i.kind), ['crash']);
+  assert.match(crash[0].detail, /\(at 1600 px wide\)$/);
+});
+
+test('sparseData: demo off and one short session per game, all in the past', () => {
+  const now = Date.UTC(2026, 11, 19, 12);
+  const d = sparseData(now);
+  assert.equal(d.settings.demo, false);
+  assert.deepEqual(d.sessions.map((s) => s.game), SPARSE_GAMES);
+  assert.ok(SPARSE_GAMES.includes('nte') && SPARSE_GAMES.includes('genshin'));
+  for (const s of d.sessions) { assert.equal(s.end - s.start, 240_000); assert.ok(s.end < now); }
+});
+
+test('startupTime: median of the valid starts, so one outlier is tolerated and two slow starts fail', () => {
+  const budget = { startupMs: 8000 };
+  const issues = (times) => perfIssues({ startupMs: startupTime(times) }, budget);
+  assert.equal(STARTUP_TRIES, 3);
+  assert.equal(startupTime([9794, 3100, 3300]), 3300);
+  assert.deepEqual(issues([9794, 3100, 3300]), []);
+  assert.equal(startupTime([9800, 9100, 7900]), 9100);
+  assert.equal(issues([9800, 9100, 7900]).length, 1);
+  assert.equal(startupTime([4000]), 4000);
+  assert.equal(startupTime([NaN, 0, 5000, 7000]), 6000);
+  assert.ok(Number.isNaN(startupTime([])));
+  assert.equal(issues([]).length, 1);
 });
 
 test('pageIssues: a large Unknown is big-unknown, except on the pages still to convert', () => {

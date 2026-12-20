@@ -1,8 +1,7 @@
 // Endgame result log (ideas 100 and 157): one run per read of an endgame result screen, kept per game.
 // Shared by main (scanner and set-endgame-run) and the renderer (src/endgame.js). Pure, tested in test/endgame-log.test.cjs.
-// Stored form (store key "endgameLog"): { [gameId]: { targets: [{ id, name, attempts }], runs: [{ at, mode, stars, starsMax, depth, conf, sure, teams }] } }, newest first.
-// The shape is generic per game: the mode is a plain string, depth is { floor, chamber } or { act } (other games add their own
-// optional fields later, see docs/specs/64.md and 66.md), teams are { [slot]: [id | null] }.
+// Stored form (store key "endgameLog"): { [gameId]: { targets: [{ id, name, attempts }], runs: [{ at, mode, stars, starsMax, depth, score, cycles, conf, sure, teams }] } }, newest first.
+// Depth is { floor, chamber }, { act } or { stage }. Teams are { [slot]: [id | null] }.
 const { UNSURE } = require('./scan-confidence.cjs');
 const { cleanTeams, sanitizeForGame } = require('./teams.cjs');
 
@@ -19,11 +18,12 @@ function cleanDepth(d) {
   if (!plain(d)) return undefined;
   const keys = Object.keys(d).sort().join(',');
   if (keys === 'chamber,floor' && int(d.floor, 1, 12) && int(d.chamber, 1, 3)) return { floor: d.floor, chamber: d.chamber };
+  if (keys === 'stage' && int(d.stage, 1, 99)) return { stage: d.stage };
   if (keys === 'act' && int(d.act, 1, 10)) return { act: d.act };
   return undefined;
 }
 
-// One run, or null when it is not usable. A run needs a mode and at least one of stars or depth.
+// One run, or null when it is not usable. A run needs a mode and at least one of stars, score or depth.
 function cleanRun(r) {
   if (!plain(r)) return null;
   if (typeof r.at !== 'number' || !Number.isFinite(r.at) || r.at <= 0) return null;
@@ -34,11 +34,13 @@ function cleanRun(r) {
   const conf = orNull(r.conf, (v) => int(v, 0, 100));
   if (stars === undefined || starsMax === undefined || depth === undefined || conf === undefined) return null;
   if (stars !== null && starsMax !== null && stars > starsMax) return null;
-  if (stars === null && depth === null) return null;
+  const score = int(r.score, 0, 9999999) ? r.score : null;
+  const cycles = int(r.cycles, 0, 99) ? r.cycles : null;
+  if (stars === null && depth === null && score === null) return null;
   if (typeof r.sure !== 'boolean') return null;
   const teams = r.teams === undefined || r.teams === null ? {} : plain(r.teams) ? cleanTeams(r.teams) : null;
   if (teams === null) return null;
-  return { at: r.at, mode: r.mode, stars, starsMax, depth, conf, sure: r.sure, teams };
+  return { at: r.at, mode: r.mode, stars, starsMax, depth, score, cycles, conf, sure: r.sure, teams };
 }
 
 const known = (gameIds, gameId) => Array.isArray(gameIds) && gameIds.includes(gameId);
@@ -80,7 +82,7 @@ function record(all, gameIds, gameId, read, now = Date.now()) {
   const base = cleanLog(all);
   const mine = base[gameId]?.runs || [];
   const last = mine.find((r) => r.mode === run.mode);
-  if (last && last.stars === run.stars && sameDepth(last.depth, run.depth) && now - last.at < REPEAT) return { all, status: 'unchanged' };
+  if (last && last.stars === run.stars && last.score === run.score && last.cycles === run.cycles && sameDepth(last.depth, run.depth) && now - last.at < REPEAT) return { all, status: 'unchanged' };
   // A run is identified by mode + at, so two runs of one mode never share a time: a clash moves the newer one on by 1 ms.
   while (mine.some((r) => r.mode === run.mode && r.at === run.at)) run.at += 1;
   return { all: withRuns(all, gameId, cleanRuns([run, ...mine])), status: run.sure ? 'saved' : 'unsure' };

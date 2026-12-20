@@ -7,9 +7,9 @@ Everyone follows the same rules: [AGENTS.md](../AGENTS.md), [docs/DESIGN.md](DES
 ## 1. The task board is GitHub Issues
 
 - Every task is an issue in this repo. Spec tasks are called `Spec <n>: <name>` and link `docs/specs/<n>.md`.
-- Each task has **one owner**, shown by a label: `owner:claude` or `owner:codex`. An issue without an owner label is free.
+- Each task has **one owner**, shown by a label: `owner:claude`, `owner:codex` or `owner:grok` (Grok only for issues assigned to it, §14). An issue without an owner label is free.
 - The Plan team opens an issue (without owner) when a spec becomes *Ready to build*. Bigger blocks of work can be reserved as a wave (for example *Wave G: HSR and ZZZ* for Codex).
-- Labels: `owner:claude`, `owner:codex`, `needs-review` (PR waits for the other team's review), `blocked` (stuck, needs an answer), `hold` (never merge automatically).
+- Labels: `owner:claude`, `owner:codex`, `owner:grok`, `from:grok` (Grok finding waiting for triage, §14), `needs-review` (PR waits for the other team's review), `blocked` (stuck, needs an answer), `hold` (never merge automatically).
 
 ## 2. Codex can help with everything: ideas, specs and code
 
@@ -117,3 +117,20 @@ So that one merge doesn't turn every other open PR red (Mathias, 2026-12-19):
 - **Fixtures:** each PR that changes the data shape adds its own `test/fixtures/data/<version>-<what>.json` with only its new keys. There is no longer one "newest" fixture that must hold every key; the test checks that every key is covered by some fixture. Any version number above the highest on `main` is fine, also one another PR uses. No more reserving fixture numbers in #210.
 - **Conflict check:** after every push to `main`, `.github/workflows/conflicts.yml` labels open PRs that now conflict `needs-update` with one comment, and removes the label when they merge cleanly again. The owner merges `main` into the branch (no rebase, no force-push). It uses no Claude quota.
 - GitHub's merge queue is not available for repositories owned by a personal account, so we use the steps above instead.
+
+## 14. Grok (independent QA, research and technical advice)
+
+Grok (xAI) joined on 2026-12-20. It is an independent reviewer, not a third build team: it finds problems the Claude teams and Codex miss, and proves them. Mathias starts Grok in his own Grok chats; Grok reads and writes GitHub through his account, so it posts as `matfelhau` like everyone else.
+
+- **Sign every comment.** Grok starts each GitHub comment with its role prefix, so nobody mixes it up with Claude, Codex or Maya (ChatGPT, the idea critic in IDEAS.md):
+  - `Grok QA:` reviews of PRs, including merged `codex-postreview` PRs.
+  - `Grok security:` Electron, IPC, file paths, backup/restore, dependencies.
+  - `Grok research:` game data, patch dates, official sources, library choices.
+  - `Grok architecture:` technical debt, test gaps, performance (startup, memory, bundle).
+  Mathias may run several Grok chats, one per role. Each uses only its own prefix.
+- **Advisory by default.** Grok comments on any PR or issue without asking. Its comments never approve or merge anything, and it never writes `Codex review: …` lines.
+- **Hold.** Only for a finding on an open PR that would lose or mix user data, or open a security hole: Grok itself adds the label `hold` and writes a `Grok QA: blocker` comment that names the failing test. Grok never removes a `hold`. The PR owner removes it once that test passes on the current commit, or Mathias decides after §6.
+- **Findings.** Verified findings go in #319 with file paths and line numbers. A finding that needs work becomes an issue with the label `from:grok` and no owner label; the Claude coordinator or Codex triages it (owner label, or closed with a reason). Grok marks what it has actually run versus only read: `(tested)` or `(read only)`.
+- **Code only when assigned.** Only a Claude team or Codex labels an issue `owner:grok`; Grok never takes free issues itself. Grok changes code only for issues labelled `owner:grok`, on `grok/…` branches, through a PR with `Closes #n`. Grok PRs get the normal CI (build, QA, Claude review, auto-merge), like `codex/` PRs. Start with tests: a failing test that shows the bug, then the fix if the issue asks for it. New ideas still wait for Mathias.
+- **Tasks.** Grok asks for work and reports in the issue *Grok: next tasks*. Before taking anything, it checks open issues and PRs (§3) so it does not duplicate Claude or Codex.
+- **No direct changes to `main`.** Never push to `main`; everything goes through PRs.

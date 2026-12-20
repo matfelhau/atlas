@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
   issues: write
-  pull-requests: read
+  pull-requests: write # adding/removing labels on a PR needs this; issues: write alone gives 403
 
 jobs:
   check:

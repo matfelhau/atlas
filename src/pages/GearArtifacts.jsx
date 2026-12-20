@@ -105,7 +105,7 @@ export function Artifacts({ gearDemo, tracked, follow, game, mod, owned = [], bu
           </div>
         )}
         {fits.map((f, i) => (
-          <div className="plan-row" key={f.char}>
+          <div className="plan-row fit-row" key={f.char}>
             <span className="ph" />
             <div className="plan-what">
               <b>{name(f.char)}</b>
