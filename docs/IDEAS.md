@@ -523,6 +523,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 222 | Cleaner page title | Not picked |  | From Claude (client team). Variants 222A–222C. Drop the repeated section label in game page titles (PULLS Pulls): A plain big title, B title and tabs on one row, C title with a one-line number summary. Lives in D: Every game and Insights › page title. |
 | 223 | Side menu style | Not picked |  | From Claude (client team). Variants 223A–223C. Three side-menu styles: A line icons per item, B sub-pages nested under the active page instead of a tab row, C no section labels with dividers and an accent bar on the active item. Lives in D: Every game › side menu. |
+
 ## Design · Pages without data (Mathias' wish)
 
 | # | Idea | Status | Version | Notes |
