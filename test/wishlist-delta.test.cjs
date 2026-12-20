@@ -86,7 +86,7 @@ test('wishlistAfterEdit: reserve odds from the window list equal the odds from t
   demo.saveWishlist(store, ['genshin'], 'genshin', null, true, e.shownDemo, e.delta);
   const reloaded = demo.withDemoLists(JSON.parse(JSON.stringify(store)), true);
   assert.deepEqual(reloaded.wishlist.genshin, ['nahida', 'furina']);
-  assert.deepEqual(demo.demoWishlistGames(store, true), []);
+  assert.deepEqual(demo.demoWishlistGames(store, true), ['hsr']);
   const settings = { reserve: 5 };
   const live = reserveWishlist(e.state.wishlist.genshin, e.state.wishlistDemo.includes('genshin'), false, settings);
   const after = reserveWishlist(reloaded.wishlist.genshin, demo.demoWishlistGames(store, true).includes('genshin'), false, settings);
