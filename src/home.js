@@ -74,19 +74,27 @@ export function keepHidden(state, ids, now = Date.now()) {
 const ACTIVE = ['current', 'running', 'failed'];
 // The active round as the widget shows it. When the game the round waits on was hidden after the start (and no shown game is
 // active), the first shown pending game is presented as current, so Start, Skip and Set game file stay available.
-// blockers: the hidden active games, which have to be skipped first so the round itself moves on to that game.
+// blockers: the hidden games, in round order, that are or become active before that game and have to be skipped first so the round itself moves on to that game.
 function liveRound(state, shown, now) {
   const round = forToday(state?.round, now);
   const ids = new Set(shown.map((g) => g.id));
   if (!round || round.endedAt) return { state: { ...state, games: shown }, blockers: [] };
   const games = round.games.filter((g) => ids.has(g.id));
-  const blockers = round.games.filter((g) => !ids.has(g.id) && ACTIVE.includes(g.status)).map((g) => g.id);
+  // Walk the round the way main does: every hidden active game is skipped, then the first pending game becomes current. A hidden
+  // pending game that gets there is skipped too, until a shown game is current (or nothing is left, and the round just ends).
+  let blockers = round.games.filter((g) => !ids.has(g.id) && ACTIVE.includes(g.status)).map((g) => g.id);
   let out = games;
   if (blockers.length && !games.some((g) => ACTIVE.includes(g.status))) {
-    const i = games.findIndex((g) => g.status === 'pending');
-    if (i >= 0) out = games.map((g, k) => (k === i ? { ...g, status: 'current' } : g));
-    else blockers.length = 0;
-  } else blockers.length = 0;
+    const seen = new Set(blockers);
+    let target = -1;
+    for (const g of round.games) {
+      if (g.status !== 'pending' || seen.has(g.id)) continue;
+      if (ids.has(g.id)) { target = games.findIndex((x) => x.id === g.id); break; }
+      blockers.push(g.id);
+    }
+    if (target >= 0) out = games.map((g, k) => (k === target ? { ...g, status: 'current' } : g));
+    else blockers = [];
+  } else blockers = [];
   return { state: { ...state, games: shown, round: { ...round, games: out } }, blockers };
 }
 

@@ -51,3 +51,32 @@ test('roundActions for Skip: blockers first, then the shown game', () => {
 test('without blockers the call is sent as is', () => {
   assert.deepEqual(roundActions('launch', 'genshin', []), [['launch', 'genshin']]);
 });
+
+// 1, 2 and 3 hidden games ahead of the visible one: every step must be accepted by the real round logic.
+for (const n of [1, 2, 3]) {
+  const hiddenIds = ['hsr', 'zzz', 'wuwa'].slice(0, n);
+  const mkState = () => {
+    const order = [...hiddenIds, 'genshin'];
+    const round = R.start(order, new Set(), NOW);
+    delete round.launch;
+    const shelf = Object.fromEntries(hiddenIds.map((h) => [h, { status: 'break' }]));
+    return { round, state: { games: order.map(game), shelf, sessions: [], checklist: { checks: {}, days: [] }, settings: { roundOrder: order, gamePaths: { genshin: 'C:\\g\\genshin.exe' } }, round } };
+  };
+  test(`${n} hidden game(s): Start steps are all accepted and the shown game ends current`, () => {
+    const { state, round } = mkState();
+    const d = todayList(state, {}, NOW);
+    assert.deepEqual(d.round.blockers, hiddenIds);
+    let r = round;
+    for (const a of roundActions('launch', 'genshin', d.round.blockers)) { const x = ipc(r, a); assert.equal(x.ok, true, a.join(' ')); r = x.round; }
+    assert.equal(R.current(r).id, 'genshin');
+    assert.equal(R.current(r).status, 'current');
+  });
+  test(`${n} hidden game(s): Skip steps are all accepted and the round moves past the shown game`, () => {
+    const { state, round } = mkState();
+    const d = todayList(state, {}, NOW);
+    let r = round;
+    for (const a of roundActions('skip', 'genshin', d.round.blockers)) { const x = ipc(r, a); assert.equal(x.ok, true, a.join(' ')); r = x.round; }
+    assert.equal(r.games.find((g) => g.id === 'genshin').status, 'skipped');
+    assert.equal(R.current(r), null);
+  });
+}
