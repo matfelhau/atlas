@@ -128,6 +128,9 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           <button className={tab === 'today' ? 'on' : ''} disabled={editing} onClick={() => { location.hash = '#/'; }}>Today</button>
           <button className={tab === 'week' ? 'on' : ''} disabled={editing} onClick={() => { location.hash = '#/home/week'; }}>Week</button>
         </div>
+        {tab === 'today' && !busy && !editing && isDefault(tab, saved) && (
+          <TodayShelf cards={todayCards(shownGames(state, Date.now()), sessions)} />
+        )}
         {editing && <span className="muted">Editing layout</span>}
         {tab === 'today' && busyAvailable && (
           <span className="busy-switch">
@@ -191,7 +194,6 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         }} />
       ) : (
         <>
-          {!busy && !editing && isDefault(tab, saved) && <TodayShelf cards={todayCards(shownGames(state, Date.now()), sessions)} />}
           {!busy && <StaminaStrip state={state} setStamina={setStamina} disabled={editing} />}
           <div className="home-urgent">
             {busy && <BusyDay state={state} setCheck={setCheck} setEvents={setEvents} setCheckin={setCheckin} />}

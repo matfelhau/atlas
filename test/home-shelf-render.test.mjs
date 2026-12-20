@@ -47,6 +47,21 @@ test('Home: shelf before Today columns, absent on Week, custom layouts and empty
   assert.doesNotMatch(await render(page, { state: { ...state, games: [] } }), /today-shelf/);
 });
 
+test('Home: Week is followed directly by the game links before Busy day and all header actions', async () => {
+  const checklist = { reset: { hour: 4, utcOffset: 1 }, daily: [{ id: 'task', label: 'Daily task' }] };
+  for (const first of [games[0], { ...games[0], checklist }]) {
+    const state = { games: [first, games[1]], sessions: [], settings: {} };
+    const html = await render(page, { state });
+    const header = html.slice(html.indexOf('>Week</button>'), html.indexOf('</header>'));
+    assert.match(header, /^>Week<\/button><\/div><div class="today-shelf"><a /);
+    const links = [...header.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(links, ['#/game/a', '#/game/b', '#/insights', '#/records']);
+    assert.ok(header.indexOf('Edit layout') > header.indexOf('#/game/b'));
+    if (first.checklist) assert.ok(header.indexOf('busy-switch') > header.indexOf('#/game/b'));
+    assert.doesNotMatch(header, /tabindex="[1-9]/i);
+  }
+});
+
 test('Home: Busy day keeps the urgent list alone', async () => {
   const checklist = { reset: { hour: 4, utcOffset: 1 }, daily: [{ id: 'task', label: 'Daily task' }] };
   const state = { games: [{ ...games[0], checklist }], sessions: [], settings: { busyDay: dayKey(Date.now()) } };
