@@ -328,7 +328,7 @@ export default function App() {
     const endgameLog = applyEndgameRun(state.endgameLog, state.games.map((g) => g.id), gameId, value);
     if (!endgameLog) return;
     setState({ ...state, endgameLog });
-    window.atlas.setEndgameRun(gameId, value);
+    if (!state.endgameLogDemo?.includes(gameId)) window.atlas.setEndgameRun(gameId, value);
   };
   const resolveDaily = (gameId, kind, use) => { window.atlas.dailyReadResolve(gameId, kind, use); };
   // Resolves to true only when the main process saved the count. The page shows the table main answers with (src/dexSync.js), never a count built from its own copy.

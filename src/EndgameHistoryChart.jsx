@@ -1,5 +1,4 @@
 import { historyScale, hoverText } from './endgameHistory.js';
-import './endgameHistory.css';
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 

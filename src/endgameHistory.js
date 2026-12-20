@@ -1,6 +1,9 @@
 // Results history (64). Reuse the shared calendar and labels without changing the result log.
-import { cycleOf as scheduledCycle, cycleText as rangeText, depthText as baseDepth, readDate, LOOK_AHEAD } from './endgame.js';
+import { uiDate as dm } from './labels.js';
 import { parseDay, resetEvents, serverTime, startOfDay } from './time.js';
+
+export const LOOK_AHEAD = 45 * 86_400_000;
+export const readDate = (at) => `${dm(at, { day: 'numeric' })} ${dm(at, { month: 'short' })}`;
 
 function deadline(game, name) {
   const rule = game.resets?.find(r => r.name === name);
@@ -9,30 +12,49 @@ function deadline(game, name) {
   return serverTime(day, rule.at) ?? day;
 }
 
+export function modeEnded(game, name, now) {
+  const end = deadline(game, name);
+  return end !== null && now >= end;
+}
+
 export function resultModes(modes, runs, game, now) {
-  return modes.filter(({ name }) => {
-    const end = deadline(game, name);
-    return end === null || now < end || runs.some(r => r.mode === name);
-  });
+  return modes.filter(({ name }) => !modeEnded(game, name, now) || runs.some(r => r.mode === name));
 }
 
 export function cycleOf(game, name, at) {
   if (!Number.isFinite(at)) return null;
   const end = deadline(game, name);
   if (end !== null && at >= end) return null;
-  const cycle = scheduledCycle(game, name, at);
-  if (cycle || end === null) return cycle;
-  // The final deadline closes the last cycle but is not itself a new reset.
-  const last = resetEvents(game, at - LOOK_AHEAD, at).filter(e => e.name === name).at(-1);
-  return last ? { start: last.at ?? last.day, end } : null;
+  const starts = resetEvents(game, at - LOOK_AHEAD, at + LOOK_AHEAD)
+    .filter(e => e.name === name).map(e => e.at ?? e.day).sort((a, b) => a - b);
+  const start = starts.filter(t => t <= at).at(-1);
+  // A confirmed final deadline closes a cycle without starting another one.
+  const next = starts.find(t => t > at) ?? end;
+  return start == null || next == null ? null : { start, end: next };
 }
 
-export const cycleText = (cycle, at) => !cycle && Number.isFinite(at) ? readDate(at) : rangeText(cycle);
-export const depthText = depth => depth?.stage ? `Stage ${depth.stage}` : baseDepth(depth);
+export function depthText(depth) {
+  if (depth?.stage) return `Stage ${depth.stage}`;
+  if (depth?.floor && depth?.chamber) return `Floor ${depth.floor}, chamber ${depth.chamber}`;
+  if (depth?.act) return `Act ${depth.act}`;
+  return 'Unknown';
+}
+
+// "16 Dec to 15 Jan": the cycle's first day to its last day (the day before the next reset).
+export function cycleText(cycle, at) {
+  if (!cycle) return Number.isFinite(at) ? readDate(at) : 'Unknown';
+  const last = new Date(cycle.end);
+  last.setDate(last.getDate() - 1);
+  const day = (t) => `${dm(t, { day: 'numeric' })} ${dm(t, { month: 'short' })}`;
+  return `${day(cycle.start)} to ${day(last)}`;
+}
+
 const rank = d => d?.floor ? d.floor * 10 + d.chamber : d?.stage ?? d?.act ?? -1;
 const metric = (r, value) => value === 'score' ? r.score ?? -1 : -(r.cycles ?? 100);
 
 export function betterRun(a, b, value = 'stars') {
+  // Keep the newest read for review when neither result is confirmed.
+  if (!a.sure && !b.sure) return a.at >= b.at ? a : b;
   if (a.sure !== b.sure) return a.sure ? a : b;
   const diff = (a.stars ?? -1) - (b.stars ?? -1) || metric(a, value) - metric(b, value)
     || rank(a.depth) - rank(b.depth) || a.at - b.at;
@@ -68,7 +90,8 @@ export function resultStats(rows, starsMax, game, name, now) {
       prev = r.cycle;
     }
   }
-  return { stars: mine?.sure ? mine.run.stars ?? null : null, streak, depth: latest?.depth ?? null };
+  const best = mine?.sure ? mine.run : null;
+  return { stars: best?.stars ?? null, score: best?.score ?? null, streak, depth: latest?.depth ?? null };
 }
 
 export const isZeroCycle = run => run?.sure === true && run.cycles === 0;

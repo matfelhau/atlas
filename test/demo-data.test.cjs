@@ -43,7 +43,7 @@ test('demo data never replaces what the user has', () => {
     gear: { genshin: { tracked: [{ id: 'mine' }], last: { relic: {} }, weapons: [{ id: 'mine' }], pieces: [{ id: 'p-mine' }], runs: [{ at: 1 }] } },
     spending: { genshin: { log: [{ id: 'abc123' }] } },
     bag: { genshin: { items: { 104302: { count: 1, at: 1, conf: null, src: 'manual' } }, held: {} } },
-    endgameLog: { genshin: { runs: [{ at: 1, mode: 'Spiral Abyss', stars: 3, starsMax: 36, depth: null, conf: null, sure: true, teams: {} }] } },
+    endgameLog: { hsr: { runs: [{ at: 1, mode: 'Pure Fiction', score: 500, sure: true }] }, genshin: { runs: [{ at: 1, mode: 'Spiral Abyss', stars: 3, starsMax: 36, depth: null, conf: null, sure: true, teams: {} }] } },
     dailyRead: { genshin: { commissions: { done: 1, total: 4, at: 1, conf: null }, pass: null, held: {} } },
     dex: { 'petit-planet': { cats: { plants: { have: 1, total: null, at: 1, conf: null, src: 'manual' } }, log: [] } },
     progress: { genshin: { ach: { example: {} } }, nte: { areas: { example: {} } } },
@@ -591,7 +591,7 @@ test('demo endgameLog passes cleanLog and gives three Abyss cycles (two full cle
   const { resultRows } = await import('../src/endgame.js');
   const { ENDGAME } = await import('../src/games/genshin-endgame.js');
   const genshin = require('../electron/games/genshin.cjs');
-  const d = demo.endgameLog(NOW);
+  const d = demo.endgameLog(NOW).genshin;
   assert.deepEqual(Log.cleanLog({ genshin: d }).genshin, d, 'nothing is dropped');
   const rows = resultRows(d.runs, genshin, ENDGAME.modes[0].name);
   assert.equal(rows.length, 3);
@@ -607,7 +607,7 @@ test('demo endgame results are added only with demo on and no stored runs, and a
   const on = demo.withDemoData({}, true, NOW).endgameLog;
   assert.ok(on.genshin.runs.length);
   const own = Log.record({}, ['genshin'], 'genshin', { mode: 'Spiral Abyss', stars: 12, starsMax: 36, depth: null, conf: 90, teams: {} }, NOW).all;
-  assert.equal(demo.withDemoData({ endgameLog: own }, true, NOW).endgameLog, undefined, 'own runs are never replaced');
+  assert.deepEqual(demo.withDemoData({ endgameLog: own }, true, NOW).endgameLog.genshin, own.genshin, 'own runs are never replaced');
   assert.equal(Log.hasRuns(own, 'genshin'), true);
   const other = { hsr: { runs: own.genshin.runs } };
   assert.ok(demo.withDemoData({ endgameLog: other }, true, NOW).endgameLog.hsr, 'the other game is kept next to the demo rows');

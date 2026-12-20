@@ -133,7 +133,7 @@ test('hover sends the exact score bar and clears it on leave, with no implied sc
 
 test('the shared hover and newest-bar background cannot hide the unknown pattern', async () => {
   const { readFileSync } = await import('node:fs');
-  const css = readFileSync(new URL('../src/endgameHistory.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /\.chart2 \.col \.b\.unknown\s*\{[^}]*repeating-linear-gradient/);
   assert.match(css, /\.chart2 \.col \.b\.best\s*\{[^}]*var\(--gold\) 70%/);
 });

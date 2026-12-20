@@ -12,7 +12,7 @@ const run = (o = {}) => ({ at: NOW, mode: 'Spiral Abyss', stars: 36, starsMax: 3
 test('a valid read is saved as a sure run with the time and the teams', () => {
   const r = Log.record({}, GAMES, 'genshin', read(), NOW);
   assert.equal(r.status, 'saved');
-  assert.deepEqual(r.all.genshin.runs, [{ at: NOW, mode: 'Spiral Abyss', stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 92, sure: true, teams: { abyssA: ['a', 'b', 'c', 'd'] } }]);
+  assert.deepEqual(r.all.genshin.runs, [{ at: NOW, mode: 'Spiral Abyss', score: null, cycles: null, stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 92, sure: true, teams: { abyssA: ['a', 'b', 'c', 'd'] } }]);
 });
 
 test('a read with confidence below 70 is stored with sure false, and a null confidence is sure', () => {
@@ -127,7 +127,7 @@ test('cleanLog drops invalid runs and sorts newest first', () => {
 
 test('cleanRun fills defaults and cleans the teams', () => {
   const c = Log.cleanRun({ at: 1, mode: 'M', depth: { act: 2 }, sure: true, teams: { theater: ['a', 'a', 'b', '', 'c', 'd'] }, extra: 1 });
-  assert.deepEqual(c, { at: 1, mode: 'M', stars: null, starsMax: null, depth: { act: 2 }, conf: null, sure: true, teams: { theater: ['a', null, 'b', null] } });
+  assert.deepEqual(c, { at: 1, mode: 'M', score: null, cycles: null, stars: null, starsMax: null, depth: { act: 2 }, conf: null, sure: true, teams: { theater: ['a', null, 'b', null] } });
   assert.deepEqual(Log.cleanRun({ at: 1, mode: 'M', stars: 3, sure: false }).teams, {});
   assert.equal(Log.cleanRun({ at: 1, mode: 'M', stars: 3, sure: false }).starsMax, null);
 });

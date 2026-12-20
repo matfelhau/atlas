@@ -230,7 +230,7 @@ test('endgameLog: older files get an empty store, the fixture keeps its runs and
   assert.deepEqual(EMPTY.endgameLog, {});
   const d = load('0.1.87-endgame-log.json').store.data;
   assert.equal(d.endgameLog.genshin.runs.length, 2);
-  assert.deepEqual(Log.cleanLog(d.endgameLog), d.endgameLog);
+  assert.deepEqual(Log.cleanLog(d.endgameLog).genshin.runs, d.endgameLog.genshin.runs.map(r => ({ ...r, score: null, cycles: null })));
   assert.deepEqual(migrate({ endgameLog: [] }).endgameLog, {}, 'a wrong type falls back to an empty store');
 });
 
@@ -533,4 +533,18 @@ test('unknown wearer and pending owner survive cleaning without changing a confi
   assert.deepEqual(history, raw(file).gear.genshin.tracked[0]);
   assert.deepEqual(history.wearers.map(w => w.unknown), [undefined, true]);
   assert.equal(history.pending.unknown, true);
+});
+
+test('score and cycle history survives a real save and reload next to legacy runs', () => {
+  const Log = require('../electron/endgame-log.cjs');
+  const { store, dir } = load('0.1.100-endgame-score.json');
+  const original = store.data.endgameLog.hsr.runs;
+  const legacy = raw('0.1.87-endgame-log.json').endgameLog.genshin;
+  store.data.endgameLog = Log.cleanLog({ ...store.data.endgameLog, genshin: legacy });
+  store.flush();
+  const after = new Store(dir).data.endgameLog;
+  assert.deepEqual(after.hsr.runs, original);
+  assert.equal(after.hsr.runs[0].cycles, 0);
+  assert.equal(after.hsr.runs[1].score, 13200);
+  assert.deepEqual(after.genshin.runs, legacy.runs.map(r => ({ ...r, score: null, cycles: null })));
 });
