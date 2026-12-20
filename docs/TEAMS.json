@@ -93,18 +93,18 @@
           "status": "venter",
           "now": "M18 og M7 venter på svar. De andre ventende M-forslagene følger ideene de gjelder.",
           "last": {
-            "text": "M53 og M54 ført inn (222–224), venter fordi ideene ikke er valgt",
-            "pr": 427,
-            "at": "2026-12-20T00:25:00Z"
+            "text": "M55 og M56 ført inn og tatt med, sendt til Bygg-teamet",
+            "pr": 432,
+            "at": "2026-12-20T01:55:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-20T00:25:00Z"
+          "updated": "2026-12-20T01:55:00Z"
         }
       ],
-      "now": "Har ført inn Mayas gjennomgang av 222–224 (M53, M54). Hun ville tatt 224C først, så 222A, og ventet med 223.",
+      "now": "Har ført inn to Maya-forbedringer (M55, M56) og sendt dem til Bygg: ærlig tomvisning for sluttspillresultater og Angre i Star Rail.",
       "waiting": "Si ja eller nei til M18 og M7. De andre ventende M-forslagene følger med hvis du velger ideene de gjelder."
     },
     {
@@ -372,18 +372,18 @@
       "role": "Kritiker og brukerperspektiv",
       "how": "Mathias limer inn innspillene hennes. De føres i docs/IDEAS.md som M1, M2 …",
       "last_input": {
-        "id": "M54",
-        "text": "Gjennomgang av 222–224: 224C først med fire tydelige tomtilfeller, så 222A",
-        "at": "2026-12-20T00:20:32Z"
+        "id": "M56",
+        "text": "Ikke be om skanning når resultatleseren er av (#100), og «Angre» når et klikk fjerner en Star Rail-figur (#88)",
+        "at": "2026-12-20T01:50:52Z"
       },
       "inputs": {
-        "total": 54,
-        "taken": 31,
+        "total": 56,
+        "taken": 33,
         "covered": 1,
         "waiting": 21,
         "dropped": 1
       },
-      "updated": "2026-12-20T00:25:00Z"
+      "updated": "2026-12-20T01:55:00Z"
     }
   ]
 }
