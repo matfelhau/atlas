@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDoNowDetails } from './useDoNowDetails.js';
 import { gameModule } from './games/index.js';
 import { toggleClaimed, setLeft } from './events.js';
@@ -56,9 +56,43 @@ function Column({ c, round, on }) {
   );
 }
 
+// The title bar overlays the scroll area. Keep the existing keyboard focus and its ring
+// visible after native Tab scrolling or a change of column layout.
+function useTodayFocus(hidden) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const list = ref.current;
+    const main = list?.closest('main.main');
+    if (!main) return;
+    let frame;
+    const reveal = () => {
+      const el = document.activeElement;
+      if (!list.contains(el) || !el.matches(':focus-visible')) return;
+      const box = (el.closest('.check-item') || el).getBoundingClientRect();
+      const area = main.getBoundingClientRect();
+      const top = Math.max(area.top, document.querySelector('.titlebar')?.getBoundingClientRect().bottom ?? 0);
+      if (box.top < top + 4) main.scrollTop += box.top - top - 4;
+      else if (box.bottom > area.bottom - 4) main.scrollTop += box.bottom - area.bottom + 4;
+    };
+    const schedule = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(reveal);
+    };
+    list.addEventListener('focusin', schedule);
+    window.addEventListener('resize', schedule);
+    return () => {
+      list.removeEventListener('focusin', schedule);
+      window.removeEventListener('resize', schedule);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [hidden]);
+  return ref;
+}
+
 // The one Today widget on Home (spec 215): Do first on top, then one checklist column per game. Presentational.
 // `data` is todayList(); `on` holds the handlers. Fixed clock times only, no countdowns.
 export function TodayListView({ data, edit, editing, pathError, on }) {
+  const ref = useTodayFocus(data.hidden);
   if (data.hidden) return null;
   const { doFirst, games, streaks, round } = data;
   const hasGames = games.length > 0;
@@ -66,7 +100,7 @@ export function TodayListView({ data, edit, editing, pathError, on }) {
   const byId = (id) => games.find((c) => c.game.id === id)?.game;
   const note = headNote(data);
   return (
-    <section className="widget today-list" id="w-today">
+    <section ref={ref} className="widget today-list" id="w-today">
       <div className="w-head">Today
         <span className="set-buttons">
           {note && <span className="w-note">{note}</span>}
