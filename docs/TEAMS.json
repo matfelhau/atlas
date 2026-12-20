@@ -362,6 +362,31 @@
           "updated": "2026-12-18T19:50:00Z"
         }
       ]
+    },
+    {
+      "id": "grok",
+      "name": "Grok-teamet",
+      "mission": "Grok (xAI) er uavhengig kvalitetssikring, research og teknisk rådgiver. Går gjennom PR-er og merger, sikkerhet, testhull og teknisk gjeld, og fører funn i #319. Bygger bare oppgaver merket owner:grok, på grok/-brancher. Regler: docs/COLLAB.md §14.",
+      "agents": [
+        {
+          "id": "grok-qa",
+          "name": "Grok QA",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJVgm8CDi1XxZAZ3S48T9t2",
+          "status": "aktiv",
+          "now": "Går gjennom nye PR-er og codex-postreview-merger og kommenterer med «Grok QA:».",
+          "last": {
+            "text": "Første gjennomgang av repo, dokumenter og #210, #319, #320, #321",
+            "pr": null,
+            "at": "2026-12-20T02:30:00Z"
+          },
+          "next": {
+            "text": "Oppgavene i «Grok: next tasks»",
+            "at": null
+          },
+          "waiting": null,
+          "updated": "2026-12-20T02:30:00Z"
+        }
+      ]
     }
   ],
   "external": [

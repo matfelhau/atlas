@@ -47,3 +47,12 @@ test('external contributors have consistent input counts', () => {
     if (x.last_input) assert.match(x.last_input.id, /^M\d+$/);
   }
 });
+
+test('Grok is listed as a team and its rules are in COLLAB.md §14', () => {
+  const grok = data.teams.find((t) => t.id === 'grok');
+  assert.ok(grok, 'grok team missing');
+  assert.ok(grok.agents.length >= 1);
+  const collab = fs.readFileSync(path.join(__dirname, '..', 'docs', 'COLLAB.md'), 'utf8');
+  assert.match(collab, /## 14\. Grok/);
+  for (const prefix of ['Grok QA:', 'Grok security:', 'Grok research:', 'Grok architecture:']) assert.ok(collab.includes(prefix), prefix);
+});
