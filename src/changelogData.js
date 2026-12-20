@@ -7,6 +7,20 @@
 
 export const CHANGELOG = [
   {
+    version: '0.1.8',
+    status: 'preview',
+    date: '2026-12-20',
+    highlights: [
+      { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
+    ],
+    items: [
+      { type: 'improved', area: 'Games', text: 'The side menu always fits the window: close sections you do not use, and it scrolls on its own' },
+      { type: 'fixed', area: 'Look and feel', text: 'Profile facts, artifact best fits and check-in buttons are no longer cut or squeezed in narrow windows' },
+      { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
+      { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
+    ],
+  },
+  {
     version: '0.1.7',
     status: 'preview',
     date: '2026-12-19',
@@ -19,7 +33,6 @@ export const CHANGELOG = [
       { type: 'new', area: 'Games', text: 'Log attempts in Genshin Endgame and compare your first clear with your last failed team' },
       { type: 'new', area: 'Characters', text: 'Follow a Genshin artifact to see how its substats change as you level it' },
       { type: 'improved', area: 'Games', text: 'Star Rail characters show as portrait cards like Genshin, and a click marks them owned' },
-      { type: 'improved', area: 'Games', text: 'The side menu always fits the window: close sections you do not use, and it scrolls on its own' },
       { type: 'fixed', area: 'Look and feel', text: 'The notification bell opens its panel again, also with larger text and an update waiting' },
       { type: 'fixed', area: 'Stats and records', text: 'Panels on Overview and Sessions no longer overlap, and All time looks right with little play' },
       { type: 'improved', area: 'Look and feel', text: 'Search fields and the notification bell work better with keyboard and screen readers' },
