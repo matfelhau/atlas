@@ -10,8 +10,12 @@ export const CHANGELOG = [
     version: '0.1.8',
     status: 'preview',
     date: '2026-12-20',
-    highlights: [],
+    highlights: [
+      { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
+    ],
     items: [
+      { type: 'fixed', area: 'Look and feel', text: 'Profile facts, artifact best fits and check-in buttons are no longer cut or squeezed in narrow windows' },
+      { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
       { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
       { type: 'new', area: 'Planning', text: 'Banner plan for Star Rail: see if your pulls cover the character and the Light Cone together' },
     ],

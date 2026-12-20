@@ -1,5 +1,7 @@
 // QA-runde mot den bygde appen (kjør `npm run build` først). Bruker Playwright sin Electron-støtte.
-//   node scripts/qa/run.mjs [--click] [--smoke] [--first-run] [--perf] [--a11y] [--shots <mappe>] [--report <fil.md>] [--app <mappe>]
+//   node scripts/qa/run.mjs [--click] [--smoke] [--first-run] [--perf] [--a11y] [--shots <mappe>] [--report <fil.md>] [--app <mappe>] [--widths 1000,1600]
+// Smoke måler også oppsettet (overlapp, kutt, sidelengs rulling) i flere vindusbredder på hver side; --widths none slår det av.
+// First-run kjøres to ganger: helt uten data, og med én kort økt per spill (lite data gir andre oppsett enn demo-data).
 // Uten valg: alle sjekkene unntatt skjermbilder. Avslutter med kode 1 hvis smoke, first-run eller perf finner noe.
 // På Linux uten skjerm: xvfb-run -a node scripts/qa/run.mjs
 import { _electron as electron } from 'playwright-core';
@@ -9,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { routeKey, shotName, nextRoutes, normHash, pageIssues, perfIssues, axeIssues, issuesMarkdown } from './lib.mjs';
+import { routeKey, shotName, nextRoutes, normHash, pageIssues, layoutIssues, sparseData, perfIssues, startupTime, STARTUP_TRIES, axeIssues, issuesMarkdown } from './lib.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = qaRoot(import.meta.url);
@@ -21,12 +23,15 @@ const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : nu
 const all = !args.some((a) => ['--smoke', '--first-run', '--perf', '--a11y', '--shots'].includes(a));
 const want = (k) => all || args.includes(k);
 const EXTRA_ROUTES = ['#/home/week', '#/game/genshin/characters/friendship'];
+const BASE_WIDTH = 1280;
+const WIDTHS = opt('--widths') === 'none' ? [] : (opt('--widths') || '1000,1600').split(',').map(Number).filter((w) => w > 0 && w !== BASE_WIDTH);
 const MAX_PAGES = Number(opt('--max')) || 250;
 const BUDGET = JSON.parse(fs.readFileSync(path.join(HERE, 'scripts/qa/budget.json'), 'utf8'));
 
 // Ny, tom datamappe per start: som en helt ny bruker.
-async function launch() {
+async function launch({ data } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-qa-'));
+  if (data) fs.writeFileSync(path.join(home, 'atlas-data.json'), JSON.stringify(data));
   const t0 = Date.now();
   const app = await electron.launch({
     args: [ROOT, '--no-sandbox', '--user-data-dir=' + home],
@@ -39,7 +44,7 @@ async function launch() {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   await page.waitForSelector('.rail', { timeout: 30_000 });
   const startupMs = Date.now() - t0;
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: BASE_WIDTH, height: 800 });
   return { app, page, errors, startupMs };
 }
 
@@ -60,17 +65,31 @@ async function busyShot(page, dir) {
   await toggle.click();
 }
 
-async function crawl({ page, errors }, { shots } = {}) {
+// Samme side i andre vindusbredder: bare oppsettet måles (overlapp, kutt, klemt tekst, sidelengs rulling).
+async function widthIssues(page, hash, found) {
+  const out = [];
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    out.push(...layoutIssues(hash, await page.evaluate(readPage), width, [...found, ...out]));
+  }
+  if (WIDTHS.length) await page.setViewportSize({ width: BASE_WIDTH, height: 800 });
+  return out;
+}
+
+async function crawl({ page, errors }, { shots, widths } = {}) {
   const seen = new Set(); const queued = new Set(['home']); const queue = ['#/']; const issues = []; const visited = [];
   while (queue.length && visited.length < MAX_PAGES) {
     const hash = queue.shift(); seen.add(routeKey(hash));
     errors.length = 0;
     await go(page, hash);
     const info = await page.evaluate(readPage);
-    issues.push(...pageIssues(hash, { ...info, errors: [...errors] }));
+    const here = pageIssues(hash, { ...info, errors: [...errors] });
+    issues.push(...here);
     visited.push(hash);
     if (shots) await page.screenshot({ path: path.join(shots, `${shotName(hash)}.png`) });
     if (shots && hash === '#/') await busyShot(page, shots);
+    if (widths) issues.push(...await widthIssues(page, hash, here));
     queue.push(...nextRoutes(info.links, seen, queued));
     // Sider som nås med en knapp, ikke en lenke (crawleren følger bare lenker).
     if (hash === '#/') queue.push(...nextRoutes(EXTRA_ROUTES, seen, queued));
@@ -122,14 +141,19 @@ if (want('--smoke') || want('--perf') || want('--a11y') || shots) {
   if (want('--perf')) {
     const metrics = await s.app.evaluate(({ app }) => app.getAppMetrics());
     const memoryMB = metrics.reduce((n, m) => n + (m.memory?.workingSetSize || 0), 0) / 1024;
+    // En treg CI-maskin kan gi én treg start. Over budsjett: mål tre ganger i alt, medianen teller.
+    const starts = [s.startupMs];
+    if (s.startupMs > BUDGET.startupMs) while (starts.length < STARTUP_TRIES) { const again = await launch(); starts.push(again.startupMs); await again.app.close(); }
+    s.startupMs = startupTime(starts);
+    if (starts.length > 1) console.log(`perf: startup measured ${starts.length} times: ${starts.join(', ')} ms, median ${s.startupMs} ms`);
     const m = { startupMs: s.startupMs, memoryMB };
     console.log(`perf: start ${s.startupMs} ms, memory ${Math.round(memoryMB)} MB`);
     section(`Startup and memory (start ${s.startupMs} ms, memory ${Math.round(memoryMB)} MB)`, perfIssues(m, BUDGET), true);
   }
   if (want('--smoke') || shots) {
     if (args.includes('--click')) await clickRail(s.page);
-    const { issues, visited } = await crawl(s, { shots });
-    if (want('--smoke')) section(`Smoke test with demo data (${visited.length} pages)`, [...issues, ...await logged(s.page)], true);
+    const { issues, visited } = await crawl(s, { shots, widths: want('--smoke') });
+    if (want('--smoke')) section(`Smoke test with demo data (${visited.length} pages, ${[BASE_WIDTH, ...WIDTHS].join(', ')} px wide)`, [...issues, ...await logged(s.page)], true);
   }
   if (want('--a11y')) section('Accessibility (contrast and keyboard, report only)', await a11y(s.page), false);
   await s.app.close();
@@ -144,6 +168,11 @@ if (want('--first-run')) {
   const { issues, visited } = await crawl(s);
   section(`First run without data (${visited.length} pages)`, [...issues, ...await logged(s.page)], true);
   await s.app.close();
+  // Nesten ny bruker: én kort økt per spill. Korte tall og tomme lister gir andre bredder enn demo-data.
+  const few = await launch({ data: sparseData(Date.now()) });
+  const r = await crawl(few, { widths: true });
+  section(`Almost no data, one short session per game (${r.visited.length} pages)`, [...r.issues, ...await logged(few.page)], true);
+  await few.app.close();
 }
 
 const report = opt('--report');
