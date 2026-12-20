@@ -179,3 +179,64 @@ test('an unmatched equipped name does not promote the last cached character to a
   assert.equal(lines.now, 'Unknown owner');
   assert.deepEqual(lines.earlier, [{ name: last.char, until: at }]);
 });
+
+for (const source of ['Just scanned', 'Inventory']) {
+  test(source + ': a matching demo build cannot assign its wearer to a personal artifact', async () => {
+    const id = 'raiden-shogun';
+    const relic = G.cleanRelic(demo.SCANS.mualani.relics[0]);
+    const builds = { [id]: { relics: [structuredClone(relic)] } };
+    for (const [buildDemo, sample, expected] of [
+      [true, false, 'Unknown owner'],
+      [false, false, 'Worn by Raiden'],
+      [true, true, 'Worn by Raiden'],
+    ]) {
+      const gearDemo = { last: sample, pieces: sample, builds: buildDemo };
+      const scan = { relic, char: null, unknown: true, at: 100 };
+      const pieces = [{ ...scan, id: sample ? 'demo-p0' : 'p-0' }];
+      const mod = { find: () => ({ name: 'Raiden' }) };
+      const html = await render(page, { game, mod, last: scan, pieces, builds, gearDemo, owned: [id] }, 'Artifacts');
+      const card = source === 'Just scanned';
+      const row = gear.inventory(pieces, builds, nameOf, scan, gearDemo)[0];
+      const { owner, known } = card
+        ? gear.pieceOwner(scan, builds, gearDemo)
+        : { owner: row.wearer, known: row.wearerKnown };
+      let state = { games, gearDemo, builds: { genshin: { demo: buildDemo } }, gear: { genshin: { last: scan, pieces } } };
+      const origin = gear.followSource(state, game.id, card ? null : row.id);
+      let saved = {};
+      const sync = gear.createGearSync((gameId, value) => {
+        const result = G.rendererChange(saved, games, gameId, value);
+        saved = result.gear;
+        return result.reply;
+      }, update => { state = update(state); });
+      assert.equal(await sync(state, game.id, gear.followRequest(relic, owner, known), origin), true);
+      const reloaded = G.cleanGear(JSON.parse(JSON.stringify(saved)));
+      if (sample) assert.deepEqual(saved, {});
+      const { tracked } = sample ? state.gear.genshin : reloaded.genshin;
+      assert.ok((await show({ tracked, nameOf: () => 'Raiden' })).includes('class="chip">' + expected + '</span>'), expected);
+      if (expected === 'Unknown owner') {
+        assert.equal(html.match(/Unknown owner/g)?.length, 2);
+        assert.doesNotMatch(html, /Wears it now|Worn by Raiden|Mark as Raiden/);
+        assert.equal(row.removable, false);
+        assert.equal(tracked[0].wearers[0].char, null);
+      } else {
+        assert.match(html, /Worn by Raiden/);
+        assert.equal(row.wearer, id);
+      }
+    }
+  });
+}
+
+test('a character-level demo marker is respected even when the outer builds flag is absent', async () => {
+  const relic = last.relic;
+  const scan = { relic, unknown: true, char: null, at: 1 };
+  const builds = { sample: { demo: true, relics: [relic] } };
+  const pieces = [{ ...scan, id: 'p-mine' }];
+  assert.equal(gear.pieceOwner(scan, builds).known, false);
+  assert.equal(gear.inventory(pieces, builds, nameOf, scan)[0].wearerKnown, false);
+  const [sample] = gear.inventory([], builds);
+  assert.equal(gear.followSource({}, game.id, sample.id), 'demo');
+  assert.equal(sample.wearer, 'sample');
+  const html = await render(page, { game, mod: { find: () => null }, last: scan, pieces, builds }, 'Artifacts');
+  assert.equal(html.match(/Unknown owner/g)?.length, 2);
+  assert.equal(gear.pieceOwner(scan, { ...builds, real: { relics: [relic] } }).owner, 'real');
+});

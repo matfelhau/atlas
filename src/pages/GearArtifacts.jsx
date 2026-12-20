@@ -5,7 +5,7 @@ import { mergeTargets } from '../targets.js';
 import { buildsByChar } from '../roster.js';
 import { formatProp, propName } from '../character.js';
 import { MAX_TRACKED, historyRows, trackedTitle, followState, pendingId, pendingText, wearerLines } from '../gear.js';
-import { rankFits, pieceOwner, followRequest, teamConflict, conflictText, abyssTeams, slotName, NOT_SCORED, inventory, verdict, invStats, usedProps, filterInventory, FILTERS, PAGE, runStats, runsByWeek, runsByDomain } from '../gear.js';
+import { artifactBuilds, rankFits, pieceOwner, followRequest, teamConflict, conflictText, abyssTeams, slotName, NOT_SCORED, inventory, verdict, invStats, usedProps, filterInventory, FILTERS, PAGE, runStats, runsByWeek, runsByDomain } from '../gear.js';
 
 const propLabel = (prop) => {
   const names = { CRITICAL: 'CRIT Rate', CRITICAL_HURT: 'CRIT DMG', CHARGE_EFFICIENCY: 'Energy Recharge', ELEMENT_MASTERY: 'Elemental Mastery', HP: 'HP', ATTACK: 'ATK', DEFENSE: 'DEF', HP_PERCENT: 'HP%', ATTACK_PERCENT: 'ATK%', DEFENSE_PERCENT: 'DEF%', HEAL_ADD: 'Healing Bonus' };
@@ -27,27 +27,31 @@ export default function GearArtifacts({ view, tracked, link, reject, unfollow, .
   return <ArtifactDetails {...props} tracked={tracked} />;
 }
 
-function ArtifactDetails({ tracked, follow, game, mod, owned, builds, targets, teams, last, scannerOn, setOwner, pieces, runs, removePiece, removeRun }) {
+function ArtifactDetails({ gearDemo, tracked, follow, game, mod, owned, builds, targets, teams, last, scannerOn, setOwner, pieces, runs, removePiece, removeRun }) {
   const [details, setDetails] = useState(null);
   useEffect(() => { let live = true; mod.loadDetails().then((d) => live && setDetails(d)); return () => { live = false; }; }, [mod]);
   const byChar = useMemo(() => buildsByChar(mod.characters, builds, (c) => details?.characters?.[c.id]), [mod, builds, details]);
-  return <Artifacts tracked={tracked} follow={follow} game={game} mod={mod} owned={owned} builds={byChar} targets={targets} teams={teams} last={last} scannerOn={scannerOn} setOwner={setOwner} pieces={pieces} runs={runs} removePiece={removePiece} removeRun={removeRun} />;
+  return <Artifacts gearDemo={gearDemo} tracked={tracked} follow={follow} game={game} mod={mod} owned={owned} builds={byChar} targets={targets} teams={teams} last={last} scannerOn={scannerOn} setOwner={setOwner} pieces={pieces} runs={runs} removePiece={removePiece} removeRun={removeRun} />;
 }
 
 // Selve siden, uten datalasting (render-test i test/gear-render.test.mjs).
-export function Artifacts({ tracked, follow, game, mod, owned = [], builds, targets, teams, last, scannerOn, setOwner, pieces = [], runs = [], removePiece, removeRun, now = Date.now() }) {
+export function Artifacts({ gearDemo, tracked, follow, game, mod, owned = [], builds, targets, teams, last, scannerOn, setOwner, pieces = [], runs = [], removePiece, removeRun, now = Date.now() }) {
   const name = (id) => mod.find(id)?.name || id;
   const relic = last?.relic || null;
-  const fits = useMemo(() => rankFits(relic, builds, owned, (id) => mergeTargets(PRESETS, targets, id).targets, 3, name), [relic, builds, owned, targets]);
-  const { owner, known } = pieceOwner(last, builds);
+  const scanBuilds = artifactBuilds(builds, gearDemo, gearDemo?.last);
+  const fits = useMemo(() => rankFits(relic, scanBuilds, owned, (id) => mergeTargets(PRESETS, targets, id).targets, 3, name), [relic, scanBuilds, owned, targets]);
+  const { owner, known } = pieceOwner(last, builds, gearDemo);
   const top = fits[0];
   const conflict = top && known ? teamConflict(top.char, owner, teams) : null;
   const rows = abyssTeams(teams);
   const targetsFor = (id) => mergeTargets(PRESETS, targets, id).targets;
   const items = useMemo(() => {
-    const rows = inventory(pieces, builds, name, last);
-    return rows.map((row) => ({ row, verdict: verdict(row, builds, owned, targetsFor, name) }));
-  }, [pieces, builds, owned, targets, last]);
+    const rows = inventory(pieces, builds, name, last, gearDemo);
+    return rows.map((row) => {
+      const rowBuilds = artifactBuilds(builds, gearDemo, row.id.startsWith('demo-'));
+      return { row, verdict: verdict(row, rowBuilds, owned, targetsFor, name) };
+    });
+  }, [pieces, builds, owned, targets, last, gearDemo]);
   const stats = invStats(items.map((i) => i.row), items.map((i) => i.verdict));
   const strong = useMemo(() => usedProps(owned, targetsFor), [owned, targets]);
   const head = (
@@ -79,7 +83,7 @@ export function Artifacts({ tracked, follow, game, mod, owned = [], builds, targ
     );
   }
   const seenOn = last.char ? `Last seen on ${name(last.char)} · scan ${date(last.at)}` : `Scan ${date(last.at)}`;
-  const markable = top && top.char !== owner && owned.includes(top.char);
+  const markable = !!gearDemo?.builds === !!gearDemo?.last && top && top.char !== owner && owned.includes(top.char);
   return (
     <div className="gear">
       {head}

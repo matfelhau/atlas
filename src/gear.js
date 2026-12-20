@@ -83,7 +83,8 @@ export function rankFits(relic, builds, owned, targetsFor, limit = 3, nameOf = (
 // may be Remove or Fodder.
 // A confirmed owner is trusted only when no build contradicts it: another build wearing the piece, the owner's own
 // same slot holding another piece, or the character it was read on now holding another piece in that slot.
-export function pieceOwner(piece, builds) {
+export function pieceOwner(piece, allBuilds, gearDemo, sample = gearDemo?.last) {
+  const builds = artifactBuilds(allBuilds, gearDemo, sample);
   const relic = piece?.relic;
   const sig = relic ? signature(relic) : null;
   if (!sig) return { owner: null, known: false, uncertain: true };
@@ -172,18 +173,34 @@ export function weaponStats(rows) {
 
 // --- Artifact inventory (idea 96, docs/specs/96.md) ---
 
+// A signature can occur in both the player's gear and the sample builds.
+export function artifactBuilds(builds, gearDemo, sample) {
+  if (!builds) return undefined;
+  // buildsByChar also tags each sample build. Keep that protection for callers
+  // with just the character map and no outer demo flag.
+  const matches = b => !!(gearDemo?.builds || b?.demo) === !!sample;
+  if (Object.values(builds).every(matches)) return builds;
+  return Object.fromEntries(Object.entries(builds).filter(([, b]) => matches(b)));
+}
+
 // Every artifact Atlas knows: pieces read by the scanner plus the equipped pieces of the builds, one row each.
 // builds is keyed by character id (buildsByChar). Rows: [{ id, relic, wearer, wearerKnown, at, removable }], newest first.
 // wearer is a character id or null. wearerKnown is false only for "Unknown owner": the stored wearer no longer wears the piece.
 // last (optional) is the last scan: a confirmed owner that contradicts the builds makes that piece's owner uncertain.
-export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = null) {
+export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = null, gearDemo = {}) {
   const lastSig = last?.relic ? signature(last.relic) : null;
-  const stateOf = (p) => pieceOwner({ relic: p.relic, char: p.char ?? null, unknown: p.unknown === true || (!!lastSig && signature(p.relic) === lastSig && last.unknown === true), owner: lastSig && signature(p.relic) === lastSig ? last.owner ?? null : null }, builds);
+  const stateOf = (p, sample) => {
+    const same = sample === !!gearDemo.last && lastSig && signature(p.relic) === lastSig;
+    return pieceOwner({
+      relic: p.relic, char: p.char ?? null, unknown: p.unknown === true || (same && last.unknown === true),
+      owner: same ? last.owner ?? null : null,
+    }, builds, gearDemo, sample);
+  };
   const worn = new Map();
   for (const [char, build] of Object.entries(builds || {})) {
     for (const relic of build?.relics || []) {
       const sig = signature(relic);
-      if (sig && !worn.has(sig)) worn.set(sig, { char, relic, at: Number.isFinite(build.scanned) ? build.scanned : 0 });
+      if (sig && !worn.has(sig)) worn.set(sig, { char, relic, sample: !!(gearDemo.builds || build.demo), at: Number.isFinite(build.scanned) ? build.scanned : 0 });
     }
   }
   const rows = [];
@@ -193,11 +210,12 @@ export function inventory(pieces = [], builds = {}, nameOf = (id) => id, last = 
     const sig = signature(p.relic);
     if (seen.has(sig)) continue;
     seen.add(sig);
-    push(p.id, p.relic, p.at, stateOf(p));
+    push(p.id, p.relic, p.at, stateOf(p, p.id.startsWith('demo-')));
   }
   for (const [sig, w] of worn) {
     if (seen.has(sig)) continue;
-    push(pieceId(w.relic), w.relic, w.at, stateOf({ relic: w.relic, char: w.char }));
+    const id = (w.sample ? 'demo-' : '') + pieceId(w.relic);
+    push(id, w.relic, w.at, stateOf({ relic: w.relic, char: w.char }, w.sample));
   }
   return rows.sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1));
 }
