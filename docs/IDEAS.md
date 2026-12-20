@@ -551,7 +551,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 235 | Alert rules | Not picked |  | From Claude. Build your own notification rules, like resin at 150 or pity at 70, with quiet hours and a limit of one alert per day. Lives in D: Settings › Alerts. |
 | 236 | Focus time | Not picked |  | From Claude. See how much of the time a game was open you actually played, split into open, in focus and active. Lives in D: Insights › Focus time. |
 | 237 | Today game cards | Picked |  | From Codex. Place a compact game shelf above daily tasks. Keep the rail and Today and Week controls. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Start.png) |
-| 238 | Game shortcuts and play history | Picked |  | From Codex. In Rich mode place four character links and a roster link next to the mode selector. Move play time and three recent sessions directly below the KPIs. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Spill.png) |
+| 238 | Game shortcuts and play history | Picked |  | From Codex. Part 1 Built (#544). Rich mode shows up to four owned character links and the roster link beside the mode selector. Part 2 awaits Mathias's choice of placement for play time and recent sessions in #485. [Comparison](design-225/Par-Spill.png) |
 | 239 | Owned first and Eidolon badges | Picked |  | From Codex. Show owned portraits first in All and display a known Eidolon on the portrait without opening details. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Samling.png) |
 
 ## Build plan for picked ideas
