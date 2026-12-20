@@ -301,7 +301,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 99 | Bag counts from screen | Built (#178) |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. Maya M13 (taken). |
 | 100 | Endgame result reader | Picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. Maya M28 (taken). |
-| 101 | Commissions and Battle Pass read | Picked |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
+| 101 | Commissions and Battle Pass read | Built (#349) |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
 | 102 | Achievements and map % | Built (#311) |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Patch-rytmen
@@ -516,6 +516,13 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 219 | Event rewards as rows | Not picked |  | From Claude. Show Event rewards as one compact row per event (name + deadline, reward, Claim); deadlines within 3 days highlighted. Six events take about 260 px instead of 740. Lives in D: Home › Today › Event rewards. Maya M50 (waiting for Mathias). |
 | 220 | Stamina strip at the top | Not picked |  | From Claude. Move stamina to a slim strip of one small card per game right under the Home header (value, meter, full at, Edit/Set); drop the Stamina widget. Lives in D: Home › Today, under the header. Maya M51 (waiting for Mathias). |
 | 221 | Tidy Week tab | Not picked |  | From Claude. Week tab: game cards in an even 3 + 3 grid with full names, and the bottom widgets paired so no gaps are left (This week + Daily streak, When you play + Records, Passes + Time off + Wrapped). Lives in D: Home › Week. Maya M52 (waiting for Mathias). |
+
+## Klient · Runde 3 · Sidemeny og sidetittel
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 222 | Cleaner page title | Not picked |  | From Claude (client team). Variants 222A–222C. Drop the repeated section label in game page titles (PULLS Pulls): A plain big title, B title and tabs on one row, C title with a one-line number summary. Lives in D: Every game and Insights › page title. |
+| 223 | Side menu style | Not picked |  | From Claude (client team). Variants 223A–223C. Three side-menu styles: A line icons per item, B sub-pages nested under the active page instead of a tab row, C no section labels with dividers and an accent bar on the active item. Lives in D: Every game › side menu. |
 
 ## Build plan for picked ideas
 

@@ -13,6 +13,9 @@ test('renders the widget, a 7 by 24 heat grid and two stats with the shared clas
   const c = classes(html);
   for (const k of ['widget', 'w-head', 'w-note', 'heat', 'heat-row', 'heat-day', 'heat-axis', 'kpis', 'big', 'label', 'on']) assert.ok(c.has(k), k);
   assert.match(html, /When you play/);
+  // Overskriften har bare tittelen (Mathias 2026-12-20: ikke over to linjer); notatet står under rutenettet.
+  assert.match(html, /<div class="w-head">When you play<\/div>/);
+  assert.ok(html.indexOf('heat-axis') < html.indexOf('heat-note'));
   assert.match(html, /aria-label="Play time by weekday and hour"/);
   assert.equal(count(html, /<div class="heat-row">/g), 7);
   assert.equal(count(html, /<i[ >]/g), 7 * 24);
@@ -122,6 +125,6 @@ test('Home widget: all games once, 90D picked, sessions of unknown games ignored
   assert.deepEqual(segLabels(html), ['7D', '30D', '90D', '1Y', 'All']);
   assert.match(html, /<button class="on">90D<\/button>/);
   assert.equal(count(html, /class="on"/g) - 1, 2, 'two filled cells (18 and 19), the seg button aside');
-  assert.ok(html.indexOf('class="w-note"') < html.indexOf('class="seg small"'));
+  assert.ok(html.indexOf('class="seg small"') < html.indexOf('class="w-note heat-note"'), 'note under the grid, not in the header');
   assert.ok(!c.has('primary'));
 });

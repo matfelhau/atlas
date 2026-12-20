@@ -46,7 +46,7 @@ export default function Stats({ breaks, game, mod, list, owned }) {
 
 /* ---------- venstre kolonne ---------- */
 
-function AllTime({ breaks, list, from }) {
+export function AllTime({ breaks, list, from }) {
   const all = useMemo(() => cumulative(list), [list]);
   const total = all.length ? all[all.length - 1].v : 0;
   const first = Math.min(...list.map((s) => s.start));
@@ -57,6 +57,8 @@ function AllTime({ breaks, list, from }) {
   const before = (i) => all[k + i - 1]?.v ?? 0;
   const W = 260, H = 84;
   const span = Math.max(total - base, 1);
+  // Kurven sier noe først med spill på minst to dager; før det blir den en flat blokk eller et tomt felt.
+  const curve = pts.filter((p, i) => p.v > before(i)).length > 1;
   const xy = pts.map((p, i) => [(i / Math.max(1, pts.length - 1)) * W, H - 4 - ((p.v - base) / span) * (H - 10)]);
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
   // Hover viser dagen under musa: dato, total så langt og hva som ble spilt den dagen.
@@ -83,25 +85,27 @@ function AllTime({ breaks, list, from }) {
         <span>Last 30d <b>{hours(playedLast(list, 30))}</b></span>
         <span>Last 7d <b>{hours(playedLast(list, 7))}</b></span>
       </div>
-      <div className="area-wrap" onMouseMove={xy.length > 1 ? onMove : undefined} onMouseLeave={() => setHover(null)}>
-        <svg className="area" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--accent)" stopOpacity=".35" />
-              <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {xy.length > 1 && <path d={`${line}L${W},${H}L0,${H}Z`} fill="url(#fill)" />}
-          {xy.length > 1 && <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
-        </svg>
-        {h && (
-          <>
-            <span className="area-after" style={{ left: `${(xy[hover][0] / W) * 100}%` }} />
-            <span className="area-guide" style={{ left: `${(xy[hover][0] / W) * 100}%` }} />
-            <span className="area-dot" style={{ left: `${(xy[hover][0] / W) * 100}%`, top: `${(xy[hover][1] / H) * 100}%` }} />
-          </>
-        )}
-      </div>
+      {curve ? (
+        <div className="area-wrap" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+          <svg className="area" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stopColor="var(--accent)" stopOpacity=".35" />
+                <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={`${line}L${W},${H}L0,${H}Z`} fill="url(#fill)" />
+            <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {h && (
+            <>
+              <span className="area-after" style={{ left: `${(xy[hover][0] / W) * 100}%` }} />
+              <span className="area-guide" style={{ left: `${(xy[hover][0] / W) * 100}%` }} />
+              <span className="area-dot" style={{ left: `${(xy[hover][0] / W) * 100}%`, top: `${(xy[hover][1] / H) * 100}%` }} />
+            </>
+          )}
+        </div>
+      ) : <p className="muted small area-empty">The graph starts after your second day of play.</p>}
       <Streak breaks={breaks} list={list} />
       <div className="kv">
         <span className="muted">Avg session</span><b>{duration(list.reduce((n, s) => n + s.end - s.start, 0) / list.length)}</b>
