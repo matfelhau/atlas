@@ -241,3 +241,46 @@ test('closing at restart, stop or a removed game never marks a session paused', 
   new Tracker(store, [one('a', 'A.exe')], () => {});
   assert.equal('paused' in store.data.sessions[0], false);
 });
+
+// Review fixes for PR 492: pause end time and malformed saved idle data.
+test('a pause saves the session at the real pause time, never later than now', async () => {
+  const flag = { paused: false };
+  const ctx = setup({ skip: () => flag.paused });
+  const t0 = ctx.clock.t;
+  await ctx.t.tick(); // start at t0
+  ctx.clock.t = t0 + 55_000;
+  await ctx.t.tick(); // seen = t0 + 55s
+  ctx.clock.t = t0 + 60_000;
+  flag.paused = true;
+  await ctx.t.tick(); // pause noticed 5 s after the last sighting
+  assert.deepEqual(ctx.store.data.sessions, [{ game: 'a', start: t0, end: t0 + 60_000, paused: true }]);
+});
+
+test('a malformed saved idle list (an object) does not crash restore, pause or close', async () => {
+  for (const bad of [{}, 'x', 5, null, true]) {
+    const store = fakeStore({ a: { start: 1_000_000, seen: 1_000_000 + 10 * MIN, idle: bad, idleFrom: 'x' } });
+    assert.doesNotThrow(() => new Tracker(store, [one('a', 'A.exe')], () => {}), `restore with idle=${JSON.stringify(bad)}`);
+    assert.deepEqual(store.data.active, {});
+    assert.equal(store.data.sessions.length, 1);
+    assert.deepEqual(store.data.idle || {}, {});
+  }
+  const flag = { paused: false };
+  const ctx = setup({ skip: () => flag.paused, idleSeconds: () => 0 });
+  await tickFor(ctx, 5);
+  ctx.store.data.active.a.idle = {};
+  await tickFor(ctx, 1); // trackIdle with a bad list and an open stretch
+  ctx.store.data.active.a.idle = {};
+  ctx.store.data.active.a.idleFrom = ctx.clock.t - 10 * MIN;
+  await tickFor(ctx, 1);
+  ctx.store.data.active.a.idle = {};
+  flag.paused = true;
+  await ctx.t.tick();
+  assert.equal(ctx.store.data.sessions.length, 1);
+});
+
+test('a restored idle list keeps its valid stretches and drops junk entries', () => {
+  const store = fakeStore({ a: { start: 0, seen: 30 * MIN, idle: [{ from: 5 * MIN, to: 15 * MIN }, null, { from: 'x' }, 7] } });
+  store.data.idle = {};
+  new Tracker(store, [one('a', 'A.exe')], () => {});
+  assert.deepEqual(Object.values(store.data.idle), [[{ from: 5 * MIN, to: 15 * MIN }]]);
+});

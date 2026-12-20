@@ -23,6 +23,9 @@ function running() {
   });
 }
 
+// Strekkene lagret på en åpen økt. Alt som ikke er en liste gir en tom liste.
+const savedStretches = (a) => (Array.isArray(a.idle) ? a.idle : []);
+
 class Tracker {
   // skip(id) -> true når spillet ikke skal måles (pause eller slått av i innstillinger)
   // idle() -> sekunder siden siste tastetrykk eller musebevegelse på denne PC-en (powerMonitor.getSystemIdleTime i main).
@@ -40,7 +43,7 @@ class Tracker {
     this.running = new Set();
     this.names = null; // hele prosesslisten fra siste sjekk (brukes til å se om en annen Atlas kjører)
     // Økter som var åpne da appen sist ble lukket/krasjet, avsluttes ved siste kjente tidspunkt.
-    for (const id of Object.keys(store.data.active)) this.close(id, store.data.active[id].seen);
+    for (const id of Object.keys(store.data.active)) this.close(id, (store.data.active[id] || {}).seen);
   }
   static watch(games) {
     return games.map((g) => ({ id: g.id, exe: g.processes.map((p) => p.toLowerCase()) }));
@@ -74,12 +77,13 @@ class Tracker {
     const a = this.store.data.active[id];
     if (!a) return;
     delete this.store.data.active[id];
+    if (typeof a !== 'object' || !Number.isFinite(a.start) || !Number.isFinite(end)) { this.store.save(); return; }
     if (end - a.start >= MIN_SESSION) {
       const session = { game: id, start: a.start, end };
       if (paused) session.paused = true;
       this.store.data.sessions.push(session);
       // Stille strekk (minst 5 minutter uten input) lagres sammen med økten. Et strekk som er åpent ved slutten slutter ved øktens slutt.
-      const stretches = [...(a.idle || []), ...(a.idleFrom != null ? [{ from: a.idleFrom, to: end }] : [])];
+      const stretches = [...savedStretches(a), ...(Number.isFinite(a.idleFrom) ? [{ from: a.idleFrom, to: end }] : [])];
       if (stretches.length) this.store.data.idle = addIdle(this.store.data.idle, session, stretches);
     }
     this.store.save();
@@ -90,11 +94,13 @@ class Tracker {
     let ms = 0;
     try { ms = Number(this.idle()) * 1000; } catch { ms = 0; }
     if (!Number.isFinite(ms) || ms < 0) ms = 0;
+    if (!Array.isArray(a.idle)) a.idle = []; // lagret data kan være ødelagt
+    if (a.idleFrom != null && !Number.isFinite(a.idleFrom)) delete a.idleFrom;
     if (ms >= IDLE_MIN) {
       if (a.idleFrom == null) a.idleFrom = Math.max(a.start, now - ms);
     } else if (a.idleFrom != null) {
       const stretch = { from: a.idleFrom, to: Math.max(a.idleFrom, now - ms) };
-      a.idle = [...(a.idle || []), ...cleanStretches({ start: stretch.from, end: stretch.to }, [stretch])];
+      a.idle = [...a.idle, ...cleanStretches({ start: stretch.from, end: stretch.to }, [stretch])];
       delete a.idleFrom;
     }
   }
@@ -120,7 +126,8 @@ class Tracker {
           active[g.id].seen = now;
           this.trackIdle(active[g.id], now);
         } else if (active[g.id] && (skipped || now - active[g.id].seen >= GRACE)) {
-          this.close(g.id, active[g.id].seen + INTERVAL / 2, { paused: skipped });
+          // Pause: aldri senere enn nå (seen + 10 s kan ligge etter pausetidspunktet).
+          this.close(g.id, Math.min(now, active[g.id].seen + INTERVAL / 2), { paused: skipped });
           changed = true;
         }
       }
