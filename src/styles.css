@@ -251,6 +251,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .gains b { margin-left: 4px; }
 .area-wrap { position: relative; margin: 10px 0 6px; cursor: crosshair; }
 .area { display: block; width: 100%; height: 84px; }
+.area-empty { margin: 10px 0 6px; }
 .area-after { position: absolute; top: 0; bottom: 0; right: 0; background: color-mix(in srgb, var(--surface) 65%, transparent); pointer-events: none; }
 .area-guide { position: absolute; top: 0; bottom: 0; width: 1px; background: #ffffff59; pointer-events: none; }
 .area-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--accent); pointer-events: none; }
@@ -271,7 +272,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .when .stat { padding: 12px 14px; min-width: 0; }
 .when .big { font-size: 20px; }
 .when .big.unknown { color: var(--dim); }
-.when .w-head .w-note { margin-left: auto; }
+.when .heat-note { margin-top: 8px; white-space: normal; }
 .when p.muted { margin: 8px 0 0; }
 
 .roster { display: grid; gap: 7px; }
