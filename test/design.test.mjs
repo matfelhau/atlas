@@ -96,3 +96,10 @@ test('stats columns and stat bars can shrink, so panels never overlap', () => {
   assert.match(css, /\.statbar \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.when \.statbar \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
 });
+
+// "When you play": overskriften er én linje; notatet står under rutenettet og brekker heller enn å kuttes (Mathias 2026-12-20).
+test('When you play keeps its heading on one line and wraps the note under the grid', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.when \.heat-note \{[^}]*white-space: normal/);
+  assert.match(css, /\.area-empty \{/);
+});

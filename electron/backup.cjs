@@ -299,7 +299,7 @@ const UNHASHED = ['version', 'active', 'visit']; // left out of the confirmation
 // Seksjoner i atlas-data.json som er nøklet på spill-id ({ genshin: ... }). test/backup.test.cjs krever at hver
 // nøkkel i EMPTY (electron/migrate.cjs) står i én av listene under, så en ny seksjon må plasseres her.
 const GAME_SECTIONS = ['modeRuns', 'ranks', 'owned', 'doubleDrops', 'wishlist', 'goals', 'teams', 'targets', 'obtained', 'plan', 'pulls', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'passes',
-  'updateDay', 'events', 'versionNotes', 'weeklyBosses', 'story', 'eventLog', 'sessionPlan', 'progress', 'resinLog', 'realm', 'livestream', 'welcome', 'homeJournal', 'dex', 'seasonBoard', 'dailyRead', 'gallery', 'weeklyCaps', 'scanned'];
+  'updateDay', 'events', 'versionNotes', 'weeklyBosses', 'story', 'eventLog', 'sessionPlan', 'progress', 'resinLog', 'realm', 'livestream', 'welcome', 'homeJournal', 'dex', 'seasonBoard', 'dailyRead', 'endgameLog', 'gallery', 'weeklyCaps', 'scanned'];
 // Nøklet på "<spill>:<øktstart>" (Journal-notater og korrigert spilletid).
 const SESSION_SECTIONS = ['journal', 'away'];
 // Avkrysninger ligger under checklist.checks.<spill>.

@@ -111,6 +111,8 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M50, Event rewards as rows (219):** **Waiting for Mathias** (219 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, fourth choice: compact rows are good when there are many events, but a row must still say which deadline it is, for example "Play ends tonight · Claim by Sunday". "Claim" must not look as if Atlas has collected the reward when it only opens the game or marks it by hand (Maya, 2026-12-20).
 - **M51, Stamina strip at the top (220):** **Waiting for Mathias** (220 is not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, fifth choice: a short stamina strip saves scrolling, but Do first must stay visible on a small screen. Show "Last seen" or "Not read" where numbers are missing; an empty number must never look like zero (Maya, 2026-12-20).
 - **M52, Favourites inside Games (217) + Empty widgets shrink (218) + Tidy Week tab (221):** **Waiting for Mathias** (217, 218 and 221 are not picked). Claude's recommendation: yes, build it this way if the idea is picked. From Maya's review of the Home ideas 214–221, smaller conditions. 217: good removal of a duplicate, but do not move the row the player is on the moment they click the star. 218: tell empty, not read and hidden apart; a card hidden on purpose must not come back by itself. 221: show full game names with 1, 3 or 7 games, do not force 3 + 3 (Maya, 2026-12-20).
+- **M53, Pages without data (224) + Empty widgets shrink (218) + Data freshness (195):** **Waiting for Mathias** (224 is not picked). Claude's recommendation: yes, pick variant C with these conditions. From Maya, who would take 224C first: one calm line is good, but show an action only when the player can actually do something. Four cases must not look the same: "0" when the number is confirmed; "Not recorded · Add count" when it can be entered; "No recorded sessions" without a button when there is no history; and "Automatic reading not available" when the reader is not supported. Example: a new Star Rail player must not get an "Add count" button on a session chart. Show the last known number with "last seen", not as empty. Empty widgets shrink (218) can reuse the same split on Home, without waking cards the player has hidden (Maya, 2026-12-20).
+- **M54, Cleaner page title (222) + Side menu style (223) + Side menu as a picker in small windows (208) + Side menu that always fits (166):** **Waiting for Mathias** (222 and 223 are not picked). Claude's recommendation: yes, 222A for the title, and try 223B only together with 208 and 166. From Maya, who would take 222A second and wait with 223 until the menu choice is settled: remove only the repeated label, and keep it clear which game and which sub-page the player is on. 223A and 223C do not solve that Pulls has seven tabs; B can, but it should be the same navigation as 208, not an extra menu. Example: Star Rail › Pulls › Savings opened through search must show Savings as selected in both the wide side menu and the narrow picker; resizing the window must not jump back to Banners or scroll the selected item out of view. Proposal only; nothing is built without Mathias (Maya, 2026-12-20).
 
 ## Planlegging og trekk
 
@@ -300,7 +302,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 99 | Bag counts from screen | Built (#178) |  | Variants 99A and 99B. Lives in D: Genshin › Progress › Plan › Bag. Picked 2026-12-18, variant A unless he says otherwise. Maya M13 (taken). |
-| 100 | Endgame result reader | Picked |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. Maya M28 (taken). |
+| 100 | Endgame result reader | Built (#351) |  | Variants 100A and 100B. Lives in D: Genshin › Progress › Endgame. Picked 2026-12-18, variant A unless he says otherwise. Maya M28 (taken). |
 | 101 | Commissions and Battle Pass read | Built (#349) |  | Variants 101A and 101B. Lives in D: Genshin › Play › Today og Home › Today. Picked 2026-12-18, variant A unless he says otherwise. Maya M5. |
 | 102 | Achievements and map % | Built (#311) |  | Variants 102A and 102B. Lives in D: Genshin › Progress › Achievements. Picked 2026-12-18, variant A unless he says otherwise. |
 
@@ -453,7 +455,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 166 | Side menu that always fits | Not picked |  | From Claude (client team). Variants 166A–166B. The game side menu never gets cut off on short windows: sections collapse (remembered per game) and the menu scrolls on its own. Lives in D: Every game › side menu. Maya M31 (waiting for Mathias). Maya M41 (waiting for Mathias). |
+| 166 | Side menu that always fits | Not picked |  | From Claude (client team). Variants 166A–166B. The game side menu never gets cut off on short windows: sections collapse (remembered per game) and the menu scrolls on its own. Lives in D: Every game › side menu. Maya M31 (waiting for Mathias). Maya M41 (waiting for Mathias). Maya M54 (waiting for Mathias). |
 | 167 | Numbers in the side menu | Not picked |  | From Claude (client team). Short values next to side-menu items (Today: 2 left, Pulls: 47 pity, Gear: 4 to farm), using the existing count style. Lives in D: Every game › side menu. Maya M36 (waiting for Mathias). |
 | 168 | Rail at a glance | Not picked |  | From Claude (client team). Rail game icons get a small dot when something is waiting today, and a hover card with name, last played and 2–3 things due. Lives in D: Rail (left strip). Maya M36 (waiting for Mathias). |
 | 169 | Footer status line | Not picked |  | From Claude (client team). Variants 169A–169B. Use the empty right side of the footer for health: last backup, data freshness, scanner, new errors (A: always shown; B: only when something needs you). Lives in D: Footer, every page. Maya M32 (waiting for Mathias). |
@@ -475,7 +477,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 192 | Recipe and crop planner (Petit Planet) | Not picked |  | From Claude. Pick recipes and see missing ingredients, what to plant and when the crops are ready. Lives in D: Petit Planet › Plan. Maya M36 (waiting for Mathias). |
 | 193 | Ascension planner (NTE) | Not picked |  | From Claude. Set level targets per character and get a farming list of what's missing. Lives in D: Neverness to Everness › Plan. Maya M36 (waiting for Mathias). |
 | 194 | Server clocks and day start | Not picked |  | From Claude. Variants 194A–194B. Shows each game's real reset times on your clock, lets you set when your day starts, and warns when daylight saving shifts them. Lives in D: Settings › Games › Server & resets. Maya M33 (waiting for Mathias). |
-| 195 | Data freshness | Not picked |  | From Claude. Variants 195A–195B. Shows which tracked numbers are fresh or stale and which in-game screen to open to refresh them. Lives in D: Home › Today (and Settings › Tracking for the threshold). Maya M32 (waiting for Mathias). |
+| 195 | Data freshness | Not picked |  | From Claude. Variants 195A–195B. Shows which tracked numbers are fresh or stale and which in-game screen to open to refresh them. Lives in D: Home › Today (and Settings › Tracking for the threshold). Maya M32 (waiting for Mathias). Maya M53 (waiting for Mathias). |
 
 ## Runde 18 · Seks idé-agenter
 
@@ -498,7 +500,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 208 | Side menu as a picker in small windows | Not picked |  | From Claude (client team). Variants 208A–208B. Below 1000 px wide the side menu turns into a picker button (section · page ▾) so content gets the full width. Lives in D: Every game and Insights, narrow windows. Maya M41 (waiting for Mathias). |
+| 208 | Side menu as a picker in small windows | Not picked |  | From Claude (client team). Variants 208A–208B. Below 1000 px wide the side menu turns into a picker button (section · page ▾) so content gets the full width. Lives in D: Every game and Insights, narrow windows. Maya M41 (waiting for Mathias). Maya M54 (waiting for Mathias). |
 | 209 | Insights and Records in the rail | Not picked |  | From Claude (client team). Give Insights and Records their own rail icons under Home so they are one click away from anywhere. Lives in D: Rail (left strip). |
 | 210 | Games on break one click away | Not picked |  | From Claude (client team). A small +N under the rail games lists games on break (from the shelf) with days since last played. Lives in D: Rail (left strip). Maya M45 (waiting for Mathias). |
 | 211 | Tracking chip menu | Not picked |  | From Claude (client team). Clicking the Tracking chip opens a small menu: games watched, last session, pause 1 hour / until tomorrow, settings link. Lives in D: Top bar, right side. Maya M42 (waiting for Mathias). |
@@ -512,10 +514,29 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 215 | One Today list | Not picked |  | From Claude. Merge Do now, the streak warning, Daily round and Checklist into one Today widget: Do first rows, then the checklist per game, streak as a chip on the game, Start round in the header. Lives in D: Home › Today. Maya M47 (waiting for Mathias). |
 | 216 | One Coming up list | Not picked |  | From Claude. Merge Next 24 hours and Coming up into one Coming up widget with two parts: Next 24 hours (5 rows + Show more) and Later. Lives in D: Home › Today. Maya M48 (waiting for Mathias). |
 | 217 | Favourites inside Games | Not picked |  | From Claude. Put the favourite star on each Games row and drop the separate Favourite games widget. All games are listed, favourites first. Lives in D: Home › Today › Games. Maya M52 (waiting for Mathias). |
-| 218 | Empty widgets shrink | Not picked |  | From Claude. Empty widgets (Pinned characters, Since last time, Recently viewed) collapse to one slim line with a hint and Hide, and grow back when they have content. Lives in D: Home › Today. Maya M52 (waiting for Mathias). |
+| 218 | Empty widgets shrink | Not picked |  | From Claude. Empty widgets (Pinned characters, Since last time, Recently viewed) collapse to one slim line with a hint and Hide, and grow back when they have content. Lives in D: Home › Today. Maya M52 (waiting for Mathias). Maya M53 (waiting for Mathias). |
 | 219 | Event rewards as rows | Not picked |  | From Claude. Show Event rewards as one compact row per event (name + deadline, reward, Claim); deadlines within 3 days highlighted. Six events take about 260 px instead of 740. Lives in D: Home › Today › Event rewards. Maya M50 (waiting for Mathias). |
 | 220 | Stamina strip at the top | Not picked |  | From Claude. Move stamina to a slim strip of one small card per game right under the Home header (value, meter, full at, Edit/Set); drop the Stamina widget. Lives in D: Home › Today, under the header. Maya M51 (waiting for Mathias). |
 | 221 | Tidy Week tab | Not picked |  | From Claude. Week tab: game cards in an even 3 + 3 grid with full names, and the bottom widgets paired so no gaps are left (This week + Daily streak, When you play + Records, Passes + Time off + Wrapped). Lives in D: Home › Week. Maya M52 (waiting for Mathias). |
+
+## Klient · Runde 3 · Sidemeny og sidetittel
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 222 | Cleaner page title | Not picked |  | From Claude (client team). Variants 222A–222C. Drop the repeated section label in game page titles (PULLS Pulls): A plain big title, B title and tabs on one row, C title with a one-line number summary. Lives in D: Every game and Insights › page title. Maya M54 (waiting for Mathias). |
+| 223 | Side menu style | Not picked |  | From Claude (client team). Variants 223A–223C. Three side-menu styles: A line icons per item, B sub-pages nested under the active page instead of a tab row, C no section labels with dividers and an accent bar on the active item. Lives in D: Every game › side menu. Maya M54 (waiting for Mathias). |
+
+## Design · Pages without data (Mathias' wish)
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 224 | Pages without data | Not picked |  | From Claude (design team). Variants 224A–224C. Mathias said pages without data look odd (large "Unknown", "Unknown" plus "Edit" on every row, an empty hole). Applies to every page. In all variants a row without a value is one line with one "Add count" button, and a panel that needs more data shows one muted line. A: the stat row is hidden and one card with one gold action takes its place. B: the stat row stays with a muted dash. C: the stat row becomes one line with an action. Recommended: C. The rule goes into docs/DESIGN.md §4.2 once he has picked. Mockups: project files `design/tomme-tilstander/`. Maya M53 (waiting for Mathias). |
+
+## Design · Pages without data (Mathias' wish)
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 224 | Pages without data | Not picked |  | From Claude (design team). Variants 224A–224C. Mathias said pages without data look odd (large "Unknown", "Unknown" plus "Edit" on every row, an empty hole). Applies to every page. In all variants a row without a value is one line with one "Add count" button, and a panel that needs more data shows one muted line. A: the stat row is hidden and one card with one gold action takes its place. B: the stat row stays with a muted dash. C: the stat row becomes one line with an action. Recommended: C. The rule goes into docs/DESIGN.md §4.2 once he has picked. Mockups: project files `design/tomme-tilstander/`. |
 
 ## Build plan for picked ideas
 

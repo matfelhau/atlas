@@ -75,6 +75,7 @@ const knownCharacters = Object.fromEntries(builtIn.filter(g => g.features?.inclu
 }));
 const Gear = require('./gear.cjs');
 const Bag = require('./bag.cjs');
+const EndgameLog = require('./endgame-log.cjs');
 const Daily = require('./daily-read.cjs');
 const Dex = require('./dex.cjs');
 const ScanHud = require('./scan/genshin-hud.cjs');
@@ -238,6 +239,8 @@ function state() {
     story: { genshin: Story.cleanStory((storyDemo ? dd.story : store.data.story).genshin, storyQuests) },
     storyDemo,
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
+    endgameLog: EndgameLog.cleanLog(dd.endgameLog || store.data.endgameLog), // resultater lest fra endgame-skjermen, per spill (electron/endgame-log.cjs); demo-rader bare i minnet
+    endgameLogDemo: dd.endgameLog ? ['genshin'] : [], // spill der loggen over er demo-data
     dexDemo: !!dd.dex, // Collections viser eksempeltall (skrivebeskyttet i siden)
     dex: Dex.cleanAll(dd.dex || store.data.dex, games), // samlingsbok-tall per spill (electron/dex.cjs); demo-rader bare i minnet
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
@@ -245,7 +248,7 @@ function state() {
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),
     gear: Gear.cleanGear(dd.gear || store.data.gear), // siste skannede artefakt, lest inventar og domenerunder per spill (electron/gear.cjs)
-    gearDemo: { pieces: gearSample, runs: gearSample }, // demo-rader i gear er bare i minnet
+    gearDemo: { pieces: gearSample, runs: gearSample, last: !!dd.gear?.genshin?.last && !realGear?.last }, // demo-rader i gear er bare i minnet
     breaks: Breaks.cleanBreaks(dd.breaks || store.data.breaks, breakIds()),
     playedToday: Breaks.playedToday(store.data.sessions, Object.keys(store.data.active).length, Date.now()), // også for skjulte spill; samme regel som set-breaks
     played: Played.cleanPlayed(dd.played || store.data.played, games), // Records › Played log (electron/played.cjs); demo-rader bare i minnet
@@ -298,6 +301,8 @@ async function captureScreens() {
   return sources.map((s) => s.thumbnail).filter((t) => !t.isEmpty()).map((t) => ({ ...t.getSize(), bgra: t.toBitmap() }));
 }
 
+// Endgame result reader (idea 100): off until real result screenshots confirm the screen region and wording.
+const ENDGAME_READER = false;
 // The daily screen reader (idea 101) is built but off until daily.reader is no longer false.
 const dailyConfig = () => { const d = games.find((x) => x.id === 'genshin')?.daily; return d && d.reader !== false ? d : null; };
 // A full commissions read from today's game day ticks the checklist item; a lower read never unticks. True when the checklist changed.
@@ -415,6 +420,20 @@ function startGenshin(layout, game, shared) {
         const r = Bag.applyRead(store.data.bag, games.map((g) => g.id), 'genshin', { id, count, conf }, now);
         if (!r) return null;
         if (r.all !== store.data.bag) { store.data.bag = r.all; store.save(); push(); }
+        return r.status;
+      } : undefined,
+      // Endgame result reader (idea 100). Av til Mathias har gitt skjermbilder som viser at REGIONS.endgame og ordlyden i endgameRead stemmer
+      // (docs/specs/100.md, Open questions): sett ENDGAME_READER til true da. Uten handleren endgame leses ikke skjermen.
+      endgame: ENDGAME_READER ? (reading, now) => {
+        const g = games.find((x) => x.id === 'genshin');
+        const conf = g?.endgameRead?.[reading.mode];
+        if (!conf) return null;
+        // The teams saved in Atlas right now for this mode's slots. Never demo teams: store.data, not state().
+        const saved = Teams.sanitizeForGame(games, g.id, store.data.teams?.[g.id]) || {};
+        const teams = Object.fromEntries((conf.slots || []).filter((k) => saved[k]).map((k) => [k, saved[k]]));
+        const r = EndgameLog.record(store.data.endgameLog, games.map((x) => x.id), g.id, { ...reading, teams }, now);
+        if (!r) return null;
+        if (r.all !== store.data.endgameLog) { store.data.endgameLog = r.all; store.save(); push(); }
         return r.status;
       } : undefined,
       // Daily commissions and Battle Pass (idea 101): the reader stays off while the game file has daily.reader false (no real screenshots yet).
@@ -944,6 +963,16 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   store.save();
   return true;
 });
+// Endgame results: { confirm: at, mode } og { remove: at, mode } (electron/endgame-log.cjs). Skanneren er den eneste som legger til resultater.
+ipcMain.handle('set-endgame-run', (_e, gameId, value) => {
+  // Demo rows are shown only for Genshin (electron/demo.cjs); never save a change made on them.
+  if (settings.read(store.data).demo && gameId === 'genshin' && !EndgameLog.hasRuns(store.data.endgameLog, gameId)) return false;
+  const next = EndgameLog.applyRun(store.data.endgameLog, games.map((g) => g.id), gameId, value);
+  if (!next) return false;
+  store.data.endgameLog = next;
+  store.save();
+  return true;
+});
 // Daily reads: "Use this read" (true) or "Dismiss" (false) for the held read of one kind (electron/daily-read.cjs). A full read ticks the checklist.
 ipcMain.handle('daily-read-resolve', (_e, gameId, kind, use) => {
   const now = Date.now();
@@ -1449,7 +1478,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['collections', '#/game/petit-planet/collections'], ['select', '#/game/genshin/characters/select'], ['season-board', '#/game/petit-planet/board'], ['restore-preview', '#/settings/data/restore'], ['settings-storage', '#/settings/data/storage'], ['tray', '#/tray']];
+  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['gear-history', '#/game/genshin/gear/history'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['collections', '#/game/petit-planet/collections'], ['select', '#/game/genshin/characters/select'], ['season-board', '#/game/petit-planet/board'], ['restore-preview', '#/settings/data/restore'], ['settings-storage', '#/settings/data/storage'], ['tray', '#/tray']];
   routes.push(['your-games', '#/settings/games'], ['custom-game', '#/game/u-hearthgrove-valley']);
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['roadmap', '#/insights/roadmap']);

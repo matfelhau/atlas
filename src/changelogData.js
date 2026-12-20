@@ -16,6 +16,10 @@ export const CHANGELOG = [
       { title: 'Safer data', text: 'Atlas waits out locked files and keeps readable backups.' },
     ],
     items: [
+      { type: 'new', area: 'Characters', text: 'Follow a Genshin artifact to see how its substats change as you level it' },
+      { type: 'improved', area: 'Games', text: 'Star Rail characters show as portrait cards like Genshin, and a click marks them owned' },
+      { type: 'fixed', area: 'Look and feel', text: 'The notification bell opens its panel again, also with larger text and an update waiting' },
+      { type: 'fixed', area: 'Stats and records', text: 'Panels on Overview and Sessions no longer overlap, and All time looks right with little play' },
       { type: 'improved', area: 'Look and feel', text: 'Search fields and the notification bell work better with keyboard and screen readers' },
       { type: 'improved', area: 'Scanner', text: 'The screen scanner is set up per game, ready for Star Rail and Zenless Zone Zero (off for now)' },
       { type: 'fixed', area: 'Scanner', text: 'Uncertain Genshin HP readings go to review even when the number is rounded or split by spaces' },
@@ -39,6 +43,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'See your Zenless Zone Zero weekly caps under its lane in Reset lanes' },
       { type: 'new', area: 'Home', text: 'The tray panel shows what to do now, one action per game, with a link to the rest' },
       { type: 'new', area: 'Games', text: 'Add your own game from a template and track its play time' },
+      { type: 'new', area: 'Games', text: 'Endgame results in Genshin: stars and depth per Abyss and Theater cycle' },
       { type: 'new', area: 'Games', text: 'Daily commissions and Battle Pass level on Genshin Today, read from the game screens' },
       { type: 'new', area: 'Games', text: 'Track your reserved Trailblaze Power in the Stamina widget and the Star Rail Resources card' },
       { type: 'new', area: 'Games', text: 'Bosses and suggested teams in Genshin Endgame: a team from your owned characters for every boss' },

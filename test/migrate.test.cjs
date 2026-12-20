@@ -224,6 +224,16 @@ test('bag: older files get an empty store, the newest fixture keeps its counts a
   assert.deepEqual(migrate({ bag: [] }).bag, {}, 'a wrong type falls back to an empty store');
 });
 
+test('endgameLog: older files get an empty store, the fixture keeps its runs and they pass cleanLog (idea 100)', () => {
+  const Log = require('../electron/endgame-log.cjs');
+  assert.deepEqual(load('0.1.80-exploration.json').store.data.endgameLog, {});
+  assert.deepEqual(EMPTY.endgameLog, {});
+  const d = load('0.1.87-endgame-log.json').store.data;
+  assert.equal(d.endgameLog.genshin.runs.length, 2);
+  assert.deepEqual(Log.cleanLog(d.endgameLog), d.endgameLog);
+  assert.deepEqual(migrate({ endgameLog: [] }).endgameLog, {}, 'a wrong type falls back to an empty store');
+});
+
 test('checkin: older files get an empty store key and the newest fixture keeps its days (spec 129)', () => {
   assert.deepEqual(load('0.1.25-cooldowns.json').store.data.checkin, {});
   assert.deepEqual(EMPTY.checkin, {});
@@ -436,7 +446,7 @@ test('artifact inventory and domain runs survive migration; older gear loads wit
   const gear = new Store(dir).data.gear.genshin;
   assert.equal(gear.pieces.length, 2);
   assert.equal(gear.runs.length, 3);
-  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {} });
+  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {}, tracked: [] });
   assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.pieces.length, 2);
   assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.runs[2].domain, null);
   // Everything the fixture does not hold loads as its default.
@@ -505,4 +515,36 @@ test('scanner games: scanned defaults to empty and the fixture keeps its reads; 
   assert.deepEqual(log.entries.map((e) => e.game), ['hsr', 'genshin'], 'the entry without a game is stamped as a Genshin read');
   assert.equal(ScanLog.forGame(log, 'genshin').entries.length, 1);
   assert.deepEqual(load('0.1.16-scanlog.json').store.data.scanlog.entries.map((e) => e.game), Array(6).fill('genshin'));
+});
+
+test('tracked artifacts survive restart while legacy gear loads without history', () => {
+  const Gear = require('../electron/gear.cjs');
+  assert.deepEqual(Gear.cleanGear(load('0.1.9-gear.json').store.data.gear).genshin.tracked, []);
+  const file = '0.1.97-gear-tracked.json';
+  const { store, dir } = load(file);
+  const original = raw(file).gear.genshin.tracked;
+  assert.deepEqual(Gear.cleanGear(store.data.gear).genshin.tracked, original);
+  assert.equal(original[0].pending.relic.level, 12);
+  const next = Gear.applyGear(store.data.gear, ['genshin'], 'genshin', { follow: original[0].pending.relic });
+  store.data.gear = next;
+  store.save();
+  store.flush();
+  const disk = JSON.parse(fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8'));
+  assert.equal(disk.gear.genshin.tracked.length, 2);
+  const after = Gear.cleanGear(new Store(dir).data.gear).genshin;
+  assert.deepEqual(after.tracked, next.genshin.tracked);
+  assert.equal(after.tracked[0].pending, null);
+  assert.equal(after.tracked[1].snaps[0].level, 12);
+  assert.equal(after.tracked[1].wearers[0].unknown, true);
+  assert.equal(after.tracked[0].wearers[0].unknown, undefined);
+});
+
+test('unknown wearer and pending owner survive cleaning without changing a confirmed null', () => {
+  const Gear = require('../electron/gear.cjs');
+  const file = '0.1.98-gear-unknown-owner.json';
+  const { store } = load(file);
+  const [history] = Gear.cleanGear(store.data.gear).genshin.tracked;
+  assert.deepEqual(history, raw(file).gear.genshin.tracked[0]);
+  assert.deepEqual(history.wearers.map(w => w.unknown), [undefined, true]);
+  assert.equal(history.pending.unknown, true);
 });

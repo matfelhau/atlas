@@ -356,6 +356,28 @@ module.exports.gearLast = (now = Date.now()) => ({
   char: 'mualani', at: now - 2 * H, owner: null,
 });
 
+module.exports.gearTracked = (now = Date.now()) => {
+  const at = level => Math.max(0, now - (20 - level) * H);
+  const flower = { set: 15020, setName: 'Golden Troupe', rarity: 5, slot: 'flower' };
+  const plume = { ...flower, slot: 'plume' };
+  const snaps = [
+    [0, 717, 3.9, 7.8, 19], [4, 1530, 3.9, 7.8, 19, 5.2], [8, 2342, 7.8, 7.8, 19, 5.2],
+    [12, 3155, 7.8, 14, 19, 5.2], [20, 4780, 10.5, 14, 33, 5.2],
+  ].map(([level, hp, rate, dmg, atk, er]) => ({
+    level, at: at(level), main: sub('HP', hp),
+    subs: [sub('CRITICAL', rate), sub('CRITICAL_HURT', dmg), sub('ATTACK', atk), ...(er ? [sub('CHARGE_EFFICIENCY', er)] : [])],
+  }));
+  const stats = [sub('CRITICAL', 3.9), sub('CRITICAL_HURT', 7.8), sub('HP', 239), sub('HP_PERCENT', 4.7)];
+  return [
+    { id: 'demo-flower', base: flower, pinnedAt: at(0), seen: now, snaps, pending: null, rejected: [],
+      wearers: [{ char: 'yelan', first: at(0), last: at(8) }, { char: 'furina', first: at(12), last: now }] },
+    { id: 'demo-plume', base: plume, pinnedAt: at(4), seen: at(4), rejected: [],
+      snaps: [{ level: 4, at: at(4), main: sub('ATTACK', 100), subs: stats }],
+      wearers: [{ char: null, first: at(4), last: at(4) }],
+      pending: { char: 'furina', at: now, relic: { ...plume, level: 8, main: sub('ATTACK', 152), subs: [sub('CRITICAL', 7.8), ...stats.slice(1)] } } },
+  ];
+};
+
 // Sample artifacts and domain runs for Gear › Artifacts (idea 96). In memory only: ids start with demo-, and withDemoData adds them
 // only while the user has no real pieces and no runs. Eight unused pieces, mixed sets, rarities and substats, so every verdict can show
 // with the demo targets (docs/specs/96.md).
@@ -692,6 +714,23 @@ module.exports.weeklyCaps = (now = Date.now()) => {
     bounty: read(8, 8), 'hollow-zero': read(6000, 10000), hunt: read(1, 3), ridu: read(600, 800) } } };
 };
 
+// Endgame results for Progress › Endgame › Results (idea 100), in the form electron/endgame-log.cjs stores: three Spiral Abyss cycles
+// (two full clears read with high confidence, then this cycle's 33 of 36 that is unsure) and one Theater act. Teams are the demo teams.
+// Only in memory (withDemoData), never stored: set-endgame-run refuses a change while these rows are shown.
+module.exports.endgameLog = (now = Date.now()) => {
+  const T = module.exports.TEAMS;
+  const run = (ago, mode, stars, starsMax, depth, conf, sure, slots) => ({
+    at: now - ago, mode, stars, starsMax, depth, conf, sure, teams: Object.fromEntries(slots.map((k) => [k, [...T[k]]])),
+  });
+  const abyss = ['abyssA', 'abyssB'];
+  return { runs: [
+    run(2 * H, 'Spiral Abyss', 33, 36, { floor: 12, chamber: 3 }, 62, false, abyss),
+    run(2 * H + 32 * DAY, 'Spiral Abyss', 36, 36, { floor: 12, chamber: 3 }, 92, true, abyss),
+    run(2 * H + 63 * DAY, 'Spiral Abyss', 36, 36, { floor: 12, chamber: 3 }, 92, true, abyss),
+    run(3 * H, 'Imaginarium Theater', null, null, { act: 8 }, 88, true, ['theater']),
+  ].sort((a, b) => b.at - a.at) };
+};
+
 // Daily commissions and Battle Pass reads for Genshin (idea 101), as electron/daily-read.cjs stores them: 3 of 4 commissions read
 // 20 minutes ago and pass level 41 the same day. Only in memory; it never ticks the stored checklist.
 module.exports.dailyRead = (now = Date.now()) => {
@@ -740,6 +779,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
+  if (!require('./endgame-log.cjs').hasRuns(data?.endgameLog, 'genshin')) out.endgameLog = { ...(data?.endgameLog || {}), genshin: module.exports.endgameLog(now) };
   const read = data?.dailyRead?.genshin;
   if (!read?.commissions && !read?.pass && !Object.keys(read?.held || {}).length) out.dailyRead = { ...(data?.dailyRead || {}), genshin: module.exports.dailyRead(now) };
   if (empty(data?.dex?.['petit-planet']?.cats)) out.dex = { ...(data?.dex || {}), 'petit-planet': module.exports.dex(now) };
@@ -747,8 +787,9 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
   const gear = data?.gear?.genshin || {};
   const sampleInventory = !gear.pieces?.length && !gear.runs?.length;
-  if (!gear.last || !gear.weapons?.length || sampleInventory) {
+  if (!gear.last || !gear.weapons?.length || sampleInventory || !gear.tracked?.length) {
     out.gear = { ...data?.gear, genshin: { ...gear, last: gear.last || module.exports.gearLast(now),
+      tracked: gear.tracked?.length ? gear.tracked : module.exports.gearTracked(now),
       weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now),
       ...(sampleInventory ? { pieces: module.exports.gearPieces(now), runs: module.exports.gearRuns(now) } : {}) } };
   }
