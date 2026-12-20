@@ -53,7 +53,7 @@ function Resources({ res }) {
           {s.text && <div className="muted small">{s.text}</div>}
           {s.reserve && (
             <>
-              <MissingRow label={s.reserve.name} state={valueState({ value: s.reserve.set ? reserveValue(s.reserve, '') : null })} action="Set" />
+              <MissingRow label={s.reserve.name} state={valueState({ value: s.reserve.set ? reserveValue(s.reserve, '') : null })} />
               {s.reserve.text && <div className="muted small">{s.reserve.text}</div>}
             </>
           )}
@@ -82,7 +82,7 @@ function Pulls({ game, pulls, rank = 'top-rank' }) {
           {pulls.guaranteed !== null && (
             <div className="kv-row"><span>Next {rank}</span><span className={`chip${pulls.guaranteed ? ' up' : ''}`}>{pulls.guaranteed ? 'Guaranteed' : '50/50'}</span></div>
           )}
-          <MissingRow label="Saved" state={valueState({ value: pulls.have === null ? null : `${pulls.have} pulls` })} action="Add pulls" href={`#/game/${game.id}/pulls`} />
+          <MissingRow label="Saved" state={valueState({ value: pulls.have === null ? null : `${pulls.have} pulls` })} action="Add pulls" href={`#/game/${game.id}/pulls/pity`} />
           {t && <div className="kv-row"><span>First wishlist target</span><span>{t.name} <span className={`chip${tone ? ` ${tone}` : ''}`}>{label}</span></span></div>}
         </div>
       </div>

@@ -83,6 +83,10 @@ export function auditButtons(src, file = '') {
 // Elementer med klassen big eller stat-value som har ordet "Unknown" i innholdet (docs/specs/224.md): bruk Dash/StatValue i src/Missing.jsx.
 export function auditUnknown(src, file = '') {
   const out = [];
+  // Names that hold the word: const UNKNOWN = 'Unknown', const per = (n) => (n === null ? 'Unknown' : ...), const unknown = <span>Unknown</span>.
+  const holders = new Set(['unknown', 'UNKNOWN']);
+  for (const h of src.matchAll(/(?:const|let|function)\s+(\w+)[^\n]*?(?:['"`]Unknown['"`]|>Unknown<)/g)) holders.add(h[1]);
+  const holds = (code) => [...holders].some((n) => new RegExp(`(^|[^\\w.])${n}\\b`).test(code));
   for (const m of src.matchAll(/<([A-Za-z][\w.]*)\s[^<]*?className=/g)) {
     const tag = openTag(src, m.index);
     if (!classTokens(tag).some((t) => t === 'big' || t === 'stat-value')) continue;
@@ -93,7 +97,8 @@ export function auditUnknown(src, file = '') {
       depth += t[1] ? -1 : 1;
       if (depth === 0) { end = m.index + tag.length + t.index; break; }
     }
-    if (/Unknown/.test(src.slice(m.index + tag.length, end))) out.push({ file, line: src.slice(0, m.index).split('\n').length });
+    const body = src.slice(m.index + tag.length, end);
+    if (/Unknown/.test(body) || holds(body)) out.push({ file, line: src.slice(0, m.index).split('\n').length });
   }
   return out;
 }

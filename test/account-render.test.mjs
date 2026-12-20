@@ -74,8 +74,10 @@ test('no stored stamina, pity or wallet read Unknown, and the note is empty', as
   const html = await view({});
   assert.match(html, /Original Resin<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span> <a class="btn small" href="#\/">Set<\/a><\/span>/);
   assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">—<\/span><\/div><div class="label">of 90 pity/);
-  assert.match(html, /Saved<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span> <a class="btn small" href="#\/game\/genshin\/pulls">Add pulls<\/a><\/span>/);
+  assert.match(html, /Saved<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span> <a class="btn small" href="#\/game\/genshin\/pulls\/pity">Add pulls<\/a><\/span>/);
   assert.equal(html.includes('>Unknown<'), false, 'the word Unknown is not visible');
+  assert.equal((html.match(/>Set<\/a>/g) || []).length, 1, 'only the stamina row has Set, the reserve row has no unused action');
+  assert.equal((html.match(/>Add pulls<\/a>/g) || []).length, 1);
   assert.match(html, /Resources<span class="w-note"><\/span>/);
   assert.equal(html.includes('0 pulls'), false);
   assert.equal(html.includes('First wishlist target'), false, 'no wishlist, no target row');

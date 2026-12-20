@@ -279,7 +279,6 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .when .statbar { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
 .when .stat { padding: 12px 14px; min-width: 0; }
 .when .big { font-size: 20px; }
-.when .big.unknown { color: var(--dim); }
 .when .heat-note { margin-top: 8px; white-space: normal; }
 .when p.muted { margin: 8px 0 0; }
 
