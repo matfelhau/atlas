@@ -73,6 +73,14 @@ async function busyShot(page, dir) {
   await toggle.click();
 }
 
+// Home in the smallest window (spec 220): stamina strip and the first urgent row stay on screen.
+async function smallShot(page, dir) {
+  await page.setViewportSize({ width: 860, height: 560 });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.screenshot({ path: path.join(dir, 'home_860x560.png') });
+  await page.setViewportSize({ width: BASE_WIDTH, height: 800 });
+}
+
 // Samme side i andre vindusbredder: bare oppsettet måles (overlapp, kutt, klemt tekst, sidelengs rulling).
 async function widthIssues(page, hash, found) {
   const out = [];
@@ -96,7 +104,7 @@ async function crawl({ page, errors }, { shots, widths } = {}) {
     issues.push(...here);
     visited.push(hash);
     if (shots) await page.screenshot({ path: path.join(shots, `${shotName(hash)}.png`) });
-    if (shots && hash === '#/') await busyShot(page, shots);
+    if (shots && hash === '#/') { await smallShot(page, shots); await busyShot(page, shots); }
     if (widths) issues.push(...await widthIssues(page, hash, here));
     queue.push(...nextRoutes(info.links, seen, queued));
     // Sider som nås med en knapp, ikke en lenke (crawleren følger bare lenker).
