@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render, classes } from './helpers/render.mjs';
+import { bigUnknown } from '../src/missing.js';
 
 const page = '../../src/WhenYouPlay.jsx';
 const at = (d, h) => new Date(2026, 5, d, h).getTime();
@@ -56,12 +57,20 @@ test('the range control has the five choices with setPeriod and is absent withou
   assert.doesNotMatch(without, /<button/);
 });
 
-test('with four sessions both stats read Unknown with the hint shown once', async () => {
+test('with four sessions both stats are muted dashes read as Unknown, with the hint shown once', async () => {
   const html = await render(page, { sessions: five.slice(0, 4) });
-  assert.equal(count(html, />Unknown</g), 2);
+  assert.equal(count(html, /<span class="muted" role="img" aria-label="Unknown">—<\/span>/g), 2);
+  assert.equal(count(html, /big muted/g), 2);
   assert.equal(count(html, /Needs five sessions in this range\./g), 1);
-  assert.match(html, /big unknown/);
+  assert.deepEqual(bigUnknown(html), []);
   assert.match(html, /<i style="opacity/); // rutenettet vises likevel
+});
+
+test('one session gives no large Unknown: two dashes and one reason line', async () => {
+  const html = await render(page, { sessions: [ses(1, 20)] });
+  assert.deepEqual(bigUnknown(html), []);
+  assert.equal(count(html, /aria-label="Unknown"/g), 2);
+  assert.equal(count(html, /Needs five sessions/g), 1);
 });
 
 test('with sessions but none in range, the widget shows the empty state and keeps the range control', async () => {

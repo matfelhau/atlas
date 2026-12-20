@@ -57,3 +57,10 @@ test('Insights hides the links of a closed section and keeps the others', async 
   assert.deepEqual(hrefs, ['report', 'wrapped', 'resolutions', 'roadmap', 'pulls']);
   assert.match(html, /aria-label="Play, 4 pages"/);
 });
+
+test('every Insights menu link holds an icon', async () => {
+  const html = await shell('report', nine);
+  const links = [...html.matchAll(/<a href="#\/insights[^"]*"[^>]*>.*?<\/a>/g)].map((m) => m[0]);
+  assert.ok(links.length >= 9);
+  for (const a of links) assert.match(a, /<svg/);
+});

@@ -1,3 +1,4 @@
+import MenuIcon from './MenuIcon.jsx';
 import { useEffect, useId, useRef } from 'react';
 import { menuModel, menuMaxHeight, scrollToShow } from './sideMenu.js';
 
@@ -64,7 +65,7 @@ export default function SideMenu({ menu, current, label, closed = [], onToggle }
             <div id={gid}>
               {sec.shown.map((it) => (
                 <a key={it.key} href={it.href} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined}>
-                  {it.label}{it.count ? <span className="ws-count">{it.count}</span> : null}
+                  <MenuIcon name={it.icon} />{it.label}{it.count ? <span className="ws-count">{it.count}</span> : null}
                 </a>
               ))}
             </div>
