@@ -118,6 +118,8 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
 
 .statbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
 .stat { padding: 14px 18px; min-width: 0; }
+/* Lange merkelapper (f.eks. et målnavn) brytes i cellen i stedet for å stikke ut i smale vinduer. */
+.stat .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .stat + .stat { border-left: 1px solid var(--line); }
 .stat-value { font-size: 22px; font-weight: 700; line-height: 1.2; }
 .stat-value.small { font-size: 18px; line-height: 1.35; }

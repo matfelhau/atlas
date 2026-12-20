@@ -42,3 +42,9 @@ test('Profile facts drop to one column in a narrow panel', () => {
   assert.match(grid, /repeat\(auto-fit, minmax\(210px, 1fr\)\)/);
   assert.match(rule('.kv-grid .kv2 > span:last-child'), /overflow-wrap:\s*anywhere/);
 });
+
+test('long chips in a stat cell wrap inside the cell instead of sticking out', () => {
+  const chip = rule('.stat .chip');
+  assert.match(chip, /white-space:\s*normal/);
+  assert.match(chip, /max-width:\s*100%/);
+});
