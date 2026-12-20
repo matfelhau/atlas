@@ -64,7 +64,7 @@ export function BagView({ rows, last, scannerOn, set, surplus }) {
                 </thead>
                 <tbody>
                   {rows.map((r) => {
-                    const [stateCls, stateText] = r.state === 'short' ? ['chip down', `Short ${r.short.toLocaleString('en-GB')}`] : STATE[r.state];
+                    const [stateCls, stateText] = r.state === 'short' ? ['chip strong', `Short ${r.short.toLocaleString('en-GB')}`] : STATE[r.state];
                     const [levelCls, levelText] = r.level ? LEVEL[r.level] : [null, null];
                     return [
                       <tr key={r.id}>

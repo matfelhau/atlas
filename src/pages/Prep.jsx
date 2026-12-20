@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { prepSummary, prepHeadline, stripCells } from '../prep.js';
 
 const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
-const PULL_TONE = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'], unknown: ['', 'Unknown'] };
+const PULL_TONE = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['strong', 'Short'], unknown: ['', 'Unknown'] };
 
 export default function Prep({ game, mod, value, settings, wishlist, plan, events = [] }) {
   const [details, setDetails] = useState(null);

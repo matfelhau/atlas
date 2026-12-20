@@ -91,6 +91,6 @@ export function fromPlan(mod, plan, details, now = Date.now(), max = 2) {
 const TARGET_CHIP = { covered: ['up', 'Covered'], maybe: ['', 'Possible'], unknown: ['', 'Unknown'] };
 export function targetChip(target) {
   if (!target) return [];
-  if (target.status === 'short') return target.short > 0 ? ['down', `Short by ${target.short}`] : ['up', 'Covered by next patch'];
+  if (target.status === 'short') return target.short > 0 ? ['strong', `Short by ${target.short}`] : ['up', 'Covered by next patch'];
   return TARGET_CHIP[target.status] || TARGET_CHIP.unknown;
 }

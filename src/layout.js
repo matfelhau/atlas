@@ -17,7 +17,6 @@ export const WIDGETS = {
     { id: 'next24', label: 'Next 24 hours', size: 'S' },
     { id: 'pins', label: 'Pinned characters', size: 'L' },
     { id: 'recents', label: 'Recently viewed', size: 'M' },
-    { id: 'favourites', label: 'Favourite games', size: 'S' },
     { id: 'status', label: 'Games', size: 'L' },
     { id: 'checkin', label: 'Daily check-in', size: 'S' },
     { id: 'coming', label: 'Coming up', size: 'S' },
