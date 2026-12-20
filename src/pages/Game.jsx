@@ -43,12 +43,15 @@ import PatchChanges from './PatchChanges.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
+import { closedFor, toggleSection } from '../sideMenu.js';
+import shared from '../../electron/sidemenu.cjs';
 import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 import { listIsDemo, wishlistReal } from '../wishlistSync.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
+const { withClosed } = shared;
 
 export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
@@ -60,6 +63,11 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
   const menu = menuFor(game, feats, counts);
   const { item: entry, view, section } = pick(menu, route);
   const current = entry?.key || 'overview';
+  const closedMenu = closedFor(state.settings?.menuClosed, game.id);
+  const toggleMenu = (key) => {
+    const next = withClosed(state.settings?.menuClosed, game.id, toggleSection(menu, closedMenu, key));
+    if (next) window.atlas.setSetting('menuClosed', next);
+  };
   // Gamle fane-ruter (#/game/<id>/banners osv.) flyttes til ny plass.
   useEffect(() => { if (route.redirect) location.replace(route.redirect); }, [route.redirect]);
   // Husk siste side i dette spillet (Jump back in på Overview). Karakterside og oversikt huskes ikke.
@@ -91,7 +99,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       </header>
 
       <div className="ws">
-        <SideMenu menu={menu} current={current} label={`${game.name} sections`} />
+        <SideMenu menu={menu} current={current} label={`${game.name} sections`} closed={closedMenu} onToggle={toggleMenu} />
         <div className="ws-body">
           {entry && <div className="ws-head"><span className="ws-crumb">{section?.label}</span><h2>{entry.label}</h2></div>}
           {entry?.views.length > 0 && (

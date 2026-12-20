@@ -1498,6 +1498,12 @@ async function screenshots() {
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
   await snap('version-diary-tall-900', '#/home/week', 900, 1500);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
+  await snap('menu-short', '#/game/genshin/endgame', 1280, 560);
+  win.setContentSize(1280, 800);
+  await win.webContents.executeJavaScript(`location.hash='#/game/genshin/endgame'`);
+  await new Promise((r) => setTimeout(r, 800));
+  await win.webContents.executeJavaScript(`[...document.querySelectorAll('.ws-menu .ws-label button')].find((b) => b.textContent.startsWith('Account'))?.click()`);
+  await snap('menu-closed', '#/game/genshin/endgame', 1280, 800);
   for (const t of ['talents', 'constellations', 'materials', 'about']) await snap(`character-${t}`, `#/game/genshin/characters/raiden-shogun/${t}`, 1280, 1300);
   for (const t of ['talents', 'constellations']) await snap(`character-${t}-900`, `#/game/genshin/characters/raiden-shogun/${t}`, 900, 620);
   await snap('character-talents-short', '#/game/genshin/characters/raiden-shogun/talents', 1280, 800);
