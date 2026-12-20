@@ -5,8 +5,8 @@ const NEEDS = { 'mode-runs': [], gaps: ['characters', 'loadDetails', 'roles', 'e
 // Features som bare trenger data på selve spillet (ingen modul i src/games/): Versions trenger patchdatoer.
 const GAME_ONLY = { 'mode-runs': (g) => !!g.modeRuns?.modes?.length, versions: (g) => !!g.patches?.known?.length, realm: (g) => !!g.realm, waste: (g) => !!g.stamina, cooldowns: (g) => !!g.cooldowns?.length, collections: (g) => !!g.collections?.categories?.length, exploration: (g) => !!g.exploration?.kinds?.length };
 
-// Features et spill også får fra selve spillfilen, uten modul: Endgame trenger bare weeklyBosses (#151).
-const GAME_ALSO = { endgame: (g) => !!g.weeklyBosses };
+// Features et spill også får fra selve spillfilen, uten modul: Endgame kan vise ukentlige bosser eller resultater.
+const GAME_ALSO = { endgame: (g) => !!g.weeklyBosses || !!g.endgameRead };
 
 // Fanene et spill faktisk kan vise: en feature uten modul (eller med mangelfull modul) skjules
 // i stedet for å krasje siden.

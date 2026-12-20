@@ -64,6 +64,12 @@ module.exports = {
     daily: [{ id: 'training', label: 'Daily training' }, { id: 'power', label: 'Spend Trailblaze Power' }],
     weekly: [{ id: 'echo', label: 'Echo of War' }, { id: 'universe', label: 'Simulated Universe' }],
   },
+  // Display only. Leave every screen label and maximum unset until verified from captures.
+  endgameRead: {
+    'Memory of Chaos': { label: null, depth: 'stage', starsMax: null, value: 'stars', scoreLabel: null, cyclesLabel: null },
+    'Pure Fiction': { label: null, depth: 'stage', starsMax: null, value: 'score', scoreLabel: null, cyclesLabel: null },
+    'Apocalyptic Shadow': { label: null, depth: 'stage', starsMax: null, value: 'score', scoreLabel: null, cyclesLabel: null },
+  },
   resets: [
     { name: 'Apocalyptic Shadow', every: 42, from: '2026-12-28', at: '04:00 UTC+1' },
     { name: 'Pure Fiction', every: 42, from: '2027-01-11', at: '04:00 UTC+1' },

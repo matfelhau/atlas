@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M7 venter på svar (M18 tatt med 20.12). De andre ventende M-forslagene følger ideene de gjelder.",
+          "now": "Bare M7 venter på svar.",
           "last": {
-            "text": "M55 og M56 ført inn og tatt med, sendt til Bygg-teamet",
-            "pr": 432,
-            "at": "2026-12-20T01:55:00Z"
+            "text": "M18, M31–M36, M40–M42, M44, M45 og M47–M54 satt til tatt med etter valgene dine i panelet",
+            "pr": 437,
+            "at": "2026-12-20T02:10:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-20T01:55:00Z"
+          "updated": "2026-12-20T02:10:00Z"
         }
       ],
-      "now": "Har ført inn to Maya-forbedringer (M55, M56) og sendt dem til Bygg: ærlig tomvisning for sluttspillresultater og Angre i Star Rail.",
-      "waiting": "Si ja eller nei til M7. De andre ventende M-forslagene følger med hvis du velger ideene de gjelder."
+      "now": "Du valgte 134, 166–212 og 214–224 i panelet, så 20 ventende Maya-forslag er satt til tatt med. Bare M7 venter.",
+      "waiting": "Si ja eller nei til M7 (Mayas topp fem som rekkefølge for arbeidet videre)."
     },
     {
       "id": "test",
@@ -362,6 +362,31 @@
           "updated": "2026-12-18T19:50:00Z"
         }
       ]
+    },
+    {
+      "id": "grok",
+      "name": "Grok-teamet",
+      "mission": "Grok (xAI) er uavhengig kvalitetssikring, research og teknisk rådgiver. Går gjennom PR-er og merger, sikkerhet, testhull og teknisk gjeld, og fører funn i #319. Bygger bare oppgaver merket owner:grok, på grok/-brancher. Regler: docs/COLLAB.md §14.",
+      "agents": [
+        {
+          "id": "grok-qa",
+          "name": "Grok QA",
+          "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJVgm8CDi1XxZAZ3S48T9t2",
+          "status": "aktiv",
+          "now": "Går gjennom nye PR-er og codex-postreview-merger og kommenterer med «Grok QA:».",
+          "last": {
+            "text": "Første gjennomgang av repo, dokumenter og #210, #319, #320, #321",
+            "pr": null,
+            "at": "2026-12-20T02:30:00Z"
+          },
+          "next": {
+            "text": "Oppgavene i «Grok: next tasks»",
+            "at": null
+          },
+          "waiting": null,
+          "updated": "2026-12-20T02:30:00Z"
+        }
+      ]
     }
   ],
   "external": [
@@ -378,12 +403,12 @@
       },
       "inputs": {
         "total": 56,
-        "taken": 34,
+        "taken": 53,
         "covered": 1,
-        "waiting": 20,
+        "waiting": 1,
         "dropped": 1
       },
-      "updated": "2026-12-20T01:55:00Z"
+      "updated": "2026-12-20T02:10:00Z"
     }
   ]
 }

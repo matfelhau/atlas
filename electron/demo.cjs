@@ -724,15 +724,28 @@ module.exports.weeklyCaps = (now = Date.now()) => {
 module.exports.endgameLog = (now = Date.now()) => {
   const T = module.exports.TEAMS;
   const run = (ago, mode, stars, starsMax, depth, conf, sure, slots) => ({
-    at: now - ago, mode, stars, starsMax, depth, conf, sure, teams: Object.fromEntries(slots.map((k) => [k, [...T[k]]])),
+    at: now - ago, mode, stars, starsMax, depth, score: null, cycles: null, conf, sure, teams: Object.fromEntries(slots.map((k) => [k, [...T[k]]])),
   });
   const abyss = ['abyssA', 'abyssB'];
-  return { runs: [
+  const genshin = { runs: [
     run(2 * H, 'Spiral Abyss', 33, 36, { floor: 12, chamber: 3 }, 62, false, abyss),
     run(2 * H + 32 * DAY, 'Spiral Abyss', 36, 36, { floor: 12, chamber: 3 }, 92, true, abyss),
     run(2 * H + 63 * DAY, 'Spiral Abyss', 36, 36, { floor: 12, chamber: 3 }, 92, true, abyss),
     run(3 * H, 'Imaginarium Theater', null, null, { act: 8 }, 88, true, ['theater']),
   ].sort((a, b) => b.at - a.at) };
+
+  // Mockup values only. Space samples by whole rounds so they remain separate
+  // when the real reset calendar has started.
+  const sample = (mode, ago, values) => {
+    const every = require('./games/hsr.cjs').resets.find(r => r.name === mode).every;
+    return { ...run(ago * every * DAY, mode, null, null, null, 92, true, []), ...values };
+  };
+  const runs = [30, 33, 36, 36, 33, 36].map((stars, i) =>
+    sample('Memory of Chaos', 5 - i, { stars, starsMax: 36, cycles: [4, 3, 2, 0, 1, 0][i] }));
+  for (const mode of ['Pure Fiction', 'Apocalyptic Shadow']) {
+    [9800, 11400, 13200].forEach((score, i) => runs.push(sample(mode, 2 - i, { score })));
+  }
+  return { genshin, hsr: { runs: runs.sort((a, b) => b.at - a.at) } };
 };
 
 module.exports.firstClear = (now = Date.now()) => {
@@ -797,14 +810,15 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   const log = data?.endgameLog;
-  const sampleRuns = !require('./endgame-log.cjs').hasRuns(log, 'genshin');
-  const sampleTargets = !Array.isArray(log?.genshin?.targets);
-  if (sampleRuns || sampleTargets) {
-    out.endgameLog = { ...log, genshin: {
-      ...log?.genshin,
-      ...(sampleRuns ? module.exports.endgameLog(now) : {}),
-      ...(sampleTargets ? module.exports.firstClear(now).genshin : {}),
-    } };
+  const { hasRuns } = require('./endgame-log.cjs');
+  for (const [id, sample] of Object.entries(module.exports.endgameLog(now))) {
+    if (hasRuns(log, id)) continue;
+    out.endgameLog ??= { ...log };
+    out.endgameLog[id] = { ...log?.[id], runs: sample.runs };
+  }
+  if (!Array.isArray(log?.genshin?.targets)) {
+    out.endgameLog ??= { ...log };
+    out.endgameLog.genshin = { ...out.endgameLog.genshin, ...module.exports.firstClear(now).genshin };
   }
   const read = data?.dailyRead?.genshin;
   if (!read?.commissions && !read?.pass && !Object.keys(read?.held || {}).length) out.dailyRead = { ...(data?.dailyRead || {}), genshin: module.exports.dailyRead(now) };
