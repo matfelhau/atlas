@@ -23,3 +23,16 @@ test('Windows failure prevents the PR auto-merge job', () => {
   assert.match(workflow, /merge:\s+name: Auto-merge\s+needs: \[[^\]]*windows-qa/);
   assert.match(workflow, /node scripts\/qa\/run.mjs --click --smoke --first-run/);
 });
+
+test('the resize check passes when menu and tab stay selected, and reports a change', async () => {
+  const { checkSelectionAcrossResize } = await import('../scripts/qa/navigation.mjs');
+  const make = (menu) => {
+    const page = { sizes: [], setViewportSize: async (s) => page.sizes.push(s), waitForTimeout: async () => {} };
+    page.evaluate = async (fn, arg) => (arg ? undefined : { hash: '#/game/genshin/pulls/savings', menu, tab: ['Savings'] });
+    return page;
+  };
+  const ok = make(['Pulls']);
+  assert.deepEqual(await checkSelectionAcrossResize(ok), []);
+  assert.equal(ok.sizes.length, 3);
+  assert.equal((await checkSelectionAcrossResize(make(['Pity']))).length, 3);
+});

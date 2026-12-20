@@ -858,3 +858,13 @@ test('demo loadouts come with the sample teams only, and never replace the user\
   const mine = demo.withDemoData({ teams: { genshin: { abyssA: ['a', null, null, null] } } }, true, NOW);
   assert.equal(mine.loadouts, undefined);
 });
+
+test('staminaStrip on the demo state has two cards with a number and one without (spec 220)', async () => {
+  const { staminaStrip } = await import('../src/home.js');
+  const games = require('../electron/games/index.cjs');
+  const d = demo.withDemoData({ stamina: {} }, true, NOW);
+  const cards = staminaStrip({ games, stamina: d.stamina }, NOW);
+  assert.deepEqual(cards.map((c) => [c.game.id, c.set]), [['genshin', true], ['hsr', true], ['zzz', false]]);
+  assert.equal(cards[1].current, '214');
+  assert.equal(cards[1].reserve.label, 'Reserve 1,960');
+});

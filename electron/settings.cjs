@@ -16,6 +16,7 @@ const DEFAULTS = {
   paused: false,          // pause all tidsmåling
   disabledGames: [],      // spill som ikke skal måles
   demo: true,             // vis demo-data (midlertidig, til ekte data finnes)
+  errorsSeenAt: 0,        // ms: feil i loggen nyere enn dette er «nye» i footeren (idé 169)
   scanner: true,          // les karakterskjermene i Genshin mens spillet er åpent (bare skjermen)
   density: 'comfortable', // 'comfortable' | 'compact': klasse på app-roten
   startPage: 'home',      // 'home' eller et spill-id: siden Atlas åpner på
@@ -48,6 +49,7 @@ const VALID = {
   demo: (v) => typeof v === 'boolean',
   busyDay: (v) => v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)),
   whatsNewSeen: (v) => typeof v === 'string' && v.length <= 40,
+  errorsSeenAt: (v) => Number.isFinite(v) && v >= 0,
   scanner: (v) => typeof v === 'boolean',
   ...OVERVIEW.valid,
   ...LAYOUT.valid,

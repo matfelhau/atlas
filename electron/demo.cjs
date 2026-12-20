@@ -1037,6 +1037,7 @@ module.exports.customGamesView = (stored, demoOn, data) => {
 
 // Forhåndsvisning av gjenoppretting (idé 155), bare for skjermbilder (SHOT). Ett eksempelrad i backuplisten og
 // et ferdig sammenlignet resultat: to økter og én build fjernes, ønskelisten byttes ut, ingenting legges til.
+module.exports.health = (now = Date.now()) => ({ bannersAt: now - 2 * 3600 * 1000, newErrors: 1 });
 module.exports.restoreBackups = (now = Date.now()) => [{ name: 'atlas-backup-2026-12-15.json', day: '2026-12-15', kind: 'daily', at: now - 3 * 86_400_000, version: '0.1.3', sessions: 118 }];
 module.exports.restorePreview = (now = Date.now()) => {
   const empty = () => ({ count: 0, rows: [] });
