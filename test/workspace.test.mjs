@@ -92,6 +92,11 @@ test('single view means no sub-tabs but the item still knows its view', () => {
   // Odds (idea 107) only shows for games that list the 'odds' feature (ZZZ has no checked rates).
   const withOdds = menuFor(gacha, ['odds']).find((s) => s.key === 'pulls').items[0];
   assert.deepEqual(withOdds.views.map((v) => v.key), ['pity', 'luck', 'spending', 'odds']);
+  // Banner plan (#186) comes after Odds and only shows for games with the 'pair' feature.
+  const withPair = menuFor(gacha, ['odds', 'pair']).find((s) => s.key === 'pulls').items[0];
+  assert.deepEqual(withPair.views.map((v) => v.key), ['pity', 'luck', 'spending', 'odds', 'pair']);
+  assert.equal(withPair.views.at(-1).label, 'Banner plan');
+  assert.equal(menuFor(gacha, ['odds']).find((s) => s.key === 'pulls').items[0].views.some((v) => v.key === 'pair'), false);
 });
 
 test('life-sim template has Play, Season and Collect', () => {

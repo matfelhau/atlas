@@ -848,12 +848,24 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .coll-month { display: flex; gap: 24px; padding: 18px 0; border-top: 1px solid var(--line); }
 .coll-month:first-of-type { border-top: 0; }
 .coll-when { flex: 0 0 110px; display: flex; flex-direction: column; gap: 2px; }
-.coll-cards { flex: 1; display: flex; flex-wrap: wrap; gap: 14px; }
+.coll-cards { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 14px; }
 .coll-item { width: 100px; text-align: center; }
 .coll-game { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; border-radius: 6px; }
 .coll-meta { margin-top: 4px; }
-.coll-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.coll-edit .search { width: 100%; }
+.coll-portrait { width: 100px; text-align: center; }
+.coll-item.editing { flex: 0 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-align: left; }
+.coll-edit { flex: 1 1 242px; min-width: 0; max-width: 640px; }
+.coll-edit-heading, .coll-actions, .month-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.coll-edit-heading { justify-content: space-between; overflow-wrap: anywhere; font-size: 14px; }
+.coll-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 16px; margin: 12px 0; }
+.month-line { min-height: 28px; margin-bottom: 6px; }
+.month-line .label, .month-line .chip, .coll-actions .danger { margin-right: auto; }
+.month-picker .month-line:last-child { margin: 6px 0 0; }
+.choice-grid { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choice-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.choice-grid .chip { min-height: 32px; padding: 4px; white-space: normal; }
+.choice-grid .chip:hover { color: var(--text); background: var(--surface); }
+.coll-actions { border-top: 1px solid var(--line); padding-top: 12px; }
 @media (max-width: 700px) { .coll-month { flex-direction: column; gap: 10px; } }
 /* Teams (teambygger) */
 .teams { display: grid; gap: 16px; }
@@ -1222,8 +1234,15 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 
 /* Workspace: sidemeny per spill (src/workspace.js) */
 .ws { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 18px; }
-.ws-menu { position: sticky; top: 12px; display: grid; gap: 18px; }
+.ws-menu { position: sticky; top: 52px; display: grid; gap: 18px; align-content: start; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
+.ws-menu::-webkit-scrollbar { width: 10px; }
+.ws-menu::-webkit-scrollbar-thumb { background: var(--track); border-radius: 10px; border: 3px solid var(--bg); }
 .ws-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 10px 6px; }
+.ws-label button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; background: none; border: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ws-label button svg { flex: none; }
+.ws-label button .ws-count { margin-left: auto; }
+.ws-label button:hover { color: var(--text); }
+.ws-label button:focus-visible, .ws-menu a:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
 .ws-menu a { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 7px 10px; border-radius: 8px; color: var(--muted); font-weight: 600; }
 .ws-menu a:hover { color: var(--text); background: var(--raised); }
 .ws-menu a.on { color: var(--text); background: var(--raised); }
@@ -1235,7 +1254,7 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ws-body { min-width: 0; }
 .ws-body .tabs { margin-top: 12px; }
 .ws-body > .tabs:first-child, .ws-body > .ws-head:first-child { margin-top: 0; }
-@media (max-width: 760px) { .ws { grid-template-columns: 1fr; gap: 16px; } .ws-menu { position: static; grid-auto-flow: column; overflow-x: auto; } .ws-sec { display: flex; gap: 4px; align-items: center; } .ws-label { padding: 0 6px; } }
+@media (max-width: 760px) { .ws { grid-template-columns: 1fr; gap: 16px; } .ws-menu { position: static; grid-auto-flow: column; overflow-x: auto; max-height: none !important; } .ws-sec, .ws-sec > div { display: flex; gap: 4px; align-items: center; } .ws-label { padding: 0 6px; } }
 
 /* Rail + varsler i tittellinjen (struktur D) */
 .bell { position: relative; -webkit-app-region: no-drag; display: inline-flex; }
@@ -1481,7 +1500,6 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 @media (max-width: 900px) { .lanes-row { grid-template-columns: 44px 1fr; } .lanes-game > span:last-child { display: none; } }
 
 /* Idea 44: Today, streak warning */
-.streak-warning { border-left: 3px solid var(--gold); font-size: 13px; display: grid; gap: 4px; }
 
 /* Idea 54: Settings > Privacy */
 .priv-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1886,3 +1904,4 @@ button.chip { margin-top: 0; }
 .import-installed .roster :is(td, th) { white-space: normal; padding: 8px; text-align: left; vertical-align: middle; }
 .import-installed .roster th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .import-installed .roster .search { width: 140px; }
+.today-list .check-games { margin-top: 10px; }

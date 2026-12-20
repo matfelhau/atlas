@@ -177,3 +177,15 @@ Click-through: 0 problems on 161 pages with demo data and 156 on first run; star
 | Q55 | Ctrl+K search | The result list has no list or dialog role, and Esc leaves focus on the page body. Arrow keys and Enter work | small | open |
 | Q56 | Settings | Tab goes through the settings content before the left rail (DOM order) | small | open |
 
+## Screenshot gallery
+
+Automated merges using GITHUB_TOKEN do not trigger a push workflow. The gallery also refreshes from main after the explicitly dispatched Preview finishes, using the same per-view cache.
+
+Each run checks every linked view. A matching route, width, rendered markup, geometry, control values and shared asset fingerprint allow reuse of a checksum-verified JPEG. The header identifies the checked commit. Each link identifies the original capture commit. Shared CSS, fonts, artwork or runtime changes can refresh all images. Missing caches, broken images and unsupported dynamic content force fresh captures. Only the current crawl enters the ZIP, so removed pages disappear. Cached images are an optimization, never a substitute for PR visual regression tests.
+
+Open [Screenshot gallery](https://github.com/matfelhau/atlas/actions/workflows/screenshots.yml), select the latest successful main run and download `atlas-gallery-<sha>`. Extract the whole ZIP and open `index.html`. Select any image for its original size. Compare the SHA with the change under review. If a newer run failed or is pending, the last successful gallery can be out of date.
+
+One isolated Linux demo crawl captures each linked page type at 1000, 1280 and 1600 × 800. It shows the viewport, not every scroll position or game variant. The archive uses JPEG for size. Use the existing PR PNGs for pixel comparisons. No real profile or release credentials are used.
+
+Changes to the app, assets, dependency files and QA scripts on main refresh the gallery. Documentation alone does not. Artifacts last 14 days. A Monday refresh keeps a recent set available during quiet periods. Use Run workflow on main for a manual refresh.
+
