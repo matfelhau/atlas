@@ -1,7 +1,7 @@
 // Grok queue in #467 (scripts/collab/grok-queue.mjs, docs/COLLAB.md §14).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { plan, render, signed, MARKER } from '../scripts/collab/grok-queue.mjs';
+import { plan, render, signed, score, renderScore, ownComment, mergedSince, BOT, MARKER } from '../scripts/collab/grok-queue.mjs';
 
 const now = Date.parse('2026-12-20T12:00:00Z');
 const pr = (number, extra = {}) => ({ number, title: 'x', labels: [], bodies: [], draft: false, merged_at: null, ...extra });
@@ -32,7 +32,8 @@ test('post-review only for recent merged codex-postreview PRs', () => {
 test('Ready specs without an architecture check, max 5, not spec-writing tasks', () => {
   const spec = (number, title = `Spec ${number}: x`, bodies = []) => ({ number, title, labels: [], bodies });
   const specs = [1, 2, 3, 4, 5, 6, 7].map((n) => spec(n));
-  specs.push(spec(8, 'Specs 8 (write spec)'), spec(9, 'Spec 9: y', ['Grok architecture: ok']));
+  specs.push(spec(8, 'Spec 8: x (write spec)'), spec(9, 'Spec 9: y', ['Grok architecture: ok']));
+  specs.push({ ...spec(10), labels: [{ name: 'blocked' }] }, { ...spec(11), labels: [{ name: 'hold' }] });
   assert.deepEqual(plan({ now, specs }).spec, [1, 2, 3, 4, 5]);
 });
 
@@ -47,20 +48,54 @@ test('render keeps the marker and falls back to standing tasks when empty', () =
 });
 
 test('score counts triage labels, false alarms and time to fix', async () => {
-  const { score, renderScore } = await import('../scripts/collab/grok-queue.mjs');
   const i = (labels, extra = {}) => ({ labels: ['from:grok', ...labels].map((name) => ({ name })), state: 'open', created_at: '2026-12-20T00:00:00Z', ...extra });
   const s = score([
-    i(['grok:confirmed', 'grok:missed-by-review'], { state: 'closed', closed_at: '2026-12-21T00:00:00Z' }),
-    i(['grok:confirmed'], { state: 'closed', closed_at: '2026-12-23T00:00:00Z' }),
+    i(['grok:confirmed', 'grok:missed-by-review'], { state: 'closed', state_reason: 'completed', closed_at: '2026-12-21T00:00:00Z' }),
+    i(['grok:confirmed'], { state: 'closed', state_reason: 'completed', closed_at: '2026-12-23T00:00:00Z' }),
+    i(['grok:confirmed'], { state: 'closed', state_reason: 'not_planned', closed_at: '2026-12-20T01:00:00Z' }),
     i(['grok:confirmed']),
     i(['grok:false-alarm']),
     i([]),
     { labels: [{ name: 'bug' }], state: 'open' }, // not Grok's
     { ...i([]), pull_request: {} }, // a PR, not a finding
   ]);
-  assert.deepEqual(s, { total: 5, confirmed: 3, falseAlarm: 1, untriaged: 1, missed: 1, fixed: 2, medianDays: 1 });
+  // not_planned is not a fix; median of 1 and 3 days is 2.
+  assert.deepEqual(s, { total: 6, confirmed: 4, falseAlarm: 1, untriaged: 1, missed: 1, fixed: 2, medianDays: 2 });
   const text = renderScore(s);
-  assert.match(text, /hit rate: 75 %/);
-  assert.match(text, /median time to fix: 1 days/);
+  assert.match(text, /hit rate: 80 %/);
+  assert.match(text, /median time to fix: 2 days/);
   assert.match(renderScore(score([])), /hit rate: n\/a/);
+});
+
+test('only the bot\'s own marker comment is edited', async () => {
+  const fake = { id: 1, user: { login: 'matfelhau' }, body: `${MARKER} copied` };
+  const real = { id: 2, user: { login: BOT }, body: `${MARKER}\nqueue` };
+  assert.equal(ownComment([fake, real]).id, 2);
+  assert.equal(ownComment([fake]), undefined);
+});
+
+test('merged PRs are paged through the whole window, not just the first 50', async () => {
+  const since = Date.parse('2026-12-17T00:00:00Z');
+  const pr = (n, merged, updated) => ({ number: n, merged_at: merged, updated_at: updated });
+  const recent = '2026-12-19T00:00:00Z';
+  const page1 = Array.from({ length: 100 }, (_, k) => pr(k, k % 2 ? recent : null, recent));
+  const page2 = [pr(200, recent, recent), pr(201, '2026-12-10T00:00:00Z', '2026-12-10T00:00:00Z')];
+  const asked = [];
+  const got = mergedSince((p) => (asked.push(p), p === 1 ? page1 : p === 2 ? page2 : []), since);
+  assert.equal(got.length, 51);
+  assert.ok(got.some((x) => x.number === 200));
+  assert.deepEqual(asked, [1, 2]);
+});
+
+test('conflicting labels count once, and missed-by-review alone counts as untriaged', () => {
+  const i = (labels) => ({ labels: ['from:grok', ...labels].map((name) => ({ name })), state: 'open', created_at: '2026-12-20T00:00:00Z' });
+  const s = score([i(['grok:confirmed', 'grok:false-alarm']), i(['grok:missed-by-review'])]);
+  // false-alarm wins over confirmed; an issue with only missed-by-review is not triaged yet.
+  assert.deepEqual({ c: s.confirmed, f: s.falseAlarm, u: s.untriaged, m: s.missed }, { c: 0, f: 1, u: 1, m: 0 });
+  assert.equal(s.confirmed + s.falseAlarm + s.untriaged, s.total);
+});
+
+test('render includes the score block when given', () => {
+  const text = render({ review: [], post: [], spec: [] }, '2026-12-20T12:00:00Z', score([]));
+  assert.match(text, /Grok score/);
 });
