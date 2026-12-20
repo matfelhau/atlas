@@ -675,6 +675,9 @@ function change(key, value) {
     // Demospillet finnes bare i minnet: innstillinger for det lagres aldri, ellers arves de av et ekte spill med samme id.
     if (key === 'disabledGames' && Array.isArray(value)) value = GameIds.cleanDisabledGames(value, demo.CUSTOM_GAMES.map((g) => g.id), CustomGames.cleanCustomGames(store.data.customGames, builtIn));
     if (!settings.write(store.data, key, value)) return;
+    if (key === 'scanner' && !value) {
+      for (const s of Object.values(scanners)) s.cancelPending();
+    }
     // Start minimised endrer argumentene til en allerede slått på oppstart.
     if (key === 'gameServers') rebuildGames();
     if (key === 'startMinimised') applyLogin(app.getLoginItemSettings().openAtLogin, value);
@@ -1064,9 +1067,12 @@ ipcMain.handle('read-dex', async (_e, gameId) => {
   if (!tracker?.running.has(gameId)) return fail(`${game.name} is not running.`);
   if (!scanner) return fail('The scanner is not available.');
   if (scanner.busy) return fail('The scanner is busy. Try again in a moment.');
+  const session = scanner.session;
   const frame = await captureWindow(c.window);
+  if (session !== scanner.session) return fail('Screen reading cancelled.');
   if (!frame) return fail('Could not find the game window.');
   const read = await scanner.once('dexHome', frame);
+  if (session !== scanner.session) return fail('Screen reading cancelled.');
   if (!read) return fail('The scanner is busy. Try again in a moment.');
   const out = Dex.applyRead(store.data.dex, game, ScanHud.parseDexHome(read.text, read.words, c.categories), Date.now());
   if (!out) return fail('Could not read this screen.');

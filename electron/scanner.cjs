@@ -67,6 +67,7 @@ class Scanner {
     this.cost = null; // { capture, total, at }: ms brukt på siste sjekk (Scanner › Health)
     this.busy = false;
     this.inTick = false;
+    this.session = 0;
     this.sig = null; // hvordan panelet så ut ved forrige sjekk
     this.read = false; // om det bildet allerede er lest
     this.last = null; // siste vellykkede skanning, vises i innstillingene
@@ -110,6 +111,14 @@ class Scanner {
     this.timer = null;
   }
 
+  // Revocation invalidates pending work even if reading is re-enabled before it finishes.
+  cancelPending() {
+    this.session++;
+    this.sig = null;
+    this.areaSig = {};
+    this.state = {};
+  }
+
   schedule() {
     this.timer = setTimeout(async () => {
       try {
@@ -141,9 +150,10 @@ class Scanner {
   }
 
   async text(bgra, w, h, mode, psm) {
+    const session = this.session;
     const out = await this.ocr(this.encode(img.binarize(bgra, w, h, mode), w, h), psm);
-    // Abort the whole tick, including idle readers, before they can use or log the result.
-    if (this.inTick && !this.enabled()) throw new Error('Screen reading disabled');
+    // Manual reads have their own game checks. Only automatic reads use enabled().
+    if (session !== this.session || (this.inTick && !this.enabled())) throw new Error('Screen reading cancelled');
     if (this.collect && Array.isArray(this.ocr.words)) this.collect.push(...this.ocr.words);
     return out;
   }
@@ -159,8 +169,9 @@ class Scanner {
     this.inTick = true;
     try {
       const started = Date.now();
+      const session = this.session;
       const frames = (await this.capture()) || [];
-      if (!this.enabled()) return null;
+      if (session !== this.session || !this.enabled()) return null;
       this.cost = { capture: Date.now() - started, total: null, at: now, started };
       for (const frame of frames) {
         const { width: W, height: H } = frame;
@@ -328,9 +339,11 @@ class Scanner {
     if (this.busy) return none('The scanner is busy. Try again in a moment.');
     const L = this.layout;
     if (!active(L).length) return none(`Nothing to read. The ${this.game.short} readers are off.`);
+    const session = this.session;
     this.busy = true;
     try {
       const frames = (await this.capture()) || [];
+      if (session !== this.session) return none('Screen reading cancelled.');
       for (const frame of frames) {
         const { width: W, height: H } = frame;
         const hr = img.rect(W, H, L.regions.head);
@@ -349,6 +362,7 @@ class Scanner {
       }
       return none(`Nothing to read. Open a character screen in ${this.game.short}.`);
     } catch {
+      if (session !== this.session) return none('Screen reading cancelled.');
       return none(`Nothing to read. Open a character screen in ${this.game.short}.`);
     } finally {
       this.busy = false;
@@ -359,6 +373,7 @@ class Scanner {
   // Gir { text, words } eller null mens skanneren er opptatt. Kaller aldri onRead og lagrer ingenting.
   async once(key, frame, mode = 'bright', psm = '6') {
     if (this.busy) return null;
+    const session = this.session;
     this.busy = true;
     const words = [];
     this.collect = words;
@@ -366,6 +381,9 @@ class Scanner {
       const rect = img.rect(frame.width, frame.height, this.layout.regions[key]);
       const text = await this.text(crop(frame, rect), rect.width, rect.height, mode, psm);
       return { text, words };
+    } catch (error) {
+      if (session !== this.session) return null;
+      throw error;
     } finally {
       this.collect = null;
       this.busy = false;
