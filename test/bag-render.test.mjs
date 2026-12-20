@@ -33,7 +33,7 @@ test('three stats: items read, short for your plan, to check', async () => {
 
 test('status chips: Short n is down, Enough up, the rest plain; Read chips and the date', async () => {
   const html = await render(page, { ...base, rows }, 'BagView');
-  assert.match(html, /<span class="chip down">Short 15<\/span>/);
+  assert.match(html, /<span class="chip strong">Short 15<\/span>/);
   assert.match(html, /<span class="chip up">Enough<\/span>/);
   assert.match(html, /<span class="chip">Not read<\/span>/);
   assert.match(html, /<span class="chip">Not needed<\/span>/);

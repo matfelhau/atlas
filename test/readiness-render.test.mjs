@@ -54,7 +54,7 @@ test('unowned characters appear only with the toggle on, with Not owned and Add 
   assert.match(on, /role="switch" aria-checked="true"/);
 });
 
-test('a wishlisted row shows On wishlist and the pull line, short pulls in chip down', async () => {
+test('a wishlisted row shows On wishlist and the pull line, short pulls in chip strong, never red', async () => {
   const props = { ...base, include: true, wish: ['x'] };
   const fine = await render(page, { ...props, pulls: { x: { id: 'x', best: 74, worst: 180, short: 0 } } }, 'ReadinessView');
   assert.match(fine, /<span class="chip">On wishlist<\/span>/);
@@ -62,7 +62,7 @@ test('a wishlisted row shows On wishlist and the pull line, short pulls in chip 
   assert.equal(fine.includes('pulls short'), false);
   assert.equal(fine.includes('Add to wishlist'), false);
   const short = await render(page, { ...props, pulls: { x: { id: 'x', best: 74, worst: 180, short: 12 } } }, 'ReadinessView');
-  assert.match(short, /<span class="chip down">12 pulls short<\/span>/);
+  assert.match(short, /<span class="chip strong">12 pulls short<\/span>/);
   const nosav = await render(page, { ...props, hasSavings: false, pulls: {} }, 'ReadinessView');
   assert.match(nosav, /On wishlist/);
   assert.equal(nosav.includes('Best '), false);
