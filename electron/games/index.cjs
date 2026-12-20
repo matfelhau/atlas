@@ -30,6 +30,7 @@
 //   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
 //                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
 //   exploration               { area, areas, reader: false, kinds: [{ id, label }] }: the counters typed per area on Progress › Exploration (spec 71). Valgfri.
+//   weeklyCaps                [{ id, name, max: number | null, checklist?: id of a weekly checklist item }]: things the game limits per week, shown under the lane in Reset lanes (spec 141). 1 to 8. max stays null until confirmed. Valgfri; krever checklist. Se electron/weeklycaps.cjs.
 //   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
 //   endgameRead               { [navn i resets]: { label, depth: 'floor-chamber' | 'act', starsMax: null | 1-99, slots?: [lagplasser] } }: hva resultatskjermen til en endgame-modus viser (idé 100, se scan/genshin-hud.cjs parseEndgame). Valgfri.
@@ -40,6 +41,7 @@
 //   doubleDrops  Optional official domain or ley line notices. See doubledrops.cjs.
 const DoubleDrops = require('../doubledrops.cjs');
 const { validateChecklist } = require('../checklist.cjs');
+const { validateConfig: validateWeeklyCaps } = require('../weeklycaps.cjs');
 const { validateConfig: validatePasses } = require('../passes.cjs');
 const { validateConfig: validateCheckin } = require('../checkin.cjs');
 const { validateConfig: validateCooldowns } = require('../cooldowns.cjs');
@@ -249,6 +251,10 @@ function validate(g) {
   if (g.doubleDrops !== undefined) {
     if (!g.checklist?.reset) bad('doubleDrops requires checklist.reset');
     DoubleDrops.validateConfig(g.doubleDrops, bad);
+  }
+  if (g.weeklyCaps !== undefined) {
+    if (!g.checklist) bad('weeklyCaps needs a checklist');
+    validateWeeklyCaps(g.weeklyCaps, g.checklist, bad);
   }
   if (g.passes !== undefined) validatePasses(g.passes, g, bad);
   if (g.checkin !== undefined) validateCheckin(g.checkin, bad);

@@ -704,6 +704,16 @@ module.exports.charNotes = function charNotes(now = Date.now()) {
   return { genshin: { tiers, notes: { furina: { text: 'Plays every team I have. Stop at C2.', at: now } } } };
 };
 
+// Weekly caps for Reset lanes (spec 141): sample reads for the ZZZ rows, ids from the game file. The limits are demo values only
+// and are never copied into the game file. In memory only: the renderer has no way to write reads.
+module.exports.weeklyCaps = (now = Date.now()) => {
+  const { gameWeek } = require('./checklist.cjs');
+  const zzz = require('./games/zzz.cjs');
+  const read = (value, max) => ({ value, max, at: now, conf: 92 });
+  return { zzz: { week: gameWeek(now, zzz.checklist.reset, 1), reads: {
+    bounty: read(8, 8), 'hollow-zero': read(6000, 10000), hunt: read(1, 3), ridu: read(600, 800) } } };
+};
+
 // Endgame results for Progress › Endgame › Results (idea 100), in the form electron/endgame-log.cjs stores: three Spiral Abyss cycles
 // (two full clears read with high confidence, then this cycle's 33 of 36 that is unsure) and one Theater act. Teams are the demo teams.
 // Only in memory (withDemoData), never stored: set-endgame-run refuses a change while these rows are shown.
@@ -815,6 +825,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.seasonBoard?.['petit-planet'])) out.seasonBoard = { ...(data?.seasonBoard || {}), ...module.exports.seasonBoard(now) };
   if (empty(data?.sessionPlan)) out.sessionPlan = module.exports.sessionPlan();
   if (empty(data?.homeJournal?.['petit-planet'])) out.homeJournal = { ...(data?.homeJournal || {}), 'petit-planet': module.exports.homeJournal(now) };
+  if (empty(data?.weeklyCaps?.zzz?.reads)) out.weeklyCaps = { ...(data?.weeklyCaps || {}), ...module.exports.weeklyCaps(now) };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };

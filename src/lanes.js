@@ -6,6 +6,7 @@ import { build, open, listed } from './events.js';
 import expiring from '../electron/expiring.cjs';
 import { nextReset, items } from './checklist.js';
 import { withPhases } from './banners.js';
+import { capRows } from './weeklyCaps.js';
 import { gameEvents, resetEvents, startOfDay, clock, DAY } from './time.js';
 
 export const WINDOW_DAYS = 14;
@@ -47,9 +48,10 @@ function rows(bars) {
 
 const DEADLINE = new Set(['banner-end', 'event', 'claim', 'shop', 'patch', 'reset']);
 
-// Ett spor: { game, bars, marks, daily, empty }.
+// Ett spor: { game, bars, marks, daily, caps, empty }.
 //  bars:  bannerfelt { from, to (indeks, inklusiv), label, row, cutStart, cutEnd }
 //  marks: merker per dag { index, day, items: [{ kind, label, at? }] } (banner-end, event, patch, reset)
+//  caps:  ukentlige tak (spec 141), rader fra capRows(); tomt for spill uten weeklyCaps
 //  daily: klokkeslett for daglig nullstilling (lokalt), eller null. Vises som tekst, regnes ikke som frist.
 export function lane(game, state, now, win = windowOf(now)) {
   const n = win.days.length;
@@ -93,7 +95,8 @@ export function lane(game, state, now, win = windowOf(now)) {
   const d = items(game).find((i) => i.kind === 'daily');
   const dailyAt = d ? nextReset(win.from - 1, d.reset) : null;
   const list2 = [...marks.values()].sort((a, b) => a.index - b.index);
-  return { game, bars, marks: list2, daily: dailyAt === null ? null : clock(dailyAt), empty: !bars.length && !list2.length && dailyAt === null };
+  const caps = capRows(game, state?.weeklyCaps, state?.checklist?.checks, now);
+  return { game, bars, marks: list2, daily: dailyAt === null ? null : clock(dailyAt), caps, empty: !bars.length && !list2.length && dailyAt === null && !caps.length };
 }
 
 // Alle spor + travle dager (2 eller flere spill med frist samme dag).

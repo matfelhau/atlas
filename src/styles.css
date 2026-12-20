@@ -1461,6 +1461,11 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .lanes-sw.busy { background: color-mix(in srgb, var(--neg) 20%, transparent); }
 .lanes-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; }
 .lanes-note .chip { margin-top: 0; }
+/* Spec 141: weekly caps under a lane, in column 2 of .lanes-row (full width under 900 px) */
+.lanes-caps { grid-column: 2; display: grid; gap: 4px; padding-bottom: 8px; font-variant-numeric: tabular-nums; }
+.lanes-caps .kv-row { padding: 0; }
+.lanes-caps .meter { flex: 1; min-width: 40px; }
+@media (max-width: 900px) { .lanes-caps { grid-column: 1 / -1; } }
 @media (max-width: 900px) { .lanes-row { grid-template-columns: 44px 1fr; } .lanes-game > span:last-child { display: none; } }
 
 /* Idea 44: Today, streak warning */
