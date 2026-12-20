@@ -66,6 +66,7 @@ class Scanner {
     this.state = {}; // tilstand som lesingene uten karakterskjerm (layout.idle) husker mellom sjekkene
     this.cost = null; // { capture, total, at }: ms brukt på siste sjekk (Scanner › Health)
     this.busy = false;
+    this.inTick = false;
     this.sig = null; // hvordan panelet så ut ved forrige sjekk
     this.read = false; // om det bildet allerede er lest
     this.last = null; // siste vellykkede skanning, vises i innstillingene
@@ -141,6 +142,8 @@ class Scanner {
 
   async text(bgra, w, h, mode, psm) {
     const out = await this.ocr(this.encode(img.binarize(bgra, w, h, mode), w, h), psm);
+    // Abort the whole tick, including idle readers, before they can use or log the result.
+    if (this.inTick && !this.enabled()) throw new Error('Screen reading disabled');
     if (this.collect && Array.isArray(this.ocr.words)) this.collect.push(...this.ocr.words);
     return out;
   }
@@ -153,9 +156,11 @@ class Scanner {
     this.seen = false;
     if (!this.enabled() || !active(L).length) return null; // a layout without a switched-on reader never captures
     this.busy = true;
+    this.inTick = true;
     try {
       const started = Date.now();
       const frames = (await this.capture()) || [];
+      if (!this.enabled()) return null;
       this.cost = { capture: Date.now() - started, total: null, at: now, started };
       for (const frame of frames) {
         const { width: W, height: H } = frame;
@@ -208,6 +213,7 @@ class Scanner {
       return null;
     } finally {
       if (this.cost?.started) { const { started, ...c } = this.cost; this.cost = { ...c, total: Date.now() - started }; }
+      this.inTick = false;
       this.busy = false;
     }
   }
