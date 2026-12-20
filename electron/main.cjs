@@ -133,8 +133,14 @@ let pending = new Map(); // holdte varsler (nøkkel -> hendelse), i minnet; avle
 let errors = null; // lokal feil- og krasjlogg (errors.json), se electron/errorlog.cjs
 const logError = (kind, err, where = '') => {
   console.error(kind, where, err);
-  try { errors?.log(kind, err, where); } catch { /* loggen må aldri krasje appen */ }
+  try { ErrorLog.logAndNotify(errors, pushSoon, kind, err, where); } catch { /* loggen må aldri krasje appen */ }
 };
+// Én state-push 2 sekunder etter en ny feil; feil i mellomtiden deler den (footerens feilteller).
+let errorPush = null;
+function pushSoon() {
+  if (errorPush) return;
+  errorPush = setTimeout(() => { errorPush = null; try { push(); } catch { /* ignorer */ } }, 2000);
+}
 process.on('uncaughtException', (e) => logError('main', e));
 process.on('unhandledRejection', (e) => logError('promise', e, 'main'));
 const STARTED = Date.now(); // økter som sluttet før appstart varsles ikke
@@ -272,6 +278,7 @@ function state() {
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
     app: { platform: process.platform, version: app.getVersion(), data: store.file, packaged: app.isPackaged, recovered: store.recovered },
+    health: SHOT ? demo.health(Date.now()) : { bannersAt: banners?.checkedAt ?? null, newErrors: ErrorLog.newSince(errors?.list, settings.read(store.data).errorsSeenAt) }, // footerens statuslinje, aldri lagret (idé 169)
     backups, // automatiske og manuelle backuper, nyeste først (electron/backup.cjs)
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
@@ -1294,9 +1301,9 @@ ipcMain.handle('installed:add', (_e, rows) => {
 ipcMain.handle('check-update', () => updater?.check());
 ipcMain.handle('install-update', () => updater?.install());
 // Feilloggen: rendereren melder feil (validert i errorlog.cjs), Settings leser og tømmer.
-ipcMain.handle('log-error', (_e, kind, message, stack, where) => (['renderer', 'render', 'promise'].includes(kind) ? errors?.log(kind, { message, stack }, where) : false));
+ipcMain.handle('log-error', (_e, kind, message, stack, where) => ErrorLog.logRendererError(errors, pushSoon, kind, message, stack, where));
 ipcMain.handle('errors', () => errors?.list || []);
-ipcMain.handle('clear-errors', () => { errors?.clear(); return true; });
+ipcMain.handle('clear-errors', () => { errors?.clear(); push(); return true; });
 ipcMain.handle('open-data-folder', () => shell.showItemInFolder(store.file));
 // Idea 78: eksport og import (logikken ligger i electron/transfer.cjs).
 const MAX_IMPORT = 50 * 1024 * 1024;

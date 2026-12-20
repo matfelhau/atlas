@@ -18,6 +18,7 @@ export const CHANGELOG = [
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
       { type: 'improved', area: 'Games', text: 'Stamina moves to a slim strip at the top of Home, one small card per game' },
       { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
+      { type: 'new', area: 'Settings and data', text: 'The footer shows your last backup, when banners were checked, the scanner state and new errors' },
     ],
   },
   {

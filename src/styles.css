@@ -1825,7 +1825,8 @@ button.chip { margin-top: 0; }
 .app-footer a:hover, .app-footer a.on { color: var(--text); }
 .app-footer .text-btn { width: auto; }
 .foot-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--select); vertical-align: middle; }
-.foot-status { margin-left: auto; }
+.foot-health { display: flex; align-items: center; gap: 20px; margin-left: auto; }
+@media (max-width: 1000px) { .foot-status.quiet { display: none; } }
 .foot-status.pos { color: var(--pos); }
 .foot-status.neg { color: var(--neg); }
 .wn-layout { display: grid; grid-template-columns: 200px 1fr; gap: 32px; align-items: start; }
