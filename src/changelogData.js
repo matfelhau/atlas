@@ -18,6 +18,7 @@ export const CHANGELOG = [
     items: [
       { type: 'new', area: 'Characters', text: 'Follow a Genshin artifact to see how its substats change as you level it' },
       { type: 'improved', area: 'Games', text: 'Star Rail characters show as portrait cards like Genshin, and a click marks them owned' },
+      { type: 'new', area: 'Characters', text: 'Undo removing a Star Rail character from your collection right after you click it' },
       { type: 'fixed', area: 'Look and feel', text: 'The notification bell opens its panel again, also with larger text and an update waiting' },
       { type: 'fixed', area: 'Stats and records', text: 'Panels on Overview and Sessions no longer overlap, and All time looks right with little play' },
       { type: 'improved', area: 'Look and feel', text: 'Search fields and the notification bell work better with keyboard and screen readers' },
