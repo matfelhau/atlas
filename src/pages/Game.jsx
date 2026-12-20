@@ -19,6 +19,7 @@ import { build as buildEvents } from '../events.js';
 import Spending from './Spending.jsx';
 import Luck from './Luck.jsx';
 import Odds from './Odds.jsx';
+import PullPlan from './PullPlan.jsx';
 import Goals from './Goals.jsx';
 import GameAchievements from './GameAchievements.jsx';
 import Exploration from './Exploration.jsx';
@@ -43,14 +44,17 @@ import PatchChanges from './PatchChanges.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
+import { closedFor, toggleSection } from '../sideMenu.js';
+import shared from '../../electron/sidemenu.cjs';
 import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 import { listIsDemo, wishlistReal } from '../wishlistSync.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
+const { withClosed } = shared;
 
-export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setLoadout, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -60,6 +64,11 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
   const menu = menuFor(game, feats, counts);
   const { item: entry, view, section } = pick(menu, route);
   const current = entry?.key || 'overview';
+  const closedMenu = closedFor(state.settings?.menuClosed, game.id);
+  const toggleMenu = (key) => {
+    const next = withClosed(state.settings?.menuClosed, game.id, toggleSection(menu, closedMenu, key));
+    if (next) window.atlas.setSetting('menuClosed', next);
+  };
   // Gamle fane-ruter (#/game/<id>/banners osv.) flyttes til ny plass.
   useEffect(() => { if (route.redirect) location.replace(route.redirect); }, [route.redirect]);
   // Husk siste side i dette spillet (Jump back in på Overview). Karakterside og oversikt huskes ikke.
@@ -91,7 +100,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       </header>
 
       <div className="ws">
-        <SideMenu menu={menu} current={current} label={`${game.name} sections`} />
+        <SideMenu menu={menu} current={current} label={`${game.name} sections`} closed={closedMenu} onToggle={toggleMenu} />
         <div className="ws-body">
           {entry && <div className="ws-head"><h2>{entry.label}</h2></div>}
           {entry?.views.length > 0 && (
@@ -143,7 +152,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
           link={id => setGear(game.id, { link: id })} reject={id => setGear(game.id, { reject: id })}
           game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} pieces={state.gear?.[game.id]?.pieces || []} runs={state.gear?.[game.id]?.runs || []} removePiece={(id) => setGear(game.id, { removePiece: id })} removeRun={(at) => setGear(game.id, { removeRun: at })} />
       ) : current === 'teams' ? (
-        <Teams gameId={game.id} builds={state.builds?.[game.id]} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)} />
+        <Teams gameId={game.id} builds={state.builds?.[game.id]} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)}
+          gear={game.gear} loadouts={state.loadouts?.[game.id]} pieces={state.gear?.[game.id]?.pieces || []} setLoadout={(slot, value) => setLoadout(game.id, slot, value)} sample={!!state.sampleTeams?.[game.id]} />
       ) : current === 'versions' && view === 'recap' ? (
         <Recap game={game} state={state} feats={feats} currency={mod?.events?.currency} />
       ) : current === 'versions' ? (
@@ -172,6 +182,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
         <Luck game={game} value={state.pulls?.[game.id]} />
       ) : current === 'pulls' && view === 'odds' ? (
         <Odds game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wish={wish} />
+      ) : current === 'pulls' && view === 'pair' ? (
+        <PullPlan game={game} mod={mod} value={state.pulls?.[game.id]} settings={state.savings?.[game.id]} wish={wish} demoPulls={(state.pullsDemo || []).includes(game.id)} wishlistDemo={(state.wishlistDemo || []).includes(game.id)} />
       ) : current === 'pulls' && view === 'pity' ? (
         <div className="pulls-cols"><PullsColumn game={game} value={state.pulls?.[game.id]} save={(v, typed) => setPulls(game.id, v, typed)} /></div>
       ) : current === 'pulls' && view === 'reruns' ? (

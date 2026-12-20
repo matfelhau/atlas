@@ -21,6 +21,7 @@ import ContextMenu, { openMenu } from './ContextMenu.jsx';
 import { gameMenu } from './contextmenu.js';
 import { menuFor } from './workspace.js';
 import { readProfile, profileView } from './profile.js';
+import Loadouts from '../electron/loadouts.cjs';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
@@ -219,6 +220,13 @@ export default function App() {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
   };
+  const applyLoadout = Loadouts.applyLoadout;
+  const setLoadout = (gameId, slot, value) => {
+    const loadouts = applyLoadout(state.loadouts, state.games.map((g) => g.id), gameId, slot, value);
+    if (!loadouts) return;
+    setState({ ...state, loadouts });
+    window.atlas.setLoadout(gameId, slot, value);
+  };
   const setEvents = (gameId, value) => {
     const events = applyEvents(state.events, state.games.map((g) => g.id), gameId, value);
     if (events) setState({ ...state, events });
@@ -228,20 +236,6 @@ export default function App() {
     const next = applyCheck(state.checklist, state.games, gameId, itemId, checked, Date.now());
     if (next) setState({ ...state, checklist: next, sessionPlan: stampCheck(state.sessionPlan, state.games, gameId, itemId, checked, Date.now()) });
     window.atlas.setCheck(gameId, itemId, checked);
-  };
-  // Flere avkrysninger i ett steg ("Mark all done" i Do now): hver bygger på forrige, så ingen går tapt.
-  const setCheckMany = (gameId, itemIds) => {
-    const now = Date.now();
-    let checklist = state.checklist;
-    let sessionPlan = state.sessionPlan;
-    for (const id of itemIds) {
-      const next = applyCheck(checklist, state.games, gameId, id, true, now);
-      if (!next) continue;
-      checklist = next;
-      sessionPlan = stampCheck(sessionPlan, state.games, gameId, id, true, now);
-      window.atlas.setCheck(gameId, id, true);
-    }
-    setState({ ...state, checklist, sessionPlan });
   };
   const setHomeJournal = (gameId, list) => {
     const homeJournal = applyHomeJournal(state.homeJournal, state.games, gameId, list);
@@ -400,7 +394,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} resets={settingsResets(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setLoadout={setLoadout} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (
@@ -412,7 +406,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
         )}
         </ErrorBoundary>
       </main>

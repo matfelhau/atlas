@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addPull, combined, pityStatus, recent, stats, totalPulls, itemPlural } from '../pulls.js';
+import { addPull, typedForLog, combined, pityStatus, recent, stats, totalPulls, itemPlural } from '../pulls.js';
 
 const pct = (r) => (r === null ? '–' : `${Math.round(r * 100)}%`);
 const avg = (a) => (a === null ? '–' : Math.round(a));
@@ -71,7 +71,7 @@ export function Column({ game, value = {}, save }) {
         <button className="btn" aria-pressed={add} onClick={() => { setAdd(!add); setEdit(false); }}>Add {rank}</button>
       </div>
       {edit && <EditForm cfg={cfg} value={value} save={(v, typed) => { save(v, typed); setEdit(false); }} />}
-      {add && <AddForm cfg={cfg} value={value} save={(v) => { save(v); setAdd(false); }} />}
+      {add && <AddForm cfg={cfg} value={value} save={(v, typed) => { save(v, typed); setAdd(false); }} />}
     </section>
   );
 }
@@ -83,12 +83,12 @@ function EditForm({ cfg, value, save }) {
   const submit = () => save({ ...value, wallet: { currency: num(d.currency), items: num(d.items) }, pity: Object.fromEntries(Object.entries(d.pity).map(([k, v]) => [k, num(v)])), guaranteed: d.guaranteed }, typed);
   return (
     <div className="pulls-form">
-      <label className="muted">{cfg.currency}<input className="search" type="number" min="0" value={d.currency} onChange={(e) => { touch('currency'); setD({ ...d, currency: e.target.value }); }} /></label>
-      <label className="muted">{itemPlural(cfg.item)}<input className="search" type="number" min="0" value={d.items} onChange={(e) => { touch('items'); setD({ ...d, items: e.target.value }); }} /></label>
+      <label className="muted">{cfg.currency}<input className="search" type="number" min="0" value={d.currency} onChange={(e) => { touch('wallet.currency'); setD({ ...d, currency: e.target.value }); }} /></label>
+      <label className="muted">{itemPlural(cfg.item)}<input className="search" type="number" min="0" value={d.items} onChange={(e) => { touch('wallet.items'); setD({ ...d, items: e.target.value }); }} /></label>
       {cfg.banners.map((b) => (
         <div key={b.id} className="pulls-form-row">
-          <label className="muted">{b.name} pity<input className="search" type="number" min="0" max={b.hard - 1} value={d.pity[b.id] ?? ''} onChange={(e) => setD({ ...d, pity: { ...d.pity, [b.id]: e.target.value } })} /></label>
-          {b.guarantee && <label className="muted"><input type="checkbox" checked={!!d.guaranteed[b.id]} onChange={(e) => setD({ ...d, guaranteed: { ...d.guaranteed, [b.id]: e.target.checked } })} /> Guaranteed</label>}
+          <label className="muted">{b.name} pity<input className="search" type="number" min="0" max={b.hard - 1} value={d.pity[b.id] ?? ''} onChange={(e) => { touch(`pity.${b.id}`); setD({ ...d, pity: { ...d.pity, [b.id]: e.target.value } }); }} /></label>
+          {b.guarantee && <label className="muted"><input type="checkbox" checked={!!d.guaranteed[b.id]} onChange={(e) => { touch(`guaranteed.${b.id}`); setD({ ...d, guaranteed: { ...d.guaranteed, [b.id]: e.target.checked } }); }} /> Guaranteed</label>}
         </div>
       ))}
       <button className="btn primary" onClick={submit}>Save</button>
@@ -109,7 +109,7 @@ function AddForm({ cfg, value, save }) {
       <select className="search" value={e.won} onChange={(x) => setE({ ...e, won: x.target.value })}>
         <option value="">Guaranteed or unknown</option><option value="won">Won 50/50</option><option value="lost">Lost 50/50</option>
       </select>
-      <button className="btn primary" disabled={!next} onClick={() => save(next)}>Add</button>
+      <button className="btn primary" disabled={!next} onClick={() => save(next, typedForLog(next, entry))}>Add</button>
     </div>
   );
 }

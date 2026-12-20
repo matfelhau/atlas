@@ -4,7 +4,7 @@ import shared from '../electron/round.cjs';
 import { railGames } from './shelf.js';
 import { overview } from './checklist.js';
 
-export const { MAX_ORDER, finished, current } = shared;
+export const { MAX_ORDER, finished, current, forToday } = shared;
 export const MAX_TASKS = 5;
 
 const pad = (n) => String(n).padStart(2, '0');

@@ -11,10 +11,8 @@ import Calendar from '../Calendar.jsx';
 import EventRewards from './EventRewards.jsx';
 import Lanes from './Lanes.jsx';
 import VersionDiary from '../VersionDiary.jsx';
-import ChecklistCard from '../ChecklistCard.jsx';
-import DoNow from '../DoNow.jsx';
+import TodayList from '../TodayList.jsx';
 import StaminaStrip from '../StaminaStrip.jsx';
-import RoundCard from '../RoundCard.jsx';
 import BusyDay from '../BusyDay.jsx';
 import { Toggle } from '../settingsParts.jsx';
 import { busyDay, isOn } from '../busyDay.js';
@@ -42,7 +40,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -153,19 +151,17 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         <>
           {!busy && <StaminaStrip state={state} setStamina={setStamina} disabled={editing} />}
           <div className="home-urgent">
-            {busy ? <BusyDay state={state} setCheck={setCheck} setEvents={setEvents} setCheckin={setCheckin} /> : <DoNow state={state} setPass={setPass} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} />}
+            {busy && <BusyDay state={state} setCheck={setCheck} setEvents={setEvents} setCheckin={setCheckin} />}
           </div>
           {!busy && <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
-            'streak-warning': <StreakWarning state={state} />,
+            'today-list': <TodayList state={state} setPass={setPass} setCheck={setCheck} setEvents={setEvents} />,
             welcome: <WelcomeBack state={state} setWelcome={setWelcome} />,
-            round: <RoundCard state={state} setCheck={setCheck} />,
             since: <SinceWidget state={state} />,
             next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} />,
             recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
             favourites: <FavouritesWidget state={state} toggleFavourite={toggleFavourite} />,
             status: <StatusLines state={state} />,
-            checklist: <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />,
             checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
             coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
@@ -179,20 +175,8 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
 
 /* ---------- siden sist, neste 24 timer og streak-varsel (idé 44) ---------- */
 
-// Tre widgets i Today-katalogen. Alt regnes ut når siden tegnes (src/today.js), ingen nedtelling.
+// To widgets i Today-katalogen. Alt regnes ut når siden tegnes (src/today.js), ingen nedtelling.
 const dayTime = (t) => `${fmt(t, { weekday: 'short', day: 'numeric', month: 'short' })} · ${clock(t)}`;
-
-function StreakWarning({ state }) {
-  const list = streakWarnings(state, Date.now());
-  if (!list.length) return null;
-  return (
-    <section className="widget streak-warning" role="status">
-      {list.slice(0, 2).map((w) => (
-        <div key={w.game}><b>{w.name}</b>: play today to keep your {w.days}-day streak.</div>
-      ))}
-    </section>
-  );
-}
 
 function SinceWidget({ state }) {
   const r = sinceLast(state, Date.now());
