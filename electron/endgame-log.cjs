@@ -1,10 +1,9 @@
-// Endgame result log (idea 100): one run per read of an endgame result screen, kept per game.
+// Endgame result log (ideas 100 and 157): one run per read of an endgame result screen, kept per game.
 // Shared by main (scanner and set-endgame-run) and the renderer (src/endgame.js). Pure, tested in test/endgame-log.test.cjs.
-// Stored form (store key "endgameLog"): { [gameId]: { runs: [{ at, mode, stars, starsMax, depth, conf, sure, teams }] } }, newest first.
-// The shape is generic per game: the mode is a plain string, depth is { floor, chamber } or { act } (other games add their own
-// optional fields later, see docs/specs/64.md and 66.md), teams are { [slot]: [id | null] }.
+// Stored form (store key "endgameLog"): { [gameId]: { targets: [{ id, name, attempts }], runs: [{ at, mode, stars, starsMax, depth, score, cycles, conf, sure, teams }] } }, newest first.
+// Depth is { floor, chamber }, { act } or { stage }. Teams are { [slot]: [id | null] }.
 const { UNSURE } = require('./scan-confidence.cjs');
-const { cleanTeams } = require('./teams.cjs');
+const { cleanTeams, sanitizeForGame } = require('./teams.cjs');
 
 const MAX_RUNS = 200;
 const REPEAT = 10 * 60 * 1000;
@@ -19,11 +18,12 @@ function cleanDepth(d) {
   if (!plain(d)) return undefined;
   const keys = Object.keys(d).sort().join(',');
   if (keys === 'chamber,floor' && int(d.floor, 1, 12) && int(d.chamber, 1, 3)) return { floor: d.floor, chamber: d.chamber };
+  if (keys === 'stage' && int(d.stage, 1, 99)) return { stage: d.stage };
   if (keys === 'act' && int(d.act, 1, 10)) return { act: d.act };
   return undefined;
 }
 
-// One run, or null when it is not usable. A run needs a mode and at least one of stars or depth.
+// One run, or null when it is not usable. A run needs a mode and at least one of stars, score or depth.
 function cleanRun(r) {
   if (!plain(r)) return null;
   if (typeof r.at !== 'number' || !Number.isFinite(r.at) || r.at <= 0) return null;
@@ -34,11 +34,13 @@ function cleanRun(r) {
   const conf = orNull(r.conf, (v) => int(v, 0, 100));
   if (stars === undefined || starsMax === undefined || depth === undefined || conf === undefined) return null;
   if (stars !== null && starsMax !== null && stars > starsMax) return null;
-  if (stars === null && depth === null) return null;
+  const score = int(r.score, 0, 9999999) ? r.score : null;
+  const cycles = int(r.cycles, 0, 99) ? r.cycles : null;
+  if (stars === null && depth === null && score === null) return null;
   if (typeof r.sure !== 'boolean') return null;
   const teams = r.teams === undefined || r.teams === null ? {} : plain(r.teams) ? cleanTeams(r.teams) : null;
   if (teams === null) return null;
-  return { at: r.at, mode: r.mode, stars, starsMax, depth, conf, sure: r.sure, teams };
+  return { at: r.at, mode: r.mode, stars, starsMax, depth, score, cycles, conf, sure: r.sure, teams };
 }
 
 const known = (gameIds, gameId) => Array.isArray(gameIds) && gameIds.includes(gameId);
@@ -55,9 +57,16 @@ function cleanLog(value) {
   if (!plain(value)) return out;
   for (const [gameId, e] of Object.entries(value)) {
     if (typeof gameId !== 'string' || !gameId || gameId.length > 40 || !plain(e)) continue;
-    out[gameId] = { runs: cleanRuns(e.runs) };
+    out[gameId] = { runs: cleanRuns(e.runs), targets: cleanTargets(e.targets) };
   }
   return out;
+}
+
+// Absence means the player has never started a target. An explicit empty list
+// after deleting the last one keeps sample targets hidden, even after another scan.
+function withRuns(all, gameId, runs) {
+  const entry = plain(all?.[gameId]) ? all[gameId] : {};
+  return { ...(plain(all) ? all : {}), [gameId]: { ...entry, runs } };
 }
 
 const sameDepth = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -73,10 +82,10 @@ function record(all, gameIds, gameId, read, now = Date.now()) {
   const base = cleanLog(all);
   const mine = base[gameId]?.runs || [];
   const last = mine.find((r) => r.mode === run.mode);
-  if (last && last.stars === run.stars && sameDepth(last.depth, run.depth) && now - last.at < REPEAT) return { all, status: 'unchanged' };
+  if (last && last.stars === run.stars && last.score === run.score && last.cycles === run.cycles && sameDepth(last.depth, run.depth) && now - last.at < REPEAT) return { all, status: 'unchanged' };
   // A run is identified by mode + at, so two runs of one mode never share a time: a clash moves the newer one on by 1 ms.
   while (mine.some((r) => r.mode === run.mode && r.at === run.at)) run.at += 1;
-  return { all: { ...base, [gameId]: { runs: cleanRuns([run, ...mine]) } }, status: run.sure ? 'saved' : 'unsure' };
+  return { all: withRuns(all, gameId, cleanRuns([run, ...mine])), status: run.sure ? 'saved' : 'unsure' };
 }
 
 // A change from the Results widget. value: { confirm: at, mode } sets sure on that run, { remove: at, mode } deletes it. A run is
@@ -93,7 +102,7 @@ function applyRun(all, gameIds, gameId, value) {
   const i = runs.findIndex((r) => r.at === at && r.mode === value.mode);
   if (i < 0) return null;
   const next = action === 'remove' ? runs.filter((_, k) => k !== i) : runs.map((r, k) => (k === i ? { ...r, sure: true } : r));
-  return { ...base, [gameId]: { runs: next } };
+  return withRuns(all, gameId, next);
 }
 
 // True when the log holds runs for the game. Used to decide if demo rows are shown instead.
@@ -101,4 +110,79 @@ function hasRuns(all, gameId) {
   return (cleanLog(all)[gameId]?.runs || []).length > 0;
 }
 
-module.exports = { cleanLog, cleanRun, record, applyRun, hasRuns, sureConf, MAX_RUNS, REPEAT };
+// Manual attempts (#157) are independent of scanner results.
+const MAX_TARGETS = 20;
+const MAX_ATTEMPTS = 200;
+const NAME_MAX = 60;
+const NOTE_MAX = 120;
+
+const validTime = t => Number.isSafeInteger(t) && t >= 0 && t <= 8640000000000000;
+const nameOf = text => typeof text === 'string' ? text.trim().slice(0, NAME_MAX) : '';
+
+function cleanAttempt(a) {
+  if (!plain(a) || !validTime(a.at) || typeof a.won !== 'boolean') return null;
+  const team = cleanTeams({ t: a.team }, ['t']).t;
+  const note = typeof a.note === 'string' ? a.note.trim().slice(0, NOTE_MAX) : '';
+  return { at: a.at, won: a.won, team, note };
+}
+
+function cleanTargets(list) {
+  const targets = [];
+  const seen = new Set();
+  for (const t of Array.isArray(list) ? list : []) {
+    if (!plain(t) || typeof t.id !== 'string' || !/^t\d+$/.test(t.id) || seen.has(t.id)) continue;
+    const name = nameOf(t.name);
+    if (!name) continue;
+    seen.add(t.id);
+    const attempts = (Array.isArray(t.attempts) ? t.attempts : []).map(cleanAttempt).filter(Boolean)
+      .sort((a, b) => a.at - b.at).slice(0, MAX_ATTEMPTS);
+    targets.push({ id: t.id, name, attempts });
+    if (targets.length === MAX_TARGETS) break;
+  }
+  return targets;
+}
+
+function applyTarget(all, gameIds, gameId, value, now, teams) {
+  if (!known(gameIds, gameId) || !plain(value) || Object.keys(value).length !== 1) return null;
+  const key = Object.keys(value)[0];
+  const input = value[key];
+  const entry = plain(all) && Object.hasOwn(all, gameId) && plain(all[gameId]) ? all[gameId] : {};
+  const targets = cleanTargets(entry.targets);
+  if (key === 'add') {
+    const name = nameOf(input);
+    if (!name || targets.length >= MAX_TARGETS || !validTime(now)) return null;
+    let n = now;
+    while (targets.some(t => t.id === 't' + n)) n++;
+    targets.push({ id: 't' + n, name, attempts: [] });
+  } else {
+    const id = key === 'attempt' ? input?.id : input;
+    const index = targets.findIndex(t => t.id === id);
+    if (index < 0) return null;
+    const { attempts } = targets[index];
+    if (key === 'remove') targets.splice(index, 1);
+    else if (key === 'undo') {
+      if (!attempts.length) return null;
+      attempts.pop();
+    } else if (key === 'attempt') {
+      if (!plain(input) || !plain(teams) || typeof input.slot !== 'string' || !Object.hasOwn(teams, input.slot) ||
+          attempts.length >= MAX_ATTEMPTS || attempts.some(a => a.won)) return null;
+      const attempt = cleanAttempt({ at: now, won: input.won, team: teams[input.slot], note: input.note });
+      // Undo pops the latest entry. Do not backdate an attempt or fabricate a later time.
+      if (!attempt || (attempts.length && attempt.at < attempts.at(-1).at)) return null;
+      attempts.push(attempt);
+    } else return null;
+  }
+  return { ...(plain(all) ? all : {}), [gameId]: { ...entry, runs: Array.isArray(entry.runs) ? entry.runs : [], targets } };
+}
+
+// Both processes use the configured slots, including slots not yet filled in Teams.
+// Main supplies only the stored roster and its own clock.
+function saveTarget(all, games, gameId, value, now, savedTeams) {
+  const slots = games.find(g => g.id === gameId)?.firstClearSlots;
+  if (!Array.isArray(slots) || !slots.length) return null;
+  if (plain(value?.attempt) && Object.keys(value.attempt).some(k => !['id', 'won', 'slot', 'note'].includes(k))) return null;
+  const teams = cleanTeams(sanitizeForGame(games, gameId, savedTeams), slots);
+  return applyTarget(all, games.map(g => g.id), gameId, value, now, teams);
+}
+
+module.exports = { saveTarget, MAX_TARGETS, MAX_ATTEMPTS, NAME_MAX, NOTE_MAX, cleanAttempt, cleanTargets, applyTarget, cleanLog, cleanRun, record, applyRun, hasRuns, sureConf, MAX_RUNS, REPEAT };

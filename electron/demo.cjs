@@ -718,21 +718,57 @@ module.exports.charNotes = function charNotes(now = Date.now()) {
   return { genshin: { tiers, notes: { furina: { text: 'Plays every team I have. Stop at C2.', at: now } } } };
 };
 
+// Weekly caps for Reset lanes (spec 141): sample reads for the ZZZ rows, ids from the game file. The limits are demo values only
+// and are never copied into the game file. In memory only: the renderer has no way to write reads.
+module.exports.weeklyCaps = (now = Date.now()) => {
+  const { gameWeek } = require('./checklist.cjs');
+  const zzz = require('./games/zzz.cjs');
+  const read = (value, max) => ({ value, max, at: now, conf: 92 });
+  return { zzz: { week: gameWeek(now, zzz.checklist.reset, 1), reads: {
+    bounty: read(8, 8), 'hollow-zero': read(6000, 10000), hunt: read(1, 3), ridu: read(600, 800) } } };
+};
+
 // Endgame results for Progress › Endgame › Results (idea 100), in the form electron/endgame-log.cjs stores: three Spiral Abyss cycles
 // (two full clears read with high confidence, then this cycle's 33 of 36 that is unsure) and one Theater act. Teams are the demo teams.
 // Only in memory (withDemoData), never stored: set-endgame-run refuses a change while these rows are shown.
 module.exports.endgameLog = (now = Date.now()) => {
   const T = module.exports.TEAMS;
   const run = (ago, mode, stars, starsMax, depth, conf, sure, slots) => ({
-    at: now - ago, mode, stars, starsMax, depth, conf, sure, teams: Object.fromEntries(slots.map((k) => [k, [...T[k]]])),
+    at: now - ago, mode, stars, starsMax, depth, score: null, cycles: null, conf, sure, teams: Object.fromEntries(slots.map((k) => [k, [...T[k]]])),
   });
   const abyss = ['abyssA', 'abyssB'];
-  return { runs: [
+  const genshin = { runs: [
     run(2 * H, 'Spiral Abyss', 33, 36, { floor: 12, chamber: 3 }, 62, false, abyss),
     run(2 * H + 32 * DAY, 'Spiral Abyss', 36, 36, { floor: 12, chamber: 3 }, 92, true, abyss),
     run(2 * H + 63 * DAY, 'Spiral Abyss', 36, 36, { floor: 12, chamber: 3 }, 92, true, abyss),
     run(3 * H, 'Imaginarium Theater', null, null, { act: 8 }, 88, true, ['theater']),
   ].sort((a, b) => b.at - a.at) };
+
+  // Mockup values only. Space samples by whole rounds so they remain separate
+  // when the real reset calendar has started.
+  const sample = (mode, ago, values) => {
+    const every = require('./games/hsr.cjs').resets.find(r => r.name === mode).every;
+    return { ...run(ago * every * DAY, mode, null, null, null, 92, true, []), ...values };
+  };
+  const runs = [30, 33, 36, 36, 33, 36].map((stars, i) =>
+    sample('Memory of Chaos', 5 - i, { stars, starsMax: 36, cycles: [4, 3, 2, 0, 1, 0][i] }));
+  for (const mode of ['Pure Fiction', 'Apocalyptic Shadow']) {
+    [9800, 11400, 13200].forEach((score, i) => runs.push(sample(mode, 2 - i, { score })));
+  }
+  return { genshin, hsr: { runs: runs.sort((a, b) => b.at - a.at) } };
+};
+
+module.exports.firstClear = (now = Date.now()) => {
+  const team = module.exports.TEAMS.abyssA;
+  const attempts = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(now);
+    day.setDate(day.getDate() - (2 - Math.floor(i / 3)));
+    const won = i === 6;
+    const at = won ? now : day.setHours(12, i * 5, 0, 0);
+    const note = won ? 'Swapped one character, burst earlier' : i === 5 ? 'Ran out of shields in the second half' : '';
+    return { at, won, team: won ? [...team.slice(0, 3), 'yelan'] : [...team], note };
+  });
+  return { genshin: { targets: [{ id: 't0', name: 'Spiral Abyss floor 12', attempts }] } };
 };
 
 // Daily commissions and Battle Pass reads for Genshin (idea 101), as electron/daily-read.cjs stores them: 3 of 4 commissions read
@@ -783,7 +819,17 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
   if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
-  if (!require('./endgame-log.cjs').hasRuns(data?.endgameLog, 'genshin')) out.endgameLog = { ...(data?.endgameLog || {}), genshin: module.exports.endgameLog(now) };
+  const log = data?.endgameLog;
+  const { hasRuns } = require('./endgame-log.cjs');
+  for (const [id, sample] of Object.entries(module.exports.endgameLog(now))) {
+    if (hasRuns(log, id)) continue;
+    out.endgameLog ??= { ...log };
+    out.endgameLog[id] = { ...log?.[id], runs: sample.runs };
+  }
+  if (!Array.isArray(log?.genshin?.targets)) {
+    out.endgameLog ??= { ...log };
+    out.endgameLog.genshin = { ...out.endgameLog.genshin, ...module.exports.firstClear(now).genshin };
+  }
   const read = data?.dailyRead?.genshin;
   if (!read?.commissions && !read?.pass && !Object.keys(read?.held || {}).length) out.dailyRead = { ...(data?.dailyRead || {}), genshin: module.exports.dailyRead(now) };
   if (empty(data?.dex?.['petit-planet']?.cats)) out.dex = { ...(data?.dex || {}), 'petit-planet': module.exports.dex(now) };
@@ -833,6 +879,7 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.seasonBoard?.['petit-planet'])) out.seasonBoard = { ...(data?.seasonBoard || {}), ...module.exports.seasonBoard(now) };
   if (empty(data?.sessionPlan)) out.sessionPlan = module.exports.sessionPlan();
   if (empty(data?.homeJournal?.['petit-planet'])) out.homeJournal = { ...(data?.homeJournal || {}), 'petit-planet': module.exports.homeJournal(now) };
+  if (empty(data?.weeklyCaps?.zzz?.reads)) out.weeklyCaps = { ...(data?.weeklyCaps || {}), ...module.exports.weeklyCaps(now) };
   if (empty(data?.shelf)) out.shelf = module.exports.shelf(now, module.exports.nextKnown('zzz', now));
   return out;
 };

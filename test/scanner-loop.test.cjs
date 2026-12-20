@@ -669,7 +669,7 @@ test('endgame: a result summary reaches onEndgame once per picture and is logged
   await s.tick(1);
   await s.tick(2);
   assert.equal(got.length, 1);
-  assert.deepEqual(got[0], [{ mode: 'Spiral Abyss', stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 88 }, 2]);
+  assert.deepEqual(got[0], [{ mode: 'Spiral Abyss', score: null, cycles: null, stars: 36, starsMax: 36, depth: { floor: 12, chamber: 3 }, conf: 88 }, 2]);
   assert.deepEqual([log[0].char, log[0].screen, log[0].status, log[0].changed, log[0].fields, log[0].error], [null, 'endgame', 'saved', 1, ['endgame.stars', 'endgame.depth'], '']);
   assert.deepEqual(log[0].size, [W, H]);
   await s.tick(3);

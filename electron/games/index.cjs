@@ -30,9 +30,10 @@
 //   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
 //                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
 //   exploration               { area, areas, reader: false, kinds: [{ id, label }] }: the counters typed per area on Progress › Exploration (spec 71). Valgfri.
+//   weeklyCaps                [{ id, name, max: number | null, checklist?: id of a weekly checklist item }]: things the game limits per week, shown under the lane in Reset lanes (spec 141). 1 to 8. max stays null until confirmed. Valgfri; krever checklist. Se electron/weeklycaps.cjs.
 //   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
-//   endgameRead               { [navn i resets]: { label, depth: 'floor-chamber' | 'act', starsMax: null | 1-99, slots?: [lagplasser] } }: hva resultatskjermen til en endgame-modus viser (idé 100, se scan/genshin-hud.cjs parseEndgame). Valgfri.
+//   endgameRead               { [navn i resets]: { label, depth: 'floor-chamber' | 'act' | 'stage', starsMax: null | 1-99, slots?: [lagplasser], value?, scoreLabel?, cyclesLabel? } }: hva resultatskjermen til en endgame-modus viser (idé 100, se scan/genshin-hud.cjs parseEndgame). Valgfri.
 //   expiring                  [{ id, name, kind: 'claim' | 'shop', monthly: 1-28, at: '04:00 UTC+1' }]: faste månedlige frister (idé 136), vises i Reset lanes og Next 24 hours. Valgfri, kan være tom. Legges til først når den ukentlige datasjekken har bekreftet dem. Se electron/expiring.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at. Valgfri until: 'YYYY-MM-DD' = ingen ny syklus starter på eller etter den datoen.
 //   sources                   valgfritt: { [blokk]: { from: tekst på 1–200 tegn, read: 'YYYY-MM-DD' } }. Har et spill feltet, må hver av processes, patches, checklist, stamina, pulls og resets i filen ha en kilde.
@@ -40,6 +41,7 @@
 //   doubleDrops  Optional official domain or ley line notices. See doubledrops.cjs.
 const DoubleDrops = require('../doubledrops.cjs');
 const { validateChecklist } = require('../checklist.cjs');
+const { validateConfig: validateWeeklyCaps } = require('../weeklycaps.cjs');
 const { validateConfig: validatePasses } = require('../passes.cjs');
 const { validateConfig: validateCheckin } = require('../checkin.cjs');
 const { validateConfig: validateCooldowns } = require('../cooldowns.cjs');
@@ -195,8 +197,13 @@ function validate(g) {
     if (!er || typeof er !== 'object' || Array.isArray(er) || !Object.keys(er).length) bad('endgameRead must be an object keyed by a resets name');
     for (const [name, c] of Object.entries(er)) {
       if (!names.includes(name)) bad(`endgameRead.${name} is not a resets name`);
-      if (!c || typeof c.label !== 'string' || !c.label.trim()) bad(`endgameRead.${name}.label is missing`);
-      if (c.depth !== 'floor-chamber' && c.depth !== 'act') bad(`endgameRead.${name}.depth must be floor-chamber or act`);
+      if (!c || typeof c !== 'object' || Array.isArray(c)) bad(`endgameRead.${name} must be an object`);
+      for (const key of ['label', 'scoreLabel', 'cyclesLabel']) {
+        if (key !== 'label' && c[key] === undefined) continue;
+        if (c[key] !== null && (typeof c[key] !== 'string' || !c[key].trim())) bad(`endgameRead.${name}.${key} must be text or null`);
+      }
+      if (c.value !== undefined && !['score', 'stars'].includes(c.value)) bad(`endgameRead.${name}.value must be score or stars`);
+      if (!['floor-chamber', 'act', 'stage'].includes(c.depth)) bad(`endgameRead.${name}.depth must be floor-chamber, act or stage`);
       if (c.starsMax !== null && !(Number.isInteger(c.starsMax) && c.starsMax >= 1 && c.starsMax <= 99)) bad(`endgameRead.${name}.starsMax must be null or 1 to 99`);
       if (c.slots !== undefined && !(Array.isArray(c.slots) && c.slots.length <= 4 && c.slots.every((x) => typeof x === 'string' && /^[A-Za-z][A-Za-z0-9]{0,23}$/.test(x)))) bad(`endgameRead.${name}.slots must be up to 4 slot names`);
     }
@@ -254,6 +261,10 @@ function validate(g) {
   if (g.doubleDrops !== undefined) {
     if (!g.checklist?.reset) bad('doubleDrops requires checklist.reset');
     DoubleDrops.validateConfig(g.doubleDrops, bad);
+  }
+  if (g.weeklyCaps !== undefined) {
+    if (!g.checklist) bad('weeklyCaps needs a checklist');
+    validateWeeklyCaps(g.weeklyCaps, g.checklist, bad);
   }
   if (g.passes !== undefined) validatePasses(g.passes, g, bad);
   if (g.checkin !== undefined) validateCheckin(g.checkin, bad);

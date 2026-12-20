@@ -167,7 +167,8 @@ export function companionStats(rows) {
 }
 
 export function companionChoices(details, stored = []) {
-  const added = new Set(stored.map(row => row.companion));
+  // A sample row is never a personal duplicate, even after a local edit.
+  const added = new Set(stored.filter(row => !row.id?.startsWith('demo-')).map(row => row.companion));
   return Object.entries(details?.companions ?? {})
     .filter(([id]) => !added.has(Number(id)))
     .map(([id, { name, rarity }]) => ({ id: Number(id), name, rarity }))

@@ -15,7 +15,7 @@
 //   goals           { templates(characters) -> [{ id, label, blurb, ids }] } game-specific goal templates (se genshin-goals.js)
 //   records         { stats: [{ key, label, unit, value(build), piece?(relic) }] } for Hall of fame (se genshin-records.js, src/records.js); krever loadDetails
 //   updateDay       { currency } kort navn på premiumvalutaen i Update day ("primos"); uten modul brukes pulls.currency
-//   endgame         { modes, cycles } for Next cycle readiness (se genshin-endgame.js, src/endgame.js); krever loadDetails
+//   endgame         { modes, cycles } for Results. Next cycle readiness krever i tillegg loadDetails
 //   bosses          { kinds, list } for Bosses and suggested teams (se genshin-bosses.js, src/bosses.js); world bosses and element advice, official sources only
 //   roles           role keys and built level for the Gaps matrix
 //   patchChanges    { updated, versions } fra <id>-patch-changes.json: offisielle endringer per versjon (src/patchChanges.js, electron/patchchanges.cjs); krever characters
@@ -37,6 +37,7 @@ import { BOND as GENSHIN_BOND } from './genshin-bond.js';
 import { GOALS } from './genshin-goals.js';
 import { SCAN } from './genshin-scan.js';
 import { PULLS as GENSHIN_PULLS } from './genshin-pulls.js';
+import { ENDGAME as HSR_ENDGAME } from './hsr-endgame.js';
 import { PULLS as HSR_PULLS } from './hsr-pulls.js';
 import * as R from './registry.js';
 
@@ -49,6 +50,7 @@ const agents = zzz.CHARACTERS.map(c => ({ ...c, id: String(c.id) }));
 const MODULES = {
   zzz: { characters: agents, find: id => agents.find(c => c.id === id) ?? null, loadDetails: zzz.loadDetails, gear: zzzGear },
   hsr: {
+    endgame: HSR_ENDGAME,
     characters: hsr.CHARACTERS,
     find: hsr.findCharacter,
     trackSwitch: true,

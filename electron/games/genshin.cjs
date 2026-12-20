@@ -104,6 +104,7 @@ module.exports = {
   // `depth` is 'floor-chamber' ("12-3") or 'act' ("Act 8"), `starsMax` is the star total or null when stars are not read,
   // `slots` are the team slots (src/games/genshin-endgame.js) copied from Teams when a read is saved. The wording must be
   // checked on real screenshots before the reader is switched on (docs/specs/100.md, Open questions).
+  firstClearSlots: ['abyssA', 'abyssB', 'theater', 'overworld'],
   endgameRead: {
     'Spiral Abyss': { label: 'Deepest Descent', depth: 'floor-chamber', starsMax: 36, slots: ['abyssA', 'abyssB'] },
     'Imaginarium Theater': { label: 'Imaginarium Theater', depth: 'act', starsMax: null, slots: ['theater'] },

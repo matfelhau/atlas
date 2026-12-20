@@ -7,6 +7,16 @@
 
 export const CHANGELOG = [
   {
+    version: '0.1.8',
+    status: 'preview',
+    date: '2026-12-20',
+    highlights: [],
+    items: [
+      { type: 'new', area: 'Games', text: 'Track W-Engines and Bangboo in Zenless Zone Zero and mark your squad' },
+      { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
+    ],
+  },
+  {
     version: '0.1.7',
     status: 'preview',
     date: '2026-12-19',
@@ -16,6 +26,7 @@ export const CHANGELOG = [
       { title: 'Safer data', text: 'Atlas waits out locked files and keeps readable backups.' },
     ],
     items: [
+      { type: 'new', area: 'Games', text: 'Log attempts in Genshin Endgame and compare your first clear with your last failed team' },
       { type: 'new', area: 'Characters', text: 'Follow a Genshin artifact to see how its substats change as you level it' },
       { type: 'improved', area: 'Games', text: 'Star Rail characters show as portrait cards like Genshin, and a click marks them owned' },
       { type: 'fixed', area: 'Look and feel', text: 'The notification bell opens its panel again, also with larger text and an update waiting' },
@@ -30,7 +41,6 @@ export const CHANGELOG = [
       { type: 'new', area: 'Settings and data', text: 'See how much disk space Atlas uses and clear its cache without touching backups' },
       { type: 'improved', area: 'Games', text: 'The bond level page now takes its words and top level from each game, so other games can show it too' },
       { type: 'new', area: 'Stats and records', text: 'See which weekdays and hours you play, with a 1Y range for the last twelve months' },
-      { type: 'new', area: 'Games', text: 'Track W-Engines and Bangboo in Zenless Zone Zero and mark your squad' },
       { type: 'new', area: 'Games', text: 'Echo of War for Honkai: Star Rail: tick off your weekly boss runs on the Endgame page' },
       { type: 'new', area: 'Games', text: 'Log Star Rail Universe runs and track weekly points and best clears' },
       { type: 'new', area: 'Games', text: 'Enter Star Rail relics and compare substat rolls across equipped pieces in Gear' },
@@ -41,6 +51,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Home', text: 'Pull savings on the Week tab: every game\'s saved pulls side by side' },
       { type: 'new', area: 'Home', text: 'Daily round on Today: open your games one by one and see what is left in each' },
       { type: 'new', area: 'Home', text: 'Busy day switch on Today: one list of what you would lose by skipping today' },
+      { type: 'new', area: 'Home', text: 'See your Zenless Zone Zero weekly caps under its lane in Reset lanes' },
       { type: 'new', area: 'Home', text: 'The tray panel shows what to do now, one action per game, with a link to the rest' },
       { type: 'new', area: 'Games', text: 'Add your own game from a template and track its play time' },
       { type: 'new', area: 'Games', text: 'Endgame results in Genshin: stars and depth per Abyss and Theater cycle' },

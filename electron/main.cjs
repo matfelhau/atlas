@@ -38,6 +38,7 @@ const Away = require('./away.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
 const Checklist = require('./checklist.cjs');
+const WeeklyCaps = require('./weeklycaps.cjs');
 const GameProgress = require('./gameprogress.cjs');
 const progressRegions = require('../src/games/genshin-codex.json').regions;
 const progressGames = games.filter(g => g.features.includes('achievements')).map(g => g.id);
@@ -226,6 +227,7 @@ function state() {
     progressDemo: !!dd.progress,
     areasDemo: Object.keys(dd.areas || {}), // spill der distriktene er demo-data (bare i minnet, #71)
     sessionPlan: dd.sessionPlan || store.data.sessionPlan || {}, // demo-mal bare i minnet (Busy day); Sessions › Plan: mal og planer per spill (electron/sessionplan.cjs)
+    weeklyCaps: WeeklyCaps.read(dd.weeklyCaps ?? store.data.weeklyCaps, games), // ukentlige tak (spec 141); demo-lesinger bare i minnet, ingen skriving fra vinduet
     checklist: Checklist.read(store.data.checklist), // daglig/ukentlig sjekkliste: { checks, days }
     updateDay: UpdateDay.read(store.data.updateDay), // Update day: avkrysninger per spill og versjon (electron/updateday.cjs)
     livestream: dd.livestream || Livestream.read(store.data.livestream), // Livestream day: koder og reveals per spill og versjon (electron/livestream.cjs); demo-rader bare i minnet
@@ -238,7 +240,8 @@ function state() {
     storyDemo,
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
     endgameLog: EndgameLog.cleanLog(dd.endgameLog || store.data.endgameLog), // resultater lest fra endgame-skjermen, per spill (electron/endgame-log.cjs); demo-rader bare i minnet
-    endgameLogDemo: dd.endgameLog ? ['genshin'] : [], // spill der loggen over er demo-data
+    endgameLogDemo: Object.keys(dd.endgameLog || {}).filter(id => !EndgameLog.hasRuns(store.data.endgameLog, id) && EndgameLog.hasRuns(dd.endgameLog, id)), // spill der loggen over er demo-data
+    endgameTargetsDemo: dd.endgameLog && !Array.isArray(store.data.endgameLog?.genshin?.targets) ? ['genshin'] : [],
     dexDemo: !!dd.dex, // Collections viser eksempeltall (skrivebeskyttet i siden)
     dex: Dex.cleanAll(dd.dex || store.data.dex, games), // samlingsbok-tall per spill (electron/dex.cjs); demo-rader bare i minnet
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
@@ -961,10 +964,19 @@ ipcMain.handle('set-bag', (_e, gameId, id, value) => {
   store.save();
   return true;
 });
+// First clear: only main assigns permanent IDs, timestamps and saved team members.
+ipcMain.handle('set-endgame-target', (_e, gameId, value) => {
+  const next = EndgameLog.saveTarget(store.data.endgameLog, games, gameId, value, Date.now(), store.data.teams?.[gameId]);
+  if (!next) return false;
+  store.data.endgameLog = next;
+  store.save();
+  push();
+  return true;
+});
 // Endgame results: { confirm: at, mode } og { remove: at, mode } (electron/endgame-log.cjs). Skanneren er den eneste som legger til resultater.
 ipcMain.handle('set-endgame-run', (_e, gameId, value) => {
-  // Demo rows are shown only for Genshin (electron/demo.cjs); never save a change made on them.
-  if (settings.read(store.data).demo && gameId === 'genshin' && !EndgameLog.hasRuns(store.data.endgameLog, gameId)) return false;
+  // Never apply a demo action to a stored log.
+  if (settings.read(store.data).demo && !EndgameLog.hasRuns(store.data.endgameLog, gameId)) return false;
   const next = EndgameLog.applyRun(store.data.endgameLog, games.map((g) => g.id), gameId, value);
   if (!next) return false;
   store.data.endgameLog = next;
