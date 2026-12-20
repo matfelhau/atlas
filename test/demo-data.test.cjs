@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dailyRead', 'dex', 'endgameLog', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'staminaDemo', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dailyRead', 'dex', 'endgameLog', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'loadouts', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'staminaDemo', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -908,6 +908,13 @@ test('stripDemoWishlist / stripDemoPulls ignore inherited keys like "constructor
   const v = { wallet: { currency: 5 } };
   assert.equal(demo.stripDemoPulls(v, undefined, 'constructor', true), v);
   assert.equal(demo.stripDemoPulls(v, undefined, '__proto__', true), v);
+});
+
+test('demo loadouts come with the sample teams only, and never replace the user\'s teams', () => {
+  const d = demo.withDemoData({}, true, NOW);
+  assert.deepEqual(Object.keys(d.loadouts.genshin), ['abyssA', 'abyssB']);
+  const mine = demo.withDemoData({ teams: { genshin: { abyssA: ['a', null, null, null] } } }, true, NOW);
+  assert.equal(mine.loadouts, undefined);
 });
 
 test('staminaStrip on the demo state has two cards with a number and one without (spec 220)', async () => {

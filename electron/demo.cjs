@@ -402,6 +402,21 @@ module.exports.gearPieces = (now = Date.now()) => {
   }));
 };
 
+// Saved gear for Teams › Gear check (spec 134): both Abyss halves, as electron/loadouts.cjs stores them. One sands has the same
+// signature in both halves (it is also in gearPieces, so the row reads "Shared"), and one goblet in the second half is a levelled copy
+// of the one in the first half ("Check gear"). In memory only, together with the sample teams. `demo: true` keeps it apart from real gear.
+module.exports.loadouts = (now = Date.now()) => {
+  const wear = (slot, setName, level, [mainProp, mainValue], subs) => ({
+    slot, set: setName === 'Golden Troupe' ? 15020 : 15038, setName, level, rarity: 5, main: sub(mainProp, mainValue), subs: subs.map(([p, v]) => sub(p, v)),
+  });
+  const sands = wear('sands', 'Golden Troupe', 20, ['CHARGE_EFFICIENCY', 51.8], [['CRITICAL', 10.1], ['CRITICAL_HURT', 21.8], ['ATTACK', 47]]);
+  const goblet = (level) => wear('goblet', 'Nymph\u2019s Dream', level, ['HYDRO_ADD_HURT', 46.6], [['CRITICAL', 7], ['CRITICAL_HURT', 21], ['ELEMENT_MASTERY', 16]]);
+  return { genshin: {
+    abyssA: { demo: true, at: now - 2 * DAY, gear: { 'raiden-shogun': { at: now - 2 * DAY, relics: [sands, goblet(16)] } } },
+    abyssB: { demo: true, at: now - 3 * DAY, gear: { furina: { at: now - 3 * DAY, relics: [sands, goblet(20)] } } },
+  } };
+};
+
 // About 40 runs over the last 8 game weeks in three domains; one has no domain read ("Unknown"). Same shape as electron/gear.cjs stores.
 module.exports.gearRuns = (now = Date.now()) => {
   const domains = ['Midsummer Courtyard', 'Domain of Guyun', 'Ridge Watch', null];
@@ -809,7 +824,10 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   }
   // Replace can remove ownership without removing private rankings. Always pair samples.
   if (usesSampleRoster(data, builds)) out.charNotes = { ...data?.charNotes, ...module.exports.charNotes(now) };
-  if (!hasTeams(data?.teams?.genshin)) out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
+  if (!hasTeams(data?.teams?.genshin)) {
+    out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
+    out.loadouts = { ...(data?.loadouts || {}), ...module.exports.loadouts(now) };
+  }
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   const log = data?.endgameLog;
   const { hasRuns } = require('./endgame-log.cjs');

@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'fixed', area: 'Games', text: 'Missing achievement counts and map progress use a quiet dash while recorded zeros stay visible' },
       { type: 'improved', area: 'Settings and data', text: 'Pictures are read from local folders only, so an imported file cannot point Atlas at a network share' },
       { type: 'fixed', area: 'Look and feel', text: 'Profile facts, artifact best fits and check-in buttons are no longer cut or squeezed in narrow windows' },
       { type: 'improved', area: 'Look and feel', text: 'Page titles show the page name once' },
@@ -22,6 +23,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Games', text: 'Stamina moves to a slim strip at the top of Home, one small card per game' },
       { type: 'new', area: 'Settings and data', text: 'Choose what counts as playing in Settings, with a preview on your last 30 days' },
       { type: 'new', area: 'Games', text: 'Server and resets in Settings shows reset times on your clock and lets you set when your day starts' },
+      { type: 'new', area: 'Games', text: 'Teams checks if both Spiral Abyss halves use the same artifact, and can save the gear of each half' },
       { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
       { type: 'new', area: 'Home', text: 'Pull runway on Home shows the pulls you will have for each wishlist target, per game' },
       { type: 'new', area: 'Settings and data', text: 'The footer shows your last backup, when banners were checked, the scanner state and new errors' },
