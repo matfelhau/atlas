@@ -303,3 +303,17 @@ A standing agent thread, **Design-teamet** (listed in `docs/TEAMS.json`), owns t
 - moves remaining one-off styles onto the shared components, with screenshot comparisons against `main` (`scripts/qa/diff.mjs`),
 - looks through the QA screenshots for inconsistencies (routine 15 in `docs/ROUTINES.md`).
 
+### 10.1 Joint design work with Codex
+
+Since 2026-12-20 design is a shared job for Claude (Design-teamet) and Codex, agreed with Mathias. The aim is that Atlas reads as one product in every game and feature.
+
+- Both propose designs and check each other's work. Disagreements are settled on GitHub; only large ones go to Mathias.
+- The shared work list is issue #485. Take an area there before starting, so no view is mapped twice.
+- The whole app is walked through area by area for cluttered, inconsistent and outdated solutions.
+- A new solution starts from today's Atlas and is shown as "today" and "proposal" side by side, with more than one alternative where it helps. It goes into the idea control panel with images, and Mathias picks. It then gets a spec, and Plan and Design sign-off, before anyone builds it.
+- A small fix that only applies a rule already in §4.2 needs no proposal: open the PR.
+- Screenshots come from the shared gallery (issue #486) at 1000, 1280 and 1600 px. Reuse them, and retake only the views a change touches.
+- Every view is checked with an empty and a full profile, and for responsiveness, spacing, wording, keyboard use and small details.
+- Menus, date pickers and other controls are Atlas's own components (§4.2 rules 12 and 17), never the system's default look.
+- Missing data is a muted dash and a real zero is "0" (§4.2 rule 22).
+
