@@ -126,8 +126,8 @@ test('personal wishlist with the demo wallet: Savings and Home both say Unknown,
   const demo = require('../electron/demo.cjs');
   const data = { wishlist: { genshin: ['furina'] }, pulls: {}, walletLog: {} };
   const src = demo.savingsSources(data, true, now);
-  assert.deepEqual(src.pullsDemo, ['genshin']);
-  assert.deepEqual(src.wishlistDemo, []);
+  assert.deepEqual(src.pullsDemo, ['genshin', 'hsr']);
+  assert.deepEqual(src.wishlistDemo, ['hsr']);
   const sample = src.pulls.genshin;
   assert.ok(sample?.wallet, 'the sample wallet exists');
   const st = { games: [genshin], sessions: [], pulls: src.pulls, wishlist: src.wishlist, wishlistDemo: src.wishlistDemo, pullsDemo: src.pullsDemo, walletLogDemo: src.walletLogDemo, walletLog: {} };

@@ -121,8 +121,8 @@ test('demo plan and wishlist are valid and only use real characters', () => {
 test('demo plan and wishlist show only with demo on and no own data, and are never saved', () => {
   const demo = require('../electron/demo.cjs');
   const own = { plan: { genshin: [{ id: 'p1', char: 'furina', kind: 'level', from: 1, to: 20 }] }, wishlist: { genshin: ['arlecchino'] } };
-  assert.deepEqual(demo.withDemoLists({}, true), { plan: { genshin: demo.PLAN }, wishlist: { genshin: demo.WISHLIST } }, 'empty + demo on');
-  assert.deepEqual(demo.withDemoLists(own, true), { plan: own.plan, wishlist: own.wishlist }, 'own data wins');
+  assert.deepEqual(demo.withDemoLists({}, true), { plan: { genshin: demo.PLAN }, wishlist: { genshin: demo.WISHLIST, hsr: demo.WISHLISTS.hsr } }, 'empty + demo on');
+  assert.deepEqual(demo.withDemoLists(own, true), { plan: own.plan, wishlist: { ...own.wishlist, hsr: demo.WISHLISTS.hsr } }, 'own data wins');
   assert.deepEqual(demo.withDemoLists({}, false), { plan: {}, wishlist: {} }, 'demo off shows nothing');
   const data = {};
   demo.withDemoLists(data, true);

@@ -27,6 +27,7 @@ export const WIDGETS = {
   week: [
     { id: 'kpis', label: 'Key numbers', size: 'L' },
     { id: 'pull-savings', label: 'Pull savings', size: 'L' },
+    { id: 'pull-runway', label: 'Pull runway', size: 'L' },
     { id: 'lanes', label: 'Reset lanes', size: 'L' },
     { id: 'games', label: 'Games', size: 'L' },
     { id: 'shelf', label: 'Game shelf', size: 'L' },
