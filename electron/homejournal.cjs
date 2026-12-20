@@ -33,19 +33,21 @@ const extOf = (p) => {
   return m ? m[1].toLowerCase() : '';
 };
 
-// Absolutt lokal sti (Windows eller Unix) til en bildefil. Ingen "..", ingen kontrolltegn.
-function validShotPath(p) {
+// Stien slik den kan stå lagret: absolutt (Windows, Unix eller nettverk) til en bildefil. Ingen "..", ingen kontrolltegn.
+const NETWORK = /^[\\/]{2}/;
+function shotPathShape(p) {
   if (typeof p !== 'string' || !p || p.length > MAX_PATH) return false;
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f]/.test(p)) return false;
-  // Nettverksstier (\\server\share, //server/share, \\?\, \\.\) avvises: på Windows sender bare det å åpne en slik sti
-  // brukerens påloggings-hash til serveren, og stien kan komme fra en importert fil (#474).
-  if (/^[\\/]{2}/.test(p)) return false;
-  const absolute = /^[A-Za-z]:[\\/]/.test(p) || p.startsWith('/');
+  const absolute = /^[A-Za-z]:[\\/]/.test(p) || /^[\\/]{2}[^\\/]+[\\/][^\\/]+/.test(p) || (p.startsWith('/') && !NETWORK.test(p));
   if (!absolute) return false;
   if (p.split(/[\\/]/).includes('..')) return false;
   return SHOT_EXT.includes(extOf(p));
 }
+
+// Sti Atlas får lese og ta imot som ny: bare lokale. Nettverksstier (\\server\share, //server/share, \\?\, \\.\) avvises:
+// på Windows sender bare det å åpne en slik sti brukerens påloggings-hash til serveren, og stien kan komme fra en importert fil (#474).
+const validShotPath = (p) => shotPathShape(p) && !NETWORK.test(p);
 
 function cleanStep(s) {
   if (!plain(s)) return null;
@@ -65,8 +67,7 @@ function cleanNeed(n) {
 
 // En nettverkssti som allerede er lagret (eldre data). Den beholdes som en oppføring brukeren kan se og fjerne,
 // men filen leses aldri (readShot krever validShotPath). Nye nettverksstier slipper ikke inn (applyHomeJournal).
-const networkPath = (p) => typeof p === 'string' && /^[\\/]{2}/.test(p);
-const storedShotPath = (p) => validShotPath(p) || (networkPath(p) && validShotPath(`C:\\${p.replace(/^[\\/]+/, '')}`));
+const storedShotPath = shotPathShape;
 
 function cleanShot(s) {
   if (!plain(s) || !storedShotPath(s.path) || !validDay(s.day)) return null;

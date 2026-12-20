@@ -45,6 +45,15 @@ test('#474 an older network picture stays listed when another project is saved, 
   const stat = t.mock.method(fs, 'statSync', () => { throw new Error('must not be called'); });
   assert.equal(H.readShot(saved, 'g', unc), null);
   assert.equal(stat.mock.callCount(), 0);
+  // The length limit is the stored path's own length: a 500-character reference survives, 501 does not.
+  const long = (n) => `\\\\nas\\share\\${'x'.repeat(n - 16)}.png`;
+  assert.equal(long(500).length, 500);
+  assert.equal(H.storedShotPath(long(500)), true);
+  assert.equal(H.storedShotPath(long(501)), false);
+  const kept = H.applyHomeJournal({ g: [{ ...a, shots: [{ path: long(500), day: '2026-12-02' }] }] }, games, 'g', [{ ...a, shots: [{ path: long(500), day: '2026-12-02' }] }, b]);
+  assert.equal(H.cleanProjects(kept.g)[0].shots[0].path, long(500));
+  assert.equal(H.readShot(kept, 'g', long(500)), null);
+  assert.equal(stat.mock.callCount(), 0);
   for (const bad of ['\\\\nas\\share\\a.exe', '\\\\nas\\..\\a.png', '\\\\']) assert.equal(H.storedShotPath(bad), false, bad);
 });
 
