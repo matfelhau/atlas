@@ -107,6 +107,8 @@ export const settingsSection = (route) => (route[0] === 'settings' && SETTINGS_S
 export const settingsRestore = (route) => route[0] === 'settings' && route[1] === 'data' && route[2] === 'restore';
 // «#/settings/data/storage» åpner Atlas storage under Data folder (idé 163).
 export const settingsStorage = (route) => route[0] === 'settings' && route[1] === 'data' && route[2] === 'storage';
+// «#/settings/games/resets» åpner Server and resets under Games (idé 194).
+export const settingsResets = (route) => route[0] === 'settings' && route[1] === 'games' && route[2] === 'resets';
 // Aktiv seksjon for en settings-rute: ukjente ledd faller tilbake til general.
 export const settingsPage = (route) => (route[0] === 'settings' ? settingsSection(route) || SETTINGS_SECTIONS[0] : null);
 

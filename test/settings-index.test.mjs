@@ -53,3 +53,9 @@ test('screenshot privacy and automatic capture are searchable in Games', async (
   const { GALLERY_ROW } = await import('../src/settingsIndex.js');
   assert.equal(filterRows([GALLERY_ROW], 'screenshots UID')[0].section, 'games');
 });
+
+test('searching for "day starts" finds a Games entry, since the row moved into Server and resets (spec 194)', () => {
+  const hits = filterRows(EXTRA_ROWS, 'day starts');
+  assert.deepEqual(hits.map((r) => [r.id, r.section]), [['day-starts', 'games']]);
+  assert.equal(jumpSection(hits, 'tracking', SETTINGS_SECTIONS), 'games');
+});

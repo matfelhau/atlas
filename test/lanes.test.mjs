@@ -173,3 +173,29 @@ test('claim and shop count as deadlines for the busy day', () => {
   const lone = lanes({ games: [a, g2], events: state.events }, now);
   assert.equal(lone.days[8].busy, false);
 });
+
+// Spec 194 (M33): the player's day start never moves a reset mark, a deadline or a busy day.
+import { setDayStart } from '../src/time.js';
+import { withServer } from '../electron/servers.cjs';
+
+test('lanes output is deep equal with day start 0 and 4', () => {
+  const state = { games: [g1, g2],
+    banners: { g1: [{ version: '7.3', start: at(2026, 12, 16, 11), end: at(2026, 12, 25, 5) }] },
+    events: { g1: { manual: [{ id: 'm-1', name: 'Gift event', end: at(2026, 12, 22, 4), reward: 100, claim: at(2026, 12, 23, 4) }] } } };
+  const at0 = lanes(state, now);
+  setDayStart(4);
+  try { assert.deepEqual(lanes(state, now), at0); assert.deepEqual(lanes(state, at(2026, 12, 17, 2)).busy, lanes(state, at(2026, 12, 17, 2)).busy); }
+  finally { setDayStart(0); }
+  assert.deepEqual(lanes(state, at(2026, 12, 17, 2)).lanes.map((l) => l.daily), at0.lanes.map((l) => l.daily));
+});
+
+test('a second server moves only that game\'s reset marks', () => {
+  const two = { ...g1, servers: [{ id: 'europe', name: 'Europe', utcOffset: 1 }, { id: 'asia', name: 'Asia', utcOffset: 8 }] };
+  const other = { ...g2, servers: [{ id: 'europe', name: 'Europe', utcOffset: 1 }] };
+  const plain = lanes({ games: [two, other] }, now);
+  const moved = lanes({ games: [withServer(two, { g1: 'asia' }), withServer(other, { g1: 'asia' })] }, now);
+  assert.notEqual(moved.lanes[0].daily, plain.lanes[0].daily);
+  assert.equal(moved.lanes[1].daily, plain.lanes[1].daily);
+  assert.deepEqual(moved.lanes[1].marks, plain.lanes[1].marks);
+  assert.equal(moved.lanes[0].daily, '21:00', '04:00 UTC+8 is 21:00 the evening before in Oslo (UTC+1)');
+});

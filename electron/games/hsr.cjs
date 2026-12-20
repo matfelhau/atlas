@@ -59,6 +59,8 @@ module.exports = {
   stamina: { name: 'Trailblaze Power', max: 300, minutes: 6, reserve: { name: 'Reserved Trailblaze Power', max: null, minutes: null } },
   patches: { cycle: 42, open: '11:00 UTC+8', phase2: 21, phase2At: '12:00 UTC+1', known: [['4.7', '2026-11-11'], ['4.8', '2026-12-23']] },
   // Nullstilles 04:00 servertid; Europa-serveren er UTC+1 (sommertid er ikke regnet med). Ukentlig nullstilling er mandag.
+  // Only the Europe server is confirmed in these files; other servers are added by the weekly data check (spec 194).
+  servers: [{ id: 'europe', name: 'Europe', utcOffset: 1 }],
   checklist: {
     reset: { hour: 4, utcOffset: 1 },
     daily: [{ id: 'training', label: 'Daily training' }, { id: 'power', label: 'Spend Trailblaze Power' }],

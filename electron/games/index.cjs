@@ -40,6 +40,7 @@
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at. Valgfri until: 'YYYY-MM-DD' = ingen ny syklus starter på eller etter den datoen.
 //   sources                   valgfritt: { [blokk]: { from: tekst på 1–200 tegn, read: 'YYYY-MM-DD' } }. Har et spill feltet, må hver av processes, patches, checklist, stamina, pulls og resets i filen ha en kilde.
 //   weeklyBosses              { name, runs, cost, after, unit, bosses }: the Weekly bosses widget on Progress › Endgame (#117, #151). runs = reward runs per week, cost = price of one, after = price after them (0 = none), unit = word after a price; runs, cost and after may be null (unknown). bosses = [{ id, name }] or null when the list comes from the game's details file. Optional.
+//   servers                   [{ id, name, utcOffset }]: 1 to 6 servers, the first is the default and must have the same utcOffset as checklist.reset (spec 194). Required with checklist or resets. Other servers are never guessed: the weekly data check adds them with a sources.servers line.
 //   doubleDrops  Optional official domain or ley line notices. See doubledrops.cjs.
 const DoubleDrops = require('../doubledrops.cjs');
 const { validateChecklist } = require('../checklist.cjs');
@@ -52,6 +53,7 @@ const { validBoss } = require('../weeklybosses.cjs'); // same id rule as the sto
 const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
 const { validateConfig: validateExpiring } = require('../expiring.cjs');
+const { ID: SERVER_ID } = require('../servers.cjs');
 const { validateConfig: validateLivestream } = require('../livestream.cjs');
 // 'wuwa' is NOT listed: its process name is unconfirmed, and the spec (docs/specs/wuwa.md) says the file
 // cannot ship until the name is read from Task Manager. Add it here once `sources.processes` is a real read.
@@ -262,6 +264,18 @@ function validate(g) {
   if (g.features.includes('savings') && !(g.pulls && g.savings && g.patches)) bad("feature 'savings' needs pulls, savings and patches");
   if (g.features.includes('pair') && !g.pulls?.pair) bad("feature 'pair' needs pulls.pair");
   if (g.features.includes('prep') && !(g.pulls && g.patches && g.features.includes('plan'))) bad("feature 'prep' needs pulls, patches and the plan feature");
+  if (g.servers !== undefined || g.checklist !== undefined || g.resets !== undefined) {
+    const sv = g.servers;
+    if (!Array.isArray(sv) || sv.length < 1 || sv.length > 6) bad('servers needs 1 to 6 entries');
+    const seen = new Set();
+    for (const s of sv) {
+      if (!s || typeof s !== 'object' || !SERVER_ID.test(s.id || '') || s.id !== s.id.toLowerCase() || seen.has(s.id)) bad('servers need different lowercase ids');
+      seen.add(s.id);
+      if (typeof s.name !== 'string' || !s.name.trim() || s.name.length > 20) bad('servers.name must be 1 to 20 characters');
+      if (!Number.isInteger(s.utcOffset) || s.utcOffset < -12 || s.utcOffset > 14) bad('servers.utcOffset must be a whole number from -12 to 14');
+    }
+    if (g.checklist?.reset && sv[0].utcOffset !== g.checklist.reset.utcOffset) bad('servers[0].utcOffset must equal checklist.reset.utcOffset');
+  }
   if (g.checklist !== undefined) validateChecklist(g.checklist, bad);
   if (g.doubleDrops !== undefined) {
     if (!g.checklist?.reset) bad('doubleDrops requires checklist.reset');
