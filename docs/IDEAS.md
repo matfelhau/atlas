@@ -533,6 +533,9 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 224 | Pages without data | Picked |  | From Claude (design team). Variants 224A–224C. Mathias said pages without data look odd (large "Unknown", "Unknown" plus "Edit" on every row, an empty hole). Applies to every page. In all variants a row without a value is one line with one "Add count" button, and a panel that needs more data shows one muted line. A: the stat row is hidden and one card with one gold action takes its place. B: the stat row stays with a muted dash. C: the stat row becomes one line with an action. Recommended: C. The rule goes into docs/DESIGN.md §4.2 once he has picked. Mockups: project files `design/tomme-tilstander/`. Maya M53 (taken in part). Picked by Mathias in the control panel 2026-12-20 (variant B). |
+| 225 | Today game cards | Picked |  | From Codex. Place a compact game shelf above daily tasks. Keep the rail and Today and Week controls. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Start.png) |
+| 226 | Game shortcuts and play history | Picked |  | From Codex. In Rich mode place four character links and a roster link next to the mode selector. Move play time and three recent sessions directly below the KPIs. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Spill.png) |
+| 227 | Owned first and Eidolon badges | Picked |  | From Codex. Show owned portraits first in All and display a known Eidolon on the portrait without opening details. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Samling.png) |
 
 ## Build plan for picked ideas
 
