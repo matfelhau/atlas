@@ -42,7 +42,7 @@ export function score(issues) {
   const real = mine.filter((i) => has(i, 'grok:confirmed') && !isFalse(i));
   // Only issues closed as completed count as fixed; "not planned" is not a fix.
   const fixed = real.filter((i) => i.state === 'closed' && i.closed_at && i.state_reason === 'completed');
-  const days = fixed.map((i) => (Date.parse(i.closed_at) - Date.parse(i.created_at)) / 864e5).sort((a, b) => a - b);
+  const days = fixed.map((i) => (Date.parse(i.closed_at) - Date.parse(i.created_at)) / 864e5).filter(Number.isFinite).sort((a, b) => a - b);
   const mid = Math.floor(days.length / 2);
   const median = !days.length ? null : days.length % 2 ? days[mid] : (days[mid - 1] + days[mid]) / 2;
   return {

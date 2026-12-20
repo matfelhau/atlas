@@ -31,10 +31,11 @@ test('post-review only for recent merged codex-postreview PRs', () => {
 
 test('Ready specs without an architecture check, max 5, not spec-writing tasks', () => {
   const spec = (number, title = `Spec ${number}: x`, bodies = []) => ({ number, title, labels: [], bodies });
-  const specs = [1, 2, 3, 4, 5, 6, 7].map((n) => spec(n));
-  specs.push(spec(8, 'Spec 8: x (write spec)'), spec(9, 'Spec 9: y', ['Grok architecture: ok']));
-  specs.push({ ...spec(10), labels: [{ name: 'blocked' }] }, { ...spec(11), labels: [{ name: 'hold' }] });
-  assert.deepEqual(plan({ now, specs }).spec, [1, 2, 3, 4, 5]);
+  // Excluded ones get the lowest numbers, so only the filters can keep them off the list.
+  const specs = [spec(1, 'Spec 1: x (write spec)'), spec(2, 'Spec 2: y', ['Grok architecture: ok']),
+    { ...spec(3), labels: [{ name: 'blocked' }] }, { ...spec(4), labels: [{ name: 'hold' }] }];
+  specs.push(...[10, 11, 12, 13, 14, 15, 16].map((n) => spec(n)));
+  assert.deepEqual(plan({ now, specs }).spec, [10, 11, 12, 13, 14]);
 });
 
 test('render keeps the marker and falls back to standing tasks when empty', () => {
@@ -58,11 +59,12 @@ test('score counts triage labels, false alarms and time to fix', async () => {
     i([]),
     { labels: [{ name: 'bug' }], state: 'open' }, // not Grok's
     { ...i([]), pull_request: {} }, // a PR, not a finding
+    i(['grok:confirmed'], { state: 'closed', state_reason: 'completed', created_at: undefined, closed_at: '2026-12-22T00:00:00Z' }), // bad date: counted, not timed
   ]);
   // not_planned is not a fix; median of 1 and 3 days is 2.
-  assert.deepEqual(s, { total: 6, confirmed: 4, falseAlarm: 1, untriaged: 1, missed: 1, fixed: 2, medianDays: 2 });
+  assert.deepEqual(s, { total: 7, confirmed: 5, falseAlarm: 1, untriaged: 1, missed: 1, fixed: 3, medianDays: 2 });
   const text = renderScore(s);
-  assert.match(text, /hit rate: 80 %/);
+  assert.match(text, /hit rate: 83 %/);
   assert.match(text, /median time to fix: 2 days/);
   assert.match(renderScore(score([])), /hit rate: n\/a/);
 });
