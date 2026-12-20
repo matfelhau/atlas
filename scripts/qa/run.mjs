@@ -6,6 +6,7 @@
 // På Linux uten skjerm: xvfb-run -a node scripts/qa/run.mjs
 import { _electron as electron } from 'playwright-core';
 import { readPage } from './page-info.mjs';
+import { capture, gallery, openGallery } from './gallery.mjs';
 import { qaRoot, clickRail } from './navigation.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,7 +21,7 @@ const argApp = (() => { const i = process.argv.indexOf('--app'); return i > 0 ? 
 const ROOT = argApp || HERE;
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-const all = !args.some((a) => ['--smoke', '--first-run', '--perf', '--a11y', '--shots'].includes(a));
+const all = !args.some((a) => ['--smoke', '--first-run', '--perf', '--a11y', '--shots', '--gallery'].includes(a));
 const want = (k) => all || args.includes(k);
 const EXTRA_ROUTES = ['#/home/week', '#/game/genshin/characters/friendship'];
 const BASE_WIDTH = 1280;
@@ -77,7 +78,7 @@ async function widthIssues(page, hash, found) {
   return out;
 }
 
-async function crawl({ page, errors }, { shots, widths } = {}) {
+async function crawl({ page, errors }, { shots, widths, archive } = {}) {
   const seen = new Set(); const queued = new Set(['home']); const queue = ['#/']; const issues = []; const visited = [];
   while (queue.length && visited.length < MAX_PAGES) {
     const hash = queue.shift(); seen.add(routeKey(hash));
@@ -87,6 +88,7 @@ async function crawl({ page, errors }, { shots, widths } = {}) {
     const here = pageIssues(hash, { ...info, errors: [...errors] });
     issues.push(...here);
     visited.push(hash);
+    if (archive) archive.rows.push(await capture(page, archive.dir, hash, archive));
     if (shots) await page.screenshot({ path: path.join(shots, `${shotName(hash)}.png`) });
     if (shots && hash === '#/') await busyShot(page, shots);
     if (widths) issues.push(...await widthIssues(page, hash, here));
@@ -94,6 +96,7 @@ async function crawl({ page, errors }, { shots, widths } = {}) {
     // Sider som nås med en knapp, ikke en lenke (crawleren følger bare lenker).
     if (hash === '#/') queue.push(...nextRoutes(EXTRA_ROUTES, seen, queued));
   }
+  if (archive && queue.length) throw Error('Gallery reached the page limit');
   return { issues, visited };
 }
 
@@ -131,6 +134,21 @@ async function a11y(page) {
 
 const sections = []; let failed = false;
 const section = (title, issues, blocking) => { sections.push(issuesMarkdown(title, issues)); if (blocking && issues.length) failed = true; console.log(`${title}: ${issues.length} problem(s)`); for (const i of issues) console.log(`  ${i.kind} ${i.hash || ''} ${i.detail}`); };
+
+const galleryDir = opt('--gallery');
+if (galleryDir) {
+  const archive = openGallery(galleryDir, ROOT, process.env.GITHUB_SHA);
+  fs.mkdirSync(galleryDir, { recursive: true });
+  const demo = await launch();
+  try {
+    const { issues } = await crawl(demo, { archive });
+    section('Gallery', [...issues, ...await logged(demo.page)], true);
+    fs.writeFileSync(path.join(galleryDir, 'index.html'), gallery(archive.rows, process.env.GITHUB_SHA));
+    fs.writeFileSync(path.join(galleryDir, 'images.json'), JSON.stringify(archive.images));
+  } finally {
+    await demo.app.close();
+  }
+}
 
 const shots = opt('--shots');
 if (shots) fs.mkdirSync(shots, { recursive: true });

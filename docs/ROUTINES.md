@@ -108,6 +108,8 @@ snapshots older than 14 days or running out within 7 days, and reset anchors tha
 
 Owned by the QA thread; documented in `docs/QA.md`.
 
+The QA team refreshes the [reference gallery](https://github.com/matfelhau/atlas/actions/workflows/screenshots.yml) on main after UI changes and weekly before artifacts expire. See the screenshot gallery in [QA.md](QA.md#screenshot-gallery).
+
 ## 5. Token budget
 
 Recurring agents (idea agent, QA agent, weekly data check, release notes follow-up) must not use
