@@ -45,3 +45,22 @@ test('render keeps the marker and falls back to standing tasks when empty', () =
   assert.match(empty, /Nothing new/);
   assert.match(empty, /Grok research:/);
 });
+
+test('score counts triage labels, false alarms and time to fix', async () => {
+  const { score, renderScore } = await import('../scripts/collab/grok-queue.mjs');
+  const i = (labels, extra = {}) => ({ labels: ['from:grok', ...labels].map((name) => ({ name })), state: 'open', created_at: '2026-12-20T00:00:00Z', ...extra });
+  const s = score([
+    i(['grok:confirmed', 'grok:missed-by-review'], { state: 'closed', closed_at: '2026-12-21T00:00:00Z' }),
+    i(['grok:confirmed'], { state: 'closed', closed_at: '2026-12-23T00:00:00Z' }),
+    i(['grok:confirmed']),
+    i(['grok:false-alarm']),
+    i([]),
+    { labels: [{ name: 'bug' }], state: 'open' }, // not Grok's
+    { ...i([]), pull_request: {} }, // a PR, not a finding
+  ]);
+  assert.deepEqual(s, { total: 5, confirmed: 3, falseAlarm: 1, untriaged: 1, missed: 1, fixed: 2, medianDays: 1 });
+  const text = renderScore(s);
+  assert.match(text, /hit rate: 75 %/);
+  assert.match(text, /median time to fix: 1 days/);
+  assert.match(renderScore(score([])), /hit rate: n\/a/);
+});

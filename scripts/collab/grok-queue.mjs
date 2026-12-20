@@ -31,9 +31,40 @@ export function plan({ prs = [], specs = [], now = Date.now() }) {
   return { review: review.map((p) => p.number), post: post.map((p) => p.number), spec: spec.map((s) => s.number) };
 }
 
+// How good is Grok? Counted from triage labels on from:grok issues (docs/COLLAB.md §14).
+// issues: [{ labels, state, created_at, closed_at }]
+export function score(issues) {
+  const mine = issues.filter((i) => !i.pull_request && names(i).includes('from:grok'));
+  const has = (i, l) => names(i).includes(l);
+  const real = mine.filter((i) => has(i, 'grok:confirmed'));
+  const fixed = real.filter((i) => i.state === 'closed' && i.closed_at);
+  const days = fixed.map((i) => (Date.parse(i.closed_at) - Date.parse(i.created_at)) / 864e5).sort((a, b) => a - b);
+  const median = days.length ? days[Math.floor((days.length - 1) / 2)] : null;
+  return {
+    total: mine.length,
+    confirmed: real.length,
+    falseAlarm: mine.filter((i) => has(i, 'grok:false-alarm')).length,
+    untriaged: mine.filter((i) => !has(i, 'grok:confirmed') && !has(i, 'grok:false-alarm')).length,
+    missed: real.filter((i) => has(i, 'grok:missed-by-review')).length,
+    fixed: fixed.length,
+    medianDays: median === null ? null : Math.round(median * 10) / 10,
+  };
+}
+
+export function renderScore(s) {
+  const judged = s.confirmed + s.falseAlarm;
+  const hit = judged ? `${Math.round((100 * s.confirmed) / judged)} %` : 'n/a';
+  return [
+    '**Grok score** (all `from:grok` issues so far)',
+    `- Findings: ${s.total} · confirmed real: ${s.confirmed} · false alarms: ${s.falseAlarm} · not triaged yet: ${s.untriaged} · hit rate: ${hit}`,
+    `- Missed by Claude/Codex review: ${s.missed}`,
+    `- Fixed: ${s.fixed} · median time to fix: ${s.medianDays === null ? 'n/a' : `${s.medianDays} days`}`,
+  ].join('\n');
+}
+
 const list = (ns) => (ns.length ? ns.map((n) => `#${n}`).join(', ') : 'none');
 
-export function render(q, at = new Date().toISOString()) {
+export function render(q, at = new Date().toISOString(), sc = null) {
   const empty = !q.review.length && !q.post.length && !q.spec.length;
   return [
     MARKER,
@@ -46,6 +77,7 @@ export function render(q, at = new Date().toISOString()) {
     empty
       ? '**Nothing new.** Take a standing task: retest open items in `docs/QA.md`; **Grok research:** verify patch dates and resets in `electron/games/*.cjs` against official sources; **Grok security:** review the newest changes to `electron/preload.cjs` and IPC handlers in `electron/main.cjs`; **Grok architecture:** next test gap from your list in #319.'
       : 'Done with an item = your signed comment on it. It drops off this list on the next update.',
+    ...(sc ? ['', renderScore(sc)] : []),
   ].join('\n');
 }
 
@@ -74,7 +106,9 @@ function main() {
     .map((i) => ({ ...i, bodies: bodies(i.number, false) }));
   const q = plan({ prs, specs });
   console.log(JSON.stringify(q));
-  const body = render(q);
+  const sc = score(pages(`${R}/issues?state=all&labels=from:grok`));
+  console.log(JSON.stringify(sc));
+  const body = render(q, undefined, sc);
   if (process.env.DRY_RUN) return console.log(body); // local check without writing
   const mine = pages(`${R}/issues/${ISSUE}/comments`).find((c) => String(c.body).startsWith(MARKER));
   if (mine) api('-X', 'PATCH', `${R}/issues/comments/${mine.id}`, '-f', `body=${body}`);
