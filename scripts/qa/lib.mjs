@@ -43,6 +43,9 @@ export const isNoise = (text) => NOISE.some((r) => r.test(String(text)));
 export const BIG_UNKNOWN_ROUTES = /^(home|journal|settings)(\/|$)|(^|\/)(savings|odds|spending|patch-changes|livestream|endgame|rolls|recap|home-journal|first30)(\/|$)|^game\/[^/]+\/journal\/plan|^records\/played|^game\/[^/]+\/(exploration|gear\/artifacts)(\/|$)/;
 export const bigUnknownTodo = (hash) => BIG_UNKNOWN_ROUTES.test(routeKey(hash));
 
+// Spec 219: an event reward row is at most 48 px high.
+export const EVENT_ROW_MAX_PX = 48;
+
 const BAD_TEXT = /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date/g;
 
 // Funn på én side. info kommer fra pageInfo() i run.mjs. Hvert funn: { hash, kind, detail }.
@@ -61,6 +64,8 @@ export function pageIssues(requested, info) {
   if (info.overflowX > 1) add('overflow', `Scrolls sideways by ${Math.round(info.overflowX)}px`);
   for (const [a, b] of overlaps(info.panels || [])) add('overlap', `Panel "${a.name}" and panel "${b.name}" lie on top of each other`);
   for (const c of info.clipped || []) add('clipped', c.panel ? `Content sticks out of panel "${c.panel}" by ${Math.round(c.by)}px` : `Text is cut off: "${c.text}"`);
+  const tall = (info.eventRows || []).filter((h) => h > EVENT_ROW_MAX_PX);
+  if (tall.length) add('tall-row', `${tall.length} event row(s) are taller than ${EVENT_ROW_MAX_PX}px (tallest ${Math.max(...tall)}px)`);
   for (const src of info.brokenImages || []) if (!/^https?:/.test(src)) add('image', `Broken image ${src}`);
   for (const e of info.errors || []) if (!isNoise(e)) add('error', e);
   const asked = normHash(requested);
@@ -70,7 +75,7 @@ export function pageIssues(requested, info) {
 
 // Oppsettsfunn i en annen vindusbredde enn standard. Bare funn som handler om plass, og ikke de som alt er meldt for siden.
 // En side som krasjer eller blir tom i denne bredden kan ikke måles: det meldes også (crash/blank), ellers ville den passert.
-export const LAYOUT_KINDS = ['crash', 'blank', 'squeezed', 'overflow', 'overlap', 'clipped'];
+export const LAYOUT_KINDS = ['crash', 'blank', 'squeezed', 'overflow', 'overlap', 'clipped', 'tall-row'];
 export function layoutIssues(requested, info, width, known = []) {
   const seen = new Set(known.map((i) => `${i.kind} ${String(i.detail).replace(/ \(at \d+ px wide\)$/, '').replace(/by \d+px/, '')}`));
   const out = [];

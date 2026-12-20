@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'fixed', area: 'Characters', text: 'Collection shows the full month and acquisition choices beside the character portrait' },
+      { type: 'improved', area: 'Look and feel', text: 'Being short of a material or of pulls is marked calmly instead of in red' },
       { type: 'fixed', area: 'Games', text: 'Missing achievement counts and map progress use a quiet dash while recorded zeros stay visible' },
       { type: 'improved', area: 'Settings and data', text: 'Pictures are read from local folders only, so an imported file cannot point Atlas at a network share' },
       { type: 'fixed', area: 'Look and feel', text: 'Profile facts, artifact best fits and check-in buttons are no longer cut or squeezed in narrow windows' },
@@ -25,6 +26,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Home', text: 'Home Today has a wide main column and a narrow side column, so tall widgets no longer leave empty gaps' },
       { type: 'improved', area: 'Home', text: 'Favourite stars are on the Games list on Home, and the Favourite games widget is gone' },
       { type: 'improved', area: 'Games', text: 'Stamina moves to a slim strip at the top of Home, one small card per game' },
+      { type: 'improved', area: 'Home', text: 'Event rewards are one compact row per event, with each deadline named and Mark claimed as the row button' },
       { type: 'new', area: 'Games', text: 'Server and resets in Settings shows reset times on your clock and lets you set when your day starts' },
       { type: 'new', area: 'Games', text: 'Teams checks if both Spiral Abyss halves use the same artifact, and can save the gear of each half' },
       { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
