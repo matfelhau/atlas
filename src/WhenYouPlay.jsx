@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PERIODS, duration } from './time.js';
+import { StatValue, PanelNote } from './Missing.jsx';
+import { valueState } from './missing.js';
 import { heat, commonStart, typical, noteText, cellText, startText, shade, DAYS } from './whenYouPlay.js';
 
 const pad = (h) => String(h).padStart(2, '0');
@@ -55,15 +57,15 @@ export default function WhenYouPlay({ sessions, from = 0, period, setPeriod }) {
       <div className="w-note heat-note">{note}</div>
       <div className="statbar kpis">
         <div className="stat">
-          <div className={start ? 'big' : 'big unknown'}>{startText(start)}</div>
+          <StatValue state={valueState({ value: start ? startText(start) : null, why: 'history' })} />
           <div className="label">Most common start</div>
         </div>
         <div className="stat">
-          <div className={typ == null ? 'big unknown' : 'big'}>{typ == null ? 'Unknown' : duration(typ)}</div>
+          <StatValue state={valueState({ value: typ == null ? null : duration(typ), why: 'history' })} />
           <div className="label">Typical session</div>
         </div>
       </div>
-      {unknown && <p className="muted small">Needs five sessions in this range.</p>}
+      {unknown && <PanelNote text="Needs five sessions in this range." />}
     </section>
   );
 }

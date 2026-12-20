@@ -8,6 +8,7 @@ import * as E from '../src/endgame.js';
 
 const read = { label: 'Fixture', starsMax: null, score: true, ranks: ['X', 'Y'] };
 const game = { id: 'fixture', name: 'Example', processes: ['Example.exe'], accent: '#112233', features: ['endgame'],
+  servers: [{ id: 'example', name: 'Example', utcOffset: 1 }],
   resets: [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }], endgameRead: { A: read } };
 const modes = [{ name: 'A', halves: [] }];
 const at = month => Date.UTC(2030, month, 1, 3);

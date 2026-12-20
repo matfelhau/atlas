@@ -8,7 +8,7 @@ Claude project "Atlas Releases"; the owner keeps it running and fixes it when it
 |---|---------|-----------|-------|----------------|
 | 1 | Release notes for every Preview build | every push to `main` | release thread | `scripts/release.cjs preview-notes`, `.github/workflows/preview.yml`, `electron/release-notes.cjs` |
 | 2 | Check and update patch dates, banners and resets for all games | weekly (Monday) | release thread (scheduled task) | `npm run data:check`, `electron/data-check.cjs`, `electron/games/*.cjs` |
-| 3 | Screenshot tests that compare the pages between versions | every Preview build | QA thread | see `docs/QA.md` |
+| 3 | Screenshots on PRs and pushes to main, comparison against the base on PRs | after successful tests | QA thread | `.github/workflows/pr.yml`, see `docs/QA.md` |
 | 4 | Local error and crash log in Atlas, reviewed by the test agent | on every QA run | QA thread | see `docs/QA.md` |
 | 5 | Token budget: slow down when Mathias's quota runs low | before every recurring run | every recurring agent | section 5 below |
 | 6 | Automatic backup of the user's data, with restore | daily in the app + before each new version | the app itself | `electron/backup.cjs`, Settings › Data |
@@ -108,6 +108,8 @@ snapshots older than 14 days or running out within 7 days, and reset anchors tha
 
 Owned by the QA thread; documented in `docs/QA.md`.
 
+The QA team refreshes the [reference gallery](https://github.com/matfelhau/atlas/actions/workflows/screenshots.yml) on main after UI changes and weekly before artifacts expire. See the screenshot gallery in [QA.md](QA.md#screenshot-gallery).
+
 ## 5. Token budget
 
 Recurring agents (idea agent, QA agent, weekly data check, release notes follow-up) must not use
@@ -176,6 +178,12 @@ A scheduled task runs every Saturday. Each run:
 4. Mathias only hears about it if a high or critical vulnerability could not be fixed.
 
 ## 9. Weekly summary
+
+Before the Sunday summary, Drift checks documentation and outstanding maintenance in the existing run. Codex covers this during a coordinator pause. Record the date and main SHA in the weekly log and skip duplicate runs.
+
+1. Run `npm run drift:check` for local links, named workflows, npm commands, ownership and team descriptions. Investigate overdue panel entries with the owning team. An old timestamp alone does not prove a missed run.
+2. Compare the routine table with current workflows, recent job results and team logs. Distinguish configured, run, passed, skipped and unverified. Confirm the published panel matches the roster under section 11.
+3. Review the daily health report and open technical debt. Check references before proposing removal. Never delete files automatically. Record new discrepancies with evidence, an owner and next step in the existing issue or backlog. Report only exceptions in the summary.
 
 Every Sunday evening one short message in Norwegian to Mathias (about 120 words): what was built
 (in plain words, not PR titles), tests (count and change), and anything found or waiting for him.

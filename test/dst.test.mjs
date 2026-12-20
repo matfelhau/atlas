@@ -108,3 +108,40 @@ test('7D/30D/90D windows compute each local midnight separately (Santiago, midni
     }));`;
   assert.deepEqual(run('America/Santiago', code), { first: true, bars: true, ms: 30, from: true, played: 30, total: 30, from30: true });
 });
+
+test('nextClockChange: Oslo spring and autumn, New York, Tokyo, and nothing beyond 14 days (spec 194)', () => {
+  const code = (y, m, d, days = 14) => `import { nextClockChange } from './src/time.js'; const c = nextClockChange(new Date(${y}, ${m - 1}, ${d}, 12).getTime(), ${days}); console.log(JSON.stringify(c && { minutes: c.minutes, day: new Date(c.day).getDate(), month: new Date(c.day).getMonth() + 1 }));`;
+  assert.deepEqual(run('Europe/Oslo', code(2027, 3, 20)), { minutes: 60, day: 28, month: 3 });
+  assert.deepEqual(run('Europe/Oslo', code(2026, 10, 20)), { minutes: -60, day: 25, month: 10 });
+  assert.deepEqual(run('America/New_York', code(2027, 3, 10)), { minutes: 60, day: 14, month: 3 });
+  assert.deepEqual(run('America/New_York', code(2026, 10, 30)), { minutes: -60, day: 1, month: 11 });
+  assert.equal(run('Asia/Tokyo', code(2027, 3, 20)), null);
+  assert.equal(run('Europe/Oslo', code(2027, 3, 1)), null, '27 days ahead is outside the window');
+  assert.equal(run('Europe/Oslo', code(2027, 3, 13)), null, 'the change on the 28th at 02:00 is more than 14 days from the 13th at 12:00');
+  assert.deepEqual(run('Australia/Lord_Howe', code(2026, 10, 1)), { minutes: 30, day: 4, month: 10 });
+});
+
+test('playDay and daily on the 23 and 25 hour days (spec 194)', () => {
+  const code = (y, m, d) => `import { setDayStart, playDay, daily, dayBlocks } from './src/time.js'; setDayStart(4);
+    const s = [{ game: 'g', start: new Date(${y}, ${m - 1}, ${d}, 1).getTime(), end: new Date(${y}, ${m - 1}, ${d + 1}, 6).getTime() }];
+    const days = [...daily(s)].map(([k, v]) => [new Date(k).getDate(), v.ms / 3600000]);
+    const b = dayBlocks(new Date(${y}, ${m - 1}, ${d}).getTime(), [{ start: new Date(${y}, ${m - 1}, ${d}, 4).getTime(), end: new Date(${y}, ${m - 1}, ${d}, 5).getTime() }]);
+    console.log(JSON.stringify({ days, left: b[0].left, width: Math.round(b[0].width * 1000) / 1000, pd: new Date(playDay(new Date(${y}, ${m - 1}, ${d}, 3).getTime())).getDate() }));`;
+  const spring = run('Europe/Oslo', code(2027, 3, 28)); // 23 hour day
+  assert.deepEqual(spring.days, [[27, 2], [28, 24], [29, 2]]); // the 23 hour calendar day is still a 24 hour play day: 04:00 to 04:00
+  assert.equal(spring.pd, 27);
+  assert.equal(spring.left, 0);
+  const autumn = run('Europe/Oslo', code(2026, 10, 25)); // 25 hour day
+  assert.equal(autumn.days.reduce((n, [, h]) => n + h, 0), 30); // 01:00 on the 25th to 06:00 on the 26th is 30 hours
+  assert.equal(autumn.pd, 24);
+});
+
+test('movedResets lists only games with reset data (spec 194)', () => {
+  const code = `import { nextClockChange } from './src/time.js'; import { movedResets } from './src/serverClocks.js';
+    const c = nextClockChange(new Date(2027, 2, 20, 12).getTime(), 14);
+    const eu = { reset: { hour: 4, utcOffset: 1 } };
+    const m = movedResets([{ id: 'a', name: 'A', checklist: eu }, { id: 'b', name: 'B' }, { id: 'c', name: 'C', resets: [{ name: 'X', monthly: 1, at: '04:00 UTC+1' }] }, { id: 'd', name: 'D', checklist: { reset: { hour: 4, utcOffset: 2 } } }], c);
+    console.log(JSON.stringify(m));`;
+  assert.deepEqual(run('Europe/Oslo', code), [{ id: 'a', name: 'A', from: '04:00', to: '05:00' }, { id: 'd', name: 'D', from: '03:00', to: '04:00' }]);
+  assert.deepEqual(run('Asia/Tokyo', code), []);
+});

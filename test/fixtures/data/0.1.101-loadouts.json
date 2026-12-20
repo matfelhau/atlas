@@ -1,0 +1,66 @@
+{
+  "loadouts": {
+    "genshin": {
+      "abyssA": {
+        "at": 1766090400000,
+        "gear": {
+          "raiden-shogun": {
+            "at": 1766086800000,
+            "relics": [
+              {
+                "slot": "sands",
+                "set": 14001,
+                "setName": "Emblem of Severed Fate",
+                "level": 20,
+                "rarity": 5,
+                "main": {
+                  "prop": "FIGHT_PROP_CHARGE_EFFICIENCY",
+                  "value": 51.8
+                },
+                "subs": [
+                  {
+                    "prop": "FIGHT_PROP_CRITICAL",
+                    "value": 10.1
+                  },
+                  {
+                    "prop": "FIGHT_PROP_CRITICAL_HURT",
+                    "value": 21.8
+                  },
+                  {
+                    "prop": "FIGHT_PROP_ATTACK",
+                    "value": 47
+                  }
+                ]
+              },
+              {
+                "slot": "goblet",
+                "set": 14001,
+                "setName": "Emblem of Severed Fate",
+                "level": 20,
+                "rarity": 5,
+                "main": {
+                  "prop": "FIGHT_PROP_ELEC_ADD_HURT",
+                  "value": 46.6
+                },
+                "subs": [
+                  {
+                    "prop": "FIGHT_PROP_CRITICAL",
+                    "value": 7.0
+                  },
+                  {
+                    "prop": "FIGHT_PROP_ATTACK_PERCENT",
+                    "value": 9.9
+                  },
+                  {
+                    "prop": "FIGHT_PROP_ELEMENT_MASTERY",
+                    "value": 16
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

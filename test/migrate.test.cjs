@@ -616,7 +616,7 @@ test('switching demo and games across restarts keeps personal results, First cle
 });
 
 test('ranked and legacy results survive cleaning and restart', () => {
-  const { store, dir } = load('0.1.101-endgame-score.json');
+  const { store, dir } = load('0.1.102-endgame-score.json');
   store.data.endgameLog = require('../electron/endgame-log.cjs').cleanLog(store.data.endgameLog);
   store.flush();
   const { runs } = new Store(dir).data.endgameLog.fixture;

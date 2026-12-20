@@ -1,9 +1,12 @@
 import { uiDate } from './labels.js';
-import { summary, format, fullAt, num } from './stamina.js';
+import { summary, format, fullAt, num, reserveSummary, reserveFullAt, reserveValue } from './stamina.js';
 import { overview } from './checklist.js';
 import { gameEvents, startOfDay } from './time.js';
 import { effective, visible } from './shelf.js';
 import { homePart } from './dailyRead.js';
+import { doNow } from './doNow.js';
+import { streakWarnings } from './today.js';
+import { roundRows, order as roundOrder, forToday, finished, summaryText, editList } from './round.js';
 
 // Ren logikk for Home-fanen "Today": én statuslinje per spill. Testes i test/home.test.mjs.
 // Alt er faste tidspunkt og tall regnet ut når siden tegnes, ingen nedtelling.
@@ -41,5 +44,145 @@ export function statusLines(state, now = Date.now()) {
     const p = nextPatch(game, now);
     if (p) parts.push({ text: `${p.version ?? 'Update'} ${p.expected ? '~' : ''}${dateText(p.at || p.day)}` });
     return { game, parts, empty: parts.length === 0 };
+  });
+}
+
+// "Weekly reset" in the header, as a fixed day: "Mon 21". Null when no game has a weekly reset.
+const resetDay = (t) => uiDate(t, { weekday: 'short', day: 'numeric' });
+
+// The note in the Today widget header: "{done} of {total} done. Weekly reset Mon 21." Empty without checklist items.
+export function headNote({ done, total, weeklyReset } = {}) {
+  if (!(total > 0)) return '';
+  const base = `${done} of ${total} done.`;
+  return Number.isFinite(weeklyReset) ? `${base} Weekly reset ${resetDay(weeklyReset)}.` : base;
+}
+
+const STREAK_LINES = 2;
+
+const shownGames = (state, now) => (Array.isArray(state?.games) ? state.games : []).filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
+// The round order Today starts from: the saved or default order without hidden or shelved games.
+export const todayOrder = (state, now = Date.now()) => roundOrder({ ...state, games: shownGames(state, now) }, now);
+
+// Edit order rows: only shown games. Ids of hidden games in the saved order are kept apart (see keepHidden).
+export const todayEdit = (state, ids, now = Date.now()) => editList({ ...state, games: shownGames(state, now) }, ids);
+// A new saved order from the editor (shown ids) keeps the hidden games' ids at the end, so they return in place-ish when shown again.
+export function keepHidden(state, ids, now = Date.now()) {
+  const shown = new Set(shownGames(state, now).map((g) => g.id));
+  return [...ids, ...roundOrder(state, now).filter((id) => !shown.has(id) && !ids.includes(id))];
+}
+
+const ACTIVE = ['current', 'running', 'failed'];
+// The active round as the widget shows it. When the game the round waits on was hidden after the start (and no shown game is
+// active), the first shown pending game is presented as current, so Start, Skip and Set game file stay available.
+// blockers: the hidden games, in round order, that are or become active before that game and have to be skipped first so the round itself moves on to that game.
+function liveRound(state, shown, now) {
+  const round = forToday(state?.round, now);
+  const ids = new Set(shown.map((g) => g.id));
+  if (!round || round.endedAt) return { state: { ...state, games: shown }, blockers: [] };
+  const games = round.games.filter((g) => ids.has(g.id));
+  // Walk the round the way main does: every hidden active game is skipped, then the first pending game becomes current. A hidden
+  // pending game that gets there is skipped too, until a shown game is current (or nothing is left, and the round just ends).
+  let blockers = round.games.filter((g) => !ids.has(g.id) && ACTIVE.includes(g.status)).map((g) => g.id);
+  let out = games;
+  if (blockers.length && !games.some((g) => ACTIVE.includes(g.status))) {
+    const seen = new Set(blockers);
+    let target = -1;
+    for (const g of round.games) {
+      if (g.status !== 'pending' || seen.has(g.id)) continue;
+      if (ids.has(g.id)) { target = games.findIndex((x) => x.id === g.id); break; }
+      blockers.push(g.id);
+    }
+    if (target >= 0) out = games.map((g, k) => (k === target ? { ...g, status: 'current' } : g));
+    else blockers = [];
+  } else blockers = [];
+  return { state: { ...state, games: shown, round: { ...round, games: out } }, blockers };
+}
+
+// The round calls the widget makes for a press on a row. Hidden active games (blockers) are skipped first, so the round has
+// moved on to the shown game and main accepts it (launch needs current or failed).
+export const roundActions = (kind, id, blockers = []) => [
+  ...blockers.map((b) => ['skip', b]),
+  [kind, id],
+];
+
+// Everything the Today widget on Home shows (spec 215), from state that already exists.
+// One status source (Maya M47): checklist ticks are read through overview(), like Busy day and the tray.
+// A weekly item that is a shown Do first row has first: true and is not repeated in its column (the count still includes it).
+export function todayList(state, mods = {}, now = Date.now(), details = {}, { max = 3, expanded = false } = {}) {
+  const games = Array.isArray(state?.games) ? state.games : [];
+  state = { ...state, games }; // helpers below read state.games
+  const shown = games.filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
+  const shownIds = new Set(shown.map((g) => g.id));
+  const vs = { ...state, games: shown }; // hidden and shelved games take no part in Do first or the round order
+
+  const d = doNow(vs, mods, now, Infinity, details);
+  // The "n dailies left" summary rows are dropped: those items are listed right below, per game.
+  const all = d.rows.filter((r) => r.kind !== 'daily');
+  const rows = expanded ? all : all.slice(0, max);
+  const doFirst = { rows, more: expanded ? 0 : all.length - rows.length, fewer: expanded && all.length > max, count: all.length, calm: !d.hidden && all.length === 0, hidden: d.hidden };
+  const first = new Set(rows.filter((r) => r.kind === 'weekly').map((r) => `${r.act.gameId}/${r.act.itemId}`));
+
+  const ov = overview(shown, state?.checklist, now);
+  const live = liveRound(state, shown, now);
+  const rr = new Map(roundRows(live.state, now).filter((r) => shownIds.has(r.game.id)).map((r) => [r.game.id, r]));
+  const byOverview = new Map(ov.rows.map((r) => [r.game.id, r]));
+  const mark = (gameId, list) => list.map((i) => ({ id: i.id, label: i.label, done: i.done, first: !i.done && first.has(`${gameId}/${i.id}`) }));
+
+  const columns = [];
+  for (const game of shown) {
+    const r = byOverview.get(game.id);
+    // A round game with a checklist but no items still gets a column, with only its title row.
+    if (!r && !rr.has(game.id)) continue;
+    columns.push({
+      game,
+      done: r?.done ?? 0, total: r?.total ?? 0,
+      daily: r ? mark(game.id, r.daily) : [], weekly: r ? mark(game.id, r.weekly) : [],
+      dailyReset: r?.dailyReset ?? null, weeklyReset: r?.weeklyReset ?? null,
+      streak: null, round: rr.get(game.id) || null,
+    });
+  }
+
+  const streaks = [];
+  const col = new Map(columns.map((c) => [c.game.id, c]));
+  for (const w of streakWarnings(state, now)) {
+    if (!shownIds.has(w.game)) continue;
+    if (col.has(w.game)) col.get(w.game).streak = w.days;
+    else if (streaks.length < STREAK_LINES) streaks.push({ game: w.game, name: w.name, days: w.days });
+  }
+
+  const round = forToday(state?.round, now);
+  const active = !!round && !round.endedAt && !finished(round);
+  const over = !!round && finished(round);
+  return {
+    hidden: doFirst.hidden && !columns.length && !streaks.length,
+    done: ov.done, total: ov.total, weeklyReset: ov.weeklyReset,
+    doFirst, games: columns, streaks,
+    round: { active, over, blockers: live.blockers, startable: !active && roundOrder(vs, now).length > 0, summary: over ? summaryText(round) : null },
+  };
+}
+
+// Stamina-stripen øverst på Home (spec 220): ett kort per synlig spill med stamina, i spillrekkefølge.
+// set er false uten lest verdi (current, pct, text og seen er da null). Alt er faste tidspunkt, ingen nedtelling.
+export function staminaStrip(state, now = Date.now()) {
+  const games = Array.isArray(state?.games) ? state.games : [];
+  return games.filter((g) => g.stamina && visible(effective(state?.shelf?.[g.id], g, state?.sessions, now))).map((game) => {
+    const cfg = game.stamina;
+    const entry = state?.stamina?.[game.id];
+    const s = summary(entry, now, cfg);
+    const res = reserveSummary(entry && typeof entry === 'object' ? entry : null, now, cfg);
+    let reserve = null;
+    if (res) {
+      const at = res.set && res.max !== null ? reserveFullAt(entry, cfg) : null;
+      reserve = {
+        label: res.set ? `Reserve ${reserveValue(res, '')}` : 'Reserve not read',
+        text: !res.set ? '' : res.max === null || at === null ? 'Fill time unknown' : res.full ? `Full since ${format(at, now)}` : `Full ${format(at, now)}`,
+        full: res.full,
+      };
+    }
+    return {
+      game, name: cfg.name, set: !!s,
+      current: s ? num(s.current) : null, max: num(cfg.max), pct: s ? s.pct : null,
+      lost: s ? s.lost : false, text: s ? s.text : null, seen: s ? s.seen : null, reserve,
+    };
   });
 }

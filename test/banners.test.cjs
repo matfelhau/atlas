@@ -139,3 +139,22 @@ test('refresh stores the full run history', async () => {
   assert.equal(b.data.runs.zibai.length, 1);
   assert.ok(b.data.runs.zibai[0].start < b.data.runs.zibai[0].end);
 });
+
+test('checkedAt: null with only the snapshot, the cache time with a cache, the fetch time after refresh', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-banners-'));
+  const snap = path.join(dir, 'snap.json');
+  fs.writeFileSync(snap, JSON.stringify({ genshin: [{ name: 's' }], updated: 5000 }));
+  assert.equal(new Banners(dir, null, null, snap).checkedAt, null);
+  fs.writeFileSync(path.join(dir, 'banners.json'), JSON.stringify({ genshin: [{ name: 'c' }], updated: 1234 }));
+  assert.equal(new Banners(dir, null, null, snap).checkedAt, 1234);
+  fs.writeFileSync(path.join(dir, 'banners.json'), '{oops');
+  assert.equal(new Banners(dir, null, null, snap).checkedAt, null);
+  const b = new Banners(dir, async () => ({ ok: true, text: async () => SAMPLE.replace(/2026-|2027-/g, (y) => (y === '2026-' ? '2098-' : '2099-')) }), null, snap);
+  const before = Date.now();
+  assert.equal(await b.refresh(), true);
+  assert.ok(b.checkedAt >= before);
+  const kept = b.checkedAt;
+  b.fetcher = async () => { throw new Error('offline'); };
+  assert.equal(await b.refresh(), false);
+  assert.equal(b.checkedAt, kept);
+});

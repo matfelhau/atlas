@@ -52,7 +52,7 @@ test('Resources shows the stamina row, meter and fixed text, with chips', async 
   assert.match(html, /Original Resin<\/span><b>\d+ \/ 200<\/b>/);
   assert.match(html, /<div class="meter"><i style="width:\d+%">/);
   assert.match(html, /Full at /);
-  assert.match(html, /Seen /);
+  assert.match(html, /Last seen /);
   assert.match(html, /<span class="chip">2 dailies left<\/span>/);
   assert.match(html, /<span class="chip">2 weekly tasks left<\/span>/);
 });
@@ -72,9 +72,12 @@ test('overflowing stamina gets the over meter', async () => {
 
 test('no stored stamina, pity or wallet read Unknown, and the note is empty', async () => {
   const html = await view({});
-  assert.match(html, /Original Resin<\/span><b>Unknown<\/b>/);
-  assert.match(html, /<div class="big">Unknown<\/div>/);
-  assert.match(html, /Saved<\/span><b>Unknown<\/b>/);
+  assert.match(html, /Original Resin<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span> <a class="btn small" href="#\/">Set<\/a><\/span>/);
+  assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">—<\/span><\/div><div class="label">of 90 pity/);
+  assert.match(html, /Saved<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span> <a class="btn small" href="#\/game\/genshin\/pulls\/pity">Add pulls<\/a><\/span>/);
+  assert.equal(html.includes('>Unknown<'), false, 'the word Unknown is not visible');
+  assert.equal((html.match(/>Set<\/a>/g) || []).length, 1, 'only the stamina row has Set, the reserve row has no unused action');
+  assert.equal((html.match(/>Add pulls<\/a>/g) || []).length, 1);
   assert.match(html, /Resources<span class="w-note"><\/span>/);
   assert.equal(html.includes('0 pulls'), false);
   assert.equal(html.includes('First wishlist target'), false, 'no wishlist, no target row');
@@ -118,7 +121,7 @@ test('no primary button, no plus sign, no arrows or dashes in the text', async (
   for (const state of [full, {}, { ...full, builds: {}, plan: {} }]) {
     const html = await view(state);
     assert.equal(classes(html).has('primary'), false);
-    const text = html.replace(/<[^>]*>/g, ' ');
+    const text = html.replace(/<span class="muted" role="img" aria-label="Unknown">—<\/span>/g, ' ').replace(/<[^>]*>/g, ' ');
     assert.equal(/[+▲›→–—]/.test(text), false, 'no + ▲ › → or dash in text');
   }
 });
@@ -149,7 +152,7 @@ const at = now - 3600e3;
 
 test('Resources: Star Rail shows the reserve row, with Unknown when nothing is stored', async () => {
   const html = await hview({});
-  assert.match(html, /<div class="kv-row"><span>Reserved Trailblaze Power<\/span><b>Unknown<\/b><\/div>/);
+  assert.match(html, /<div class="kv-row"><span>Reserved Trailblaze Power<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span><\/span><\/div>/);
   assert.doesNotMatch(html, /Fill time unknown/);
 });
 

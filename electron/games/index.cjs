@@ -26,7 +26,9 @@
 //   livestream                { known: [{ version, date: 'YYYY-MM-DD', at?: '20:00 UTC+8', confirmed?: true }] }: strømmedato fra den offisielle kunngjøringen (valgfri, trenger patches). Fylles av den ukentlige datasjekken. Se electron/livestream.cjs.
 //   savings                   inntektsmodell for Savings-fanen: { income: [{ id, name, amount, unit, per, on?, toggle? }] }. Se electron/savings.cjs.
 //   spending                  valgfritt, krever pulls: { presets: [{ id, type, name }] } = forslag til kjøp i Spending-fanen. Bare navn og type, aldri pris. Se electron/spending.cjs.
-//   pulls                     bare for gacha-spill: { currency, item, rate, ranks: { 5, 4 }, banners: [{ id, name, hard, soft, guarantee }] }.
+//   pulls                     bare for gacha-spill: { currency, item, rate, ranks: { 5, 4 }, banners: [{ id, name, hard, soft, guarantee, item? }], pair?: { first, second } }.
+//                             item = valgfritt: navnet på en annen pull-gjenstand som banneret bruker (ikke i budsjettet).
+//                             pair = de to banneridene Banner plan (#186) setter på ett budsjett. Feature 'pair' krever pair; et pair-banner kan ikke ha item.
 //   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
 //                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
 //   exploration               { area, areas, reader: false, kinds: [{ id, label }] }: the counters typed per area on Progress › Exploration (spec 71). Valgfri.
@@ -38,6 +40,7 @@
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at. Valgfri until: 'YYYY-MM-DD' = ingen ny syklus starter på eller etter den datoen.
 //   sources                   valgfritt: { [blokk]: { from: tekst på 1–200 tegn, read: 'YYYY-MM-DD' } }. Har et spill feltet, må hver av processes, patches, checklist, stamina, pulls og resets i filen ha en kilde.
 //   weeklyBosses              { name, runs, cost, after, unit, bosses }: the Weekly bosses widget on Progress › Endgame (#117, #151). runs = reward runs per week, cost = price of one, after = price after them (0 = none), unit = word after a price; runs, cost and after may be null (unknown). bosses = [{ id, name }] or null when the list comes from the game's details file. Optional.
+//   servers                   [{ id, name, utcOffset }]: 1 to 6 servers, the first is the default and must have the same utcOffset as checklist.reset (spec 194). Required with checklist or resets. Other servers are never guessed: the weekly data check adds them with a sources.servers line.
 //   doubleDrops  Optional official domain or ley line notices. See doubledrops.cjs.
 const DoubleDrops = require('../doubledrops.cjs');
 const { validateChecklist } = require('../checklist.cjs');
@@ -50,13 +53,14 @@ const { validBoss } = require('../weeklybosses.cjs'); // same id rule as the sto
 const { validatePresets } = require('../spending.cjs');
 const { validateExtra } = require('../updateday.cjs');
 const { validateConfig: validateExpiring } = require('../expiring.cjs');
+const { ID: SERVER_ID } = require('../servers.cjs');
 const { validateConfig: validateLivestream } = require('../livestream.cjs');
 // 'wuwa' is NOT listed: its process name is unconfirmed, and the spec (docs/specs/wuwa.md) says the file
 // cannot ship until the name is read from Task Manager. Add it here once `sources.processes` is a real read.
 const LIST = ['genshin', 'hsr', 'zzz', 'petit-planet', 'nte'];
 
 const GENRES = ['gacha', 'life-sim', 'playtime'];
-const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery', 'collections', 'season-board'];
+const FEATURES = ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'mode-runs', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'bag', 'exploration', 'homes', 'gallery', 'collections', 'season-board', 'pair'];
 const TIME = /^\d{1,2}:\d{2} UTC[+-]\d{1,2}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -248,6 +252,13 @@ function validate(g) {
       if (!b || !/^[a-z0-9-]+$/.test(b.id || '') || !b.name || ids.has(b.id)) bad(`bad pulls banner ${JSON.stringify(b)}`);
       ids.add(b.id);
       if (!Number.isInteger(b.hard) || b.hard < 2 || !Number.isInteger(b.soft) || b.soft < 1 || b.soft >= b.hard) bad(`pulls banner ${b.id} needs whole numbers with soft < hard`);
+      if (b.item !== undefined && !(typeof b.item === 'string' && b.item.trim())) bad(`pulls banner ${b.id} item must be a non-empty string`);
+    }
+    if (u.pair !== undefined) {
+      const { first, second } = u.pair || {};
+      const pick = (id) => u.banners.find((b) => b.id === id);
+      if (!pick(first) || !pick(second) || first === second) bad('pulls.pair needs two different banner ids from pulls.banners');
+      else if (pick(first).item || pick(second).item) bad('pulls.pair cannot use a banner with its own pull item');
     }
   }
   if (g.tags !== undefined && (!Array.isArray(g.tags) || !g.tags.length || g.tags.length > 12 || new Set(g.tags).size !== g.tags.length
@@ -258,7 +269,20 @@ function validate(g) {
     validatePresets(g.spending, bad);
   }
   if (g.features.includes('savings') && !(g.pulls && g.savings && g.patches)) bad("feature 'savings' needs pulls, savings and patches");
+  if (g.features.includes('pair') && !g.pulls?.pair) bad("feature 'pair' needs pulls.pair");
   if (g.features.includes('prep') && !(g.pulls && g.patches && g.features.includes('plan'))) bad("feature 'prep' needs pulls, patches and the plan feature");
+  if (g.servers !== undefined || g.checklist !== undefined || g.resets !== undefined) {
+    const sv = g.servers;
+    if (!Array.isArray(sv) || sv.length < 1 || sv.length > 6) bad('servers needs 1 to 6 entries');
+    const seen = new Set();
+    for (const s of sv) {
+      if (!s || typeof s !== 'object' || !SERVER_ID.test(s.id || '') || s.id !== s.id.toLowerCase() || seen.has(s.id)) bad('servers need different lowercase ids');
+      seen.add(s.id);
+      if (typeof s.name !== 'string' || !s.name.trim() || s.name.length > 20) bad('servers.name must be 1 to 20 characters');
+      if (!Number.isInteger(s.utcOffset) || s.utcOffset < -12 || s.utcOffset > 14) bad('servers.utcOffset must be a whole number from -12 to 14');
+    }
+    if (g.checklist?.reset && sv[0].utcOffset !== g.checklist.reset.utcOffset) bad('servers[0].utcOffset must equal checklist.reset.utcOffset');
+  }
   if (g.checklist !== undefined) validateChecklist(g.checklist, bad);
   if (g.doubleDrops !== undefined) {
     if (!g.checklist?.reset) bad('doubleDrops requires checklist.reset');

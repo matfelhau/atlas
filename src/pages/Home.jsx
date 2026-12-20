@@ -11,18 +11,17 @@ import Calendar from '../Calendar.jsx';
 import EventRewards from './EventRewards.jsx';
 import Lanes from './Lanes.jsx';
 import VersionDiary from '../VersionDiary.jsx';
-import ChecklistCard from '../ChecklistCard.jsx';
-import DoNow from '../DoNow.jsx';
-import RoundCard from '../RoundCard.jsx';
+import TodayList from '../TodayList.jsx';
+import StaminaStrip from '../StaminaStrip.jsx';
 import BusyDay from '../BusyDay.jsx';
 import { Toggle } from '../settingsParts.jsx';
 import { busyDay, isOn } from '../busyDay.js';
 import { wishEvents } from '../banners.js';
-import { characterNames, gameModule } from '../games/index.js';
+import { characterNames, gameModule, pullRates } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
-import { summary, fromForm, reserveSummary, reserveValue, num, formDefaults, format as whenText } from '../stamina.js';
+import { format as whenText } from '../stamina.js';
 import { statusLines } from '../home.js';
-import { crossGame } from '../savings.js';
+import { crossGame, runway, runwayText } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
@@ -32,6 +31,8 @@ import WelcomeBack from '../WelcomeBack.jsx';
 import { filterComing } from '../shelf.js';
 import NextCycle from './NextCycle.jsx';
 import LayoutArea from '../LayoutArea.jsx';
+import { valueState } from '../missing.js';
+import { StatValue } from '../Missing.jsx';
 import WhenYouPlay from '../WhenYouPlay.jsx';
 import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
@@ -39,7 +40,7 @@ const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setCheckMany, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
+export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -109,6 +110,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         <LayoutArea tab="week" layout={layout} editing={editing} onChange={setDraft} items={{
           kpis: <Kpis breaks={state.breaks} games={games} sessions={sessions} days={thisWeek} next={events.find((e) => e.kind === 'update')} />,
           'pull-savings': <PullSavingsWidget state={state} now={Date.now()} />,
+          'pull-runway': <PullRunwayWidget state={state} now={Date.now()} />,
           lanes: <Lanes state={state} />,
           games: (
             <div className="games compact">
@@ -147,21 +149,19 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
         }} />
       ) : (
         <>
+          {!busy && <StaminaStrip state={state} setStamina={setStamina} disabled={editing} />}
           <div className="home-urgent">
-            {busy ? <BusyDay state={state} setCheck={setCheck} setEvents={setEvents} setCheckin={setCheckin} /> : <DoNow state={state} setPass={setPass} setCheck={setCheck} setCheckMany={setCheckMany} setEvents={setEvents} />}
+            {busy && <BusyDay state={state} setCheck={setCheck} setEvents={setEvents} setCheckin={setCheckin} />}
           </div>
           {!busy && <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
-            'streak-warning': <StreakWarning state={state} />,
+            'today-list': <TodayList state={state} setPass={setPass} setCheck={setCheck} setEvents={setEvents} />,
             welcome: <WelcomeBack state={state} setWelcome={setWelcome} />,
-            round: <RoundCard state={state} setCheck={setCheck} />,
             since: <SinceWidget state={state} />,
             next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} />,
             recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
             favourites: <FavouritesWidget state={state} toggleFavourite={toggleFavourite} />,
             status: <StatusLines state={state} />,
-            checklist: <ChecklistCard games={games} data={state.checklist} setCheck={setCheck} />,
-            stamina: <Stamina games={games} data={state.stamina || {}} demo={state.staminaDemo || []} setStamina={setStamina} />,
             checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
             coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
@@ -175,20 +175,8 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
 
 /* ---------- siden sist, neste 24 timer og streak-varsel (idé 44) ---------- */
 
-// Tre widgets i Today-katalogen. Alt regnes ut når siden tegnes (src/today.js), ingen nedtelling.
+// To widgets i Today-katalogen. Alt regnes ut når siden tegnes (src/today.js), ingen nedtelling.
 const dayTime = (t) => `${fmt(t, { weekday: 'short', day: 'numeric', month: 'short' })} · ${clock(t)}`;
-
-function StreakWarning({ state }) {
-  const list = streakWarnings(state, Date.now());
-  if (!list.length) return null;
-  return (
-    <section className="widget streak-warning" role="status">
-      {list.slice(0, 2).map((w) => (
-        <div key={w.game}><b>{w.name}</b>: play today to keep your {w.days}-day streak.</div>
-      ))}
-    </section>
-  );
-}
 
 function SinceWidget({ state }) {
   const r = sinceLast(state, Date.now());
@@ -334,7 +322,7 @@ export function PullSavingsWidget({ state, now }) {
         <div className="statbar kpis">
           {rows.map((r) => (
             <a key={r.game.id} className="stat" href={r.href}>
-              <div className="big">{r.have === null ? <span className="muted">Unknown</span> : n(r.have)}</div>
+              <StatValue state={valueState({ value: r.have === null ? null : n(r.have) })} />
               <div className="label">{shortGame(r.game)} pulls</div>
               {r.have === null ? (
                 <div className="muted small">No wallet saved. Enter your pulls on the Pulls page.</div>
@@ -348,6 +336,62 @@ export function PullSavingsWidget({ state, now }) {
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+/* ---------- Pull runway: pulls per ønskelistemål, per spill (spec 207) ---------- */
+
+const chipClass = { up: 'chip up', down: 'chip down', plain: 'chip' };
+
+export function PullRunwayWidget({ state, now }) {
+  const mods = Object.fromEntries((state?.games || []).map((g) => [g.id, gameModule(g.id)]));
+  const rates = Object.fromEntries((state?.games || []).map((g) => [g.id, pullRates(g.id)]));
+  const rows = runway(state, mods, now, rates);
+  return (
+    <section className="widget pull-runway">
+      <div className="w-head">Pull runway</div>
+      <div className="w-note">From your saved wallets and wishlists</div>
+      {rows.length === 0 ? (
+        <div className="empty"><div>No games with pulls.</div><div className="muted">Games with a pull currency show up here.</div></div>
+      ) : rows.map((row) => {
+        const t = runwayText(row);
+        const max = Math.max(1, ...row.series.map((p) => p.pulls));
+        return (
+          <div key={row.game.id}>
+            <div className="statbar kpis">
+              <a className="stat" href={row.href} title={t.name}>
+                <div className="big">{t.have === null ? <span className="muted">–</span> : t.have}</div>
+                <div className="label">{t.label}</div>
+              </a>
+            </div>
+            {t.hint && <div className="muted small">{t.hint}</div>}
+            {t.income && <div className="muted small">{t.income}</div>}
+            {t.conflicts.map((c) => <div key={c} className="small"><span className="chip down">Conflict</span> {c}</div>)}
+            {t.noTarget && <div className="muted small">{t.noTarget}</div>}
+            {t.targets.map((x) => (
+              <div key={x.id}>
+                <div className="kv-row">
+                  <span>{x.title} {x.chips.map((c) => <span key={c.text} className={chipClass[c.kind]}>{c.text}</span>)}</span>
+                  <b className="num">{x.right}</b>
+                </div>
+                {x.meter !== null && <div className="meter"><i style={{ width: `${Math.round(x.meter * 100)}%` }} /></div>}
+                {x.under && <div className="muted small">{x.under}</div>}
+              </div>
+            ))}
+            {t.chance && <div className="muted small">{t.chance}</div>}
+            {t.bars && (
+              <>
+                <div className="muted small">{t.bars.label}</div>
+                <div className="savings-chart">
+                  {row.series.map((p, i) => <div key={p.day} className="savings-bar"><i style={{ height: `${(p.pulls / max) * 100}%` }} title={`${p.pulls} pulls${i === 0 ? '' : ' est.'}`} /><span className="muted">{i === 0 ? 'Today' : shortDate(p.day)}</span></div>)}
+                </div>
+                <div className="muted small">{t.bars.note}</div>
+              </>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -639,86 +683,6 @@ export function CheckinWidget({ games, data, setCheckin, now }) {
           </div>
         );
       })}
-    </section>
-  );
-}
-
-/* ---------- stamina (resin m.m.) ---------- */
-
-// Inputene i skjemaet: verdi, reserve (bare spill med stamina.reserve) og klokkeslett.
-export function StaminaFields({ g, form, setForm }) {
-  const rs = g.stamina.reserve;
-  return (
-    <>
-      <input type="number" min="0" max={rs ? 9999 : g.stamina.max} placeholder={`0–${g.stamina.max}`} value={form.value} autoFocus aria-label={`${g.stamina.name} now`}
-        onChange={(e) => setForm({ ...form, value: e.target.value })} />
-      {rs && (
-        <input type="number" min="0" max={rs.max ?? 100000} placeholder={rs.max ? `0–${rs.max}` : 'Reserve'} value={form.reserve} aria-label={`${rs.name} now`}
-          onChange={(e) => setForm({ ...form, reserve: e.target.value })} />
-      )}
-      <input type="time" value={form.clock} aria-label="Time you read it" onChange={(e) => setForm({ ...form, clock: e.target.value })} />
-    </>
-  );
-}
-
-// Verdien regnes ut når siden tegnes, uten timer. "Full at" er et fast klokkeslett, ikke en nedtelling.
-export function Stamina({ games, data, demo = [], setStamina }) {
-  const list = games.filter((g) => g.stamina);
-  const [edit, setEdit] = useState(null);
-  const [form, setForm] = useState({ value: '', clock: '', reserve: '' });
-  if (!list.length) return null;
-  const now = Date.now();
-  const open = (g) => {
-    setForm(formDefaults(data[g.id], demo.includes(g.id), now));
-    setEdit(g.id);
-  };
-  const save = (g) => {
-    const v = fromForm(form.value, form.clock, now, g.stamina, form.reserve);
-    if (!v) return;
-    setStamina(g.id, v);
-    setEdit(null);
-  };
-  return (
-    <section className="widget">
-      <div className="w-head">Stamina<span className="w-note">Enter the value you last saw in game</span></div>
-      <div className="stamina">
-        {list.map((g) => {
-          const s = summary(data[g.id], now, g.stamina);
-          const ok = !!fromForm(form.value, form.clock, now, g.stamina, form.reserve);
-          const res = s ? s.reserve : reserveSummary(null, now, g.stamina);
-          return (
-            <div key={g.id} className={`stamina-row${s?.lost ? ' over' : ''}`} style={{ '--accent': g.accent }}>
-              <span className="thumb"><img src={g.icon} alt={g.name} /></span>
-              <div className="stamina-main">
-                <div className="stamina-top">
-                  <span className="stamina-name">{g.stamina.name}</span>
-                  {s ? <b>{num(s.current)}<span className="muted"> / {num(s.max)}</span></b> : <span className="muted">Not set</span>}
-                  {edit !== g.id && <button className="btn" onClick={() => open(g)}>{s ? 'Edit' : 'Set'}</button>}
-                </div>
-                {s && <div className="meter"><i style={{ width: `${s.pct}%` }} /></div>}
-                {s && edit !== g.id && <div className="stamina-sub"><span className="muted">{s.seen}</span><span className={s.lost ? 'down' : ''}>{s.text}</span></div>}
-                {res && edit !== g.id && (
-                  <>
-                    <div className="kv-row"><span>{res.name}</span>{res.set && res.max !== null
-                      ? <b>{num(res.current)}<span className="muted"> / {num(res.max)}</span></b>
-                      : <b>{reserveValue(res, 'Not set')}</b>}</div>
-                    {res.pct !== null && <div className="meter"><i style={{ width: `${res.pct}%` }} /></div>}
-                    {res.text && <div className="stamina-sub"><span className={res.full ? 'down' : ''}>{res.text}</span></div>}
-                  </>
-                )}
-                {edit === g.id && (
-                  <form className="stamina-form" onSubmit={(e) => { e.preventDefault(); save(g); }}>
-                    <StaminaFields g={g} form={form} setForm={setForm} />
-                    <button className="btn" type="submit" disabled={!ok}>Save</button>
-                    {data[g.id] && <button className="btn" type="button" onClick={() => { setStamina(g.id, null); setEdit(null); }}>Clear</button>}
-                    <button className="btn" type="button" onClick={() => setEdit(null)}>Cancel</button>
-                  </form>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
     </section>
   );
 }

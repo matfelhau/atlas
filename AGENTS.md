@@ -12,7 +12,7 @@ Short version:
 
 ## Working together (Claude teams and Codex)
 
-Read **[docs/COLLAB.md](docs/COLLAB.md)** before you start any task. In short: GitHub Issues is the shared task board, every task has one owner (`owner:claude` or `owner:codex`), check open issues and PRs before you start, Claude's PRs are reviewed by Codex and Codex' PRs by Claude, and disagreements that can't be settled go to Mathias with both recommendations.
+Read **[docs/COLLAB.md](docs/COLLAB.md)** before you start any task. In short: GitHub Issues is the shared task board, every task has one owner (`owner:claude`, `owner:codex` or `owner:grok` for work explicitly assigned to Grok under §14), check open issues and PRs before you start, Claude's PRs are reviewed by Codex and Codex' PRs by Claude, and disagreements that can't be settled go to Mathias with both recommendations.
 
 ## Ideas
 

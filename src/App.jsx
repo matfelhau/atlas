@@ -11,15 +11,17 @@ import Logo from './Logo.jsx';
 import TopBar from './TopBar.jsx';
 import UpdateBar from './UpdateBar.jsx';
 import Footer from './Footer.jsx';
+import { items as footerItems } from './footerStatus.js';
 import WhatsNew from './pages/WhatsNew.jsx';
 import TrayPanel from './TrayPanel.jsx';
-import { parseRoute, isTrayRoute, railActive, settingsPage, settingsRestore, settingsStorage, startRoute, legacyRedirect } from './nav.js';
+import { parseRoute, isTrayRoute, railActive, settingsPage, settingsRestore, settingsStorage, settingsResets, startRoute, legacyRedirect } from './nav.js';
 import { characterGroups, gameModule, features } from './games/index.js';
 import ShortcutsOverlay from './ShortcutsOverlay.jsx';
 import ContextMenu, { openMenu } from './ContextMenu.jsx';
 import { gameMenu } from './contextmenu.js';
 import { menuFor } from './workspace.js';
 import { readProfile, profileView } from './profile.js';
+import Loadouts from '../electron/loadouts.cjs';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
 import { applyEvents } from './events.js';
@@ -38,7 +40,7 @@ import { createDexSync } from './dexSync.js';
 import { createGearSync } from './gear.js';
 import { editCharNotes } from './charNotes.js';
 import { applyPlayed } from './played.js';
-import { dayKey } from './time.js';
+import { dayKey, setDayStart } from './time.js';
 import { applyShelf, railGames } from './shelf.js';
 import { applyWelcome } from './welcome.js';
 import { applyCheck } from './checklist.js';
@@ -134,6 +136,7 @@ export default function App() {
     window.atlas.setPins(next);
   }, [hash, !!state]);
   if (!state) return <div className="app" />;
+  setDayStart(state.settings.dayRollover); // play-time days start at this hour (spec 194); game resets are not moved
   if (isTrayRoute(location.hash)) return <TrayPanel state={state} setState={setState} />;
 
   const [page, id, tab, extra, sub] = route;
@@ -161,12 +164,12 @@ export default function App() {
     setState({ ...state, obtained });
     window.atlas.setObtained(gameId, charId, values);
   };
-  const setPulls = (gameId, value) => {
+  const setPulls = (gameId, value, typed) => {
     const isDemo = (state.pullsDemo || []).includes(gameId);
-    const pulls = pullsAfterSave(state.pulls, state.games, gameId, value, isDemo);
+    const pulls = pullsAfterSave(state.pulls, state.games, gameId, value, isDemo, typed);
     if (!pulls) return;
     setState({ ...state, pulls, pullsDemo: (state.pullsDemo || []).filter((id) => id !== gameId), savings: savingsAfterPulls(state.savings, pulls, gameId) });
-    window.atlas.setPulls(gameId, value);
+    window.atlas.setPulls(gameId, value, typed);
   };
   // Korrigert spilletid: main lagrer og sender ny state (øktene er kuttet der), så ingen lokal oppdatering her.
   const setAway = (gameId, start, ranges) => window.atlas.setAway(gameId, start, ranges);
@@ -217,6 +220,13 @@ export default function App() {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
   };
+  const applyLoadout = Loadouts.applyLoadout;
+  const setLoadout = (gameId, slot, value) => {
+    const loadouts = applyLoadout(state.loadouts, state.games.map((g) => g.id), gameId, slot, value);
+    if (!loadouts) return;
+    setState({ ...state, loadouts });
+    window.atlas.setLoadout(gameId, slot, value);
+  };
   const setEvents = (gameId, value) => {
     const events = applyEvents(state.events, state.games.map((g) => g.id), gameId, value);
     if (events) setState({ ...state, events });
@@ -226,20 +236,6 @@ export default function App() {
     const next = applyCheck(state.checklist, state.games, gameId, itemId, checked, Date.now());
     if (next) setState({ ...state, checklist: next, sessionPlan: stampCheck(state.sessionPlan, state.games, gameId, itemId, checked, Date.now()) });
     window.atlas.setCheck(gameId, itemId, checked);
-  };
-  // Flere avkrysninger i ett steg ("Mark all done" i Do now): hver bygger på forrige, så ingen går tapt.
-  const setCheckMany = (gameId, itemIds) => {
-    const now = Date.now();
-    let checklist = state.checklist;
-    let sessionPlan = state.sessionPlan;
-    for (const id of itemIds) {
-      const next = applyCheck(checklist, state.games, gameId, id, true, now);
-      if (!next) continue;
-      checklist = next;
-      sessionPlan = stampCheck(sessionPlan, state.games, gameId, id, true, now);
-      window.atlas.setCheck(gameId, id, true);
-    }
-    setState({ ...state, checklist, sessionPlan });
   };
   const setHomeJournal = (gameId, list) => {
     const homeJournal = applyHomeJournal(state.homeJournal, state.games, gameId, list);
@@ -396,9 +392,9 @@ export default function App() {
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
         <ErrorBoundary key={hash}>
         {page === 'settings' ? (
-          <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
+          <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} resets={settingsResets(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setLoadout={setLoadout} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (
@@ -410,11 +406,11 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setCheckMany={setCheckMany} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
+          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
         )}
         </ErrorBoundary>
       </main>
-      <Footer version={state.app?.version} update={state.update} seen={state.settings.whatsNewSeen} active={page === 'whats-new'} />
+      <Footer version={state.app?.version} update={state.update} status={footerItems(state)} seen={state.settings.whatsNewSeen} active={page === 'whats-new'} />
       <ShortcutsOverlay />
       <ContextMenu />
     </div>

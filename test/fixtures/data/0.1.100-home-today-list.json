@@ -1,0 +1,43 @@
+{
+  "settings": {
+    "homeLayout": {
+      "today": [
+        {
+          "id": "welcome",
+          "size": "L",
+          "hidden": false
+        },
+        {
+          "id": "streak-warning",
+          "size": "L",
+          "hidden": false
+        },
+        {
+          "id": "since",
+          "size": "M",
+          "hidden": false
+        },
+        {
+          "id": "round",
+          "size": "M",
+          "hidden": true
+        },
+        {
+          "id": "checklist",
+          "size": "L",
+          "hidden": false
+        },
+        {
+          "id": "status",
+          "size": "L",
+          "hidden": false
+        },
+        {
+          "id": "calendar",
+          "size": "L",
+          "hidden": false
+        }
+      ]
+    }
+  }
+}

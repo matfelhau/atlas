@@ -1,9 +1,10 @@
-import { uiDate, shortGame } from '../labels.js';
-import { useEffect, useMemo, useState } from 'react';
+import CollectionEditor from '../CollectionEditor.jsx';
+import { shortGame } from '../labels.js';
+import { monthTitle } from '../MonthPicker.jsx';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { characterGroups, gameModule } from '../games/index.js';
-import { collectionItems, groupByMonth, HOWS, howLabel } from '../collection.js';
+import { collectionItems, groupByMonth, obtainedDate, howLabel } from '../collection.js';
 
-const monthName = (m) => uiDate(new Date(+m.slice(0, 4), +m.slice(5) - 1, 1), { month: 'long', year: 'numeric' });
 
 // gameId: vises inne i et spills arbeidsflate (bare det spillet, uten egen tittel og spillvelger).
 export default function Collection({ state, setObtained, gameId = '' }) {
@@ -11,6 +12,12 @@ export default function Collection({ state, setObtained, gameId = '' }) {
   const [pick, setOnly] = useState('');
   const only = gameId || pick;
   const [edit, setEdit] = useState('');
+  const buttons = useRef(new Map());
+  const close = () => {
+    const key = edit;
+    setEdit('');
+    requestAnimationFrame(() => buttons.current.get(key)?.focus());
+  };
   // Byggbildene er nøklet på spillets egen id (enka for Genshin); detaljfilen er stor og lastes her.
   const [keys, setKeys] = useState({});
   useEffect(() => {
@@ -55,7 +62,7 @@ export default function Collection({ state, setObtained, gameId = '' }) {
         {months.map(({ month, items: list }) => (
           <section key={month || 'unknown'} className="coll-month">
             <div className="coll-when">
-              <b>{month ? monthName(month) : 'Unknown date'}</b>
+              <b>{month ? monthTitle(month) : <span className="muted" role="img" aria-label="Unknown date">—</span>}</b>
               <span className="muted">{list.length} {month ? 'new' : (list.length === 1 ? 'character' : 'characters')}</span>
             </div>
             <div className="coll-cards">
@@ -64,30 +71,28 @@ export default function Collection({ state, setObtained, gameId = '' }) {
                 const c = it.char;
                 const mod = gameModule(it.gameId);
                 const manual = state.obtained?.[it.gameId]?.[it.id] || {};
-                const save = (v) => setObtained(it.gameId, it.id, { date: manual.date, how: manual.how, ...v });
+                const open = edit === k;
                 return (
-                  <div key={k} className="coll-item">
-                    <a className={`card r${c.rarity} owned`} href={`#/game/${it.gameId}/characters/${c.id}`} title={c.name}>
-                      <div className="card-art">
-                        <img src={c.icon || c.remote} alt="" loading="lazy" decoding="async" />
-                        {c.element && mod.elementIcon && <img className="card-el" src={mod.elementIcon(c.element)} alt={c.element} />}
-                        {groups.length > 1 && it.game.icon && <img className="coll-game" src={it.game.icon} alt={shortGame(it.game)} />}
-                      </div>
-                      <div className="card-name">{(mod.label || ((n) => n))(c.name)}</div>
-                    </a>
-                    <button className="text-btn coll-meta" onClick={() => setEdit(edit === k ? '' : k)} title="Edit date and how">
-                      {[howLabel(it.how), it.source === 'manual' ? null : it.month && 'est.'].filter(Boolean).join(' · ') || 'Set date'}
-                    </button>
-                    {edit === k && (
-                      <div className="coll-edit">
-                        <input className="search" type="month" value={manual.date || ''} onChange={(e) => save({ date: e.target.value || undefined })} />
-                        <select className="search" value={manual.how || ''} onChange={(e) => save({ how: e.target.value || undefined })}>
-                          <option value="">How: auto</option>
-                          {HOWS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                        </select>
-                        <button className="btn" onClick={() => { save({ date: undefined, how: undefined }); setEdit(''); }}>Reset</button>
-                      </div>
-                    )}
+                  <div key={k} className={open ? 'coll-item editing' : 'coll-item'}>
+                    <div className="coll-portrait">
+                      <a className={`card r${c.rarity} owned`} href={`#/game/${it.gameId}/characters/${c.id}`} title={c.name}>
+                        <div className="card-art">
+                          <img src={c.icon || c.remote} alt="" loading="lazy" decoding="async" />
+                          {c.element && mod.elementIcon && <img className="card-el" src={mod.elementIcon(c.element)} alt={c.element} />}
+                          {groups.length > 1 && it.game.icon && <img className="coll-game" src={it.game.icon} alt={shortGame(it.game)} />}
+                        </div>
+                        <div className="card-name">{(mod.label || ((n) => n))(c.name)}</div>
+                      </a>
+                      <button className="text-btn coll-meta" ref={node => { if (node) buttons.current.set(k, node); else buttons.current.delete(k); }}
+                        aria-expanded={open} aria-label={'Edit date and how for ' + c.name}
+                        onClick={() => open ? close() : setEdit(k)} title="Edit date and how">
+                        {[howLabel(it.how), it.source === 'manual' ? null : it.month && 'est.'].filter(Boolean).join(' · ') || 'Set date'}
+                      </button>
+                    </div>
+                    {open && <CollectionEditor name={c.name} manual={manual}
+                      estimate={obtainedDate({ ...it, historyId: keys[it.gameId]?.[it.id] },
+                        { history: sources.history, banners: sources.banners }).month}
+                      onCancel={close} onSave={values => { setObtained(it.gameId, it.id, values); close(); }} />}
                   </div>
                 );
               })}
