@@ -8,6 +8,8 @@ const settings = require('../electron/settings.cjs');
 // Exercise the actual setting change and IPC handlers without starting Electron.
 const main = fs.readFileSync(require.resolve('../electron/main.cjs'), 'utf8');
 const source = [
+  /^async function captureWindow\([\s\S]*?^\}/m,
+  /^async function captureScreens\([\s\S]*?^\}/m,
   /^function change\(key, value\) \{[\s\S]*?^\}/m,
   /^ipcMain\.handle\('read-dex'[\s\S]*?^\}\);/m,
   /^ipcMain\.handle\('scan-test'[\s\S]*?^\}\);/m,
@@ -34,7 +36,7 @@ function setup(stage) {
   const make = sink => new Scanner(null, {
     layout: { ...layout, sink }, game: { id: sink }, data: { characters: [{ id: 'hero', name: 'Hero' }] },
     enabled: () => settings.read(store.data).scanner && sink === 'emit',
-    capture: async () => { await pause('capture'); return [frame]; },
+    capture: valid => captureScreens(valid),
     encode: b => b,
     ocr: async (_, mode) => {
       effects.push('ocr');
@@ -48,12 +50,19 @@ function setup(stage) {
   const scanner = make('record');
   const other = make('emit');
   const ipc = {};
-  const change = vm.runInNewContext(source + '\nchange', {
+  const { change, captureScreens } = vm.runInNewContext(source + '\n({ change, captureScreens })', {
     ipcMain: { handle: (key, fn) => { ipc[key] = fn; } },
     settings, store, scanner, scanners: { record: scanner, emit: other },
     Startup: {}, push() {}, games: [{ id: 'dex', collections: { reader: true, categories: ['plants'] } }],
     tracker: { running: new Set(['dex', 'emit']) }, // The record scanner's game is not running.
-    captureWindow: async () => { await pause('capture'); return frame; },
+    screen: { getAllDisplays: () => [{ size: frame, scaleFactor: 1 }] },
+    desktopCapturer: { async getSources() {
+      await pause('capture');
+      return [{ thumbnail: {
+        isEmpty: () => false, getSize: () => ({ width: frame.width, height: frame.height }),
+        toBitmap() { effects.push('bitmap'); return frame.bgra; },
+      } }];
+    } },
     ScanHud: { parseDexHome: () => [] },
     Dex: { applyRead() { effects.push('apply'); return { all: {}, saved: ['plants'], status: 'saved' }; } },
   });
@@ -62,10 +71,11 @@ function setup(stage) {
     effects, scanner, other, frame,
     probe: () => ipc['scan-test'](null, 'emit'),
     dex: () => ipc['read-dex'](null, 'dex'),
-    async toggle() {
+    pause, enable: () => change('scanner', true),
+    async toggle(reenable = true) {
       await entered.promise;
       change('scanner', false);
-      change('scanner', true);
+      if (reenable) change('scanner', true);
       release.resolve();
     },
   };
@@ -81,7 +91,7 @@ for (const stage of ['capture', 'ocr']) {
       await s.toggle();
       const result = await pending;
       if (stage === 'capture') assert.deepEqual(s.effects, []);
-      assert.deepEqual(s.effects.filter(e => e !== 'ocr'), []);
+      assert.deepEqual(s.effects.filter(e => e !== 'ocr' && e !== 'bitmap'), []);
       if (action === 'tick') assert.equal(result, null);
       else assert.equal(result.ok, false);
       if (action === 'tick') {
@@ -102,3 +112,37 @@ test('once discards old OCR words and releases the scanner for a new manual read
   assert.equal(s.scanner.collect, null);
   assert.equal((await read()).text, '90');
 });
+
+// Run the production OCR adapter with a synthetic worker, no real timer or language data.
+for (const stage of ['worker', 'setParameters', 'recognize']) {
+  for (const reenable of [false, true]) {
+    test(`Dex cancels pending ${stage} on ${reenable ? 'off/on' : 'off'}`, async () => {
+      const s = setup(stage);
+      const calls = [];
+      const worker = {
+        async setParameters() { calls.push('setParameters'); await s.pause('setParameters'); },
+        async recognize() {
+          calls.push('recognize');
+          await s.pause('recognize');
+          return { data: { text: '90', words: [{ text: '90', confidence: 99 }] } };
+        },
+      };
+      const mockRequire = () => ({ createWorker: async () => { await s.pause('worker'); return worker; } });
+      mockRequire.resolve = id => id;
+      const ocr = vm.runInNewContext(`(${Scanner.tesseract})()`, {
+        require: mockRequire, path: require('node:path'), IDLE: 1,
+        clearTimeout() {}, setTimeout() {}, wordsOf: Scanner.wordsOf,
+      });
+      s.scanner.ocr = ocr;
+      const pending = s.dex();
+      await s.toggle(reenable);
+      assert.equal((await pending).ok, false);
+      assert.deepEqual(calls, stage === 'worker' ? [] : stage === 'setParameters' ? ['setParameters'] : ['setParameters', 'recognize']);
+      assert.equal(ocr.words.length, 0);
+      assert.ok(!s.effects.includes('apply'));
+      if (!reenable) s.enable();
+      assert.equal((await s.dex()).ok, true);
+      assert.equal(ocr.words[0].text, '90');
+    });
+  }
+}
