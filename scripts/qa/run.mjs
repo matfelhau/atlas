@@ -6,7 +6,7 @@
 // På Linux uten skjerm: xvfb-run -a node scripts/qa/run.mjs
 import { _electron as electron } from 'playwright-core';
 import { readPage } from './page-info.mjs';
-import { qaRoot, clickRail } from './navigation.mjs';
+import { qaRoot, clickRail, checkSelectionAcrossResize } from './navigation.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -152,6 +152,7 @@ if (want('--smoke') || want('--perf') || want('--a11y') || shots) {
   }
   if (want('--smoke') || shots) {
     if (args.includes('--click')) await clickRail(s.page);
+    if (want('--smoke')) section('Menu selection across resize', await checkSelectionAcrossResize(s.page), true);
     const { issues, visited } = await crawl(s, { shots, widths: want('--smoke') });
     if (want('--smoke')) section(`Smoke test with demo data (${visited.length} pages, ${[BASE_WIDTH, ...WIDTHS].join(', ')} px wide)`, [...issues, ...await logged(s.page)], true);
   }
