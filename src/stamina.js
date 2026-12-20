@@ -172,3 +172,7 @@ export function formDefaults(entry, isDemo, now) {
 }
 
 export const clockText = hm;
+
+// While the strip is disabled (Edit layout on) no form may save, and no card shows an open form.
+export const canSubmit = (disabled, ok) => !disabled && !!ok;
+export const openEdit = (edit, disabled) => (disabled ? null : edit);

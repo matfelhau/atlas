@@ -162,3 +162,9 @@ test('strip: a stored 9999 value reads 9,999 / 300 and a 9999 reserve reads 9,99
   assert.match(html, /Reserve 9,999/);
   assert.doesNotMatch(html, /9999/);
 });
+
+test('strip form: Enter in the form is guarded by canSubmit while disabled', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/StaminaStrip.jsx', import.meta.url), 'utf8');
+  assert.match(src, /if \(canSubmit\(disabled, ok\)\) on\.save\?\.\(g\)/);
+  assert.match(src, /openEdit\(edit, disabled\)/);
+});

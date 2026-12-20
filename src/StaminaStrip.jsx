@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { staminaStrip } from './home.js';
-import { fromForm, formDefaults } from './stamina.js';
+import { fromForm, formDefaults, canSubmit, openEdit } from './stamina.js';
 
 // Stamina-stripen under Home-overskriften (spec 220). Verdien regnes ut når siden tegnes, uten timer.
 
@@ -47,7 +47,7 @@ export function StaminaStripView({ cards, edit = null, form, ok = false, hasEntr
                 <div className="stamina-sub"><span>{c.reserve.label}</span>{c.reserve.text && <span className={c.reserve.full ? 'down' : ''}>{c.reserve.text}</span>}</div>
               )}
               {open && (
-                <form className="stamina-form" onSubmit={(e) => { e.preventDefault(); on.save?.(g); }}>
+                <form className="stamina-form" onSubmit={(e) => { e.preventDefault(); if (canSubmit(disabled, ok)) on.save?.(g); }}>
                   <StaminaFields g={g} form={form} setForm={on.setForm || (() => {})} />
                   <button className="btn primary small" type="submit" disabled={disabled || !ok}>Save</button>
                   {hasEntry && <button className="btn small" type="button" disabled={disabled} onClick={() => on.clear?.(g)}>Clear</button>}
@@ -75,6 +75,7 @@ export default function StaminaStrip({ state, setStamina, disabled = false }) {
     setForm,
     open: (g) => { setForm(formDefaults(state.stamina?.[g.id], demo.includes(g.id), now)); setEdit(g.id); },
     save: (g) => {
+      if (disabled) return;
       const v = fromForm(form.value, form.clock, now, g.stamina, form.reserve);
       if (!v) return;
       setStamina(g.id, v);
@@ -83,5 +84,5 @@ export default function StaminaStrip({ state, setStamina, disabled = false }) {
     clear: (g) => { setStamina(g.id, null); setEdit(null); },
     cancel: () => setEdit(null),
   };
-  return <StaminaStripView cards={cards} edit={card ? edit : null} form={form} ok={ok} hasEntry={!!(card && state.stamina?.[card.game.id])} disabled={disabled} on={on} />;
+  return <StaminaStripView cards={cards} edit={card ? openEdit(edit, disabled) : null} form={form} ok={ok} hasEntry={!!(card && state.stamina?.[card.game.id])} disabled={disabled} on={on} />;
 }
