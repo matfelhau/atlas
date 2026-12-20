@@ -4,7 +4,7 @@ import PRESETS from '../data/genshin-targets.json';
 import { mergeTargets } from '../targets.js';
 import { buildsByChar } from '../roster.js';
 import { formatProp, propName } from '../character.js';
-import { MAX_TRACKED, historyRows, trackedTitle, followState, pendingText, wearerLines } from '../gear.js';
+import { MAX_TRACKED, historyRows, trackedTitle, followState, pendingId, pendingText, wearerLines } from '../gear.js';
 import { rankFits, ownerStatus, teamConflict, conflictText, abyssTeams, slotName, NOT_SCORED, inventory, verdict, invStats, usedProps, filterInventory, FILTERS, PAGE, runStats, runsByWeek, runsByDomain } from '../gear.js';
 
 const propLabel = (prop) => {
@@ -169,7 +169,7 @@ export function Inventory({ tracked, follow, items = [], strong = new Set(), nam
                     <td>{relic.subs.map((s, i) => <span key={i} className={strong.has(s.prop) ? 'chip strong' : 'chip'}>{fmt(s)}</span>)}{' '}</td>
                     <td>{row.wearer ? <a href={`#/game/${gameId}/characters/${row.wearer}`}>{name(row.wearer)}</a> : row.wearerKnown ? <span className="chip">Unused</span> : <span className="chip">Unknown owner</span>}</td>
                     <td><span className={cls} title={v.reason}>{label}</span></td>
-                    <td><FollowButton relic={relic} wearer={row.wearer} tracked={tracked} follow={follow} />{row.removable && <button className="btn ghost small" onClick={() => removePiece?.(row.id)}>Remove</button>}</td>
+                    <td><FollowButton rowId={row.id} relic={relic} wearer={row.wearer} tracked={tracked} follow={follow} />{row.removable && <button className="btn ghost small" onClick={() => removePiece?.(row.id)}>Remove</button>}</td>
                   </tr>
                 );
               })}</tbody>
@@ -234,13 +234,13 @@ export function DomainDrops({ runs = [], reset, now = Date.now(), removeRun }) {
   );
 }
 
-function FollowButton({ relic, wearer, tracked, follow }) {
+function FollowButton({ rowId, relic, wearer, tracked, follow }) {
   const state = followState(relic, tracked);
   if (state === 'following') return <span className="chip">Following</span>;
   const full = state === 'full';
   return <button className="btn small" disabled={full || relic.level == null}
     title={full ? 'You follow 20 pieces. Stop following one first.' : undefined}
-    onClick={() => follow(relic, wearer ?? null)}>Follow upgrades</button>;
+    onClick={() => follow(relic, wearer ?? null, rowId)}>Follow upgrades</button>;
 }
 
 export function ConfirmRemoval({ onRemove, onKeep }) {
@@ -263,6 +263,7 @@ function PieceHistory({ piece, nameOf, onLink, onReject, onUnfollow }) {
   const [confirm, setConfirm] = useState(false);
   const { cols, rows, firstLevel } = historyRows(piece);
   const { now, earlier } = wearerLines(piece, nameOf);
+  const answerId = pendingId(piece);
   return (
     <section className="widget">
       <div className="w-head">
@@ -275,8 +276,8 @@ function PieceHistory({ piece, nameOf, onLink, onReject, onUnfollow }) {
       {piece.pending && (
         <div>
           {pendingText(piece, nameOf)}{' '}
-          <button className="btn small" onClick={() => onLink(piece.id)}>Same piece</button>{' '}
-          <button className="btn ghost small" onClick={() => onReject(piece.id)}>Not the same</button>
+          <button className="btn small" onClick={() => onLink(answerId)}>Same piece</button>{' '}
+          <button className="btn ghost small" onClick={() => onReject(answerId)}>Not the same</button>
         </div>
       )}
       <div className="roster-wrap flat">

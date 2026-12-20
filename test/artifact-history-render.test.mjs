@@ -69,7 +69,7 @@ test('set-gear saves history independently and rejects mixed requests', async ()
     stored = result.gear;
     return result.reply;
   }, update => { state = update(state); });
-  assert.equal(await sync(state, 'genshin', follow), true);
+  assert.equal(await sync(state, 'genshin', follow, 'personal'), true);
   const [a] = state.gear.genshin.tracked;
   assert.deepEqual(state.gear.genshin.weapons, ['saved']);
   assert.equal(await sync(state, 'genshin', { unfollow: a.id }), true);
@@ -81,10 +81,10 @@ test('sample actions never go to main, personal follows still do', async () => {
   let state = { games, gear: data, gearDemo: { last: true, pieces: true } };
   const sync = gear.createGearSync(() => assert.fail('demo write'), update => { state = update(state); });
   const id = data.genshin.tracked[1].id;
-  for (const action of [{ link: id }, { unfollow: id }, { follow: structuredClone(data.genshin.pieces[0].relic) }, { follow: structuredClone(data.genshin.last.relic) }]) {
-    assert.equal(await sync(state, 'genshin', action), true);
+  for (const action of [{ link: gear.pendingId(data.genshin.tracked[1]) }, { unfollow: id }, { follow: structuredClone(data.genshin.pieces[0].relic) }, { follow: structuredClone(data.genshin.last.relic) }]) {
+    assert.equal(await sync(state, 'genshin', action, action.follow ? 'demo' : undefined), true);
   }
-  assert.equal(gear.planGearChange(state, 'genshin', { follow: { ...last.relic, level: 13 } }).persist, true);
+  assert.equal(gear.planGearChange(state, 'genshin', { follow: { ...last.relic, level: 13 } }, 'personal').persist, true);
 });
 
 test('direct gear history route renders persisted rows with scanner off', async () => {
@@ -98,10 +98,33 @@ test('saved link and rejection return tracked rows without touching weapons or i
   const piece = { ...demo.gearTracked()[1], id: 'mine' };
   const entry = { tracked: [piece], weapons: ['test'], pieces: ['test'] };
   for (const action of ['link', 'reject']) {
-    const result = G.rendererChange({ genshin: entry }, games, 'genshin', { [action]: piece.id });
+    const result = G.rendererChange({ genshin: entry }, games, 'genshin', { [action]: gear.pendingId(piece) });
     assert.equal(result.reply[0].pending, null);
     assert.equal(result.reply[0].snaps.length, action === 'link' ? 2 : 1);
     assert.equal(result.reply[0].rejected.length, action === 'link' ? 0 : 1);
     assert.deepEqual(result.gear.genshin, { ...entry, tracked: result.reply });
   }
+});
+
+test('a stale demo follow cannot cross IPC after changing demo mode, even with identical personal gear', async () => {
+  const piece = demo.withDemoData({}, true).gear.genshin.pieces[0];
+  const shown = { games, gear: { genshin: { pieces: [piece], last: { relic: structuredClone(piece.relic) } } } };
+  const source = gear.followSource(shown, 'genshin', piece.id);
+  const current = { games, settings: { demo: false }, gear: { genshin: { pieces: [] } } };
+  const op = { follow: piece.relic, char: null };
+  const calls = [];
+  let visible = current;
+  const sync = gear.createGearSync((...args) => { calls.push(args); return []; }, update => { visible = update(visible); });
+  await sync(current, 'genshin', op, source);
+  assert.equal(visible, current);
+  assert.deepEqual(calls, []);
+  assert.ok(!gear.planGearChange(current, 'genshin', op)?.persist);
+  assert.equal(gear.planGearChange(shown, 'genshin', op, source).persist, false);
+  const personal = gear.followSource(shown, 'genshin', null);
+  assert.equal(gear.planGearChange(shown, 'genshin', op, personal).persist, true);
+  const reversed = { ...shown, gearDemo: { last: true }, gear: { genshin: { ...shown.gear.genshin, pieces: [{ ...piece, id: 'p-real' }] } } };
+  assert.equal(gear.planGearChange(reversed, 'genshin', op, gear.followSource(reversed, 'genshin', null)).persist, false);
+  await sync(reversed, 'genshin', op, gear.followSource(reversed, 'genshin', 'p-real'));
+  assert.deepEqual(calls, [['genshin', op]]);
+  assert.equal(gear.followSource({ builds: { genshin: { demo: true } } }, 'genshin', 'p-build'), 'demo');
 });

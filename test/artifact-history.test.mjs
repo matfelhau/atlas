@@ -25,7 +25,7 @@ test('QA-276-01: link one of two candidates, reload and leave the missed roll un
     assert.deepEqual(t.pending.relic, next);
     assert.equal(t.snaps.length, 1);
   }
-  const linked = reload(change(reload(waiting), { link: a.id })).genshin;
+  const linked = reload(change(reload(waiting), { link: G.pendingId(waiting.genshin.tracked[0]) })).genshin;
   const [first, second] = linked.tracked;
   assert.deepEqual(second, b);
   assert.equal(first.pending, null);
@@ -73,7 +73,7 @@ test('newer pending replaces older, reject survives reload and remembers only tw
     const r = relic(12, n + 4);
     e = G.trackRead(e, r, 'a', t.seen + n + 1);
     assert.equal(e.tracked[0].pending.relic.level, 12);
-    e = reload(change({ genshin: e }, { reject: t.id })).genshin;
+    e = reload(change({ genshin: e }, { reject: G.pendingId(e.tracked[0]) })).genshin;
     assert.deepEqual(G.matchRead(e.tracked, r), []);
     assert.equal(G.trackRead(e, r, 'a', t.seen + n + 2).tracked[0].pending, null);
   }
@@ -87,7 +87,7 @@ test('one snapshot per roll level, newest column order, None before a fourth sta
   let e = { tracked: [t] };
   const link = r => {
     e = G.trackRead(e, r, 'a', t.seen + r.level);
-    e = change({ genshin: e }, { link: t.id }).genshin;
+    e = change({ genshin: e }, { link: G.pendingId(e.tracked[0]) }).genshin;
   };
   link(relic(7));
   assert.deepEqual(e.tracked[0].snaps.map(s => s.level), [7]);
@@ -123,7 +123,7 @@ test('link clears only the matching pending signature, not another question', ()
   const at = Math.max(a.seen, b.seen) + 10;
   const first = G.trackRead({ tracked: [a, b] }, relic(12, 8), 'x', at);
   const waiting = G.trackRead(first, relic(8, 4), 'y', at + 1);
-  const [linked, other] = reload(change({ genshin: waiting }, { link: a.id })).genshin.tracked;
+  const [linked, other] = reload(change({ genshin: waiting }, { link: G.pendingId(waiting.tracked[0]) })).genshin.tracked;
   assert.equal(linked.snaps.at(-1).level, 12);
   assert.equal(other.pending.relic.level, 8);
   assert.equal(other.pending.char, 'y');
@@ -134,7 +134,7 @@ test('four-star history starts at 8, ends at 16 and never infers a missing fourt
   const t = follow({ ...relic(8), rarity: 4, set: null }, null);
   const next = { ...relic(16), rarity: 4, set: null, subs: [...relic(16).subs, stat('CRITICAL_HURT', 7)] };
   const waiting = G.trackRead({ tracked: [t] }, next, null, t.seen + 1);
-  const [item] = reload(change({ genshin: waiting }, { link: t.id })).genshin.tracked;
+  const [item] = reload(change({ genshin: waiting }, { link: G.pendingId(waiting.tracked[0]) })).genshin.tracked;
   const { rows, firstLevel } = view.historyRows(item);
   assert.equal(firstLevel, 8);
   assert.deepEqual(rows.map(r => r.level), [8, 12, 16]);
@@ -151,10 +151,44 @@ test('six confirmed rolls survive a save alongside sibling collections and no sc
     const before = structuredClone(all);
     const next = scan(all, relic(level, level + 3), t.seen + level);
     assert.deepEqual(all, before);
-    all = change(next, { link: t.id });
+    all = change(next, { link: G.pendingId(next.genshin.tracked[0]) });
     assert.deepEqual(all.zzz.companions, companions);
   }
   const [item] = reload(all).genshin.tracked;
   assert.equal(item.snaps.length, G.MAX_SNAPS);
   assert.equal(view.historyRows(item).rows.filter(r => r.cells[0].state === 'rolled').length, 5);
+});
+
+test('the response belongs to the displayed read, including wearer, signature and time', () => {
+  const a = follow(relic(4));
+  const at = a.seen + 10;
+  const shown = G.trackRead({ tracked: [a] }, relic(8), 'b', at);
+  const token = G.pendingId(shown.tracked[0]);
+  const respond = (entry, op) => G.rendererChange({ genshin: entry }, [{ id: 'genshin', features: ['gear'] }], 'genshin', op);
+  for (const key of ['link', 'reject']) {
+    assert.ok(respond(structuredClone(shown), { [key]: token }));
+    for (const [r, char, when] of [[relic(12), 'c', at + 1], [relic(8), 'c', at], [relic(8, 5), 'b', at], [relic(8), 'b', at + 1]]) {
+      const current = G.trackRead(shown, r, char, when);
+      const before = structuredClone(current);
+      assert.equal(respond(current, { [key]: token }), null);
+      assert.deepEqual(current, before);
+    }
+    assert.equal(respond(shown, { [key]: a.id }), null);
+  }
+});
+
+test('following a pending read separately clears all matching questions and prevents duplicate links', () => {
+  const a = follow(relic(4)), b = follow(relic(4, 4));
+  const next = relic(8, 6);
+  const waiting = G.trackRead({ tracked: [a, b] }, next, 'b', a.seen + 10);
+  const token = G.pendingId(waiting.tracked[0]);
+  const own = change({ genshin: waiting }, { follow: next, char: 'b' });
+  assert.ok(own.genshin.tracked.every(t => !t.pending));
+  assert.equal(change(own, { link: token }), null);
+  const stale = { tracked: [...waiting.tracked, own.genshin.tracked[2]] };
+  assert.equal(change({ genshin: stale }, { link: token }), null);
+  const after = G.trackRead(reload({ genshin: stale }).genshin, next, 'c', a.seen + 30);
+  assert.ok(after.tracked.every(t => !t.pending));
+  assert.deepEqual(after.tracked.map(t => t.wearers.at(-1).char), ['a', 'a', 'c']);
+  assert.deepEqual(G.matchRead(after.tracked, next), [{ id: after.tracked[2].id, kind: 'same' }]);
 });

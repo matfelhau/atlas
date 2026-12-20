@@ -316,7 +316,7 @@ export default function App() {
     setState(prev => editCharNotes(prev, gameId, value, now, sample));
     if (!sample) window.atlas.setCharNote(gameId, value);
   };
-  const setGear = (gameId, value) => saveGear(latest.current, gameId, value);
+  const setGear = (gameId, value, source) => saveGear(latest.current, gameId, value, source);
   const setBag = (gameId, id, value) => {
     const bag = applyBagCount(state.bag, state.games.map((g) => g.id), gameId, id, value);
     if (!bag) return;

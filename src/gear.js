@@ -271,24 +271,24 @@ export function runsByDomain(runs = []) {
     .map(({ unknown, ...rest }) => rest);
 }
 
-// A state refresh may replace a displayed relic object before the click reaches us.
-function sampleRead(state, gameId, relic) {
-  const entry = state.gear?.[gameId];
-  const sig = signature(relic);
-  if (signature(entry?.last?.relic) === sig) return !!state.gearDemo?.last;
-  const piece = entry?.pieces?.find(p => signature(p.relic) === sig);
-  if (piece) return piece.id.startsWith('demo-');
-  return !!state.builds?.[gameId]?.demo;
+// Capture the source from the rendered row. The latest state can already be in another demo mode.
+export function followSource(state, gameId, rowId) {
+  if (rowId == null) return state.gearDemo?.last ? 'demo' : 'personal';
+  if (rowId.startsWith('demo-')) return 'demo';
+  const stored = state.gear?.[gameId]?.pieces?.some(p => p.id === rowId);
+  return !stored && state.builds?.[gameId]?.demo ? 'demo' : 'personal';
 }
 
 // Demo copies never enter IPC. Owner changes keep their existing optimistic update.
 // Real weapon changes wait for main's IDs, including the first add over sample rows.
-export function planGearChange(state, gameId, value) {
+export function planGearChange(state, gameId, value, source) {
   const action = shared.rendererAction(state.games, gameId, value);
   if (!action) return null;
   if (['follow', 'link', 'reject', 'unfollow'].includes(action)) {
-    const sample = action === 'follow' ? sampleRead(state, gameId, value.follow) : value[action].startsWith('demo-');
+    if (action === 'follow' && source !== 'demo' && source !== 'personal') return null;
+    const sample = action === 'follow' ? source === 'demo' : value[action].startsWith('demo-');
     if (!sample) return { persist: true, gear: null };
+    if (state.settings?.demo === false) return null;
     const gear = applyGear(state.gear, [gameId], gameId, value);
     if (!gear) return null;
     if (action === 'follow') {
@@ -328,8 +328,8 @@ export function withSavedWeapons(state, gameId, weapons) {
 export function createGearSync(call, setState) {
   let issued = 0;
   const shown = new Map();
-  return async (state, gameId, value) => {
-    const change = planGearChange(state, gameId, value);
+  return async (state, gameId, value, source) => {
+    const change = planGearChange(state, gameId, value, source);
     if (!change) return false;
     const history = ['follow', 'link', 'reject', 'unfollow'].some(k => k in value);
     if (change.gear) {
@@ -485,7 +485,7 @@ export async function savePiece(write, close, showError) {
   else showError('Could not save changes. Try again.');
 }
 
-export const { MAX_TRACKED, rollLevel } = shared;
+export const { MAX_TRACKED, rollLevel, pendingId } = shared;
 
 // Only equal measurements on both sides prove a value at an unread roll level.
 export function historyRows(tracked) {

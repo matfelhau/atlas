@@ -189,7 +189,16 @@ function cleanHistory(list) {
     if (t && !items.some(x => x.id === t.id)) items.push(t);
     if (items.length === MAX_TRACKED) break;
   }
-  return items;
+  // A separately followed read may still be pending in an older save.
+  const occupied = new Set(items.map(t => signature(newest(t))));
+  return items.map(t => t.pending && occupied.has(signature(t.pending.relic)) ? { ...t, pending: null } : t);
+}
+
+// Compare the exact displayed read, not just the piece. Keep the existing single string IPC value.
+function pendingId(t) {
+  if (!t.pending) return null;
+  const { relic, char, at } = t.pending;
+  return t.id + '|' + JSON.stringify([char, at, signature(relic)]);
 }
 
 function matchRead(tracked, relic) {
@@ -199,8 +208,8 @@ function matchRead(tracked, relic) {
   const matches = [];
   for (const t of tracked || []) {
     const prev = newest(t);
-    if (signature(prev) === sig) matches.push({ id: t.id, kind: 'same' });
-    else if (!t.rejected.includes(sig) && canFollow(prev, r)) matches.push({ id: t.id, kind: 'similar' });
+    if (signature(prev) === sig) return [{ id: t.id, kind: 'same' }];
+    if (!t.rejected.includes(sig) && canFollow(prev, r)) matches.push({ id: t.id, kind: 'similar' });
   }
   return matches;
 }
@@ -217,9 +226,12 @@ function seenOn(t, char, at) {
 function trackRead(entry, relic, char, now) {
   if (!entry.tracked) return { ...entry, tracked: [] };
   if (!entry.tracked.length || !validChar(char) || !time(now)) return entry;
-  const matches = new Map(matchRead(entry.tracked, relic).map(m => [m.id, m.kind]));
-  if (!matches.size) return entry;
+  const reads = matchRead(entry.tracked, relic);
+  if (!reads.length) return entry;
+  const matches = new Map(reads.map(m => [m.id, m.kind]));
+  const occupied = reads[0].kind === 'same' ? signature(relic) : null;
   const tracked = entry.tracked.map(t => {
+    if (occupied && t.pending && signature(t.pending.relic) === occupied) t = { ...t, pending: null };
     const kind = matches.get(t.id);
     if (kind === 'same') return seenOn(t, char, now);
     if (kind !== 'similar' || (t.pending && t.pending.at > now)) return t;
@@ -235,11 +247,14 @@ function changeHistory(tracked, op, now) {
     if (!r || !validChar(char) || tracked.length >= MAX_TRACKED ||
         tracked.some(t => signature(newest(t)) === signature(r))) return null;
     const { set, setName, slot, rarity } = r;
-    return [...tracked, { id: trackId(r, now), pinnedAt: now, seen: now, base: { set, setName, slot, rarity },
+    const sig = signature(r);
+    const rest = tracked.map(t => t.pending && signature(t.pending.relic) === sig ? { ...t, pending: null } : t);
+    return [...rest, { id: trackId(r, now), pinnedAt: now, seen: now, base: { set, setName, slot, rarity },
       snaps: [snapshot(r, now)], wearers: [{ char, first: now, last: now }], pending: null, rejected: [] }];
   }
   const key = Object.keys(op)[0];
-  const t = tracked.find(x => x.id === op[key]);
+  if (typeof op[key] !== 'string') return null;
+  const t = tracked.find(x => (key === 'unfollow' ? x.id : pendingId(x)) === op[key]);
   if (!t) return null;
   if (key === 'unfollow') return tracked.filter(x => x !== t);
   if (!t.pending) return null;
@@ -512,7 +527,11 @@ function rendererAction(games, gameId, value) {
     if (keys.includes('follow') && keys.every(k => k === 'follow' || k === 'char')) {
       return historyRelic(value.follow) && validChar(value.char ?? null) ? 'follow' : null;
     }
-    if (keys.length === 1 && ['link', 'reject', 'unfollow'].includes(keys[0])) return id(value[keys[0]]) ? keys[0] : null;
+    if (keys.length === 1 && keys[0] === 'unfollow') return id(value.unfollow) ? 'unfollow' : null;
+    if (keys.length === 1 && ['link', 'reject'].includes(keys[0])) {
+      const token = value[keys[0]];
+      return typeof token === 'string' && token.includes('|') ? keys[0] : null;
+    }
   }
   if (keys.length !== 1) return null;
   const key = keys[0];
@@ -536,5 +555,5 @@ function rendererChange(all, games, gameId, value, owned) {
   return gear && { gear, reply: gear[gameId][field] };
 }
 
-module.exports = { MAX_TRACKED, MAX_SNAPS, MAX_WEARERS, MAX_REJECTED, cleanTracked, canFollow, matchRead, trackRead, trackId, rollLevel,
+module.exports = { MAX_TRACKED, MAX_SNAPS, MAX_WEARERS, MAX_REJECTED, cleanTracked, canFollow, matchRead, trackRead, trackId, pendingId, rollLevel,
   rendererAction, rendererChange, MAX_WEAPONS, MAX_PIECES, MAX_RUNS, RUN_REPEAT, cleanPiece, cleanRun, cleanWorn, upsertPiece, recordRun, pieceId, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, gearForWrite, applyGear, recordScan, recordWorn, signature };
