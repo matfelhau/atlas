@@ -35,11 +35,11 @@ test('move reorders, clamps, and ignores unknown ids', () => {
 
 test('shift moves one visible step and skips hidden widgets', () => {
   let d = L.defaultLayout('today');
-  d = L.setHidden(d, 'favourites', true);
-  assert.deepEqual(ids(L.shift(d, 'since', 1)).slice(8), ['pins', 'recents', 'since', 'favourites']);
+  d = L.setHidden(d, 'recents', true);
+  assert.deepEqual(ids(L.shift(d, 'pins', 1)).slice(8), ['since', 'pins', 'recents']);
   assert.equal(L.shift(d, 'today-list', -1), d);
-  assert.equal(L.shift(d, 'recents', 1), d); // only a hidden widget follows
-  assert.equal(L.shift(d, 'favourites', 1), d); // hidden widgets are not moved
+  assert.equal(L.shift(d, 'since', 1), d); // only a hidden widget follows
+  assert.equal(L.shift(d, 'recents', 1), d); // hidden widgets are not moved
   assert.equal(L.shift(d, 'status', 2), d);
 });
 
@@ -71,7 +71,7 @@ test('normalize drops unknown ids and duplicates, fixes sizes, appends new widge
     null, 'x', { size: 'M' },
   ];
   const n = L.normalize('today', raw);
-  assert.deepEqual(ids(n), ['calendar', 'status', 'today-list', 'welcome', 'next24', 'coming', 'rewards', 'checkin', 'pins', 'since', 'recents', 'favourites']);
+  assert.deepEqual(ids(n), ['calendar', 'status', 'today-list', 'welcome', 'next24', 'coming', 'rewards', 'checkin', 'pins', 'since', 'recents']);
   assert.deepEqual(n[0], { id: 'calendar', size: 'S', hidden: true });
   assert.deepEqual(n[1], { id: 'status', size: 'L', hidden: false });
 });
@@ -95,7 +95,7 @@ test('a widget added in a later version shows up last and visible', () => {
   const n = L.normalize('today', saved);
   assert.equal(n.at(-1).id, 'rewards');
   assert.equal(n.at(-1).hidden, false);
-  assert.equal(n[0].id, 'favourites');
+  assert.equal(n[0].id, 'recents');
 });
 
 test('settings validation accepts a layout and rejects bad shapes', () => {
@@ -158,11 +158,12 @@ test('week catalog includes reset lanes', () => {
   assert.ok(L.normalize('week', old).some((e) => e.id === 'lanes'));
 });
 
-test('today catalog includes pins, recents and favourites widgets', () => {
+test('today catalog includes pins and recents widgets, and no favourites (spec 217)', () => {
   const ids = L.defaultLayout('today').map((e) => e.id);
-  for (const id of ['pins', 'recents', 'favourites']) assert.ok(ids.includes(id), id);
+  for (const id of ['pins', 'recents']) assert.ok(ids.includes(id), id);
+  assert.equal(ids.includes('favourites'), false);
   // A layout saved before these existed gets them appended
-  const old = L.defaultLayout('today').filter((e) => !['pins', 'recents', 'favourites'].includes(e.id));
+  const old = L.defaultLayout('today').filter((e) => !['pins', 'recents'].includes(e.id));
   assert.ok(L.normalize('today', old).some((e) => e.id === 'pins'));
 });
 
@@ -312,7 +313,7 @@ test('columns: default layout, hidden left out, list order kept, one flag', () =
   const d = L.defaultLayout('today');
   const c = L.columns(d);
   assert.deepEqual(ids(c.main), ['today-list', 'welcome', 'status', 'calendar']);
-  assert.deepEqual(ids(c.side), ['next24', 'coming', 'rewards', 'checkin', 'pins', 'since', 'recents', 'favourites']);
+  assert.deepEqual(ids(c.side), ['next24', 'coming', 'rewards', 'checkin', 'pins', 'since', 'recents']);
   assert.equal(c.one, false);
   const h = d.map((e) => (e.id === 'welcome' ? { ...e, hidden: true } : e));
   assert.deepEqual(col(h), ['today-list', 'status', 'calendar']);
@@ -395,4 +396,20 @@ test('columns: widgets that draw nothing do not count for one, in both direction
   const c = L.columns(d, { empty: (id) => id === 'welcome' });
   assert.deepEqual([c.one, c.none], [false, { main: false, side: false }]);
   assert.equal(L.columns(d, { empty: side.slice(1) }).one, false);
+});
+
+test('a saved favourites entry is dropped and the rest keeps its order, size and hidden state (spec 217)', () => {
+  const raw = [{ id: 'calendar', size: 'L', hidden: false }, { id: 'favourites', size: 'S', hidden: false }, { id: 'status', size: 'M', hidden: true }, { id: 'checkin', size: 'S', hidden: false }];
+  const n = L.normalize('today', raw);
+  assert.equal(n.some((e) => e.id === 'favourites'), false);
+  assert.deepEqual(n.slice(0, 3), [{ id: 'calendar', size: 'L', hidden: false }, { id: 'status', size: 'M', hidden: true }, { id: 'checkin', size: 'S', hidden: false }]);
+});
+
+test('the favourites-removed fixture opens with Games still hidden (spec 217)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const data = JSON.parse(readFileSync(new URL('./fixtures/data/0.1.102-home-favourites-removed.json', import.meta.url), 'utf8'));
+  const n = L.fromSettings('today', data.settings.homeLayout);
+  assert.equal(n.some((e) => e.id === 'favourites'), false);
+  assert.deepEqual(n.find((e) => e.id === 'status'), { id: 'status', size: 'M', hidden: true });
+  assert.deepEqual(ids(n).slice(0, 3), ['calendar', 'status', 'checkin']);
 });

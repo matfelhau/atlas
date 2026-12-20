@@ -20,11 +20,11 @@ import { wishEvents } from '../banners.js';
 import { characterNames, gameModule, pullRates } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
 import { format as whenText } from '../stamina.js';
-import { statusLines } from '../home.js';
+import { gameOrder, gameRows, orderPending } from '../home.js';
 import { crossGame, runway, runwayText } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
-import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
+import { pinnedItems, recentItems } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
 import Shelf from '../Shelf.jsx';
 import WelcomeBack from '../WelcomeBack.jsx';
@@ -160,8 +160,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
             next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} />,
             recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
-            favourites: <FavouritesWidget state={state} toggleFavourite={toggleFavourite} />,
-            status: <StatusLines state={state} />,
+            status: <StatusLines state={state} toggleFavourite={toggleFavourite} />,
             checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
             coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
@@ -268,39 +267,32 @@ function RecentsWidget({ state, clearRecents }) {
   );
 }
 
-function FavouritesWidget({ state, toggleFavourite }) {
-  const ordered = railOrder(state.games, state.pins?.favourites || []);
-  if (state.games.length < 2 || !toggleFavourite) return null;
-  return (
-    <section className="widget">
-      <div className="w-head">Favourite games <span className="w-note">First in the rail</span></div>
-      {ordered.map((g) => (
-        <div key={g.id} className="pin-row">
-          <img src={g.icon} alt="" />
-          <span className="pin-row-main" title={g.name}><b>{shortGame(g)}</b></span>
-          <button className="btn small" aria-pressed={isFavouriteGame(state.pins, g.id)} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => toggleFavourite(g.id)}>{isFavouriteGame(state.pins, g.id) ? '★' : '☆'}</button>
-        </div>
-      ))}
-    </section>
-  );
-}
-
 /* ---------- én statuslinje per spill ---------- */
 
-function StatusLines({ state }) {
-  const lines = statusLines(state, Date.now());
-  if (!lines.length) return null;
+function StatusLines({ state, toggleFavourite }) {
+  // Rekkefølgen tas én gang når widgeten tegnes på nytt, så raden ikke flytter seg under fingeren (Maya M52).
+  const [order] = useState(() => gameOrder(state));
+  const now = Date.now();
+  const rows = gameRows(state, now, order);
+  return <GamesView rows={rows} stars={rows.length > 1 && !!toggleFavourite} pending={orderPending(state, order, now)} onStar={toggleFavourite} />;
+}
+
+export function GamesView({ rows, stars, pending, onStar }) {
+  if (!rows.length) return null;
   return (
     <section className="widget home-status">
-      <div className="w-head">Games</div>
-      {lines.map(({ game: g, parts, empty }) => (
-        <a key={g.id} className="status-line" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
-          <span className="thumb"><img src={g.icon} alt="" /></span>
-          <b>{shortGame(g)}</b>
-          <span className="status-parts muted">
-            {empty ? 'Nothing tracked yet' : parts.map((p, i) => <span key={i} className={p.strong ? 'strong' : ''}>{p.text}</span>)}
-          </span>
-        </a>
+      <div className="w-head">Games<span className="w-note">{stars ? (pending ? 'Favourites come first. This list updates next time you open Home.' : 'Favourites come first in the rail.') : ''}</span></div>
+      {rows.map(({ game: g, parts, empty, favourite }) => (
+        <div key={g.id} className="status-line" style={{ '--accent': g.accent }}>
+          <a className="status-link" href={`#/game/${g.id}`}>
+            <span className="thumb"><img src={g.icon} alt="" /></span>
+            <b>{shortGame(g)}</b>
+            <span className="status-parts muted">
+              {empty ? 'Nothing tracked yet' : parts.map((p, i) => <span key={i} className={p.strong ? 'strong' : ''}>{p.text}</span>)}
+            </span>
+          </a>
+          {stars && <button className="icon-btn" aria-pressed={!!favourite} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => onStar(g.id)}>{favourite ? '★' : '☆'}</button>}
+        </div>
       ))}
     </section>
   );

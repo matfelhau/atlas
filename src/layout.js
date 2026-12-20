@@ -22,7 +22,6 @@ export const WIDGETS = {
     { id: 'pins', label: 'Pinned characters', size: 'S' },
     { id: 'since', label: 'Since last time', size: 'S' },
     { id: 'recents', label: 'Recently viewed', size: 'S' },
-    { id: 'favourites', label: 'Favourite games', size: 'S' },
   ],
   week: [
     { id: 'kpis', label: 'Key numbers', size: 'L' },
