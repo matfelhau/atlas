@@ -1,0 +1,99 @@
+// Tester for funn fra Grok (issues med merkelappen from:grok): #474, #476, #477, #478.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const H = require('../electron/homejournal.cjs');
+const G = require('../electron/gallery.cjs');
+const Store = require('../electron/store.cjs');
+
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const NETWORK = ['\\\\evil\\share\\a.png', '//evil/share/a.png', '\\\\?\\UNC\\evil\\share\\a.png', '\\\\.\\UNC\\evil\\share\\a.png', '\\\\?\\C:\\a.png', '\\/evil/share/a.png'];
+
+test('#474 validShotPath rejects network and device paths, keeps local ones', () => {
+  for (const p of NETWORK) assert.equal(H.validShotPath(p), false, p);
+  for (const p of ['C:\\Pics\\home-1.png', 'D:/Pics/a.jpg', '/home/me/a.webp']) assert.equal(H.validShotPath(p), true, p);
+});
+
+test('#474 readShot never touches the file system for a stored network path', (t) => {
+  const p = '\\\\evil\\share\\a.png';
+  const all = { g: [{ id: 'p-1', name: 'x', steps: [], need: [], shots: [{ path: p, day: '2026-12-06' }] }] };
+  const stat = t.mock.method(fs, 'statSync', () => { throw new Error('must not be called'); });
+  const file = t.mock.method(fs, 'readFileSync', () => { throw new Error('must not be called'); });
+  assert.equal(H.readShot(all, 'g', p), null);
+  assert.equal(stat.mock.callCount() + file.mock.callCount(), 0);
+});
+
+test('#474 cleanGallery drops network folders from stored or imported data', () => {
+  const folders = ['C:\\Shots', '\\\\evil\\share\\shots', '//evil/share', '\\\\?\\UNC\\evil\\share', '/home/me/shots'];
+  assert.deepEqual(G.cleanGallery({ folders }).folders, ['C:\\Shots', '/home/me/shots']);
+});
+
+test('#476 every BrowserWindow uses the explicit secure webPreferences', () => {
+  const src = read('electron/main.cjs');
+  const secure = src.match(/const SECURE_PREFS = \{([^}]*)\}/)?.[1] || '';
+  for (const rule of [/contextIsolation:\s*true/, /sandbox:\s*true/, /nodeIntegration:\s*false/, /webSecurity:\s*true/]) assert.match(secure, rule);
+  const windows = (src.match(/new BrowserWindow\(/g) || []).length;
+  const prefs = src.match(/webPreferences:\s*\{[^}]*\}/g) || [];
+  assert.ok(windows >= 2);
+  assert.equal(prefs.length, windows, 'each window sets webPreferences');
+  for (const b of prefs) {
+    assert.match(b, /^webPreferences:\s*\{\s*\.\.\.SECURE_PREFS,/, 'spreads SECURE_PREFS first');
+    assert.doesNotMatch(b, /contextIsolation|sandbox|nodeIntegration|webSecurity|webviewTag/, 'and does not override it');
+  }
+});
+
+test('#477 save(): an earlier planned write is kept, a shorter delay brings it forward, one write only', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-debounce-'));
+  const store = new Store(dir);
+  t.after(() => { store.cancel(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const flush = t.mock.method(store, 'flush', () => {});
+  store.save(10); store.save(1000);
+  t.mock.timers.tick(9); assert.equal(flush.mock.callCount(), 0);
+  t.mock.timers.tick(1); assert.equal(flush.mock.callCount(), 1, 'the later, longer save did not push the write back');
+  t.mock.timers.tick(2000); assert.equal(flush.mock.callCount(), 1, 'and did not add a second write');
+  store.timer = null;
+  store.save(1000); store.save(10);
+  t.mock.timers.tick(10); assert.equal(flush.mock.callCount(), 2, 'a shorter delay brings the write forward');
+  t.mock.timers.tick(2000); assert.equal(flush.mock.callCount(), 2, 'the replaced timer never fires');
+});
+
+test('#478 preload: every channel has a handler in the main process, and nothing raw is exposed', () => {
+  const pre = read('electron/preload.cjs');
+  const invoked = [...pre.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((m) => m[1]);
+  const handled = new Set(['electron/main.cjs', 'electron/gallery-ipc.cjs', 'electron/events-ipc.cjs']
+    .flatMap((f) => [...read(f).matchAll(/(?:ipcMain\.)?\bhandle\(\s*'([^']+)'/g)].map((m) => m[1])));
+  assert.ok(invoked.length > 80);
+  assert.deepEqual(invoked.filter((c) => !handled.has(c)), [], 'channels without a handler');
+  assert.deepEqual([...handled].filter((c) => !invoked.includes(c)), [], 'handlers the renderer cannot reach');
+  assert.equal((pre.match(/exposeInMainWorld\(/g) || []).length, 1);
+  assert.doesNotMatch(pre, /ipcRenderer\.(send|sendSync|postMessage)\b/);
+  assert.doesNotMatch(pre, /invoke\(\s*[a-zA-Z_$]/, 'no channel name taken from the page');
+  assert.doesNotMatch(pre, /exposeInMainWorld\([^)]*ipcRenderer\s*\)/);
+});
+
+test('#478 preload: onState passes only the state and its disposer removes the same handler', () => {
+  const calls = []; let exposed;
+  const electron = {
+    contextBridge: { exposeInMainWorld: (name, api) => { assert.equal(name, 'atlas'); exposed = api; } },
+    ipcRenderer: { invoke: (...a) => { calls.push(a); return Promise.resolve(); }, on: (ch, fn) => calls.push(['on', ch, fn]), removeListener: (ch, fn) => calls.push(['off', ch, fn]) },
+  };
+  const file = require.resolve('../electron/preload.cjs');
+  const Module = require('node:module');
+  const m = new Module(file); m.filename = file; m.paths = Module._nodeModulePaths(path.dirname(file));
+  m.require = (id) => (id === 'electron' ? electron : require(id));
+  m._compile(read('electron/preload.cjs'), file);
+  const flat = (o) => Object.values(o).flatMap((v) => (v && typeof v === 'object' ? flat(v) : [v]));
+  assert.ok(flat(exposed).every((v) => v !== electron.ipcRenderer && v !== electron.ipcRenderer.invoke && v !== require), 'no raw IPC or require is exposed');
+  assert.equal(typeof exposed.onState, 'function');
+  const got = []; const off = exposed.onState((s) => got.push(s));
+  const on = calls.find((c) => c[0] === 'on');
+  on[2]({ sender: 'event object' }, { a: 1 });
+  assert.deepEqual(got, [{ a: 1 }]);
+  off();
+  assert.deepEqual(calls.at(-1), ['off', 'state', on[2]]);
+  exposed.logError('x', null, undefined, null);
+  assert.deepEqual(calls.at(-1), ['log-error', 'x', '', '', '']);
+});

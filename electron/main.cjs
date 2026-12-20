@@ -483,6 +483,9 @@ function startGenshin(layout, game, shared) {
   });
 }
 
+// Sagt rett ut på hvert vindu (Electron har dem som standard): en senere endring kan da ikke slå dem av uten at testen ser det (#476).
+const SECURE_PREFS = { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, webviewTag: false };
+
 function createWindow(hash) {
   const to = typeof hash === 'string' ? TrayPanel.openHash(hash) : null;
   if (win) {
@@ -503,7 +506,7 @@ function createWindow(hash) {
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0E1013', symbolColor: '#9B9C9E', height: 40 },
     ...(SHOT ? { x: -5000, y: 0 } : {}),
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
+    webPreferences: { ...SECURE_PREFS, preload: path.join(__dirname, 'preload.cjs'), spellcheck: false, backgroundThrottling: !SHOT },
   });
   win.setMenu(null);
   win.webContents.on('render-process-gone', (_e, d) => logError('crash', `Window closed unexpectedly: ${d.reason} (exit code ${d.exitCode})`, 'window'));
@@ -546,7 +549,7 @@ function togglePanel() {
     panel = new BrowserWindow({
       ...size, ...pos, show: false, frame: false, resizable: false, movable: false, maximizable: false, minimizable: false,
       skipTaskbar: true, alwaysOnTop: true, fullscreenable: false, backgroundColor: '#16191D',
-      webPreferences: { preload: path.join(__dirname, 'preload.cjs'), spellcheck: false },
+      webPreferences: { ...SECURE_PREFS, preload: path.join(__dirname, 'preload.cjs'), spellcheck: false },
     });
     panel.setMenu(null);
     panel.loadFile(path.join(DIST, 'index.html'), { hash: '/tray' });

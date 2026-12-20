@@ -33,12 +33,15 @@ const extOf = (p) => {
   return m ? m[1].toLowerCase() : '';
 };
 
-// Absolutt sti (Windows eller Unix) til en bildefil. Ingen "..", ingen kontrolltegn.
+// Absolutt lokal sti (Windows eller Unix) til en bildefil. Ingen "..", ingen kontrolltegn.
 function validShotPath(p) {
   if (typeof p !== 'string' || !p || p.length > MAX_PATH) return false;
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f]/.test(p)) return false;
-  const absolute = /^[A-Za-z]:[\\/]/.test(p) || /^\\\\[^\\/]+[\\/][^\\/]+/.test(p) || p.startsWith('/');
+  // Nettverksstier (\\server\share, //server/share, \\?\, \\.\) avvises: på Windows sender bare det å åpne en slik sti
+  // brukerens påloggings-hash til serveren, og stien kan komme fra en importert fil (#474).
+  if (/^[\\/]{2}/.test(p)) return false;
+  const absolute = /^[A-Za-z]:[\\/]/.test(p) || p.startsWith('/');
   if (!absolute) return false;
   if (p.split(/[\\/]/).includes('..')) return false;
   return SHOT_EXT.includes(extOf(p));
