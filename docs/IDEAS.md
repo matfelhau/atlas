@@ -524,6 +524,12 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 222 | Cleaner page title | Not picked |  | From Claude (client team). Variants 222A–222C. Drop the repeated section label in game page titles (PULLS Pulls): A plain big title, B title and tabs on one row, C title with a one-line number summary. Lives in D: Every game and Insights › page title. |
 | 223 | Side menu style | Not picked |  | From Claude (client team). Variants 223A–223C. Three side-menu styles: A line icons per item, B sub-pages nested under the active page instead of a tab row, C no section labels with dividers and an accent bar on the active item. Lives in D: Every game › side menu. |
 
+## Design · Pages without data (Mathias' wish)
+
+| # | Idea | Status | Version | Notes |
+|---|---|---|---|---|
+| 224 | Pages without data | Not picked |  | From Claude (design team). Variants 224A–224C. Mathias said pages without data look odd (large "Unknown", "Unknown" plus "Edit" on every row, an empty hole). Applies to every page. In all variants a row without a value is one line with one "Add count" button, and a panel that needs more data shows one muted line. A: the stat row is hidden and one card with one gold action takes its place. B: the stat row stays with a muted dash. C: the stat row becomes one line with an action. Recommended: C. The rule goes into docs/DESIGN.md §4.2 once he has picked. Mockups: project files `design/tomme-tilstander/`. |
+
 ## Build plan for picked ideas
 
 - **Rule (Mathias, 2026-12-18):** every new page must get a sensible place in the game's side menu (or Home), so it is easy to reach.
