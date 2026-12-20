@@ -1,0 +1,51 @@
+import shared from '../electron/sidemenu.cjs';
+
+// Side menu model, shared by the wide menu (#166) and the narrow picker (#208). Pure: no React, no DOM.
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+// Closed section keys saved for one menu (a game id or "insights"). [] for anything invalid.
+export function closedFor(setting, id) {
+  if (!isObj(setting) || !Object.hasOwn(setting, id)) return [];
+  const keys = setting[id];
+  return shared.keysOk(keys) ? keys : []; // the same rules as electron/sidemenu.cjs: valid key ids only, no duplicates, at most 12
+}
+
+// { sections: [{ key, label, open, pages, items, shown }], active: { section, item } | null }
+// Other fields of a menu item pass through untouched.
+export function menuModel(menu, { current = '', closed = [] } = {}) {
+  const list = Array.isArray(menu) ? menu : [];
+  const shut = new Set(Array.isArray(closed) ? closed : []);
+  let active = null;
+  const sections = list.map((sec) => {
+    const items = (sec.items || []).map((it) => ({ ...it, on: it.key === current && !it.external }));
+    const open = !shut.has(sec.key);
+    if (!active) {
+      const item = items.find((it) => it.on);
+      if (item) active = { section: sec.key, item: item.key };
+    }
+    return { key: sec.key, label: sec.label, open, pages: items.length, items, shown: open ? items : items.filter((it) => it.on) };
+  });
+  return { sections, active };
+}
+
+// Next closed keys, in menu order, without keys the menu does not have.
+export function toggleSection(menu, closed, key) {
+  const keys = (Array.isArray(menu) ? menu : []).map((s) => s.key);
+  const shut = new Set(Array.isArray(closed) ? closed : []);
+  if (keys.includes(key)) { if (shut.has(key)) shut.delete(key); else shut.add(key); }
+  return keys.filter((k) => shut.has(k));
+}
+
+// Tallest the menu may be so its bottom edge keeps `pad` px above the bottom of the page area.
+export function menuMaxHeight({ viewport, top, pad = 12, min = 120 } = {}) {
+  if (![viewport, top, pad].every(Number.isFinite)) return min;
+  return Math.max(min, Math.floor(viewport - top - pad));
+}
+
+// The menu scrollTop that makes an item fully visible; unchanged when it already is.
+export function scrollToShow({ scrollTop, height, itemTop, itemHeight }) {
+  if (![scrollTop, height, itemTop, itemHeight].every(Number.isFinite)) return Number.isFinite(scrollTop) ? scrollTop : 0;
+  if (itemTop < scrollTop) return itemTop;
+  if (itemTop + itemHeight > scrollTop + height) return Math.max(0, itemTop + itemHeight - height);
+  return scrollTop;
+}

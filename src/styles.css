@@ -1234,8 +1234,15 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 
 /* Workspace: sidemeny per spill (src/workspace.js) */
 .ws { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 18px; }
-.ws-menu { position: sticky; top: 12px; display: grid; gap: 18px; }
+.ws-menu { position: sticky; top: 52px; display: grid; gap: 18px; align-content: start; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
+.ws-menu::-webkit-scrollbar { width: 10px; }
+.ws-menu::-webkit-scrollbar-thumb { background: var(--track); border-radius: 10px; border: 3px solid var(--bg); }
 .ws-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 10px 6px; }
+.ws-label button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; background: none; border: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ws-label button svg { flex: none; }
+.ws-label button .ws-count { margin-left: auto; }
+.ws-label button:hover { color: var(--text); }
+.ws-label button:focus-visible, .ws-menu a:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
 .ws-menu a { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 7px 10px; border-radius: 8px; color: var(--muted); font-weight: 600; }
 .ws-menu a:hover { color: var(--text); background: var(--raised); }
 .ws-menu a.on { color: var(--text); background: var(--raised); }
@@ -1247,7 +1254,7 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ws-body { min-width: 0; }
 .ws-body .tabs { margin-top: 12px; }
 .ws-body > .tabs:first-child, .ws-body > .ws-head:first-child { margin-top: 0; }
-@media (max-width: 760px) { .ws { grid-template-columns: 1fr; gap: 16px; } .ws-menu { position: static; grid-auto-flow: column; overflow-x: auto; } .ws-sec { display: flex; gap: 4px; align-items: center; } .ws-label { padding: 0 6px; } }
+@media (max-width: 760px) { .ws { grid-template-columns: 1fr; gap: 16px; } .ws-menu { position: static; grid-auto-flow: column; overflow-x: auto; max-height: none !important; } .ws-sec, .ws-sec > div { display: flex; gap: 4px; align-items: center; } .ws-label { padding: 0 6px; } }
 
 /* Rail + varsler i tittellinjen (struktur D) */
 .bell { position: relative; -webkit-app-region: no-drag; display: inline-flex; }
@@ -1493,7 +1500,6 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 @media (max-width: 900px) { .lanes-row { grid-template-columns: 44px 1fr; } .lanes-game > span:last-child { display: none; } }
 
 /* Idea 44: Today, streak warning */
-.streak-warning { border-left: 3px solid var(--gold); font-size: 13px; display: grid; gap: 4px; }
 
 /* Idea 54: Settings > Privacy */
 .priv-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1898,3 +1904,4 @@ button.chip { margin-top: 0; }
 .import-installed .roster :is(td, th) { white-space: normal; padding: 8px; text-align: left; vertical-align: middle; }
 .import-installed .roster th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .import-installed .roster .search { width: 140px; }
+.today-list .check-games { margin-top: 10px; }

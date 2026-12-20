@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dailyRead', 'dex', 'endgameLog', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'staminaDemo', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dailyRead', 'dex', 'endgameLog', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'loadouts', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'staminaDemo', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -852,6 +852,22 @@ test('First clear samples use three local dates, never replace targets and never
   assert.equal(sample({ ...scanned, hsr: { runs: scanned.genshin.runs } }), undefined);
 });
 
+test('Star Rail sample pulls: only when nothing is stored, listed in pullsDemo, stripped before saving (#186)', () => {
+  const d = demo.withDemoData({}, true, NOW);
+  assert.deepEqual(d.pulls.hsr, { wallet: { currency: 16000, items: 0 }, pity: { character: 10, weapon: 23 }, guaranteed: { character: true, weapon: true }, log: [{ date: '2026-11-20', name: 'Himeko', pity: 62, banner: 'character', won5050: true }] });
+  assert.ok(demo.HSR_OWNED.includes('himeko'));
+  assert.deepEqual(demo.savingsSources({}, true, NOW).pullsDemo, ['genshin', 'hsr']);
+  assert.deepEqual(demo.savingsSources({}, false, NOW).pullsDemo, []);
+  const mine = { pulls: { hsr: { pity: { character: 3 } } } };
+  assert.deepEqual(demo.withDemoData(mine, true, NOW).pulls.hsr, { pity: { character: 3 } });
+  assert.deepEqual(demo.savingsSources(mine, true, NOW).pullsDemo, ['genshin']);
+  assert.equal(demo.stripDemoPulls(d.pulls.hsr, undefined, 'hsr', true), null);
+  const edited = { ...d.pulls.hsr, pity: { character: 10, weapon: 50 } };
+  assert.deepEqual(demo.stripDemoPulls(edited, undefined, 'hsr', true), { pity: { weapon: 50 } });
+  assert.deepEqual(demo.stripDemoPulls(d.pulls.hsr, { pity: { weapon: 1 } }, 'hsr', true), d.pulls.hsr, 'own pulls: nothing stripped');
+  assert.equal(demo.stripDemoPulls(d.pulls.hsr, undefined, 'zzz', true), d.pulls.hsr, 'other games unchanged');
+});
+
 test('Pull runway demo (spec 207): one dated target, one Date unknown target and one conflict, never saved', async () => {
   const { runway } = await import('../src/savings.js');
   const { gameModule, pullRates } = await import('../src/games/index.js');
@@ -888,6 +904,13 @@ test('stripDemoWishlist / stripDemoPulls ignore inherited keys like "constructor
   const v = { wallet: { currency: 5 } };
   assert.equal(demo.stripDemoPulls(v, undefined, 'constructor', true), v);
   assert.equal(demo.stripDemoPulls(v, undefined, '__proto__', true), v);
+});
+
+test('demo loadouts come with the sample teams only, and never replace the user\'s teams', () => {
+  const d = demo.withDemoData({}, true, NOW);
+  assert.deepEqual(Object.keys(d.loadouts.genshin), ['abyssA', 'abyssB']);
+  const mine = demo.withDemoData({ teams: { genshin: { abyssA: ['a', null, null, null] } } }, true, NOW);
+  assert.equal(mine.loadouts, undefined);
 });
 
 test('staminaStrip on the demo state has two cards with a number and one without (spec 220)', async () => {
