@@ -84,3 +84,12 @@ test('store: old data file without pulls loads, and pulls round-trip', () => {
   const b = new Store(dir);
   assert.deepEqual(b.data.pulls, { genshin: { pity: { character: 40 }, log: [log()] } });
 });
+
+test('stripDemoEntry drops sample values on every banner key and keeps the player\'s own (#186)', () => {
+  const d = require('../electron/demo.cjs').hsrPulls();
+  assert.equal(P.stripDemoEntry(d, d), null);
+  const mine = { ...d, pity: { character: 10, weapon: 30 }, guaranteed: {}, log: [...d.log] };
+  assert.deepEqual(P.stripDemoEntry(mine, d), { pity: { weapon: 30 } });
+  assert.deepEqual(P.stripDemoEntry({ ...d, log: [{ ...d.log[0], name: 'Mine' }] }, d), { log: [{ ...d.log[0], name: 'Mine' }] });
+  assert.deepEqual(P.stripDemoEntry({ pity: { character: 5 } }, d), { pity: { character: 5 } });
+});

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const games = require('../electron/games/index.cjs');
 const { validate, withDefaults, initials, load } = games;
 
-const base = () => ({ id: 'x-game', name: 'X Game', processes: ['X.exe'], accent: '#112233', features: [] });
+const base = () => ({ id: 'x-game', name: 'X Game', processes: ['X.exe'], accent: '#112233', features: [], servers: [{ id: 'europe', name: 'Europe', utcOffset: 1 }] });
 
 test('mode-runs requires a config and validates it even without the feature', () => {
   const mode = { id: 'one', name: 'One', pointsLabel: 'Points', pointsMax: null, levels: [], stages: [] };
@@ -476,4 +476,45 @@ test('Genshin and Star Rail carry their weeklyBosses config (#151)', () => {
   assert.ok(by.hsr.features.includes('endgame'));
   assert.equal(by.zzz.features.includes('endgame'), false);
   assert.equal(by.nte.features.includes('endgame'), false);
+});
+
+test('pulls.pair names two different banners without their own item, and feature pair needs it (#186)', () => {
+  const hsr = games.load().find((g) => g.id === 'hsr') || require('../electron/games/hsr.cjs');
+  assert.doesNotThrow(() => validate(hsr));
+  assert.deepEqual(hsr.pulls.pair, { first: 'character', second: 'weapon' });
+  const withPair = (pair, banners = hsr.pulls.banners) => ({ ...hsr, pulls: { ...hsr.pulls, banners, pair } });
+  assert.throws(() => validate(withPair({ first: 'character', second: 'nope' })), /pulls\.pair/);
+  assert.throws(() => validate(withPair({ first: 'character', second: 'character' })), /pulls\.pair/);
+  assert.throws(() => validate(withPair(null)), /pulls\.pair/);
+  const extra = { id: 'bangboo', name: 'Bangboo banner', hard: 80, soft: 60, guarantee: true, item: 'Test ticket' };
+  assert.doesNotThrow(() => validate(withPair({ first: 'character', second: 'weapon' }, [...hsr.pulls.banners, extra])));
+  assert.throws(() => validate(withPair({ first: 'character', second: 'bangboo' }, [...hsr.pulls.banners, extra])), /own pull item/);
+  for (const item of ['', '  ', 5]) assert.throws(() => validate(withPair({ first: 'character', second: 'weapon' }, [{ ...hsr.pulls.banners[0], item }, hsr.pulls.banners[1]])), /item/);
+  const { pair, ...noPair } = hsr.pulls;
+  assert.throws(() => validate({ ...hsr, pulls: noPair }), /feature 'pair' needs pulls\.pair/);
+});
+
+test('servers: shape rules, required with checklist or resets, first offset equals the reset offset (spec 194)', () => {
+  const EU = { id: 'europe', name: 'Europe', utcOffset: 1 };
+  const cl = { reset: { hour: 4, utcOffset: 1 }, daily: [{ id: 'a', label: 'A' }] };
+  const { servers, ...bare } = base();
+  assert.ok(validate({ ...bare, servers: [EU, { id: 'asia', name: 'Asia', utcOffset: 8 }], checklist: cl }));
+  assert.ok(validate(bare), 'a game with neither checklist nor resets needs no servers');
+  assert.throws(() => validate({ ...bare, checklist: cl }), /servers needs 1 to 6/);
+  assert.throws(() => validate({ ...bare, resets: [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }] }), /servers needs 1 to 6/);
+  const bad = [
+    [[], /1 to 6/], ['x', /1 to 6/], [Array.from({ length: 7 }, (_, i) => ({ id: `s${i}`, name: 'S', utcOffset: 1 })), /1 to 6/],
+    [[EU, EU], /different/], [[{ ...EU, id: 'Europe' }], /lowercase/], [[{ ...EU, name: '' }], /1 to 20/], [[{ ...EU, name: 'x'.repeat(21) }], /1 to 20/],
+    [[{ ...EU, utcOffset: 15 }], /-12 to 14/], [[{ ...EU, utcOffset: -13 }], /-12 to 14/], [[{ ...EU, utcOffset: 1.5 }], /whole/], [[null], /different/],
+    [[{ ...EU, utcOffset: 8 }], /equal checklist.reset/],
+  ];
+  for (const [servers, why] of bad) assert.throws(() => validate({ ...bare, servers, checklist: cl }), why, JSON.stringify(servers));
+  assert.ok(validate({ ...bare, servers: [{ id: 'a', name: 'A', utcOffset: -12 }, { id: 'b', name: 'B', utcOffset: 14 }] }));
+});
+
+test('every shipped game with reset data lists the Europe server first', () => {
+  for (const g of load()) {
+    if (!g.checklist && !g.resets) continue;
+    assert.deepEqual(g.servers, [{ id: 'europe', name: 'Europe', utcOffset: 1 }], g.id);
+  }
 });

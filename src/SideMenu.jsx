@@ -1,16 +1,77 @@
-export default function SideMenu({ menu, current, label }) {
+import MenuIcon from './MenuIcon.jsx';
+import { useEffect, useId, useRef } from 'react';
+import { menuModel, menuMaxHeight, scrollToShow } from './sideMenu.js';
+
+function Chevron({ open }) {
   return (
-    <nav className="ws-menu" aria-label={label}>
-      {menu.map((sec) => (
-        <div key={sec.key} className="ws-sec">
-          <div className="ws-label">{sec.label}</div>
-          {sec.items.map((it) => (
-            <a key={it.key} href={it.href} className={it.key === current && !it.external ? 'on' : ''}>
-              {it.label}{it.count ? <span className="ws-count">{it.count}</span> : null}
-            </a>
-          ))}
-        </div>
-      ))}
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={open ? 'M2 3.5 5 6.5 8 3.5' : 'M3.5 2 6.5 5 3.5 8'} />
+    </svg>
+  );
+}
+
+// Keeps the menu's bottom edge 12 px above the bottom of .main. Heights are read in the zoomed
+// pixel space of .app (--ui-scale), the same way as src/Bell.jsx.
+function fit(nav) {
+  const main = nav.closest('.main');
+  if (!main) return;
+  const scale = parseFloat(getComputedStyle(nav.closest('.app') || document.documentElement).zoom) || 1;
+  nav.style.maxHeight = 'none';
+  const top = nav.getBoundingClientRect().top / scale;
+  nav.style.maxHeight = `${menuMaxHeight({ viewport: main.getBoundingClientRect().bottom / scale, top })}px`;
+}
+
+export default function SideMenu({ menu, current, label, closed = [], onToggle }) {
+  const ref = useRef(null);
+  const uid = useId();
+  const { sections } = menuModel(menu, { current, closed });
+  const shape = sections.map((s) => `${s.key}:${s.open ? 1 : 0}:${s.shown.length}`).join('|');
+
+  useEffect(() => {
+    const nav = ref.current;
+    if (!nav) return undefined;
+    let frame = 0;
+    const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; fit(nav); }); };
+    const main = nav.closest('.main');
+    fit(nav);
+    window.addEventListener('resize', later);
+    main?.addEventListener('scroll', later, { passive: true });
+    return () => { window.removeEventListener('resize', later); main?.removeEventListener('scroll', later); cancelAnimationFrame(frame); };
+  }, [shape]);
+
+  // Bring the active link into view by moving the menu's own scroll only.
+  useEffect(() => {
+    const nav = ref.current;
+    const link = nav?.querySelector('a.on');
+    if (!nav || !link) return;
+    const next = scrollToShow({ scrollTop: nav.scrollTop, height: nav.clientHeight, itemTop: link.offsetTop, itemHeight: link.offsetHeight });
+    if (next !== nav.scrollTop) nav.scrollTop = next;
+  }, [current, shape]);
+
+  if (!sections.length) return null;
+  return (
+    <nav className="ws-menu" aria-label={label} ref={ref}>
+      {sections.map((sec) => {
+        const gid = `${uid}-${sec.key}`;
+        return (
+          <div key={sec.key} className="ws-sec">
+            <div className="ws-label">
+              <button type="button" aria-expanded={sec.open} aria-controls={gid} aria-label={sec.open ? undefined : `${sec.label}, ${sec.pages} ${sec.pages === 1 ? 'page' : 'pages'}`} onClick={() => onToggle?.(sec.key)}>
+                <Chevron open={sec.open} />
+                <span>{sec.label}</span>
+                {!sec.open && <span className="ws-count">{sec.pages}</span>}
+              </button>
+            </div>
+            <div id={gid}>
+              {sec.shown.map((it) => (
+                <a key={it.key} href={it.href} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined}>
+                  <MenuIcon name={it.icon} />{it.label}{it.count ? <span className="ws-count">{it.count}</span> : null}
+                </a>
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </nav>
   );
 }

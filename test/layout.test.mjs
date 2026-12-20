@@ -24,30 +24,30 @@ test('default layout lists every widget in catalog order, all visible', () => {
 
 test('move reorders, clamps, and ignores unknown ids', () => {
   const d = L.defaultLayout('today');
-  assert.deepEqual(ids(L.move(d, 'calendar', 0)).slice(0, 2), ['calendar', 'streak-warning']);
+  assert.deepEqual(ids(L.move(d, 'calendar', 0)).slice(0, 2), ['calendar', 'today-list']);
   assert.equal(ids(L.move(d, 'status', 99)).at(-1), 'status');
   assert.equal(ids(L.move(d, 'status', -5))[0], 'status');
-  assert.equal(L.move(d, 'streak-warning', 0), d);
+  assert.equal(L.move(d, 'today-list', 0), d);
   assert.equal(L.move(d, 'ghost', 1), d);
   assert.equal(L.move(d, 'status', 1.5), d);
-  assert.equal(d[0].id, 'streak-warning'); // not mutated
+  assert.equal(d[0].id, 'today-list'); // not mutated
 });
 
 test('shift moves one visible step and skips hidden widgets', () => {
   let d = L.defaultLayout('today');
-  d = L.setHidden(d, 'checklist', true);
-  assert.deepEqual(ids(L.shift(d, 'status', 1)).slice(8, 11), ['checklist', 'stamina', 'status']);
-  assert.equal(L.shift(d, 'streak-warning', -1), d);
+  d = L.setHidden(d, 'favourites', true);
+  assert.deepEqual(ids(L.shift(d, 'recents', 1)).slice(4, 9), ['pins', 'favourites', 'status', 'recents', 'checkin']);
+  assert.equal(L.shift(d, 'today-list', -1), d);
   assert.equal(L.shift(d, 'calendar', 1), d);
-  assert.equal(L.shift(d, 'checklist', 1), d); // hidden widgets are not moved
+  assert.equal(L.shift(d, 'favourites', 1), d); // hidden widgets are not moved
   assert.equal(L.shift(d, 'status', 2), d);
 });
 
 test('resize accepts S/M/L only', () => {
   const d = L.defaultLayout('today');
-  assert.equal(L.resize(d, 'stamina', 'L').find((e) => e.id === 'stamina').size, 'L');
-  assert.equal(L.resize(d, 'stamina', 'XL'), d);
-  assert.equal(L.resize(d, 'stamina', 'S'), d);
+  assert.equal(L.resize(d, 'checkin', 'L').find((e) => e.id === 'checkin').size, 'L');
+  assert.equal(L.resize(d, 'checkin', 'XL'), d);
+  assert.equal(L.resize(d, 'checkin', 'S'), d);
   assert.equal(L.resize(d, 'ghost', 'L'), d);
 });
 
@@ -71,7 +71,7 @@ test('normalize drops unknown ids and duplicates, fixes sizes, appends new widge
     null, 'x', { size: 'M' },
   ];
   const n = L.normalize('today', raw);
-  assert.deepEqual(ids(n), ['calendar', 'status', 'streak-warning', 'welcome', 'round', 'since', 'next24', 'pins', 'recents', 'favourites', 'checklist', 'stamina', 'checkin', 'coming', 'rewards']);
+  assert.deepEqual(ids(n), ['calendar', 'status', 'today-list', 'welcome', 'since', 'next24', 'pins', 'recents', 'favourites', 'checkin', 'coming', 'rewards']);
   assert.deepEqual(n[0], { id: 'calendar', size: 'S', hidden: true });
   assert.deepEqual(n[1], { id: 'status', size: 'L', hidden: false });
 });
@@ -83,7 +83,7 @@ test('a saved layout without the check-in widget gets it appended (spec 129)', (
   assert.deepEqual(n.at(-1), { id: 'checkin', size: 'S', hidden: false });
   assert.ok(L.defaultLayout('today').some((e) => e.id === 'checkin' && e.size === 'S'));
   const d = L.defaultLayout('today');
-  assert.equal(d[d.findIndex((e) => e.id === 'stamina') + 1].id, 'checkin', 'placed after stamina');
+  assert.equal(d[d.findIndex((e) => e.id === 'status') + 1].id, 'checkin', 'placed after the Games widget');
 });
 
 test('normalize handles invalid input', () => {
@@ -115,7 +115,7 @@ test('layout round-trips through settings and the store', () => {
   const a = new Store(dir);
   assert.deepEqual(settings.read(a.data).homeLayout, {});
   let t = L.setHidden(L.move(L.defaultLayout('today'), 'calendar', 0), 'rewards', true);
-  t = L.resize(t, 'stamina', 'M');
+  t = L.resize(t, 'checkin', 'M');
   assert.equal(settings.write(a.data, 'homeLayout', L.toSettings(settings.read(a.data).homeLayout, 'today', t)), true);
   assert.equal(settings.write(a.data, 'homeLayout', L.toSettings(settings.read(a.data).homeLayout, 'week', L.defaultLayout('week'))), true);
   a.flush();
@@ -175,6 +175,14 @@ test('week has pull-savings right after kpis, size L, and normalize appends it f
   assert.deepEqual(n[n.length - 1], { id: 'pull-savings', size: 'L', hidden: false });
 });
 
+test('week has pull-runway right after pull-savings, size L, and normalize appends it for old layouts', () => {
+  const d = L.defaultLayout('week');
+  const i = d.findIndex((e) => e.id === 'pull-savings');
+  assert.deepEqual(d[i + 1], { id: 'pull-runway', size: 'L', hidden: false });
+  const n = L.normalize('week', d.filter((e) => e.id !== 'pull-runway'));
+  assert.deepEqual(n[n.length - 1], { id: 'pull-runway', size: 'L', hidden: false });
+});
+
 test('monthly passes and time off follow streaks', () => {
   const week = ids(L.WIDGETS.week);
   const start = week.indexOf('streaks') + 1;
@@ -192,4 +200,99 @@ test('a saved week layout without "when" gets it appended, visible, size M', () 
   const def = L.defaultLayout('week');
   assert.equal(def[def.findIndex((e) => e.id === 'week') + 1].id, 'when');
   assert.equal(shared.layoutOk({ week: out }), true);
+});
+
+// ---- migrateList: merged widgets (specs 215 and 216) ----
+const e = (id, size = 'M', hidden = false) => ({ id, size, hidden });
+const OLD = ['streak-warning', 'round', 'checklist'];
+
+test('migrateList: no old id returns the very same list', () => {
+  const l = [e('welcome'), e('today-list', 'L'), e('calendar')];
+  assert.equal(shared.migrateList('today', l), l);
+  assert.equal(shared.migrateList('today', []).length, 0);
+});
+
+test('migrateList: three visible old ids give one entry at the first place, size L', () => {
+  const l = [e('welcome', 'L'), e('streak-warning', 'L'), e('since'), e('round', 'M'), e('checklist', 'L'), e('calendar', 'L')];
+  const m = shared.migrateList('today', l);
+  assert.deepEqual(m, [e('welcome', 'L'), e('today-list', 'L'), e('since'), e('calendar', 'L')]);
+  assert.deepEqual(l.map((x) => x.id), ['welcome', 'streak-warning', 'since', 'round', 'checklist', 'calendar'], 'input is not mutated');
+});
+
+test('migrateList: only round gives size M, and size is the largest of the shown members', () => {
+  assert.deepEqual(shared.migrateList('today', [e('round', 'M')]), [e('today-list', 'M')]);
+  assert.deepEqual(shared.migrateList('today', [e('streak-warning', 'S'), e('round', 'M')]), [e('today-list', 'M')]);
+  assert.deepEqual(shared.migrateList('today', [e('streak-warning', 'S'), e('checklist', 'L', true)]), [e('today-list', 'S')]);
+});
+
+test('migrateList: mixed hidden puts a visible entry at the first visible member', () => {
+  const l = [e('streak-warning', 'L', true), e('since'), e('round', 'M', true), e('checklist', 'S'), e('calendar')];
+  assert.deepEqual(shared.migrateList('today', l), [e('since'), e('today-list', 'S'), e('calendar')]);
+});
+
+test('migrateList: all hidden gives one hidden entry at the first member, largest size of all', () => {
+  const l = [e('welcome'), e('streak-warning', 'L', true), e('round', 'M', true), e('checklist', 'L', true)];
+  assert.deepEqual(shared.migrateList('today', l), [e('welcome'), e('today-list', 'L', true)]);
+  assert.deepEqual(shared.migrateList('today', [e('round', 'S', true)]), [e('today-list', 'S', true)]);
+});
+
+test('migrateList: today-list plus an old id gives one entry', () => {
+  const l = [e('today-list', 'S', true), e('welcome'), e('round', 'M')];
+  assert.deepEqual(shared.migrateList('today', l), [e('welcome'), e('today-list', 'M')]);
+  assert.deepEqual(shared.migrateList('today', [e('round', 'M'), e('today-list', 'L')]), [e('today-list', 'L')]);
+});
+
+test('migrateList: the week tab, unknown tabs and non-lists come back unchanged', () => {
+  const w = [e('round'), e('kpis')];
+  assert.equal(shared.migrateList('week', w), w);
+  assert.equal(shared.migrateList('nope', w), w);
+  for (const bad of [undefined, null, 5, 'x', {}, { 0: e('round') }]) assert.equal(shared.migrateList('today', bad), bad);
+});
+
+test('migrateList: bad entries inside the list are kept out of the merge and do not throw', () => {
+  const m = shared.migrateList('today', [null, 'x', e('round', 'huge'), e('calendar')]);
+  assert.deepEqual(m, [null, 'x', { id: 'today-list', hidden: false }, e('calendar')]);
+  assert.deepEqual(L.normalize('today', [null, e('round', 'huge')]).find((x) => x.id === 'today-list'), e('today-list', 'L'));
+});
+
+test('migrateList works for any merge group in MERGED, so a later merge only adds a line', () => {
+  const before = shared.MERGED.today;
+  shared.MERGED.today = { ...before, coming: ['next24'] };
+  try {
+    assert.deepEqual(shared.migrateList('today', [e('next24', 'M'), e('x'), e('coming', 'S', true)]), [e('coming', 'M'), e('x')]);
+    assert.deepEqual(shared.migrateList('today', [e('next24', 'M', true), e('coming', 'S')]), [e('coming', 'S')]);
+    assert.deepEqual(shared.migrateList('today', [e('next24', 'M', true), e('coming', 'S', true)]), [e('coming', 'M', true)]);
+    const both = shared.migrateList('today', [e('round', 'M'), e('next24', 'S')]);
+    assert.deepEqual(both, [e('today-list', 'M'), e('coming', 'S')]);
+  } finally { shared.MERGED.today = before; }
+});
+
+test('normalize migrates old ids first, then treats the rest as before', () => {
+  const saved = [e('calendar', 'L'), e('streak-warning', 'L'), e('round', 'M', true), e('checklist', 'L'), e('welcome', 'L')];
+  const n = L.normalize('today', saved);
+  assert.equal(n.filter((x) => x.id === 'today-list').length, 1);
+  assert.ok(!ids(n).some((id) => OLD.includes(id)));
+  assert.deepEqual(ids(n).slice(0, 3), ['calendar', 'today-list', 'welcome']);
+  assert.deepEqual(L.normalize('today', [e('round', 'M', true), e('checklist', 'L', true), e('streak-warning', 'L', true)]).find((x) => x.id === 'today-list'), e('today-list', 'L', true));
+});
+
+test('the 0.1.100 fixture opens with one today-list, none of the old ids, and the rest in saved order', () => {
+  const fx = require('./fixtures/data/0.1.100-home-today-list.json');
+  assert.equal(shared.layoutOk(fx.settings.homeLayout), true, 'old ids are still valid when stored');
+  const n = L.fromSettings('today', fx.settings.homeLayout);
+  assert.equal(n.filter((x) => x.id === 'today-list').length, 1);
+  assert.ok(!ids(n).some((id) => OLD.includes(id)));
+  const saved = fx.settings.homeLayout.today.map((x) => x.id).filter((id) => !OLD.includes(id));
+  assert.deepEqual(ids(n).filter((id) => saved.includes(id)), saved);
+  assert.equal(ids(n).indexOf('today-list'), fx.settings.homeLayout.today.findIndex((x) => OLD.includes(x.id)));
+  assert.equal(n.find((x) => x.id === 'today-list').size, 'L');
+});
+
+test('a saved layout with the removed stamina widget drops it and keeps the other ids in order (spec 220)', () => {
+  const saved = L.defaultLayout('today');
+  const withOld = [...saved.slice(0, 3), { id: 'stamina', size: 'S', hidden: false }, ...saved.slice(3)];
+  const n = L.normalize('today', withOld);
+  assert.ok(!ids(n).includes('stamina'));
+  assert.deepEqual(ids(n), ids(saved));
+  assert.notEqual(L.label('today', 'stamina'), 'Stamina');
 });

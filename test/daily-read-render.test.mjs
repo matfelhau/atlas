@@ -3,6 +3,7 @@ process.env.TZ = 'Europe/Oslo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render, classes } from './helpers/render.mjs';
+import { bigUnknown } from '../src/missing.js';
 
 const page = '../../src/pages/GameToday.jsx';
 const NOW = new Date(2026, 11, 18, 12, 0).getTime();
@@ -63,13 +64,14 @@ test('pass: parts that were not read say Unknown', async () => {
   assert.match(html, /This week: Unknown/);
 });
 
-test('nothing read: Unknown stat, .empty with No read yet and the hints, never 0', async () => {
+test('nothing read: dash stats, one muted line with the hints, no .empty, never 0', async () => {
   const html = await render(page, props(undefined), 'Today');
-  assert.equal((html.match(/No read yet/g) || []).length, 2);
+  assert.equal(html.includes('No read yet'), false);
   assert.match(html, /Open the commissions page in the game with the scanner on\./);
   assert.match(html, /Open the Battle Pass in the game with the scanner on\./);
-  assert.match(html, /<div class="big muted">Unknown<\/div>/);
-  assert.ok(classes(html).has('empty'));
+  assert.equal((html.match(/<div class="big muted"><span class="muted" role="img" aria-label="Unknown">—<\/span><\/div>/g) || []).length, 2);
+  assert.equal(classes(html).has('empty'), false);
+  assert.equal(bigUnknown(html).length, 0);
   assert.equal(/class="big[^"]*">0/.test(html), false);
   assert.equal(html.includes('Level 0'), false);
 });
@@ -91,10 +93,10 @@ test('a held read shows Check, the low confidence line and both buttons, and the
   assert.match(html, /Level 41/);
 });
 
-test('a held read with nothing stored shows Unknown and no empty state', async () => {
+test('a held read with nothing stored shows a dash and no hint on the commissions card', async () => {
   const html = await render(page, props({ commissions: null, pass: null, held: { commissions: { done: 2, total: 4, at: NOW, conf: 30 } } }), 'Today');
   assert.match(html, /Read as 2\/4\. Low confidence\./);
-  assert.equal((html.match(/No read yet/g) || []).length, 1, 'only the pass card is empty');
+  assert.equal((html.match(/with the scanner on\./g) || []).length, 1, 'only the pass card has the hint');
 });
 
 test('only the allowed classes are used and there is no primary button', async () => {
@@ -132,4 +134,18 @@ test('reset boundary: never "Read today" together with "Not read today" (Monday 
   assert.match(after, /Read 21 Dec 03:41/);
   assert.equal(after.includes('Read today'), false);
   assert.match(after, /This week: Unknown/);
+});
+
+test('a game without a daily reader: dash stats, "Automatic reading not available", no button', async () => {
+  const noReader = { ...game, daily: { ...game.daily, reader: false } };
+  const html = await render(page, { game: noReader, daily: undefined, scannerOn: true, now: NOW }, 'Today');
+  assert.equal((html.match(/<p class="muted">Automatic reading not available<\/p>/g) || []).length, 2);
+  assert.equal(html.includes('with the scanner on.'), false);
+  assert.equal(html.includes('<button'), false);
+  assert.deepEqual(bigUnknown(html), []);
+});
+
+test('scanner off for a game with a reader keeps the settings hint', async () => {
+  const html = await render(page, props(undefined, { scannerOn: false }), 'Today');
+  assert.equal(html.includes('Automatic reading not available'), false);
 });

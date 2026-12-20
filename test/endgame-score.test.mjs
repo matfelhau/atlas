@@ -56,7 +56,7 @@ test('mode names come from resets, production reading stays disabled, config rej
   }
   assert.equal(parseEndgame('Pure Fiction Stage 3 Tokens 100', [], game.endgameRead), null);
   assert.deepEqual(features({ id: 'test', endgameRead: config, features: ['endgame'] }, {}), ['endgame']);
-  const g = { id: 'x-game', name: 'Example', processes: ['Example.exe'], accent: '#112233', features: [], resets: [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }] };
+  const g = { id: 'x-game', name: 'Example', processes: ['Example.exe'], accent: '#112233', features: [], servers: [{ id: 'europe', name: 'Europe', utcOffset: 1 }], resets: [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }] };
   const validate = opts => games.validate({ ...g, endgameRead: { A: { ...config.A, ...opts } } });
   assert.doesNotThrow(() => validate({}));
   for (const opts of [{ value: 'time' }, { scoreLabel: 3 }, { cyclesLabel: '' }]) assert.throws(() => validate(opts), /endgameRead/);

@@ -1,4 +1,5 @@
 import { shortGame } from './labels.js';
+import { iconFor, INSIGHTS_ICONS } from './menuIcons.js';
 // Ren navigasjonslogikk for toppbaren (testes i test/nav.test.mjs).
 import { matchesShortcut } from './shortcuts.js';
 
@@ -106,6 +107,8 @@ export const settingsSection = (route) => (route[0] === 'settings' && SETTINGS_S
 export const settingsRestore = (route) => route[0] === 'settings' && route[1] === 'data' && route[2] === 'restore';
 // «#/settings/data/storage» åpner Atlas storage under Data folder (idé 163).
 export const settingsStorage = (route) => route[0] === 'settings' && route[1] === 'data' && route[2] === 'storage';
+// «#/settings/games/resets» åpner Server and resets under Games (idé 194).
+export const settingsResets = (route) => route[0] === 'settings' && route[1] === 'games' && route[2] === 'resets';
 // Aktiv seksjon for en settings-rute: ukjente ledd faller tilbake til general.
 export const settingsPage = (route) => (route[0] === 'settings' ? settingsSection(route) || SETTINGS_SECTIONS[0] : null);
 
@@ -142,7 +145,7 @@ export function insightsMenu(views = INSIGHTS_VIEWS) {
   return INSIGHTS_MENU.map(({ key, label, views }) => {
     const keys = key === 'ahead' ? [...views, ...extra] : views;
     const items = keys.filter((k) => labels.has(k)).map((k) => ({
-      key: k, label: labels.get(k), href: insightsHref(k), views: [],
+      key: k, label: labels.get(k), href: insightsHref(k), views: [], icon: iconFor(k, INSIGHTS_ICONS),
     }));
     return { key, label, items };
   }).filter((s) => s.items.length);

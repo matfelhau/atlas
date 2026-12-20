@@ -618,7 +618,7 @@ test('switching demo and games across restarts keeps personal results, First cle
 test('personal companion edits survive a restart without replacing weapons or storing demo entries', () => {
   const Gear = require('../electron/gear.cjs');
   const games = [require('../electron/games/zzz.cjs')];
-  const { store, dir } = load('0.1.101-gear-companions.json');
+  const { store, dir } = load('0.1.102-gear-companions.json');
   const { companions, weapons } = store.data.gear.zzz;
   assert.equal(companions[0].level, null);
   const editCompanion = { id: companions[0].id, level: 30, squad: false };

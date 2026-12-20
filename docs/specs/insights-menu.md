@@ -60,7 +60,7 @@ Nothing is stored. No store key, IPC call, setting or migration.
 - [ ] Every existing address still opens the same view: `#/insights`, `#/insights/report/2026-12`, `#/insights/compare`, `#/insights/timeline/2025`, `#/insights/wrapped/2026`, `#/insights/pulls`. The old `#/compare`, `#/timeline`, `#/report` and `#/wrapped` still redirect.
 - [ ] Exactly one menu link has `on`, the one for the open view, also when the address has a parameter. `#/insights` marks Monthly report.
 - [ ] Ctrl K still finds "Insights: Monthly report", "Insights: Compare", "Insights: Timeline", "Insights: Wrapped" and "Insights: Pulls", and each opens its view.
-- [ ] The rail still marks Home on every Insights address.
+- [ ] The rail still marks Home on every Insights address. (Replaced when #209 is built: Insights and Records then have their own rail links, see `docs/specs/209.md`.)
 - [ ] The Insights menu and the game menu use the same classes (`ws-menu`, `ws-sec`, `ws-label`) and look the same. The game page is unchanged.
 - [ ] At 900 px wide there is no sideways scrolling.
 

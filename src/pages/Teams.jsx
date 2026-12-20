@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildFor, talentLevels, charHref } from '../character.js';
 import { nextUpgrade, addToPlan } from '../teamUpgrade.js';
+import GearCheck from '../GearCheck.jsx';
 import { cleanTeams, setSlot, slotKeys, duplicates, seasonLegal, currentSeason, usage } from '../teams.js';
 
 // Teams-fanen. Spillets lagmoduser, resonans og sesonger kommer fra spillmodulen (mod.teams), ikke herfra.
@@ -25,7 +26,7 @@ export function NextUpgrade({ result, href, add }) {
   );
 }
 
-export default function Teams({ mod, owned, teams, setTeams, gameId, builds, plan = [], setPlan }) {
+export default function Teams({ mod, owned, teams, setTeams, gameId, builds, plan = [], setPlan, gear, loadouts, pieces = [], setLoadout, sample }) {
   const { characters, elementIcon = () => null, label = (n) => n } = mod;
   const cfg = mod.teams;
   const keys = useMemo(() => slotKeys(cfg), [cfg]);
@@ -115,6 +116,10 @@ export default function Teams({ mod, owned, teams, setTeams, gameId, builds, pla
           {season && <span className="team-els">{season.elements.map((e) => <img key={e} src={elementIcon(e)} alt={e} title={e} />)}</span>}
         </h3>
         {inner(note)}
+        {g.unique && g.slots.length >= 2 && gear?.source === 'builds' && setLoadout && (
+          <GearCheck mod={mod} group={g} data={data} builds={builds} words={gear} loadouts={loadouts} pieces={pieces} setLoadout={setLoadout} sample={sample}
+            names={(id) => label(byId[id]?.name || id)} />
+        )}
       </section>
     );
   };

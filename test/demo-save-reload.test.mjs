@@ -16,7 +16,7 @@ const NOW = new Date(2026, 11, 19, 12).getTime();
 // What main stores and what a reload then shows, from an empty store.
 const shown = (data) => {
   const dd = demo.withDemoData(data, true, NOW);
-  return { savings: dd.savings || data.savings || {}, pulls: dd.pulls || data.pulls || {}, pullsDemo: dd.pulls ? ['genshin'] : [] };
+  return { savings: dd.savings || data.savings || {}, pulls: dd.pulls || data.pulls || {}, pullsDemo: Object.keys(dd.pulls || {}).filter((id) => dd.pulls[id] !== data.pulls?.[id]) };
 };
 const mainSaveSavings = (data, value) => ({ ...data, savings: applySavings(data.savings, games, 'genshin', demo.stripDemoSavings(value)) });
 const mainSavePulls = (data, value) => ({ ...data, pulls: applyPulls(data.pulls, games, 'genshin', demo.stripDemoPulls(value, data.pulls?.genshin, 'genshin', true) || {}) });
@@ -42,13 +42,13 @@ test('a reserve the user typed is kept the same live and after reload', () => {
 
 test('wallet 120 over demo pulls: demo pity and guarantee are dropped live, as after reload', () => {
   const before = shown({});
-  assert.deepEqual(before.pullsDemo, ['genshin']);
+  assert.deepEqual(before.pullsDemo, ['genshin', 'hsr']);
   const value = { ...before.pulls.genshin, wallet: { currency: 120 } };
   const live = pullsAfterSave(before.pulls, games, 'genshin', value, true);
   const stored = mainSavePulls({}, value);
   const reload = shown(stored);
   assert.deepEqual(live.genshin, reload.pulls.genshin);
-  assert.deepEqual(reload.pullsDemo, [], 'a reload shows the personal row');
+  assert.deepEqual(reload.pullsDemo, ['hsr'], 'a reload shows the personal row');
   assert.equal(live.genshin.guaranteed?.character, undefined, 'no demo guarantee survives');
   // Then reserve 90: savings also match, so the odds read the same pulls state before and after reload.
   const savings = savingsAfterPulls(before.savings, live, 'genshin');
@@ -81,7 +81,7 @@ test('personal reserve of 15 without a personal wallet: Unknown and no chance, l
   const live = { ...before, savings: savingsAfterSave(before.savings, games, 'genshin', value) };
   const reload = shown(mainSaveSavings({}, value));
   for (const st of [live, reload]) {
-    assert.deepEqual(st.pullsDemo, ['genshin'], 'the wallet on screen is the demo one');
+    assert.deepEqual(st.pullsDemo, ['genshin', 'hsr'], 'the wallet on screen is the demo one');
     assert.equal(st.savings.genshin.reserve, 15);
     const { s, html } = await view(st);
     assert.equal(s.reserve.free, null);
@@ -94,4 +94,111 @@ test('personal reserve of 15 without a personal wallet: Unknown and no chance, l
   // The demo reserve with the demo wallet still reads 14, as the spec says.
   const demoView = await view(before);
   assert.equal(demoView.s.reserve.free, 14);
+});
+
+// Codex on #475: demo isolation per field and per entry (HSR sample: wallet 16000 / 0, a Himeko log entry, pity 10 / 23).
+// typed (namespaced: 'wallet.items', 'pity.<id>', 'guaranteed.<id>', 'log') is the separate trailing argument, never part of the value.
+// Codex on #512: the wallet is stripped per field. Only what the player typed becomes real; the other demo fields
+// stay demo (stripped from pulls and walletLog), live and after reload.
+const mainSaveHsr = (value, typed) => {
+  const saved = demo.savePulls({}, games, 'hsr', value, true, NOW, typed);
+  return { pulls: saved.pulls, walletLog: saved.walletLog };
+};
+const reloadHsr = (stored) => demo.withDemoData(stored, true, NOW);
+
+test('HSR: editing only tickets keeps the 16,000 demo currency out of pulls and walletLog', () => {
+  const before = shown({});
+  const value = { ...before.pulls.hsr, wallet: { currency: 16000, items: 1 } };
+  const stored = mainSaveHsr(value, ['wallet.items']);
+  assert.deepEqual(stored.pulls.hsr.wallet, { items: 1 });
+  assert.deepEqual(stored.walletLog.hsr.map((r) => [r.currency, r.items]), [[0, 1]]);
+  const live = pullsAfterSave(before.pulls, games, 'hsr', value, true, ['wallet.items']);
+  assert.deepEqual(live.hsr.wallet, { items: 1 });
+  assert.deepEqual(live.hsr, reloadHsr(stored).pulls.hsr);
+  assert.equal(stored.pulls.hsr.guaranteed, undefined, 'the demo guarantee is stripped too');
+});
+
+test('HSR: editing only currency strips the demo tickets', () => {
+  const before = shown({});
+  const value = { ...before.pulls.hsr, wallet: { currency: 320, items: 0 } };
+  const stored = mainSaveHsr(value, ['wallet.currency']);
+  assert.deepEqual(stored.pulls.hsr.wallet, { currency: 320 });
+  assert.deepEqual(stored.walletLog.hsr.map((r) => [r.currency, r.items]), [[320, 0]]);
+  const live = pullsAfterSave(before.pulls, games, 'hsr', value, true, ['wallet.currency']);
+  assert.deepEqual(live.hsr, reloadHsr(stored).pulls.hsr);
+});
+
+test('a typed field equal to its demo value is the player\'s own value', () => {
+  const value = { wallet: { currency: 16000, items: 0 } };
+  assert.deepEqual(mainSaveHsr(value, ['wallet.currency']).pulls.hsr.wallet, { currency: 16000 });
+});
+
+test('without a typed list, wallet fields equal to demo are stripped per field', () => {
+  assert.deepEqual(demo.stripDemoPulls({ wallet: { currency: 16000, items: 1 } }, undefined, 'hsr', true), { wallet: { items: 1 } });
+});
+
+test('changing only items on the demo wallet does not persist the demo currency 16000, screen and restart agree', () => {
+  const before = demo.withDemoData({}, true, NOW).pulls;
+  assert.equal(before.hsr.wallet.currency, 16000);
+  const value = { ...before.hsr, wallet: { currency: 16000, items: 7 } };
+  const live = pullsAfterSave(before, games, 'hsr', value, true, ['wallet.items']);
+  const stored = mainSaveHsr(value, ['wallet.items']);
+  assert.deepEqual(stored.pulls.hsr.wallet, { items: 7 });
+  assert.deepEqual(live.hsr, stored.pulls.hsr);
+  assert.equal(reloadHsr(stored).pulls.hsr.wallet.currency, undefined, 'currency stays unknown after restart');
+});
+
+test('a personal pull over the demo row never persists the demo Himeko or demo pity', () => {
+  const before = demo.withDemoData({}, true, NOW).pulls;
+  const entry = { name: 'Seele', pity: 30, date: '2026-12-01', banner: 'character', won5050: true };
+  const value = { ...before.hsr, pity: { ...before.hsr.pity, character: 0 }, log: [...before.hsr.log, entry] };
+  const live = pullsAfterSave(before, games, 'hsr', value, true, ['log']);
+  const stored = mainSaveHsr(value, ['log']);
+  assert.deepEqual(stored.pulls.hsr.log, [entry]);
+  assert.equal(JSON.stringify(stored).includes('Himeko'), false);
+  assert.deepEqual(live.hsr, stored.pulls.hsr);
+  assert.equal(stored.pulls.hsr.pity?.weapon, undefined, 'unknown pity stays unknown');
+  assert.equal(reloadHsr(stored).pulls.hsr.log.length, 1);
+});
+
+test('a value the player typed that equals the sample is kept, an untouched one is not', () => {
+  const before = demo.withDemoData({}, true, NOW).pulls;
+  const typedSame = mainSaveHsr(before.hsr, ['wallet.currency', 'pity.character']);
+  assert.deepEqual(typedSame.pulls.hsr, { wallet: { currency: 16000 }, pity: { character: 10 } });
+  assert.deepEqual(mainSaveHsr(before.hsr, []).pulls, {});
+  // A log entry typed to equal Himeko is the new last entry and is kept.
+  const himeko = before.hsr.log[0];
+  const stored = mainSaveHsr({ ...before.hsr, log: [himeko, himeko] }, ['log']);
+  assert.deepEqual(stored.pulls.hsr.log, [himeko]);
+});
+
+// Codex on #475: a lost Light Cone 50/50 logged over the demo row (demo guaranteed.weapon is also true) keeps the guarantee after restart.
+test('a lost Light Cone pull over the demo row keeps the player\'s own guarantee, screen and restart agree', async () => {
+  const { addPull, typedForLog } = await import('../src/pulls.js');
+  const { guaranteeKnown } = await import('../src/odds.js');
+  const hsr = games.find((g) => g.id === 'hsr');
+  const before = demo.withDemoData({}, true, NOW).pulls;
+  assert.equal(before.hsr.guaranteed.weapon, true, 'the sample already says guaranteed');
+  const entry = { name: 'Cone', pity: 40, date: '2026-12-01', banner: 'weapon', won5050: false };
+  const next = addPull(before.hsr, entry, hsr.pulls);
+  assert.deepEqual(typedForLog(next, entry), ['log', 'guaranteed.weapon']);
+  const typed = typedForLog(next, entry);
+  const live = pullsAfterSave(before, games, 'hsr', next, true, typed);
+  const stored = mainSaveHsr(next, typed);
+  assert.equal(stored.pulls.hsr.guaranteed.weapon, true);
+  assert.deepEqual(live.hsr, stored.pulls.hsr);
+  const reloaded = reloadHsr(stored).pulls.hsr;
+  assert.equal(reloaded.guaranteed.weapon, true, 'still guaranteed after restart');
+  assert.equal(guaranteeKnown(reloaded, 'weapon', hsr.pulls.rates?.weapon), true);
+  // Without the typed guarantee (the old AddForm) the flag was stripped, which is the bug.
+  const old = mainSaveHsr(next, ['log']);
+  assert.equal(old.pulls.hsr.guaranteed?.weapon, undefined);
+});
+
+test('typedForLog: a won 50/50 or an unknown result that clears the guarantee types only the log', async () => {
+  const { addPull, typedForLog } = await import('../src/pulls.js');
+  const hsr = games.find((g) => g.id === 'hsr');
+  const before = demo.withDemoData({}, true, NOW).pulls.hsr;
+  const won = { name: 'Cone', pity: 40, date: '2026-12-01', banner: 'weapon', won5050: true };
+  assert.deepEqual(typedForLog(addPull(before, won, hsr.pulls), won), ['log']);
 });

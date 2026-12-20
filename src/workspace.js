@@ -1,6 +1,8 @@
 // Ren logikk for spillets arbeidsflate: sidemenyen og rutene (testes i test/workspace.test.mjs).
 // Menyen kommer fra en mal per sjanger (game.genre). Bare sider hvis feature spillet har, vises.
 
+import { iconFor } from './menuIcons.js';
+
 export const GENRES = ['gacha', 'life-sim', 'playtime'];
 
 // Krav: et feature-navn fra features(game), eller 'pulls' (spillet har et pulls-oppsett). Uten krav: alltid med.
@@ -42,6 +44,7 @@ const TEMPLATES = {
         { key: 'luck', label: 'Luck', needs: 'pulls' },
         { key: 'spending', label: 'Spending', needs: 'pulls' },
         { key: 'odds', label: 'Odds', needs: 'odds' },
+        { key: 'pair', label: 'Banner plan', needs: 'pair' },
       ] },
     ] },
     { key: 'progress', label: 'Progress', pages: [
@@ -130,7 +133,7 @@ export function menuFor(game, features, counts = {}) {
         }));
         if (!views.length) continue;
       }
-      const item = { key: p.key, label: menuLabel(game, p), href: p.href || (p.key === 'overview' ? base(game) : `${base(game)}/${p.key}`), views: views.length > 1 ? views : [] };
+      const item = { key: p.key, label: menuLabel(game, p), href: p.href || (p.key === 'overview' ? base(game) : `${base(game)}/${p.key}`), views: views.length > 1 ? views : [], icon: iconFor(p.key) };
       if (p.href) item.external = true;
       if (p.views) item.view = views[0].key;
       if (Number.isFinite(counts[p.key]) && counts[p.key] > 0) item.count = counts[p.key];

@@ -38,6 +38,11 @@ export function nextRoutes(links, seenKeys, queuedKeys = new Set()) {
 const NOISE = [/net::ERR_/, /Failed to load resource/, /Electron Security Warning/, /DevTools/];
 export const isNoise = (text) => NOISE.some((r) => r.test(String(text)));
 
+// Routes of the pages in BIG_UNKNOWN_TODO (src/design.js), skipped by the big-unknown check until PR 2 and PR 3 of spec 224 convert them.
+// Delete this list together with BIG_UNKNOWN_TODO.
+export const BIG_UNKNOWN_ROUTES = /^(home|journal|settings)(\/|$)|(^|\/)(savings|odds|spending|patch-changes|livestream|endgame|rolls|recap|home-journal|first30)(\/|$)|^game\/[^/]+\/journal\/plan|^records\/played|^game\/[^/]+\/(exploration|gear\/artifacts)(\/|$)/;
+export const bigUnknownTodo = (hash) => BIG_UNKNOWN_ROUTES.test(routeKey(hash));
+
 const BAD_TEXT = /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date/g;
 
 // Funn på én side. info kommer fra pageInfo() i run.mjs. Hvert funn: { hash, kind, detail }.
@@ -51,6 +56,7 @@ export function pageIssues(requested, info) {
   else if ((info.textLength || 0) < 20) add('blank', 'The page is (almost) empty');
   const bad = [...new Set(String(info.text || '').match(BAD_TEXT) || [])];
   if (bad.length) add('bad-text', `Shows ${bad.join(', ')}`);
+  if ((info.bigUnknown || []).length && !bigUnknownTodo(requested)) add('big-unknown', `Large Unknown in a stat: "${info.bigUnknown[0]}"`);
   for (const t of info.squeezed || []) add('squeezed', `Text squeezed into a narrow column: "${t}"`);
   if (info.overflowX > 1) add('overflow', `Scrolls sideways by ${Math.round(info.overflowX)}px`);
   for (const [a, b] of overlaps(info.panels || [])) add('overlap', `Panel "${a.name}" and panel "${b.name}" lie on top of each other`);
