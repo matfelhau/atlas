@@ -1,0 +1,67 @@
+name: Screenshot gallery
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'electron/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package*.json'
+      - 'vite.config.*'
+      - 'scripts/qa/**'
+      - '.github/workflows/screenshots.yml'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Preview]
+    types: [completed]
+    branches: [main]
+  # Keep the artifact available even when the UI has not changed for two weeks.
+  schedule:
+    - cron: '27 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  gallery:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'workflow_dispatch' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    concurrency:
+      group: atlas-main-screenshots
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - uses: actions/cache/restore@v4
+        with:
+          path: qa/gallery
+          key: atlas-gallery-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: atlas-gallery-v1-
+      - run: if [ -d qa/gallery ]; then mv qa/gallery qa/gallery-previous; fi
+      - run: xvfb-run -a node scripts/qa/run.mjs --gallery qa/gallery
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-gallery-${{ github.sha }}
+          path: qa/gallery/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/cache/save@v4
+        with:
+          path: qa/gallery
+          key: atlas-gallery-v1-${{ github.run_id }}-${{ github.run_attempt }}

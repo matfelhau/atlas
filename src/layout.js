@@ -11,16 +11,14 @@ export const SPAN = { S: 1, M: 2, L: 3 };
 // Widget-katalogen per fane: standard rekkefølge og størrelse.
 export const WIDGETS = {
   today: [
-    { id: 'streak-warning', label: 'Streak warning', size: 'L' },
+    { id: 'today-list', label: 'Today', size: 'L' },
     { id: 'welcome', label: 'Welcome back', size: 'L' },
-    { id: 'round', label: 'Daily round', size: 'M' },
     { id: 'since', label: 'Since last time', size: 'M' },
     { id: 'next24', label: 'Next 24 hours', size: 'S' },
     { id: 'pins', label: 'Pinned characters', size: 'L' },
     { id: 'recents', label: 'Recently viewed', size: 'M' },
     { id: 'favourites', label: 'Favourite games', size: 'S' },
     { id: 'status', label: 'Games', size: 'L' },
-    { id: 'checklist', label: 'Checklist', size: 'L' },
     { id: 'checkin', label: 'Daily check-in', size: 'S' },
     { id: 'coming', label: 'Coming up', size: 'S' },
     { id: 'rewards', label: 'Event rewards', size: 'S' },
@@ -58,7 +56,8 @@ export function normalize(tab, raw) {
   const known = new Map(catalog.map((w) => [w.id, w]));
   const seen = new Set();
   const out = [];
-  for (const e of Array.isArray(raw) ? raw : []) {
+  const merged = shared.migrateList(tab, raw); // merged widgets (electron/layout.cjs) get their new id first
+  for (const e of Array.isArray(merged) ? merged : []) {
     if (!e || typeof e !== 'object' || !known.has(e.id) || seen.has(e.id)) continue;
     seen.add(e.id);
     out.push({ id: e.id, size: SIZES.includes(e.size) ? e.size : known.get(e.id).size, hidden: e.hidden === true });

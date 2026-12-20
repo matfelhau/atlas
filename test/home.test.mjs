@@ -82,8 +82,228 @@ test('status line formats a large stamina value with the thousands separator', (
   assert.equal(t, 'Power 9,999/300');
 });
 
+// ---- todayList and headNote (spec 215) ----
+import { todayList, headNote } from '../src/home.js';
+import { applyCheck } from '../src/checklist.js';
+import { busyDay } from '../src/busyDay.js';
+import { leftToday } from '../src/tray.js';
+import { dayKey } from '../src/time.js';
+
+const H = 3_600_000;
+const reset = { hour: 4, utcOffset: 1 };
+const gi = { id: 'genshin', name: 'Genshin Impact', short: 'Genshin', icon: 'g.png', accent: '#111',
+  checklist: { reset, daily: [{ id: 'commissions', label: 'Daily commissions' }, { id: 'resin', label: 'Spend resin' }], weekly: [{ id: 'bosses', label: 'Weekly bosses', day: 1 }, { id: 'bounties', label: 'Reputation bounties', day: 1 }] } };
+const sr = { id: 'hsr', name: 'Honkai: Star Rail', short: 'Star Rail', icon: 's.png', accent: '#222',
+  checklist: { reset, daily: [{ id: 'training', label: 'Daily training' }], weekly: [{ id: 'echo', label: 'Echo of War', day: 1 }, { id: 'universe', label: 'Simulated Universe', day: 1 }] } };
+const plain = { id: 'plain', name: 'Plain game', short: 'Plain' };
+const empty = { id: 'empty', name: 'Empty list', short: 'Empty', icon: 'e.png', checklist: { reset, daily: [], weekly: [] } };
+// Sunday 20 December 2026, 20:00 UTC: weekly reset (Mon 04:00 at UTC+1) is 7 hours away, so open weeklies are Do first rows.
+const SUN = Date.UTC(2026, 11, 20, 20, 0);
+const ticked = { checks: { other: { x: '2020-01-01' } }, days: [] }; // not first run
+const mk = (o = {}) => ({ games: [gi, sr], checklist: ticked, plan: {}, events: {}, eventFeed: {}, sessions: [], ...o });
+const day = (n) => ({ start: SUN - n * 24 * H, end: SUN - n * 24 * H + H });
+const mods = { genshin: { events: { currency: 'primogems' } }, hsr: {} };
+
+test('todayList: dailies are not Do first rows, the cap is three, expanded gives all', () => {
+  const t = todayList(mk(), mods, SUN);
+  assert.equal(t.hidden, false);
+  assert.equal(t.doFirst.count, 4);
+  assert.equal(t.doFirst.rows.length, 3);
+  assert.equal(t.doFirst.more, 1);
+  assert.equal(t.doFirst.fewer, false);
+  assert.ok(t.doFirst.rows.every((r) => r.kind !== 'daily' && !/dailies? left/.test(r.title)));
+  const x = todayList(mk(), mods, SUN, {}, { expanded: true });
+  assert.equal(x.doFirst.rows.length, 4);
+  assert.equal(x.doFirst.more, 0);
+  assert.equal(x.doFirst.fewer, true);
+  assert.equal(todayList(mk(), mods, SUN, {}, { max: 5 }).doFirst.fewer, false);
+});
+
+test('todayList: calm when only dailies are open, hidden Do first on first run', () => {
+  const mon = Date.UTC(2026, 11, 22, 12, 0); // weekly reset is 6 days away
+  const calm = todayList(mk(), mods, mon);
+  assert.equal(calm.doFirst.calm, true);
+  assert.equal(calm.doFirst.hidden, false);
+  assert.deepEqual(calm.doFirst.rows, []);
+  assert.equal(calm.games.length, 2);
+  const first = todayList(mk({ checklist: undefined }), mods, SUN);
+  assert.equal(first.doFirst.hidden, true);
+  assert.equal(first.doFirst.calm, false);
+  assert.equal(first.hidden, false, 'columns still show');
+});
+
+test('todayList: shown once (M47): a Do first weekly is first, behind the cap it is not, done is never first', () => {
+  const t = todayList(mk(), mods, SUN);
+  const shown = new Set(t.doFirst.rows.map((r) => `${r.act.gameId}/${r.act.itemId}`));
+  assert.equal(shown.size, 3);
+  const weeklies = t.games.flatMap((c) => c.weekly.map((i) => [`${c.game.id}/${i.id}`, i]));
+  assert.equal(weeklies.length, 4);
+  for (const [key, i] of weeklies) assert.equal(i.first, shown.has(key), key);
+  assert.equal(weeklies.filter(([, i]) => i.first).length, 3);
+  const g = t.games.find((c) => c.game.id === 'genshin');
+  assert.equal(g.total, 4);
+  assert.equal(g.weekly.length, 2, 'the count and list still include the Do first item');
+  // Ticking a Do first item: the row goes at once and the item is ticked in its column.
+  const [row] = t.doFirst.rows;
+  const after = todayList(mk({ checklist: applyCheck(ticked, [gi, sr], row.act.gameId, row.act.itemId, true, SUN) }), mods, SUN);
+  assert.ok(!after.doFirst.rows.some((r) => r.key === row.key));
+  const item = after.games.find((c) => c.game.id === row.act.gameId).weekly.find((i) => i.id === row.act.itemId);
+  assert.deepEqual([item.done, item.first], [true, false]);
+  // With everything expanded nothing is behind the cap.
+  assert.ok(todayList(mk(), mods, SUN, {}, { expanded: true }).games.flatMap((c) => c.weekly).every((i) => i.first));
+});
+
+test('todayList: one status for Today, Busy day and the tray (M47)', () => {
+  const games = [gi, sr];
+  const day0 = dayKey(SUN);
+  const base = mk({ settings: { busyDay: day0 } });
+  const tick = (cl, id) => applyCheck(cl, games, 'genshin', id, true, SUN);
+  const doneState = { ...base, checklist: tick(tick(ticked, 'commissions'), 'resin') };
+  const star = (rows) => rows.filter((r) => r.game === 'hsr').map(({ key, kind, title, reason }) => ({ key, kind, title, reason }));
+  const dailyOf = (c, id) => c.games.find((x) => x.game.id === id).daily;
+
+  const before = { today: todayList(base, mods, SUN), busy: busyDay(base, mods, SUN), tray: leftToday(base, mods, SUN) };
+  const after = { today: todayList(doneState, mods, SUN), busy: busyDay(doneState, mods, SUN), tray: leftToday(doneState, mods, SUN) };
+  assert.ok(dailyOf(before.today, 'genshin').every((i) => !i.done));
+  assert.ok(dailyOf(after.today, 'genshin').every((i) => i.done));
+  assert.deepEqual(dailyOf(after.today, 'hsr'), dailyOf(before.today, 'hsr'));
+  assert.ok(before.busy.rows.some((r) => r.game === 'genshin' && r.kind === 'daily'));
+  assert.ok(!after.busy.rows.some((r) => r.game === 'genshin' && ['daily', 'stamina'].includes(r.kind)));
+  assert.deepEqual(star(after.busy.rows), star(before.busy.rows));
+  // Tray without Busy day reads Do now, which no longer has a Genshin daily summary.
+  const plainBefore = leftToday(mk(), mods, SUN);
+  const plainAfter = leftToday({ ...mk(), checklist: doneState.checklist }, mods, SUN);
+  assert.ok(!plainAfter.rows.some((r) => r.game === 'genshin' && r.kind === 'daily'));
+  assert.deepEqual(star(plainAfter.rows), star(plainBefore.rows));
+  assert.equal(after.tray.busy, true);
+  assert.ok(!after.tray.rows.some((r) => r.game === 'genshin' && ['daily', 'stamina'].includes(r.kind)));
+});
+
+test('todayList: streak chip on a game with a column, muted line for one without, cap of two, none gives null and []', () => {
+  const sessions = (id) => [day(1), day(2)].map((d) => ({ game: id, ...d }));
+  const none = todayList(mk(), mods, SUN);
+  assert.deepEqual(none.streaks, []);
+  assert.ok(none.games.every((c) => c.streak === null));
+  const g3 = (id, n) => Array.from({ length: n }, (_, i) => ({ game: id, ...day(i + 1) }));
+  const a = todayList(mk({ sessions: sessions('genshin') }), mods, SUN);
+  assert.equal(a.games.find((c) => c.game.id === 'genshin').streak, 2);
+  assert.equal(a.games.find((c) => c.game.id === 'hsr').streak, null);
+  assert.deepEqual(a.streaks, []);
+  const games = [gi, sr, plain, { ...plain, id: 'p2', name: 'P2', short: 'P2' }, { ...plain, id: 'p3', name: 'P3', short: 'P3' }];
+  const many = todayList(mk({ games, sessions: [...g3('genshin', 2), ...g3('plain', 5), ...g3('p2', 3), ...g3('p3', 4)] }), mods, SUN);
+  assert.deepEqual(many.streaks.map((s) => [s.game, s.days]), [['plain', 5], ['p3', 4]], 'longest first, at most two');
+  assert.equal(many.games.find((c) => c.game.id === 'genshin').streak, 2);
+  // Played today: no warning. One day only: no warning.
+  assert.equal(todayList(mk({ sessions: [{ game: 'genshin', start: SUN - H, end: SUN }, ...sessions('genshin')] }), mods, SUN).games[0].streak, null);
+  assert.equal(todayList(mk({ sessions: [{ game: 'genshin', ...day(1) }] }), mods, SUN).games[0].streak, null);
+});
+
+test('todayList: round states', () => {
+  const idle = todayList(mk(), mods, SUN);
+  assert.deepEqual(idle.round, { active: false, over: false, blockers: [], startable: true, summary: null });
+  assert.ok(idle.games.every((c) => c.round && c.round.status === 'idle'));
+  const noOrder = todayList(mk({ games: [plain] }), mods, SUN);
+  assert.equal(noOrder.round.startable, false);
+  const key = dayKey(SUN);
+  const running = todayList(mk({ round: { startedAt: SUN, day: key, games: [{ id: 'genshin', status: 'running' }, { id: 'hsr', status: 'current' }] } }), mods, SUN);
+  assert.deepEqual([running.round.active, running.round.over, running.round.startable, running.round.summary], [true, false, false, null]);
+  assert.equal(running.games[0].round.status, 'running');
+  const over = todayList(mk({ round: { startedAt: SUN - H, day: key, endedAt: SUN, games: [{ id: 'genshin', status: 'done', seenAt: SUN - H, lastSeen: SUN - 30 * 60e3 }] } }), mods, SUN);
+  assert.equal(over.round.over, true);
+  assert.equal(over.round.startable, true);
+  assert.match(over.round.summary, /^Round finished \d\d:\d\d\. 1 game, 30m played\.$/);
+  const stale = todayList(mk({ round: { startedAt: SUN, day: '2026-12-01', games: [{ id: 'genshin', status: 'running' }] } }), mods, SUN);
+  assert.equal(stale.round.active, false, 'a round from an earlier day is gone');
+});
+
+test('todayList: columns skip shelf-hidden games, games without a checklist and unknown ids', () => {
+  const s = mk({ games: [gi, plain, sr], shelf: { hsr: { status: 'dropped', at: SUN } } });
+  assert.deepEqual(todayList(s, mods, SUN).games.map((c) => c.game.id), ['genshin']);
+  assert.deepEqual(todayList(mk({ games: [sr, gi] }), mods, SUN).games.map((c) => c.game.id), ['hsr', 'genshin'], 'order of state.games');
+  const unknown = todayList(mk({ settings: { roundOrder: ['ghost', 'hsr'] } }), mods, SUN);
+  assert.deepEqual(unknown.games.find((c) => c.game.id === 'hsr').round.status, 'idle');
+  assert.equal(unknown.games.find((c) => c.game.id === 'genshin').round, null);
+  assert.ok(!unknown.games.some((c) => c.game.id === 'ghost'));
+});
+
+test('todayList: a round game with a checklist but no items gets a title-only column', () => {
+  const t = todayList(mk({ games: [empty] , checklist: ticked }), mods, SUN);
+  assert.equal(t.games.length, 1);
+  assert.deepEqual([t.games[0].total, t.games[0].daily, t.games[0].weekly, t.games[0].dailyReset], [0, [], [], null]);
+  assert.equal(t.total, 0);
+});
+
+test('todayList: hidden only with nothing to show, and bad state does not throw', () => {
+  assert.equal(todayList(mk({ games: [plain], checklist: undefined }), mods, SUN).hidden, true);
+  assert.equal(todayList(mk({ games: [], checklist: undefined }), mods, SUN).hidden, true);
+  assert.equal(todayList(mk({ games: [plain], checklist: ticked }), mods, SUN).hidden, false, 'calm line still shows');
+  const withStreak = todayList(mk({ games: [plain], checklist: undefined, sessions: [{ game: 'plain', ...day(1) }, { game: 'plain', ...day(2) }] }), mods, SUN);
+  assert.equal(withStreak.hidden, false);
+  for (const bad of [null, undefined, {}, { games: 'x' }]) assert.equal(todayList(bad, mods, SUN).hidden, true);
+});
+
+test('todayList: header numbers match the ticks and the weekly reset', () => {
+  const t = todayList(mk(), mods, SUN);
+  assert.deepEqual([t.done, t.total], [0, 7]);
+  assert.equal(t.weeklyReset, Date.UTC(2026, 11, 21, 3, 0));
+  const t2 = todayList(mk({ checklist: applyCheck(ticked, [gi, sr], 'genshin', 'resin', true, SUN) }), mods, SUN);
+  assert.equal(t2.done, 1);
+});
+
+test('headNote: with reset, without reset, zero total', () => {
+  assert.equal(headNote({ done: 3, total: 9, weeklyReset: new Date(2026, 11, 21, 4).getTime() }), '3 of 9 done. Weekly reset Mon 21.');
+  assert.equal(headNote({ done: 0, total: 4, weeklyReset: null }), '0 of 4 done.');
+  assert.equal(headNote({ done: 0, total: 0, weeklyReset: 5 }), '');
+  assert.equal(headNote(), '');
+});
+
+test('todayList: a hidden game is not in Do first or the round order, even when saved first', async () => {
+  const { todayOrder: order } = await import('../src/home.js');
+  const state = mk({ shelf: { hsr: { status: 'dropped', at: SUN } }, settings: { roundOrder: ['hsr', 'genshin'] } });
+  const visibleOnly = todayList(mk({ games: [gi] , settings: { roundOrder: ['genshin'] } }), mods, SUN, {}, { max: 20 });
+  const t = todayList(state, mods, SUN, {}, { max: 20 });
+  assert.ok(!t.doFirst.rows.some((r) => r.game === 'hsr' || r.act?.gameId === 'hsr'), 'no hsr row in Do first');
+  assert.deepEqual(t.doFirst.rows.map((r) => r.key), visibleOnly.doFirst.rows.map((r) => r.key));
+  assert.deepEqual(order(state, SUN), ['genshin'], 'start order drops the hidden game');
+  assert.equal(t.round.startable, true);
+  assert.deepEqual(order(mk({ shelf: { hsr: { status: 'dropped', at: SUN }, genshin: { status: 'dropped', at: SUN } }, settings: { roundOrder: ['hsr', 'genshin'] } }), SUN), []);
+});
+
+test('todayList: HSR hidden mid-round keeps Genshin actionable (current = first shown pending game)', async () => {
+  const { todayEdit, keepHidden } = await import('../src/home.js');
+  const key = dayKey(SUN);
+  const round = { startedAt: SUN, day: key, games: [{ id: 'hsr', status: 'current' }, { id: 'genshin', status: 'pending' }] };
+  const hidden = { hsr: { status: 'dropped', at: SUN } };
+  const settings = { roundOrder: ['hsr', 'genshin'], gamePaths: { genshin: 'C:/g.exe' } };
+  // Before hiding: hsr is current, genshin has no actions.
+  const before = todayList(mk({ round, settings }), mods, SUN);
+  assert.equal(before.games.find((c) => c.game.id === 'genshin').round.status, 'pending');
+  assert.deepEqual(before.round.blockers, []);
+  // After hiding hsr: genshin is the current game, with Start (path known) and Skip, and the round is still active.
+  const t = todayList(mk({ round, settings, shelf: hidden }), mods, SUN);
+  const g = t.games.find((c) => c.game.id === 'genshin').round;
+  assert.deepEqual([g.status, g.canStart, g.pathKnown], ['current', true, true]);
+  assert.equal(t.round.active, true);
+  assert.deepEqual(t.round.blockers, ['hsr'], 'the hidden game is skipped first so the round moves on');
+  // Without a game file, "Set game file" is offered for the current game.
+  const noPath = todayList(mk({ round, settings: { roundOrder: ['hsr', 'genshin'] }, shelf: hidden }), mods, SUN).games.find((c) => c.game.id === 'genshin').round;
+  assert.deepEqual([noPath.status, noPath.pathKnown, noPath.canStart], ['current', false, false]);
+  // A shown game that is already active is left alone.
+  const both = { ...round, games: [{ id: 'hsr', status: 'current' }, { id: 'genshin', status: 'running' }] };
+  const r2 = todayList(mk({ round: both, settings, shelf: hidden }), mods, SUN);
+  assert.equal(r2.games.find((c) => c.game.id === 'genshin').round.status, 'running');
+  assert.deepEqual(r2.round.blockers, []);
+  // Nothing shown left pending: no promotion, no blockers.
+  const done = { ...round, games: [{ id: 'hsr', status: 'current' }, { id: 'genshin', status: 'done', seenAt: SUN, lastSeen: SUN }] };
+  assert.deepEqual(todayList(mk({ round: done, settings, shelf: hidden }), mods, SUN).round.blockers, []);
+  // Edit order lists shown games only, and saving keeps the hidden id at the end.
+  const state = mk({ settings, shelf: hidden });
+  assert.deepEqual(todayEdit(state, ['hsr', 'genshin'], SUN).map((e) => e.id), ['genshin']);
+  assert.deepEqual(keepHidden(state, ['genshin'], SUN), ['genshin', 'hsr']);
+  assert.deepEqual(keepHidden(mk(), ['hsr', 'genshin'], SUN), ['hsr', 'genshin']);
+});
+
 // ---- staminaStrip (spec 220) ----
-const H = 3600e3;
 const res = { name: 'Reserve', max: 2400, minutes: 18 };
 const rGame = (reserve) => ({ id: 'r', name: 'Game R', short: 'R', stamina: { name: 'Power', max: 300, minutes: 6, reserve } });
 const strip = (games, stamina, extra = {}) => staminaStrip({ games, stamina, ...extra }, now);
