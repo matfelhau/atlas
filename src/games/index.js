@@ -22,6 +22,7 @@
 //   targetPresets   { [karakter-id]: mål } forslag til byggemål (src/targets.js)
 //   scan            { screens: { [leser-id]: etikett }, fields: { [felt]: etikett }, slots: { [plass]: etikett } } for Scanner › Health og Activity (se genshin-scan.js)
 //   bond            { name, level, max, close, tab } bond level per character on the Characters bond page (see genshin-bond.js, src/friendship.js); krever loadDetails
+//   portraits       true: Roster viser portrettkort som Genshin selv uten loadDetails (klikk = eid / ikke eid, høyreklikk = ønskeliste)
 //   loadDetails()   valgfritt: lastes for rostertabellen (karakterdetaljer med build-id og settnavn)
 import * as genshin from './genshin.js';
 import * as hsr from './hsr.js';
@@ -47,7 +48,15 @@ import { gear as genshinGear } from './genshin-gear.js';
 const agents = zzz.CHARACTERS.map(c => ({ ...c, id: String(c.id) }));
 const MODULES = {
   zzz: { characters: agents, find: id => agents.find(c => c.id === id) ?? null, loadDetails: zzz.loadDetails, gear: zzzGear },
-  hsr: { characters: hsr.CHARACTERS, find: hsr.findCharacter, trackSwitch: true },
+  hsr: {
+    characters: hsr.CHARACTERS,
+    find: hsr.findCharacter,
+    trackSwitch: true,
+    portraits: true,
+    label: hsr.shortName,
+    elements: hsr.ELEMENTS,
+    elementIcon: hsr.elementIcon,
+  },
   genshin: {
     gear: genshinGear,
     characters: genshin.CHARACTERS,

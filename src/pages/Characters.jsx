@@ -162,6 +162,9 @@ function Roster({ gameId, gameName = '', wishDemo = false, wishReal, mod, owned,
         {!mode && <input className="search" placeholder="Search" aria-label="Search characters" value={query} onChange={(e) => setQuery(e.target.value)} />}
       </div>
 
+      {cards && !selecting && mod.portraits && !mod.loadDetails && setOwned && (
+        <p className="muted small roster-hint">Click a portrait to mark it owned. Right-click for wishlist and pin. ★ means on your wishlist.</p>
+      )}
       {cards && selecting && (
         <SelectBar count={sel.length} hidden={hiddenCount(sel, ids)} allOwned={allOwned} allWished={allWished} canOwn={!!setOwned} canWish={!!setWish} canBuilds={!!mod.loadDetails} ready={!!details}
           result={result} onWish={doWish} onOwned={doOwned} onCopy={doCopy} onExport={() => { setResult(''); setSheet(true); }} onClear={clearSel} />
@@ -186,8 +189,10 @@ function Roster({ gameId, gameName = '', wishDemo = false, wishReal, mod, owned,
 export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish, pins, togglePin, pickSet = new Set(), onCard = () => {} }) {
   if (!list.length) return <div className="empty muted">No characters match.</div>;
   const details = !!mod.loadDetails;
+  // Spill med portretter men uten karaktersider (Star Rail) får de samme kortene; klikk merker eid.
+  const portraits = details || !!mod.portraits;
   return (
-    <div className={details ? 'cards' : 'widget'}>
+    <div className={portraits ? 'cards' : 'widget'}>
       {list.map((c) => {
         const mine = have.has(String(c.id));
         const wished = wish.includes(c.id);
@@ -200,7 +205,7 @@ export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish
           game: { id: gameId }, character: c, owned: mine, wished, pinned: isPinned(pins, gameId, c.id),
           tabs: details ? CHAR_TABS : [], can: { owned: !!setOwned, wish: !!setWish, pin: !!togglePin },
         });
-        if (!details) {
+        if (!portraits) {
           const items = actions().filter((it) => !it.href && !it.sep);
           return (
             <div key={c.id} className={`kv-row${pickSet.has(c.id) ? ' picked' : ''}`} onClick={(e) => onCard(e, c)} onContextMenu={(e) => openMenu(e, items, run)}>
@@ -215,13 +220,32 @@ export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish
         }
         const icon = c.icon || c.remote;
         const element = c.element && mod.elementIcon?.(c.element);
+        const name = mod.label ? mod.label(c.name) : c.name;
+        const art = (
+          <div className="card-art">
+            {icon ? <img src={icon} alt="" loading="lazy" decoding="async" /> : <span className="card-initial" aria-hidden="true">{name.charAt(0)}</span>}
+            {element && <img className="card-el" src={element} alt={c.element} />}
+          </div>
+        );
+        if (!details) {
+          const items = actions().filter((it) => !it.href && !it.sep);
+          const click = (e) => {
+            onCard(e, c);
+            if (!e.defaultPrevented && setOwned) run({ id: 'owned' });
+          };
+          return (
+            <button key={c.id} type="button" className={`card r${c.rarity}${mine ? ' owned' : ''}${pickSet.has(c.id) ? ' picked' : ''}`} aria-pressed={mine}
+              aria-label={`${name}, ${[c.element, c.path].filter(Boolean).join(' ')}, ${mine ? 'owned' : 'not owned'}${wished ? ', on wishlist' : ''}`}
+              onClick={click} onContextMenu={(e) => openMenu(e, items, run)}>
+              {art}
+              <div className="card-name">{wished && <span className="card-wish" aria-hidden="true">★ </span>}{name}</div>
+            </button>
+          );
+        }
         return (
           <a key={c.id} className={`card r${c.rarity}${mine ? ' owned' : ''}${pickSet.has(c.id) ? ' picked' : ''}`} href={`#/game/${gameId}/characters/${c.id}`} title={c.name} onClick={(e) => onCard(e, c)} onContextMenu={(e) => openMenu(e, actions(), run)}>
-            <div className="card-art">
-              {icon && <img src={icon} alt="" loading="lazy" decoding="async" />}
-              {element && <img className="card-el" src={element} alt={c.element} />}
-            </div>
-            <div className="card-name">{mod.label ? mod.label(c.name) : c.name}</div>
+            {art}
+            <div className="card-name">{name}</div>
           </a>
         );
       })}

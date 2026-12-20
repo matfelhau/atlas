@@ -48,3 +48,15 @@ export function ago(at, now) {
   if (m < 24 * 60) return `${Math.floor(m / 60)} h`;
   return new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
+
+// Panelet under bjella er position: fixed, så tittellinjens overflow: hidden ikke klipper det bort.
+// Ankret til høyre kant av knappen, 6 px under, og alltid helt innenfor vinduet med 8 px marg.
+// rect og winW er skjermpiksler; scale er tekststørrelsen (zoom på .app), som også ganger opp top/right,
+// så svaret deles på den.
+export const PANEL_WIDTH = 340;
+export function panelPos(rect, winW, scale = 1, width = PANEL_WIDTH) {
+  const s = scale > 0 ? scale : 1;
+  const w = winW / s;
+  const right = Math.min(Math.max(8, (winW - rect.right) / s), Math.max(8, w - width - 8));
+  return { top: Math.round((rect.bottom + 6) / s), right: Math.round(right) };
+}
