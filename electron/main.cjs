@@ -1378,6 +1378,7 @@ ipcMain.handle('import-apply', async (_e, opts) => {
   try { fs.copyFileSync(store.file, store.file.replace(/\.json$/, '.before-import.json')); } catch { /* sikkerhetskopi er best effort */ }
   store.applyImport(result.data);
   if (result.settings) for (const [k, v] of Object.entries(result.settings)) settings.write(store.data, k, v);
+  if (result.settings && Servers.needsGamesRebuild(Object.keys(result.settings))) rebuildGames();
   if (result.builds && scanner) { scanner.save(result.builds); scanner.chars = result.builds; recordHistory(); }
   store.flush();
   pendingImport = null;

@@ -81,3 +81,34 @@ test('shiftAt leaves a string with another offset or a bad shape alone', () => {
   assert.equal(S.shiftAt('soon', 1, 8), 'soon');
   assert.equal(S.shiftAt(undefined, 1, 8), undefined);
 });
+
+test('prototype names are not valid game or server ids', () => {
+  assert.equal(S.validGameServers(JSON.parse('{"constructor":"europe"}')), false);
+  assert.equal(S.validGameServers({ prototype: 'europe' }), false);
+  assert.equal(S.validGameServers({ g: 'constructor' }), false);
+  assert.equal(S.validGameServers({ g: 'europe' }), true);
+  assert.equal(settings.valid('gameServers', { constructor: 'asia' }), false);
+});
+
+test('cleanGameServers ignores inherited properties', () => {
+  const games = [{ id: 'constructor', servers: [{ id: 'asia' }] }, { id: 'g', servers: [EU, AS] }];
+  assert.deepEqual(S.cleanGameServers({ g: 'asia' }, games), { g: 'asia' });
+  assert.deepEqual(S.cleanGameServers({}, [{ id: 'constructor', servers: [{ id: 'x' }] }]), {});
+  const fn = { id: 'constructor', servers: [{ id: Object }] };
+  assert.deepEqual(S.cleanGameServers({ g: 'asia' }, [fn]), {});
+});
+
+test('needsGamesRebuild is true only when an import sets gameServers', () => {
+  assert.equal(S.needsGamesRebuild(['gameServers']), true);
+  assert.equal(S.needsGamesRebuild(['paused', 'gameServers']), true);
+  assert.equal(S.needsGamesRebuild(['paused']), false);
+  assert.equal(S.needsGamesRebuild([]), false);
+  assert.equal(S.needsGamesRebuild(null), false);
+});
+
+test('the import-apply handler rebuilds games when imported settings need it', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../electron/main.cjs'), 'utf8');
+  const body = src.slice(src.indexOf("ipcMain.handle('import-apply'"));
+  const handler = body.slice(0, body.indexOf('return result.counts'));
+  assert.match(handler, /Servers\.needsGamesRebuild\(Object\.keys\(result\.settings\)\)\) rebuildGames\(\)/);
+});

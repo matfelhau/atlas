@@ -4,10 +4,15 @@
 const ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const MAX = 100;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+// Names that exist on every object (`constructor`) or on classes (`prototype`) are never game or server ids.
+const isProtoKey = (k) => k in Object.prototype || k === 'prototype';
 
 // { [gameId]: serverId }. Unknown server ids are valid (they read as the default server).
 const validGameServers = (v) => isObj(v) && Object.keys(v).length <= MAX
-  && Object.entries(v).every(([k, id]) => ID.test(k) && typeof id === 'string' && ID.test(id));
+  && Object.entries(v).every(([k, id]) => ID.test(k) && !isProtoKey(k) && typeof id === 'string' && ID.test(id) && !isProtoKey(id));
+
+// True when settings written by an import change what rebuildGames() reads (the games list depends on gameServers).
+const needsGamesRebuild = (keys) => Array.from(keys || []).includes('gameServers');
 
 const SETTINGS = { defaults: { gameServers: {} }, valid: { gameServers: validGameServers } };
 
@@ -16,7 +21,7 @@ function cleanGameServers(value, games = []) {
   if (!validGameServers(value)) return {};
   const out = {};
   for (const g of games) {
-    const id = value[g.id];
+    const id = Object.hasOwn(value, g.id) ? value[g.id] : undefined;
     if (id !== undefined && Array.isArray(g.servers) && g.servers.some((s) => s.id === id)) out[g.id] = id;
   }
   return out;
@@ -54,4 +59,4 @@ function withServer(game, gameServers) {
   return out;
 }
 
-module.exports = { SETTINGS, ID, validGameServers, cleanGameServers, serverOf, withServer, shiftAt };
+module.exports = { SETTINGS, needsGamesRebuild, ID, validGameServers, cleanGameServers, serverOf, withServer, shiftAt };
