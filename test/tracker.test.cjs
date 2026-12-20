@@ -113,3 +113,131 @@ test('removing an active game ends its session at the exact removal time, never 
   t.setGames(games.filter((g) => !['genshin', 'hsr', 'zzz'].includes(g.id)), now);
   assert.deepEqual(store.data.sessions, [], '55 s is below the minimum');
 });
+
+// Tracking rules (spec 206): idle stretches and paused sessions.
+const { INTERVAL } = Tracker;
+const setup = ({ idleSeconds = () => 0, skip = () => false, store = fakeStore() } = {}) => {
+  const clock = { t: 10_000_000 };
+  const t = new Tracker(store, [one('a', 'A.exe')], () => {}, (id) => skip(id), () => idleSeconds());
+  t.now = () => clock.t;
+  t.list = async () => new Set(['a.exe']);
+  return { t, store, clock };
+};
+const tickFor = async (ctx, minutes, idle) => {
+  const end = ctx.clock.t + minutes * MIN;
+  while (ctx.clock.t < end) { ctx.clock.t += INTERVAL; if (idle) idle.now = ctx.clock.t; await ctx.t.tick(); }
+};
+
+test('an 8 minute idle is saved as one stretch starting at the last input', async () => {
+  const state = { lastInput: 0 };
+  const ctx = setup({ idleSeconds: () => (ctx.clock.t - state.lastInput) / 1000 });
+  state.lastInput = ctx.clock.t; // input right at the start
+  await ctx.t.tick();
+  const start = ctx.store.data.active.a.start;
+  state.lastInput = start + 5 * MIN; // last input 5 minutes in
+  await tickFor(ctx, 14); // 8 minutes with no input, ticks until 14 minutes after the start
+  state.lastInput = ctx.clock.t; // input returns
+  await tickFor(ctx, 1);
+  ctx.t.close('a', ctx.clock.t);
+  const s = ctx.store.data.sessions[0];
+  const stretches = ctx.store.data.idle[`a:${s.start}`];
+  assert.equal(stretches.length, 1);
+  assert.equal(stretches[0].from, start + 5 * MIN);
+  assert.ok(stretches[0].to - stretches[0].from >= 8 * MIN && stretches[0].to - stretches[0].from <= 10 * MIN, 'about 8 to 10 minutes');
+  assert.ok(stretches[0].to <= s.end);
+});
+
+test('a 3 minute idle saves nothing', async () => {
+  const state = { lastInput: 0 };
+  const ctx = setup({ idleSeconds: () => (ctx.clock.t - state.lastInput) / 1000 });
+  state.lastInput = ctx.clock.t;
+  await ctx.t.tick();
+  state.lastInput = ctx.clock.t + 2 * MIN;
+  await tickFor(ctx, 5);
+  state.lastInput = ctx.clock.t;
+  await tickFor(ctx, 2);
+  ctx.t.close('a', ctx.clock.t);
+  assert.equal(ctx.store.data.sessions.length, 1);
+  assert.equal(ctx.store.data.idle, undefined, 'no idle key written without stretches');
+});
+
+test('an idle stretch still open at close ends at the session end', async () => {
+  const ctx = setup({ idleSeconds: () => 30 * 60 }); // idle since long before the session
+  await ctx.t.tick();
+  const start = ctx.store.data.active.a.start;
+  assert.equal(ctx.store.data.active.a.idleFrom, start, 'not before the session start');
+  await tickFor(ctx, 12);
+  const end = ctx.clock.t;
+  ctx.t.close('a', end);
+  const stretches = ctx.store.data.idle[`a:${start}`];
+  assert.deepEqual(stretches, [{ from: start, to: end }]);
+});
+
+test('a session dropped for being under a minute saves no idle', async () => {
+  const ctx = setup({ idleSeconds: () => 30 * 60 });
+  await ctx.t.tick();
+  ctx.t.close('a', ctx.clock.t + 30_000);
+  assert.deepEqual(ctx.store.data.sessions, []);
+  assert.equal(ctx.store.data.idle, undefined);
+});
+
+test('a broken idle reader never stops tracking', async () => {
+  const ctx = setup({ idleSeconds: () => { throw new Error('no power monitor'); } });
+  await ctx.t.tick();
+  await tickFor(ctx, 3);
+  assert.ok(ctx.store.data.active.a);
+  assert.equal(ctx.store.data.active.a.idleFrom, undefined);
+});
+
+test('a session closed by a pause has paused: true, one closed by the grace period has not', async () => {
+  const flag = { paused: false };
+  const ctx = setup({ skip: () => flag.paused });
+  await tickFor(ctx, 10);
+  flag.paused = true;
+  await ctx.t.tick();
+  assert.equal(ctx.store.data.sessions.length, 1);
+  assert.equal(ctx.store.data.sessions[0].paused, true);
+  // grace: the game disappears without a pause
+  flag.paused = false;
+  await tickFor(ctx, 5);
+  ctx.t.list = async () => new Set();
+  await tickFor(ctx, 4);
+  assert.equal(ctx.store.data.sessions.length, 2);
+  assert.equal('paused' in ctx.store.data.sessions[1], false);
+});
+
+test('M42: 20 minutes of play, a pause with the game still open, 5 more minutes: two sessions, 25 minutes, also after a restart', async () => {
+  const { mergeSessions, gapMs } = require('../electron/sessionmerge.cjs');
+  const flag = { paused: false };
+  const ctx = setup({ skip: () => flag.paused });
+  await tickFor(ctx, 20);
+  flag.paused = true;
+  await ctx.t.tick(); // closes the session at the pause
+  await tickFor(ctx, 10);
+  // Atlas is restarted during the pause: a new Tracker on the same store, still paused
+  const again = new Tracker(ctx.store, [one('a', 'A.exe')], () => {}, () => flag.paused);
+  again.now = () => ctx.clock.t;
+  again.list = async () => new Set(['a.exe']);
+  ctx.t = again;
+  await tickFor(ctx, 10);
+  assert.equal(ctx.store.data.sessions.length, 1, 'nothing recorded while paused');
+  flag.paused = false;
+  await ctx.t.tick();
+  await tickFor(ctx, 5);
+  ctx.t.stop();
+  const stored = ctx.store.data.sessions;
+  assert.equal(stored.length, 2);
+  assert.equal(stored[0].paused, true);
+  for (const gap of [15, 60]) {
+    const shown = mergeSessions(stored, gapMs(gap));
+    assert.equal(shown.length, 2, `Join short breaks at ${gap} min keeps the pause out`);
+    const total = shown.reduce((n, s) => n + s.end - s.start, 0);
+    assert.ok(total >= 24.5 * MIN && total <= 25.5 * MIN, `total ${total / MIN} min`);
+  }
+});
+
+test('closing at restart, stop or a removed game never marks a session paused', () => {
+  const store = fakeStore({ a: { start: 0, seen: 5 * MIN } });
+  new Tracker(store, [one('a', 'A.exe')], () => {});
+  assert.equal('paused' in store.data.sessions[0], false);
+});

@@ -7,6 +7,7 @@ import settingsLib from '../../electron/settings.cjs';
 import { loginSupported } from '../../electron/startup.cjs';
 import NotificationSettings from './NotificationSettings.jsx';
 import A11yPreview from './A11yPreview.jsx';
+import TrackingRules from '../TrackingRules.jsx';
 import { TEXT_SIZES, TEXT_LABELS, CB_MODES, CB_LABELS } from '../a11y.js';
 import YourGames from './YourGames.jsx';
 import PrivacySettings from './PrivacySettings.jsx';
@@ -81,10 +82,6 @@ export default function Settings({ state, section = 'general', restore = false, 
 
     { id: 'pause', section: 'tracking', title: 'Pause tracking', text: 'No new sessions are recorded while paused.', control: (
       <Toggle label="Pause tracking" on={s.paused} onChange={(v) => set('paused', v)} />) },
-    { id: 'merge-gap', section: 'tracking', title: 'Join short breaks', text: 'Sessions in the same game with a shorter break than this show as one session, break included, also for play you already have. Your saved sessions are not changed.', control: (
-      <select className="btn" aria-label="Join short breaks" value={s.mergeGap} onChange={(e) => set('mergeGap', Number(e.target.value))}>
-        {settingsLib.GAP_CHOICES.map((m) => <option key={m} value={m}>{m ? `Under ${m} min` : 'Off'}</option>)}
-      </select>) },
     { id: 'rollover', section: 'tracking', title: 'Day starts at', text: 'When a new day begins for daily things. Play after midnight but before this hour can still count for the day before. Saved now; day views will use it step by step.', control: (
       <HourSelect label="Day starts at" value={s.dayRollover} onChange={(v) => set('dayRollover', v)} />) },
 
@@ -159,7 +156,9 @@ export default function Settings({ state, section = 'general', restore = false, 
   const hits = useMemo(() => filterRows(rows, query), [rows.map((r) => r.id + r.text).join('|'), query]);
   const searching = query.trim() !== '';
   const counts = countBySection(searching ? hits : []);
-  const shown = hits.filter((r) => r.section === section && r.id !== 'add-game' && r.id !== 'find-installed');
+  const shown = hits.filter((r) => r.section === section && r.id !== 'add-game' && r.id !== 'find-installed' && r.id !== 'tracking-rules');
+  const trackingRules = section === 'tracking' && (!searching || hits.some((r) => r.id === 'tracking-rules'));
+  const saveRules = (saved, draft) => { for (const k of ['mergeGap', 'minSession', 'idleTimeout']) if (saved[k] !== draft[k]) set(k, draft[k]); };
   const yourGames = section === 'games' && (!searching || hits.some((r) => r.id === 'add-game' || r.id === 'find-installed'));
 
   // Søk hopper til første seksjon med treff (blir hvis den nåværende har treff).
@@ -189,7 +188,7 @@ export default function Settings({ state, section = 'general', restore = false, 
             <NotificationSettings state={state} embedded />
           ) : section === 'privacy' && (!searching || shown.length > 0) ? (
             <PrivacySettings state={state} />
-          ) : (shown.length > 0 || !yourGames) && (
+          ) : (shown.length > 0 || !(yourGames || trackingRules)) && (
             <section className="widget">
               <div className="w-head">{SECTION_LABELS[section]}</div>
               {shown.length === 0 && <div className="set-text">{searching ? `Nothing in ${SECTION_LABELS[section]} matches "${query.trim()}".` : 'Nothing here yet.'}</div>}
@@ -203,6 +202,7 @@ export default function Settings({ state, section = 'general', restore = false, 
               ))}
             </section>
           )}
+          {trackingRules ? <TrackingRules games={state.games} settings={s} onSave={saveRules} /> : null}
           {section === 'interface' && !searching ? <A11yPreview games={state.games} settings={s} /> : null}
         </div>
       </div>

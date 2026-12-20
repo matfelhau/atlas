@@ -1,0 +1,12 @@
+{
+  "idle": {
+    "genshin:1766163600000": [
+      { "from": 1766165400000, "to": 1766167200000 }
+    ]
+  },
+  "sessions": [
+    { "game": "genshin", "start": 1766163600000, "end": 1766170800000 },
+    { "game": "genshin", "start": 1766174400000, "end": 1766176200000, "paused": true }
+  ],
+  "settings": { "minSession": 3, "idleTimeout": 10 }
+}

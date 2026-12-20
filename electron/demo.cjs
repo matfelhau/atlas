@@ -1059,3 +1059,20 @@ module.exports.INSTALLED = {
   sources: ['steam', 'epic', 'hoyoplay'],
   partial: false,
 };
+
+// Demo: one idle stretch of 20 to 40 minutes on three demo sessions from the last 30 days. Held in memory only
+// (keyed like the saved `idle` key), so the Tracking rules preview has something to show. Only sessions long enough to hold it.
+module.exports.idle = (sessions, now = Date.now()) => {
+  const MIN = 60_000;
+  const from = now - 30 * 24 * H;
+  const long = (Array.isArray(sessions) ? sessions : [])
+    .filter((s) => s?.demo && s.start >= from && s.start <= now && s.end - s.start >= 50 * MIN)
+    .sort((a, b) => b.start - a.start)
+    .slice(0, 3);
+  const out = {};
+  long.forEach((s, i) => {
+    const start = s.start + 5 * MIN;
+    out[`${s.game}:${s.start}`] = [{ from: start, to: start + (20 + i * 10) * MIN }];
+  });
+  return out;
+};

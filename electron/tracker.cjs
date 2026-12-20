@@ -1,6 +1,7 @@
 // Tidsmåling: ett kall til tasklist hvert 20. sekund. Ingen live-oppdatering til vinduet,
 // bare et varsel når en økt starter eller slutter.
 const { execFile } = require('child_process');
+const { addIdle, cleanStretches, IDLE_MIN } = require('./trackrules.cjs');
 
 const INTERVAL = 20_000;
 const MIN_SESSION = 60_000; // kortere økter (oppstart/krasj) lagres ikke
@@ -24,8 +25,11 @@ function running() {
 
 class Tracker {
   // skip(id) -> true når spillet ikke skal måles (pause eller slått av i innstillinger)
-  constructor(store, games, onChange, skip = () => false) {
+  // idle() -> sekunder siden siste tastetrykk eller musebevegelse på denne PC-en (powerMonitor.getSystemIdleTime i main).
+  constructor(store, games, onChange, skip = () => false, idle = () => 0) {
     this.skip = skip;
+    this.idle = idle;
+    this.now = () => Date.now(); // kan byttes ut i tester
     this.store = store;
     this.games = Tracker.watch(games);
     this.onChange = onChange;
@@ -59,17 +63,40 @@ class Tracker {
   }
   stop() {
     clearInterval(this.timer);
-    const now = Date.now();
+    const now = this.now();
     // Avsluttes ved siste gang spillet ble sett (ikke nå): kan ha vært borte i opptil GRACE.
     for (const [id, a] of Object.entries(this.store.data.active)) this.close(id, Math.min(now, a.seen + INTERVAL / 2));
     this.store.flush();
   }
-  close(id, end) {
+  // { paused: true }: økten ble avsluttet fordi tidsmålingen er satt på pause eller spillet er slått av. Den lagres med
+  // paused: true, og mergeSessions slår den aldri sammen med neste økt, så en pause telles ikke som spilletid.
+  close(id, end, { paused = false } = {}) {
     const a = this.store.data.active[id];
     if (!a) return;
     delete this.store.data.active[id];
-    if (end - a.start >= MIN_SESSION) this.store.data.sessions.push({ game: id, start: a.start, end });
+    if (end - a.start >= MIN_SESSION) {
+      const session = { game: id, start: a.start, end };
+      if (paused) session.paused = true;
+      this.store.data.sessions.push(session);
+      // Stille strekk (minst 5 minutter uten input) lagres sammen med økten. Et strekk som er åpent ved slutten slutter ved øktens slutt.
+      const stretches = [...(a.idle || []), ...(a.idleFrom != null ? [{ from: a.idleFrom, to: end }] : [])];
+      if (stretches.length) this.store.data.idle = addIdle(this.store.data.idle, session, stretches);
+    }
     this.store.save();
+  }
+  // Følger tastatur og mus mens spillet kjører: åpner et strekk ved siste input når PC-en har vært stille i IDLE_MIN,
+  // og lukker det når input kommer tilbake.
+  trackIdle(a, now) {
+    let ms = 0;
+    try { ms = Number(this.idle()) * 1000; } catch { ms = 0; }
+    if (!Number.isFinite(ms) || ms < 0) ms = 0;
+    if (ms >= IDLE_MIN) {
+      if (a.idleFrom == null) a.idleFrom = Math.max(a.start, now - ms);
+    } else if (a.idleFrom != null) {
+      const stretch = { from: a.idleFrom, to: Math.max(a.idleFrom, now - ms) };
+      a.idle = [...(a.idle || []), ...cleanStretches({ start: stretch.from, end: stretch.to }, [stretch])];
+      delete a.idleFrom;
+    }
   }
   async tick() {
     if (this.busy) return;
@@ -79,7 +106,7 @@ class Tracker {
       if (!names) return;
       this.names = names;
       this.running = new Set(this.games.filter((g) => g.exe.some((e) => names.has(e))).map((g) => g.id));
-      const now = Date.now();
+      const now = this.now();
       const active = this.store.data.active;
       let changed = false;
       for (const g of this.games) {
@@ -87,11 +114,13 @@ class Tracker {
         const on = !skipped && this.running.has(g.id);
         if (on && !active[g.id]) {
           active[g.id] = { start: now, seen: now };
+          this.trackIdle(active[g.id], now);
           changed = true;
         } else if (on) {
           active[g.id].seen = now;
+          this.trackIdle(active[g.id], now);
         } else if (active[g.id] && (skipped || now - active[g.id].seen >= GRACE)) {
-          this.close(g.id, active[g.id].seen + INTERVAL / 2);
+          this.close(g.id, active[g.id].seen + INTERVAL / 2, { paused: skipped });
           changed = true;
         }
       }

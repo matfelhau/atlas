@@ -137,3 +137,17 @@ test('cleanRanges: an end inside the session is never extended to the session en
   const s2 = { game: 'genshin', start: at(1) + 15_000, end: at(3) + 15_000 };
   assert.deepEqual(Away.checkRanges(s2, [{ from: at(2), to: at(3) }]), { ranges: [{ from: at(2), to: at(3) }] });
 });
+
+test('cutRanges: cutSessions gives the same result through cutRanges, and without rec when asked', () => {
+  const { cutRanges, cutSessions: cut, cleanRanges } = require('../electron/away.cjs');
+  const { sessionKey } = require('../electron/journal.cjs');
+  const s = { game: 'g', start: 0, end: 60 * 60_000 };
+  const all = { [sessionKey('g', 0)]: [{ from: 10 * 60_000, to: 20 * 60_000 }] };
+  const viaRanges = cutRanges([s, { game: 'h', start: 1, end: 2 }], (x) => (x.game === 'g' ? cleanRanges(x, all[sessionKey('g', 0)]) : null));
+  assert.deepEqual(viaRanges, cut([s, { game: 'h', start: 1, end: 2 }], all));
+  const bare = cutRanges([s], () => [{ from: 10 * 60_000, to: 20 * 60_000 }], false);
+  assert.equal(bare.length, 2);
+  assert.ok(bare.every((p) => !('rec' in p)));
+  assert.equal(bare[1].cut, true);
+  assert.deepEqual(cutRanges([s], () => null), [s]);
+});

@@ -20,6 +20,7 @@ export const CHANGELOG = [
       { type: 'new', area: 'Characters', text: 'Follow a Genshin artifact to see how its substats change as you level it' },
       { type: 'improved', area: 'Games', text: 'Star Rail characters show as portrait cards like Genshin, and a click marks them owned' },
       { type: 'fixed', area: 'Look and feel', text: 'The notification bell opens its panel again, also with larger text and an update waiting' },
+      { type: 'new', area: 'Settings and data', text: 'Choose what counts as playing in Settings, with a preview on your last 30 days' },
       { type: 'fixed', area: 'Stats and records', text: 'Panels on Overview and Sessions no longer overlap, and All time looks right with little play' },
       { type: 'improved', area: 'Look and feel', text: 'Search fields and the notification bell work better with keyboard and screen readers' },
       { type: 'improved', area: 'Scanner', text: 'The screen scanner is set up per game, ready for Star Rail and Zenless Zone Zero (off for now)' },

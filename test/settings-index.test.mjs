@@ -53,3 +53,10 @@ test('screenshot privacy and automatic capture are searchable in Games', async (
   const { GALLERY_ROW } = await import('../src/settingsIndex.js');
   assert.equal(filterRows([GALLERY_ROW], 'screenshots UID')[0].section, 'games');
 });
+
+test('searching Settings for join, idle or minimum lands on Tracking through the tracking-rules entry', () => {
+  const entry = EXTRA_ROWS.find((r) => r.id === 'tracking-rules');
+  assert.equal(entry.section, 'tracking');
+  for (const word of ['join', 'idle', 'minimum']) assert.deepEqual(filterRows(EXTRA_ROWS, word).map((r) => r.id), ['tracking-rules'], word);
+  assert.equal(jumpSection(filterRows(EXTRA_ROWS, 'join'), 'general', SETTINGS_SECTIONS), 'tracking');
+});
