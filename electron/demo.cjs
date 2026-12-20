@@ -675,6 +675,7 @@ module.exports.events = (now = Date.now()) => {
     claimed: [],
     rewards: {},
     deadlines: {
+      'demo-a': { name: 'Demo event A', end: t + 2 * day, claim: t + 5 * day },
       'demo-b': { name: 'Demo event B', end: t - day, claim: t + 3 * day },
       'demo-c': { name: 'Demo event C', end: t - day, shop: t + 5 * day },
     },

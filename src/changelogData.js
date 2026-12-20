@@ -23,6 +23,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Games', text: 'The side menu always fits the window: close sections you do not use, and it scrolls on its own' },
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
       { type: 'improved', area: 'Games', text: 'Stamina moves to a slim strip at the top of Home, one small card per game' },
+      { type: 'improved', area: 'Home', text: 'Event rewards are one compact row per event, with each deadline named and Mark claimed as the row button' },
       { type: 'new', area: 'Games', text: 'Server and resets in Settings shows reset times on your clock and lets you set when your day starts' },
       { type: 'new', area: 'Games', text: 'Teams checks if both Spiral Abyss halves use the same artifact, and can save the gear of each half' },
       { type: 'new', area: 'Games', text: 'Compare Genshin endgame results across cycles and preview Star Rail scores and zero-cycle clears in demo mode' },
