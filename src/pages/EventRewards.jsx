@@ -1,5 +1,6 @@
 import { shortGame } from '../labels.js';
 import { Fragment, useMemo, useState } from 'react';
+import { serverNote } from '../serverClocks.js';
 import { build, listed, sortByNext, visibleEvents, claimable, remainingReward, atStake, nextAction, stageText, deadlineLabel, toggleClaimed, setReward, setDeadline, setLeft, addManual, removeManual, localEnd, localParts, inputEnd } from '../events.js';
 import { features, gameModule } from '../games/index.js';
 
@@ -95,7 +96,7 @@ export default function EventRewards({ games, state, setEvents }) {
           <Fragment key={e.id}>
           <div className={`event-row evr${e.claimed ? ' done' : ''}`} style={{ '--accent': byId[e.game].accent }}>
             <span className="event-name" title={e.name}>{e.name}</span>
-            <span className="evr-end"><span className="muted">{stageText(e, now)}</span>
+            <span className="evr-end"><span className="muted">{stageText(e, now)}{serverNote(byId[e.game], state.settings?.gameServers) && ` · ${serverNote(byId[e.game], state.settings?.gameServers)}`}</span>
               {nextAction(e, now).stage === 'check' && <span className="chip">Check shop</span>}
               {nextAction(e, now).stage === 'shop' && <span className="chip">Currency left</span>}</span>
             <button className="text-btn" aria-expanded={panel === e.id} onClick={() => setPanel(panel === e.id ? null : e.id)}>Deadlines</button>

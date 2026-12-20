@@ -14,6 +14,25 @@ export function hours(ms) {
   return h >= 10 ? `${Math.round(h)}h` : h >= 1 ? `${h.toFixed(1)}h` : `${Math.round(ms / 60_000)}m`;
 }
 
+// Spec 194: the player's day start (hour 0-23). A play day runs from that hour to the same hour the next calendar day.
+// A module value because about 40 call sites sum play time by day; App.jsx sets it from the setting before pages render.
+// It moves play-time days only, never game resets or deadlines.
+let DAY_START = 0;
+export function setDayStart(hour) { DAY_START = Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 0; }
+export const getDayStart = () => DAY_START;
+
+// Instant when the play day named by the date of `day` begins (local clock DAY_START:00 on that date).
+const playStart = (day, n = 0) => { const d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, DAY_START).getTime(); };
+
+// Local midnight of the date the play day containing t is named by.
+export function playDay(t) {
+  const d = new Date(t);
+  return d.getHours() < DAY_START ? dayStart(t, -1) : startOfDay(t);
+}
+
+// The instant the play day containing t ends (and the next one starts).
+export const nextPlayDay = (t) => playStart(playDay(t), 1);
+
 export function startOfDay(t) {
   const d = new Date(t);
   d.setHours(0, 0, 0, 0);
@@ -65,7 +84,7 @@ export const PERIODS = [['7d', '7D'], ['30d', '30D'], ['90d', '90D'], ['1y', '1Y
 // 1Y = den 1. i måneden for 11 måneder siden, All = 0. Samme start som første søyle i buckets().
 export function periodFrom(period, now = Date.now()) {
   const today = new Date(now);
-  if (period === '7d' || period === '30d') return dayStart(now, period === '7d' ? -6 : -29);
+  if (period === '7d' || period === '30d') return playStart(dayStart(playDay(now), period === '7d' ? -6 : -29));
   if (period === '90d') return dayStart(now, -((today.getDay() + 6) % 7) - 84);
   if (period === '1y') return +new Date(today.getFullYear(), today.getMonth() - 11, 1);
   return 0;
@@ -76,10 +95,11 @@ export function buckets(list, period, now = Date.now()) {
   const today = startOfDay(now);
   const out = [];
   if (period === '7d' || period === '30d') {
+    const pd = playDay(now);
     const n = period === '7d' ? 7 : 30;
     for (let i = n - 1; i >= 0; i--) {
-      const from = new Date(dayStart(today, -i));
-      const to = dayStart(today, -i + 1);
+      const from = new Date(playStart(dayStart(pd, -i)));
+      const to = playStart(dayStart(pd, -i + 1));
       out.push({
         from: +from, to, now: i === 0,
         tick: n === 7 ? (i === 0 ? 'Today' : fmt(from, { weekday: 'short' })) : (i % 5 === 0 ? (i === 0 ? 'Today' : fmt(from, { day: 'numeric', month: 'short' })) : ''),
@@ -109,7 +129,7 @@ export function buckets(list, period, now = Date.now()) {
 
 // Spilletid de siste n kalenderdagene, i dag medregnet (samme vindu som 7D/30D-panelet).
 export function playedLast(list, n, now = Date.now()) {
-  const from = dayStart(now, -(n - 1));
+  const from = playStart(dayStart(playDay(now), -(n - 1)));
   return list.reduce((sum, s) => sum + overlap(s, from, now), 0);
 }
 
@@ -122,7 +142,8 @@ export function summary(list, period, bars) {
   if (period !== 'all') {
     // Forrige periode i kalenderdager/-måneder (ikke faste ms), så sommertid og skuddår ikke flytter grensen.
     const f = new Date(from);
-    const start = period === '1y' ? +new Date(f.getFullYear(), f.getMonth() - bars.length, f.getDate()) : dayStart(from, -(period === '90d' ? 7 : 1) * bars.length);
+    const back = dayStart(from, -(period === '90d' ? 7 : 1) * bars.length);
+    const start = period === '1y' ? +new Date(f.getFullYear(), f.getMonth() - bars.length, f.getDate()) : (period === '90d' ? back : playStart(back));
     previous = list.reduce((n, s) => n + overlap(s, start, from), 0);
   }
   const inside = list.filter((s) => overlap(s, from, to) > 0);
@@ -138,6 +159,20 @@ function offsetChange(a, b) {
     if (new Date(mid).getTimezoneOffset() === off) lo = mid; else hi = mid;
   }
   return hi;
+}
+
+// Spec 194: the next change of the PC's UTC offset within `days` days: { at, day, minutes } or null.
+// minutes is positive when the local clocks move forward. A zone without daylight saving gives null.
+export function nextClockChange(now = Date.now(), days = 14) {
+  if (!Number.isFinite(now)) return null;
+  const end = now + days * DAY;
+  for (let t = now; t < end; t += DAY) {
+    const to = Math.min(t + DAY, end);
+    if (new Date(t).getTimezoneOffset() === new Date(to).getTimezoneOffset()) continue;
+    const at = offsetChange(t, to);
+    return { at, day: startOfDay(at), minutes: new Date(at - 1).getTimezoneOffset() - new Date(at).getTimezoneOffset() };
+  }
+  return null;
 }
 
 // Ukedag (man–søn) × time på døgnet, i millisekunder.
@@ -170,7 +205,7 @@ export function niceMax(ms) {
 export function groupByDay(list) {
   const groups = [];
   for (const s of [...list].sort((a, b) => b.start - a.start)) {
-    const day = startOfDay(s.start);
+    const day = playDay(s.start);
     let g = groups[groups.length - 1];
     if (!g || g.day !== day) groups.push((g = { day, items: [], ms: 0 }));
     g.items.push(s);
@@ -182,9 +217,10 @@ export function groupByDay(list) {
 // Plassering av øktene på dagens 24-timers linje, som andeler (0–1). Økter over midnatt kuttes ved dagens slutt.
 export function dayBlocks(day, items) {
   return items.map((s) => {
-    const len = nextDay(day) - day; // 23 eller 25 timer når klokka stilles
-    const a = Math.max(0, Math.min(1, (s.start - day) / len));
-    const b = Math.max(a, Math.min(1, (s.end - day) / len));
+    const from = playStart(day); // the play day runs from the day start, 23 to 25 hours when clocks change
+    const len = playStart(day, 1) - from;
+    const a = Math.max(0, Math.min(1, (s.start - from) / len));
+    const b = Math.max(a, Math.min(1, (s.end - from) / len));
     return { s, left: a, width: b - a };
   });
 }
@@ -196,7 +232,7 @@ export function activeDays(list, from, to) {
   const days = new Set();
   for (const s of list) {
     if (s.end <= from || s.start >= to) continue;
-    for (let t = startOfDay(Math.max(s.start, from)); t < Math.min(s.end, to); t = nextDay(t)) days.add(t);
+    for (let t = playDay(Math.max(s.start, from)); playStart(t) < Math.min(s.end, to); t = nextDay(t)) days.add(t);
   }
   return days.size;
 }
@@ -251,8 +287,8 @@ export function daily(sessions) {
   for (const s of sessions) {
     let t = s.start;
     while (t < s.end) {
-      const day = startOfDay(t);
-      const end = Math.min(s.end, nextDay(t));
+      const day = playDay(t);
+      const end = Math.min(s.end, nextPlayDay(t));
       let d = out.get(day);
       if (!d) out.set(day, (d = { ms: 0, by: {} }));
       d.ms += end - t;
@@ -284,7 +320,7 @@ export function streak(sessions, now = Date.now(), rest = null) {
     if (run >= best) { best = run; bestEnd = d; } // ved likt vinner den siste rekken
     prev = d;
   }
-  const today = startOfDay(now);
+  const today = playDay(now);
   const tail = bridge(prev, today);
   const current = tail === null ? 0 : run;
   return { current, best, bestEnd, playedToday: prev === today, rested: current ? rested + tail : 0 };
@@ -295,7 +331,7 @@ export function streak(sessions, now = Date.now(), rest = null) {
 export function streakStrip(sessions, n = 30, now = Date.now(), rest = null) {
   const played = daily(sessions);
   const st = streak(sessions, now, rest);
-  const today = startOfDay(now);
+  const today = playDay(now);
   const days = [];
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(today);
@@ -337,10 +373,10 @@ export function milestone(ms) {
 
 // Mandag til søndag i uken som inneholder "now", med tid per spill hver dag.
 export function week(sessions, now = Date.now(), offset = 0) {
-  const monday = new Date(startOfDay(now));
+  const monday = new Date(playDay(now));
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) + offset * 7);
   const days = daily(sessions);
-  const today = startOfDay(now);
+  const today = playDay(now);
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday);
     d.setDate(d.getDate() + i);
