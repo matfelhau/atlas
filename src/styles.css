@@ -849,12 +849,24 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .coll-month { display: flex; gap: 24px; padding: 18px 0; border-top: 1px solid var(--line); }
 .coll-month:first-of-type { border-top: 0; }
 .coll-when { flex: 0 0 110px; display: flex; flex-direction: column; gap: 2px; }
-.coll-cards { flex: 1; display: flex; flex-wrap: wrap; gap: 14px; }
+.coll-cards { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 14px; }
 .coll-item { width: 100px; text-align: center; }
 .coll-game { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; border-radius: 6px; }
 .coll-meta { margin-top: 4px; }
-.coll-edit { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.coll-edit .search { width: 100%; }
+.coll-portrait { width: 100px; text-align: center; }
+.coll-item.editing { flex: 0 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-align: left; }
+.coll-edit { flex: 1 1 242px; min-width: 0; max-width: 640px; }
+.coll-edit-heading, .coll-actions, .month-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.coll-edit-heading { justify-content: space-between; overflow-wrap: anywhere; font-size: 14px; }
+.coll-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 16px; margin: 12px 0; }
+.month-line { min-height: 28px; margin-bottom: 6px; }
+.month-line .label, .month-line .chip, .coll-actions .danger { margin-right: auto; }
+.month-picker .month-line:last-child { margin: 6px 0 0; }
+.choice-grid { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choice-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.choice-grid .chip { min-height: 32px; padding: 4px; white-space: normal; }
+.choice-grid .chip:hover { color: var(--text); background: var(--surface); }
+.coll-actions { border-top: 1px solid var(--line); padding-top: 12px; }
 @media (max-width: 700px) { .coll-month { flex-direction: column; gap: 10px; } }
 /* Teams (teambygger) */
 .teams { display: grid; gap: 16px; }
