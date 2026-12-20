@@ -616,7 +616,7 @@ const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padS
 export function CheckinWidget({ games, data, setCheckin, now }) {
   const list = checkinRows(games, data, now);
   return (
-    <section className="widget">
+    <section className="widget checkin-widget">
       <div className="w-head">Daily check-in<span className="w-note">Marked in Atlas</span></div>
       {!list.length ? (
         <div className="empty"><div>No check-in for your games.</div><div className="muted">Games with a daily web check-in show up here.</div></div>

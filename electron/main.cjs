@@ -255,7 +255,7 @@ function state() {
     storyDemo,
     weeklyBosses: WeeklyBosses.read(store.data.weeklyBosses, games, Date.now()), // ukentlige bosser tatt denne uka (electron/weeklybosses.cjs)
     endgameLog: EndgameLog.cleanLog(dd.endgameLog || store.data.endgameLog), // resultater lest fra endgame-skjermen, per spill (electron/endgame-log.cjs); demo-rader bare i minnet
-    endgameLogDemo: dd.endgameLog && !EndgameLog.hasRuns(store.data.endgameLog, 'genshin') ? ['genshin'] : [],
+    endgameLogDemo: Object.keys(dd.endgameLog || {}).filter(id => !EndgameLog.hasRuns(store.data.endgameLog, id) && EndgameLog.hasRuns(dd.endgameLog, id)), // spill der loggen over er demo-data
     endgameTargetsDemo: dd.endgameLog && !Array.isArray(store.data.endgameLog?.genshin?.targets) ? ['genshin'] : [],
     dexDemo: !!dd.dex, // Collections viser eksempeltall (skrivebeskyttet i siden)
     dex: Dex.cleanAll(dd.dex || store.data.dex, games), // samlingsbok-tall per spill (electron/dex.cjs); demo-rader bare i minnet
@@ -990,8 +990,8 @@ ipcMain.handle('set-endgame-target', (_e, gameId, value) => {
 });
 // Endgame results: { confirm: at, mode } og { remove: at, mode } (electron/endgame-log.cjs). Skanneren er den eneste som legger til resultater.
 ipcMain.handle('set-endgame-run', (_e, gameId, value) => {
-  // Demo rows are shown only for Genshin (electron/demo.cjs); never save a change made on them.
-  if (settings.read(store.data).demo && gameId === 'genshin' && !EndgameLog.hasRuns(store.data.endgameLog, gameId)) return false;
+  // Never apply a demo action to a stored log.
+  if (settings.read(store.data).demo && !EndgameLog.hasRuns(store.data.endgameLog, gameId)) return false;
   const next = EndgameLog.applyRun(store.data.endgameLog, games.map((g) => g.id), gameId, value);
   if (!next) return false;
   store.data.endgameLog = next;
