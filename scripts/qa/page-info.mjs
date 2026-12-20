@@ -26,28 +26,38 @@ export function readPage({ document, location, getComputedStyle } = globalThis) 
         const cs = getComputedStyle(e);
         if (cs.overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2) clipped.push({ panel: name(e), by: e.scrollWidth - e.clientWidth });
       }
-      // Measure plain text, not the often wider block. Stop at the first horizontal
-      // clipping or scrolling boundary; content inside a scroller can be reached.
+      // Intersect horizontal clips up to the first scroller. Content beyond
+      // that boundary can be reached by scrolling.
       function cutByParent(e) {
-        if (e.childElementCount || !e.textContent.trim() || e.closest('dialog')) return false;
+        if (!e.textContent.trim() || e.closest('dialog')) return null;
+        let left = -Infinity, right = Infinity;
         for (let p = e.parentElement; p && p !== main; p = p.parentElement) {
           const { overflowX } = getComputedStyle(p);
           if (overflowX === 'visible') continue;
-          if (!['hidden', 'clip'].includes(overflowX) || !p.clientWidth) return false;
+          if (!['hidden', 'clip'].includes(overflowX)) break;
+          if (!p.clientWidth) continue;
           const box = p.getBoundingClientRect();
-          if (Math.abs(box.width - p.offsetWidth) > 1) return false; // scaled layout
-          const range = document.createRange();
-          range.selectNodeContents(e);
-          const text = range.getBoundingClientRect();
-          const left = box.left + p.clientLeft;
-          return text.width > 0 && text.height > 0 && (text.left < left - 2 || text.right > left + p.clientWidth + 2);
+          if (Math.abs(box.width - p.offsetWidth) > 1) continue; // scaled layout
+          const start = box.left + p.clientLeft;
+          left = Math.max(left, start);
+          right = Math.min(right, start + p.clientWidth);
         }
-        return false;
+        if (left === -Infinity) return null;
+        // Child elements such as .w-note are checked separately.
+        const range = document.createRange();
+        for (const node of e.childElementCount ? e.childNodes : [e]) {
+          if (node !== e && (node.nodeType !== 3 || !node.textContent.trim())) continue;
+          range.selectNodeContents(node);
+          const text = range.getBoundingClientRect();
+          if (text.width > 0 && text.height > 0 && (text.left < left - 2 || text.right > right + 2)) return node.textContent;
+        }
+        return null;
       }
       for (const e of main.querySelectorAll('.w-head, .w-note, .big, .stat-value, .label, .stat .chip, h1, h2, h3')) {
         if (!shown(e) || floating(e) || e.closest('.cards, .card')) continue;
         const cut = getComputedStyle(e).overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1;
-        if (cut || cutByParent(e)) clipped.push({ text: e.textContent.trim().slice(0, 40) });
+        const text = cut ? e.textContent : cutByParent(e);
+        if (text) clipped.push({ text: text.trim().slice(0, 40) });
       }
       return { panels, clipped: clipped.slice(0, 8) };
     })(),
