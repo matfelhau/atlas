@@ -13,6 +13,22 @@ test('Today shelf is a single scrollable row with fading edges', () => {
 });
 const rule = (sel) => css.match(new RegExp(`${sel.replace(/[.>+*:()]/g, '\\$&')}\\s*\\{([^}]+)\\}`))?.[1] || '';
 
+test('Today shelf: long names stay readable when the time needs its own line (#545)', async () => {
+  const names = ['Petit Planet', 'Hearthgrove Valley'];
+  const cards = names.map((name, i) => ({ game: { id: 'game-' + i, name }, ms: 111 * 3600000 + 44 * 60000 }));
+  const html = await render('../../src/pages/Home.jsx', { cards }, 'TodayShelf');
+  for (const name of names) {
+    assert.ok(html.includes(`<span class="label">${name}</span>`));
+    assert.ok(html.includes(`aria-label="${name}, 111h 44m played"`));
+  }
+  const label = rule('.today-shelf .label');
+  assert.doesNotMatch(label, /ellipsis|overflow:\s*(hidden|clip)/);
+  assert.match(label, /white-space:\s*normal/);
+  assert.match(label, /overflow-wrap:\s*anywhere/);
+  assert.match(rule('.today-shelf .game-meta'), /flex-wrap:\s*wrap/);
+  assert.match(rule('.today-shelf .game-row:focus-visible'), /outline:/);
+});
+
 test('countOf: singular for one, plural otherwise', () => {
   assert.equal(countOf(1, 'session'), '1 session');
   assert.equal(countOf(0, 'session'), '0 sessions');
