@@ -37,6 +37,7 @@ const { applyJournal } = require('./journal.cjs');
 const Away = require('./away.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
+const Loadouts = require('./loadouts.cjs');
 const Checklist = require('./checklist.cjs');
 const WeeklyCaps = require('./weeklycaps.cjs');
 const GameProgress = require('./gameprogress.cjs');
@@ -221,6 +222,7 @@ function state() {
     eventFeed: eventFeed ? { genshin: eventFeed.data.genshin } : {}, // hentet eventliste (community-data)
     sampleTeams: demo.sampleTeamGames(dd),
     teams: dd.teams || store.data.teams || {}, // lag fra Teams-fanen, per spill
+    loadouts: dd.loadouts || Loadouts.cleanLoadouts(store.data.loadouts), // lagret utstyr per lagdel (electron/loadouts.cjs); demo-utstyret bare i minnet
     homeJournal: dd.homeJournal || store.data.homeJournal || {}, // Home journal: prosjekter per spill (electron/homejournal.cjs), demo-prosjekter bare i minnet
     progress: { genshin: GameProgress.cleanProgress(dd.progress ? progressPreview || dd.progress.genshin : store.data.progress.genshin),
       ...Object.fromEntries(areaGames.map(id => [id, GameProgress.cleanProgress(dd.areas?.[id] ? areasPreview[id] || dd.areas[id] : store.data.progress[id], kindIdsOf(id))])) },
@@ -796,6 +798,13 @@ ipcMain.handle('set-teams', (_e, gameId, teams) => {
   store.save();
   // Refresh the team source after main strips sample slots from the first save.
   if (demo.replacedSampleTeams(teams, submitted, clean)) push();
+});
+// Saved gear for the halves of a setup (Gear check, spec 134). Cleaning lives in electron/loadouts.cjs (shared with the window).
+ipcMain.handle('set-loadout', (_e, gameId, slot, value) => {
+  const next = Loadouts.applyLoadout(store.data.loadouts, games.map((g) => g.id), gameId, slot, value);
+  if (!next) return;
+  store.data.loadouts = next;
+  store.save();
 });
 // Event rewards: manuelle events, belønninger og avhaking. Rensingen ligger i electron/events.cjs (delt med src/events.js).
 registerEvents({ ipcMain, gameIds: games.map((g) => g.id), data: () => store.data, save: () => store.save(), strip: demo.stripDemoEvents, archive: archiveEvents, push });
