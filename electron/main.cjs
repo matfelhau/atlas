@@ -1526,6 +1526,7 @@ async function screenshots() {
   routes.push(['roadmap', '#/insights/roadmap']);
   routes.push(['resolutions', '#/insights/resolutions']);
   routes.push(['game-week', '#/game/genshin/overview/week']);
+  routes.push(['title', '#/game/genshin/pulls/savings']);
   for (const [w, h] of [[1280, 800], [900, 620]]) for (const [name, hash] of routes) await snap(`${name}-${w}`, hash, w, h);
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
   await snap('version-diary-tall-900', '#/home/week', 900, 1500);
