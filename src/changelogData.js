@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'improved', area: 'Settings and data', text: 'Screen reading is off by default and after a backup restore. Enable it in Games settings' },
       { type: 'new', area: 'Games', text: 'Open your roster and up to four owned characters from the Rich overview, with pinned characters first' },
       { type: 'fixed', area: 'Characters', text: 'Genshin shows a dash for missing constellation and ascension levels and keeps recorded zeros visible' },
       { type: 'fixed', area: 'Characters', text: 'Collection shows the full month and acquisition choices beside the character portrait' },

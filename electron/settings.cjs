@@ -21,7 +21,7 @@ const DEFAULTS = {
   disabledGames: [],      // spill som ikke skal måles
   demo: true,             // vis demo-data (midlertidig, til ekte data finnes)
   errorsSeenAt: 0,        // ms: feil i loggen nyere enn dette er «nye» i footeren (idé 169)
-  scanner: true,          // les karakterskjermene i Genshin mens spillet er åpent (bare skjermen)
+  scanner: false,         // screen reading requires an explicit local choice
   density: 'comfortable', // 'comfortable' | 'compact': klasse på app-roten
   startPage: 'home',      // 'home' eller et spill-id: siden Atlas åpner på
   currency: 'NOK',        // valuta for Spending-sidene (bare visning, ingenting regnes om)
@@ -74,7 +74,10 @@ const VALID = {
 // Bare kjente nøkler: gamle innstillinger som ikke finnes lenger (f.eks. genshinUid) hoppes over.
 function read(data) {
   const saved = migrate(data.settings || {}); // gamle varselnøkler får samme betydning i nye
-  return Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, Object.hasOwn(saved, k) && (!VALID[k] || VALID[k](saved[k])) ? saved[k] : v]));
+  const values = Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, Object.hasOwn(saved, k) && (!VALID[k] || VALID[k](saved[k])) ? saved[k] : v]));
+  // Older versions saved scanner:true even when only an unrelated setting changed.
+  values.scanner = values.scanner && saved.scannerOptIn === true;
+  return values;
 }
 
 // Delt av main (IPC) og renderer: er dette en gyldig verdi for nøkkelen? Ukjente nøkler er aldri gyldige.
@@ -83,6 +86,7 @@ const valid = (key, value) => Object.hasOwn(VALID, key) && VALID[key](value);
 function write(data, key, value) {
   if (!valid(key, value) || !Object.hasOwn(DEFAULTS, key)) return false;
   data.settings = { ...read(data), [key]: value };
+  if (data.settings.scanner) data.settings.scannerOptIn = true;
   return true;
 }
 

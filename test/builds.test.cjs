@@ -95,7 +95,7 @@ test('an old saved genshinUid is ignored and can no longer be set', () => {
   const s = settings.read(d);
   assert.equal('genshinUid' in s, false);
   assert.equal(s.demo, false);
-  assert.equal(s.scanner, true);
+  assert.equal(s.scanner, false);
   assert.equal(settings.write(d, 'genshinUid', '700000002'), false);
   // En annen innstilling lagres uten å ta med den gamle nøkkelen.
   assert.equal(settings.write(d, 'paused', true), true);

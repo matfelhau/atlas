@@ -308,12 +308,46 @@ test('crop copies the right pixels', () => {
   assert.equal(out[14], 255);
 });
 
-test('the scanner setting is on by default and only takes true or false', () => {
-  assert.equal(settings.read({}).scanner, true);
+test('screen reading requires a new local choice, even after saving old defaults', () => {
+  assert.equal(settings.read({}).scanner, false);
+  const old = { settings: { scanner: true } };
+  assert.equal(settings.read(old).scanner, false);
+  settings.write(old, 'paused', true);
+  assert.equal(settings.read(old).scanner, false);
   const d = {};
   assert.equal(settings.write(d, 'scanner', 'yes'), false);
+  assert.equal(settings.write(d, 'scanner', true), true);
+  settings.write(d, 'paused', true);
+  const restored = require('../electron/migrate.cjs').migrate(JSON.parse(JSON.stringify(d)));
+  assert.equal(settings.read(restored).scanner, true);
   assert.equal(settings.write(d, 'scanner', false), true);
   assert.equal(settings.read(d).scanner, false);
+});
+
+test('an active layout captures only between opt-in and revocation', async () => {
+  const profile = { settings: { scanner: true } };
+  let captures = 0;
+  const scanner = new Scanner(tmp(), { layout: genshin, game, data: {},
+    enabled: () => settings.read(profile).scanner,
+    capture: async () => { captures++; return []; } });
+  await scanner.tick();
+  assert.equal(captures, 0);
+  settings.write(profile, 'scanner', true);
+  await scanner.tick();
+  assert.equal(captures, 1);
+  settings.write(profile, 'scanner', false);
+  await scanner.tick();
+  assert.equal(captures, 1);
+});
+
+test('imported settings cannot turn on screen reading', () => {
+  const transfer = require('../electron/transfer.cjs');
+  const file = transfer.buildExport({ data: {}, settings: { scanner: true, paused: true } });
+  assert.equal(file.settings.scanner, undefined);
+  file.settings.scanner = true;
+  file.settings.scannerOptIn = true;
+  const parsed = transfer.parse(JSON.stringify(file));
+  assert.deepEqual(parsed.file.settings, { paused: true });
 });
 
 test('the demo scan merges into a full build', () => {
