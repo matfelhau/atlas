@@ -13,7 +13,7 @@ test('mode runs follows Endgame in Progress, with a configured name and no tabs'
   const { item, section, view } = pick(menu, route);
   assert.equal(section.key, 'progress');
   assert.deepEqual(section.items.map(i => i.key), ['endgame', 'mode-runs', 'achievements']);
-  assert.deepEqual(item, { key: 'mode-runs', label: 'Trials', href: '#/game/example/mode-runs', views: [] });
+  assert.deepEqual(item, { key: 'mode-runs', label: 'Trials', href: '#/game/example/mode-runs', views: [], icon: 'flag' });
   assert.equal(view, '');
   const hidden = menuFor(game, ['endgame']);
   assert.ok(!hidden.flatMap(s => s.items).some(i => i.key === 'mode-runs'));
