@@ -127,7 +127,7 @@ export function summary(entry, now, cfg) {
     lost: over !== null && !absorbed,
     reserve,
     text: over !== null ? `${absorbed ? 'Full' : 'Overflowing'} since ${format(over, now)}` : `Full at ${format(fullAt(entry.value, entry.at, cfg), now)}`,
-    seen: `Seen ${format(entry.at, now)}`,
+    seen: `Last seen ${format(entry.at, now)}`,
   };
 }
 
