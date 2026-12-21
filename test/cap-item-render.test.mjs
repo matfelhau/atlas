@@ -131,3 +131,22 @@ test('personal data keeps real coverage and partial talents, sample steps never 
   const sample = await personal({ plan: demo.PLAN, bag, bagDemo: false, builds: scanned({ talents: [9, 9, 9] }) });
   assert.doesNotMatch(sample, /Covered|Last seen|9 \/ 9 \/ 9/);
 });
+
+for (const invalid of [null, { ...mine, id: 123 }]) {
+  test(`mixed plan ignores ${invalid ? 'numeric IDs' : 'null entries'} before allocating personal counts`, async () => {
+    const bag = { items: { 104319: { count: 1, at: 100 } } };
+    const second = { ...demo.PLAN[6], id: 'second' };
+    const plan = [demo.PLAN[7], invalid, mine, { id: 'broken' }, second];
+    const html = await personal({ plan, bag });
+    const rows = html.match(/<tbody>(.*?)<\/tbody>/s)[1].match(/<tr>.*?<\/tr>/gs);
+    assert.equal(rows.length, 2);
+    assert.match(rows[0], /raiden-shogun.*Covered/);
+    assert.match(rows[1], /furina.*Needs 1 more/);
+  });
+}
+
+test('invalid entries alone cannot turn a sample into a personal plan', async () => {
+  const html = await personal({ plan: [null, { ...mine, id: 123 }, demo.PLAN[5]], bagDemo: true, bag: demo.bag() });
+  assert.match(html, /class="chip up">Covered/);
+  assert.match(html, /disabled="">Edit/);
+});

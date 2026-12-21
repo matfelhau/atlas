@@ -4,6 +4,7 @@ import { bagHint, MAX_COUNT } from '../bag.js';
 import { allocate, baseLevels, capKpis, capNotes, queue, waiting } from '../capItem.js';
 import { Dash } from '../Missing.jsx';
 import { seenText } from '../missing.js';
+import { valid } from '../upgrades.js';
 
 function CountRow({ bag, demo, onSave }) {
   const [draft, setDraft] = useState(null);
@@ -72,9 +73,10 @@ export function CapItemView({ config, kpis, waiting, rows, bag, kinds, unit, fin
 export default function CapItem({ gameId, mod, plan, builds, details, bag, bagDemo, setBag }) {
   const { capItem, kinds, unit, stepCost } = mod.plan;
   const { id } = capItem;
-  const sample = notices.isSamplePlan(plan);
+  const items = plan.filter(item => typeof item?.id === 'string' && valid(item));
+  const sample = notices.isSamplePlan(items);
   // A first personal edit can leave sample steps in the renderer until the next snapshot.
-  const steps = sample ? plan : plan.filter(item => !item.id?.startsWith('demo-'));
+  const steps = sample ? items : items.filter(item => !item.id.startsWith('demo-'));
   const matchingBuilds = !!builds?.demo === sample ? builds : null;
   const hint = !!bagDemo === sample ? bagHint(bag, id) : null;
   const kpis = capKpis(steps, details, id, hint?.count ?? null);
