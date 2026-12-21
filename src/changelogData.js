@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'fixed', area: 'Settings and data', text: 'Restore a backup says "No backups yet" instead of showing an empty menu' },
+      { type: 'improved', area: 'Settings and data', text: 'A late or missing backup is marked calmly in the footer, and red is kept for a backup that failed' },
       { type: 'improved', area: 'Look and feel', text: 'The month picker in Reports and the pickers in Compare play time look like every other menu' },
       { type: 'fixed', area: 'Stats and records', text: 'Session timelines and daily totals split play time at your chosen day start, including clock changes' },
       { type: 'fixed', area: 'Settings and data', text: 'Missing reset times show a dash with one explanation per game' },

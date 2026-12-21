@@ -3,7 +3,7 @@ import { updateText } from './changelog.js';
 import { checks, forGame } from './scannerHealth.js';
 
 // Statuslinjen til høyre i footeren (docs/specs/169.md). Rene funksjoner; ingenting tikker.
-// Hvert element: { id, text, tone: '' | 'neg', href: string | null }.
+// Hvert element: { id, text, tone: '' | 'due' | 'neg', href: string | null }.
 export const BACKUP_LATE = 48 * 3600 * 1000;
 const DATA = '#/settings/data';
 
@@ -18,11 +18,13 @@ export function whenText(at, now = Date.now()) {
   return uiDate(at, { day: 'numeric', month: 'short' });
 }
 
-export function backupItem(backups, now = Date.now()) {
+// 'due' er den rolige markeringen for gammelt eller manglende; rødt bare når en backup faktisk feilet.
+export function backupItem(backups, now = Date.now(), failed = false) {
+  if (failed) return { id: 'backup', text: 'Backup failed', tone: 'neg', href: DATA };
   const at = (Array.isArray(backups) ? backups : []).map((b) => b?.at).filter(ok).sort((a, b) => b - a)[0];
-  if (at === undefined) return { id: 'backup', text: 'No backup yet', tone: 'neg', href: DATA };
+  if (at === undefined) return { id: 'backup', text: 'No backup yet', tone: 'due', href: DATA };
   const when = whenText(at, now);
-  if (now - at > BACKUP_LATE) return { id: 'backup', text: `Last backup ${when}`, tone: 'neg', href: DATA };
+  if (now - at > BACKUP_LATE) return { id: 'backup', text: `Last backup ${when}`, tone: 'due', href: DATA };
   return { id: 'backup', text: `Backed up ${when}`, tone: '', href: null };
 }
 
@@ -54,7 +56,7 @@ export function items(state, now = Date.now()) {
   const up = updateText(state?.update);
   return [
     up && { id: 'update', text: up.text, tone: up.tone, href: null },
-    backupItem(state?.backups, now),
+    backupItem(state?.backups, now, state?.health?.backupFailed === true),
     bannersItem(state?.health?.bannersAt, now),
     scannerItem(state),
     errorsItem(state?.health?.newErrors),

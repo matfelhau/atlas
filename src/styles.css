@@ -1876,6 +1876,7 @@ button.chip { margin-top: 0; }
 @media (max-width: 1000px) { .foot-status.quiet { display: none; } }
 .foot-status.pos { color: var(--pos); }
 .foot-status.neg { color: var(--neg); }
+.foot-status.due { color: var(--text); }
 .wn-layout { display: grid; grid-template-columns: 200px 1fr; gap: 32px; align-items: start; }
 .wn-versions { position: sticky; top: 48px; display: grid; gap: 4px; }
 .wn-versions .row-btn { padding: 10px 12px; border-radius: 8px; color: var(--muted); }

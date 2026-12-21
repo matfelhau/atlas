@@ -17,7 +17,7 @@ test('whenText: today, yesterday, older, around midnight', () => {
 });
 
 test('backupItem', () => {
-  const none = { id: 'backup', text: 'No backup yet', tone: 'neg', href: '#/settings/data' };
+  const none = { id: 'backup', text: 'No backup yet', tone: 'due', href: '#/settings/data' };
   assert.deepEqual(backupItem([], NOW), none);
   assert.deepEqual(backupItem(undefined, NOW), none);
   assert.deepEqual(backupItem([{ at: 'x' }, {}, { at: NaN }], NOW), none);
@@ -27,11 +27,22 @@ test('backupItem', () => {
   assert.equal(t47.tone, '');
   assert.match(t47.text, /^Backed up /);
   const t49 = backupItem([{ at: NOW - 49 * H }], NOW);
-  assert.equal(t49.tone, 'neg');
+  assert.equal(t49.tone, 'due');
   assert.match(t49.text, /^Last backup /);
   assert.equal(t49.href, '#/settings/data');
-  assert.equal(backupItem([{ at: NOW - BACKUP_LATE - 1 }], NOW).tone, 'neg');
+  assert.equal(backupItem([{ at: NOW - BACKUP_LATE - 1 }], NOW).tone, 'due');
+  const fail = { id: 'backup', text: 'Backup failed', tone: 'neg', href: '#/settings/data' };
+  assert.deepEqual(backupItem([], NOW, true), fail);
+  assert.deepEqual(backupItem([{ at: at(20, 4) }], NOW, true), fail);
   assert.equal(backupItem([{ at: at(18, 4) }, { at: at(20, 4) }], NOW).text, 'Backed up today 04:00');
+});
+
+test('items passes health.backupFailed to the backup item', () => {
+  const st = base({ backups: [{ at: at(20, 4) }] });
+  const backup = (health) => items({ ...st, health }, NOW).find((i) => i.id === 'backup');
+  assert.equal(backup({ backupFailed: true }).text, 'Backup failed');
+  assert.equal(backup({ backupFailed: false }).tone, '');
+  assert.equal(backup(undefined).tone, '');
 });
 
 test('bannersItem is calm and never a link', () => {
@@ -83,15 +94,17 @@ test('items: order, nulls dropped, update optional', () => {
 test('Footer renders the status group', async () => {
   const status = [
     { id: 'update', text: 'Up to date', tone: 'pos', href: null },
-    { id: 'backup', text: 'Last backup 17 Dec', tone: 'neg', href: '#/settings/data' },
+    { id: 'backup', text: 'Last backup 17 Dec', tone: 'due', href: '#/settings/data' },
     { id: 'banners', text: 'Banners checked today 14:05', tone: '', href: null },
+    { id: 'errors', text: '1 new error', tone: 'neg', href: '#/settings/data' },
   ];
   const html = await render('../../src/Footer.jsx', { version: '0.1.8', update: { status: 'current' }, seen: '', status });
   assert.match(html, /<div class="foot-health" aria-label="Atlas status">/);
   assert.match(html, /<span class="foot-status pos">Up to date<\/span>/);
-  assert.match(html, /<a class="foot-status neg" href="#\/settings\/data">Last backup 17 Dec<\/a>/);
+  assert.match(html, /<a class="foot-status due" href="#\/settings\/data">Last backup 17 Dec<\/a>/);
+  assert.match(html, /<a class="foot-status neg" href="#\/settings\/data">1 new error<\/a>/);
   assert.match(html, /<span class="foot-status quiet">Banners checked today 14:05<\/span>/);
-  assert.equal((html.match(/foot-status/g) || []).length, 3);
+  assert.equal((html.match(/foot-status/g) || []).length, 4);
   assert.equal((html.match(/quiet/g) || []).length, 1);
   const c = classes(html);
   assert.ok(!c.has('btn') && !c.has('chip'));

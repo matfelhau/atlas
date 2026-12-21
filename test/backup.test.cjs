@@ -1079,3 +1079,38 @@ test('restore writes nothing when the safety backup fails to write', () => {
   try { assert.equal(Backup.restoreSafely(dir, Backup.fileName('daily', at(1)), { pack: other, at: at(2) }), false); } finally { fs.writeFileSync = real; }
   assert.equal(fs.readFileSync(path.join(dir, 'atlas-data.json'), 'utf8'), before);
 });
+
+test('backupOutcome and failedAfter: only a made file clears a failure', () => {
+  assert.equal(Backup.backupOutcome(['a'], false, false), 'made');
+  assert.equal(Backup.backupOutcome([], true, false), 'failed');
+  assert.equal(Backup.backupOutcome([], false, true), 'failed');
+  assert.equal(Backup.backupOutcome([], false, false), 'none');
+  assert.equal(Backup.failedAfter(false, 'failed'), true);
+  assert.equal(Backup.failedAfter(true, 'none'), true);
+  assert.equal(Backup.failedAfter(false, 'none'), false);
+  assert.equal(Backup.failedAfter(true, 'made'), false);
+});
+
+test('blocked: no data or healthy data is not blocked, broken data is', () => {
+  const dir = tmp();
+  assert.equal(Backup.blocked(dir), false);
+  write(dir, 'atlas-data.json', DATA);
+  assert.equal(Backup.blocked(dir), false);
+  fs.writeFileSync(path.join(dir, 'atlas-data.json'), '{broken');
+  assert.equal(Backup.blocked(dir), true);
+  write(dir, 'atlas-data.json', { ...DATA, sessions: {} });
+  assert.equal(Backup.blocked(dir), true);
+  write(dir, 'atlas-data.json', DATA);
+  const real = fs.readFileSync;
+  fs.readFileSync = function (p, ...a) {
+    if (String(p).endsWith('history.json')) throw Object.assign(new Error('EIO'), { code: 'EIO' });
+    return real.call(this, p, ...a);
+  };
+  try { assert.equal(Backup.blocked(dir), true); } finally { fs.readFileSync = real; }
+});
+
+test('blocked: a linked backups folder is unsafe', (t) => {
+  const dir = tmp();
+  if (!symlinkOrSkip(t, tmp(), path.join(dir, Backup.DIR))) return;
+  assert.equal(Backup.blocked(dir), true);
+});
