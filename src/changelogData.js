@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Home', text: 'Open games and see total play time above your daily tasks on Today' },
+      { type: 'improved', area: 'Settings and data', text: 'Screen reading is off by default and after a backup restore. Enable it in Games settings' },
       { type: 'new', area: 'Games', text: 'Open your roster and up to four owned characters from the Rich overview, with pinned characters first' },
       { type: 'fixed', area: 'Characters', text: 'Genshin shows a dash for missing constellation and ascension levels and keeps recorded zeros visible' },
       { type: 'fixed', area: 'Characters', text: 'Collection shows the full month and acquisition choices beside the character portrait' },

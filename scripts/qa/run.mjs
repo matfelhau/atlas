@@ -9,6 +9,7 @@ import { readPage } from './page-info.mjs';
 import { capture, gallery, openGallery } from './gallery.mjs';
 import { qaRoot, clickRail, checkSelectionAcrossResize } from './navigation.mjs';
 import { checkCollection } from './collection.mjs';
+import { checkTodayFocus, profile as todayProfile } from './today-focus.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -223,6 +224,15 @@ if (want('--smoke') || want('--perf') || want('--a11y') || shots) {
   }
   if (want('--a11y')) section('Accessibility (contrast and keyboard, report only)', await a11y(s.page), false);
   await s.app.close();
+}
+
+if (want('--smoke')) {
+  const s = await launch({ data: todayProfile });
+  try {
+    section('Today keyboard focus across resize', [...await checkTodayFocus(s.page), ...await logged(s.page)], true);
+  } finally {
+    await s.app.close();
+  }
 }
 
 if (want('--first-run')) {

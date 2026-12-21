@@ -13,7 +13,7 @@ const LIST_KEYS = ['sessions'];
 const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'loadouts', 'targets', 'savings', 'spending', 'journal', 'away', 'idle', 'events', 'sessionPlan', 'breaks', 'homeJournal'];
 const CHAR_KEYS = ['owned', 'wishlist', 'plan', 'obtained', 'targets', 'teams'];
 const SCOPES = ['all', 'characters'];
-const SKIP_SETTINGS = ['demo', 'startWithWindows']; // demo lagres aldri; Windows-oppstart er maskinens
+const SKIP_SETTINGS = ['demo', 'startWithWindows', 'scanner', 'scannerOptIn']; // local choices only
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const safeKey = (k) => k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
