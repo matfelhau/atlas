@@ -1,4 +1,4 @@
-// Rail at a glance (spec 168): src/waiting.js on top of the real doNow and checklist status.
+// The Today signal (specs 168 and 167): src/waiting.js on top of the real doNow and checklist status.
 process.env.TZ = 'Europe/Oslo';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { waitingByGame, hasDot, railCard, railLabel, cardTop } from '../src/waiting.js';
 import { doNow } from '../src/doNow.js';
-import { applyCheck } from '../src/checklist.js';
+import { applyCheck, overview } from '../src/checklist.js';
 import { todayList } from '../src/home.js';
 
 const require = createRequire(import.meta.url);
@@ -32,6 +32,19 @@ test('rows are grouped per game in doNow order, and equal the doNow rows', () =>
   assert.deepEqual(w.games.hsr.rows.map((r) => r.kind), ['weekly', 'daily']);
   assert.equal(w.games.genshin.dailyLeft, 1);
   assert.equal(w.games.hsr.dailyLeft, 2);
+});
+
+test('dailyLeft is the open daily count of the one status source', () => {
+  const state = ticked(base(), 'genshin', ['a']);
+  const w = waitingByGame(state, {}, SUN);
+  for (const row of overview(state.games, state.checklist, SUN).rows) {
+    assert.equal(w.games[row.game.id].dailyLeft, row.daily.filter((i) => !i.done).length);
+  }
+});
+
+test('a game without a checklist has no entry', () => {
+  const none = base({ games: [game('genshin'), { id: 'x', name: 'X' }] });
+  assert.equal(waitingByGame(ticked(none, 'genshin', ['a']), {}, SUN).games.x, undefined);
 });
 
 test('one status (M36): ticking every daily removes that row and leaves the other game alone', () => {

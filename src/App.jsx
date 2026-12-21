@@ -133,7 +133,7 @@ export default function App() {
   // Gamle toppnivå-ruter (#/collection, #/pulls, #/compare ...) flyttes til ny plass.
   const redirect = state ? legacyRedirect(route, state.games, (g) => characterGroups([g]).length > 0) : null;
   useEffect(() => { if (redirect) location.replace(redirect); }, [redirect]);
-  // Rail markers (spec 168): nothing ticks. The clock is read again on focus, navigation and new state.
+  // Rail markers and side menu values (specs 168 and 167): nothing ticks. The clock is read again on focus, navigation and new state.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { setNow(Date.now()); }, [hash, state]);
   useEffect(() => {
@@ -161,7 +161,8 @@ export default function App() {
   const me = profileView(readProfile(state.profile), state.games, gameModule);
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
   const markers = state.settings.railMarkers === true;
-  const waiting = markers ? waitingByGame(state, Object.fromEntries(state.games.map((g) => [g.id, gameModule(g.id)])), now, details) : null;
+  // One Today signal for the rail (spec 168) and the side menu (spec 167).
+  const waiting = markers || game ? waitingByGame(state, Object.fromEntries(state.games.map((g) => [g.id, gameModule(g.id)])), now, details) : null;
   const cardGame = markers ? state.games.find((g) => g.id === rail.openId) : null;
 
   const setOwned = window.atlas.setOwned;
@@ -422,7 +423,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} resets={settingsResets(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setLoadout={setLoadout} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setLoadout={setLoadout} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} waiting={waiting} now={now} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (
