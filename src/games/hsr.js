@@ -1,5 +1,8 @@
 import data from '../data/hsr-characters.json' with { type: 'json' };
 
+// Data freshness (spec 195): the in-game screen that refreshes each number.
+export const freshness = { stamina: 'the phone menu', wallet: 'Warp Records', builds: 'a character screen' };
+
 export const CHARACTERS = [...data.characters].sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name));
 export const findCharacter = (id) => CHARACTERS.find(c => c.id === id) || null;
 

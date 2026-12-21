@@ -12,6 +12,7 @@ export const CHANGELOG = [
     date: '2026-12-21',
     highlights: [],
     items: [
+      { type: 'new', area: 'Home', text: 'Data freshness on Today shows when each number was last seen and which screen refreshes it' },
       { type: 'fixed', area: 'Look and feel', text: 'The selected side menu link stays in view when you resize the window' },
       { type: 'new', area: 'Home', text: 'Hide empty cards for pinned characters, recent pages and updates since your last visit on Today' },
     ],

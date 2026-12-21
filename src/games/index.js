@@ -13,6 +13,7 @@
 //   elements        [[navn, ikonnavn]], elementIcon(navn) og tone { navn: farge } for filtre og fordeling
 //   codex           { regions, glossary, ost } fra <id>-codex.json (se src/codex.js); krever characters
 //   goals           { templates(characters) -> [{ id, label, blurb, ids }] } game-specific goal templates (se genshin-goals.js)
+//   freshness       { [row id]: in-game screen } that refreshes each number in Data freshness (src/freshness.js)
 //   records         { stats: [{ key, label, unit, value(build), piece?(relic) }] } for Hall of fame (se genshin-records.js, src/records.js); krever loadDetails
 //   updateDay       { currency } kort navn på premiumvalutaen i Update day ("primos"); uten modul brukes pulls.currency
 //   endgame         { modes, cycles } for Results. Next cycle readiness krever i tillegg loadDetails
@@ -44,6 +45,7 @@ import * as R from './registry.js';
 const MODULES = {
   hsr: {
     endgame: HSR_ENDGAME,
+    freshness: hsr.freshness,
     characters: hsr.CHARACTERS,
     find: hsr.findCharacter,
     trackSwitch: true,
@@ -54,6 +56,7 @@ const MODULES = {
   },
   genshin: {
     characters: genshin.CHARACTERS,
+    freshness: genshin.freshness,
     find: genshin.findCharacter,
     story: genshin.story,
     label: genshin.shortName,
