@@ -125,3 +125,20 @@ test('no file outside BIG_UNKNOWN_TODO has a large Unknown, and every file in it
   const files = new Set(all.map((u) => u.file));
   for (const f of BIG_UNKNOWN_TODO) assert.ok(files.has(f), `${f} no longer has a large Unknown: remove it from BIG_UNKNOWN_TODO`);
 });
+
+test('every select uses the shared look: select.btn, or select.search inside a form', async () => {
+  const { readdirSync } = await import('node:fs');
+  const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith('.jsx') ? [`${dir}/${e.name}`] : []);
+  const odd = [];
+  for (const file of files(root + 'src')) {
+    const src = readFileSync(file, 'utf8');
+    for (let i = src.indexOf('<select'); i !== -1; i = src.indexOf('<select', i + 1)) {
+      const classes = classTokens(openTag(src, i));
+      if (!classes.includes('btn') && !classes.includes('search')) odd.push(`${file.slice(root.length)}:${src.slice(0, i).split('\n').length}`);
+    }
+  }
+  assert.deepEqual(odd, [], 'a select is select.btn, or select.search next to form fields (docs/DESIGN.md §4.2 rule 12)');
+  const css = readFileSync(root + 'src/styles.css', 'utf8');
+  const own = css.split('\n').filter((l) => /(^|[\s,>])select(?![.\w-])[^{]*\{/.test(l.split('{')[0] + '{') && !l.startsWith('select') && /background|border|color|font/.test(l));
+  assert.deepEqual(own, [], 'a page may place a select but never gives it its own look');
+});
