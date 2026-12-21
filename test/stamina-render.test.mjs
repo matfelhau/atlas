@@ -26,7 +26,10 @@ test('strip: one section.widget.stamina-row per game, no w-head, Edit and Set ar
   for (const k of ['thumb', 'stamina-main', 'stamina-top', 'stamina-name', 'meter', 'stamina-sub']) assert.ok(c.has(k), k);
 });
 
-test('strip: a card with a number shows value / cap, a meter and Last seen', async () => {
+test('strip: a card with a number shows value / cap, a meter and Last seen', async (t) => {
+  // Midt på dagen: en time før kl. 00–01 er «Yesterday», ikke «Today».
+  const noon = new Date(); noon.setHours(12, 0, 0, 0);
+  t.mock.timers.enable({ apis: ['Date'], now: noon });
   const html = await view([genshin], { genshin: { value: 100, at: ago(1) } });
   assert.match(html, /<b>10\d<span class="muted"> \/ 200<\/span><\/b>/);
   assert.equal(count(html, /class="meter"/g), 1);
