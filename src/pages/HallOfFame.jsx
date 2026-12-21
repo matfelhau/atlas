@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { characterGroups, gameModule } from '../games/index.js';
-import { entriesFor, rank, podium, bestPiece, recordLog, recordSeries, acrossGames, formatValue } from '../records.js';
+import { entriesFor, rank, podium, bestPiece, recordLog, recordSeries, acrossGames, formatValue, noValueText } from '../records.js';
 import { setsText } from '../roster.js';
 import { snapDate } from '../compare.js';
 
@@ -52,7 +52,7 @@ function Game({ g }) {
         <div className="count"><b>Best builds</b><span className="muted"> from your scans</span></div>
         <div className="seg">{stats.map((s) => <button key={s.key} className={s.key === def.key ? 'on' : ''} onClick={() => setKey(s.key)}>{s.label}</button>)}</div>
       </div>
-      {!ranked.length ? <div className="empty muted">No build has a {def.label} value yet.</div> : (
+      {!ranked.length ? <div className="empty muted">{noValueText(def.label)}</div> : (
         <div className="hof-podium">
           {order.map((e) => (
             <a key={e.id} href={href(game.id, e.id)} className={`hof-card p${Math.min(e.rank, 3)}`}>

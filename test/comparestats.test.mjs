@@ -42,7 +42,12 @@ test('late night edge at 23:00', () => {
   assert.equal(lateNights([ses('a', at(2026, 5, 1, 22, 59), 1)]), 0);
   assert.equal(lateNights([ses('a', at(2026, 5, 1, 23, 0), 1)]), 1);
   assert.equal(lateNights([ses('a', at(2026, 5, 1, 23, 59), 1)]), 1);
-  assert.equal(lateNights([ses('a', at(2026, 5, 2, 0, 0), 1)]), 0);
+  // After midnight is still a late night, until 05:00 (a session started 00:16 showed as 0 late nights).
+  assert.equal(lateNights([ses('a', at(2026, 5, 2, 0, 0), 1)]), 1);
+  assert.equal(lateNights([ses('a', at(2026, 5, 2, 0, 16), 1)]), 1);
+  assert.equal(lateNights([ses('a', at(2026, 5, 2, 4, 59), 1)]), 1);
+  assert.equal(lateNights([ses('a', at(2026, 5, 2, 5, 0), 1)]), 0);
+  assert.equal(lateNights([ses('a', at(2026, 5, 2, 12, 0), 1)]), 0);
 });
 
 test('better picks higher, lower for late nights, ties and empty give null', () => {

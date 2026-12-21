@@ -167,3 +167,6 @@ export function acrossGames(groups) {
   }
   return out;
 }
+
+// Empty text for a stat on Hall of fame. A label that already ends in "value" (Crit value) is not repeated.
+export const noValueText = (label) => `No build has a ${/\bvalue$/i.test(String(label).trim()) ? String(label).trim() : `${String(label).trim()} value`} yet.`;

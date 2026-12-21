@@ -177,6 +177,34 @@ Click-through: 0 problems on 161 pages with demo data and 156 on first run; star
 | Q55 | Ctrl+K search | The result list has no list or dialog role, and Esc leaves focus on the page body. Arrow keys and Enter work | small | open |
 | Q56 | Settings | Tab goes through the settings content before the left rail (DOM order) | small | open |
 
+### Click-through of Atlas Preview with demo data (2026-12-21)
+
+Found by a person-style click-through of 0.1.8-preview on a real PC with demo data on. Fixed the same day: Q57, Q58, Q59. The rest is open; rows marked "look" belong to the page-by-page look work.
+
+| # | Where | What | Size | Status |
+|---|---|---|---|---|
+| Q57 | Plan › Upgrades | "done by" took the date of the last row, not the latest date (a weekday-locked step can finish after a later row) | small | done |
+| Q58 | Insights › Compare | Late nights was 0 for a session started 00:16: only 23:00 to midnight counted. Now 23:00 to 05:00 | small | done |
+| Q59 | Hall of fame | Empty text read "Crit value value yet" | small | done |
+| Q60 | Pulls: Savings, Pity, Odds, Patch prep | With demo data on and the player's own wishlist, Savings and Home hide the sample wallet (`walletForView` in `src/savings.js`), but Pity, Odds and Patch prep still show sample pity 47 and 24 pulls. Savings also shows pity as 0 at the top and "Unknown" further down. One rule should cover all four pages | medium | open |
+| Q61 | Overview, Sessions › Journal | Session counts differ (1 today and 6 in all against 3 and 17), likely because Overview merges short breaks and Journal does not. One day reads 8h 6m in one place and 8h 4m in another. Pick one count or name the difference on the page | medium | open |
+| Q62 | Overview, Versions, Settings › Tracking | Days played is 5 on Overview and 4 on the other two: a session at 00:16 lands on different days. Same root as Q25 (day boundary) | medium | open |
+| Q63 | Home, Overview, Today | Daily commissions: Games on Home says 3/4, the Today list says 0 of 4 with nothing ticked; Overview says "2 dailies left", Today "1 left" (demo data) | medium | open |
+| Q64 | Overview | Characters by element sums to 124, the top says 125 | small | open |
+| Q65 | Home › Games | The note says "Favourites come first in the rail", but Main games come before Side games whatever the star (spec 31 against the text in spec 217). Sent to Plan | small | With Plan |
+| Q66 | Overview | "Mostly Thursdays, 16:00 to 19:00" sits right above "Mon 20:00 most common start" | small | open |
+| Q67 | Home › Games | "Nothing tracked yet" for a game with hours played and timers in Next 24 hours | small | open |
+| Q68 | Versions › Livestream, Update day | Livestream says "Not announced yet" for a version that is already out; Update day says no date is announced while Savings, Patch prep and Home show the expected date | small | open |
+| Q69 | Livestream codes | A code marked "Redeemed" still has the button "Mark redeemed" | small | open |
+| Q70 | Scanner › Review | Asks to check a value read as 16032 and offers only 76032, 10032 and 15032; there is no choice to accept the value as read | small | open |
+| Q71 | Achievements | "9 new since 7 Dec" beside "Last read 21 Dec"; the page says screen reading is off but that the numbers were read from the screen | small | open |
+| Q72 | Characters › Story | A quest marked "Done" has a button "Not unlocked" that reads like a status | small | open |
+| Q73 | Showcase, Gaps | Showcase says "No builds yet" while Gaps shows 1 built character | small | open |
+| Q74 | Home stamina strip | Trailblaze Power shows "Full at Tomorrow 06:20" and "Fill time unknown" (the second is about the reserve, but does not say so); "Full at Tomorrow" reads badly | small | open |
+| Q75 | All pages | The page keeps its scroll position on navigation: from the bottom of Overview, Today opens past its title | small | open |
+| Q76 | Small texts | "Level 41" above "LEVEL" on Today; "Worst case 43 of 24 plus 31 est." in Patch prep; ISO date "2026-11-21" in Timeline; "2.8h" and "2h 21m" mixed; "Typical session" and "Median session" are the same number | small | open |
+| Q77 | Look (several pages) | Home: empty area under Games in the main column; calendar chips cut to "Im…" and the today mark covers the hours. Insights: heading twice on Compare, Timeline, Pulls, Attention shift; Compare draws bars for one game only. Roster order follows the full name but shows the short name. Pull runway on Home › Week is hard to read. Spending has uneven panels. A never-played game says "No sessions yet" twice and offers "Jump back in". Light Windows scrollbar on Teams and Timeline. Gallery card heights differ. Achievements percent and count do not line up. Collection uses a dash as heading for characters without a date. Window buttons sit on a black box over the banner. Constellations first row touches the filters | medium | open, look |
+
 ## Screenshot gallery
 
 Automated merges using GITHUB_TOKEN do not trigger a push workflow. The gallery also refreshes from main after the explicitly dispatched Preview finishes, using the same per-view cache.

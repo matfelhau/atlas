@@ -2,15 +2,17 @@
 import { dayKey, dayStart, periodFrom, startOfDay } from './time.js';
 
 export const LATE_HOUR = 23; // økter som starter kl. 23:00 lokal tid eller senere teller som sene kvelder
+export const LATE_END = 5; // ... og fram til 05:00: en økt som starter 00:16 er også en sen kveld
 
 // Lokal månedsgrense [fra, til) for år og måned (0-basert)
 export function monthRange(year, m) {
   return { from: new Date(year, m, 1).getTime(), to: new Date(year, m + 1, 1).getTime() };
 }
 
-// Antall økter som starter sent på kvelden (fra og med 23:00 lokal tid)
+// Antall økter som starter sent på kvelden: fra og med 23:00 til 05:00 lokal tid (også etter midnatt)
+export const isLate = (start) => { const h = new Date(start).getHours(); return h >= LATE_HOUR || h < LATE_END; };
 export function lateNights(sessions) {
-  return sessions.filter((s) => new Date(s.start).getHours() >= LATE_HOUR).length;
+  return sessions.filter((s) => isLate(s.start)).length;
 }
 
 // Statistikk for økter som passer filteret { game?, from?, to? } (to er eksklusiv).
