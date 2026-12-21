@@ -27,6 +27,7 @@ export const CHANGELOG = [
       { type: 'fixed', area: 'Look and feel', text: 'Profile facts, artifact best fits and check-in buttons are no longer cut or squeezed in narrow windows' },
       { type: 'improved', area: 'Look and feel', text: 'Page titles show the page name once' },
       { type: 'improved', area: 'Look and feel', text: 'Side menu items have small icons' },
+      { type: 'improved', area: 'Look and feel', text: 'Side menu becomes a compact picker in small windows' },
       { type: 'improved', area: 'Games', text: 'The side menu always fits the window: close sections you do not use, and it scrolls on its own' },
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
       { type: 'improved', area: 'Home', text: 'Home Today has a wide main column and a narrow side column, so tall widgets no longer leave empty gaps' },

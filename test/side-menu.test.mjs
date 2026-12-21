@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { closedFor, menuModel, toggleSection, menuMaxHeight, scrollToShow } from '../src/sideMenu.js';
+import { closedFor, menuModel, toggleSection, menuMaxHeight, scrollToShow, MENU_BREAK, menuWidth, pickerLabel, pickerNext } from '../src/sideMenu.js';
+import { readFileSync } from 'node:fs';
 import { menuFor } from '../src/workspace.js';
 
 const game = { id: 'g', genre: 'gacha' };
@@ -85,4 +86,56 @@ test('scrollToShow', () => {
   assert.equal(scrollToShow({ scrollTop: 0, height: 200, itemTop: 250, itemHeight: 30 }), 80);
   assert.equal(scrollToShow({ scrollTop: 50, height: 200, itemTop: 100, itemHeight: 30 }), 50);
   assert.equal(scrollToShow({ scrollTop: 0, height: 200, itemTop: NaN, itemHeight: 30 }), 0);
+});
+
+// Spec 208: the picker in small windows.
+const { default: genshinGame } = await import('../electron/games/genshin.cjs');
+const genshin = menuFor({ id: 'genshin', genre: 'gacha', pulls: { banners: [] } }, genshinGame.features);
+
+test('menuWidth: narrow only below the limit, wide for anything that is not a number', () => {
+  assert.equal(MENU_BREAK, 1000);
+  assert.equal(menuWidth(999), 'narrow');
+  assert.equal(menuWidth(860), 'narrow');
+  assert.equal(menuWidth(1000), 'wide');
+  assert.equal(menuWidth(1280), 'wide');
+  for (const bad of [NaN, undefined, null, '900', -Infinity]) assert.equal(menuWidth(bad), 'wide', String(bad));
+  assert.equal(menuWidth(700, 600), 'wide');
+  assert.equal(menuWidth(599, 600), 'narrow');
+});
+
+test('pickerLabel names the active section and page, else Menu', () => {
+  assert.deepEqual(pickerLabel(menuModel(genshin, { current: 'gear' })), { section: 'Account', page: 'Gear' });
+  assert.deepEqual(pickerLabel(menuModel(genshin, { current: 'gear', closed: ['account'] })), { section: 'Account', page: 'Gear' });
+  const none = { section: '', page: 'Menu' };
+  assert.deepEqual(pickerLabel(menuModel(genshin, { current: 'nope' })), none);
+  assert.deepEqual(pickerLabel(menuModel([], { current: 'gear' })), none);
+  const external = [{ key: 's', label: 'S', items: [{ key: 'x', label: 'X', href: 'https://e', external: true }] }];
+  assert.deepEqual(pickerLabel(menuModel(external, { current: 'x' })), none);
+  assert.deepEqual(pickerLabel(undefined), none);
+});
+
+test('pickerNext: every event', () => {
+  const cases = [
+    [false, 'toggle', true, 'active'], [true, 'toggle', false, 'button'],
+    [true, 'escape', false, 'button'], [false, 'escape', false, null],
+    [true, 'navigate', false, 'button'], [true, 'outside', false, null], [true, 'blur', false, null],
+    [true, 'route', false, null], [true, 'wide', false, null],
+    [true, 'nope', true, null], [false, 'nope', false, null],
+  ];
+  for (const [from, event, open, focus] of cases) assert.deepEqual(pickerNext(from, event), { open, focus }, `${from} ${event}`);
+});
+
+test('one model for both widths (M41): same input, same result, closed sections survive a toggle', () => {
+  const state = { current: 'gear', closed: ['play', 'progress'] };
+  assert.deepEqual(menuModel(genshin, state), menuModel(genshin, state));
+  assert.deepEqual(genshin.map((s) => s.key), ['play', 'account', 'pulls', 'progress']);
+  const after = menuModel(genshin, { current: 'gear', closed: toggleSection(genshin, state.closed, 'play') });
+  assert.equal(sec(after, 'play').open, true);
+  assert.equal(sec(after, 'progress').open, false);
+  assert.equal(menuModel.length, 1, 'only the menu is a required argument, there is no width');
+});
+
+test('the side menu has no media query: the width is decided by menuWidth alone', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  for (const line of css.split('\n').filter((l) => l.includes('@media'))) assert.doesNotMatch(line, /\.ws(-menu|-sec|-label)?[ .:{>,]/, line);
 });

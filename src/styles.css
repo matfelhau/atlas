@@ -362,7 +362,8 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .search-box input:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
 .search-box input::placeholder { color: var(--dim); }
 .kbd { font-size: 11px; font-weight: 600; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; color: var(--muted); }
-.search-results { position: absolute; top: 34px; left: 0; right: 0; z-index: 20; padding: 4px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; animation: in .12s ease-out; }
+.search-results, .ws-list { z-index: 20; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; }
+.search-results { position: absolute; top: 34px; left: 0; right: 0; padding: 4px; animation: in .12s ease-out; }
 .search-results button { width: 100%; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; font-size: 13px; text-align: left; color: var(--text); }
 .search-results button.on { background: var(--raised); }
 .search-results img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; }
@@ -1257,7 +1258,15 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ws-body { min-width: 0; }
 .ws-body .tabs { margin-top: 12px; }
 .ws-body > .tabs:first-child, .ws-body > .ws-head:first-child { margin-top: 0; }
-@media (max-width: 760px) { .ws { grid-template-columns: 1fr; gap: 16px; } .ws-menu { position: static; grid-auto-flow: column; overflow-x: auto; max-height: none !important; } .ws-sec, .ws-sec > div { display: flex; gap: 4px; align-items: center; } .ws-label { padding: 0 6px; } }
+/* Spec 208: below 1000 px (menuWidth in src/sideMenu.js) the menu is a button at the top right and a floating list. */
+.ws:has(> .ws-pick) { grid-template-columns: minmax(0, 1fr); position: relative; }
+.ws:has(> .ws-pick) > .ws-body > :first-child { padding-right: 236px; min-height: 34px; }
+.ws-menu.ws-pick { position: absolute; top: 0; right: 0; overflow: visible; max-height: none; }
+.ws-pick > .btn { max-width: 220px; gap: 8px; }
+.ws-pick > .btn > span { white-space: nowrap; }
+.ws-pick > .btn > span:not(.muted) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ws-pick > .btn > svg { flex: none; }
+.ws-list { position: absolute; top: calc(100% + 6px); right: 0; width: 240px; padding: 8px; display: grid; gap: 12px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
 
 /* Rail + varsler i tittellinjen (struktur D) */
 .bell { position: relative; -webkit-app-region: no-drag; display: inline-flex; }
