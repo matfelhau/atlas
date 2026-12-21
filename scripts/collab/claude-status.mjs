@@ -15,6 +15,11 @@ export const TITLE = { up: 'Claude status: 🟢 up', down: 'Claude status: 🔴 
 const QUOTA = /usage limit|limit reached|rate[ _-]?limit|credit balance|out of (credits|quota)|quota exceeded|\b429\b/i;
 export const isQuotaError = (text) => QUOTA.test(String(text || ''));
 
+// Set by hand when the token budget goes to pause/stopp. CI must not flip it back to up just because
+// one review still worked: the team chose to slow down, the quota is not empty.
+export const BUDGET = ' (budget)';
+export const isBudgetDown = (title) => String(title || '').endsWith(BUDGET);
+
 export const stateOf = (title) => (/🔴|\bdown\b/i.test(String(title || '')) ? 'down' : 'up');
 
 // What a CI review run says about Claude: 'up' when it produced a verdict, 'down' when it failed
@@ -37,9 +42,13 @@ export function errorText(raw) {
 }
 
 // Returns the change to make, or null when the issue already shows this state.
-export function transition(current, next) {
-  if (!next || current === next) return null;
-  return { title: TITLE[next], state: next };
+// manual: the change comes from `set`, not from a CI review.
+export function transition(title, next, manual = false) {
+  if (!next) return null;
+  if (!manual && next === 'up' && isBudgetDown(title)) return null;
+  const want = next === 'down' && manual ? TITLE.down + BUDGET : TITLE[next];
+  if (String(title || '') === want || (!manual && stateOf(title) === next)) return null;
+  return { title: want, state: next };
 }
 
 export function message(next, reason) {
@@ -51,12 +60,12 @@ export function message(next, reason) {
 
 const api = (...args) => JSON.parse(execFileSync('gh', ['api', ...args], { encoding: 'utf8' }) || 'null');
 
-export function apply(next, reason) {
+export function apply(next, reason, manual = false) {
   const R = `repos/${process.env.GITHUB_REPOSITORY || 'matfelhau/atlas'}`;
   const issue = api(`${R}/issues?state=open&labels=${LABEL}&per_page=1`)[0];
   if (!issue) return console.log('no claude-status issue');
-  const t = transition(stateOf(issue.title), next);
-  if (!t) return console.log(`already ${next}`);
+  const t = transition(issue.title, next, manual);
+  if (!t) return console.log(`no change (${issue.title})`);
   api('-X', 'PATCH', `${R}/issues/${issue.number}`, '-f', `title=${t.title}`);
   api(`${R}/issues/${issue.number}/comments`, '-f', `body=${message(next, reason)}`);
   console.log(`claude-status -> ${next}`);
@@ -70,7 +79,7 @@ function main() {
     const next = fromReview(b, errorText(log));
     if (next) apply(next, next === 'down' ? 'The CI Claude review hit the usage limit.' : 'A CI Claude review worked again.');
   } else if (mode === 'set' && (a === 'up' || a === 'down')) {
-    apply(a, b);
+    apply(a, b, true);
   } else {
     console.log('usage: claude-status.mjs ci <execution-file> <verdict> | set up|down "<reason>"');
     process.exitCode = 1;

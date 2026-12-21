@@ -1,7 +1,7 @@
 // Claude quota status for Codex (scripts/collab/claude-status.mjs, docs/COLLAB.md §9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { errorText, isQuotaError, stateOf, fromReview, transition, message, TITLE } from '../scripts/collab/claude-status.mjs';
+import { errorText, isQuotaError, stateOf, fromReview, transition, message, TITLE, BUDGET } from '../scripts/collab/claude-status.mjs';
 
 test('recognises usage-limit errors and nothing else', () => {
   assert.equal(isQuotaError('Claude AI usage limit reached|1734540000'), true);
@@ -50,4 +50,15 @@ test('only the run result counts, not the diff or tool output', () => {
   assert.equal(fromReview('', errorText(run({ type: 'result', subtype: 'error', is_error: true, result: 'Claude AI usage limit reached' }))), 'down');
   assert.equal(errorText('not json'), '');
   assert.equal(errorText(''), '');
+});
+
+test('a budget pause set by hand is not undone by a CI review that worked', () => {
+  const budgetDown = TITLE.down + BUDGET;
+  assert.deepEqual(transition(TITLE.up, 'down', true), { title: budgetDown, state: 'down' });
+  assert.equal(transition(budgetDown, 'up'), null); // CI review worked: stays down
+  assert.equal(transition(budgetDown, 'down'), null); // CI quota error: already down
+  assert.deepEqual(transition(budgetDown, 'up', true), { title: TITLE.up, state: 'up' }); // set up by hand
+  assert.deepEqual(transition(TITLE.down, 'down', true), { title: budgetDown, state: 'down' }); // CI down becomes a budget down
+  assert.equal(transition(budgetDown, 'down', true), null);
+  assert.equal(stateOf(budgetDown), 'down');
 });
