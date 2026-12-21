@@ -13,6 +13,7 @@ export const CHANGELOG = [
     highlights: [],
     items: [
       { type: 'improved', area: 'Home', text: 'Home Week shows full game names in an even grid and lines up the widgets at the bottom' },
+      { type: 'fixed', area: 'Look and feel', text: 'The selected side menu link stays in view when you resize the window' },
       { type: 'new', area: 'Home', text: 'Hide empty cards for pinned characters, recent pages and updates since your last visit on Today' },
     ],
   },
@@ -45,6 +46,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Look and feel', text: 'Page titles show the page name once' },
       { type: 'improved', area: 'Look and feel', text: 'Side menu items have small icons' },
       { type: 'improved', area: 'Look and feel', text: 'Side menu becomes a compact picker in small windows' },
+      { type: 'new', area: 'Games', text: 'The side menu shows open dailies, current version, pity and other short values next to each page' },
       { type: 'improved', area: 'Games', text: 'The side menu always fits the window: close sections you do not use, and it scrolls on its own' },
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
       { type: 'improved', area: 'Home', text: 'Coming up on Home merges the next 24 hours and later dates, and keeps the most urgent event deadline in view' },
