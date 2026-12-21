@@ -1,13 +1,13 @@
 import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
-import { PERIODS, groupByDay, startOfDay, periodFrom, hours, duration, clock, DAY } from '../time.js';
+import { PERIODS, groupByStart, getDayStart, playDay, periodFrom, hours, duration, clock, DAY } from '../time.js';
 import WhenYouPlay from '../WhenYouPlay.jsx';
 import { parseClock, fieldTime, checkRanges, preview, awayText, played } from '../away.js';
 import { journalSessions, timeByTag, emptyTagText, entryFor, entryStart, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
 
 const LABEL = { '7d': '7 days', '30d': '30 days', '90d': '90 days', '1y': '12 months', all: 'All time' };
 const day = (t) => {
-  const d = Math.round((startOfDay(Date.now()) - t) / DAY);
+  const d = Math.round((playDay(Date.now()) - t) / DAY);
   return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
@@ -19,7 +19,8 @@ export default function Journal({ game, sessions: grouped, journal, setJournal, 
   const tags = tagsFor(game);
   const from = periodFrom(period);
   const list = useMemo(() => sessions.filter((s) => s.end > from), [sessions, from]);
-  const groups = useMemo(() => groupByDay(list), [list]);
+  const rollover = getDayStart();
+  const groups = useMemo(() => groupByStart(list), [list, rollover]);
   const bars = useMemo(() => timeByTag(list, journal, { from }, away), [list, journal, from, away]);
   const notes = useMemo(() => recentNotes(sessions, journal), [sessions, journal]);
   const max = Math.max(1, ...bars.map((b) => b.ms));
@@ -50,7 +51,7 @@ export default function Journal({ game, sessions: grouped, journal, setJournal, 
           <section className="widget">
             <div className="w-head">Notes</div>
             {notes.map((n) => (
-              <div key={n.key} className="jr-note"><div>{n.note}</div><div className="muted small">{day(startOfDay(n.start))}</div></div>
+              <div key={n.key} className="jr-note"><div>{n.note}</div><div className="muted small">{day(playDay(n.start))}</div></div>
             ))}
           </section>
         )}

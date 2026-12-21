@@ -202,7 +202,8 @@ export function niceMax(ms) {
   return Math.ceil(h / 100) * 100 * HOUR;
 }
 
-export function groupByDay(list) {
+// Journal edits a stored session by its original start, even across play days.
+export function groupByStart(list) {
   const groups = [];
   for (const s of [...list].sort((a, b) => b.start - a.start)) {
     const day = playDay(s.start);
@@ -214,7 +215,30 @@ export function groupByDay(list) {
   return groups;
 }
 
-// Plassering av øktene på dagens 24-timers linje, som andeler (0–1). Økter over midnatt kuttes ved dagens slutt.
+// Stats shows just the portion of each session in the period and play day.
+export function groupByDay(list, from = -Infinity, to = Infinity) {
+  const parts = [];
+  for (const s of list) {
+    let start = Math.max(s.start, from);
+    const until = Math.min(s.end, to);
+    while (start < until) {
+      const end = Math.min(until, nextPlayDay(start));
+      if (!(end > start)) break;
+      parts.push(start === s.start && end === s.end ? s : { ...s, start, end });
+      start = end;
+    }
+  }
+  return groupByStart(parts);
+}
+
+// A shared clock scale would place the wrong hour on a short or long day.
+export function timelineTicks(days) {
+  if (days.some(day => playStart(day, 1) - playStart(day) !== DAY))
+    return ['0%', '25%', '50%', '75%', '100%'];
+  return [0, 6, 12, 18, 24].map(h => h === 24 && !DAY_START ? '24' : pad2((DAY_START + h) % 24));
+}
+
+// Fractions of the actual play day, including clock changes.
 export function dayBlocks(day, items) {
   return items.map((s) => {
     const from = playStart(day); // the play day runs from the day start, 23 to 25 hours when clocks change

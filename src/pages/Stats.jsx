@@ -3,20 +3,21 @@ import { uiDate, countOf } from '../labels.js';
 import { useMemo, useState } from 'react';
 import {
   PERIODS, buckets, summary, streak, niceMax, groupByDay, dayBlocks, activeDays, cumulative,
-  duration, hours, playedLast, ago, clock, startOfDay, DAY, HOUR,
+  duration, hours, playedLast, ago, clock, startOfDay, getDayStart, playDay, timelineTicks, DAY, HOUR,
 } from '../time.js';
 import { mix } from '../mix.js';
 import WhenYouPlay from '../WhenYouPlay.jsx';
 
 const LABEL = { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', '1y': 'Last 12 months', all: 'All time' };
-const dayTitle = (t) => {
-  const d = Math.round((new Date().setHours(0, 0, 0, 0) - t) / DAY);
+const dayTitle = (t, today = startOfDay(Date.now())) => {
+  const d = Math.round((today - t) / DAY);
   return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
 export default function Stats({ breaks, game, mod, list, owned }) {
   const [period, setPeriod] = useState('30d');
-  const bars = useMemo(() => buckets(list, period), [list, period]);
+  const rollover = getDayStart();
+  const bars = useMemo(() => buckets(list, period), [list, period, rollover]);
   const sum = useMemo(() => summary(list, period, bars), [list, period, bars]);
 
   if (!list.length)
@@ -38,7 +39,7 @@ export default function Stats({ breaks, game, mod, list, owned }) {
       <div className="feed">
         <Summary list={list} period={period} setPeriod={setPeriod} bars={bars} sum={sum} />
         <Chart bars={bars} period={period} />
-        <Sessions list={list.filter((s) => s.end > sum.from)} />
+        <Sessions list={list} from={sum.from} to={bars.at(-1).to} rollover={rollover} />
       </div>
     </div>
   );
@@ -187,12 +188,14 @@ function Gauge({ value }) {
 }
 
 function Summary({ list, period, setPeriod, bars, sum }) {
-  const to = Math.min(bars[bars.length - 1].to, Date.now());
-  const span = Math.max(1, Math.round((startOfToday() + DAY - sum.from) / DAY));
+  const to = bars.at(-1).to;
+  const span = period === '7d' || period === '30d' ? bars.length : Math.max(1, Math.round((startOfToday() + DAY - sum.from) / DAY));
   const played = activeDays(list, sum.from, to);
   const ratio = Math.min(1, played / span);
-  const inPeriod = list.filter((s) => s.end > sum.from);
-  const longest = inPeriod.reduce((m, s) => (s.end - s.start > m.end - m.start ? s : m), inPeriod[0] || { start: 0, end: 0 });
+  const longest = list.reduce((best, s) => {
+    const start = Math.max(s.start, sum.from), end = Math.min(s.end, to);
+    return end - start > best.end - best.start ? { start, end } : best;
+  }, { start: 0, end: 0 });
   const delta = sum.previous ? (sum.total - sum.previous) / sum.previous : null;
 
   return (
@@ -225,7 +228,7 @@ function Summary({ list, period, setPeriod, bars, sum }) {
         <div className="sum-cell">
           <div className="big">{longest.end ? duration(longest.end - longest.start) : '–'}</div>
           <div className="label">Longest session</div>
-          {longest.end > 0 && <span className="chip">{dayTitle(new Date(longest.start).setHours(0, 0, 0, 0))}</span>}
+          {longest.end > 0 && <span className="chip">{dayTitle(playDay(longest.start), playDay(Date.now()))}</span>}
         </div>
       </div>
     </section>
@@ -265,20 +268,23 @@ function Chart({ bars, period }) {
   );
 }
 
-function Sessions({ list }) {
+function Sessions({ list, from, to, rollover }) {
   const [shown, setShown] = useState(7);
   const [hover, setHover] = useState(null);
-  const groups = useMemo(() => groupByDay(list), [list]);
+  const groups = useMemo(() => groupByDay(list, from, to), [list, from, to, rollover]);
+  const rows = groups.slice(0, shown);
+  const ticks = timelineTicks(rows.map(g => g.day));
+  const today = playDay(Date.now());
   return (
     <section className="widget">
       <div className="w-head">
         Sessions
-        <span className="w-note">{hover ? `${clock(hover.start)} – ${clock(hover.end)} · ${duration(hover.end - hover.start)}` : 'Time of day'}</span>
+        <span className="w-note">{hover ? `${clock(hover.start)} – ${clock(hover.end)} · ${duration(hover.end - hover.start)}` : ticks[0] === '0%' ? 'Share of play day' : 'Time of day'}</span>
       </div>
-      {groups.slice(0, shown).map((g) => (
+      {rows.map((g) => (
         <div key={g.day} className="tl">
           <span className="tl-day">
-            <b>{dayTitle(g.day)}</b>
+            <b>{dayTitle(g.day, today)}</b>
             <span>{g.items.length} {g.items.length === 1 ? 'session' : 'sessions'}</span>
           </span>
           <span className="tl-track" onMouseLeave={() => setHover(null)}>
@@ -293,7 +299,7 @@ function Sessions({ list }) {
       ))}
       <div className="tl tl-axis">
         <span />
-        <span className="tl-ticks">{['00', '06', '12', '18', '24'].map((t, i) => <span key={t} style={{ left: `${i * 25}%` }}>{t}</span>)}</span>
+        <span className="tl-ticks">{ticks.map((t, i) => <span key={i} style={{ left: `${i * 25}%` }}>{t}</span>)}</span>
         <span />
       </div>
       {groups.length > shown && (
