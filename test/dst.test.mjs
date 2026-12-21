@@ -15,6 +15,51 @@ test('streak survives the day where midnight is skipped (Santiago, Cairo)', () =
   }
 });
 
+test('Stats timeline splits at the local play-day boundary, including the repeated Oslo hour (#521)', () => {
+  const rows = run('Europe/Oslo', `
+    import { buckets, daily, dayBlocks, dayKey, getDayStart, groupByDay, setDayStart } from './src/time.js';
+    const original = getDayStart();
+    function sample(hour, start, end) {
+      setDayStart(hour);
+      const list = Object.freeze([Object.freeze({ game: 'g', start, end })]);
+      const totals = daily(list);
+      const groups = groupByDay(list);
+      const rows = groups.map(g => {
+        const [{ s, left, width }] = dayBlocks(g.day, g.items);
+        const hours = dayKey(g.day) === (hour === 0 ? '2026-10-25' : '2026-10-24') ? 25 : 24;
+        return [dayKey(g.day), g.ms / 60000, totals.get(g.day).ms / 60000,
+          (s.end - s.start) / 60000, Math.round(width * hours * 60), left === 0, left + width === 1];
+      });
+      const charts = ['7d', '30d'].map(p => buckets(list, p, end).slice(-2).map(b => b.ms / 60000));
+      return { rows, charts };
+    }
+    try {
+      const at = (d,h,m) => +new Date(2026,9,d,h,m);
+      console.log(JSON.stringify([
+        sample(5, at(25,1,30), at(25,5,15)),
+        sample(5, at(26,4,40), at(26,5,15)),
+        sample(0, at(25,23,40), at(26,0,15)),
+      ]));
+    } finally { setDayStart(original); }
+  `);
+  const expected = (d, minutes) => ({
+    rows: [[`2026-10-${d}`, 15, 15, 15, 15, true, false], [`2026-10-${d - 1}`, minutes, minutes, minutes, minutes, false, true]],
+    charts: [[minutes, 15], [minutes, 15]],
+  });
+  assert.deepEqual(rows, [expected(25, 270), expected(26, 20), expected(26, 20)]);
+});
+
+test('Stats timeline uses a relative axis when a visible play day changes clocks', () => {
+  const axes = run('Europe/Oslo', `
+    import { setDayStart, timelineTicks } from './src/time.js';
+    const days = [24, 25].map(d => +new Date(2026,9,d));
+    setDayStart(5);
+    console.log(JSON.stringify([timelineTicks(days), timelineTicks(days.slice(1))]));
+    setDayStart(0);
+  `);
+  assert.deepEqual(axes, [['0%', '25%', '50%', '75%', '100%'], ['05', '11', '17', '23', '05']]);
+});
+
 test('activeDays counts both days on the 25-hour night', () => {
   for (const [tz, y, m, d] of [['Europe/Oslo', 2026, 10, 25], ['America/New_York', 2026, 11, 1], ['Europe/Oslo', 2026, 10, 17]]) {
     const r = run(tz, `import { activeDays } from './src/time.js'; const s = [{ start: new Date(${y}, ${m - 1}, ${d}, 22).getTime(), end: new Date(${y}, ${m - 1}, ${d + 1}, 1).getTime() }]; console.log(activeDays(s, 0, Date.UTC(2030, 0, 1)));`);

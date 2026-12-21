@@ -1,6 +1,6 @@
 import { uiDate } from '../labels.js';
 import { useMemo, useState } from 'react';
-import { PERIODS, groupByDay, startOfDay, periodFrom, hours, duration, clock, DAY } from '../time.js';
+import { PERIODS, groupByStart, startOfDay, periodFrom, hours, duration, clock, DAY } from '../time.js';
 import WhenYouPlay from '../WhenYouPlay.jsx';
 import { parseClock, fieldTime, checkRanges, preview, awayText, played } from '../away.js';
 import { journalSessions, timeByTag, emptyTagText, entryFor, entryStart, toggleTag, recentNotes, tagsFor, MAX_NOTE } from '../journal.js';
@@ -19,7 +19,7 @@ export default function Journal({ game, sessions: grouped, journal, setJournal, 
   const tags = tagsFor(game);
   const from = periodFrom(period);
   const list = useMemo(() => sessions.filter((s) => s.end > from), [sessions, from]);
-  const groups = useMemo(() => groupByDay(list), [list]);
+  const groups = useMemo(() => groupByStart(list), [list]);
   const bars = useMemo(() => timeByTag(list, journal, { from }, away), [list, journal, from, away]);
   const notes = useMemo(() => recentNotes(sessions, journal), [sessions, journal]);
   const max = Math.max(1, ...bars.map((b) => b.ms));
