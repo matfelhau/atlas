@@ -245,6 +245,27 @@ function auto(dir, { at = Date.now(), version = '' } = {}) {
   return made;
 }
 
+// Idé 169: sant når en kopi ikke KAN tas: usikker mappe, eller datafiler som ikke lar seg pakke og gjenopprette.
+// En mappe uten datafiler er ikke blokkert (ny profil).
+function blocked(dir, opts = {}) {
+  if (folderState(dir) === 'unsafe') return true;
+  const hasData = FILES.some((f) => {
+    try { fs.statSync(path.join(dir, f)); return true; } catch (err) { return err.code !== 'ENOENT'; }
+  });
+  if (!hasData) return false;
+  const b = bundle(dir, { ...opts, daily: true }); // daily: en lesefeil gir null
+  return !valid(b) || !inspect(b).ok;
+}
+
+// Utfallet av en backup-kjøring: 'failed', 'made' eller 'none' (ingen kopi var nødvendig).
+function backupOutcome(made, threw, isBlocked) {
+  if (threw || (!made.length && isBlocked)) return 'failed';
+  return made.length ? 'made' : 'none';
+}
+
+// health.backupFailed etter en kjøring: 'none' endrer ingenting.
+const failedAfter = (before, outcome) => (outcome === 'none' ? before : outcome === 'failed');
+
 // Leser en pakke ved navn. Bare navn som følger mønsteret godtas (ingen stier).
 function load(dir, name) {
   if (!parseName(name) || folderState(dir) !== 'ok') return null;
@@ -498,4 +519,4 @@ function latest(dir, file = 'atlas-data.json') {
   return null;
 }
 
-module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, protectedNames, protectedState, folderState, snapshot, protectionOf, probe, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow };
+module.exports = { GAME_SECTIONS, SESSION_SECTIONS, NESTED_SECTIONS, OTHER_SECTIONS, FORMAT, FILES, DIR, KEEP, dayKey, fileName, parseName, bundle, valid, create, list, prune, protectedNames, protectedState, folderState, snapshot, protectionOf, probe, auto, load, restore, restoreSafely, latest, raw, inspect, compare, restoreFlow, blocked, backupOutcome, failedAfter };

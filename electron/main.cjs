@@ -133,6 +133,7 @@ let history = null;
 let notifyTimer = null;
 let backupTimer = null;
 let backups = []; // Backup.list(), oppdateres når en backup lages eller gjenopprettes
+let backupFailed = false; // siste backup-kjøring feilet (footeren, idé 169); aldri lagret
 let pending = new Map(); // holdte varsler (nøkkel -> hendelse), i minnet; avledede hendelser kommer tilbake av seg selv
 let errors = null; // lokal feil- og krasjlogg (errors.json), se electron/errorlog.cjs
 const logError = (kind, err, where = '') => {
@@ -296,7 +297,7 @@ function state() {
     playing: Object.keys(store.data.active), // spill som måles nå (ingen tid, bare hvilke)
     settings: { ...s, startWithWindows: app.getLoginItemSettings().openAtLogin },
     app: { platform: process.platform, version: app.getVersion(), data: store.file, packaged: app.isPackaged, recovered: store.recovered },
-    health: SHOT ? demo.health(Date.now()) : { bannersAt: banners?.checkedAt ?? null, newErrors: ErrorLog.newSince(errors?.list, settings.read(store.data).errorsSeenAt) }, // footerens statuslinje, aldri lagret (idé 169)
+    health: SHOT ? demo.health(Date.now()) : { bannersAt: banners?.checkedAt ?? null, newErrors: ErrorLog.newSince(errors?.list, settings.read(store.data).errorsSeenAt), backupFailed }, // footerens statuslinje, aldri lagret (idé 169)
     backups, // automatiske og manuelle backuper, nyeste først (electron/backup.cjs)
     update: updater ? updater.state : { status: 'off' },
     account: store.data.account || null, // klargjort for innlogging senere
@@ -1457,11 +1458,19 @@ ipcMain.handle('import-apply', async (_e, opts) => {
 function runBackup(kind = null) {
   const dir = app.getPath('userData');
   const opts = { version: app.getVersion() };
-  store.flush();
-  history?.save?.();
-  const made = kind ? [Backup.create(dir, kind, opts)].filter(Boolean) : Backup.auto(dir, opts);
-  backups = Backup.list(dir);
-  if (made.length) push();
+  let made = [];
+  let threw = true;
+  try {
+    store.flush();
+    history?.save?.();
+    made = kind ? [Backup.create(dir, kind, opts)].filter(Boolean) : Backup.auto(dir, opts);
+    backups = Backup.list(dir);
+    threw = false;
+  } finally {
+    const before = backupFailed;
+    backupFailed = Backup.failedAfter(before, Backup.backupOutcome(made, threw, !threw && !made.length && Backup.blocked(dir)));
+    if (made.length || backupFailed !== before) push();
+  }
   return made;
 }
 ipcMain.handle('backup-now', () => runBackup('manual').length > 0);
@@ -1630,7 +1639,13 @@ app.whenReady().then(() => {
     preview.seedFromStable(path.join(app.getPath('appData'), 'Atlas'), app.getPath('userData'));
   }
   // Backup før dataene lastes, så en ny versjon aldri rører en fil uten at det finnes en kopi.
-  if (!SHOT) { try { Backup.auto(app.getPath('userData'), { version: app.getVersion() }); } catch (e) { console.error('backup', e); } }
+  if (!SHOT) {
+    const dir = app.getPath('userData');
+    let made = [];
+    let threw = false;
+    try { made = Backup.auto(dir, { version: app.getVersion() }); } catch (e) { threw = true; console.error('backup', e); }
+    backupFailed = Backup.failedAfter(backupFailed, Backup.backupOutcome(made, threw, !threw && !made.length && Backup.blocked(dir)));
+  }
   errors = new ErrorLog.ErrorLog(app.getPath('userData'), app.getVersion());
   app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && d.reason !== 'killed') logError('crash', `${d.type} process ${d.reason} (exit code ${d.exitCode})`, d.type); });
   try {
