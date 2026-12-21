@@ -179,7 +179,7 @@ Click-through: 0 problems on 161 pages with demo data and 156 on first run; star
 
 ### Click-through of Atlas Preview with demo data (2026-12-21)
 
-Found by a person-style click-through of 0.1.8-preview on a real PC with demo data on. Fixed the same day: Q57, Q58, Q59. The rest is open; rows marked "look" belong to the page-by-page look work.
+Found by a person-style click-through of 0.1.8-preview on a real PC with demo data on. Fixed the same day: Q57, Q58, Q59, Q65. The rest is open; rows marked "look" belong to the page-by-page look work.
 
 | # | Where | What | Size | Status |
 |---|---|---|---|---|
@@ -191,7 +191,7 @@ Found by a person-style click-through of 0.1.8-preview on a real PC with demo da
 | Q62 | Overview, Versions, Settings › Tracking | Days played is 5 on Overview and 4 on the other two: a session at 00:16 lands on different days. Same root as Q25 (day boundary) | medium | open |
 | Q63 | Home, Overview, Today | Daily commissions: Games on Home says 3/4, the Today list says 0 of 4 with nothing ticked; Overview says "2 dailies left", Today "1 left" (demo data) | medium | open |
 | Q64 | Overview | Characters by element sums to 124, the top says 125 | small | open |
-| Q65 | Home › Games | The note says "Favourites come first in the rail", but Main games come before Side games whatever the star (spec 31 against the text in spec 217). Sent to Plan | small | With Plan |
+| Q65 | Home › Games | The note says "Favourites come first in the rail", but Main games come before Side games whatever the star (spec 31 against the text in spec 217). Plan kept the rail rule; the note now says "main games before side games" (#614) | small | done |
 | Q66 | Overview | "Mostly Thursdays, 16:00 to 19:00" sits right above "Mon 20:00 most common start" | small | open |
 | Q67 | Home › Games | "Nothing tracked yet" for a game with hours played and timers in Next 24 hours | small | open |
 | Q68 | Versions › Livestream, Update day | Livestream says "Not announced yet" for a version that is already out; Update day says no date is announced while Savings, Patch prep and Home show the expected date | small | open |
