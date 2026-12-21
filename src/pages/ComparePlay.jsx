@@ -33,12 +33,12 @@ export default function ComparePlay({ state }) {
     lb = B ? monthLabel(B) : 'No month';
   }
   const gameSelect = (value, set) => (
-    <select className="select" value={value} onChange={(e) => set(e.target.value)}>
+    <select className="btn" value={value} onChange={(e) => set(e.target.value)}>
       {games.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
     </select>
   );
   const monthSelect = (value, set) => (
-    <select className="select" value={value} onChange={(e) => set(Number(e.target.value))}>
+    <select className="btn" value={value} onChange={(e) => set(Number(e.target.value))}>
       {months.map((m, i) => <option key={i} value={i}>{monthLabel(m)}</option>)}
     </select>
   );
@@ -58,7 +58,7 @@ export default function ComparePlay({ state }) {
       </header>
       <div className="cp-pick">
         {mode === 'games' ? <>{gameSelect(ga, setGa)}<span className="label">vs</span>{gameSelect(gb, setGb)}</> : <>
-          <select className="select" value={game} onChange={(e) => { setGame(e.target.value); setMa(0); setMb(1); }}>
+          <select className="btn" value={game} onChange={(e) => { setGame(e.target.value); setMa(0); setMb(1); }}>
             <option value="">All games</option>
             {games.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>

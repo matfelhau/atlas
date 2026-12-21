@@ -1066,7 +1066,6 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* Compare (spilletid side om side) */
 .cp-pick { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.cp-pick .select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 6px 10px; font-size: 13px; }
 .cp-row { display: grid; grid-template-columns: 1fr 140px 1fr; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .cp-row:last-child { border-bottom: 0; }
 .cp-row .label { text-align: center; }
@@ -1399,7 +1398,6 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 
 /* Idea 38: Monthly report */
 .report-pick { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.report-pick select { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; }
 .report-pick .off { pointer-events: none; opacity: .4; }
 .report-text { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }
 .report-text li::marker { color: var(--dim); }
