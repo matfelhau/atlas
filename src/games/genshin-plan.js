@@ -15,6 +15,7 @@ export const PLAN = {
   levelCaps: [20, 40, 50, 60, 70, 80], // ascension caps, used by Team to next upgrade
   talentGoal: 8,                       // talent level a suggestion aims for
   conversions: bookConversions,
+  farmDays: { title: 'Book days', sub: 'When each talent book domain is open, and who needs it.', today: 'Farm today', open: 'Open book days', other: 'Weekly bosses and ley lines are on By source.' },
   stepCost,     // (item, details) -> { resin, days } eller { resin: null, days: null, unknown: true } (ukjent kostnad)
   finishDates,  // (costs, perDay, from) -> ['YYYY-MM-DD' | null]
 };

@@ -91,7 +91,7 @@ export function serverDay(date, { reset, offset } = SERVER) {
 // "YYYY-MM-DD" for serverdøgnet.
 export const dayKey = (day) => new Date(day * DAY).toISOString().slice(0, 10);
 // Ukedag (0 = søndag) for serverdøgn.
-const weekdayOf = (day) => (day + 4) % 7; // 1970-01-01 var torsdag
+export const weekdayOf = (day) => (day + 4) % 7; // 1970-01-01 var torsdag
 
 // Er domenet åpent i dette serverdøgnet? Søndag er alt åpent; uten ukedager (null/tom) er det alltid åpent.
 export function domainOpen(date, weekdays, server = SERVER) {

@@ -1943,3 +1943,16 @@ button.chip { margin-top: 0; }
 .import-installed .roster th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .import-installed .roster .search { width: 140px; }
 .today-list .check-games { margin-top: 10px; }
+
+/* Book days (docs/specs/185.md): layout only. */
+.fd { display: grid; gap: 14px; }
+.fd > h3, .fd > p { margin: 0; }
+.fd > h3 + p { margin-top: -10px; }
+.fd .kpis { margin: 0; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.fd-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(7, minmax(0, 1fr)); gap: 6px; }
+.fd-grid .chip { white-space: normal; }
+.fd-unknown { grid-column: 2 / -1; }
+.fd-entry + .fd-entry { margin-top: 12px; }
+.fd-line .num { text-align: right; min-width: 0; }
+.fd .text-btn, .fd-today .w-head .btn { width: auto; }
+.fd-today .w-head .w-note { margin-right: auto; }

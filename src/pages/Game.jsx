@@ -30,6 +30,7 @@ import { followSource } from '../gear.js';
 import GearArtifacts from './GearArtifacts.jsx';
 import GearRolls from './GearRolls.jsx';
 import GameToday from './GameToday.jsx';
+import FarmDays from './FarmDays.jsx';
 import Prep from './Prep.jsx';
 import Reruns from './Reruns.jsx';
 import Codex from './Codex.jsx';
@@ -130,6 +131,8 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
         <Goals breaks={state.breaks} game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
         <Plan gameId={game.id} game={game} doubleDrops={state.doubleDrops} sample={state.doubleDropsDemo?.[game.id]} resinLog={state.resinLog?.[game.id]} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} weekly={state.weeklyBosses?.[game.id]} reset={game.checklist?.reset} bag={state.bag?.[game.id]} bagAll={state.bag} scannerOn={!!state.settings?.scanner} setBag={setBag} />
+      ) : current === 'farm-days' ? (
+        <FarmDays game={game} mod={mod} plan={state.plan?.[game.id] || []} />
       ) : current === 'achievements' ? (
         <GameAchievements game={game} mod={mod} progress={state.progress?.[game.id]} demo={state.progressDemo} />
       ) : current === 'exploration' ? (
@@ -173,7 +176,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'journal' && view === 'plan' ? (
         <SessionPlan game={game} value={state.sessionPlan?.[game.id]} sessions={s.list} checks={state.checklist?.checks} setPlan={(v) => setSessionPlan(game.id, v)} setCheck={setCheck} />
       ) : current === 'today' ? (
-        <GameToday game={game} realm={state.realm} cooldowns={state.cooldowns} checks={state.checklist?.checks} setCooldown={setCooldown} daily={state.dailyRead?.[game.id]} resolve={resolveDaily} demo={!!state.settings?.demo} scannerOn={!!state.settings?.scanner} />
+        <GameToday game={game} mod={mod} feats={feats} plan={state.plan?.[game.id] || []} realm={state.realm} cooldowns={state.cooldowns} checks={state.checklist?.checks} setCooldown={setCooldown} daily={state.dailyRead?.[game.id]} resolve={resolveDaily} demo={!!state.settings?.demo} scannerOn={!!state.settings?.scanner} />
       ) : current === 'journal' ? (
         <Journal game={game} sessions={s.list} journal={state.journal} setJournal={setJournal} away={state.away} setAway={setAway} />
       ) : current === 'pulls' && view === 'spending' ? (
