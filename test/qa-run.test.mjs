@@ -58,7 +58,7 @@ test('modifiers alone run all checks, respect --app, --max and --widths, and wri
   assert.equal(new Set(events('launch')).size, 4);
   assert.equal(events('rail').length, 2);
   assert.deepEqual(events('read'), Array(3).fill(['#/', '#/settings']).flat());
-  assert.match(report, /^### Startup and memory/);
+  assert.match(report, /^### Startup and memory \(start 10 ms, memory 1 MB\)/);
   assert.match(report, /Smoke test with demo data \(2 pages, 1280, 960 px wide\)/);
   assert.match(report, /### Accessibility/);
   assert.match(report, /### First run without data \(2 pages\)/);
@@ -79,6 +79,13 @@ test('first-run blocks on sparse profile page errors and keeps the empty run cle
   assert.match(report, /Almost no data[^\n]+\n1 problem:[\s\S]*synthetic page error/);
 });
 
+test('slow launches trigger three measurements and block on the startup median', t => {
+  const { events, stdout } = run(t, ['--perf'], 'slow', 1);
+  assert.equal(events('launch').length, 3);
+  assert.match(stdout, /median 60000 ms/);
+  assert.match(stdout, /startupMs 60000 is over the budget/);
+});
+
 test('performance is blocking but accessibility findings are report only', t => {
   assert.match(run(t, ['--perf'], 'memory', 1).stdout, /memoryMB .* over the budget/);
   assert.match(run(t, ['--a11y'], 'axe').stdout, /a11y #\/settings synthetic-rule/);
@@ -93,7 +100,8 @@ test('shots alone crawl without a smoke gate, including a missing --max fallback
 
 test('missing CLI values preserve current fallbacks and --app fails before launch', t => {
   for (const flag of ['--shots', '--report']) {
-    const { events } = run(t, flag === '--report' ? ['--perf', flag] : [flag]);
+    const { events, stdout } = run(t, flag === '--report' ? ['--perf', flag] : [flag]);
+    if (flag === '--report') assert.match(stdout, /perf: start 10 ms, memory 1 MB/);
     assert.equal(events('launch').length, flag === '--report' ? 1 : 0);
   }
   const { stderr, events } = run(t, ['--app'], '', 1);

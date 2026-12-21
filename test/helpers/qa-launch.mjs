@@ -4,9 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const scenario = process.env.QA_SCENARIO;
+// Only this disposable CLI child uses a synthetic clock.
+let now = Date.UTC(2026, 11, 20, 12);
+Date.now = () => now;
 const trace = (...event) => fs.appendFileSync('trace', JSON.stringify(event) + '\n');
 
 async function launch({ args, cwd, env }) {
+  now += scenario === 'slow' ? 60_000 : 10;
   const home = env.APPDATA;
   assert.equal(path.dirname(home), process.cwd());
   assert.equal(env.XDG_CONFIG_HOME, home);
