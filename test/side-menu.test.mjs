@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { closedFor, menuModel, toggleSection, menuMaxHeight, scrollToShow, MENU_BREAK, menuWidth, pickerLabel, pickerNext } from '../src/sideMenu.js';
+import { closedExcept, closedFor, menuModel, toggleSection, menuMaxHeight, scrollToShow, MENU_BREAK, menuWidth, pickerLabel, pickerNext } from '../src/sideMenu.js';
 import { readFileSync } from 'node:fs';
 import { menuFor } from '../src/workspace.js';
 
@@ -138,4 +138,17 @@ test('one model for both widths (M41): same input, same result, closed sections 
 test('the side menu has no media query: the width is decided by menuWidth alone', () => {
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   for (const line of css.split('\n').filter((l) => l.includes('@media'))) assert.doesNotMatch(line, /\.ws(-menu|-sec|-label)?[ .:{>,]/, line);
+});
+
+// Spec 241
+test('closedExcept: only the section of the page is open, and a flip opens or closes one', () => {
+  const m = [{ key: 'play', items: [{ key: 'overview' }, { key: 'plan', external: true }] }, { key: 'account', items: [{ key: 'gear' }] }, { key: 'progress', items: [{ key: 'plan' }] }];
+  assert.deepEqual(closedExcept(m, 'gear'), ['play', 'progress']);
+  assert.deepEqual(closedExcept(m, 'plan'), ['play', 'account'], 'an external link does not own the page');
+  assert.deepEqual(closedExcept(m, 'gear', ['play']), ['progress'], 'opened by hand');
+  assert.deepEqual(closedExcept(m, 'gear', ['account']), ['play', 'account', 'progress'], 'closed by hand');
+  assert.deepEqual(closedExcept(m, 'gone'), ['account', 'progress'], 'unknown page: the first section');
+  assert.deepEqual(closedExcept(m, 'gear', null), ['play', 'progress']);
+  assert.deepEqual(closedExcept([], 'gear'), []);
+  assert.deepEqual(closedExcept(null, 'gear'), []);
 });

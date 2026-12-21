@@ -12,13 +12,13 @@ const quick = changes => render('../../src/pages/Overview.jsx', { ...props, ...c
 const links = html => [...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m => m[1]);
 const roster = '#/game/fixture/characters/roster';
 
-test('only Rich Now with roster support shows shortcuts next to the mode selector', async () => {
+test('only Rich Now with roster support shows shortcuts', async () => {
   const page = (mode, view = 'now', feats = ['characters']) => render('../../src/pages/Overview.jsx', {
     game: { id: 'fixture', genre: 'gacha' }, mod, feats, view, list: [], owned: props.owned, menu: [],
     state: { settings: { overviewMode: { fixture: mode } }, pins: props.pins },
   });
   const rich = await page('rich');
-  assert.match(rich, /class="ov-bar".*Quick access.*Overview layout/);
+  assert.match(rich, /class="ov-quick".*Quick access/);
   assert.equal(links(rich)[0], '#/game/fixture/characters/e');
   assert.doesNotMatch(await page('compact'), /Quick access/);
   assert.doesNotMatch(await page('rich', 'week'), /Quick access/);
@@ -45,4 +45,21 @@ test('short rosters have no placeholders and roster-only games never link to det
     assert.doesNotMatch(only, /<img\b|placeholder|class="ph"/);
   }
   assert.equal(await quick({ mod: null }), '');
+});
+
+// Spec 241
+test('the mode selector marks the saved mode of this game', async () => {
+  const draw = (overviewMode) => render('../../src/pages/Overview.jsx', { gameId: 'fixture', state: { settings: { overviewMode } } }, 'OverviewMode');
+  assert.match(await draw({ fixture: 'compact' }), /aria-pressed="true">Compact<.*aria-pressed="false">Rich</);
+  assert.match(await draw({ fixture: 'rich', other: 'compact' }), /aria-pressed="false">Compact<.*aria-pressed="true">Rich</);
+});
+
+test('key numbers are one row, with a rest chip and nothing at all without numbers', async () => {
+  const draw = (keys) => render('../../src/pages/Overview.jsx', { keys }, 'KeyNumbers');
+  const html = await draw([{ key: 'a', label: 'Characters', value: '13' }, { key: 'b', label: 'Daily streak', value: '4 days', rest: true }]);
+  assert.equal((html.match(/class="statbar kpis/g) || []).length, 1);
+  assert.equal((html.match(/class="stat"/g) || []).length, 2);
+  assert.ok(html.includes('Rest day today'));
+  assert.ok(!html.includes('widget'));
+  assert.equal(await draw([]), '');
 });

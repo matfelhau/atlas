@@ -39,6 +39,15 @@ export function toggleSection(menu, closed, key) {
   return keys.filter((k) => shut.has(k));
 }
 
+// Game pages (spec 241): only the section of the current page is open. `flipped` holds the sections the player opened or
+// closed on this page; it is not saved, so the next page starts tidy again. Returns closed keys, in menu order.
+export function closedExcept(menu, current, flipped = []) {
+  const flip = new Set(Array.isArray(flipped) ? flipped : []);
+  const list = Array.isArray(menu) ? menu : [];
+  const home = list.find((s) => (s.items || []).some((it) => it.key === current && !it.external))?.key ?? list[0]?.key;
+  return list.map((s) => s.key).filter((k) => (k === home) === flip.has(k));
+}
+
 // Tallest the menu may be so its bottom edge keeps `pad` px above the bottom of the page area.
 export function menuMaxHeight({ viewport, top, pad = 12, min = 120 } = {}) {
   if (![viewport, top, pad].every(Number.isFinite)) return min;

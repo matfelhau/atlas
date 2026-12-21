@@ -20,6 +20,42 @@ export function StaminaFields({ g, form, setForm }) {
   );
 }
 
+// The whole form, used by the strip and by Resources on a game's Overview. on = { save, clear, cancel, setForm }.
+export function StaminaForm({ g, form, ok = false, hasEntry = false, disabled = false, on = {} }) {
+  return (
+    <form className="stamina-form" onSubmit={(e) => { e.preventDefault(); if (canSubmit(disabled, ok)) on.save?.(g); }}>
+      <StaminaFields g={g} form={form} setForm={on.setForm || (() => {})} />
+      <button className="btn primary small" type="submit" disabled={disabled || !ok}>Save</button>
+      {hasEntry && <button className="btn small" type="button" disabled={disabled} onClick={() => on.clear?.(g)}>Clear</button>}
+      <button className="btn ghost small" type="button" onClick={() => on.cancel?.()}>Cancel</button>
+    </form>
+  );
+}
+
+// Which game is being edited, the typed values and the handlers. Example values never prefill the form.
+export function useStaminaEdit(state, setStamina, disabled = false) {
+  const [edit, setEdit] = useState(null);
+  const [form, setForm] = useState({ value: '', clock: '', reserve: '' });
+  const now = Date.now();
+  const game = (state.games || []).find((g) => g.id === edit && g.stamina) || null;
+  const demo = state.staminaDemo || [];
+  const ok = !!game && !!fromForm(form.value, form.clock, now, game.stamina, form.reserve);
+  const on = {
+    setForm,
+    open: (g) => { setForm(formDefaults(state.stamina?.[g.id], demo.includes(g.id), now)); setEdit(g.id); },
+    save: (g) => {
+      if (disabled) return;
+      const v = fromForm(form.value, form.clock, now, g.stamina, form.reserve);
+      if (!v) return;
+      setStamina(g.id, v);
+      setEdit(null);
+    },
+    clear: (g) => { setStamina(g.id, null); setEdit(null); },
+    cancel: () => setEdit(null),
+  };
+  return { edit: game ? openEdit(edit, disabled) : null, form, ok, hasEntry: !!(game && state.stamina?.[game.id]), on };
+}
+
 // Presentasjon: ett kort per spill. on = { open, save, clear, cancel, setForm }.
 export function StaminaStripView({ cards, edit = null, form, ok = false, hasEntry = false, disabled = false, on = {} }) {
   if (!cards.length) return null;
@@ -46,14 +82,7 @@ export function StaminaStripView({ cards, edit = null, form, ok = false, hasEntr
               {!open && c.reserve && (
                 <div className="stamina-sub"><span>{c.reserve.label}</span>{c.reserve.text && <span className={c.reserve.full ? 'down' : ''}>{c.reserve.text}</span>}</div>
               )}
-              {open && (
-                <form className="stamina-form" onSubmit={(e) => { e.preventDefault(); if (canSubmit(disabled, ok)) on.save?.(g); }}>
-                  <StaminaFields g={g} form={form} setForm={on.setForm || (() => {})} />
-                  <button className="btn primary small" type="submit" disabled={disabled || !ok}>Save</button>
-                  {hasEntry && <button className="btn small" type="button" disabled={disabled} onClick={() => on.clear?.(g)}>Clear</button>}
-                  <button className="btn ghost small" type="button" onClick={() => on.cancel?.()}>Cancel</button>
-                </form>
-              )}
+              {open && <StaminaForm g={g} form={form} ok={ok} hasEntry={hasEntry} disabled={disabled} on={on} />}
             </div>
           </section>
         );
@@ -63,26 +92,7 @@ export function StaminaStripView({ cards, edit = null, form, ok = false, hasEntr
 }
 
 export default function StaminaStrip({ state, setStamina, disabled = false }) {
-  const [edit, setEdit] = useState(null);
-  const [form, setForm] = useState({ value: '', clock: '', reserve: '' });
-  const now = Date.now();
-  const cards = staminaStrip(state, now);
-  const card = cards.find((c) => c.game.id === edit);
-  const demo = state.staminaDemo || [];
-  const cfg = card?.game.stamina;
-  const ok = !!card && !!fromForm(form.value, form.clock, now, cfg, form.reserve);
-  const on = {
-    setForm,
-    open: (g) => { setForm(formDefaults(state.stamina?.[g.id], demo.includes(g.id), now)); setEdit(g.id); },
-    save: (g) => {
-      if (disabled) return;
-      const v = fromForm(form.value, form.clock, now, g.stamina, form.reserve);
-      if (!v) return;
-      setStamina(g.id, v);
-      setEdit(null);
-    },
-    clear: (g) => { setStamina(g.id, null); setEdit(null); },
-    cancel: () => setEdit(null),
-  };
-  return <StaminaStripView cards={cards} edit={card ? openEdit(edit, disabled) : null} form={form} ok={ok} hasEntry={!!(card && state.stamina?.[card.game.id])} disabled={disabled} on={on} />;
+  const cards = staminaStrip(state, Date.now());
+  const { edit, form, ok, hasEntry, on } = useStaminaEdit(state, setStamina, disabled);
+  return <StaminaStripView cards={cards} edit={edit} form={form} ok={ok} hasEntry={hasEntry} disabled={disabled} on={on} />;
 }

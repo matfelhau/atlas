@@ -71,14 +71,15 @@ test('overflowing stamina gets the over meter', async () => {
 });
 
 test('no stored stamina, pity or wallet read Unknown, and the note is empty', async () => {
-  const html = await view({});
-  assert.match(html, /Original Resin<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span> <a class="btn small" href="#\/">Set<\/a><\/span>/);
+  const html = await view({}, { stamina: { edit: null, on: {} } });
+  assert.match(html, /Original Resin<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span> <button type="button" class="btn small">Set<\/button><\/span>/);
   assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">—<\/span><\/div><div class="label">of 90 pity/);
   assert.match(html, /Saved<\/span><span><span class="muted" role="img" aria-label="Unknown">—<\/span> <a class="btn small" href="#\/game\/genshin\/pulls\/pity">Add pulls<\/a><\/span>/);
   assert.equal(html.includes('>Unknown<'), false, 'the word Unknown is not visible');
-  assert.equal((html.match(/>Set<\/a>/g) || []).length, 1, 'only the stamina row has Set, the reserve row has no unused action');
+  assert.equal((html.match(/>Set<\/button>/g) || []).length, 1, 'only the stamina row has Set, the reserve row has no unused action');
   assert.equal((html.match(/>Add pulls<\/a>/g) || []).length, 1);
-  assert.match(html, /Resources<span class="w-note"><\/span>/);
+  assert.ok(!/Resources<span[^>]*><span class="w-note">/.test(html), 'nothing seen, no note');
+  assert.ok(!html.includes('>Edit<'), 'Set replaces Edit until there is a number');
   assert.equal(html.includes('0 pulls'), false);
   assert.equal(html.includes('First wishlist target'), false, 'no wishlist, no target row');
 });
@@ -213,4 +214,19 @@ test('Showcase shows a dash, not "Cnull", for builds where constellation was not
 test('Showcase still shows C0 when constellation was read as zero', async () => {
   const html = await view({ ...full, builds: { genshin: { 1: { level: 90, cons: 0 } } } });
   assert.match(html, /Lv\. 90 · C0/);
+});
+
+// Spec 241: stamina is typed on the game's Overview.
+test('Resources: Edit opens the form in place of the number, and only for this game', async () => {
+  const closed = await view(full, { stamina: { edit: null, on: {} } });
+  assert.match(closed, /<button class="btn small" aria-label="Edit Original Resin">Edit<\/button>/);
+  const form = { value: '120', clock: '12:00', reserve: '' };
+  const open = await view(full, { stamina: { edit: 'genshin', form, ok: true, hasEntry: true, on: {} } });
+  assert.match(open, /<form class="stamina-form">/);
+  for (const t of ['Save', 'Clear', 'Cancel']) assert.ok(open.includes(`>${t}</button>`), t);
+  assert.ok(!open.includes('>Edit<'));
+  assert.ok(!open.includes('Full at'), 'the old number is hidden while editing');
+  assert.ok(open.includes('Daily tasks'), 'the checklist rows stay');
+  assert.ok(!(await view(full, { stamina: { edit: 'hsr', form, on: {} } })).includes('<form'));
+  assert.ok(!(await view(full)).includes('>Edit<'), 'read only without handlers');
 });

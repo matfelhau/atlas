@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Stats from './Stats.jsx';
 import OverviewWeek from './OverviewWeek.jsx';
 import VersionDay from './VersionDay.jsx';
@@ -10,6 +10,37 @@ import { versionDayState } from '../versionDay.js';
 import { kpis, nextUp, jumpBack, doFirstRow, modeFor, withMode, MODES, quickCharacters } from '../overview.js';
 
 const LABEL = { compact: 'Compact', rich: 'Rich' };
+
+// Compact or Rich, next to the page title.
+export function OverviewMode({ state, gameId }) {
+  const modes = state.settings?.overviewMode;
+  const mode = modeFor(modes, gameId);
+  const set = (m) => {
+    const next = withMode(modes, gameId, m);
+    if (next) window.atlas.setSetting('overviewMode', next);
+  };
+  return (
+    <div className="seg small" role="group" aria-label="Overview layout">
+      {MODES.map((m) => <button key={m} className={mode === m ? 'on' : ''} aria-pressed={mode === m} onClick={() => set(m)}>{LABEL[m]}</button>)}
+    </div>
+  );
+}
+
+// The key numbers as one row. A value only: details live in the widgets below.
+export function KeyNumbers({ keys }) {
+  if (!keys.length) return null;
+  return (
+    <div className="statbar kpis ov-stats">
+      {keys.map((k) => (
+        <div key={k.key} className="stat">
+          <div className="big">{k.value}</div>
+          <div className="label">{k.label}</div>
+          {k.rest && <span className="chip strong">Rest day today</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function QuickAccess({ gameId, mod, owned, pins }) {
   if (!mod?.characters) return null;
@@ -30,10 +61,10 @@ export function QuickAccess({ gameId, mod, owned, pins }) {
 }
 
 // Spillets Overview: nøkkeltall, Next up, Jump back in, og de tunge widgetene (Stats) etter valgt visning.
-export default function Overview({ game, mod, feats, state, list, owned, menu, setCheck, view }) {
-  const modes = state.settings?.overviewMode;
-  const mode = modeFor(modes, game.id);
+export default function Overview({ game, mod, feats, state, list, owned, menu, setCheck, setStamina, view }) {
+  const mode = modeFor(state.settings?.overviewMode, game.id);
   const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(false); }, [mode]);
   if (view === 'week') return <OverviewWeek key={game.id} game={game} mod={mod} feats={feats} state={state} list={list} />;
   const now = Date.now();
   const life = isLifeSim(game);
@@ -47,35 +78,12 @@ export default function Overview({ game, mod, feats, state, list, owned, menu, s
   const day = feats.includes('versions') ? versionDayState(game, now, state.settings?.dismissedVersion?.[game.id]) : null;
   const first = day ? null : doFirstRow(game, feats, state.updateDay?.[game.id], now, currency);
   const back = jumpBack(menu, state.settings?.lastPage, game.id);
-  const setMode = (m) => {
-    const next = withMode(modes, game.id, m);
-    if (next) window.atlas.setSetting('overviewMode', next);
-    setOpen(false);
-  };
   const heavy = mode === 'rich' || open;
 
   return (
     <div className="ov">
-      <div className="ov-bar">
-        {mode === 'rich' && feats.includes('characters') && (
-          <QuickAccess gameId={game.id} mod={mod} owned={owned} pins={state.pins} />
-        )}
-        <div className="seg small" role="group" aria-label="Overview layout">
-          {MODES.map((m) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{LABEL[m]}</button>)}
-        </div>
-      </div>
-      {keys.length > 0 && (
-        <div className="ov-kpis">
-          {keys.map((k) => (
-            <section key={k.key} className="widget ov-kpi">
-              <div className="big">{k.value}</div>
-              <div className="label">{k.label}</div>
-              {k.rest && <span className="chip strong">Rest day today</span>}
-              {k.note && <span className="muted small">{k.note}</span>}
-            </section>
-          ))}
-        </div>
-      )}
+      {mode === 'rich' && feats.includes('characters') && <QuickAccess gameId={game.id} mod={mod} owned={owned} pins={state.pins} />}
+      <KeyNumbers keys={keys} />
       {day && <VersionDay game={game} mod={mod} state={state} day={day} owned={owned} currency={currency} />}
       {first && (
         <div className="ov-cards one">
@@ -87,7 +95,7 @@ export default function Overview({ game, mod, feats, state, list, owned, menu, s
       )}
       {life
         ? <LifeCards game={game} feats={feats} state={state} list={list} owned={owned} setCheck={setCheck} now={now} />
-        : <AccountCards game={game} mod={mod} feats={feats} state={state} owned={owned} />}
+        : <AccountCards game={game} mod={mod} feats={feats} state={state} owned={owned} setStamina={setStamina} />}
       <div className="ov-cards">
         <section className="widget">
           <div className="w-head">Next up</div>

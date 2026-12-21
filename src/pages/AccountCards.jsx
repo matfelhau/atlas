@@ -4,21 +4,23 @@ import { charHref } from '../character.js';
 import { reserveValue, num } from '../stamina.js';
 import { valueState } from '../missing.js';
 import { StatValue, MissingRow } from '../Missing.jsx';
+import { StaminaForm, useStaminaEdit } from '../StaminaStrip.jsx';
 
 
 // Kontokortene på Overview (#91): Resources, Pulls, Showcase og From your plan. Detaljene (build-id-er og plankostnad)
 // lastes her, på samme måte som Plan og Characters gjør det; selve tegningen ligger i AccountView.
-export default function AccountCards({ game, mod, feats, state, owned }) {
+export default function AccountCards({ game, mod, feats, state, owned, setStamina }) {
+  const stamina = useStaminaEdit(state, setStamina);
   const [details, setDetails] = useState(null);
   useEffect(() => {
     let live = true;
     if (mod?.loadDetails) mod.loadDetails().then((d) => live && setDetails(d)).catch(() => {});
     return () => { live = false; };
   }, [mod]);
-  return <AccountView game={game} mod={mod} feats={feats} state={state} owned={owned} details={details} />;
+  return <AccountView game={game} mod={mod} feats={feats} state={state} owned={owned} details={details} stamina={setStamina ? stamina : null} />;
 }
 
-export function AccountView({ game, mod, feats, state, owned, details = null, now = Date.now() }) {
+export function AccountView({ game, mod, feats, state, owned, details = null, now = Date.now(), stamina = null }) {
   const res = resources(game, state, now);
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));
   const pulls = pullsCard(game, feats, state, state.wishlist?.[game.id] || [], names, now);
@@ -28,7 +30,7 @@ export function AccountView({ game, mod, feats, state, owned, details = null, no
   const enkaOf = (c) => details?.characters?.[c.id]?.enka;
   const show = hasChars ? showcase(mod.characters, state.builds?.[game.id], owned, 5, enkaOf) : [];
   const steps = hasPlan ? fromPlan(mod, state.plan?.[game.id], details, now) : [];
-  const first = [res && <Resources key="r" res={res} />, pulls && <Pulls key="p" game={game} pulls={pulls} rank={game.pulls.ranks?.[5]} />].filter(Boolean);
+  const first = [res && <Resources key="r" game={game} res={res} edit={stamina} />, pulls && <Pulls key="p" game={game} pulls={pulls} rank={game.pulls.ranks?.[5]} />].filter(Boolean);
   const second = [
     hasChars && <Showcase key="s" game={game} mod={mod} rows={show} loaded={loaded} />,
     hasPlan && <Plan key="f" game={game} steps={steps} />,
@@ -41,14 +43,23 @@ export function AccountView({ game, mod, feats, state, owned, details = null, no
   );
 }
 
-function Resources({ res }) {
+// `edit` comes from useStaminaEdit: the values are typed here (spec 241).
+function Resources({ game, res, edit }) {
   const s = res.stamina;
+  const open = !!s && edit?.edit === game.id;
+  const set = s?.current !== null;
   return (
     <section className="widget">
-      <div className="w-head">Resources<span className="w-note">{s?.seen || ''}</span></div>
-      {s && (
+      <div className="w-head">Resources
+        <span className="set-buttons">
+          {s?.seen && <span className="w-note">{s.seen}</span>}
+          {s && set && edit && !open && <button className="btn small" aria-label={`Edit ${s.label}`} onClick={() => edit.on.open(game)}>Edit</button>}
+        </span>
+      </div>
+      {open && <StaminaForm g={game} form={edit.form} ok={edit.ok} hasEntry={edit.hasEntry} on={edit.on} />}
+      {s && !open && (
         <div className="acct-stamina">
-          <MissingRow label={s.label} state={valueState({ value: s.current === null ? null : `${num(s.current)} / ${num(s.max)}` })} action="Set" href="#/" />
+          <MissingRow label={s.label} state={valueState({ value: s.current === null ? null : `${num(s.current)} / ${num(s.max)}` })} action="Set" onAdd={edit ? () => edit.on.open(game) : undefined} />
           <div className={`meter${s.lost ? ' over' : ''}`}><i style={{ width: `${s.pct}%` }} /></div>
           {s.text && <div className="muted small">{s.text}</div>}
           {s.reserve && (
