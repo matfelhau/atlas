@@ -44,21 +44,20 @@ import PatchChanges from './PatchChanges.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
-import { closedExcept, toggleSection } from '../sideMenu.js';
+import { closedExcept, toggleSection, menuBadges } from '../sideMenu.js';
 import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 import { listIsDemo, wishlistReal } from '../wishlistSync.js';
-import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 
-export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setLoadout, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setStamina, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setLoadout, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setStamina, setCooldown, togglePin, waiting, now }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
   const route = resolve([tab, item, sub], game);
   const owned = state.owned[game.id] || [];
-  const counts = { characters: owned.length, teams: state.teams?.[game.id]?.length, plan: state.plan?.[game.id]?.length, scanner: badge(state.review, allConflicts(state.manuals)) };
+  const counts = menuBadges(game, feats, { owned, plan: state.plan?.[game.id], pulls: state.pulls?.[game.id], review: state.review, conflicts: allConflicts(state.manuals), waiting: waiting?.games?.[game.id] }, now);
   const menu = menuFor(game, feats, counts);
   const { item: entry, view, section } = pick(menu, route);
   const current = entry?.key || 'overview';

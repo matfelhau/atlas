@@ -133,7 +133,7 @@ The scales live in `src/design.js` (`FONT_SIZES`, `RADII`, `SPACING`). Change th
 | `.row-btn` | A whole list row you can select (project lists, pick lists). The selected row has `aria-pressed="true"`. Use this instead of a new per-feature row button. |
 | `.tile-btn` | A picture you can click, shared by image grids. Caption below the image, 8 px corners and a visible keyboard focus ring. |
 | `.faded` | Something that exists but is not active (a game on a break, a skipped reveal): 55% opacity, images in greyscale. |
-| `SideMenu` (`.ws-menu`) | Grouped navigation for game pages and Insights above six views. The current link uses `on`. Each item has a 16 px line icon from `src/menuIcons.js`. |
+| `SideMenu` (`.ws-menu`) | Grouped navigation for game pages and Insights above six views. The current link uses `on`. Each item has a 16 px line icon from `src/menuIcons.js`. An item may show one short value in `.ws-count`. `.ws-count.on` (white) is only for what is waiting today. |
 | `.tabs` | Page tabs: muted links, the active one white with a 2 px accent underline. |
 | `.search` / `select.btn` | Text input and dropdown. A dropdown is a `select` with the `.btn` class so it matches the buttons. |
 | `.card` (`.r5` / `.r4`, `.owned`) | Character card. A square portrait on the rarity gradient with the art's bottom-right corner rounded 18 px, an element icon in the top-left and a short name below. **Not owned means greyscale at 0.32 opacity with a dim name**. A click opens the character page. |
