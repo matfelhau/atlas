@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'improved', area: 'Look and feel', text: 'The top bar shows the game and page name when the banner has scrolled away' },
       { type: 'fixed', area: 'Stats and records', text: 'Session timelines and daily totals split play time at your chosen day start, including clock changes' },
       { type: 'fixed', area: 'Settings and data', text: 'Missing reset times show a dash with one explanation per game' },
       { type: 'new', area: 'Home', text: 'Open games and see total play time above your daily tasks on Today' },

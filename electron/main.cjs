@@ -1598,6 +1598,10 @@ async function screenshots() {
     await snap(`shortcuts-${w}`, '#/', w, h);
     await win.webContents.executeJavaScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
     await snap(`menu-char-${w}`, '#/game/genshin/characters', w, h);
+    await win.webContents.executeJavaScript("document.querySelector('.main').scrollTop = 600");
+    await new Promise((r) => setTimeout(r, 300));
+    fs.writeFileSync(path.join(out, `bar-title-${w}.png`), (await win.webContents.capturePage()).toPNG());
+    await win.webContents.executeJavaScript("document.querySelector('.main').scrollTop = 0");
     await win.webContents.executeJavaScript("document.querySelector('.cards .card').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 260 }))");
     await new Promise((r) => setTimeout(r, 300));
     fs.writeFileSync(path.join(out, `menu-char-${w}.png`), (await win.webContents.capturePage()).toPNG());

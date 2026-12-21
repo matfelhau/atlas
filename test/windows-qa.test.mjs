@@ -36,3 +36,22 @@ test('the resize check passes when menu and tab stay selected, and reports a cha
   assert.equal(ok.sizes.length, 3);
   assert.equal((await checkSelectionAcrossResize(make(['Pity']))).length, 3);
 });
+
+// The QA check runs only against the demo roster. Exercise its failure paths without launching a window.
+test('bar title QA detects a stale title, a missing title and a shifted search box', async () => {
+  const { checkBarTitle } = await import('../scripts/qa/navigation.mjs');
+  const run = async (override = {}) => {
+    const page = {
+      setViewportSize: async () => {},
+      evaluate: async (_, top) => ({
+        title: top ? 'Characters' : null, edges: [1, 2, 3, 4], gameVisible: true,
+        ...(top ? override : {}),
+      }),
+    };
+    return checkBarTitle(page, async () => {}, [[1280, 800]]);
+  };
+  assert.deepEqual(await run(), []);
+  for (const override of [{ title: 'Savings' }, { title: null }, { edges: [2, 3, 4, 5] }]) {
+    assert.ok((await run(override)).length > 0);
+  }
+});

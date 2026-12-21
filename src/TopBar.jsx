@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { characterGroups } from './games/index.js';
 import { search, history, visit, move, canBack, canForward, isSearchKey, SHORTCUTS_HREF } from './nav.js';
 import { matchesShortcut } from './shortcuts.js';
+import BarTitle from './BarTitle.jsx';
 import Bell from './Bell.jsx';
 import { runningGames, runningChip } from '../electron/startup.cjs';
 import { pinnedItems, recentItems, searchBoost } from './pins.js';
@@ -10,12 +11,12 @@ import { pinsEnv, charHref } from './pinsEnv.js';
 const MAX = 8;
 
 // Tittellinjen: søk i hele appen (Ctrl+K) og status for tidsmålingen.
-export default function TopBar({ state, scrolled, setInbox }) {
+export default function TopBar({ state, scrolled, title, setInbox }) {
   const playing = runningGames(state.playing, state.games);
 
   return (
     <div className={scrolled ? 'titlebar scrolled' : 'titlebar'}>
-      <span className="bar-fill"><NavButtons /></span>
+      <span className="bar-fill"><NavButtons /><BarTitle title={title} /></span>
       <Search games={state.games} pins={state.pins} />
       <span className="bar-status">
         <Bell inbox={state.inbox} setInbox={setInbox} />

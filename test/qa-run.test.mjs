@@ -30,6 +30,7 @@ function run(t, args, scenario = '', status = 0) {
     export { qaRoot } from ${moduleSpecifier(source('navigation.mjs'))};
     export const clickRail = page => page.trace('rail');
     export const checkSelectionAcrossResize = () => [];
+    export const checkBarTitle = () => [];
   `);
   write('scripts/qa/collection.mjs', 'export const checkCollection = () => [];');
   write('scripts/qa/today-focus.mjs', 'export const profile = { today: true }, checkTodayFocus = () => [];');
