@@ -4,7 +4,7 @@ import { restDays } from '../breaks.js';
 import { uiDate as fmt, shortGame } from '../labels.js';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, dayKey, periodFrom, DAY,
+  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, clock, dayKey, periodFrom, DAY,
 } from '../time.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
@@ -23,7 +23,7 @@ import { format as whenText } from '../stamina.js';
 import { gameOrder, gameRows, orderPending, shownGames, todayCards, widgetState, slimHint } from '../home.js';
 import SlimWidget from '../SlimWidget.jsx';
 import { crossGame, runway, runwayText } from '../savings.js';
-import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
+import { sinceLast, next24Key, streakWarnings, comingList, soonMoreText } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
@@ -237,12 +237,11 @@ export function HomeView({ state, route = [], layoutSync, toggleFavourite, clear
             'today-list': <TodayList state={state} setPass={setPass} setCheck={setCheck} setEvents={setEvents} />,
             welcome: <WelcomeBack state={state} setWelcome={setWelcome} />,
             since: <SinceWidget state={state} onHide={hideToday('since')} />,
-            next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} onHide={hideToday('pins')} />,
             recents: <RecentsWidget state={state} clearRecents={clearRecents} onHide={hideToday('recents')} />,
             status: <StatusLines state={state} toggleFavourite={toggleFavourite} />,
             checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
-            coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
+            coming: <ComingList state={state} games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
             calendar: <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />,
           }} />}
@@ -270,26 +269,6 @@ export function SinceWidget({ state, onHide }) {
           <div key={i.game + i.kind + i.at + i.title} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
             <span className="event-name">{i.title}</span>
             <span className="muted">{fmt(i.at, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-          </div>
-        ))}
-      </div>
-      {r.more > 0 && <div className="muted small">+{r.more} more</div>}
-    </section>
-  );
-}
-
-export function Next24Widget({ state }) {
-  const r = next24(state, Date.now());
-  const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
-  return (
-    <section className="widget">
-      <div className="w-head">Next 24 hours</div>
-      {!r.items.length && <div className="muted small">Nothing scheduled in the next 24 hours.</div>}
-      <div className="events">
-        {r.items.map((i) => (
-          <div key={next24Key(i)} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
-            <span className="event-name">{i.title}</span>
-            <span className="muted">{whenText(i.at, Date.now())}</span>
           </div>
         ))}
       </div>
@@ -509,28 +488,50 @@ function Kpis({ breaks, games, sessions, days: d, next }) {
   );
 }
 
-/* ---------- kommende patcher og bannere ---------- */
+/* ---------- én "Coming up"-liste: neste 24 timer og senere (spec 216) ---------- */
 
-function ComingUp({ games, events }) {
+export function ComingList({ state, games, events }) {
+  const [expanded, setExpanded] = useState(false);
+  const now = Date.now();
+  return <ComingListView data={comingList(state, events, now, { expanded })} games={games} now={now} expanded={expanded} onToggle={() => setExpanded((x) => !x)} />;
+}
+
+export function ComingListView({ data, games, now, expanded, onToggle }) {
   const byId = Object.fromEntries(games.map((g) => [g.id, g]));
-  const list = comingUp(events);
+  const { soon, later } = data;
   return (
-    <section className="widget">
-      <div className="w-head">Coming up</div>
-      {!list.length && <div className="muted small">No updates scheduled.</div>}
-      <div className="events">
-        {list.map((e) => {
-          const g = byId[e.game];
-          const what = eventTitle(e, g);
-          return (
-            <div key={e.game + e.kind + e.day + (e.name || '')} className={`event-row${e.expected ? ' expected' : ''}`} style={{ '--accent': g.accent }}
-              title={e.expected ? 'Expected date' : undefined}>
-              <span className="event-name">{what}</span>
-              <span className="muted">{e.expected ? '~' : ''}{fmt(e.day, { weekday: 'short', day: 'numeric', month: 'short' })}{e.at && !e.expected ? ` · ${clock(e.at)}` : ''}</span>
-            </div>
-          );
-        })}
-      </div>
+    <section className="widget coming-list">
+      <div className="w-head">Coming up<span className="w-note">Soonest first</span></div>
+      {data.empty ? (
+        <div className="empty"><div>Nothing coming up.</div><div className="muted">Updates, banners and resets show up here.</div></div>
+      ) : (
+        <>
+          <div className="check-sub"><span>Next 24 hours</span><span>{soon.total}</span></div>
+          {!soon.rows.length && <div className="muted small">Nothing scheduled in the next 24 hours.</div>}
+          <div className="events">
+            {soon.rows.map((i) => (
+              <div key={next24Key(i)} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
+                <span className="event-name">{i.title}</span>
+                <span className="muted">{whenText(i.at, now)}</span>
+              </div>
+            ))}
+          </div>
+          {(soon.more > 0 || (expanded && soon.total > 5)) && (
+            <button type="button" className="text-btn" aria-expanded={expanded} onClick={onToggle}>{expanded ? 'Show fewer' : soonMoreText(soon.more)}</button>
+          )}
+          <div className="check-sub"><span>Later</span></div>
+          {!later.length && <div className="muted small">No updates scheduled.</div>}
+          <div className="events">
+            {later.map((e) => (
+              <div key={e.game + e.kind + e.day + (e.name || '')} className={`event-row${e.expected ? ' expected' : ''}`} style={{ '--accent': byId[e.game]?.accent }}
+                title={e.expected ? 'Expected date' : undefined}>
+                <span className="event-name">{eventTitle(e, byId[e.game])}{e.expected && <><br /><span className="muted small">Expected date</span></>}</span>
+                <span className="muted">{e.expected ? '~' : ''}{fmt(e.day, { weekday: 'short', day: 'numeric', month: 'short' })}{e.at && !e.expected ? ` · ${clock(e.at)}` : ''}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }

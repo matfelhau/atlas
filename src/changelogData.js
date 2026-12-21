@@ -15,6 +15,8 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Home', text: 'Hide empty cards for pinned characters, recent pages and updates since your last visit on Today' },
+      { type: 'fixed', area: 'Settings and data', text: 'Restore a backup says "No backups yet" instead of showing an empty menu' },
+      { type: 'improved', area: 'Look and feel', text: 'The month picker in Reports and the pickers in Compare play time look like every other menu' },
       { type: 'fixed', area: 'Stats and records', text: 'Session timelines and daily totals split play time at your chosen day start, including clock changes' },
       { type: 'fixed', area: 'Settings and data', text: 'Missing reset times show a dash with one explanation per game' },
       { type: 'new', area: 'Home', text: 'Open games and see total play time above your daily tasks on Today' },
@@ -30,6 +32,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Look and feel', text: 'Side menu items have small icons' },
       { type: 'improved', area: 'Games', text: 'The side menu always fits the window: close sections you do not use, and it scrolls on its own' },
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
+      { type: 'improved', area: 'Home', text: 'Coming up on Home merges the next 24 hours and later dates, and keeps the most urgent event deadline in view' },
       { type: 'improved', area: 'Home', text: 'Home Today has a wide main column and a narrow side column, so tall widgets no longer leave empty gaps' },
       { type: 'improved', area: 'Home', text: 'Favourite stars are on the Games list on Home, and the Favourite games widget is gone' },
       { type: 'improved', area: 'Games', text: 'Stamina moves to a slim strip at the top of Home, one small card per game' },

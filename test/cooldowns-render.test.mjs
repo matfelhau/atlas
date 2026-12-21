@@ -23,13 +23,15 @@ const props = { game, cooldowns: {}, checks: {}, demo: false, scannerOn: true, n
 const sections = (html) => html.split('<section').slice(1);
 
 test('Home keeps separate React keys for matching garden timer rows', async () => {
-  const { Next24Widget } = await import('../src/pages/Home.jsx');
+  const { ComingListView } = await import('../src/pages/Home.jsx');
+  const { comingList } = await import('../src/today.js');
   const games = [{ id: 'p', short: 'Planet', cooldowns: [{ id: 'c', name: 'Crops', own: true }] }];
   const now = Date.now();
   const list = [now - 1, now].map(at => ({ at, readyAt: now + H, label: 'Plot', src: 'manual' }));
-  const view = Next24Widget({ state: { games, cooldowns: { p: { c: { list } } } } });
-  const events = view.props.children.find(child => child?.props?.className === 'events');
-  const rows = events.props.children;
+  const data = comingList({ games, cooldowns: { p: { c: { list } } } }, [], now);
+  const view = ComingListView({ data, games, now, expanded: false, onToggle() {} });
+  const body = view.props.children.find(child => child?.props?.children?.some?.(c => c?.props?.className === 'events'));
+  const rows = body.props.children.find(child => child?.props?.className === 'events').props.children;
   assert.equal(rows.length, 2);
   assert.notEqual(rows[0].key, rows[1].key);
 });

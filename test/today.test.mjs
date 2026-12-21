@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Oslo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sinceLast, next24, streakWarnings, lastOpened, WINDOW } from '../src/today.js';
+import { sinceLast, next24, streakWarnings, lastOpened, urgentAction, comingList, soonMoreText, WINDOW } from '../src/today.js';
 
 const H = 3_600_000;
 const DAY = 24 * H;
@@ -284,4 +284,113 @@ test('Next 24 hours includes only running own timers through the window end', ()
   const games = [{ id: 'p', short: 'Petit Planet', cooldowns: [{ id: 'c', name: 'Crops', own: true }] }];
   const list = [0, H, DAY, DAY + 1].map((ms, i) => ({ at: now - i, readyAt: now + ms, label: i === 1 ? 'Plot 1' : '', src: 'manual' }));
   assert.deepEqual(cdItems(st({ games, cooldowns: { p: { c: { list } } } })).map(x => x.title), ['Petit Planet Plot 1 ready', 'Petit Planet Crops ready']);
+});
+
+/* ---------- Coming up (spec 216) ---------- */
+
+// Manuelle events med frister for ett spill: [name, end, { claim, shop, left, claimed }]
+const userEvents = (rows) => ({
+  manual: rows.map(([name, end], i) => ({ id: `m-${i}`, name, end, reward: 5 })),
+  claimed: rows.flatMap(([, , o = {}], i) => (o.claimed ? [`m-${i}`] : [])),
+  rewards: {},
+  deadlines: Object.fromEntries(rows.flatMap(([name, end, o = {}], i) => (o.claim || o.shop
+    ? [[`m-${i}`, { name, end, ...(o.claim ? { claim: o.claim } : {}), ...(o.shop ? { shop: o.shop } : {}), ...(o.left ? { left: o.left } : {}) }]] : []))),
+});
+const withEvents = (rows, extra = {}) => st({ games: [B], events: { b: userEvents(rows) }, ...extra });
+const starts = (n) => ({ b: Array.from({ length: n }, (_, i) => ({ name: `B${i + 1}`, start: now + (i + 1) * H, end: at(31) })) });
+const titles = (list) => list.soon.rows.map((i) => i.title);
+
+test('urgentAction: play, claim and shop stages inside 24 hours', () => {
+  assert.deepEqual(urgentAction(withEvents([['Fest', now + 5 * H]]), now), { game: 'b', kind: 'event-end', at: now + 5 * H, title: 'Fest ends' });
+  assert.deepEqual(urgentAction(withEvents([['Fest', now - H, { claim: now + 3 * H }]]), now), { game: 'b', kind: 'claim', at: now + 3 * H, title: 'Fest rewards claim ends' });
+  assert.deepEqual(urgentAction(withEvents([['Fest', now - H, { shop: now + 2 * H, left: 'yes' }]]), now), { game: 'b', kind: 'shop', at: now + 2 * H, title: 'Fest shop closes' });
+  assert.equal(urgentAction(withEvents([['Edge', now + WINDOW]]), now).at, now + WINDOW);
+});
+
+test('urgentAction: nothing for Unknown currency, claimed reward, far deadline or no events', () => {
+  assert.equal(urgentAction(withEvents([['Fest', now - H, { shop: now + 2 * H }]]), now), null);
+  assert.equal(urgentAction(withEvents([['Fest', now - H, { claim: now + 3 * H, claimed: true }]]), now), null);
+  assert.equal(urgentAction(withEvents([['Fest', now - H, { claim: now + 25 * H }]]), now), null);
+  assert.equal(urgentAction(withEvents([]), now), null);
+  for (const bad of [null, undefined, {}, { games: 'x' }]) assert.equal(urgentAction(bad, now), null);
+});
+
+test('urgentAction: earliest wins across games, ties go by game order then name', () => {
+  const two = (g, a, b) => st({ games: g, events: { g: userEvents(a), b: userEvents(b) } });
+  assert.equal(urgentAction(two([G, B], [['Late', now + 4 * H]], [['Soon', now + 3 * H]]), now).title, 'Soon ends');
+  assert.equal(urgentAction(two([G, B], [['Zed', now + 3 * H]], [['Alpha', now + 3 * H]]), now).title, 'Zed ends');
+  assert.equal(urgentAction(two([B, G], [['Zed', now + 3 * H]], [['Alpha', now + 3 * H]]), now).title, 'Alpha ends');
+  assert.equal(urgentAction(withEvents([['Zed', now + 3 * H], ['Alpha', now + 3 * H]]), now).title, 'Alpha ends');
+});
+
+test('comingList: five or fewer show all, seven show five and the rest when expanded', () => {
+  const five = comingList(st({ games: [B], banners: starts(5) }), [], now);
+  assert.equal(five.soon.rows.length, 5);
+  assert.deepEqual([five.soon.more, five.soon.total, five.empty], [0, 5, false]);
+  const s = st({ games: [B], banners: starts(7) });
+  const short = comingList(s, [], now);
+  assert.deepEqual([short.soon.rows.length, short.soon.more, short.soon.total], [5, 2, 7]);
+  const all = comingList(s, [], now, { expanded: true });
+  assert.deepEqual([all.soon.rows.length, all.soon.more, all.soon.total], [7, 0, 7]);
+});
+
+test('comingList: the most urgent action takes the fifth place when it would be hidden', () => {
+  const s = withEvents([['Fest', now - H, { claim: now + 10 * H }]], { banners: starts(6) });
+  const r = comingList(s, [], now);
+  assert.deepEqual(titles(r), ['B1 banner starts', 'B2 banner starts', 'B3 banner starts', 'B4 banner starts', 'Fest rewards claim ends']);
+  assert.deepEqual([r.soon.total, r.soon.more], [7, 2]);
+  assert.deepEqual(titles(comingList(s, [], now, { expanded: true })).slice(4), ['B5 banner starts', 'B6 banner starts', 'Fest rewards claim ends']);
+  const shop = comingList(withEvents([['Fest', now - H, { shop: now + 10 * H, left: 'yes' }]], { banners: starts(6) }), [], now);
+  assert.equal(titles(shop)[4], 'Fest shop closes');
+  for (const o of [{ shop: now + 10 * H }, { claim: now + 10 * H, claimed: true }]) {
+    assert.equal(titles(comingList(withEvents([['Fest', now - H, o]], { banners: starts(6) }), [], now))[4], 'B5 banner starts');
+  }
+});
+
+test('comingList: an action already among the first five changes nothing', () => {
+  const r = comingList(withEvents([['Fest', now - H, { claim: now + 90 * 60_000 }]], { banners: starts(6) }), [], now);
+  assert.deepEqual(titles(r), ['B1 banner starts', 'Fest rewards claim ends', 'B2 banner starts', 'B3 banner starts', 'B4 banner starts']);
+});
+
+test('comingList: an action without a next24 row is added once and counted', () => {
+  // Et event kilden har sluppet, med lagret frist, men fortsatt i spill: next24 har ingen "ends"-rad for det.
+  const events = { b: { manual: [], claimed: [], rewards: {}, deadlines: { gone: { name: 'Gone', end: now + 10 * H, claim: now + 48 * H } } } };
+  const s = st({ games: [B], events, banners: starts(6) });
+  assert.equal(next24(s, now).items.some((i) => i.title === 'Gone ends'), false);
+  const r = comingList(s, [], now);
+  assert.equal(titles(r)[4], 'Gone ends');
+  assert.equal(r.soon.total, 7);
+  assert.equal(comingList(s, [], now, { expanded: true }).soon.rows.filter((i) => i.title === 'Gone ends').length, 1);
+});
+
+test('comingList: an event without a typed claim deadline gives no claim row', () => {
+  const r = comingList(withEvents([['Fest', now - H]]), [], now);
+  assert.equal(r.soon.total, 0);
+  assert.equal(r.empty, true);
+});
+
+test('comingList later: timed events inside 24 hours drop, expected and day-only stay, at most four', () => {
+  const ev = (kind, day, o = {}) => ({ game: 'b', kind, day, name: kind + day, ...o });
+  const near = [ev('update', at(19), { at: now + 10 * H }), ev('update', at(18), { at: now - H })];
+  assert.deepEqual(comingList(st(), near, now).later, []);
+  assert.equal(comingList(st(), [ev('update', at(18), { at: now + H, expected: true })], now).later.length, 1);
+  assert.equal(comingList(st(), [ev('phase2', at(19))], now).later.length, 1);
+  assert.equal(comingList(st(), [ev('update', at(22), { at: now + WINDOW + 1 })], now).later.length, 1);
+  const many = [20, 21, 22, 23, 24].map((d) => ev('update', at(d))).concat([25, 26].map((d) => ev('reset', at(d))));
+  const later = comingList(st(), many, now).later;
+  assert.deepEqual(later.map((e) => e.kind), ['update', 'update', 'update', 'reset']);
+  assert.doesNotThrow(() => comingList(null, 'x', now));
+});
+
+test('comingList: empty only when both parts are empty', () => {
+  const none = st({ games: [B] });
+  assert.equal(comingList(none, [], now).empty, true);
+  assert.equal(comingList(none, undefined, now).empty, true);
+  assert.equal(comingList(none, [{ game: 'b', kind: 'update', day: at(22) }], now).empty, false);
+  assert.equal(comingList(st({ games: [B], banners: starts(1) }), [], now).empty, false);
+});
+
+test('soonMoreText', () => {
+  assert.equal(soonMoreText(1), 'Show 1 more in the next 24 hours');
+  assert.equal(soonMoreText(2), 'Show 2 more in the next 24 hours');
 });
