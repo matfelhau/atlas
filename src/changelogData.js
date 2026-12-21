@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'improved', area: 'Settings and data', text: 'The Demo label on a sample game sits by its name instead of among the buttons' },
       { type: 'fixed', area: 'Settings and data', text: 'Restore a backup says "No backups yet" instead of showing an empty menu' },
       { type: 'improved', area: 'Look and feel', text: 'The month picker in Reports and the pickers in Compare play time look like every other menu' },
       { type: 'fixed', area: 'Stats and records', text: 'Session timelines and daily totals split play time at your chosen day start, including clock changes' },

@@ -100,6 +100,8 @@ test('demo row: plain Demo chip and disabled Edit and Remove', async () => {
   const html = await render(page, { state });
   assert.match(html, /Hearthgrove Valley/);
   assert.match(html, /<span class="chip">Demo<\/span>/);
+  assert.match(html, /<div class="set-title"><span class="set-game">.*?<\/span><span class="chip">Demo<\/span><\/div>/, 'the chip sits by the name, not among the buttons');
+  assert.doesNotMatch(html, /class="set-buttons"><span/);
   assert.match(html, /<button class="btn small" disabled="">Edit<\/button>/);
   assert.match(html, /<button class="btn small danger" disabled="">Remove<\/button>/);
   assert.match(html, /<span class="w-note">0 of 50<\/span>/, 'the demo game does not count');
