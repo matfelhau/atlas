@@ -88,6 +88,8 @@ export default function EventRewards({ games, state, setEvents }) {
   const left = remainingReward(claimable(list, now));
   const risk = atStake(claimable(list, now), now);
   const server = (e) => serverNote(byId[e.game], state.settings?.gameServers);
+  // +N opens the same Deadlines mode as Edit (one form at a time): it closes Add event, and Done closes it again.
+  const openFold = (id) => { setEdit(false); setDeadlines(true); setPanel(panel === id ? null : id); };
 
   const save = (id, fn) => { const e = all.find((x) => x.id === id); if (e) setEvents(e.game, fn(state.events?.[e.game])); };
   const add = () => {
@@ -119,7 +121,7 @@ export default function EventRewards({ games, state, setEvents }) {
               {shortParts(e, now, server(e)).hidden > 0 && <span className="evr-short">
                 {shortParts(e, now, server(e)).first && <><Part p={shortParts(e, now, server(e)).first} />{' \u00B7 '}</>}
                 <button className="text-btn" aria-expanded={panel === e.id} aria-label={`All deadlines for ${e.name}: ${endText(e, now, server(e))}`}
-                  onClick={() => setPanel(panel === e.id ? null : e.id)}>{`+${shortParts(e, now, server(e)).hidden}`}</button>
+                  onClick={() => openFold(e.id)}>{`+${shortParts(e, now, server(e)).hidden}`}</button>
               </span>}
               {nextAction(e, now).stage === 'check' && <span className="chip">Check shop</span>}
               {nextAction(e, now).stage === 'shop' && <span className="chip">Currency left</span>}</span>
