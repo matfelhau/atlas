@@ -231,6 +231,7 @@ button.card { width: 100%; border: 0; color: inherit; font: inherit; cursor: poi
 .stats { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
 .side, .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; }
+.widget.slim { padding: 6px 12px 8px; }
 .w-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px; }
 .w-head, .w-title {
   font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--head); }
@@ -415,6 +416,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .checkin-widget .set-row { flex-wrap: wrap; row-gap: 8px; }
 .checkin-widget .set-row > :first-child { flex: 1 1 180px; min-width: 0; }
 .checkin-widget .set-buttons { flex: none; white-space: nowrap; }
+.checkin-widget .set-title .muted { font-weight: 400; }
 .set-game { display: inline-flex; align-items: center; gap: 10px; }
 .set-game img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
 .toggle { width: 40px; height: 22px; border-radius: 12px; background: var(--track); position: relative; transition: background .15s; }
@@ -948,7 +950,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* Event rewards (kort på Library) */
 .event-rewards .events { display: grid; gap: 6px; margin-top: 10px; }
-.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 72px auto auto; gap: 0 10px; padding-block: 6px; }
+.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 56px auto auto; gap: 0 10px; padding-block: 6px; }
 /* Navn over sluttdato, så navnet ikke klemmes i et smalt panel; felt og knapper står ved siden av begge. */
 .event-rewards .evr > .event-name { grid-column: 1; grid-row: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-rewards .evr > .evr-end { grid-column: 1; grid-row: 2; }
@@ -962,9 +964,17 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .event-rewards .evr-dl-value .search { height: 28px; width: auto; }
 .event-rewards .w-foot .btn { white-space: nowrap; }
 .event-rewards .evr.done { opacity: .55; }
-.event-rewards .evr .btn { padding: 4px 12px; font-size: 12px; }
+.event-rewards .evr .btn { padding: 4px 10px; font-size: 12px; }
 .event-rewards .evr .search.num { height: 28px; }
 .event-rewards .evr-end { font-size: 12px; }
+/* Narrow column (QA 21.12): the soonest deadline and a +N button instead of the full line. */
+.event-rewards { container-type: inline-size; }
+.event-rewards .evr-short { display: none; }
+.event-rewards .evr-short .text-btn { display: inline; width: auto; font-size: 12px; line-height: 16px; padding: 0; }
+@container (max-width: 560px) {
+  .event-rewards .evr-short { display: inline; }
+  .event-rewards .evr-full:has(+ .evr-short) { display: none; }
+}
 .event-rewards .w-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .event-rewards .evr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 /* ---------- Pulls: pity på tvers av spill ---------- */
