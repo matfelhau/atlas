@@ -38,7 +38,7 @@ process.on('uncaughtException', async (e) => { console.error(e); await Promise.a
 // Rydd opp datamappene fra denne kjøringen når prosessen avsluttes, også etter en feil (#480).
 process.on('exit', () => { for (const dir of homes) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); });
 
-async function launch({ data } = {}) {
+async function launch({ data, demoHome = false } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-qa-'));
   homes.push(home);
   if (data) fs.writeFileSync(path.join(home, 'atlas-data.json'), JSON.stringify(data));
@@ -56,7 +56,7 @@ async function launch({ data } = {}) {
   await page.waitForSelector('.rail', { timeout: 30_000 });
   const startupMs = Date.now() - t0;
   await page.setViewportSize({ width: BASE_WIDTH, height: 800 });
-  return { app, page, errors, startupMs };
+  return { app, page, errors, startupMs, demoHome };
 }
 
 const go = async (page, hash) => {
@@ -124,7 +124,27 @@ async function widthIssues(page, hash, found) {
   return out;
 }
 
-async function crawl({ page, errors }, { shots, widths, archive } = {}) {
+// Spec 218: the pinned card can be below the fold in the regular Home shot.
+async function checkSlimPins(page, shots) {
+  const card = page.locator('.home-cols [data-id="pins"] > .widget.slim');
+  if (!await card.isVisible()) {
+    // The comparison build in --app may predate slim cards.
+    if (argApp && !want('--smoke')) return [];
+    return [{ kind: 'slim-pins', hash: '#/', detail: 'Expected a visible slim Pinned characters card in demo data' }];
+  }
+  if (shots) {
+    const main = page.locator('main.main');
+    const top = await main.evaluate(el => el.scrollTop);
+    try {
+      await card.screenshot({ path: path.join(shots, 'home_pins_slim.png') });
+    } finally {
+      await main.evaluate((el, y) => { el.scrollTop = y; }, top);
+    }
+  }
+  return [];
+}
+
+async function crawl({ page, errors, demoHome }, { shots, widths, archive } = {}) {
   const seen = new Set(); const queued = new Set(['home']); const queue = ['#/']; const issues = []; const visited = [];
   while (queue.length && visited.length < MAX_PAGES) {
     const hash = queue.shift(); seen.add(routeKey(hash));
@@ -136,6 +156,7 @@ async function crawl({ page, errors }, { shots, widths, archive } = {}) {
     visited.push(hash);
     if (archive) archive.rows.push(await capture(page, archive.dir, hash, archive));
     if (shots) await page.screenshot({ path: path.join(shots, `${shotName(hash)}.png`) });
+    if (demoHome && hash === '#/') section('Pinned characters in demo Home', await checkSlimPins(page, shots), true);
     if (shots && hash === '#/') { await smallShot(page, shots); await busyShot(page, shots); }
     if (widths) issues.push(...await widthIssues(page, hash, here));
     if (widths && hash === '#/') issues.push(...await oneColumnCheck(page, hash));
@@ -202,7 +223,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 
 if (want('--smoke') || want('--perf') || want('--a11y') || shots) {
   // Første start: standardinnstillinger (demo-data på).
-  const s = await launch();
+  const s = await launch({ demoHome: true });
   if (want('--perf')) {
     const metrics = await s.app.evaluate(({ app }) => app.getAppMetrics());
     const memoryMB = metrics.reduce((n, m) => n + (m.memory?.workingSetSize || 0), 0) / 1024;
