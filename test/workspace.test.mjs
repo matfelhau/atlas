@@ -464,3 +464,14 @@ test('a gacha game with journal and goals but no pulls has only Play and Progres
   assert.deepEqual(m.map((s) => s.key), ['play', 'progress']);
   assert.ok(!m.some((s) => ['account', 'pulls'].includes(s.key)));
 });
+
+test('Book days follows Plan under Progress, named by the game, only with the feature', () => {
+  const game = { id: 'genshin', genre: 'gacha', farmDays: { label: 'Book days' } };
+  const progress = (g, feats) => menuFor(g, feats).find((s) => s.key === 'progress').items;
+  const items = progress(game, ['plan', 'farm-days', 'endgame']);
+  assert.deepEqual(items.map((i) => i.key), ['plan', 'farm-days', 'endgame']);
+  assert.deepEqual(items[1], { key: 'farm-days', label: 'Book days', href: '#/game/genshin/farm-days', views: [], icon: 'clock' });
+  assert.deepEqual(items[0].views, progress(game, ['plan'])[0].views);
+  assert.ok(!progress(game, ['plan']).some((i) => i.key === 'farm-days'));
+  assert.equal(progress({ id: 'x', genre: 'gacha' }, ['farm-days'])[0].label, 'Farm days');
+});

@@ -6,21 +6,24 @@ import { valueState, REASON } from '../missing.js';
 import { Dash, StatValue, PanelNote } from '../Missing.jsx';
 import { commissionsView, passView, confLevel, CONF_LABEL, readText } from '../dailyRead.js';
 import { cards, readyText, confirmedText, parseReady, LABEL_MAX, MAX_LENGTH, OWN_MAX } from '../cooldowns.js';
+import { FarmToday } from './FarmDays.jsx';
 
 // Play › Today: Cooldowns (docs/specs/126.md) over Realm currency (docs/specs/120.md). Hver del vises bare for spill som har den.
 // Realm har ingen inntasting (alt kommer fra teapot-skjermene skanneren leser); Cooldowns bekreftes med ett klikk.
-export default function GameToday({ game, realm, cooldowns, checks, demo, scannerOn, setCooldown, daily, resolve }) {
-  return <Today game={game} daily={daily} resolve={resolve} entry={demo ? null : realm?.[game.id]} cooldowns={cooldowns?.[game.id]} checks={checks} setCooldown={setCooldown} demo={!!demo} scannerOn={!!scannerOn} now={Date.now()} />;
+export default function GameToday({ game, realm, cooldowns, checks, demo, scannerOn, setCooldown, daily, resolve, mod, feats, plan }) {
+  const top = feats?.includes('farm-days') ? <FarmToday game={game} mod={mod} plan={plan} /> : null;
+  return <Today top={top} game={game} daily={daily} resolve={resolve} entry={demo ? null : realm?.[game.id]} cooldowns={cooldowns?.[game.id]} checks={checks} setCooldown={setCooldown} demo={!!demo} scannerOn={!!scannerOn} now={Date.now()} />;
 }
 
 // Selve siden, uten datalasting (render-test i test/realm-render.test.mjs og test/cooldowns-render.test.mjs).
-export function Today({ game, entry, cooldowns, checks, setCooldown, demo, scannerOn, now, daily, resolve }) {
+export function Today({ top, game, entry, cooldowns, checks, setCooldown, demo, scannerOn, now, daily, resolve }) {
   const hasCooldowns = !!game?.cooldowns?.length;
   if (!game?.realm && !hasCooldowns && !game?.daily) {
     return <div className="empty"><span className="muted">Nothing to show for this game yet.</span></div>;
   }
   return (
     <div className="realm">
+      {top}
       {hasCooldowns && <Cooldowns game={game} entries={cooldowns} checks={checks} setCooldown={setCooldown} now={now} />}
       {game.daily && <CommissionsCard game={game} entry={daily} scannerOn={scannerOn} now={now} resolve={resolve} />}
       {game.daily && <PassCard game={game} entry={daily} scannerOn={scannerOn} now={now} resolve={resolve} />}

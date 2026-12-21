@@ -55,6 +55,7 @@ const TEMPLATES = {
         { key: 'bag', label: 'Bag', needs: 'bag' },
         { key: 'waste', label: 'Wasted resin', needs: 'waste' },
       ] },
+      { key: 'farm-days', label: 'Farm days', labelFrom: 'farmDays', needs: 'farm-days' },
       { key: 'endgame', label: 'Endgame', needs: 'endgame' },
       { key: 'mode-runs', label: 'Runs', labelFrom: 'modeRuns', needs: 'mode-runs' },
       { key: 'achievements', label: 'Achievements', needs: 'achievements' },
@@ -110,6 +111,7 @@ const base = (game) => `#/game/${game.id}`;
 function menuLabel(game, entry) {
   if (entry.labelFrom === 'ranks') return game.ranks?.plural ?? entry.label;
   if (entry.labelFrom === 'modeRuns') return game.modeRuns?.label ?? entry.label;
+  if (entry.labelFrom === 'farmDays') return game.farmDays?.label ?? entry.label;
   return entry.label;
 }
 

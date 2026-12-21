@@ -41,7 +41,7 @@ export const PAGE_ICONS = Object.freeze({
   overview: 'grid', today: 'sun', versions: 'lines', journal: 'calendar', gallery: 'image', characters: 'person', teams: 'people',
   gear: 'shield', collection: 'box', codex: 'book', scanner: 'scan', pulls: 'star', plan: 'checklist', endgame: 'hexagon',
   'mode-runs': 'flag', achievements: 'medal', exploration: 'compass', 'hall-of-fame': 'trophy', board: 'columns',
-  'home-journal': 'home', collections: 'layers',
+  'home-journal': 'home', collections: 'layers', 'farm-days': 'clock',
 });
 
 // Insights view key -> icon name.
