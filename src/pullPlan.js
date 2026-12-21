@@ -1,7 +1,7 @@
 // Pure model for the Banner plan view (#186, shared with #188 and #173): two banners, one pull budget.
 // Worst cases come from the pity rules in the game config, chances from the accepted curves (src/odds.js). Tested in test/pull-plan.test.mjs.
 // No React, no game words: banner names, the pair and the rules all come from the game config (electron/games/<id>.cjs, pulls.pair).
-import { totalPulls } from './pulls.js';
+import { totalPulls, recent } from './pulls.js';
 import { needFor, reserveStatus } from './savings.js';
 import { chanceSeries, chanceWithin, guaranteeKnown } from './odds.js';
 
@@ -36,7 +36,11 @@ export function trackState(game, pullsState, track, rates = null) {
   const known = pityKnown(pullsState, track);
   const hasGuarantee = !!b.guarantee;
   const gKnown = !hasGuarantee || (cfg ? guaranteeKnown(pullsState, track, cfg) : logOf(pullsState).some((e) => e?.banner === track) || pullsState?.guaranteed?.[track] !== undefined);
+  const points = pullsState?.path?.[track]?.points;
+  const chosen = pullsState?.path?.[track]?.name;
   return {
+    points: Number.isInteger(b.path?.max) && Number.isInteger(points) && points >= 0 && points <= b.path.max ? points : null,
+    chosen: typeof chosen === 'string' && chosen.trim() ? chosen.trim() : null,
     track, name: b.name, short: shortName(b.name), hard: b.hard, soft: b.soft, hasGuarantee,
     pity: known ? cap(Math.floor(pullsState?.pity?.[track] || 0), 0, b.hard - 1) : 0,
     pityKnown: known,
@@ -45,10 +49,37 @@ export function trackState(game, pullsState, track, rates = null) {
   };
 }
 
+// Worst case pulls to the chosen item on a banner with a path rule (#173) as { low, high }. path.max = the points at which the
+// next top-rank pull is the chosen one. Unknown points: from points at max to 0 points. null until path.max is known.
+export function pathWorst(banner, pity, points) {
+  const max = banner?.path?.max;
+  if (!Number.isInteger(max) || max < 1) return null;
+  const p = cap(Math.floor(isNum(pity) ? pity : 0), 0, banner.hard - 1);
+  const at = (n) => (max - n + 1) * banner.hard - p;
+  return Number.isInteger(points) && points >= 0 && points <= max ? { low: at(points), high: at(points) } : { low: at(max), high: at(0) };
+}
+
+// Top-rank pulls lost in a row on one banner, newest first back to the last win. Entries without a result are skipped.
+// null without any logged result on that banner (never a made-up 0).
+export function lossStreak(log, track) {
+  const list = recent(logOf({ log }).filter((e) => e?.banner === track && (e.won5050 === true || e.won5050 === false)), Infinity);
+  if (!list.length) return null;
+  const win = list.findIndex((e) => e.won5050 === true);
+  return win === -1 ? list.length : win;
+}
+
+// What carries over when a banner ends, one row per rule. carries is true, false or null (not confirmed).
+export function carryRows(game) {
+  return (game?.pulls?.banners || []).filter((b) => b.carry || b.path).flatMap((b) => ['pity', 'guarantee', 'path']
+    .filter((what) => (what === 'guarantee' ? !!b.guarantee : what === 'path' ? !!b.path : true))
+    .map((what) => ({ banner: b.id, what, label: what === 'path' ? b.path.points : `${b.name} ${what}`, carries: typeof b.carry?.[what] === 'boolean' ? b.carry[what] : null })));
+}
+
 // Worst case pulls to the target as { low, high }. Known guarantee: low === high. Unknown: low is the guaranteed case.
-// A banner with its own path rule is worked out by #173 and gives null here until that exists.
+// A banner with a path rule follows pathWorst: its own guarantee flag does not change it.
 export function worstCase(t) {
-  if (!t || t.path) return null;
+  if (!t) return null;
+  if (t.path) return pathWorst(t, t.pity, t.points);
   const b = { hard: t.hard, soft: t.soft, guarantee: t.hasGuarantee };
   if (t.guaranteed === null) return { low: needFor(b, t.pity, true).worst, high: needFor(b, t.pity, false).worst };
   const w = needFor(b, t.pity, t.guaranteed).worst;
@@ -111,14 +142,15 @@ const sum = (a, b) => (a && b ? { low: a.low + b.low, high: a.high + b.high } : 
 
 // Everything the view shows. pullsState is the (demo-safe) stored value for the game; rates = pullRates(game.id) or null;
 // reserve = pulls to keep. null without a valid pair. budget is null without a wallet (never 0).
-// chances is null without a curve for both banners, without a budget, or when a banner has its own path rule.
+// chances is null without a budget or a curve for both banners. When the second banner has a path rule, only the first curve is
+// needed and chances has `alone` but no rows (the second curve gives a featured item, not the chosen one).
 export function pairPlan(game, pullsState, { rates = null, wishName = null, reserve = 0 } = {}) {
   const pair = pairOf(game);
   if (!pair || pair.first.item || pair.second.item) return null;
   const first = trackState(game, pullsState, pair.first.id, rates);
   const second = trackState(game, pullsState, pair.second.id, rates);
   first.target = targetName(first, wishName);
-  second.target = targetName(second, null, true);
+  second.target = second.path ? second.chosen || `your chosen ${inSentence(second.short)}` : targetName(second, null, true);
   const have = totalPulls(pullsState?.wallet, game.pulls.rate || 160);
   const r = reserveStatus(have, reserve);
   const budget = r.free;
@@ -127,10 +159,12 @@ export function pairPlan(game, pullsState, { rates = null, wishName = null, rese
   const wBoth = sum(w1, w2);
   const left = isNum(budget) && w1 ? { low: Math.max(0, budget - w1.high), high: Math.max(0, budget - w1.low) } : null;
   let chances = null;
-  if (isNum(budget) && first.cfg && second.cfg && !first.path && !second.path) {
+  const alone = () => range(cases(first).map((g) => chanceWithin(budget, first.pity, g, first.cfg)));
+  if (isNum(budget) && first.cfg && !first.path && second.path) chances = { alone: alone() };
+  else if (isNum(budget) && first.cfg && second.cfg && !first.path) {
     const combos = cases(first).flatMap((ga) => cases(second).map((gb) => strategies(budget, { ...first, guaranteed: ga }, { ...second, guaranteed: gb })));
     chances = {
-      alone: range(cases(first).map((g) => chanceWithin(budget, first.pity, g, first.cfg))),
+      alone: alone(),
       rows: combos[0].map((row, i) => {
         const col = (k) => range(combos.map((c) => c[i][k]));
         return { key: row.key, pulls: row.pulls, first: col('first'), second: col('second'), both: col('both') };

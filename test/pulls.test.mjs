@@ -102,3 +102,19 @@ test('totalPulls: a missing wallet or no numbers is unknown (null), never 0', ()
   assert.equal(totalPulls({}), null);
   assert.equal(totalPulls({ currency: 'x', items: NaN }), null);
 });
+
+test('addPull on a path banner removes the points and keeps the name; pathFromForm never invents a 0 (spec 173)', async () => {
+  const { addPull, pathFromForm } = await import('../src/pulls.js');
+  const cfg = { banners: [{ id: 'weapon', name: 'W', hard: 80, soft: 63, path: { name: 'P', points: 'F', max: 2 } }, { id: 'character', name: 'C', hard: 90, soft: 74 }] };
+  const entry = (banner) => ({ date: '2026-01-01', name: 'X', pity: 10, banner, won5050: null });
+  const value = { path: { weapon: { points: 1, name: 'Test weapon' } } };
+  assert.deepEqual(addPull(value, entry('weapon'), cfg).path, { weapon: { name: 'Test weapon' } });
+  assert.deepEqual(addPull({ path: { weapon: { points: 1 } } }, entry('weapon'), cfg).path, {});
+  assert.deepEqual(addPull(value, entry('character'), cfg).path, value.path);
+  assert.equal('path' in addPull({}, entry('weapon'), cfg), false);
+  assert.deepEqual(value.path.weapon.points, 1, 'input untouched');
+  assert.deepEqual(pathFromForm({ weapon: { points: '0', name: ' N ' } }, cfg), { weapon: { points: 0, name: 'N' } });
+  assert.deepEqual(pathFromForm({ weapon: { points: '', name: '' }, character: { points: '1' } }, cfg), {});
+  for (const points of ['3', '-1', '1.5', 'a']) assert.deepEqual(pathFromForm({ weapon: { points, name: 'N' } }, cfg), { weapon: { name: 'N' } });
+  assert.deepEqual(pathFromForm(undefined, cfg), {});
+});

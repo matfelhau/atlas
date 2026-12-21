@@ -26,9 +26,12 @@
 //   livestream                { known: [{ version, date: 'YYYY-MM-DD', at?: '20:00 UTC+8', confirmed?: true }] }: strømmedato fra den offisielle kunngjøringen (valgfri, trenger patches). Fylles av den ukentlige datasjekken. Se electron/livestream.cjs.
 //   savings                   inntektsmodell for Savings-fanen: { income: [{ id, name, amount, unit, per, on?, toggle? }] }. Se electron/savings.cjs.
 //   spending                  valgfritt, krever pulls: { presets: [{ id, type, name }] } = forslag til kjøp i Spending-fanen. Bare navn og type, aldri pris. Se electron/spending.cjs.
-//   pulls                     bare for gacha-spill: { currency, item, rate, ranks: { 5, 4 }, banners: [{ id, name, hard, soft, guarantee, item? }], pair?: { first, second } }.
+//   pulls                     bare for gacha-spill: { currency, item, rate, ranks: { 5, 4 }, banners: [{ id, name, hard, soft, guarantee, item?, path?, carry? }], pair?: { first, second }, radiance?: { name, banner } }.
 //                             item = valgfritt: navnet på en annen pull-gjenstand som banneret bruker (ikke i budsjettet).
 //                             pair = de to banneridene Banner plan (#186) setter på ett budsjett. Feature 'pair' krever pair; et pair-banner kan ikke ha item.
+//                             path = { name, points, max }: en valgt-gjenstand-regel. max = poengene der neste 5★ er den valgte, eller null til datasjekken har lest det.
+//                             carry = { pity, guarantee, path }: true følger med til neste banner av samme type, false nullstilles, null ikke bekreftet.
+//                             radiance = en regel som bare gjelder ett banner (Banner plan). Den er ikke med i noen sjanse.
 //   checklist                 daglige/ukentlige oppgaver: { reset: { hour, utcOffset }, daily: [{ id, label }], weekly: [{ id, label, day? }] }.
 //                             Valgfri; spill uten den vises ikke i sjekklisten. Se electron/checklist.cjs.
 //   exploration               { area, areas, reader: false, kinds: [{ id, label }] }: the counters typed per area on Progress › Exploration (spec 71). Valgfri.
@@ -246,6 +249,16 @@ function validate(g) {
       ids.add(b.id);
       if (!Number.isInteger(b.hard) || b.hard < 2 || !Number.isInteger(b.soft) || b.soft < 1 || b.soft >= b.hard) bad(`pulls banner ${b.id} needs whole numbers with soft < hard`);
       if (b.item !== undefined && !(typeof b.item === 'string' && b.item.trim())) bad(`pulls banner ${b.id} item must be a non-empty string`);
+      if (b.path !== undefined) {
+        const p = b.path;
+        const text = (s) => typeof s === 'string' && !!s.trim();
+        if (!p || !text(p.name) || !text(p.points) || !(p.max === null || (Number.isInteger(p.max) && p.max >= 1))) bad(`pulls banner ${b.id} path needs name, points and max (null or 1 or more)`);
+      }
+      if (b.carry !== undefined && !(b.carry && typeof b.carry === 'object' && ['pity', 'guarantee', 'path'].every((k) => [true, false, null].includes(b.carry[k])))) bad(`pulls banner ${b.id} carry needs pity, guarantee and path as true, false or null`);
+    }
+    if (u.radiance !== undefined) {
+      const r = u.radiance;
+      if (!r || typeof r.name !== 'string' || !r.name.trim() || !ids.has(r.banner)) bad('pulls.radiance needs a name and a banner id from pulls.banners');
     }
     if (u.pair !== undefined) {
       const { first, second } = u.pair || {};

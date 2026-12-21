@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { pairOf, pityKnown, trackState, worstCase, coverage, hitSeries, bothWithin, strategies, targetName, pairPlan } from '../src/pullPlan.js';
+import { pairOf, pityKnown, pathWorst, lossStreak, carryRows, trackState, worstCase, coverage, hitSeries, bothWithin, strategies, targetName, pairPlan } from '../src/pullPlan.js';
 import { chanceWithin } from '../src/odds.js';
 
 const require = createRequire(import.meta.url);
@@ -64,7 +64,8 @@ test('worstCase: guaranteed, not guaranteed, unknown, no guarantee rule, clamped
   assert.deepEqual(worstCase(t({ guaranteed: null })), { low: 49, high: 139 });
   assert.deepEqual(worstCase(t({ hasGuarantee: false, guaranteed: false })), { low: 49, high: 49 });
   assert.deepEqual(worstCase(t({ pity: 500, guaranteed: true })), { low: 1, high: 1 });
-  assert.equal(worstCase(t({ path: { max: 3 } })), null);
+  assert.equal(worstCase(t({ path: { max: null } })), null);
+  assert.deepEqual(worstCase(t({ path: { max: 2 }, hard: 80, pity: 44, points: 1 })), { low: 116, high: 116 });
   assert.equal(worstCase(null), null);
 });
 
@@ -161,13 +162,67 @@ test('pairPlan: no curve gives chances null with worst cases intact', () => {
   assert.equal(pairPlan(synth, known, { rates: { b: cfg2 } }).chances, null);
 });
 
-test('pairPlan: a banner with a path rule has no table, and no chance for the pair', () => {
-  const withPath = { pulls: { ...synth.pulls, banners: synth.pulls.banners.map((b) => (b.id === 'b' ? { ...b, path: { max: 3 } } : b)) } };
-  const p = pairPlan(withPath, known, { rates });
-  assert.equal(p.chances, null);
+const withPath = (max) => ({ pulls: { ...synth.pulls, banners: synth.pulls.banners.map((b) => (b.id === 'b' ? { ...b, path: { name: 'Route', points: 'Marks', max } } : b)) } });
+
+test('pairPlan: a path banner has the first chance only, and adds the path worst case', () => {
+  const p = pairPlan(withPath(2), { ...known, path: { b: { points: 1, name: 'Test item' } } }, { rates: { a: cfg } });
+  assert.equal(p.chances.rows, undefined);
+  near(p.chances.alone.low, chanceWithin(10, 1, true, cfg));
+  assert.deepEqual(p.second.points, 1);
+  assert.equal(p.second.target, 'Test item');
+  assert.deepEqual(p.both.worst, { low: 11, high: 11 });
+  assert.equal(pairPlan(withPath(2), known, { rates }).second.target, 'your chosen Beta Engine');
+  assert.equal(pairPlan(withPath(2), { ...known, path: { b: { points: 3 } } }, { rates }).second.points, null, 'points above max are unknown');
+});
+
+test('pairPlan: path.max unknown leaves both unknown and the first banner intact; reserve applies', () => {
+  const p = pairPlan(withPath(null), known, { rates });
   assert.equal(p.both.worst, null);
   assert.equal(p.both.status, 'unknown');
   assert.equal(p.alone.status, 'covered');
+  assert.ok(p.chances.alone);
+  assert.equal(pairPlan(withPath(null), { wallet: { items: 24 } }, { rates, reserve: 10 }).budget, 14);
+});
+
+test('pathWorst: known points, points at max, unknown points, no max', () => {
+  const b = { hard: 80, path: { max: 2 } };
+  assert.deepEqual(pathWorst(b, 44, 1), { low: 116, high: 116 });
+  assert.deepEqual(pathWorst(b, 44, 2), { low: 36, high: 36 });
+  for (const unknown of [null, undefined, -1, 3, 1.5]) {
+    const w = pathWorst(b, 44, unknown);
+    assert.deepEqual(w, { low: 36, high: 196 });
+    assert.ok(w.low < w.high);
+  }
+  assert.deepEqual(pathWorst(b, 500, 2), { low: 1, high: 1 }, 'pity is clamped');
+  assert.equal(pathWorst({ hard: 80, path: { max: null } }, 0, 0), null);
+  assert.equal(pathWorst({ hard: 80 }, 0, 0), null);
+});
+
+test('lossStreak: newest first, back to the last win, entries without a result skipped', () => {
+  const e = (won5050, date = '2026-01-01', banner = 'a') => ({ banner, won5050, date });
+  assert.equal(lossStreak([e(true), e(false), e(false)], 'a'), 2);
+  assert.equal(lossStreak([e(false), e(true)], 'a'), 0);
+  assert.equal(lossStreak([e(true), e(false), e(null), e(false)], 'a'), 2);
+  assert.equal(lossStreak([e(false), e(false, '2026-01-02', 'b')], 'a'), 1);
+  assert.equal(lossStreak([e(false, '2026-02-01'), e(true, '2026-01-01')], 'a'), 1, 'by date, not by the order added');
+  assert.equal(lossStreak([e(null)], 'a'), null, 'no result is not a 0');
+  assert.equal(lossStreak([e(true, '2026-01-01', 'b')], 'a'), null);
+  assert.equal(lossStreak([], 'a'), null);
+  assert.equal(lossStreak(undefined, 'a'), null);
+});
+
+test('carryRows: true, false, null, a path banner without carry, a banner without either', () => {
+  const rows = carryRows({ pulls: { banners: [
+    { id: 'a', name: 'Alpha banner', guarantee: true, carry: { pity: true, guarantee: false, path: null } },
+    { id: 'b', name: 'Beta banner', path: { points: 'Marks' } },
+    { id: 'c', name: 'Third banner', guarantee: true },
+  ] } });
+  assert.deepEqual(rows.map((r) => [r.banner, r.what, r.label, r.carries]), [
+    ['a', 'pity', 'Alpha banner pity', true], ['a', 'guarantee', 'Alpha banner guarantee', false],
+    ['b', 'pity', 'Beta banner pity', null], ['b', 'path', 'Marks', null],
+  ]);
+  assert.deepEqual(carryRows(hsr), []);
+  assert.deepEqual(carryRows(null), []);
 });
 
 test('pairPlan: the Star Rail numbers of the spec (150 pulls, pity 41 and 23)', () => {

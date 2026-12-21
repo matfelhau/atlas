@@ -66,7 +66,7 @@ test('unknown guarantee: ranges, the guarantee note, a two case sentence', async
   assert.match(html, /<div class="big">49 to 139<\/div>/);
   assert.match(t, /Left for the light cone 11 to 101 pulls/);
   assert.match(t, /Guarantee unknown on the Character banner\. Each range runs from not guaranteed to guaranteed\./);
-  assert.match(t, /Guarantee Unknown/);
+  assert.match(html, /<span>Guarantee<\/span><span class="muted" aria-label="Unknown">—<\/span>/);
   assert.match(t, /Guarantee unknown\. If your target is featured and guaranteed: .* and 50\/50: /);
   assert.match(html, /<td class="num">\d+% to \d+%<\/td>/);
 });
@@ -86,8 +86,8 @@ test('no wallet: Pulls to spend is unknown with the hint, every status Unknown, 
   const t = text(html);
   assert.match(html, /<div class="big muted" aria-label="Unknown">—<\/div><div class="label">Pulls to spend<\/div>/);
   assert.match(t, /Enter your pulls on the Pity page\./);
-  assert.match(html, /Character banner alone<\/span><span class="muted">Unknown<\/span>/);
-  assert.match(html, /Both banners<\/span><span class="muted">Unknown<\/span>/);
+  assert.match(html, /Character banner alone<\/span><span class="muted" aria-label="Unknown">—<\/span>/);
+  assert.match(html, /Both banners<\/span><span class="muted" aria-label="Unknown">—<\/span>/);
   assert.equal(html.includes('w-head">Chances'), false);
   assert.equal(classes(html).has('roster'), false);
 });
@@ -143,7 +143,7 @@ test('ZZZ without a curve: no Chances widget and no percent sign', async () => {
   assert.match(html, /<div class="big">81 to 161<\/div><div class="label">Worst case, both<\/div>/);
   assert.match(t, /Left for the W-Engine 64 pulls/);
   assert.match(html, /Covered if guaranteed\. 65 short if not\./);
-  assert.match(t, /Guarantee Unknown/);
+  assert.match(html, /<span>Guarantee<\/span><span class="muted" aria-label="Unknown">—<\/span>/);
 });
 
 test('a banner with its own pull item shows the item line, no budget row, and never moves the numbers', async () => {
@@ -159,4 +159,80 @@ test('a banner with its own pull item shows the item line, no budget row, and ne
   const strip = (h) => h.slice(h.indexOf('class="widget"', h.indexOf('Budget') - 60));
   assert.equal(strip(html), strip(without).replace(/Two banners[^<]*/, ''), 'Budget widget is identical');
   assert.equal(html.includes('class="widget"'), true);
+});
+
+// Genshin (#173). path.max 2 and the carry values below are made up, not game data.
+const genshin = games.find((g) => g.id === 'genshin');
+const filled = (max, carry) => ({ ...genshin, pulls: { ...genshin.pulls, banners: genshin.pulls.banners.map((b) => ({ ...b, ...(carry && { carry }), ...(b.path && { path: { ...b.path, max } }) })) } });
+const wish52 = { wallet: { currency: 8320, items: 0 }, pity: { character: 38, weapon: 44 }, guaranteed: { character: true } };
+const widget = (html, head) => html.split('<section class="widget">').find((s) => s.startsWith(`<div class="w-head">${head}`)).split('</section>')[0];
+
+test('Genshin before the data task: muted dashes with labels, costs, no table, no invented rule', async () => {
+  const html = await render(page, { game: genshin, value: wish52 });
+  const c = classes(html);
+  for (const k of ['widget', 'w-head', 'w-note', 'kpis', 'big', 'label', 'kv-row']) assert.ok(c.has(k), `uses .${k}`);
+  assert.equal(html.includes('chip down'), false);
+  assert.equal(c.has('primary'), false);
+  assert.equal(classes(html).has('roster'), false, 'no table in Chances');
+  assert.match(html, /<div class="big">52<\/div><div class="muted small">8,320 Primogems<\/div><div class="label">Worst case, Character<\/div>/);
+  assert.match(html, /<div class="big muted" aria-label="Unknown">—<\/div><div class="label">Worst case, both<\/div>/);
+  assert.match(html, /Character banner alone<\/span><span class="chip up">Covered<\/span>/);
+  assert.match(text(html), /Left for the weapon 0 pulls/);
+  const path = widget(html, 'Epitomized Path');
+  assert.match(path, /You type it/);
+  assert.match(path, /<span>Chosen weapon<\/span><span class="muted" aria-label="Not set">—<\/span>/);
+  assert.match(path, /<span>Fate Points<\/span><span class="muted" aria-label="Unknown">—<\/span>/);
+  assert.match(path, /<span>Worst case to your chosen weapon<\/span><span class="muted" aria-label="Unknown">—<\/span>/);
+  assert.match(path, /The rule for Epitomized Path is not confirmed yet, so the worst case is unknown\./);
+  assert.equal(path.includes('meter'), false);
+  const radiance = widget(html, 'Capturing Radiance');
+  assert.match(text(radiance), /Applies to Character banner only Lost in a row —/);
+  assert.match(radiance, /Not part of the estimate\. It does not apply to the Weapon banner\./);
+  assert.equal(/Radiance/.test(path + widget(html, 'Weapon banner')), false);
+  const carry = widget(html, 'When a banner ends');
+  assert.equal((carry.match(/aria-label="Unknown">—/g) || []).length, 5);
+  assert.equal(/>(Unknown|Not set)</.test(html), false, 'the words are never a row value');
+  assert.match(text(html), /If your target is featured: \d+% with 52 pulls\./);
+  assert.equal(text(html).includes('Pity unknown on the Weapon banner'), false);
+});
+
+test('Genshin with known values: path rows, meter, costs, loss streak, carry chips', async () => {
+  const value = { ...wish52, path: { weapon: { points: 1, name: 'Test weapon' } }, log: [
+    { banner: 'character', won5050: true, date: '2026-01-01' }, { banner: 'character', won5050: false, date: '2026-02-01' }, { banner: 'character', won5050: false, date: '2026-03-01' },
+  ] };
+  const html = await render(page, { game: filled(2, { pity: true, guarantee: false, path: true }), value });
+  const path = widget(html, 'Epitomized Path');
+  assert.match(path, /<b>Test weapon<\/b>/);
+  assert.match(path, /<span class="chip">1 of 2<\/span>/);
+  assert.match(path, /class="meter"><i style="width:50%"/);
+  assert.match(text(path), /Worst case to Test weapon 116 pulls/);
+  assert.match(html, /<div class="big">168<\/div><div class="muted small">26,880 Primogems<\/div><div class="label">Worst case, both<\/div>/);
+  assert.match(text(widget(html, 'Capturing Radiance')), /Lost in a row 2 /);
+  const carry = widget(html, 'When a banner ends');
+  assert.match(carry, /Carries over/);
+  assert.match(carry, /Resets/);
+  assert.equal(carry.includes('not confirmed'), false);
+});
+
+test('Genshin with unknown points: a range, the Pity page hint, and no guarantee wording for it', async () => {
+  const html = await render(page, { game: filled(2), value: { ...wish52, wallet: { currency: 16000, items: 0 } } });
+  const path = widget(html, 'Epitomized Path');
+  assert.match(text(path), /Worst case to your chosen weapon 36 to 196 pulls/);
+  assert.match(path, /Fate Points unknown\. Enter them under Edit counters on the Pity page\./);
+  assert.match(text(html), /Both banners 0 to 148 short/);
+});
+
+test('Genshin reserve: 24 pulls, 10 reserved, 14 to spend', async () => {
+  const html = await render(page, { game: genshin, value: { wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } }, settings: { reserve: 10, demoReserve: true }, demoPulls: true });
+  assert.match(text(html), /24 pulls now\. 10 reserved\. The plan uses the 14 before your reserve\./);
+  assert.match(html, /47<span class="muted"> \/ 90<\/span>/);
+});
+
+test('Pity page inputs: hidden until path.max is known', async () => {
+  const form = '../../src/pages/Pulls.jsx';
+  const before = await render(form, { cfg: genshin.pulls, value: {} }, 'EditForm');
+  assert.equal(before.includes('Fate Points'), false);
+  const after = await render(form, { cfg: filled(2).pulls, value: { path: { weapon: { points: 0 } } } }, 'EditForm');
+  assert.match(after, /Fate Points<input class="search" type="number" min="0" max="2" value="0"/);
+  assert.match(after, /Chosen weapon<input class="search" maxLength="60"/);
 });
