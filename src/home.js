@@ -1,4 +1,6 @@
 import { uiDate } from './labels.js';
+import { staleStamina } from './freshState.js';
+import { seenText } from './missing.js';
 import { summary, format, fullAt, num, reserveSummary, reserveFullAt, reserveValue } from './stamina.js';
 import { overview } from './checklist.js';
 import { gameEvents, startOfDay } from './time.js';
@@ -34,7 +36,11 @@ export function statusLines(state, now = Date.now()) {
   return games.filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now))).map((game) => {
     const parts = [];
     const s = game.stamina ? summary(state?.stamina?.[game.id], now, game.stamina) : null;
-    if (s) {
+    if (s && staleStamina(state, game, now)) {
+      // An old number does not claim "Full" (spec 195): the stored value and when it was seen.
+      const { value, at } = state.stamina[game.id];
+      parts.push({ text: `${game.stamina.name} ${num(value)}/${num(s.max)}. ${seenText(at, now)}` });
+    } else if (s) {
       parts.push({ text: `${game.stamina.name} ${num(s.current)}/${num(s.max)}`, strong: true });
       parts.push({ text: s.over ? s.text : `Full ${format(fullAt(state.stamina[game.id].value, state.stamina[game.id].at, game.stamina), now, true)}` });
     }

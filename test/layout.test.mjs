@@ -36,7 +36,7 @@ test('move reorders, clamps, and ignores unknown ids', () => {
 test('shift moves one visible step and skips hidden widgets', () => {
   let d = L.defaultLayout('today');
   d = L.setHidden(d, 'recents', true);
-  assert.deepEqual(ids(L.shift(d, 'pins', 1)).slice(7), ['since', 'pins', 'recents']);
+  assert.deepEqual(ids(L.shift(d, 'pins', 1)).slice(8), ['since', 'pins', 'recents']);
   assert.equal(L.shift(d, 'today-list', -1), d);
   assert.equal(L.shift(d, 'since', 1), d); // only a hidden widget follows
   assert.equal(L.shift(d, 'recents', 1), d); // hidden widgets are not moved
@@ -71,7 +71,7 @@ test('normalize drops unknown ids and duplicates, fixes sizes, appends new widge
     null, 'x', { size: 'M' },
   ];
   const n = L.normalize('today', raw);
-  assert.deepEqual(ids(n), ['calendar', 'status', 'today-list', 'welcome', 'coming', 'rewards', 'checkin', 'pins', 'since', 'recents']);
+  assert.deepEqual(ids(n), ['calendar', 'status', 'today-list', 'welcome', 'freshness', 'coming', 'rewards', 'checkin', 'pins', 'since', 'recents']);
   assert.deepEqual(n[0], { id: 'calendar', size: 'S', hidden: true });
   assert.deepEqual(n[1], { id: 'status', size: 'L', hidden: false });
 });
@@ -312,11 +312,11 @@ test('column: S is side, M and L are main', () => {
 test('columns: default layout, hidden left out, list order kept, one flag', () => {
   const d = L.defaultLayout('today');
   const c = L.columns(d);
-  assert.deepEqual(ids(c.main), ['today-list', 'welcome', 'status', 'calendar']);
+  assert.deepEqual(ids(c.main), ['today-list', 'welcome', 'status', 'freshness', 'calendar']);
   assert.deepEqual(ids(c.side), ['coming', 'rewards', 'checkin', 'pins', 'since', 'recents']);
   assert.equal(c.one, false);
   const h = d.map((e) => (e.id === 'welcome' ? { ...e, hidden: true } : e));
-  assert.deepEqual(col(h), ['today-list', 'status', 'calendar']);
+  assert.deepEqual(col(h), ['today-list', 'status', 'freshness', 'calendar']);
   assert.equal(L.columns(d.filter((e) => e.size !== 'S')).one, true);
   assert.equal(L.columns(d.filter((e) => e.size === 'S')).one, true);
 });
@@ -438,4 +438,10 @@ test('spec 216: the home-coming-list fixture opens with one coming and the other
   assert.deepEqual(n.find((x) => x.id === 'coming'), en('coming', 'M'));
   const saved = fx.settings.homeLayout.today.map((x) => x.id).filter((id) => id !== 'coming').map((id) => (id === 'next24' ? 'coming' : id));
   assert.deepEqual(ids(n).slice(0, saved.length), saved);
+});
+
+test('Data freshness is a Today widget and an older saved layout gets it (spec 195)', () => {
+  assert.equal(L.WIDGETS.today.find((w) => w.id === 'freshness').size, 'L');
+  const saved = L.defaultLayout('today').filter((e) => e.id !== 'freshness');
+  assert.deepEqual(L.normalize('today', saved).at(-1), { id: 'freshness', size: 'L', hidden: false });
 });

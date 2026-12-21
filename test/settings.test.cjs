@@ -113,3 +113,14 @@ test('errorsSeenAt: default 0, accepts 0 and a time, rejects the rest', () => {
   assert.equal(settings.valid('errorsSeenAt', Date.now()), true);
   for (const v of [-1, '5', NaN, Infinity, null]) assert.equal(settings.valid('errorsSeenAt', v), false);
 });
+
+test('freshDays takes the four choices only and defaults to 3 (spec 195)', () => {
+  const settings = require('../electron/settings.cjs');
+  assert.equal(settings.read({}).freshDays, 3);
+  for (const n of [1, 3, 7, 14]) {
+    const data = {};
+    assert.equal(settings.write(data, 'freshDays', n), true);
+    assert.equal(settings.read(data).freshDays, n);
+  }
+  for (const bad of [2, '3', null]) assert.equal(settings.write({}, 'freshDays', bad), false);
+});

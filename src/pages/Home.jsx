@@ -34,6 +34,7 @@ import LayoutArea from '../LayoutArea.jsx';
 import { valueState } from '../missing.js';
 import { StatValue } from '../Missing.jsx';
 import WhenYouPlay from '../WhenYouPlay.jsx';
+import FreshnessWidget from '../FreshnessWidget.jsx';
 import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
 
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
@@ -205,6 +206,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
             pins: <PinnedWidget state={state} />,
             recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
             status: <StatusLines state={state} toggleFavourite={toggleFavourite} />,
+            freshness: <FreshnessWidget state={state} />,
             checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
             coming: <ComingList state={state} games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,

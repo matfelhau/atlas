@@ -87,6 +87,10 @@ export default function Settings({ state, section = 'general', restore = false, 
 
     { id: 'pause', section: 'tracking', title: 'Pause tracking', text: 'No new sessions are recorded while paused.', control: (
       <Toggle label="Pause tracking" on={s.paused} onChange={(v) => set('paused', v)} />) },
+    { id: 'freshness', section: 'tracking', title: 'Data freshness', text: 'A number older than this shows as Getting old on Home. Daily numbers get old after one day.', control: (
+      <select className="btn" aria-label="Data freshness" value={s.freshDays} onChange={(e) => set('freshDays', Number(e.target.value))}>
+        {settingsLib.FRESH_CHOICES.map((n) => <option key={n} value={n}>{n} {n === 1 ? 'day' : 'days'}</option>)}
+      </select>) },
     { id: 'resets', section: 'games', title: 'Server and resets', text: 'When each game resets on your clock, which server it uses and when your day starts.', control: (
       <button className="btn" onClick={() => { location.hash = resets ? '#/settings/games' : '#/settings/games/resets'; }}>{resets ? 'Hide resets' : 'Show resets'}</button>) },
 

@@ -478,8 +478,9 @@ module.exports.played = (now = Date.now()) => ({
 });
 
 // Overview-kort (#91, #92): demo-resin og -pulls for Genshin, og to demo-mål for Petit Planet. Bare i minnet, strippes før lagring.
-// Genshin: uendret fra main. Lesetidspunktet rundes ned til hele timer, så stripDemoStamina kan kjenne igjen verdien fra forrige state().
-const demoStaminaAt = (now) => Math.floor(now / H) * H - H;
+// Genshin: fem dager gammel, så Data freshness viser Stale (spec 195). Lesetidspunktet rundes ned til hele timer, så stripDemoStamina
+// kan kjenne igjen verdien fra forrige state().
+const demoStaminaAt = (now) => Math.floor(now / H) * H - 5 * 24 * H;
 // Star Rail (spec 140) har reserve og settes til lesetidspunktet, så demo viser nøyaktig 214 / 300 hvilket tidspunkt som helst.
 const staminaFor = (gameId, now = Date.now()) => (gameId === 'hsr'
   ? { value: 214, at: now, reserve: 1960 }
@@ -757,7 +758,8 @@ module.exports.endgameLog = (now = Date.now()) => {
   // when the real reset calendar has started.
   const sample = (mode, ago, values) => {
     const every = require('./games/hsr.cjs').resets.find(r => r.name === mode).every;
-    return { ...run(ago * every * DAY, mode, null, null, null, 92, true, []), ...values };
+    // Five days back, so Data freshness has a sample row that is Getting old (spec 195).
+    return { ...run(5 * DAY + ago * every * DAY, mode, null, null, null, 92, true, []), ...values };
   };
   const runs = [30, 33, 36, 36, 33, 36].map((stars, i) =>
     sample('Memory of Chaos', 5 - i, { stars, starsMax: 36, cycles: [4, 3, 2, 0, 1, 0][i] }));
