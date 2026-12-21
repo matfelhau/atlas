@@ -59,7 +59,9 @@ import { ColourBlindContext } from './a11yContext.js';
 import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, isFavouriteGame } from './pins.js';
 import { wishlistAfterEdit } from './wishlistSync.js';
 import { useDoNowDetails } from './useDoNowDetails.js';
-import { waitingByGame } from './waiting.js';
+import { waitingByGame, hasDot, railCard, railLabel } from './waiting.js';
+import { useRailCard, CARD_ID } from './useRailCard.js';
+import RailCard from './RailCard.jsx';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -131,7 +133,7 @@ export default function App() {
   // Gamle toppnivå-ruter (#/collection, #/pulls, #/compare ...) flyttes til ny plass.
   const redirect = state ? legacyRedirect(route, state.games, (g) => characterGroups([g]).length > 0) : null;
   useEffect(() => { if (redirect) location.replace(redirect); }, [redirect]);
-  // Side menu values (spec 167): nothing ticks. The clock is read again on focus, navigation and new state.
+  // Rail markers and side menu values (specs 168 and 167): nothing ticks. The clock is read again on focus, navigation and new state.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { setNow(Date.now()); }, [hash, state]);
   useEffect(() => {
@@ -140,6 +142,7 @@ export default function App() {
     return () => window.removeEventListener('focus', read);
   }, []);
   const details = useDoNowDetails(state);
+  const rail = useRailCard(hash);
   useEffect(() => {
     const st = latest.current;
     if (!st) return;
@@ -157,7 +160,10 @@ export default function App() {
   const active = railActive(route, state.games.map((g) => g.id));
   const me = profileView(readProfile(state.profile), state.games, gameModule);
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
-  const waiting = game ? waitingByGame(state, Object.fromEntries(state.games.map((g) => [g.id, gameModule(g.id)])), now, details) : null;
+  const markers = state.settings.railMarkers === true;
+  // One Today signal for the rail (spec 168) and the side menu (spec 167).
+  const waiting = markers || game ? waitingByGame(state, Object.fromEntries(state.games.map((g) => [g.id, gameModule(g.id)])), now, details) : null;
+  const cardGame = markers ? state.games.find((g) => g.id === rail.openId) : null;
 
   const setOwned = window.atlas.setOwned;
 
@@ -387,12 +393,20 @@ export default function App() {
         <a href="#/" className="logo" title="Atlas"><Logo /></a>
         <a href="#/" className={active === 'home' ? 'on' : ''} title="Home"><HomeIcon /></a>
         <div className="rail-sep" />
-        {railGames(state.games, state.shelf, state.sessions, state.pins?.favourites, state.playing, game?.id ?? null, Date.now()).map((g) => (
-          <a key={g.id} href={`#/game/${g.id}`} className={[active === g.id ? 'on' : '', running.has(g.id) ? 'running' : ''].join(' ').trim()} title={running.has(g.id) ? `${g.name} (running)` : g.name}
-            onContextMenu={(e) => openMenu(e, gameMenu({ game: g, menu: menuFor(g, features(g)), favourite: isFavouriteGame(state.pins, g.id) }), (it) => { if (it.id === 'favourite') setPins(toggleFavouriteGame(state.pins, g.id)); })}>
-            <img src={g.icon} alt="" />
-          </a>
-        ))}
+        {railGames(state.games, state.shelf, state.sessions, state.pins?.favourites, state.playing, game?.id ?? null, Date.now()).map((g) => {
+          const dot = hasDot(waiting, g.id, markers);
+          return (
+            <a key={g.id} href={`#/game/${g.id}`} className={[active === g.id ? 'on' : '', running.has(g.id) ? 'running' : ''].join(' ').trim()}
+              title={markers ? undefined : running.has(g.id) ? `${g.name} (running)` : g.name}
+              aria-label={markers ? railLabel(g, waiting.games[g.id]?.rows.length || 0, running.has(g.id)) : undefined}
+              aria-describedby={cardGame?.id === g.id ? CARD_ID : undefined}
+              {...(markers ? rail.handlers(g.id) : {})}
+              onContextMenu={(e) => { rail.close(); openMenu(e, gameMenu({ game: g, menu: menuFor(g, features(g)), favourite: isFavouriteGame(state.pins, g.id) }), (it) => { if (it.id === 'favourite') setPins(toggleFavouriteGame(state.pins, g.id)); }); }}>
+              <img src={g.icon} alt="" />
+              {dot && <span className="foot-dot rail-dot" aria-hidden="true" />}
+            </a>
+          );
+        })}
         {/* Ingen egen "legg til spill"-flyt finnes ennå: lenker til spilllista i Settings. */}
         <a href="#/settings/games" title="Add game"><PlusIcon /></a>
         <div className="rail-fill" />
@@ -401,6 +415,7 @@ export default function App() {
         </a>
         <a href="#/settings" className={page === 'settings' ? 'on' : ''} title="Settings"><GearIcon /></a>
       </nav>
+      <RailCard card={cardGame ? railCard(cardGame, waiting, state, now) : null} top={rail.top} id={CARD_ID} />
       <TopBar state={state} scrolled={scrolled} setInbox={(inbox) => setState({ ...state, inbox })} />
       <UpdateBar update={state.update} />
       <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>

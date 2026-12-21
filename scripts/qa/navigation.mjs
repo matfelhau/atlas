@@ -8,6 +8,16 @@ export async function clickRail(page) {
     await page.locator(`.rail a[title="${title}"]`).click({ timeout: 10000 });
     await page.waitForURL(url => url.hash === hash, { timeout: 10000 });
   }
+  if (page.keyboard) await checkRailCard(page);
+}
+
+// Spec 168: Tab from Home lands on the first game link, its card opens without a pointer and Esc closes it.
+export async function checkRailCard(page) {
+  await page.locator('.rail a[title="Home"]').focus();
+  await page.keyboard.press('Tab');
+  await page.waitForSelector('.rail-card', { timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.rail-card', { state: 'detached', timeout: 5000 });
 }
 
 // Spec 223 (M54): a sub-page opened by address stays selected in the menu and tab row when the window is resized.

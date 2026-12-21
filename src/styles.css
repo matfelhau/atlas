@@ -76,6 +76,7 @@ b { font-weight: 600; }
 .rail a {
   -webkit-app-region: no-drag; position: relative; width: 40px; height: 40px; border-radius: 10px;
   display: grid; place-items: center; color: var(--muted); transition: background .15s, color .15s;
+  overflow: visible; /* the active line and the running ring sit outside the link */
 }
 .rail a:hover { background: var(--raised); color: var(--text); }
 .rail a.on { color: var(--text); background: var(--raised); }
@@ -452,7 +453,6 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 /* Text button: a quiet line of text you can click (meta lines, "edit date"). */
 .text-btn { display: block; width: 100%; text-align: left; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .text-btn:hover { color: var(--text); }
-.rail a { overflow: hidden; }
 
 /* ---------- Library: uke, streak, rekorder, kalender ---------- */
 .library { margin-top: 16px; }
@@ -1955,3 +1955,11 @@ button.chip { margin-top: 0; }
 .import-installed .roster th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .import-installed .roster .search { width: 140px; }
 .today-list .check-games { margin-top: 10px; }
+
+/* Rail at a glance (spec 168): the dot is the What's new dot, the card has the surface of .search-results. */
+.rail-dot { position: absolute; right: 3px; bottom: 3px; margin: 0; box-shadow: 0 0 0 2px var(--rail); pointer-events: none; }
+.rail-card { position: fixed; left: 72px; z-index: 30; width: 260px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; font-size: 13px; pointer-events: none; }
+.rail-card p { margin: 0; }
+.rail-card > .do-now-what { flex: none; }
+.rail-card .kv-row { flex-wrap: wrap; row-gap: 2px; }
+.rail-card .kv-row > :last-child { margin-left: auto; }

@@ -100,6 +100,8 @@ export default function Settings({ state, section = 'general', restore = false, 
           <button key={d} className={s.density === d ? 'on' : ''} aria-pressed={s.density === d} onClick={() => set('density', d)}>{d === 'compact' ? 'Compact' : 'Comfortable'}</button>
         ))}
       </div>) },
+    { id: 'rail-markers', section: 'interface', title: 'Rail markers', text: 'A dot on a game when something is waiting today, and a small card when you point at it or reach it with Tab.', control: (
+      <Toggle label="Rail markers" on={s.railMarkers} onChange={(v) => set('railMarkers', v)} />) },
     { id: 'text-size', section: 'interface', title: 'Text size', text: 'Scales all text and spacing.', control: (
       <div className="seg small" role="group" aria-label="Text size">
         {TEXT_SIZES.map((d) => <button key={d} className={s.textSize === d ? 'on' : ''} aria-pressed={s.textSize === d} onClick={() => set('textSize', d)}>{TEXT_LABELS[d]}</button>)}

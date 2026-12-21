@@ -113,3 +113,11 @@ test('errorsSeenAt: default 0, accepts 0 and a time, rejects the rest', () => {
   assert.equal(settings.valid('errorsSeenAt', Date.now()), true);
   for (const v of [-1, '5', NaN, Infinity, null]) assert.equal(settings.valid('errorsSeenAt', v), false);
 });
+
+test('rail markers: on by default, only booleans are stored (spec 168)', () => {
+  const data = {};
+  assert.equal(settings.read(data).railMarkers, true);
+  assert.equal(settings.write(data, 'railMarkers', false), true);
+  for (const bad of ['yes', 1, null]) assert.equal(settings.write(data, 'railMarkers', bad), false);
+  assert.equal(settings.read(data).railMarkers, false);
+});
