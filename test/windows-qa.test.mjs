@@ -40,17 +40,22 @@ test('the resize check passes when menu and tab stay selected, and reports a cha
 // The QA check runs only against the demo roster. Exercise its failure paths without launching a window.
 test('bar title QA detects a stale title, a missing title and a shifted search box', async () => {
   const { checkBarTitle } = await import('../scripts/qa/navigation.mjs');
-  const run = async (override = {}) => {
+  const run = async (override = {}, size = [1280, 800]) => {
     const page = {
       setViewportSize: async () => {},
       evaluate: async (_, top) => ({
-        title: top ? 'Characters' : null, edges: [1, 2, 3, 4], gameVisible: true,
+        title: top ? 'Characters' : null, edges: [1, 2, 3, 4], gameVisible: !!top,
         ...(top ? override : {}),
       }),
     };
-    return checkBarTitle(page, async () => {}, [[1280, 800]]);
+    return checkBarTitle(page, async () => {}, [size]);
   };
   assert.deepEqual(await run(), []);
+  const narrow = [900, 620];
+  assert.deepEqual(await run({ gameVisible: false }, narrow), []);
+  assert.deepEqual(await run({ gameVisible: true }, narrow), [{
+    kind: 'bar-title', hash: '#/game/genshin/characters', detail: '900px: Wrong game name visibility',
+  }]);
   for (const override of [{ title: 'Savings' }, { title: null }, { edges: [2, 3, 4, 5] }]) {
     assert.ok((await run(override)).length > 0);
   }
