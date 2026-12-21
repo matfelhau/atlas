@@ -319,11 +319,12 @@ const scannerYields = () => preview.yieldsScanner(app.getVersion(), tracker?.nam
 
 // Bilde av hver skjerm i full oppløsning, som BGRA-piksler. Brukes bare av skanneren, bare
 // mens Genshin kjører, og bildene lagres aldri.
-async function captureScreens() {
+async function captureScreens(isCurrent) {
   const displays = screen.getAllDisplays();
   const width = Math.max(...displays.map((d) => Math.round(d.size.width * d.scaleFactor)));
   const height = Math.max(...displays.map((d) => Math.round(d.size.height * d.scaleFactor)));
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width, height } });
+  if (!isCurrent()) return [];
   return sources.map((s) => s.thumbnail).filter((t) => !t.isEmpty()).map((t) => ({ ...t.getSize(), bgra: t.toBitmap() }));
 }
 
@@ -340,8 +341,9 @@ function tickDaily(read, now) {
   return true;
 }
 // Collections (idea 70): bare vinduet til spillet, aldri hele skjermen. Gir ett bilde som BGRA, eller null uten vindu med nøyaktig dette navnet.
-async function captureWindow(title) {
+async function captureWindow(title, isCurrent) {
   const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 3840, height: 2160 } });
+  if (!isCurrent()) return null;
   const src = sources.find((s) => s.name === title && !s.thumbnail.isEmpty());
   return src ? { ...src.thumbnail.getSize(), bgra: src.thumbnail.toBitmap() } : null;
 }
@@ -675,6 +677,21 @@ function change(key, value) {
     // Demospillet finnes bare i minnet: innstillinger for det lagres aldri, ellers arves de av et ekte spill med samme id.
     if (key === 'disabledGames' && Array.isArray(value)) value = GameIds.cleanDisabledGames(value, demo.CUSTOM_GAMES.map((g) => g.id), CustomGames.cleanCustomGames(store.data.customGames, builtIn));
     if (!settings.write(store.data, key, value)) return;
+    if (key === 'scanner' && !value) {
+      for (const s of Object.values(scanners)) s.cancelPending();
+      // A restart before the next autosave must not reinstate the previous opt-in.
+      try {
+        store.flush();
+      } catch {
+        store.save(); // flush cleared any pending write, including unrelated changes.
+        push();
+        dialog.showErrorBox('Could not save screen reading settings',
+          'Screen reading is off now. Atlas will retry saving. If you restart before it saves, screen reading may turn back on.');
+        return false;
+      }
+      push();
+      return true;
+    }
     // Start minimised endrer argumentene til en allerede slått på oppstart.
     if (key === 'gameServers') rebuildGames();
     if (key === 'startMinimised') applyLogin(app.getLoginItemSettings().openAtLogin, value);
@@ -1064,9 +1081,13 @@ ipcMain.handle('read-dex', async (_e, gameId) => {
   if (!tracker?.running.has(gameId)) return fail(`${game.name} is not running.`);
   if (!scanner) return fail('The scanner is not available.');
   if (scanner.busy) return fail('The scanner is busy. Try again in a moment.');
-  const frame = await captureWindow(c.window);
+  const session = scanner.session;
+  const isCurrent = () => session === scanner.session;
+  const frame = await captureWindow(c.window, isCurrent);
+  if (!isCurrent()) return fail('Screen reading cancelled.');
   if (!frame) return fail('Could not find the game window.');
   const read = await scanner.once('dexHome', frame);
+  if (!isCurrent()) return fail('Screen reading cancelled.');
   if (!read) return fail('The scanner is busy. Try again in a moment.');
   const out = Dex.applyRead(store.data.dex, game, ScanHud.parseDexHome(read.text, read.words, c.categories), Date.now());
   if (!out) return fail('Could not read this screen.');

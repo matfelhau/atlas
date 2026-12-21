@@ -39,8 +39,8 @@ const strip = (r) => (r ? { ...r, updated: undefined, lastRead: undefined } : r)
 
 class Scanner {
   // layout: spillets layout (electron/scan/<spill>.cjs), game: spillets oppføring i electron/games (game.short brukes i tekster).
-  // capture: () => Promise<[{ width, height, bgra }]> (ett bilde per skjerm),
-  // encode: (bgra, w, h) => PNG, ocr: (png, psm) => Promise<string>,
+  // capture: (isCurrent) => Promise<[{ width, height, bgra }]> (ett bilde per skjerm),
+  // encode: (bgra, w, h) => PNG, ocr: (png, psm, checkSession) => Promise<string>,
   // data: navn på karakterer, våpen, sett, talents og constellations (se layout.namesFrom),
   // enabled: () => bool (skanning på og spillet kjører), onChange: () => void,
   // handlers: { [hendelse]: fn } kalt av skanneren og av lesingene uten karakterskjerm (layout.idle). relic: (result) => void, kalt når en
@@ -66,6 +66,8 @@ class Scanner {
     this.state = {}; // tilstand som lesingene uten karakterskjerm (layout.idle) husker mellom sjekkene
     this.cost = null; // { capture, total, at }: ms brukt på siste sjekk (Scanner › Health)
     this.busy = false;
+    this.inTick = false;
+    this.session = 0;
     this.sig = null; // hvordan panelet så ut ved forrige sjekk
     this.read = false; // om det bildet allerede er lest
     this.last = null; // siste vellykkede skanning, vises i innstillingene
@@ -109,6 +111,14 @@ class Scanner {
     this.timer = null;
   }
 
+  // Revocation invalidates pending work even if reading is re-enabled before it finishes.
+  cancelPending() {
+    this.session++;
+    this.sig = null;
+    this.areaSig = {};
+    this.state = {};
+  }
+
   schedule() {
     this.timer = setTimeout(async () => {
       try {
@@ -140,7 +150,13 @@ class Scanner {
   }
 
   async text(bgra, w, h, mode, psm) {
-    const out = await this.ocr(this.encode(img.binarize(bgra, w, h, mode), w, h), psm);
+    const session = this.session;
+    // Manual reads have their own game checks. Only automatic reads use enabled().
+    const checkSession = () => {
+      if (session !== this.session || (this.inTick && !this.enabled())) throw new Error('Screen reading cancelled');
+    };
+    const out = await this.ocr(this.encode(img.binarize(bgra, w, h, mode), w, h), psm, checkSession);
+    checkSession();
     if (this.collect && Array.isArray(this.ocr.words)) this.collect.push(...this.ocr.words);
     return out;
   }
@@ -153,9 +169,13 @@ class Scanner {
     this.seen = false;
     if (!this.enabled() || !active(L).length) return null; // a layout without a switched-on reader never captures
     this.busy = true;
+    this.inTick = true;
     try {
       const started = Date.now();
-      const frames = (await this.capture()) || [];
+      const session = this.session;
+      const isCurrent = () => session === this.session && this.enabled();
+      const frames = (await this.capture(isCurrent)) || [];
+      if (!isCurrent()) return null;
       this.cost = { capture: Date.now() - started, total: null, at: now, started };
       for (const frame of frames) {
         const { width: W, height: H } = frame;
@@ -208,6 +228,7 @@ class Scanner {
       return null;
     } finally {
       if (this.cost?.started) { const { started, ...c } = this.cost; this.cost = { ...c, total: Date.now() - started }; }
+      this.inTick = false;
       this.busy = false;
     }
   }
@@ -322,9 +343,12 @@ class Scanner {
     if (this.busy) return none('The scanner is busy. Try again in a moment.');
     const L = this.layout;
     if (!active(L).length) return none(`Nothing to read. The ${this.game.short} readers are off.`);
+    const session = this.session;
     this.busy = true;
     try {
-      const frames = (await this.capture()) || [];
+      const isCurrent = () => session === this.session;
+      const frames = (await this.capture(isCurrent)) || [];
+      if (!isCurrent()) return none('Screen reading cancelled.');
       for (const frame of frames) {
         const { width: W, height: H } = frame;
         const hr = img.rect(W, H, L.regions.head);
@@ -343,6 +367,7 @@ class Scanner {
       }
       return none(`Nothing to read. Open a character screen in ${this.game.short}.`);
     } catch {
+      if (session !== this.session) return none('Screen reading cancelled.');
       return none(`Nothing to read. Open a character screen in ${this.game.short}.`);
     } finally {
       this.busy = false;
@@ -353,6 +378,7 @@ class Scanner {
   // Gir { text, words } eller null mens skanneren er opptatt. Kaller aldri onRead og lagrer ingenting.
   async once(key, frame, mode = 'bright', psm = '6') {
     if (this.busy) return null;
+    const session = this.session;
     this.busy = true;
     const words = [];
     this.collect = words;
@@ -360,6 +386,9 @@ class Scanner {
       const rect = img.rect(frame.width, frame.height, this.layout.regions[key]);
       const text = await this.text(crop(frame, rect), rect.width, rect.height, mode, psm);
       return { text, words };
+    } catch (error) {
+      if (session !== this.session) return null;
+      throw error;
     } finally {
       this.collect = null;
       this.busy = false;
@@ -522,7 +551,7 @@ function tesseract() {
   let worker = null;
   let timer = null;
   const unpacked = (p) => p.replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
-  const fn = async (png, psm = '3') => {
+  const fn = async (png, psm = '3', checkSession = () => {}) => {
     if (!worker) {
       const { createWorker } = require('tesseract.js');
       const langPath = unpacked(path.dirname(require.resolve('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz')));
@@ -538,8 +567,11 @@ function tesseract() {
       worker = null; // prøv å starte motoren på nytt ved neste skanning
       throw e;
     }
+    checkSession();
     await w.setParameters({ tessedit_pageseg_mode: psm });
+    checkSession();
     const { data } = await w.recognize(png, {}, { text: true, blocks: true });
+    checkSession();
     fn.words = wordsOf(data);
     return data.text;
   };

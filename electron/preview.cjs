@@ -20,6 +20,10 @@ function seedFromStable(stableDir, previewDir) {
   try {
     const data = JSON.parse(fs.readFileSync(from, 'utf8'));
     data.active = {};
+    if (data.settings && typeof data.settings === 'object') {
+      delete data.settings.scanner;
+      delete data.settings.scannerOptIn;
+    }
     fs.mkdirSync(previewDir, { recursive: true });
     fs.writeFileSync(to, JSON.stringify(data), { flag: 'wx' });
     return true;

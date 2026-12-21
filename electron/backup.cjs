@@ -259,13 +259,20 @@ function load(dir, name) {
 // Gjenoppretter en backup: tar først en «restore»-backup av det som er nå (så gjenopprettingen
 // kan angres), og skriver så filene fra pakken. Filer som ikke var med i pakken, røres ikke.
 // pack: en pakke som allerede er lest og sjekket; da leses ikke filen på nytt.
+function restoredValue(file, value) {
+  if (file !== 'atlas-data.json' || value?.settings?.scannerOptIn === undefined) return value;
+  const settings = { ...value.settings, scanner: false };
+  delete settings.scannerOptIn;
+  return { ...value, settings };
+}
+
 function restore(dir, name, { at = Date.now(), version = '', pack } = {}) {
   if (folderState(dir) === 'unsafe') return false; // no safety backup possible: overwrite nothing
   const b = pack || load(dir, name);
   if (!b || !valid(b)) return false;
   create(dir, 'restore', { at, version });
   for (const f of FILES) {
-    if (f in b.files) writeAtomic(path.join(dir, f), JSON.stringify(b.files[f]));
+    if (f in b.files) writeAtomic(path.join(dir, f), JSON.stringify(restoredValue(f, b.files[f])));
   }
   return true;
 }
@@ -485,7 +492,7 @@ async function restoreFlow(dir, name, { confirmed = false, confirm = async () =>
 function latest(dir, file = 'atlas-data.json') {
   for (const b of list(dir)) {
     const pack = load(dir, b.name);
-    const data = pack?.files[file];
+    const data = restoredValue(file, pack?.files[file]);
     if (data && typeof data === 'object') return { name: b.name, data };
   }
   return null;
