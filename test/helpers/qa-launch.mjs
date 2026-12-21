@@ -1,0 +1,54 @@
+// Installed as the only playwright-core in the temporary CLI fixture (#480).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const scenario = process.env.QA_SCENARIO;
+const trace = (...event) => fs.appendFileSync('trace', JSON.stringify(event) + '\n');
+
+async function launch({ args, cwd, env }) {
+  const home = env.APPDATA;
+  assert.equal(path.dirname(home), process.cwd());
+  assert.equal(env.XDG_CONFIG_HOME, home);
+  assert.ok(args.includes('--user-data-dir=' + home));
+  assert.equal(args[0], cwd);
+  trace('launch', home);
+  trace('root', cwd);
+  const file = path.join(home, 'atlas-data.json');
+  const sparse = fs.existsSync(file) && JSON.parse(fs.readFileSync(file)).sessions?.length;
+  let hash, width;
+  const listeners = {};
+  const buttons = { first: () => buttons, getByRole: () => buttons, count: () => 0, click() {} };
+  const page = {
+    trace,
+    on(name, fn) { listeners[name] = fn; },
+    waitForSelector() {}, waitForTimeout() {},
+    setViewportSize(size) { width = size.width; },
+    locator: () => buttons,
+    keyboard: { press() {} },
+    screenshot: opts => trace('shot', path.basename(opts.path)),
+    evaluate(fn, arg) {
+      if (typeof fn === 'string') return; // axe injection
+      if (arg?.startsWith('#/')) { hash = arg; return; }
+      if (arg === 'main' || arg === 'side') return { one: true, box: 900, col: 900 };
+      if (fn.name === 'readPage') {
+        if (width === 1280) trace('read', hash);
+        if (sparse && scenario === 'throw') throw Error('synthetic check failure');
+        if (sparse && scenario === 'sparse' && hash === '#/settings' && width === 1280)
+          listeners.pageerror(Error('synthetic page error'));
+        return { hash, textLength: scenario === 'blank' ? 0 : 100, links: ['#/settings', '#/settings/', '#/'] };
+      }
+      if (String(fn).includes('atlas.errors')) return scenario === 'log' && hash
+        ? [{ where: '#/settings', kind: 'store', message: 'synthetic failure', count: 3 }] : [];
+      if (String(fn).includes('axe.run')) return { violations: scenario === 'axe' ? [{ id: 'synthetic-rule' }] : [] };
+      return { visible: true, ring: true };
+    },
+  };
+  return {
+    firstWindow: () => page,
+    evaluate: () => [{ memory: { workingSetSize: scenario === 'memory' ? 1024 ** 3 : 1024 } }],
+    close: () => trace('close', home),
+  };
+}
+
+export const _electron = { launch };
