@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import Backup from '../electron/backup.cjs';
 import { backupLabel, backupSummary } from '../src/backups.js';
 
 const at = new Date(2026, 11, 18, 2, 5).getTime();
@@ -8,6 +12,26 @@ test('backupLabel: date, time, kind and sessions', () => {
   assert.equal(backupLabel({ at, kind: 'daily', sessions: 312 }), '18 Dec 2026, 02:05 · Daily · 312 sessions');
   assert.equal(backupLabel({ at, kind: 'update', sessions: 1 }), '18 Dec 2026, 02:05 · Before update · 1 session');
   assert.equal(backupLabel({ at, kind: 'restore' }), '18 Dec 2026, 02:05 · Before restore · 0 sessions');
+});
+
+test('list → backupLabel: invalid session fields are unknown, not empty', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-backup-count-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const session = { game: 'genshin', start: 1, end: 2 };
+  const cases = [
+    [{ sessions: null }, null, 'Sessions: Unknown'],
+    [{ sessions: {} }, null, 'Sessions: Unknown'],
+    [{}, 0, '0 sessions'],
+    [{ sessions: [] }, 0, '0 sessions'],
+    [{ sessions: [session] }, 1, '1 session'],
+  ];
+  for (const [i, [data]] of cases.entries()) {
+    fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify(data));
+    Backup.create(dir, 'manual', { at: at - i * 1000 });
+  }
+  const rows = Backup.list(dir);
+  assert.deepEqual(rows.map(b => backupLabel(b).split(' · ').at(-1)), cases.map(([, , label]) => label));
+  assert.deepEqual(rows.map(b => b.sessions), cases.map(([, count]) => count));
 });
 
 test('backupSummary: with and without backups, and after a recovery', () => {

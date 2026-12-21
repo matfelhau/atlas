@@ -115,8 +115,8 @@ function list(dir) {
       if (!fs.lstatSync(path.join(dir, DIR, n)).isFile()) continue; // symlinks are not backups
       const b = readJson(path.join(dir, DIR, n));
       if (!valid(b)) continue;
-      const data = b.files['atlas-data.json'];
-      out.push({ ...p, at: Number(b.at) || 0, version: b.version || '', sessions: Array.isArray(data.sessions) ? data.sessions.length : 0 });
+      const { sessions = [] } = b.files['atlas-data.json'];
+      out.push({ ...p, at: Number(b.at) || 0, version: b.version || '', sessions: Array.isArray(sessions) ? sessions.length : null });
     } catch { /* ødelagt backup: vises ikke */ }
   }
   return out.sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
