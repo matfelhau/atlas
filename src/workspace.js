@@ -113,8 +113,8 @@ function menuLabel(game, entry) {
   return entry.label;
 }
 
-// Sidemenyen: [{ key, label, items: [{ key, label, href, external?, count?, views: [{ key, label, href }] }] }].
-// features: features(game) fra src/games/. counts: valgfritt { <sidenøkkel>: tall } for merkene i menyen.
+// Sidemenyen: [{ key, label, items: [{ key, label, href, external?, count?, badge?: { text, strong }, views: [{ key, label, href }] }] }].
+// features: features(game) fra src/games/. counts: valgfritt { <sidenøkkel>: tall | { text, strong } } for merkene i menyen.
 // Tomme seksjoner utelates. Sider med flere visninger får underfaner; med én visning vises ingen faner.
 export function menuFor(game, features, counts = {}) {
   if (!game?.id) return [];
@@ -135,7 +135,9 @@ export function menuFor(game, features, counts = {}) {
       const item = { key: p.key, label: menuLabel(game, p), href: p.href || (p.key === 'overview' ? base(game) : `${base(game)}/${p.key}`), views: views.length > 1 ? views : [], icon: iconFor(p.key) };
       if (p.href) item.external = true;
       if (p.views) item.view = views[0].key;
-      if (Number.isFinite(counts[p.key]) && counts[p.key] > 0) item.count = counts[p.key];
+      const value = counts[p.key];
+      if (Number.isFinite(value) && value > 0) item.count = value;
+      else if (typeof value?.text === 'string' && value.text && value.text.length <= 12) item.badge = { text: value.text, strong: !!value.strong };
       items.push(item);
     }
     if (items.length) out.push({ key: s.key, label: s.label, items });

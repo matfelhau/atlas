@@ -1249,7 +1249,9 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ws-menu a:hover { color: var(--text); background: var(--raised); }
 .ws-menu a.on { color: var(--text); background: var(--raised); }
 .ws-menu a > svg { flex: none; }
-.ws-count { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); }
+.ws-menu a > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-count { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; flex: none; }
+.ws-count.on { color: var(--text); }
 .ws-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 4px; }
 .ws-head h2 { font-size: 20px; }
 .game-page .ws-body > .ws-head h2 { font-size: 26px; }

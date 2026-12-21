@@ -64,8 +64,8 @@ export default function SideMenu({ menu, current, label, closed = [], onToggle }
             </div>
             <div id={gid}>
               {sec.shown.map((it) => (
-                <a key={it.key} href={it.href} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined}>
-                  <MenuIcon name={it.icon} />{it.label}{it.count ? <span className="ws-count">{it.count}</span> : null}
+                <a key={it.key} href={it.href} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined} aria-label={it.badge || it.count ? `${it.label}, ${it.badge ? it.badge.text : it.count}` : undefined}>
+                  <MenuIcon name={it.icon} /><span>{it.label}</span>{it.badge ? <span className={it.badge.strong ? 'ws-count on' : 'ws-count'}>{it.badge.text}</span> : it.count ? <span className="ws-count">{it.count}</span> : null}
                 </a>
               ))}
             </div>
