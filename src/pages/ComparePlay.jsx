@@ -79,7 +79,7 @@ export default function ComparePlay({ state }) {
           return <div key={key} className="cp-row">{cell(sa, 'a')}<span className="label">{label}</span>{cell(sb, 'b')}</div>;
         })}
       </section>
-      <p className="muted">Late nights are sessions started at 23:00 or later. A side without sessions is never highlighted.</p>
+      <p className="muted">Late nights are sessions started between 23:00 and 05:00. A side without sessions is never highlighted.</p>
     </div>
   );
 }

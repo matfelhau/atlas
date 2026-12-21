@@ -81,3 +81,25 @@ test('Settings uses the shared side menu and page width (idea 171)', () => {
 test('compact density adds no extra space above the Settings menu', () => {
   assert.ok(css.indexOf('.app.compact .settings { gap: 0; }') > css.indexOf('.app.compact .page { gap: 10px; }'));
 });
+
+// Small section labels (Daily, Next 24 hours, Later) must be readable on a panel: axe found
+// them at the dimmest grey after Coming up was merged into one list.
+test('section labels inside a panel meet 4.5:1 contrast on every surface', () => {
+  const token = (name) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i'))[1];
+  const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const used = rule('.check-sub').match(/(?:^|;)\s*color:\s*var\(--([a-z-]+)\)/)?.[1];
+  assert.ok(used, '.check-sub sets its colour from a token');
+  for (const surface of ['bg', 'surface', 'raised']) {
+    assert.ok(contrast(token(used), token(surface)) >= 4.5, `--${used} on --${surface} is ${contrast(token(used), token(surface)).toFixed(2)}:1`);
+  }
+  assert.ok(contrast(token('dim'), token('surface')) < 4.5, 'the dimmest grey stays too weak for text, so the check is real');
+});
+
+// Beside the Settings side menu, two Privacy columns leave a 90 px text column in a 1000 px window.
+test('Privacy stacks to one column at 1000 px, where the side menu leaves too little room for two', () => {
+  const max = Number(css.match(/@media \(max-width: (\d+)px\) \{ \.priv-grid \{ grid-template-columns: 1fr; \} \}/)?.[1]);
+  assert.ok(max >= 1000, `one column from ${max}px`);
+});

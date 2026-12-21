@@ -138,3 +138,21 @@ test('focus stays on the button when the app remounts the page for the chosen ro
   await draw('gear');
   assert.ok(!focused(button()));
 });
+
+test('the QA resize check reads the selected label, with and without a value beside it', async (t) => {
+  const { checkSelectionAcrossResize } = await import('../scripts/qa/navigation.mjs');
+  const hash = '#/game/genshin/pulls/savings';
+  globalThis.location = win.location;
+  win.location.hash = hash;
+  const tabs = document.body.appendChild(document.createElement('div'));
+  tabs.className = 'tabs';
+  tabs.innerHTML = '<a class="on">Savings</a>';
+  t.after(() => { tabs.remove(); delete globalThis.location; });
+  const page = { setViewportSize: async () => {}, waitForTimeout: async () => {}, evaluate: async (fn, arg) => (arg ? undefined : fn()) };
+  const badged = menu.map((s) => ({ ...s, items: s.items.map((i) => (i.key === 'pulls' ? { ...i, badge: { text: '47 pity', strong: false } } : i)) }));
+  const { draw } = await mount(t, { current: 'pulls', width: 'wide' });
+  assert.deepEqual(await checkSelectionAcrossResize(page), []);
+  await draw({ menu: badged, current: 'pulls', width: 'wide' });
+  assert.equal($('.ws-menu a.on').textContent, 'Pulls47 pity');
+  assert.deepEqual(await checkSelectionAcrossResize(page), []);
+});

@@ -2,15 +2,17 @@
 import { dayKey, dayStart, periodFrom, startOfDay } from './time.js';
 
 export const LATE_HOUR = 23; // økter som starter kl. 23:00 lokal tid eller senere teller som sene kvelder
+export const LATE_END = 5; // ... og fram til 05:00: en økt som starter 00:16 er også en sen kveld
 
 // Lokal månedsgrense [fra, til) for år og måned (0-basert)
 export function monthRange(year, m) {
   return { from: new Date(year, m, 1).getTime(), to: new Date(year, m + 1, 1).getTime() };
 }
 
-// Antall økter som starter sent på kvelden (fra og med 23:00 lokal tid)
+// Antall økter som starter sent på kvelden: fra og med 23:00 til 05:00 lokal tid (også etter midnatt)
+export const isLate = (start) => { const h = new Date(start).getHours(); return h >= LATE_HOUR || h < LATE_END; };
 export function lateNights(sessions) {
-  return sessions.filter((s) => new Date(s.start).getHours() >= LATE_HOUR).length;
+  return sessions.filter((s) => isLate(s.start)).length;
 }
 
 // Statistikk for økter som passer filteret { game?, from?, to? } (to er eksklusiv).
@@ -22,7 +24,7 @@ export function periodStats(sessions, filter = {}) {
     if (!s || !(s.end > s.start)) continue;
     if (game && s.game !== game) continue;
     if (s.end <= from || s.start >= to) continue;
-    inside.push({ ...s, start: Math.max(s.start, from), end: Math.min(s.end, to) });
+    inside.push({ ...s, start: Math.max(s.start, from), end: Math.min(s.end, to), began: s.start });
   }
   let total = 0, longest = 0;
   const days = new Set();
@@ -36,7 +38,9 @@ export function periodStats(sessions, filter = {}) {
       const d = new Date(t); d.setDate(d.getDate() + 1); t = d.getTime();
     }
   }
-  const late = lateNights(inside);
+  // Sen kveld følger den opprinnelige starten, og bare i perioden økten startet i: en økt som krysser
+  // månedsgrensen kuttes til 00:00 for spilletid, men skal ikke bli en sen kveld i begge måneder (eller i feil måned).
+  const late = lateNights(inside.filter((s) => s.began >= from && s.began < to).map((s) => ({ start: s.began })));
   return { count: inside.length, total, days: days.size, avg: inside.length ? total / inside.length : 0, longest, late, perDay: days.size ? total / days.size : 0 };
 }
 
