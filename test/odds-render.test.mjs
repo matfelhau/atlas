@@ -61,7 +61,7 @@ test('games without rates render nothing', async () => {
 
 test('no wallet: Unknown with a hint in both columns, never 0 pulls or 0%', async () => {
   const html = await render(page, { game: genshin, mod, wish: ['furina'], now, value: { pity: { character: 20 }, guaranteed: { character: false } } });
-  assert.match(html, /<div class="big"><span class="muted">Unknown<\/span><\/div><div class="label">Now<\/div>/);
+  assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">Now<\/div>/);
   assert.match(html, /Enter your pulls on the Pulls page\./);
   assert.equal(/0 pulls|>0%</.test(html), false);
   assert.equal(html.includes('pulls projected'), false);

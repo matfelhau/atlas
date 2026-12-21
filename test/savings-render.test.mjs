@@ -46,7 +46,8 @@ test('no reserve: .empty line and hint, the input, no .kpis', async () => {
 
 test('no wallet: Unknown with the hint, never 0, no chance row', async () => {
   const html = await show(null, { reserve: 90 });
-  assert.match(html, /<div class="big"><span class="muted">Unknown<\/span><\/div><div class="label">Before your reserve<\/div><span class="muted">Enter your pulls on the Pulls page\.<\/span>/);
+  assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">Before your reserve<\/div>/);
+  assert.match(html, /<p class="muted">Enter your pulls on the Pulls page\.<\/p>/);
   assert.doesNotMatch(html, /is featured|pulls now|short of/);
 });
 
@@ -136,13 +137,13 @@ test('personal wishlist with the demo wallet: Savings and Home both say Unknown,
   assert.equal(walletForView(sample, true, ['furina'], false), undefined);
   const props = { game: genshin, mod, value: sample, settings: { reserve: 10 }, setSettings() {}, wishlist: ['furina'], wishlistDemo: false, demoPulls: true, walletLog: [], now };
   const html = await render(page, props, 'default');
-  assert.match(html, /<div class="stat-value"><span class="muted">Unknown<\/span><\/div><div class="label">Pulls now<\/div>/);
+  assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">Pulls now<\/div>/);
   assert.doesNotMatch(html, /% chance/);
   assert.doesNotMatch(html, /Guaranteed/);
   assert.match(html, /Enter your pulls on the Pulls page\./);
   // The sample wallet with the sample wishlist is still the sample page.
   const both = await render(page, { ...props, wishlistDemo: true }, 'default');
-  assert.doesNotMatch(both, /<span class="muted">Unknown<\/span><\/div><div class="label">Pulls now/);
+  assert.doesNotMatch(both, /<span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">Pulls now/);
 });
 
 // Codex (PR 281, c974dbdc) + spec 135: pity and guarantee are their own facts. They show with a reserve even when no character
@@ -167,7 +168,7 @@ test('empty wishlist without stored pity or guarantee flag: both rows read Unkno
 
 test('no wallet but known pity: the rows still show, the free pulls read Unknown', async () => {
   const html = await show({ pity: { character: 33 }, guaranteed: { character: true } }, { reserve: 90 }, []);
-  assert.match(html, /<div class="big"><span class="muted">Unknown<\/span><\/div><div class="label">Before your reserve/);
+  assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">Before your reserve/);
   assert.match(html, /Character banner pity<\/span><b>33<\/b>/);
   assert.match(html, /Guarantee<\/span><b>Guaranteed<\/b>/);
 });

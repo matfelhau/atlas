@@ -163,8 +163,11 @@ test('pageIssues: a large Unknown is big-unknown, except on the pages still to c
   const info = (hash, bigUnknown) => ({ hash, h1: 'X', text: 'ok text that is long enough', textLength: 40, overflowX: 0, bigUnknown });
   assert.deepEqual(pageIssues('#/game/petit-planet/collections', info('#/game/petit-planet/collections', ['Unknown'])).map((i) => i.kind), ['big-unknown']);
   assert.match(pageIssues('#/game/petit-planet/collections', info('#/x', ['Unknown']))[0].detail, /Large Unknown in a stat/);
-  assert.deepEqual(pageIssues('#/game/genshin/pulls/odds', info('#/game/genshin/pulls/odds', ['Unknown'])), []);
-  assert.deepEqual(pageIssues('#/game/genshin/pulls/savings', info('#/game/genshin/pulls/savings', ['Unknown'])), []);
+  for (const route of ['pulls/odds', 'pulls/savings', 'spending', 'patch-changes', 'livestream', 'endgame', 'gear/rolls']) {
+    const hash = '#/game/genshin/' + route;
+    assert.deepEqual(pageIssues(hash, info(hash, ['Unknown'])).map(i => i.kind), ['big-unknown']);
+  }
+  assert.equal(bigUnknownTodo('#/settings/data'), false);
   assert.deepEqual(pageIssues('#/game/genshin/collections', info('#/game/genshin/collections', [])), []);
   assert.equal(bigUnknownTodo('#/game/genshin/journal/plan'), true);
   assert.equal(bigUnknownTodo('#/game/genshin/today'), false);

@@ -70,7 +70,7 @@ test('current data unknown: Unknown text and no 0 counts', async () => {
   const g = () => ({ games: unk(), sessions: unk(), builds: unk(), sections: unk() });
   const html = await view({ ...base, currentUnknown: ['atlas-data.json', 'scans.json'], groups: { removed: g(), replaced: g(), added: g() } });
   assert.match(html, /Current data: Unknown/);
-  assert.match(html, /<div class="big">Unknown<\/div>/);
+  assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div>/);
   assert.equal(html.includes('<div class="big">0<'), false);
   assert.equal(html.includes('matches your data'), false);
   assert.doesNotMatch(html, /class="btn danger" disabled/);

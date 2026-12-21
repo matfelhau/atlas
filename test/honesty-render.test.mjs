@@ -15,7 +15,7 @@ test('no wallet: Unknown with a hint, no target says Covered, estimated income i
   const html = await render(page, { ...props, value: undefined });
   const c = classes(html);
   for (const k of ['kpis', 'stat', 'label', 'widget', 'chip', 'muted']) assert.ok(c.has(k), `uses .${k}`);
-  assert.match(html, /Unknown/);
+  assert.match(html, /class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014/);
   assert.match(html, /Enter your pulls on the Pulls page\./);
   assert.equal(html.includes('Covered'), false);
   assert.match(html, /Estimated income until/);

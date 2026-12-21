@@ -25,7 +25,8 @@ test('uses the shared classes and has no countdown', async () => {
 
 test('no entry: Unknown and Not announced yet, and both empty states', async () => {
   const html = await render(page, { game: base, boards: {}, setBoard: none });
-  assert.match(html, /<div class="big"><span class="muted">Unknown<\/span><\/div><div class="label">Livestream<\/div><span class="muted">Not announced yet\.<\/span>/);
+  assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">Livestream<\/div>/);
+  assert.match(html, /<p class="muted">Not announced yet\.<\/p>/);
   assert.match(html, /No codes yet\./);
   assert.match(html, /Type the codes in as they are shown in the stream\./);
   assert.match(html, /No reveals noted\./);
@@ -44,7 +45,7 @@ test('the version picker shows the four newest, newest selected', async () => {
 test('date only: the date and Time unknown', async () => {
   const html = await render(page, { game: withStream({ version: '7.4', date: '2027-01-15' }), boards: {}, setBoard: none });
   assert.match(html, /Fri 15 Jan/);
-  assert.match(html, /<span class="muted">Time unknown<\/span>/);
+  assert.match(html, /<p class="muted">Time unknown\.<\/p>/);
   assert.equal(html.includes('Not announced yet'), false);
 });
 

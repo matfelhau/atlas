@@ -1,3 +1,5 @@
+import { StatValue, PanelNote } from '../Missing.jsx';
+import { valueState } from '../missing.js';
 import { useState } from 'react';
 import { versionList, streamInfo, sortReveals, addCode, addReveal, setVerdict, setNote, toggleUsed, removeCode, removeReveal, counts, emptyBoard, MAX_CODES, MAX_REVEALS } from '../livestream.js';
 import { dayLabel } from '../updateDay.js';
@@ -45,12 +47,11 @@ export default function Livestream({ game, boards, setBoard, initial }) {
 
       <div className="statbar kpis">
         <div className="stat">
-          <div className="big">{info.state === 'unknown' ? <span className="muted">Unknown</span> : info.at !== null ? dateOf(info.at) : dayLabel(info.date)}</div>
+          <StatValue state={valueState({ value: info.state === 'unknown' ? null : info.at !== null ? dateOf(info.at) : dayLabel(info.date) })} />
           <div className="label">Livestream</div>
-          {info.state === 'unknown' && <span className="muted">Not announced yet.</span>}
         </div>
         <div className="stat">
-          <div className="big">{info.at !== null ? clockOf(info.at) : <span className="muted">{info.state === 'unknown' ? 'Unknown' : 'Time unknown'}</span>}</div>
+          <StatValue state={valueState({ value: info.at !== null ? clockOf(info.at) : null })} />
           <div className="label">Starts, your time</div>
           {info.at !== null && <><span className="muted">Server time {info.server}</span> <span className={`chip${info.state === 'confirmed' ? ' up' : ''}`}>{info.state === 'confirmed' ? 'Confirmed' : 'Estimated'}</span></>}
         </div>
@@ -58,6 +59,7 @@ export default function Livestream({ game, boards, setBoard, initial }) {
         <div className="stat"><div className="big">{c.codesLeft}</div><div className="label">Codes to redeem</div></div>
       </div>
 
+      {info.at === null && <PanelNote text={info.state === 'unknown' ? 'Not announced yet.' : 'Time unknown.'} />}
       <div className="ud-cols">
         <section className="widget">
           <div className="w-head">Codes<span className="w-note">Typed in by you</span></div>

@@ -57,7 +57,7 @@ test('a game without patch dates gets the empty state', async () => {
 test('a version with one reading is Unknown inside .muted, never 0', async () => {
   const w = widget(await render(page, { ...props, walletLog: [rd(at(12, 17), 1600)] }));
   assert.match(w, /<b class="muted">Unknown<\/b>/);
-  assert.match(w, /<span class="muted">Unknown<\/span>/);
+  assert.match(w, /class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014/);
   assert.match(w, /Save your wallet at least twice in a version to see its net change\./);
   assert.doesNotMatch(text(w), /\b0 Primogems/);
 });

@@ -1,4 +1,6 @@
 import { uiDate } from '../labels.js';
+import { StatValue, PanelNote } from '../Missing.jsx';
+import { valueState } from '../missing.js';
 import { useEffect, useState } from 'react';
 import { versionOptions, changesFor, build, KIND_LABEL } from '../patchChanges.js';
 import { buildFor } from '../character.js';
@@ -52,13 +54,14 @@ export default function PatchChanges({ game, mod, owned = [], builds, demoRows =
             {[['roster', 'Your roster'], ['all', 'Everyone']].map(([k, t]) => <button key={k} className={`chip${k === scope ? ' on' : ''}`} onClick={() => setScope(k)}>{t}</button>)}
           </div>
           <div className="statbar kpis">
-            <div className="stat"><div className="big">{unknown ? <span className="muted">Unknown</span> : mine.rows.length}</div><div className="label">Changes for your roster</div></div>
-            <div className="stat"><div className="big">{unknown ? <span className="muted">Unknown</span> : touched}</div><div className="label">Characters touched</div></div>
-            <div className="stat"><div className="big">{version || 'Unknown'}</div><div className="label">Version</div></div>
+            <div className="stat"><StatValue state={valueState({ value: unknown ? null : mine.rows.length })} /><div className="label">Changes for your roster</div></div>
+            <div className="stat"><StatValue state={valueState({ value: unknown ? null : touched })} /><div className="label">Characters touched</div></div>
+            <div className="stat"><StatValue state={valueState({ value: version })} /><div className="label">Version</div></div>
           </div>
+          {unknown && <PanelNote text={version ? `The notes for version ${version} are not checked yet.` : 'No version known.'} />}
           <section className="widget">
             <div className="w-head">Version {version}{updated && <span className="w-note">Checked {fmtDay(updated)}</span>}</div>
-            {unknown && <><div className="kv-row">Unknown</div><div className="kv-row muted">The notes for version {version} are not checked yet.</div></>}
+            {unknown && <div className="kv-row">Unknown</div>}
             {res.state === 'none' && <div className="kv-row">No character changes in version {version}.</div>}
             {res.state === 'none-owned' && <><div className="kv-row">Nothing changed for your roster in version {version}.</div><div className="kv-row muted">{res.hidden} {res.hidden === 1 ? 'change' : 'changes'} for characters you do not own.</div></>}
             {res.state === 'list' && (

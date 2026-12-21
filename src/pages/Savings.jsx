@@ -1,3 +1,5 @@
+import { StatValue, PanelNote, ReasonLine } from '../Missing.jsx';
+import { valueState } from '../missing.js';
 import { uiDate } from '../labels.js';
 import { summary, walletForView, netByVersion, averageNet, reserveWishlist, MAX_RESERVE } from '../savings.js';
 import { reserveOdds, guaranteeKnown, splitLabel, featuredLine, featuredBranches } from '../odds.js';
@@ -17,18 +19,26 @@ export default function Savings({ game, mod, value: saved, settings = {}, setSet
   const rewards = mod?.events ? remainingReward(open(events)) : 0;
   const cfg = game.pulls;
   const banner = cfg.banners[0];
+  // The forecast assumes zero pity without a reading. Only display a recorded count.
+  const pity = valueState({ value: value?.pity?.[banner.id] });
+  const rates = pullRates(game.id)?.[banner.id];
+  const showGuarantee = banner.guarantee && rates && guaranteeKnown(value, banner.id, rates);
+  const notes = [];
+  if (s.have === null) notes.push('Enter your pulls on the Pulls page.');
+  else if (pity.kind === 'add') notes.push('Not recorded.');
+  if (!s.patch) notes.push('No patch date known for this game, so only the pulls you have now are counted.');
   const max = Math.max(1, ...s.series.map((p) => p.pulls), ...s.targets.map((t) => t.worstCum));
   const hasWelkin = game.savings.income.some((i) => i.toggle === 'welkin');
   return (
     <div className="savings">
       <div className="statbar kpis">
-        <div className="stat"><div className="stat-value">{s.have === null ? <span className="muted">Unknown</span> : s.have}</div><div className="label">Pulls now</div>{s.have === null && <span className="muted">Enter your pulls on the Pulls page.</span>}</div>
-        <div className="stat"><div className="stat-value">{s.pity}</div><div className="label">{banner.name} pity</div>{banner.guarantee && <span className="chip">{s.guaranteed ? 'Guaranteed' : '50/50'}</span>}</div>
-        <div className="stat"><div className="stat-value">{s.income ? `${s.income.pulls} est.` : '–'}</div><div className="label">{s.patch ? `Estimated income until ${fmt(s.patch.day)}` : 'Estimated income'}</div></div>
-        <div className="stat"><div className="stat-value">{s.patch ? fmt(s.patch.day) : '–'}</div><div className="label">Next patch</div>{s.patch && <span className="chip">{s.patch.version ? `Patch ${s.patch.version}` : 'Expected'} · in {s.daysLeft} days</span>}</div>
+        <div className="stat"><StatValue state={valueState({ value: s.have })} /><div className="label">Pulls now</div></div>
+        <div className="stat"><StatValue state={pity} /><div className="label">{banner.name} pity</div>{showGuarantee && <span className="chip">{s.guaranteed ? 'Guaranteed' : '50/50'}</span>}</div>
+        <div className="stat"><StatValue state={valueState({ value: s.income ? `${s.income.pulls} est.` : null })} /><div className="label">{s.patch ? `Estimated income until ${fmt(s.patch.day)}` : 'Estimated income'}</div></div>
+        <div className="stat"><StatValue state={valueState({ value: s.patch ? fmt(s.patch.day) : null })} /><div className="label">Next patch</div>{s.patch && <span className="chip">{s.patch.version ? `Patch ${s.patch.version}` : 'Expected'} · in {s.daysLeft} days</span>}</div>
       </div>
+      {notes.length > 0 && <PanelNote text={notes.join(' ')} />}
       <Reserve game={game} mod={mod} value={value} settings={settings} setSettings={setSettings} wishlist={reserveWishlist(wishlist, wishlistDemo, demoPulls, settings)} s={s} />
-      {!s.patch && <p className="muted savings-note">No patch date known for this game, so only the pulls you have now are counted.</p>}
       <div className="savings-cols">
         <section className="widget">
           <div className="label">Saving for</div>
@@ -70,7 +80,6 @@ export default function Savings({ game, mod, value: saved, settings = {}, setSet
 // Reserve (docs/specs/135.md): spilleren velger hvor mange pulls som skal beholdes. Atlas foreslår aldri et tall og
 // gir ingen dom. Sjansen bruker bare de frie pullene (Pull odds, #107). Pity og garanti vises som to separate fakta.
 export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist = [], s }) {
-  const unknown = <span className="muted">Unknown</span>;
   const r = s.reserve;
   const banner = game.pulls.banners[0];
   const rates = pullRates(game.id);
@@ -101,10 +110,11 @@ export function Reserve({ game, mod, value, settings = {}, setSettings, wishlist
       )}
       {r.set && (
         <div className="statbar kpis">
-          <div className="stat"><div className="big">{r.free === null ? unknown : r.free}</div><div className="label">Before your reserve</div>{r.free === null && <span className="muted">Enter your pulls on the Pulls page.</span>}</div>
+          <div className="stat"><StatValue state={valueState({ value: r.free })} /><div className="label">Before your reserve</div></div>
           <div className="stat"><div className="big">{r.reserve}</div><div className="label">Reserved</div></div>
         </div>
       )}
+      {r.set && r.free === null && <PanelNote text="Enter your pulls on the Pulls page." />}
       {r.set && s.reserveHave !== null && <p className="muted">{s.reserveHave} pulls now. {r.reserve} reserved. {r.free} before you touch the reserve.</p>}
       {r.set && r.short > 0 && <p className="muted">You are {r.short} pulls short of your reserve.</p>}
       {r.set && s.reserveByPatch && s.patch && <p className="muted">By {fmt(s.patch.day)}: {s.reserveByPatch.free} est. before your reserve.</p>}
@@ -154,16 +164,18 @@ export function NetIncome({ game, log, settings = {}, events = [], now = Date.no
   }
   const avg = averageNet(rows);
   const cur = rows.find((r) => r.now);
+  const current = valueState({ value: cur?.net == null ? null : signed(cur.net) });
+  const average = valueState({ value: avg === null ? null : signed(avg) });
   const scale = Math.max(1, ...rows.map((r) => (r.net === null ? 0 : Math.max(Math.abs(r.net), r.est))));
   const crossing = rows.reduce((t, r) => t + r.crossing, 0);
-  const unknown = <span className="muted">Unknown</span>;
   return (
     <section className="widget">
       <div className="w-head">Net income by version<span className="w-note">From your saved wallet</span></div>
       <div className="statbar kpis">
-        <div className="stat"><div className="big">{cur && cur.net !== null ? signed(cur.net) : unknown}</div><div className="label">Net this version</div></div>
-        <div className="stat"><div className="big">{avg === null ? unknown : signed(avg)}</div><div className="label">Your average per version</div></div>
+        <div className="stat"><StatValue state={current} /><div className="label">Net this version</div></div>
+        <div className="stat"><StatValue state={average} /><div className="label">Your average per version</div></div>
       </div>
+      <ReasonLine states={[current, average]} />
       {rows.map((r) => (
         <div key={r.start}>
           <div className="pulls-row">
