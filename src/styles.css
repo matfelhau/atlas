@@ -406,6 +406,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 0; }
 .set-row + .set-row { border-top: 1px solid var(--line); }
 .set-title { font-weight: 600; }
+.set-game + .chip { margin-left: 8px; vertical-align: middle; }
 .set-text { color: var(--muted); font-size: 12px; margin-top: 2px; max-width: 520px; overflow-wrap: anywhere; }
 .set-control { flex: none; }
 .set-buttons { display: flex; gap: 8px; align-items: center; }
@@ -1904,7 +1905,6 @@ button.chip { margin-top: 0; }
 
 /* Your games (Settings › Games): bare plassering */
 .cg-side { display: flex; align-items: center; gap: 12px; }
-.cg-tag { display: inline-flex; margin-top: -8px; }
 .cg-form { display: grid; gap: 16px; padding: 16px 0 4px; border-top: 1px solid var(--line); }
 .cg-field { display: grid; gap: 6px; justify-items: start; }
 .cg-form .search { width: 100%; max-width: 320px; }
