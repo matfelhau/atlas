@@ -106,7 +106,9 @@ test('deadline parts: soon part is chip strong, later part muted, in order; far 
   const html = await card({ manual: [ev('a', 'Fest A', end, 1), ev('b', 'Fest B', now + 240 * H, 1)], claimed: [], rewards: {},
     deadlines: { a: { name: 'Fest A', end, claim: end + 72 * H } } });
   const [a, b] = rows(html);
-  assert.match(a, /<span class="chip strong">Play by [^<]+<\/span> \u00B7 <span class="muted">Claim by [^<]+<\/span>/);
+  // Narrow column (QA 21.12): only the soonest deadline on the row, a +N count, and every deadline in the title.
+  assert.match(a, /<span class="chip strong">Play by [^<]+<\/span> \u00B7 <span class="muted">\+1<\/span>/);
+  assert.match(a, /class="evr-end" title="Play by [^"]+ \u00B7 Claim by [^"]+"/);
   assert.match(b, /<span class="muted">Play by [^<]+<\/span>/);
   assert.equal(b.includes('chip strong'), false);
   for (const t of ['Claim by', 'Unknown']) assert.equal(b.includes(t), false);

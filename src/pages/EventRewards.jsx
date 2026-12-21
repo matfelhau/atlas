@@ -10,6 +10,13 @@ const dateOf = (ms) => localParts(ms).date;
 const timeOf = (ms) => localParts(ms).time;
 // Full deadline line as plain text: the row clips it to one line, so the title carries the rest.
 const endText = (e, now, server) => [deadlineParts(e, now).map((p) => p.text).filter(Boolean).join(' \u00B7 '), server].filter(Boolean).join(' \u00B7 ');
+// The row has room for one deadline in a narrow column (QA 21.12): show the soonest and a "+N" count;
+// the full line (all deadlines and the server note) stays in the title and the Deadlines panel.
+export const rowParts = (e, now) => {
+  const parts = deadlineParts(e, now);
+  const named = parts.filter((p) => p.text);
+  return named.length > 1 ? [named[0], { kind: 'more', more: true, text: `+${named.length - 1}` }] : parts;
+};
 const LEFT = [['yes', 'Yes'], ['no', 'No'], [null, 'Unknown']];
 
 // Frister-panelet under en rad (idé 136): Play by (fra kilden), Claim by og Shop closes (skrives inn), og om det er event-valuta igjen.
@@ -99,11 +106,10 @@ export default function EventRewards({ games, state, setEvents }) {
           <Fragment key={e.id}>
           <div className={`event-row evr${e.claimed ? ' done' : ''}`} style={{ '--accent': byId[e.game].accent }}>
             <span className="event-name" title={e.name}>{e.name}</span>
-            <span className="evr-end" title={endText(e, now, serverNote(byId[e.game], state.settings?.gameServers))}>{deadlineParts(e, now).map((p, i) => <Fragment key={p.kind}>
+            <span className="evr-end" title={endText(e, now, serverNote(byId[e.game], state.settings?.gameServers))}>{rowParts(e, now).map((p, i) => <Fragment key={p.kind}>
                 {i > 0 && ' \u00B7 '}
-                {p.text && (p.soon ? <span className="chip strong">{p.text}</span> : <span className="muted">{p.text}</span>)}
+                {p.more ? <span className="muted">{p.text}</span> : p.text && (p.soon ? <span className="chip strong">{p.text}</span> : <span className="muted">{p.text}</span>)}
               </Fragment>)}
-              {serverNote(byId[e.game], state.settings?.gameServers) && <span className="muted">{` \u00B7 ${serverNote(byId[e.game], state.settings?.gameServers)}`}</span>}
               {nextAction(e, now).stage === 'check' && <span className="chip">Check shop</span>}
               {nextAction(e, now).stage === 'shop' && <span className="chip">Currency left</span>}</span>
             <input className="search num" type="number" min="0" placeholder="?" aria-label={`${cur(e.game)} for ${e.name}`}
