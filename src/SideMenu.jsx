@@ -17,17 +17,24 @@ function fit(nav, resizing = false) {
   if (!main) return;
   // Keep a visible selection in view on resize, without undoing manual menu scrolling.
   const link = resizing && nav.querySelector('a.on');
+  const focused = resizing && nav.querySelector('a:focus, button:focus');
   // scrollTop can be fractional at non-default zoom, while offsets are rounded.
-  const keep = link && Math.abs(scrollFor(nav, link) - nav.scrollTop) <= 1;
+  const visible = item => item && Math.abs(scrollFor(nav, item) - nav.scrollTop) <= 1;
+  const keepLink = visible(link);
+  const keepFocus = visible(focused);
   const scale = parseFloat(getComputedStyle(nav.closest('.app') || document.documentElement).zoom) || 1;
   // Removing the height limit even briefly can clamp scrollTop to zero.
   const top = nav.getBoundingClientRect().top / scale;
   nav.style.maxHeight = `${menuMaxHeight({ viewport: main.getBoundingClientRect().bottom / scale, top })}px`;
-  if (keep) nav.scrollTop = scrollFor(nav, link);
+  if (!keepLink && !keepFocus) return;
+  // If both cannot fit, move only as far as needed for the focused control.
+  let next = keepLink ? scrollFor(nav, link) : nav.scrollTop;
+  if (keepFocus && scrollFor(nav, focused, next) !== next) next = scrollFor(nav, focused);
+  if (next !== nav.scrollTop) nav.scrollTop = next;
 }
 
-function scrollFor(nav, link) {
-  return scrollToShow({ scrollTop: nav.scrollTop, height: nav.clientHeight, itemTop: link.offsetTop, itemHeight: link.offsetHeight });
+function scrollFor(nav, link, scrollTop = nav.scrollTop) {
+  return scrollToShow({ scrollTop, height: nav.clientHeight, itemTop: link.offsetTop, itemHeight: link.offsetHeight });
 }
 
 export default function SideMenu({ menu, current, label, closed = [], onToggle }) {

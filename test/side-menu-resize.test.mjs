@@ -67,6 +67,51 @@ test('Hall of fame stays selected and fully visible at 1280 × 560 → 800 → 5
   }
 });
 
+const visible = (nav, link) => link.offsetTop >= nav.scrollTop &&
+  link.offsetTop + link.offsetHeight <= nav.scrollTop + nav.clientHeight;
+
+test('shrinking keeps keyboard focus visible when Hall of fame cannot fit beside it', async t => {
+  const { main, nav, links, resize } = await setup(t);
+  await resize(800);
+  const focused = links[6];
+  focused.focus();
+  assert.ok(visible(nav, focused) && visible(nav, links.at(-1)));
+  await resize(560);
+  assert.equal(document.activeElement, focused);
+  assert.ok(visible(nav, focused), `280–320 outside ${nav.scrollTop}–${nav.scrollTop + nav.clientHeight}`);
+  assert.equal(nav.scrollTop, 200);
+  assert.equal(nav.querySelector('a.on'), links.at(-1));
+  assert.equal(main.scrollTop, 0);
+});
+
+test('shrinking reveals a previously visible focus without restoring a manually hidden selection', async t => {
+  const { nav, links, resize } = await setup(t);
+  await resize(800);
+  nav.scrollTop = 40;
+  links[15].focus();
+  assert.ok(visible(nav, links[15]) && !visible(nav, links.at(-1)));
+  await resize(560);
+  assert.ok(visible(nav, links[15]));
+  assert.equal(nav.scrollTop, 280);
+  nav.scrollTop = 0;
+  await resize(570);
+  assert.equal(nav.scrollTop, 0, 'manual scroll away from focus is respected');
+});
+
+test('shrinking keeps the selected link visible with focus nearby or outside the menu', async t => {
+  const { main, nav, links, resize } = await setup(t);
+  const outside = main.appendChild(document.createElement('button'));
+  for (const focused of [links[15], outside]) {
+    await resize(800);
+    focused.focus();
+    await resize(560);
+    assert.equal(document.activeElement, focused);
+    assert.ok(visible(nav, links.at(-1)));
+    if (focused !== outside) assert.ok(visible(nav, focused));
+    assert.equal(main.scrollTop, 0);
+  }
+});
+
 test('a fractional scroll position and a main scroll event in the resize frame keep the last link visible', async t => {
   const { main, nav, resize } = await setup(t);
   await resize(800);
