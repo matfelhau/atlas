@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterRows, countBySection, jumpSection, SECTION_LABELS, EXTRA_ROWS } from '../src/settingsIndex.js';
+import { filterRows, countBySection, jumpSection, settingsMenu, SECTION_LABELS, EXTRA_ROWS } from '../src/settingsIndex.js';
+import { ICONS } from '../src/menuIcons.js';
 import { SETTINGS_SECTIONS } from '../src/nav.js';
 
 const rows = [
@@ -65,4 +66,37 @@ test('searching for "day starts" finds a Games entry, since the row moved into S
   const hits = filterRows(EXTRA_ROWS, 'day starts');
   assert.deepEqual(hits.map((r) => [r.id, r.section]), [['day-starts', 'games']]);
   assert.equal(jumpSection(hits, 'tracking', SETTINGS_SECTIONS), 'games');
+});
+
+test('settingsMenu: three sections with the seven pages in menu order', () => {
+  const menu = settingsMenu();
+  assert.deepEqual(menu.map((s) => [s.key, s.label]), [['app', 'App'], ['tracking', 'Tracking'], ['your-data', 'Your data']]);
+  assert.deepEqual(menu.map((s) => s.items.map((i) => i.key)), [['general', 'interface', 'notifications'], ['tracking', 'games'], ['privacy', 'data']]);
+  for (const i of menu.flatMap((s) => s.items)) {
+    assert.equal(i.href, `#/settings/${i.key}`);
+    assert.equal(i.label, SECTION_LABELS[i.key]);
+    assert.deepEqual(i.views, []);
+    assert.equal('count' in i, false);
+  }
+});
+
+test('settingsMenu: a count only for a finite number above 0', () => {
+  const items = (counts) => settingsMenu(counts).flatMap((s) => s.items);
+  assert.deepEqual(items({ data: 2, general: 0 }).filter((i) => 'count' in i).map((i) => [i.key, i.count]), [['data', 2]]);
+  for (const bad of [NaN, '3', -1, Infinity, null]) assert.equal(items({ data: bad }).some((i) => 'count' in i), false, String(bad));
+  assert.equal(items(null).some((i) => 'count' in i), false);
+});
+
+test('settingsMenu: an unknown page goes last, empty sections are dropped', () => {
+  const menu = settingsMenu({}, [...SETTINGS_SECTIONS, 'sync']);
+  assert.deepEqual(menu.at(-1).items.map((i) => i.key), ['privacy', 'data', 'sync']);
+  assert.equal(menu.at(-1).items.at(-1).label, 'sync');
+  assert.deepEqual(settingsMenu({}, ['data']).map((s) => [s.key, s.items.length]), [['your-data', 1]]);
+  assert.deepEqual(settingsMenu({}, []), []);
+});
+
+test('settingsMenu: every page has its own icon and none is the fallback', () => {
+  const icons = settingsMenu().flatMap((s) => s.items).map((i) => i.icon);
+  for (const icon of icons) assert.ok(Object.hasOwn(ICONS, icon) && icon !== 'page', icon);
+  assert.equal(new Set(icons).size, 7);
 });

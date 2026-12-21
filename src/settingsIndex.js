@@ -1,4 +1,6 @@
 // Seksjoner og søk i innstillinger (ren logikk, testes i test/settings-index.test.mjs).
+import { SETTINGS_MENU, SETTINGS_SECTIONS } from './nav.js';
+import { iconFor, SETTINGS_ICONS } from './menuIcons.js';
 
 export const GALLERY_ROW = {
   id: 'auto-shots', section: 'games', title: 'Automatic screenshots at highlights',
@@ -49,4 +51,22 @@ export function countBySection(rows) {
 export function jumpSection(hits, current, order) {
   if (!hits.length || hits.some((r) => r.section === current)) return current;
   return order.find((s) => hits.some((r) => r.section === s)) || current;
+}
+
+// Sidemenyen i Settings, i samme form som de andre sidemenyene. count bare når søket har treff på siden.
+// En side som ikke står i noen seksjon i SETTINGS_MENU havner i den siste, så ingen side faller ut.
+export function settingsMenu(counts = {}, sections = SETTINGS_SECTIONS) {
+  const grouped = new Set(SETTINGS_MENU.flatMap((s) => s.views));
+  const extra = sections.filter((k) => !grouped.has(k));
+  const item = (key) => {
+    const n = counts?.[key];
+    return {
+      key, label: SECTION_LABELS[key] ?? key, href: `#/settings/${key}`, views: [], icon: iconFor(key, SETTINGS_ICONS),
+      ...(Number.isFinite(n) && n > 0 ? { count: n } : {}),
+    };
+  };
+  return SETTINGS_MENU.map(({ key, label, views }, i) => {
+    const keys = i === SETTINGS_MENU.length - 1 ? [...views, ...extra] : views;
+    return { key, label, items: keys.filter((k) => sections.includes(k)).map(item) };
+  }).filter((s) => s.items.length);
 }

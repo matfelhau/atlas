@@ -70,3 +70,14 @@ test('long chips in a stat cell wrap inside the cell instead of sticking out', (
   assert.match(chip, /white-space:\s*normal/);
   assert.match(chip, /max-width:\s*100%/);
 });
+
+test('Settings uses the shared side menu and page width (idea 171)', () => {
+  assert.doesNotMatch(css, /\.set-(menu|layout|count)\b/);
+  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/\.settings(?![\w-])/.test(selector)) assert.doesNotMatch(body, /max-width/, selector.trim());
+  }
+});
+
+test('compact density adds no extra space above the Settings menu', () => {
+  assert.ok(css.indexOf('.app.compact .settings { gap: 0; }') > css.indexOf('.app.compact .page { gap: 10px; }'));
+});

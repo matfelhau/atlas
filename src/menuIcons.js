@@ -31,6 +31,7 @@ export const ICONS = Object.freeze({
   swap: 'M4 8h14 M15 5l3 3l-3 3 M20 16H6 M9 13l-3 3l3 3',
   sprout: 'M12 20v-8 M12 12c0-3-2-5-6-5c0 3 2 5 6 5z M12 14c0-3 2-5 6-5c0 3-2 5-6 5z',
   map: 'M4 6l5-2l6 2l5-2v14l-5 2l-6-2l-5 2z M9 4v14 M15 6v14',
+  bell: 'M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4c0 0 2-1 2-7Z M10 20a2 2 0 0 0 4 0',
   page: 'M6 3h8l4 4v14H6z M14 3v4h4',
 });
 
@@ -47,6 +48,11 @@ export const PAGE_ICONS = Object.freeze({
 // Insights view key -> icon name.
 export const INSIGHTS_ICONS = Object.freeze({
   report: 'bars', wrapped: 'gift', resolutions: 'target', compare: 'split', timeline: 'clock', shift: 'swap', first30: 'sprout', roadmap: 'map', pulls: 'star',
+});
+
+// Settings page key -> icon name.
+export const SETTINGS_ICONS = Object.freeze({
+  general: 'grid', interface: 'columns', notifications: 'bell', tracking: 'clock', games: 'layers', privacy: 'shield', data: 'box',
 });
 
 const own = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key);

@@ -214,11 +214,12 @@ test('settingsSection finds the notifications page and ignores anchors and other
 });
 
 test('settingsPage defaults to general and covers every section', async () => {
-  const { settingsPage, SETTINGS_SECTIONS } = await import('../src/nav.js');
+  const { settingsPage, SETTINGS_SECTIONS, SETTINGS_MENU } = await import('../src/nav.js');
   assert.equal(settingsPage(parseRoute('#/settings')), 'general');
   assert.equal(settingsPage(parseRoute('#/settings/bogus')), 'general');
   assert.equal(settingsPage(parseRoute('#/pulls')), null);
-  assert.deepEqual(SETTINGS_SECTIONS, ['general', 'tracking', 'interface', 'notifications', 'privacy', 'games', 'data']);
+  assert.deepEqual(SETTINGS_SECTIONS, ['general', 'interface', 'notifications', 'tracking', 'games', 'privacy', 'data']);
+  assert.deepEqual(SETTINGS_SECTIONS, SETTINGS_MENU.flatMap((s) => s.views));
   for (const id of SETTINGS_SECTIONS) assert.equal(settingsPage(parseRoute(`#/settings/${id}`)), id);
 });
 

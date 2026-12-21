@@ -13,13 +13,16 @@ import YourGames from './YourGames.jsx';
 import PrivacySettings from './PrivacySettings.jsx';
 import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
+import SideMenu from '../SideMenu.jsx';
+import { closedFor, toggleSection } from '../sideMenu.js';
+import sidemenu from '../../electron/sidemenu.cjs';
 import { backupSummary, chooseBackup, pinBackup } from '../backups.js';
 import RestorePreview from '../RestorePreview.jsx';
 import StoragePanel from '../StoragePanel.jsx';
 import ResetsPanel from '../ResetsPanel.jsx';
 import { summaryText } from '../storage.js';
 import { errorLogText, report } from '../errorlog.js';
-import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
+import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection, settingsMenu } from '../settingsIndex.js';
 
 const UPDATE_TEXT = {
   off: () => 'Automatic updates turn on once an update source is set up.',
@@ -32,6 +35,26 @@ const UPDATE_TEXT = {
 };
 
 const ALIAS = { 'day-starts': 'resets' };
+const { withClosed } = sidemenu;
+
+// Ramme for alle Settings-sidene: sidehode med søk, samme sidemeny som spill og Insights, og tittelrad.
+export function SettingsShell({ section, counts = {}, query = '', onQuery, closed = [], onToggle, children }) {
+  return (
+    <div className="page settings">
+      <header className="page-head">
+        <h1>Settings</h1>
+        <input className="set-search" type="search" placeholder="Search settings" aria-label="Search settings" value={query} onChange={(e) => onQuery?.(e.target.value)} />
+      </header>
+      <div className="ws">
+        <SideMenu menu={settingsMenu(counts)} current={section} label="Settings sections" closed={closed} onToggle={onToggle} />
+        <div className="ws-body">
+          <div className="ws-head"><h2>{SECTION_LABELS[section]}</h2></div>
+          <div className="set-body">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Settings({ state, section = 'general', restore = false, storage = false, resets = false, toggleFavourite }) {
   const [query, setQuery] = useState('');
@@ -160,6 +183,11 @@ export default function Settings({ state, section = 'general', restore = false, 
   const hits = useMemo(() => { const ids = new Set(found.map((r) => ALIAS[r.id] || r.id)); return rows.filter((r) => ids.has(r.id) && !ALIAS[r.id]); }, [found]);
   const searching = query.trim() !== '';
   const counts = countBySection(searching ? hits : []);
+  const closed = closedFor(s.menuClosed, 'settings');
+  const toggleMenu = (key) => {
+    const next = withClosed(s.menuClosed, 'settings', toggleSection(settingsMenu(), closed, key));
+    if (next) window.atlas.setSetting('menuClosed', next);
+  };
   const shown = hits.filter((r) => r.section === section && r.id !== 'add-game' && r.id !== 'find-installed' && r.id !== 'tracking-rules');
   const trackingRules = section === 'tracking' && (!searching || hits.some((r) => r.id === 'tracking-rules'));
   const saveRules = (saved, draft) => { for (const k of ['mergeGap', 'minSession', 'idleTimeout']) if (saved[k] !== draft[k]) set(k, draft[k]); };
@@ -173,45 +201,29 @@ export default function Settings({ state, section = 'general', restore = false, 
   }, [query]);
 
   return (
-    <div className="page settings">
-      <header className="page-head">
-        <h1>Settings</h1>
-        <input className="set-search" type="search" placeholder="Search settings" aria-label="Search settings" value={query} onChange={(e) => setQuery(e.target.value)} />
-      </header>
-      <div className="set-layout">
-        <nav className="set-menu" aria-label="Settings sections">
-          {SETTINGS_SECTIONS.map((id) => (
-            <a key={id} href={`#/settings/${id}`} className={id === section ? 'on' : ''}>
-              {SECTION_LABELS[id]}{searching && <span className="set-count">{counts[id] || 0}</span>}
-            </a>
+    <SettingsShell section={section} counts={counts} query={query} onQuery={setQuery} closed={closed} onToggle={toggleMenu}>
+      {yourGames && <YourGames state={state} />}
+      {section === 'notifications' && (!searching || shown.length > 0) ? (
+        <NotificationSettings state={state} embedded />
+      ) : section === 'privacy' && (!searching || shown.length > 0) ? (
+        <PrivacySettings state={state} />
+      ) : (shown.length > 0 || !(yourGames || trackingRules)) && (
+        <section className="widget">
+          {shown.length === 0 && <div className="set-text">{searching ? `Nothing in ${SECTION_LABELS[section]} matches "${query.trim()}".` : 'Nothing here yet.'}</div>}
+          {shown.map((r) => r.node ? <div key={r.id} className="set-row set-single">{r.node}</div> : (
+            <Fragment key={r.id}>
+              <Row title={r.label || r.title} text={r.detail ?? r.text}>{r.control}</Row>
+              {r.id === 'restore' && restore && gone && <div className="empty"><span>The backup you were previewing is no longer available.</span><span className="muted">Atlas removes the oldest copies. Choose another backup. Nothing was changed.</span></div>}
+              {r.id === 'restore' && restore && chosen && <RestorePreview name={chosen} games={state.games} onCancel={() => { location.hash = '#/settings/data'; }} />}
+              {r.id === 'resets' && resets && <ResetsPanel state={state} onClose={() => { location.hash = '#/settings/games'; }} />}
+              {r.id === 'storage' && storage && <StoragePanel onPreview={(name) => { setPick(name); location.hash = '#/settings/data/restore'; }} onClose={() => { location.hash = '#/settings/data'; }} />}
+            </Fragment>
           ))}
-        </nav>
-        <div className="set-body">
-          {yourGames && <YourGames state={state} />}
-          {section === 'notifications' && (!searching || shown.length > 0) ? (
-            <NotificationSettings state={state} embedded />
-          ) : section === 'privacy' && (!searching || shown.length > 0) ? (
-            <PrivacySettings state={state} />
-          ) : (shown.length > 0 || !(yourGames || trackingRules)) && (
-            <section className="widget">
-              <div className="w-head">{SECTION_LABELS[section]}</div>
-              {shown.length === 0 && <div className="set-text">{searching ? `Nothing in ${SECTION_LABELS[section]} matches "${query.trim()}".` : 'Nothing here yet.'}</div>}
-              {shown.map((r) => r.node ? <div key={r.id} className="set-row set-single">{r.node}</div> : (
-                <Fragment key={r.id}>
-                  <Row title={r.label || r.title} text={r.detail ?? r.text}>{r.control}</Row>
-                  {r.id === 'restore' && restore && gone && <div className="empty"><span>The backup you were previewing is no longer available.</span><span className="muted">Atlas removes the oldest copies. Choose another backup. Nothing was changed.</span></div>}
-                  {r.id === 'restore' && restore && chosen && <RestorePreview name={chosen} games={state.games} onCancel={() => { location.hash = '#/settings/data'; }} />}
-                  {r.id === 'resets' && resets && <ResetsPanel state={state} onClose={() => { location.hash = '#/settings/games'; }} />}
-                  {r.id === 'storage' && storage && <StoragePanel onPreview={(name) => { setPick(name); location.hash = '#/settings/data/restore'; }} onClose={() => { location.hash = '#/settings/data'; }} />}
-                </Fragment>
-              ))}
-            </section>
-          )}
-          {trackingRules ? <TrackingRules games={state.games} settings={s} onSave={saveRules} /> : null}
-          {section === 'interface' && !searching ? <A11yPreview games={state.games} settings={s} /> : null}
-        </div>
-      </div>
-    </div>
+        </section>
+      )}
+      {trackingRules ? <TrackingRules games={state.games} settings={s} onSave={saveRules} /> : null}
+      {section === 'interface' && !searching ? <A11yPreview games={state.games} settings={s} /> : null}
+    </SettingsShell>
   );
 }
 

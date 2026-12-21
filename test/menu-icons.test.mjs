@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ICONS, PAGE_ICONS, INSIGHTS_ICONS, FALLBACK, iconFor, iconPath } from '../src/menuIcons.js';
+import { ICONS, PAGE_ICONS, INSIGHTS_ICONS, SETTINGS_ICONS, FALLBACK, iconFor, iconPath } from '../src/menuIcons.js';
 import { GENRES, templateFor, menuFor, pick, resolve } from '../src/workspace.js';
 import { INSIGHTS_VIEWS, insightsMenu } from '../src/nav.js';
 
@@ -10,11 +10,11 @@ const names = (menu) => menu.flatMap((s) => s.items.map((i) => i.icon));
 test('every shipped page key and Insights view has an icon', () => {
   for (const genre of GENRES) for (const s of templateFor({ genre })) for (const p of s.pages) assert.ok(own(PAGE_ICONS, p.key), `${genre}:${p.key}`);
   for (const [k] of INSIGHTS_VIEWS) assert.ok(own(INSIGHTS_ICONS, k), k);
-  for (const n of [...Object.values(PAGE_ICONS), ...Object.values(INSIGHTS_ICONS)]) assert.ok(own(ICONS, n), n);
+  for (const n of [...Object.values(PAGE_ICONS), ...Object.values(INSIGHTS_ICONS), ...Object.values(SETTINGS_ICONS)]) assert.ok(own(ICONS, n), n);
 });
 
-test('ICONS has 30 path strings with only path commands', () => {
-  assert.equal(Object.keys(ICONS).length, 30);
+test('ICONS has 31 path strings with only path commands', () => {
+  assert.equal(Object.keys(ICONS).length, 31);
   for (const d of Object.values(ICONS)) {
     assert.equal(typeof d, 'string');
     assert.match(d, /^M[MmLlHhVvCcAaZz0-9 .\-]*$/);
