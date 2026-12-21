@@ -12,6 +12,29 @@ const Store = require('../electron/store.cjs');
 const shared = require('../electron/layout.cjs');
 const ids = (l) => l.map((e) => e.id);
 
+test('quick hide preserves the saved order, sizes, other hidden widgets and Week', () => {
+  const today = L.setHidden(L.resize(L.defaultLayout('today').reverse(), 'pins', 'L'), 'since', true);
+  const saved = { today, week: L.defaultLayout('week').reverse() };
+  const before = structuredClone(saved);
+  const next = L.hideWidget(saved, 'today', 'pins');
+  assert.deepEqual(next, { ...before, today: L.setHidden(before.today, 'pins', true) });
+  assert.deepEqual(saved, before);
+  assert.ok(shared.layoutOk(next));
+  assert.equal(L.hideWidget(next, 'today', 'pins'), next);
+  assert.equal(L.hideWidget(saved, 'today', 'ghost'), saved);
+  assert.equal(L.hideWidget(saved, 'ghost', 'pins'), saved);
+});
+
+test('quick hide starts from defaults and survives reload with new catalogue entries', () => {
+  const next = L.hideWidget(undefined, 'today', 'recents');
+  assert.deepEqual(next, { today: L.setHidden(L.defaultLayout('today'), 'recents', true) });
+  const old = { today: [{ id: 'pins', size: 'M', hidden: true }] };
+  const restored = L.fromSettings('today', JSON.parse(JSON.stringify(old)));
+  assert.deepEqual(L.hidden(restored), old.today);
+  assert.equal(restored.length, L.WIDGETS.today.length);
+  assert.equal(L.hideWidget(old, 'today', 'pins'), old);
+});
+
 test('default layout lists every widget in catalog order, all visible', () => {
   for (const tab of L.TABS) {
     const d = L.defaultLayout(tab);

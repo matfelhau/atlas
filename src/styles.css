@@ -231,6 +231,7 @@ button.card { width: 100%; border: 0; color: inherit; font: inherit; cursor: poi
 .stats { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
 .side, .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; }
+.widget.slim { padding: 6px 12px 8px; }
 .w-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px; }
 .w-head, .w-title {
   font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--head); }

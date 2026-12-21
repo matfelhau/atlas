@@ -20,7 +20,8 @@ import { wishEvents } from '../banners.js';
 import { characterNames, gameModule, pullRates } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
 import { format as whenText } from '../stamina.js';
-import { gameOrder, gameRows, orderPending, shownGames, todayCards } from '../home.js';
+import { gameOrder, gameRows, orderPending, shownGames, todayCards, widgetState, slimHint } from '../home.js';
+import SlimWidget from '../SlimWidget.jsx';
 import { crossGame, runway, runwayText } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
@@ -34,7 +35,7 @@ import LayoutArea from '../LayoutArea.jsx';
 import { valueState } from '../missing.js';
 import { StatValue } from '../Missing.jsx';
 import WhenYouPlay from '../WhenYouPlay.jsx';
-import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
+import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout, hideWidget } from '../layout.js';
 
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
@@ -93,6 +94,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
   const saved = fromSettings(tab, state.settings?.homeLayout);
   const editing = draft !== null;
   const layout = draft ?? saved;
+  const hideToday = id => editing ? undefined : () => window.atlas?.setSetting('homeLayout', hideWidget(state.settings?.homeLayout, 'today', id));
   const done = () => {
     if (!isDefault(tab, draft) || state.settings?.homeLayout?.[tab]) window.atlas?.setSetting('homeLayout', toSettings(state.settings?.homeLayout, tab, draft));
     setDraft(null);
@@ -201,10 +203,10 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           {!busy && <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
             'today-list': <TodayList state={state} setPass={setPass} setCheck={setCheck} setEvents={setEvents} />,
             welcome: <WelcomeBack state={state} setWelcome={setWelcome} />,
-            since: <SinceWidget state={state} />,
+            since: <SinceWidget state={state} onHide={hideToday('since')} />,
             next24: <Next24Widget state={state} />,
-            pins: <PinnedWidget state={state} />,
-            recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
+            pins: <PinnedWidget state={state} onHide={hideToday('pins')} />,
+            recents: <RecentsWidget state={state} clearRecents={clearRecents} onHide={hideToday('recents')} />,
             status: <StatusLines state={state} toggleFavourite={toggleFavourite} />,
             checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
             coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
@@ -222,14 +224,14 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
 // To widgets i Today-katalogen. Alt regnes ut når siden tegnes (src/today.js), ingen nedtelling.
 const dayTime = (t) => `${fmt(t, { weekday: 'short', day: 'numeric', month: 'short' })} · ${clock(t)}`;
 
-function SinceWidget({ state }) {
+export function SinceWidget({ state, onHide }) {
   const r = sinceLast(state, Date.now());
+  const hint = slimHint('since', widgetState('since', r));
+  if (hint) return <SlimWidget title="Since last time" hint={hint} onHide={onHide} />;
   const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
   return (
     <section className="widget">
       <div className="w-head">Since last time<span className="w-note">{r.last ? `Last opened ${dayTime(r.last)}` : ''}</span></div>
-      {r.first && <div className="muted small">Welcome. From now on this shows what happened since you last opened Atlas.</div>}
-      {!r.first && !r.items.length && <div className="muted small">Nothing new since you last opened Atlas.</div>}
       <div className="events">
         {r.items.map((i) => (
           <div key={i.game + i.kind + i.at + i.title} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
@@ -273,31 +275,32 @@ function usePinsData(state) {
   return { pinned, recents };
 }
 
-function PinnedWidget({ state }) {
+export function PinnedWidget({ state, onHide }) {
   const { pinned } = usePinsData(state);
+  const hint = slimHint('pins', widgetState('pins', pinned));
+  if (hint) return <SlimWidget title="Pinned characters" hint={hint} onHide={onHide} />;
   return (
     <section className="widget">
-      <div className="w-head">Pinned characters <span className="w-note">{pinned.length ? `${pinned.length} pinned · across games` : ''}</span></div>
-      {pinned.length ? (
-        <div className="pin-cards">
-          {pinned.map((p) => (
-            <a key={`${p.game}/${p.id}`} className="pin-card" href={p.href} title={p.title}>
-              {p.gameIcon && <img className="pin-game" src={p.gameIcon} alt="" />}
-              <span className="pin-star" aria-hidden="true">★</span>
-              {p.icon && <img className="pin-art" src={p.icon} alt="" />}
-              <b>{p.title}</b>
-              <span className="muted">{p.sub}</span>
-            </a>
-          ))}
-        </div>
-      ) : <div className="muted small">No pinned characters yet. Open a character and use Pin to keep them here.</div>}
+      <div className="w-head">Pinned characters <span className="w-note">{pinned.length} pinned · across games</span></div>
+      <div className="pin-cards">
+        {pinned.map((p) => (
+          <a key={`${p.game}/${p.id}`} className="pin-card" href={p.href} title={p.title}>
+            {p.gameIcon && <img className="pin-game" src={p.gameIcon} alt="" />}
+            <span className="pin-star" aria-hidden="true">★</span>
+            {p.icon && <img className="pin-art" src={p.icon} alt="" />}
+            <b>{p.title}</b>
+            <span className="muted">{p.sub}</span>
+          </a>
+        ))}
+      </div>
     </section>
   );
 }
 
-function RecentsWidget({ state, clearRecents }) {
+export function RecentsWidget({ state, clearRecents, onHide }) {
   const { recents } = usePinsData(state);
-  if (!recents.length) return null;
+  const hint = slimHint('recents', widgetState('recents', recents));
+  if (hint) return <SlimWidget title="Recently viewed" hint={hint} onHide={onHide} />;
   return (
     <section className="widget">
       <div className="w-head">Recently viewed {clearRecents && <button className="btn small" onClick={clearRecents}>Clear</button>}</div>
