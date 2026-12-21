@@ -1,10 +1,10 @@
 import { restDays, restsToday } from './breaks.js';
 import { shortGame } from './labels.js';
-import { gameEvents, resetEvents, streak } from './time.js';
+import { comingUp, gameEvents, resetEvents, streak } from './time.js';
 import { nextReset } from './checklist.js';
 import { summary, fullAt } from './stamina.js';
 import { cooldownState, flat } from './cooldowns.js';
-import { build, listed } from './events.js';
+import { build, listed, nextAction } from './events.js';
 import expiring from '../electron/expiring.cjs';
 import visit from '../electron/visit.cjs';
 import notify from '../electron/notify.cjs';
@@ -133,6 +133,50 @@ export function next24(state, now = Date.now(), max = 8) {
   const all = items.sort(byTime).filter((i) => { const k = next24Key(i); if (seen.has(k)) return false; seen.add(k); return true; });
   return { items: all.slice(0, max), more: Math.max(0, all.length - max) };
 }
+
+/* ---------- én "Coming up"-liste (spec 216) ---------- */
+
+const ACTION = { play: ['event-end', 'ends'], claim: ['claim', 'rewards claim ends'], shop: ['shop', 'shop closes'] };
+
+// Den mest hastende event-handlingen (spill, hent eller bruk) de neste 24 timene, eller null. `check` og `none` er aldri handlinger.
+// Lik frist: spillrekkefølgen i state.games, så eventnavnet.
+export function urgentAction(state, now = Date.now()) {
+  let best = null;
+  for (const g of gamesOf(state)) {
+    let list = [];
+    try { list = listed(build(g.id, state?.eventFeed?.[g.id], state?.events?.[g.id], now), now); } catch { /* ugyldige eventdata */ }
+    for (const e of list) {
+      const { stage, by } = nextAction(e, now);
+      if (!ACTION[stage] || by < now || by > now + WINDOW) continue;
+      // Spillene går i rekkefølge, så et senere spill vinner bare med en tidligere frist.
+      if (best && (by > best.at || (by === best.at && (best.game !== g.id || e.name.localeCompare(best.name) >= 0)))) continue;
+      const [kind, what] = ACTION[stage];
+      best = { game: g.id, kind, at: by, title: `${e.name} ${what}`, name: e.name };
+    }
+  }
+  return best && { game: best.game, kind: best.kind, at: best.at, title: best.title };
+}
+
+// Listen i widgeten: `soon` er de neste 24 timene (`limit` rader til man åpner resten), `later` er datoene etter det.
+// Den mest hastende handlingen skjules aldri: ligger den utenfor de første radene, tar den den siste plassen.
+// `events` er den filtrerte listen fra Home (gameEvents, resetEvents og ønskelisten).
+export function comingList(state, events, now = Date.now(), { limit = 5, expanded = false } = {}) {
+  const all = next24(state, now, Infinity).items;
+  const action = urgentAction(state, now);
+  let urgent = action && all.find((i) => i.game === action.game && i.kind === action.kind && i.at === action.at && i.title.trim() === action.title);
+  if (action && !urgent) {
+    urgent = action;
+    all.push(action);
+    all.sort(byTime);
+  }
+  const rows = expanded ? all : all.slice(0, limit);
+  if (urgent && !rows.includes(urgent)) rows[rows.length - 1] = urgent;
+  const rest = (Array.isArray(events) ? events : []).filter((e) => isObj(e) && !(num(e.at) && !e.expected && e.at <= now + WINDOW));
+  const later = comingUp(rest, 4, 3);
+  return { soon: { rows, more: all.length - rows.length, total: all.length }, later, empty: !all.length && !later.length };
+}
+
+export const soonMoreText = (n) => `Show ${n} more in the next 24 hours`;
 
 // Spill der en streak på minst MIN_STREAK dager er i live, men i dag ikke er spilt ennå: spill i dag holder den i gang.
 // Et spill som spilles akkurat nå (state.playing) regnes som spilt i dag. Lengste streak først.
