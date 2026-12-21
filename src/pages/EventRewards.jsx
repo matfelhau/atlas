@@ -10,11 +10,20 @@ const dateOf = (ms) => localParts(ms).date;
 const timeOf = (ms) => localParts(ms).time;
 // Full deadline line as plain text: the row clips it to one line, so the title carries the rest.
 const endText = (e, now, server) => [deadlineParts(e, now).map((p) => p.text).filter(Boolean).join(' \u00B7 '), server].filter(Boolean).join(' \u00B7 ');
+// Deadlines on a row (spec 219, QA 21.12). With room, the row shows every deadline and the server note.
+// In a narrow column (container query in styles.css) it shows the soonest one and a "+N" button that opens the
+// Deadlines panel; N counts the hidden deadlines and the server note. Full text also stays in the title.
+export function shortParts(e, now, server) {
+  const named = deadlineParts(e, now).filter((p) => p.text);
+  const hidden = Math.max(0, named.length - 1) + (server ? 1 : 0);
+  return { first: named[0] || null, hidden };
+}
+const Part = ({ p }) => (p.soon ? <span className="chip strong">{p.text}</span> : <span className="muted">{p.text}</span>);
 const LEFT = [['yes', 'Yes'], ['no', 'No'], [null, 'Unknown']];
 
 // Frister-panelet under en rad (idé 136): Play by (fra kilden), Claim by og Shop closes (skrives inn), og om det er event-valuta igjen.
 // Ukjent vises som "Unknown" og gjettes aldri ut fra sluttdatoen. onSave(next) får den nye lagrede verdien, eller false ved ugyldig dato.
-export function DeadlinesPanel({ event, user, now = Date.now(), onSave }) {
+export function DeadlinesPanel({ event, user, now = Date.now(), server, onSave }) {
   const [f, setF] = useState({ claimDate: dateOf(event.claim), claimTime: timeOf(event.claim), shopDate: dateOf(event.shop), shopTime: timeOf(event.shop), left: event.left });
   const [bad, setBad] = useState(false);
   const row = (label, ms, key) => (
@@ -42,6 +51,7 @@ export function DeadlinesPanel({ event, user, now = Date.now(), onSave }) {
   };
   return (
     <div className="evr-dl-panel">
+      {server && <div className="kv-row"><span>Server</span><span className="muted">{server}</span></div>}
       {row('Play by', event.end)}
       {row('Claim by', event.claim, 'claim')}
       {row('Shop closes', event.shop, 'shop')}
@@ -77,6 +87,9 @@ export default function EventRewards({ games, state, setEvents }) {
   const gameId = form.game || mine[0].id;
   const left = remainingReward(claimable(list, now));
   const risk = atStake(claimable(list, now), now);
+  const server = (e) => serverNote(byId[e.game], state.settings?.gameServers);
+  // +N opens the same Deadlines mode as Edit (one form at a time): it closes Add event, and Done closes it again.
+  const openFold = (id) => { setEdit(false); setDeadlines(true); setPanel(panel === id ? null : id); };
 
   const save = (id, fn) => { const e = all.find((x) => x.id === id); if (e) setEvents(e.game, fn(state.events?.[e.game])); };
   const add = () => {
@@ -99,11 +112,17 @@ export default function EventRewards({ games, state, setEvents }) {
           <Fragment key={e.id}>
           <div className={`event-row evr${e.claimed ? ' done' : ''}`} style={{ '--accent': byId[e.game].accent }}>
             <span className="event-name" title={e.name}>{e.name}</span>
-            <span className="evr-end" title={endText(e, now, serverNote(byId[e.game], state.settings?.gameServers))}>{deadlineParts(e, now).map((p, i) => <Fragment key={p.kind}>
+            <span className="evr-end" title={endText(e, now, server(e))}>
+              <span className="evr-full">{deadlineParts(e, now).map((p, i) => <Fragment key={p.kind}>
                 {i > 0 && ' \u00B7 '}
-                {p.text && (p.soon ? <span className="chip strong">{p.text}</span> : <span className="muted">{p.text}</span>)}
+                {p.text && <Part p={p} />}
               </Fragment>)}
-              {serverNote(byId[e.game], state.settings?.gameServers) && <span className="muted">{` \u00B7 ${serverNote(byId[e.game], state.settings?.gameServers)}`}</span>}
+              {server(e) && <span className="muted">{` \u00B7 ${server(e)}`}</span>}</span>
+              {shortParts(e, now, server(e)).hidden > 0 && <span className="evr-short">
+                {shortParts(e, now, server(e)).first && <><Part p={shortParts(e, now, server(e)).first} />{' \u00B7 '}</>}
+                <button className="text-btn" aria-expanded={panel === e.id} aria-label={`All deadlines for ${e.name}: ${endText(e, now, server(e))}`}
+                  onClick={() => openFold(e.id)}>{`+${shortParts(e, now, server(e)).hidden}`}</button>
+              </span>}
               {nextAction(e, now).stage === 'check' && <span className="chip">Check shop</span>}
               {nextAction(e, now).stage === 'shop' && <span className="chip">Currency left</span>}</span>
             <input className="search num" type="number" min="0" placeholder="?" aria-label={`${cur(e.game)} for ${e.name}`}
@@ -115,7 +134,7 @@ export default function EventRewards({ games, state, setEvents }) {
               : <button className="btn small" aria-pressed={e.claimed} aria-label={`Mark ${e.name} as claimed in Atlas`} onClick={() => save(e.id, (u) => toggleClaimed(u, e.id))}>{markText(e.claimed)}</button>}
             {e.manual && edit && <button className="icon-btn" onClick={() => save(e.id, (u) => removeManual(u, e.id))} aria-label={`Remove ${e.name}`}>{'\u00D7'}</button>}
           </div>
-          {panel === e.id && <DeadlinesPanel event={e} user={state.events?.[e.game]} now={now} onSave={(v) => { setEvents(e.game, v); setPanel(null); }} />}
+          {panel === e.id && <DeadlinesPanel event={e} user={state.events?.[e.game]} now={now} server={server(e)} onSave={(v) => { setEvents(e.game, v); setPanel(null); }} />}
           </Fragment>
         ))}
       </div>

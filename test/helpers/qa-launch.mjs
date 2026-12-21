@@ -21,6 +21,7 @@ async function launch({ args, cwd, env }) {
   const file = path.join(home, 'atlas-data.json');
   const sparse = fs.existsSync(file) && JSON.parse(fs.readFileSync(file)).sessions?.length;
   let hash, width;
+  let scrollTop = 137;
   const listeners = {};
   const buttons = { first: () => buttons, getByRole: () => buttons, count: () => 0, click() {} };
   const page = {
@@ -28,9 +29,35 @@ async function launch({ args, cwd, env }) {
     on(name, fn) { listeners[name] = fn; },
     waitForSelector() {}, waitForTimeout() {},
     setViewportSize(size) { width = size.width; },
-    locator: () => buttons,
+    locator(selector) {
+      if (selector === 'main.main') return {
+        evaluate(fn, arg) {
+          const main = { scrollTop };
+          const result = fn(main, arg);
+          scrollTop = main.scrollTop;
+          if (arg !== undefined) trace('restored', scrollTop);
+          return result;
+        },
+      };
+      if (selector === '.home-cols [data-id="pins"] > .widget.slim') return {
+        isVisible() {
+          trace('pins', hash);
+          return scenario !== 'no-pins';
+        },
+        screenshot(opts) {
+          assert.equal(hash, '#/');
+          scrollTop = 900;
+          trace('shot', path.basename(opts.path));
+          if (scenario === 'pins-error') throw Error('synthetic card capture failure');
+        },
+      };
+      return buttons;
+    },
     keyboard: { press() {} },
-    screenshot: opts => trace('shot', path.basename(opts.path)),
+    screenshot(opts) {
+      assert.equal(scrollTop, 137, 'regular screenshots keep the original scroll position');
+      trace('shot', path.basename(opts.path));
+    },
     evaluate(fn, arg) {
       if (typeof fn === 'string') return; // axe injection
       if (arg?.startsWith('#/')) { hash = arg; return; }

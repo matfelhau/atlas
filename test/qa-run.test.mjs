@@ -105,6 +105,36 @@ test('shots alone crawl without a smoke gate, including a missing --max fallback
   assert.doesNotMatch(stdout, /Smoke test/);
 });
 
+test('only demo Home checks slim pins and takes a separate card shot without moving regular shots', t => {
+  for (const args of [['--shots', 'shots'], ['--smoke', '--first-run', '--shots', 'shots']]) {
+    const { events } = run(t, args);
+    assert.deepEqual(events('pins'), ['#/']);
+    assert.deepEqual(events('restored'), [137]);
+    assert.deepEqual(events('shot').filter(name => name.startsWith('home_') || name === 'home.png'),
+      ['home.png', 'home_pins_slim.png', 'home_860x560.png', 'home_week.png']);
+  }
+  const smoke = run(t, ['--smoke', '--widths', 'none']);
+  assert.deepEqual(smoke.events('pins'), ['#/']);
+  assert.deepEqual(smoke.events('shot'), []);
+  assert.deepEqual(run(t, ['--first-run']).events('pins'), []);
+});
+
+test('missing slim pins blocks demo QA but still allows older comparison builds', t => {
+  for (const args of [['--smoke'], ['--shots', 'shots'], ['--app', 'build', '--smoke']]) {
+    const { stdout } = run(t, args, 'no-pins', 1);
+    assert.match(stdout, /slim-pins #\//);
+  }
+  const base = run(t, ['--app', 'base', '--shots', 'before'], 'no-pins');
+  assert.ok(base.events('shot').includes('home.png'));
+  assert.ok(!base.events('shot').includes('home_pins_slim.png'));
+});
+
+test('a failed pins capture restores the scroll position', t => {
+  const { events, stderr } = run(t, ['--shots', 'shots'], 'pins-error', 1);
+  assert.match(stderr, /synthetic card capture failure/);
+  assert.deepEqual(events('restored'), [137]);
+});
+
 test('missing CLI values preserve current fallbacks and --app fails before launch', t => {
   for (const flag of ['--shots', '--report']) {
     const { events, stdout } = run(t, flag === '--report' ? ['--perf', flag] : [flag]);

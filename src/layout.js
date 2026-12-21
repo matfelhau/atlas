@@ -110,6 +110,13 @@ export function setHidden(layout, id, hidden) {
   return layout.map((e, j) => (j === i ? { ...e, hidden: !!hidden } : e));
 }
 
+export function hideWidget(homeLayout, tab, id) {
+  if (!TABS.includes(tab)) return homeLayout;
+  const layout = fromSettings(tab, homeLayout);
+  const next = setHidden(layout, id, true);
+  return next === layout ? homeLayout : toSettings(homeLayout, tab, next);
+}
+
 export const visible = (layout) => layout.filter((e) => !e.hidden);
 export const hidden = (layout) => layout.filter((e) => e.hidden);
 export const isDefault = (tab, layout) => JSON.stringify(normalize(tab, layout)) === JSON.stringify(defaultLayout(tab));
