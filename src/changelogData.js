@@ -15,6 +15,7 @@ export const CHANGELOG = [
     ],
     items: [
       { type: 'new', area: 'Games', text: 'Track W-Engines and Bangboo in Zenless Zone Zero and mark your squad' },
+      { type: 'fixed', area: 'Settings and data', text: 'Missing reset times show a dash with one explanation per game' },
       { type: 'new', area: 'Home', text: 'Open games and see total play time above your daily tasks on Today' },
       { type: 'improved', area: 'Settings and data', text: 'Screen reading is off by default and after a backup restore. Enable it in Games settings' },
       { type: 'new', area: 'Games', text: 'Open your roster and up to four owned characters from the Rich overview, with pinned characters first' },

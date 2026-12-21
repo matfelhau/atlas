@@ -31,13 +31,11 @@ test('two widgets with head and note, set-row, roster table, plain chips, no pri
   assert.match(h, /<button class="btn ghost small">Close<\/button>/);
 });
 
-test('one server is a plain chip, two servers a select.btn, others say Unknown', async () => {
+test('one server is a plain chip and two servers use select.btn', async () => {
   const h = await html(view(new Date(2026, 11, 10, 12).getTime()));
   assert.match(h, /<span class="chip">Europe · UTC\+1<\/span>/);
   assert.equal((h.match(/<select class="btn" aria-label="[^"]*server"/g) || []).length, 1);
   assert.match(h, /<select class="btn" aria-label="Star Rail server"/);
-  assert.match(h, /<span class="muted">Unknown<\/span>/);
-  assert.equal((h.match(/Unknown/g) || []).length, 4, 'NTE: server, daily, weekly and next');
   assert.match(h, /04:00<br\/><span class="muted small">04:00 server time<\/span>/);
   assert.match(h, /Mon 04:00/);
   assert.match(h, /Abyss: Wed 16 Dec 04:00/);
@@ -53,12 +51,39 @@ test('the notice shows eight days before the change and not three weeks before',
   assert.doesNotMatch(none, /Clocks change/);
 });
 
+test('each missing cell has an accessible dash and each incomplete game has one explanation below it', async () => {
+  const now = new Date(2026, 11, 10, 12).getTime();
+  const rows = resetRows([
+    games[0], games[2], { id: 'petit-planet', name: 'Petit Planet' }, { id: 'custom', name: 'Custom' },
+    mk('partial', 'Partial', { checklist: { ...cl, reset: { hour: 0, utcOffset: 1 } }, resets: [] }),
+  ], {}, now);
+  const h = await html(view(now, { rows }));
+  const table = h.match(/<tbody>(.*?)<\/tbody>/s)[1];
+  assert.doesNotMatch(table.replace(/<[^>]+>/g, ''), /Unknown/);
+  const lines = [...table.matchAll(/<tr>(.*?)<\/tr>/gs)].map(m => m[1]);
+  assert.equal(lines.length, 9, 'five games and four explanations');
+  assert.doesNotMatch(lines[0], /—/);
+  for (const [i, name] of ['NTE', 'Petit Planet', 'Custom', 'Partial'].entries()) {
+    const row = lines[1 + 2 * i];
+    assert.ok(row.includes('<td>' + name + '</td>'));
+    const cells = [...row.matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map(m => m[1]);
+    assert.equal(cells.length, 5);
+    for (const cell of cells.slice(name === 'Partial' ? 4 : 1)) {
+      assert.match(cell, /^<span class="muted" role="img" aria-label="Unknown">—<\/span>$/);
+    }
+    assert.equal(lines[2 + 2 * i], '<td colSpan="5"><p class="muted small">Reset times for ' + name + ' are not in Atlas yet.</p></td>');
+  }
+  assert.match(lines[7], /00:00 server time/);
+  assert.match(lines[7], /Mon 00:00/);
+});
+
 test('no game with reset data shows the empty state', async () => {
   const h = await html(view(new Date(2026, 11, 10).getTime(), { rows: resetRows([{ id: 'nte', name: 'NTE' }], {}, Date.now()) }));
   assert.ok(classes(h).has('empty'));
   assert.match(h, /No reset times yet\./);
   assert.match(h, /Atlas shows them when a game&#x27;s reset time is confirmed\./);
   assert.equal(classes(h).has('roster'), false);
+  assert.doesNotMatch(h, /Unknown|Reset times for NTE/);
 });
 
 test('midnight day start reads the midnight line; no arrows, plus signs, seconds or countdowns', async () => {
