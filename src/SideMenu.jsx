@@ -12,13 +12,22 @@ function Chevron({ open }) {
 
 // Keeps the menu's bottom edge 12 px above the bottom of .main. Heights are read in the zoomed
 // pixel space of .app (--ui-scale), the same way as src/Bell.jsx.
-function fit(nav) {
+function fit(nav, resizing = false) {
   const main = nav.closest('.main');
   if (!main) return;
+  // Keep a visible selection in view on resize, without undoing manual menu scrolling.
+  const link = resizing && nav.querySelector('a.on');
+  // scrollTop can be fractional at non-default zoom, while offsets are rounded.
+  const keep = link && Math.abs(scrollFor(nav, link) - nav.scrollTop) <= 1;
   const scale = parseFloat(getComputedStyle(nav.closest('.app') || document.documentElement).zoom) || 1;
-  nav.style.maxHeight = 'none';
+  // Removing the height limit even briefly can clamp scrollTop to zero.
   const top = nav.getBoundingClientRect().top / scale;
   nav.style.maxHeight = `${menuMaxHeight({ viewport: main.getBoundingClientRect().bottom / scale, top })}px`;
+  if (keep) nav.scrollTop = scrollFor(nav, link);
+}
+
+function scrollFor(nav, link) {
+  return scrollToShow({ scrollTop: nav.scrollTop, height: nav.clientHeight, itemTop: link.offsetTop, itemHeight: link.offsetHeight });
 }
 
 export default function SideMenu({ menu, current, label, closed = [], onToggle }) {
@@ -31,7 +40,15 @@ export default function SideMenu({ menu, current, label, closed = [], onToggle }
     const nav = ref.current;
     if (!nav) return undefined;
     let frame = 0;
-    const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; fit(nav); }); };
+    let resizing = false;
+    const later = (event) => {
+      if (event.type === 'resize') resizing = true;
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        fit(nav, resizing);
+        resizing = false;
+      });
+    };
     const main = nav.closest('.main');
     fit(nav);
     window.addEventListener('resize', later);
@@ -44,7 +61,7 @@ export default function SideMenu({ menu, current, label, closed = [], onToggle }
     const nav = ref.current;
     const link = nav?.querySelector('a.on');
     if (!nav || !link) return;
-    const next = scrollToShow({ scrollTop: nav.scrollTop, height: nav.clientHeight, itemTop: link.offsetTop, itemHeight: link.offsetHeight });
+    const next = scrollFor(nav, link);
     if (next !== nav.scrollTop) nav.scrollTop = next;
   }, [current, shape]);
 
