@@ -3,6 +3,7 @@
 import { bookConversions, stepCost, finishDates, RESIN_PER_DAY } from '../upgrades.js';
 
 export const PLAN = {
+  capItem: { id: '104319', label: 'Crown of Insight', short: 'crown' },
   unit: 'resin',
   source: 'domain',     // what the farm days are called in prep texts
   farmItem: 'talent books', // what the farm days are for, used in the prep headline

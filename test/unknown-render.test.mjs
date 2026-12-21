@@ -32,7 +32,8 @@ test('Plan: only real talent costs give a plain total without ~', async () => {
   assert.match(note(html), /^\d+ resin/);
   assert.equal(note(html).includes('~'), false);
   assert.equal(html.includes('~ means estimated'), false);
-  assert.equal(html.includes('Unknown'), false);
+  // The separate item widget announces missing bag and build data with accessible dashes.
+  assert.doesNotMatch(html.replaceAll('aria-label="Unknown"', ''), /Unknown/);
 });
 
 test('Plan: only unknown steps give no ~ and say Unknown in cost and date', async () => {

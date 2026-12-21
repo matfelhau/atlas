@@ -153,3 +153,8 @@ test('a real scanner read while demo is shown is saved and ends the demo layer',
   assert.equal(B.showsDemo(r.all, 'genshin', true), false);
   assert.equal(Object.keys(r.all.genshin.items).join(), '104342');
 });
+
+test('manual item counts work without the bag reader, including zero', () => {
+  const next = B.setCount({}, IDS, 'genshin', '104319', 0, NOW);
+  assert.deepEqual(next.genshin.items['104319'], { count: 0, at: NOW, conf: null, src: 'manual' });
+});

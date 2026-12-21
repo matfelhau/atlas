@@ -200,7 +200,7 @@ test('demo sessions put nte on day 12 of its first 30 days (First 30 days)', asy
 });
 
 // Idea 99: demo bag counts
-test('demo.bag passes cleanBag and has two short, one enough, one held and one typed row', async () => {
+test('demo.bag passes cleanBag and includes a short manual count alongside the original rows', async () => {
   const Bag = require('../electron/bag.cjs');
   const b = demo.bag(NOW);
   assert.deepEqual(Bag.cleanBag({ genshin: b }).genshin, b, 'nothing is dropped');
@@ -209,11 +209,12 @@ test('demo.bag passes cleanBag and has two short, one enough, one held and one t
   const { needByMaterial } = await import('../src/bag.js');
   const list = rows(b, needByMaterial(demo.PLAN, details), details);
   assert.ok(list.length >= 5);
-  assert.equal(list.filter((r) => r.state === 'short').length, 2);
+  assert.equal(list.filter((r) => r.state === 'short').length, 3);
+  assert.equal(list.find(r => r.id === '104319').short, 1);
   assert.equal(list.filter((r) => r.state === 'enough').length, 2, 'one scanned and one typed count are enough');
   assert.equal(list.filter((r) => r.held).length, 1);
-  assert.equal(list.filter((r) => r.level === 'typed').length, 1);
-  assert.deepEqual(kpis(list), { items: 7, short: 2, check: 1 });
+  assert.equal(list.filter((r) => r.level === 'typed').length, 2);
+  assert.deepEqual(kpis(list), { items: 8, short: 3, check: 1 });
 });
 
 test('demo bag is added only with demo on and no stored counts, and never replaces them', () => {
@@ -941,4 +942,15 @@ test('staminaStrip on the demo state has two cards with a number and one without
   assert.deepEqual(cards.map((c) => [c.game.id, c.set]), [['genshin', true], ['hsr', true], ['zzz', false]]);
   assert.equal(cards[1].current, '214');
   assert.equal(cards[1].reserve.label, 'Reserve 1,960');
+});
+
+test('sample plan and bag cover two of three final talent steps without changing stored data', () => {
+  const data = {};
+  const plan = demo.withDemoLists(data, true).plan.genshin;
+  const bag = demo.withDemoData(data, true, NOW).bag.genshin;
+  assert.equal(bag.items['104319'].count, 2);
+  const steps = plan.filter(i => i.kind === 'talent' && i.to === 10);
+  assert.equal(steps.length, 3);
+  assert.ok(steps.some(i => i.from === 9));
+  assert.deepEqual(data, {});
 });
