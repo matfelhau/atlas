@@ -7,7 +7,7 @@
 import { _electron as electron } from 'playwright-core';
 import { readPage } from './page-info.mjs';
 import { capture, gallery, openGallery } from './gallery.mjs';
-import { qaRoot, clickRail, checkSelectionAcrossResize } from './navigation.mjs';
+import { qaRoot, clickRail, checkSelectionAcrossResize, checkHallOfFameResize } from './navigation.mjs';
 import { checkCollection } from './collection.mjs';
 import { checkTodayFocus, profile as todayProfile } from './today-focus.mjs';
 import fs from 'node:fs';
@@ -218,6 +218,7 @@ if (want('--smoke') || want('--perf') || want('--a11y') || shots) {
   if (want('--smoke') || shots) {
     if (args.includes('--click')) await clickRail(s.page);
     if (want('--smoke')) section('Menu selection across resize', await checkSelectionAcrossResize(s.page), true);
+    if (want('--smoke')) section('Hall of fame across resize', await checkHallOfFameResize(s.page, go), true);
     const { issues, visited } = await crawl(s, { shots, widths: want('--smoke') });
     if (want('--smoke')) section('Collection editor at 900 and 1280 px', await checkCollection(s.page, go, shots), true);
     if (want('--smoke')) section(`Smoke test with demo data (${visited.length} pages, ${[BASE_WIDTH, ...WIDTHS].join(', ')} px wide)`, [...issues, ...await logged(s.page)], true);

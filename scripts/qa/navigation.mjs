@@ -31,3 +31,50 @@ export async function checkSelectionAcrossResize(page, hash = RESIZE_HASH, sizes
   }
   return issues;
 }
+
+// Spec 223: measure without focusing the link or scrolling it into view.
+export async function checkHallOfFameResize(page, go) {
+  const hash = '#/game/genshin/hall-of-fame';
+  const previous = new URL(page.url()).hash;
+  const before = page.viewportSize();
+  const issues = [];
+  let height = 560;
+  const report = detail => issues.push({ kind: 'menu', hash, detail: `1280x${height}: ${detail}` });
+  try {
+    await page.setViewportSize({ width: 1280, height });
+    await go(page, hash);
+    for (const next of [560, 800, 560]) {
+      if (height !== next) {
+        height = next;
+        await page.setViewportSize({ width: 1280, height });
+        await page.waitForTimeout(150);
+      }
+      const got = await page.locator('.ws-menu').evaluate(nav => {
+        const selected = nav.querySelectorAll('a.on');
+        const a = selected.length === 1 ? selected[0] : null;
+        const bounds = el => {
+          const { top, bottom, left, right } = el.getBoundingClientRect();
+          return { top, bottom, left, right };
+        };
+        return {
+          href: a?.getAttribute('href'), current: a?.getAttribute('aria-current'),
+          menu: bounds(nav), link: a && bounds(a),
+        };
+      }, undefined, { timeout: 5000 });
+      const { link, menu } = got;
+      if (new URL(page.url()).hash !== hash || got.href !== hash || got.current !== 'page' || !link) {
+        report(`Hall of fame is not selected (selected: ${got.href ?? 'none or multiple'})`);
+      } else if (link.bottom <= link.top || link.right <= link.left ||
+          link.top < menu.top - 1 || link.bottom > menu.bottom + 1 ||
+          link.left < menu.left - 1 || link.right > menu.right + 1) {
+        report(`Hall of fame clipped: ${JSON.stringify({ link, menu })}`);
+      }
+    }
+  } catch (error) {
+    report(error.message.slice(0, 250));
+  } finally {
+    await page.setViewportSize(before);
+    await go(page, previous);
+  }
+  return issues;
+}
