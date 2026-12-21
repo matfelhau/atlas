@@ -1580,6 +1580,14 @@ async function screenshots() {
   await snap('version-diary-tall', '#/home/week', 1280, 1500);
   await snap('version-diary-tall-900', '#/home/week', 900, 1500);
   await snap('game-tall', '#/game/genshin', 1280, 1700);
+  // Rail at a glance (spec 168): one open card, reached by keyboard focus.
+  win.focus(); win.webContents.focus(); // keyboard focus needs a focused window
+  for (const [w, h] of [[1280, 800], [900, 620]]) {
+    await snap(`rail-card-${w}`, '#/', w, h);
+    await win.webContents.executeJavaScript(`document.querySelector('.rail a[href="#/game/genshin"]')?.focus({ focusVisible: true })`);
+    await snap(`rail-card-${w}`, '#/', w, h);
+    await win.webContents.executeJavaScript('document.activeElement?.blur()');
+  }
   await snap('menu-short', '#/game/genshin/endgame', 1280, 560);
   win.setContentSize(1280, 800);
   await win.webContents.executeJavaScript(`location.hash='#/game/genshin/endgame'`);
@@ -1601,7 +1609,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript("document.querySelector('.cards .card').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 260 }))");
     await new Promise((r) => setTimeout(r, 300));
     fs.writeFileSync(path.join(out, `menu-char-${w}.png`), (await win.webContents.capturePage()).toPNG());
-    await win.webContents.executeJavaScript("document.querySelector('.rail a[title=\"Genshin Impact\"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 30, clientY: 150 }))");
+    await win.webContents.executeJavaScript("document.querySelector('.rail a[href=\"#/game/genshin\"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 30, clientY: 150 }))");
     await new Promise((r) => setTimeout(r, 300));
     fs.writeFileSync(path.join(out, `menu-game-${w}.png`), (await win.webContents.capturePage()).toPNG());
     await win.webContents.executeJavaScript("document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))");

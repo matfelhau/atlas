@@ -46,9 +46,9 @@ export function dayStart(t, n = 0) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime();
 }
 
-export function ago(t) {
+export function ago(t, now = Date.now()) {
   if (!t) return 'Never';
-  const days = Math.round((startOfDay(Date.now()) - startOfDay(t)) / DAY);
+  const days = Math.round((startOfDay(now) - startOfDay(t)) / DAY);
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
   if (days < 7) return `${days} days ago`;

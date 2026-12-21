@@ -36,3 +36,14 @@ test('the resize check passes when menu and tab stay selected, and reports a cha
   assert.equal(ok.sizes.length, 3);
   assert.equal((await checkSelectionAcrossResize(make(['Pity']))).length, 3);
 });
+
+test('the rail card opens by Tab from Home and closes with Esc (spec 168)', async () => {
+  const { checkRailCard } = await import('../scripts/qa/navigation.mjs');
+  const events = [];
+  await checkRailCard({
+    locator: selector => ({ focus: async () => events.push(selector) }),
+    keyboard: { press: async key => events.push(key) },
+    waitForSelector: async (selector, o) => events.push(`${selector} ${o.state || 'visible'}`),
+  });
+  assert.deepEqual(events, ['.rail a[title="Home"]', 'Tab', '.rail-card visible', 'Escape', '.rail-card detached']);
+});
