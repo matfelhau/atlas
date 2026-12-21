@@ -1,10 +1,18 @@
 // Rail at a glance (spec 168): src/waiting.js on top of the real doNow and checklist status.
 process.env.TZ = 'Europe/Oslo';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { waitingByGame, hasDot, railCard, railLabel, cardTop } from '../src/waiting.js';
 import { doNow } from '../src/doNow.js';
 import { applyCheck } from '../src/checklist.js';
+import { todayList } from '../src/home.js';
+
+const require = createRequire(import.meta.url);
+const demo = require('../electron/demo.cjs');
+const builtIn = require('../electron/games/index.cjs');
+const DEFAULTS = {};
 
 const reset = { hour: 4, utcOffset: 1 };
 const game = (id, extra = {}) => ({ id, name: `Game ${id}`, short: id.toUpperCase(), icon: 'i.png', checklist: { reset, daily: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], weekly: [{ id: 'w', label: 'Weekly boss', day: 1 }] }, ...extra });
@@ -109,4 +117,34 @@ test('cardTop: fits, passes the bottom, taller than the window, bad input', () =
   assert.equal(cardTop({ iconTop: 100, cardHeight: 700, viewport: 560 }), 8);
   assert.equal(cardTop({ iconTop: NaN, cardHeight: 200, viewport: 800 }), 8);
   assert.equal(cardTop({ iconTop: 100, cardHeight: undefined, viewport: 800, pad: 12 }), 12);
+});
+
+test('open dailies light the dot while "Do first" on Home hides the summary row (Plan answer, spec 215)', () => {
+  const state = ticked(base(), 'genshin', ['w']);
+  const home = todayList(state, {}, SUN, {}, { expanded: true });
+  assert.ok(!home.doFirst.rows.some((r) => r.kind === 'daily' || r.game === 'genshin'), 'Do first shows nothing for Genshin');
+  const w = waitingByGame(state, {}, SUN);
+  assert.deepEqual(w.games.genshin.rows.map((r) => r.kind), ['daily']);
+  assert.equal(hasDot(w, 'genshin', true), true);
+});
+
+test('the rail never clips the active line or the running ring, and the icon keeps its own radius', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const rules = [...css.matchAll(/^([^{}\n]*)\{([^{}]*)\}/gm)].map(([, sel, body]) => ({ sel: sel.split(',').map((s) => s.trim()), body }));
+  const of = (selector) => rules.filter((r) => r.sel.includes(selector)).map((r) => r.body).join(';');
+  assert.match(of('.rail a'), /overflow:\s*visible/);
+  assert.doesNotMatch(of('.rail a'), /overflow:\s*hidden/);
+  assert.match(of('.rail a img'), /border-radius:\s*10px/);
+});
+
+test('rail screenshot (spec 168): a second game has a dot, without touching the Today logic', () => {
+  const now = at(2026, 12, 21, 12);
+  const dots = (passes) => {
+    const dd = demo.withDemoData({ ...structuredClone(DEFAULTS) }, true, now);
+    const state = { ...dd, games: builtIn, checklist: { checks: {}, days: [] }, plan: { genshin: demo.PLAN }, passes, passesDemo: Object.keys(passes) };
+    const w = waitingByGame(state, {}, now);
+    return builtIn.filter((g) => hasDot(w, g.id, true)).map((g) => g.id);
+  };
+  assert.deepEqual(dots(demo.passes(now)), ['genshin']);
+  assert.deepEqual(dots(demo.railShotPasses(now)).sort(), ['genshin', 'hsr']);
 });

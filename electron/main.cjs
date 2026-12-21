@@ -1582,12 +1582,14 @@ async function screenshots() {
   await snap('game-tall', '#/game/genshin', 1280, 1700);
   // Rail at a glance (spec 168): one open card, reached by keyboard focus.
   win.focus(); win.webContents.focus(); // keyboard focus needs a focused window
+  samplePasses = demo.railShotPasses(Date.now()); push(); // a second rail game has something waiting (only for these two shots)
   for (const [w, h] of [[1280, 800], [900, 620]]) {
     await snap(`rail-card-${w}`, '#/', w, h);
     await win.webContents.executeJavaScript(`document.querySelector('.rail a[href="#/game/genshin"]')?.focus({ focusVisible: true })`);
     await snap(`rail-card-${w}`, '#/', w, h);
     await win.webContents.executeJavaScript('document.activeElement?.blur()');
   }
+  samplePasses = null; push();
   await snap('menu-short', '#/game/genshin/endgame', 1280, 560);
   await snap('menu-pick-900', '#/game/genshin/gear', 900, 620);
   await win.webContents.executeJavaScript("document.querySelector('.ws-pick > .btn').click()");

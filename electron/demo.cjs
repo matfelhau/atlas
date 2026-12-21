@@ -623,6 +623,15 @@ module.exports.passes = (now = Date.now()) => {
   };
 };
 
+// Screenshots of the rail card (spec 168) need a dot on a second game: the demo passes with the Star Rail pass collected yesterday,
+// not today.
+module.exports.railShotPasses = (now = Date.now()) => {
+  const { dayNum, keyOf } = require('./checklist.cjs');
+  const reset = require('./games/index.cjs').find((g) => g.id === 'hsr').checklist.reset;
+  const passes = module.exports.passes(now);
+  return { ...passes, hsr: { 'supply-pass': { ...passes.hsr['supply-pass'], days: [keyOf(dayNum(now, reset) - 1)] } } };
+};
+
 // Daily check-in in the shape electron/checkin.cjs stores: Genshin with every day of the month so far marked except two (2 missed) and
 // today open, HSR with today marked, ZZZ with no entry (Unknown). Days follow the game's own check-in day (00:00 UTC+8).
 module.exports.checkin = (now = Date.now()) => {
