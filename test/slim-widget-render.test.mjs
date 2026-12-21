@@ -84,7 +84,52 @@ async function mountHome(t) {
   const button = text => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text);
   const press = el => act(async () => el.dispatchEvent(new win.MouseEvent('click', { bubbles: true })));
   const card = '.home-col.main [data-id="pins"]';
-  return { calls, show, saved, button, press, card };
+  return { calls, show, saved, button, press, card, root };
+}
+
+for (const delayed of [false, true]) {
+  test(`App keeps Today hidden through a Week remount with ${delayed ? 'delayed' : 'confirmed'} settings`, async t => {
+    const { calls, saved, button, press, root } = await mountHome(t);
+    globalThis.location = { hash: '#/' };
+    t.after(() => { delete globalThis.location; });
+    const { act, createElement } = await import('react');
+    const { default: App } = await import('../src/App.jsx');
+    const profile = homeLayout => ({ ...state, games: [], settings: { homeLayout }, app: { version: '0.1.0' } });
+    let push;
+    window.atlas.state = async () => profile(saved);
+    window.atlas.onState = fn => { push = fn; return () => {}; };
+    window.atlas.setPins = () => {};
+    const navigate = hash => act(async () => {
+      location.hash = hash;
+      window.dispatchEvent(new window.Event('hashchange'));
+    });
+    await act(async () => root.render(createElement(App)));
+    const today = document.querySelector('.home-tabs');
+    assert.ok(today);
+    await press(document.querySelector('[aria-label="Hide Pinned characters"]'));
+    const hidden = { ...saved, today: setHidden(saved.today, 'pins', true) };
+    assert.deepEqual(calls, [['homeLayout', hidden]]);
+    if (!delayed) await act(async () => push(profile(hidden)));
+    await navigate('#/home/week');
+    assert.equal(today.isConnected, false, 'the keyed route remounted Home');
+    await press(button('Edit layout'));
+    await press(document.querySelector('[aria-label="Hide Game shelf"]'));
+    await press(button('Done'));
+    const both = { ...hidden, week: setHidden(saved.week, 'shelf', true) };
+    assert.deepEqual(calls[1], ['homeLayout', both]);
+    if (delayed) await act(async () => push(profile(hidden)));
+    await navigate('#/');
+    assert.equal(document.querySelector('[data-id="pins"]'), null);
+    await act(async () => push(profile(both)));
+    await navigate('#/home/week');
+    await press(button('Edit layout'));
+    assert.ok(button('+ Game shelf'));
+    await navigate('#/');
+    await press(document.querySelector('[aria-label="Hide Recently viewed"]'));
+    assert.equal(document.querySelector('[data-id="recents"]'), null);
+    await act(async () => root.render(createElement(App, { key: 'another-profile' })));
+    assert.ok(document.querySelector('[data-id="recents"]'), 'pending writes stay with the original App');
+  });
 }
 
 test('two quick hides compose before IPC and a delayed push never rolls back Edit layout', async t => {

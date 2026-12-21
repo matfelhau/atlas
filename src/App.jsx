@@ -1,6 +1,6 @@
 import ErrorBoundary from './ErrorBoundary.jsx';
 import { useEffect, useRef, useState } from 'react';
-import Home from './pages/Home.jsx';
+import { HomeView as Home, useHomeLayout } from './pages/Home.jsx';
 import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
 import Achievements from './pages/Achievements.jsx';
@@ -103,6 +103,8 @@ const GearIcon = () => (
 export default function App() {
   const route = useRoute();
   const [state, setState] = useAtlas();
+  // Keep unacknowledged Home writes across the keyed route boundary, local to this App.
+  const layoutSync = useHomeLayout(state?.settings?.homeLayout);
   const [scrolled, setScrolled] = useState(false);
   const started = useRef(false);
   const seasonSave = useRef(null);
@@ -406,7 +408,7 @@ export default function App() {
         ) : page === 'profile' ? (
           <Profile state={state} setProfile={setProfile} />
         ) : (
-          <Home state={state} route={route} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
+          <Home state={state} route={route} layoutSync={layoutSync} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} clearRecents={() => setPins({ ...state.pins, recents: [] })} setVersionNote={setVersionNote} setNote={setNote} setEvents={setEvents} setCheck={setCheck} setStamina={setStamina} setPass={setPass} setCheckin={setCheckin} setShelf={setShelf} setWelcome={setWelcome} />
         )}
         </ErrorBoundary>
       </main>

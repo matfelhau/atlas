@@ -85,7 +85,7 @@ export function TodayShelf({ cards }) {
 
 // Hide and Done write the whole setting. Compose even clicks in the same render,
 // and keep each edited tab until its own latest write is echoed by main.
-function useHomeLayout(stored) {
+export function useHomeLayout(stored) {
   const [pending, setPending] = useState({});
   const latest = useRef(pending);
   const update = next => {
@@ -110,7 +110,12 @@ function useHomeLayout(stored) {
   return [{ ...stored, ...pending }, save];
 }
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
+export default function Home(props) {
+  const layoutSync = useHomeLayout(props.state.settings?.homeLayout);
+  return <HomeView {...props} layoutSync={layoutSync} />;
+}
+
+export function HomeView({ state, route = [], layoutSync, toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -118,7 +123,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
   const draft = draftLayout(draftState, tab);
   if (draftState && draft === null) setDraftState(null);
   const setDraft = (l) => setDraftState(l === null ? null : startDraft(tab, l));
-  const [homeLayout, saveLayout] = useHomeLayout(state.settings?.homeLayout);
+  const [homeLayout, saveLayout] = layoutSync;
   const saved = fromSettings(tab, homeLayout);
   const editing = draft !== null;
   const layout = draft ?? saved;
