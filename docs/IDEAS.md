@@ -65,7 +65,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 - **M4, Pins and recents (46):** **Covered** by Jump back in (45, PR 90). every game gets its own "Continue where you left off" place. Genshin remembers Pulls › Savings even after you open Star Rail › Relics. Overview stays the fixed start page, with one direct shortcut to the last sub-page (no extra list or tab). If that sub-page was removed, hide the shortcut. Test: switch between two games and check that each game's shortcut points back to the right place. Mockup `ideer/maya/M4-fortsett.png`. **Covered on main** by "Jump back in" in Game overview (45, PR 90), so it is not a separate build proposal (Maya, 2026-12-18).
 - **M5, Review of round 7 (123–128):** **Taken** (Mathias 2026-12-18: 123 folded into 96; 124–127 picked with Maya's cautions; 128 dropped). 123 Domain drops belongs inside 96 (no own tab); count rewards against number of runs and never call one domain better after a few tries. 124 Primogem income overlaps 1: balance between sessions shows net, not the source; record unexplained changes as unknown. 125 Daily routine time belongs with 113/101: seeing dailies done does not tell when they started. 126 Cooldowns is the best of the round, but only where it leads to an action in 35/44; show "last confirmed", never guess (the player may have collected on mobile). 127 Event history belongs in 105; unknown is not the same as not completed. 128 Progress per hour: set aside (treats exploration and story as wasted time; data overlaps 124/125). Mathias decides; 123–128 stay Not picked.
 - **M6, Player tests:** **Taken** (test scenarios for the build and QA threads). Genshin 111/117: pick two characters and see one useful farm spot, without an extra tab and without treating old bag counts as truth. HSR 1/107: check enough pulls for the next character; keep character and Light Cone pity apart and show an uncertain guarantee as uncertain. ZZZ 35/44/66: open Today and see one relevant reset; never show a task again after it is done.
-- **M7, Top five by player value:** **Waiting for Mathias.** Recommendation: yes, use it as the order for the remaining work (strengthen 44, 1, 35; build 111 and 93 early). 1) 44 next useful action across games, 2) 1 save or pull, 3) 111 one farm run helps several characters, 4) 35 don't miss real reset deadlines, 5) 93 what a patch changes for your account. 44, 1 and 35 are already on main: strengthen the flow rather than rebuild. Competitors (Paimon.moe, Star Rail Station, ZZZ's official Signal Search stats) already have wish logs, timelines and planners; Atlas should win by linking what is urgent to the next action, not by more stats pages.
+- **M7, Top five by player value:** **Taken** (Mathias said yes 2026-12-21). Use it as the order for the remaining work (strengthen 44, 1, 35; 111 and 93 are built). 1) 44 next useful action across games, 2) 1 save or pull, 3) 111 one farm run helps several characters, 4) 35 don't miss real reset deadlines, 5) 93 what a patch changes for your account. 44, 1 and 35 are already on main: strengthen the flow rather than rebuild. Competitors (Paimon.moe, Star Rail Station, ZZZ's official Signal Search stats) already have wish logs, timelines and planners; Atlas should win by linking what is urgent to the next action, not by more stats pages.
 - **M8, Data sources for 5/93/103/104:** **Taken.** official maintenance notices for patches, separate banner notices for phases and event notices for start/end. Genshin https://www.hoyolab.com/accountCenter/postList?id=1015537 · HSR https://www.hoyolab.com/accountcenter/postList?id=172534910 · ZZZ https://zenless.hoyoverse.com/en-us/news. Keep server and time zone; mark a time as estimated until confirmed.
 - **M9, Do first from Versions (93A + 103A):** **Taken.** Do first on the game Overview shows at most one unfinished step from the Versions › Update day checklist, linking to the same row. Test: tick maintenance compensation in Versions and it disappears from Overview at once. Mockup `ideer/maya/M9-do-first-fra-versions.png` (for review, not implementation).
 - **M10, Who should wear this? (130A) + Artifact inventory (96) + Team builder (13):** **Taken** (130 picked 2026-12-18). Besides the best fit, show who loses the piece: if the artifact was last seen on Yelan and both she and Furina are in the two selected Abyss teams, show "Yelan uses it in team 2" under Furina. Show "unknown owner" when the scan does not confirm ownership. Same card in Gear, no new page, no automatic moving. Test: with both teams selected the conflict shows before the player marks a new owner; removing Yelan from team 2 removes the warning. Mockup `ideer/maya/M10-130A-lagkonflikt.png`.
@@ -128,7 +128,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 1 | Pull savings | Built (#67) | v0.1.3-preview.62 | Maya M2 (taken). Maya M6, M7. Maya M11 (taken). Maya M24 (taken). |
+| 1 | Pull savings | Built (#67) | v0.1.3-preview.62 | Maya M2 (taken). Maya M6. Maya M7 (taken). Maya M11 (taken). Maya M24 (taken). |
 | 2 | Pity across games | Built (#60) | v0.1.3-preview.62 |  |
 | 3 | Stamina and resin plan | Built (#59) | v0.1.3-preview.62 |  |
 | 4 | Daily and weekly checklist | Built (#62) | v0.1.3-preview.62 |  |
@@ -187,7 +187,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 32 | Attention shift | Built (#179) |  |  |
 | 33 | First 30 days | Built (#180) |  |  |
 | 34 | Welcome back | Built (#181) |  |  |
-| 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6, M7. Maya M33 (taken). Maya M43 (taken). |
+| 35 | Reset lanes | Built (#94) |  | Maya M1 (taken). Maya M6. Maya M7 (taken). Maya M33 (taken). Maya M43 (taken). |
 | 36 | Played log | Built (#177) |  |  |
 
 ## Runde 2 · Dypere innsikt
@@ -206,7 +206,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
 | 43 | Edit Library layout | Built (#92) |  |  |
-| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6, M7. Maya M12, M14 (taken). Maya M15 (taken). Maya M20 (taken). |
+| 44 | Today view | Built (#99) |  | Maya M1 (taken). Maya M6. Maya M7 (taken). Maya M12, M14 (taken). Maya M15 (taken). Maya M20 (taken). |
 | 45 | Game overview redesign | Built (#90) |  | Key numbers, Next up, Jump back in, Compact/Rich per game. |
 | 46 | Pins and recents | Built (#95) |  | Maya M4 (covered by Jump back in, 45). |
 | 47 | Notes and to-dos | Considered |  |  |
@@ -295,7 +295,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 |---|---|---|---|---|
 | 91 | Account overview (gacha) | Built (#176) |  | Variants 91A and 91B. Lives in D: Genshin › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
 | 92 | Life-sim overview | Built (#176) |  | Variants 92A and 92B. Lives in D: Petit Planet › Play › Overview. Picked 2026-12-18, variant A unless he says otherwise. |
-| 93 | Version-day mode | Built (#139) |  | Variants 93A and 93B. Lives in D: Genshin › Play › Overview (på oppdateringsdagen). Picked 2026-12-18, variant A unless he says otherwise. Maya M7, M8, M9. Maya M63 (covered by M38). |
+| 93 | Version-day mode | Built (#139) |  | Variants 93A and 93B. Lives in D: Genshin › Play › Overview (på oppdateringsdagen). Picked 2026-12-18, variant A unless he says otherwise. Maya M7 (taken). Maya M8, M9. Maya M63 (covered by M38). |
 | 94 | This week in this game | Built (#214) |  | Variants 94A and 94B. Lives in D: Genshin › Play › Overview › This week. Picked 2026-12-18, variant A unless he says otherwise. |
 
 ## Runde 4 · Karakterer, dypere
@@ -338,7 +338,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 111 | Shared farming | Built (#127) |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6, M7. Maya M14 (taken). Maya M34 (taken). Maya M60 (taken). |
+| 111 | Shared farming | Built (#127) |  | From Claude. Variants 111A–111B. Plan grouped by drop source so one run covers several targets. Lives in D: Genshin › Progress › Plan. Mathias asked if it is multiplayer: no, it is solo farming where one run feeds several of your characters. Picked 2026-12-18: yes, "all these characters need this". Maya M6. Maya M7 (taken). Maya M14 (taken). Maya M34 (taken). Maya M60 (taken). |
 | 112 | Spending tracker | Built (#143) |  | From Claude. Variants 112A–112B. Manual log of real-money purchases per game and month, optional budget. Lives in D: Genshin › Pulls › Spending. Picked 2026-12-18. Extend with more charts and insight like the Stats page (per month, per game, per purchase type). |
 | 113 | Session plan | Built (#145) |  | From Claude. Plan a session before launching; Atlas ticks items off and compares with time played. Lives in D: Genshin › Play › Sessions. Picked 2026-12-18. Most days are the same: remember yesterday's plan and suggest it automatically without nagging; one click to start. Maya M5. |
 | 114 | Most used characters | Built (#304) |  | From Claude. Variants 114A–114B. Usage share per character from endgame results and teams. Lives in D: Genshin › Account › Characters › Most used. Picked 2026-12-18. Extend with the scanner: read the party from the right side of the game screen while playing; if portrait matching is unsure, use the names shown there. |
