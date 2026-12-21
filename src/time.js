@@ -216,12 +216,13 @@ export function groupByStart(list) {
 }
 
 // Stats shows just the portion of each session in the period and play day.
-export function groupByDay(list, from = -Infinity) {
+export function groupByDay(list, from = -Infinity, to = Infinity) {
   const parts = [];
   for (const s of list) {
     let start = Math.max(s.start, from);
-    while (start < s.end) {
-      const end = Math.min(s.end, nextPlayDay(start));
+    const until = Math.min(s.end, to);
+    while (start < until) {
+      const end = Math.min(until, nextPlayDay(start));
       if (!(end > start)) break;
       parts.push(start === s.start && end === s.end ? s : { ...s, start, end });
       start = end;

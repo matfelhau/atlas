@@ -39,7 +39,7 @@ export default function Stats({ breaks, game, mod, list, owned }) {
       <div className="feed">
         <Summary list={list} period={period} setPeriod={setPeriod} bars={bars} sum={sum} />
         <Chart bars={bars} period={period} />
-        <Sessions list={list} from={sum.from} rollover={rollover} />
+        <Sessions list={list} from={sum.from} to={bars.at(-1).to} rollover={rollover} />
       </div>
     </div>
   );
@@ -188,12 +188,14 @@ function Gauge({ value }) {
 }
 
 function Summary({ list, period, setPeriod, bars, sum }) {
-  const to = Math.min(bars[bars.length - 1].to, Date.now());
+  const to = bars.at(-1).to;
   const span = period === '7d' || period === '30d' ? bars.length : Math.max(1, Math.round((startOfToday() + DAY - sum.from) / DAY));
   const played = activeDays(list, sum.from, to);
   const ratio = Math.min(1, played / span);
-  const inPeriod = list.filter((s) => s.end > sum.from);
-  const longest = inPeriod.reduce((m, s) => (s.end - s.start > m.end - m.start ? s : m), inPeriod[0] || { start: 0, end: 0 });
+  const longest = list.reduce((best, s) => {
+    const start = Math.max(s.start, sum.from), end = Math.min(s.end, to);
+    return end - start > best.end - best.start ? { start, end } : best;
+  }, { start: 0, end: 0 });
   const delta = sum.previous ? (sum.total - sum.previous) / sum.previous : null;
 
   return (
@@ -226,7 +228,7 @@ function Summary({ list, period, setPeriod, bars, sum }) {
         <div className="sum-cell">
           <div className="big">{longest.end ? duration(longest.end - longest.start) : '–'}</div>
           <div className="label">Longest session</div>
-          {longest.end > 0 && <span className="chip">{dayTitle(new Date(longest.start).setHours(0, 0, 0, 0))}</span>}
+          {longest.end > 0 && <span className="chip">{dayTitle(playDay(longest.start), playDay(Date.now()))}</span>}
         </div>
       </div>
     </section>
@@ -266,10 +268,10 @@ function Chart({ bars, period }) {
   );
 }
 
-function Sessions({ list, from, rollover }) {
+function Sessions({ list, from, to, rollover }) {
   const [shown, setShown] = useState(7);
   const [hover, setHover] = useState(null);
-  const groups = useMemo(() => groupByDay(list, from), [list, from, rollover]);
+  const groups = useMemo(() => groupByDay(list, from, to), [list, from, to, rollover]);
   const rows = groups.slice(0, shown);
   const ticks = timelineTicks(rows.map(g => g.day));
   const today = playDay(Date.now());

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { render } from './helpers/render.mjs';
-import { dayStart, getDayStart, groupByDay, periodFrom, setDayStart } from '../src/time.js';
+import { buckets, dayStart, getDayStart, groupByDay, periodFrom, setDayStart } from '../src/time.js';
 import { entryStart, sessionKey } from '../src/journal.js';
 
 test('Stats splits a session while Journal keeps one editable original (#521)', async t => {
@@ -56,6 +56,56 @@ test('Stats refreshes the chart, day labels and timeline axis when only day star
   assert.equal(document.querySelector('.tl-day b').textContent, 'Today');
   assert.equal(document.querySelector('.col.now .b').style.height, '100%');
   assert.equal(document.querySelector('.sum-gauge .center').textContent, '1 of 30 days');
+});
+
+for (const [hour, label] of [[3, 'Today'], [6, 'Yesterday']]) {
+  test(`Stats and Journal agree at ${hour}:00 for an original session before the 05:00 boundary`, async t => {
+    const before = getDayStart();
+    t.after(() => setDayStart(before));
+    setDayStart(5);
+    t.mock.timers.enable({ apis: ['Date'], now: +new Date(2026, 11, 10, hour) });
+    const game = { id: 'g', name: 'Game' };
+    const start = +new Date(2026, 11, 10, 2);
+    const list = [{ game: game.id, start, end: start + 30 * 60000 }];
+    const journal = { [sessionKey(game.id, start)]: { note: 'Before reset', tags: [] } };
+    const stats = await render('../../src/pages/Stats.jsx', { game, list });
+    const html = await render('../../src/pages/Journal.jsx', { game, sessions: list, journal, setJournal() {} });
+    assert.equal(stats.match(/class="tl-day"><b>([^<]+)/)?.[1], label);
+    assert.equal(stats.match(/Longest session<\/div><span class="chip">([^<]+)/)?.[1], label, 'Longest session');
+    assert.equal(html.match(/class="jr-day-head"><b>([^<]+)/)?.[1], label, 'Journal day');
+    assert.equal(html.match(/Before reset<\/div><div class="muted small">([^<]+)/)?.[1], label, 'Recent note');
+    assert.equal((html.match(/>Edit<\/button>/g) || []).length, 1);
+  });
+}
+
+test('Stats clips the end of a session to the final 7D bar and excludes later sessions', () => {
+  const now = +new Date(2026, 11, 10, 12);
+  const to = buckets([], '7d', now).at(-1).to;
+  const crossing = Object.freeze({ game: 'g', start: to - 15 * 60000, end: to + 30 * 60000 });
+  const after = Object.freeze({ game: 'g', start: to, end: to + 3600000 });
+  const bars = buckets([crossing, after], '7d', now);
+  const groups = groupByDay([crossing], bars[0].from, to);
+  assert.equal(bars.at(-1).ms, 15 * 60000);
+  assert.equal(groups.reduce((n, g) => n + g.ms, 0), bars.at(-1).ms);
+  assert.equal(groups[0].items[0].end, to);
+  assert.deepEqual(groupByDay([after], bars[0].from, to), []);
+  const spanning = { game: 'g', start: 0, end: +new Date(9999, 0, 1) };
+  const week = groupByDay([spanning], bars[0].from, to);
+  assert.equal(week.length, 7);
+  assert.equal(week.reduce((n, g) => n + g.ms, 0), to - bars[0].from);
+});
+
+test('Stats renders only the overlap with the selected period, including the longest session', async t => {
+  const now = +new Date(2026, 11, 10, 12);
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const to = buckets([], '30d', now).at(-1).to;
+  const list = [
+    { game: 'g', start: to - 15 * 60000, end: to + 30 * 60000 },
+    { game: 'g', start: to + 3600000, end: to + 7200000 },
+  ];
+  const html = await render('../../src/pages/Stats.jsx', { game: { id: 'g' }, list });
+  assert.deepEqual([...html.matchAll(/class="tl-total">([^<]+)/g)].map(m => m[1]), ['15m']);
+  assert.match(html, /class="big">15m<\/div><div class="label">Longest session/);
 });
 
 test('Stats clips the first play day to the selected period and never adds a zero-length tail', () => {
