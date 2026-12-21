@@ -1,4 +1,6 @@
 import { shortGame } from '../labels.js';
+import { StatValue, PanelNote } from '../Missing.jsx';
+import { valueState } from '../missing.js';
 import { useState } from 'react';
 import { versionsFrom } from '../versions.js';
 import {
@@ -79,12 +81,13 @@ export default function Spending({ game, games = [], all = {}, currency = 'NOK',
         {k.version !== null && <div className="stat"><div className="big">{money(k.version, currency)}</div><div className="label">This version</div></div>}
         <div className="stat"><div className="big">{money(k.year, currency)}</div><div className="label">Last 12 months</div></div>
         <div className="stat">
-          <div className="big">{k.perPull ? money(perPullMinor(k.perPull), currency) : 'Unknown'}</div>
+          <StatValue state={valueState({ value: k.perPull ? money(perPullMinor(k.perPull), currency) : null })} />
           <div className="label">Average per pull</div>
           {k.perPull && <span className="chip">From {k.perPull.purchases} {k.perPull.purchases === 1 ? 'purchase' : 'purchases'} with pulls entered</span>}
         </div>
       </div>
 
+      {!k.perPull && <PanelNote text="Enter pulls on a purchase to see the average." />}
       <div className="spend-cols">
         <section className="widget">
           <div className="w-head">{month} budget<span className="w-note">{budget && budget.over > 0 ? <span className="chip down">Over budget</span> : 'This month'}</span></div>

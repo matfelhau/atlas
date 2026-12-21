@@ -136,7 +136,7 @@ test('mutating one result preserves first-clear targets, untouched games and exp
 test('current score uses the confirmed result, not a star count or a guessed cap', async () => {
   const props = { modes: [{ name: 'Pure Fiction' }], runs: [{ ...run, mode: 'Pure Fiction', score: 13200, cycles: null }] };
   assert.match(await results(props), />13,200<\/div><div class="label">This cycle/);
-  assert.match(await results({ ...props, runs: [{ ...props.runs[0], sure: false }] }), />Unknown<\/div><div class="label">This cycle/);
+  assert.match(await results({ ...props, runs: [{ ...props.runs[0], sure: false }] }), /role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">This cycle/);
 });
 
 test('missing cycles stay unknown and a zero-cycle result is never inferred from a decimal or a fraction', () => {

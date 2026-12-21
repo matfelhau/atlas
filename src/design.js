@@ -66,10 +66,7 @@ export const SPACING = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 48];
 // Sider uten data (docs/specs/224.md): filer som fortsatt har en stor "Unknown" i en .big eller .stat-value. Tom etter PR 3.
 // Testen feiler når en ny kommer til og når en fil på listen ikke har en lenger.
 export const BIG_UNKNOWN_TODO = [
-  'src/RestorePreview.jsx',
-  'src/pages/EndgameResults.jsx', 'src/pages/First30.jsx', 'src/pages/GearRolls.jsx', 'src/pages/HomeJournal.jsx',
-  'src/pages/Livestream.jsx', 'src/pages/Odds.jsx', 'src/pages/PatchChanges.jsx', 'src/pages/Recap.jsx',
-  'src/pages/Savings.jsx', 'src/pages/SessionPlan.jsx', 'src/pages/Spending.jsx',
+  'src/pages/First30.jsx', 'src/pages/HomeJournal.jsx', 'src/pages/Recap.jsx', 'src/pages/SessionPlan.jsx',
   // Ikke på PR-planen i spec 224, med dynamisk verdi (const unknown / UNKNOWN). Flyttes til PR 3 eller fjernes når de er konvertert.
   'src/pages/Exploration.jsx', 'src/pages/GearArtifacts.jsx', 'src/pages/PlayedLog.jsx',
 ];

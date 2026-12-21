@@ -1,3 +1,5 @@
+import { StatValue, PanelNote } from '../Missing.jsx';
+import { valueState } from '../missing.js';
 import { useEffect, useState } from 'react';
 import { buildsByChar } from '../roster.js';
 import { rankOf } from '../ranks.js';
@@ -88,7 +90,8 @@ function Summary({ sets, stats }) {
       </section>
       <section className="widget">
         <div className="w-head">Crit rolls<span className="w-note">of all substat rolls</span></div>
-        <div className="big">{stats.crit == null ? 'Unknown' : `${stats.crit} of ${stats.total} rolls`}</div>
+        <StatValue state={valueState({ value: stats.crit == null ? null : `${stats.crit} of ${stats.total} rolls` })} />
+        {stats.crit == null && <PanelNote text="Some roll counts are missing." />}
         {stats.total != null && <div className="meter"><i style={{ width: `${stats.total ? 100 * stats.crit / stats.total : 0}%` }} /></div>}
         <div className="kv-row"><span className="label">Most rolled</span><b>{slotText(stats.most)}</b></div>
         <div className="kv-row"><span className="label">Fewest crit rolls</span><b>{slotText(stats.weakest)}</b></div>

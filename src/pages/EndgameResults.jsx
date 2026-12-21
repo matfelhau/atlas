@@ -1,3 +1,5 @@
+import { StatValue, ReasonLine } from '../Missing.jsx';
+import { valueState } from '../missing.js';
 import { useMemo, useState } from 'react';
 import { resultModes, resultRows, resultStats, cycleText, depthText, starsText, readLevel, readDate,
   historyBars, hoverText, modeEnded, showCycles, isZeroCycle, zeroCycleCount } from '../endgame.js';
@@ -29,8 +31,13 @@ export function ResultsView({ game, modes: configured, canRead = true, demo = fa
   const stats = useMemo(() => (mode ? resultStats(rows, starsMax, game, mode.name, now) : null), [rows, starsMax, game, mode, now]);
   if (!mode) return null;
   const halves = mode.halves || [];
-  const thisCycle = value === 'score' ? stats.score?.toLocaleString('en-US') ?? 'Unknown'
-    : starsText({ stars: stats.stars, starsMax });
+  const thisCycle = value === 'score' ? stats.score?.toLocaleString('en-US')
+    : stats.stars == null ? null : starsText({ stars: stats.stars, starsMax });
+  const active = !modeEnded(game, mode.name, now);
+  const depth = depthText(stats.depth);
+  const cycleState = valueState({ value: thisCycle });
+  const streakState = valueState({ value: stats.streak });
+  const depthState = valueState({ value: depth === 'Unknown' ? null : depth });
   const bars = historyBars(rows, value, starsMax);
   const current = bars.find(b => b.key === hovered);
   const note = halves.length ? 'Read from the result screen. Teams are the ones saved in Atlas at that time.' : 'Read from the result screen.';
@@ -57,11 +64,12 @@ export function ResultsView({ game, modes: configured, canRead = true, demo = fa
         ) : (
           <>
             <div className="statbar kpis">
-              {!modeEnded(game, mode.name, now) && <div className="stat"><div className="big">{thisCycle}</div><div className="label">This cycle</div></div>}
-              <div className="stat"><div className="big">{stats.streak === null ? 'Unknown' : stats.streak}</div><div className="label">Full clears in a row</div></div>
-              <div className="stat"><div className="big">{depthText(stats.depth)}</div><div className="label">Deepest, last read</div></div>
+              {active && <div className="stat"><StatValue state={cycleState} /><div className="label">This cycle</div></div>}
+              <div className="stat"><StatValue state={streakState} /><div className="label">Full clears in a row</div></div>
+              <div className="stat"><StatValue state={depthState} /><div className="label">Deepest, last read</div></div>
               {withCycles && <div className="stat"><div className="big">{zeroCycleCount(rows)}</div><div className="label">Zero-cycle clears</div></div>}
             </div>
+            <ReasonLine states={[active && cycleState, streakState, depthState]} />
             <EndgameHistoryChart bars={bars} value={value} starsMax={starsMax} hovered={hovered} onHover={bar => setHovered(bar?.key ?? null)} />
             <div className="roster-wrap flat">
               <table className="roster">

@@ -57,8 +57,8 @@ test('unknown counts keep the value and make the totals and slot summaries unkno
   const html = await show({ pieces: [piece('a', null)], rank: null, canEdit: false });
   assert.match(html, /class="muted" title="Roll count unknown">7\.5%/);
   assert.match(html, /<td class="num"><b>Unknown<\/b>/);
-  assert.match(html, /class="big">Unknown/);
-  assert.equal((html.match(/>Unknown</g) || []).length, 4);
+  assert.match(html, /class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span>/);
+  assert.equal((html.match(/>Unknown</g) || []).length, 3);
   assert.match(html, /No set bonus/);
   assert.doesNotMatch(html, /class="meter"|>Edit<|>Save<|R0|\+/);
 });

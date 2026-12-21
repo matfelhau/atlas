@@ -47,7 +47,7 @@ test('no budget: muted line and Set budget; Unknown per pull; no version tile wi
   const t = text(html);
   assert.ok(t.includes('No monthly budget set.'));
   assert.match(html, /<button class="btn small">Set budget<\/button>/);
-  assert.ok(t.includes('Unknown'));
+  assert.match(html, /class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014/);
   assert.equal(t.includes('This version'), false);
 });
 

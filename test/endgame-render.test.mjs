@@ -84,7 +84,7 @@ test('results: demo-like rows show a full clear as chip up, High, and one lower 
 
 test('results: this cycle stays Unknown until the unsure run is confirmed, then shows the stars', async () => {
   const unsure = await view({ runs: demoRuns });
-  assert.match(unsure, /<div class="big">Unknown<\/div><div class="label">This cycle<\/div>/);
+  assert.match(unsure, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">This cycle<\/div>/);
   assert.match(unsure, /<div class="big">2<\/div><div class="label">Full clears in a row<\/div>/);
   const sure = await view({ runs: [run(cyc(2026, 12), { stars: 33 }), ...demoRuns.slice(1)] });
   assert.match(sure, /<div class="big">33\/36<\/div><div class="label">This cycle<\/div>/);
@@ -103,7 +103,7 @@ test('results: no stars shows Unknown in the Stars cell and Unknown for the stre
   assert.match(html, /chip on" aria-pressed="true">Spiral Abyss/, 'the first mode is picked first');
   const picked = await render(rpage, { game: RGAME, modes: [MODES[1]], reads: READS, runs: [theater], find, scannerOn: true, now: NOWR }, 'ResultsView');
   assert.match(picked, /<td><span class="muted">Unknown<\/span><\/td><td>Act 8<\/td>/);
-  assert.match(picked, /<div class="big">Unknown<\/div><div class="label">Full clears in a row<\/div>/);
+  assert.match(picked, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">Full clears in a row<\/div>/);
   assert.match(picked, /<th>Team<\/th>/);
   assert.match(picked, /<div class="big">Act 8<\/div><div class="label">Deepest, last read<\/div>/);
 });

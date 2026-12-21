@@ -1,3 +1,5 @@
+import { StatValue, PanelNote } from './Missing.jsx';
+import { valueState } from './missing.js';
 import { useEffect, useState } from 'react';
 import { sessionRow, sectionRow, problemText, longDate, clock, kindLine } from './backups.js';
 
@@ -63,9 +65,10 @@ export function RestoreView({ preview, games = [], saved = '', stale = false, on
           <div className="statbar kpis">
             {GROUPS.map(([id, label]) => {
               const n = groupTotal(g[id]);
-              return <div key={id} className="stat"><div className="big">{n === null ? 'Unknown' : n}</div><div className="label">{label}</div></div>;
+              return <div key={id} className="stat"><StatValue state={valueState({ value: n })} /><div className="label">{label}</div></div>;
             })}
           </div>
+          {GROUPS.some(([id]) => groupTotal(g[id]) === null) && <PanelNote text="Some counts could not be read." />}
           {GROUPS.map(([id, , head]) => <Group key={id} id={id} head={head} g={g[id]} skip={skip} games={games} />)}
           {notes.map((t) => <div key={t} className="kv-row"><span className="muted">{t}</span></div>)}
           {matches && <div className="empty"><span>This backup matches your data.</span></div>}

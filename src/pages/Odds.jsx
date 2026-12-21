@@ -1,3 +1,5 @@
+import { StatValue, PanelNote } from '../Missing.jsx';
+import { valueState } from '../missing.js';
 import { uiDate } from '../labels.js';
 import { useState } from 'react';
 import { oddsSummary, pct, featuredLine, featuredBranches } from '../odds.js';
@@ -21,9 +23,10 @@ function Track({ s }) {
       {!none && <p className="muted">{featuredLine(s.name, r.now, s.have, '', when)}.</p>}
       {!none && s.patch && s.pullsByPatch !== null && <p className="muted">{featuredLine(s.name, r.byPatch, s.pullsByPatch, `by ${s.patch.version || fmt(s.patch.day)}`, when)}.</p>}
       <div className="statbar kpis">
-        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : pct(r.now)}</div><div className="label">{s.branches ? `Now if ${s.split}` : 'Now'}</div>{none ? <span className="muted">Enter your pulls on the Pulls page.</span> : <span className="chip">{s.have} pulls</span>}</div>
-        <div className="stat"><div className="big">{none ? <span className="muted">Unknown</span> : s.patch ? pct(r.byPatch) : '–'}</div><div className="label">{s.branches ? `${patchLabel} if ${s.split}` : patchLabel}</div>{(none && s.patch) ? null : <span className="chip">{s.patch ? `${s.pullsByPatch} pulls projected` : 'No patch date known'}</span>}</div>
+        <div className="stat"><StatValue state={valueState({ value: none || r.now == null ? null : pct(r.now) })} /><div className="label">{s.branches ? `Now if ${s.split}` : 'Now'}</div>{!none && <span className="chip">{s.have} pulls</span>}</div>
+        <div className="stat"><StatValue state={valueState({ value: none || !s.patch || r.byPatch == null ? null : pct(r.byPatch) })} /><div className="label">{s.branches ? `${patchLabel} if ${s.split}` : patchLabel}</div>{!none && s.patch && <span className="chip">{s.pullsByPatch} pulls projected</span>}</div>
       </div>
+      {(none || !s.patch) && <PanelNote text={[none && 'Enter your pulls on the Pulls page.', !s.patch && 'No patch date known.'].filter(Boolean).join(' ')} />}
       <section className="widget">
         <div className="w-head">Odds<span className="w-note">Estimate if featured</span></div>
         <div className="kv-row"><b>50% at {r.need50 ?? '–'} pulls, 90% at {r.need90 ?? '–'} pulls</b></div>

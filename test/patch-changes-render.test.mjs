@@ -44,7 +44,7 @@ test('selected chips have on, newest version first', async () => {
 
 test('shipped empty file: Unknown in .muted, no rows', async () => {
   const html = await render(page, props({ updated: null, versions: {} }));
-  assert.match(html, /<div class="big"><span class="muted">Unknown<\/span><\/div><div class="label">Changes for your roster<\/div>/);
+  assert.match(html, /<div class="big muted"><span class="muted" role="img" aria-label="Unknown">\u2014<\/span><\/div><div class="label">Changes for your roster<\/div>/);
   assert.match(html, /<div class="label">Characters touched<\/div>/);
   assert.match(html, /The notes for version 7\.3 are not checked yet\./);
   assert.match(html, /<div class="kv-row">Unknown<\/div>/);
