@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Logo from '../Logo.jsx';
 import { scanRow } from './ScanSettingsRow.jsx';
 import { shortGame } from '../labels.js';
@@ -22,7 +22,7 @@ import StoragePanel from '../StoragePanel.jsx';
 import ResetsPanel from '../ResetsPanel.jsx';
 import { summaryText } from '../storage.js';
 import { errorLogText, report } from '../errorlog.js';
-import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection, settingsMenu } from '../settingsIndex.js';
+import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, searchHits, countBySection, jumpSection, settingsMenu } from '../settingsIndex.js';
 
 const UPDATE_TEXT = {
   off: () => 'Automatic updates turn on once an update source is set up.',
@@ -110,6 +110,10 @@ export default function Settings({ state, section = 'general', restore = false, 
 
     { id: 'pause', section: 'tracking', title: 'Pause tracking', text: 'No new sessions are recorded while paused.', control: (
       <Toggle label="Pause tracking" on={s.paused} onChange={(v) => set('paused', v)} />) },
+    { id: 'freshness', section: 'tracking', title: 'Data freshness', text: 'A number older than this shows as Getting old on Home. Daily numbers get old after one day.', control: (
+      <select className="btn" aria-label="Data freshness" value={s.freshDays} onChange={(e) => set('freshDays', Number(e.target.value))}>
+        {settingsLib.FRESH_CHOICES.map((n) => <option key={n} value={n}>{n} {n === 1 ? 'day' : 'days'}</option>)}
+      </select>) },
     { id: 'resets', section: 'games', title: 'Server and resets', text: 'When each game resets on your clock, which server it uses and when your day starts.', control: (
       <button className="btn" onClick={() => { location.hash = resets ? '#/settings/games' : '#/settings/games/resets'; }}>{resets ? 'Hide resets' : 'Show resets'}</button>) },
 
@@ -178,9 +182,8 @@ export default function Settings({ state, section = 'general', restore = false, 
     ...EXTRA_ROWS,
   ];
 
-  const found = useMemo(() => filterRows(rows, query), [rows.map((r) => r.id + r.text).join('|'), query]);
-  // A hit on a search-only entry (day-starts) shows the row that holds the setting.
-  const hits = useMemo(() => { const ids = new Set(found.map((r) => ALIAS[r.id] || r.id)); return rows.filter((r) => ids.has(r.id) && !ALIAS[r.id]); }, [found]);
+  // Ikke memoisert: en memo på id og tekst ga gamle kontroller når bare verdien endret seg.
+  const hits = searchHits(rows, query, ALIAS);
   const searching = query.trim() !== '';
   const counts = countBySection(searching ? hits : []);
   const closed = closedFor(s.menuClosed, 'settings');

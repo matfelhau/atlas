@@ -14,6 +14,7 @@ export const WIDGETS = {
     { id: 'today-list', label: 'Today', size: 'L' },
     { id: 'welcome', label: 'Welcome back', size: 'L' },
     { id: 'status', label: 'Games', size: 'L' },
+    { id: 'freshness', label: 'Data freshness', size: 'L' },
     { id: 'calendar', label: 'Month calendar', size: 'L' },
     { id: 'coming', label: 'Coming up', size: 'S' },
     { id: 'rewards', label: 'Event rewards', size: 'S' },

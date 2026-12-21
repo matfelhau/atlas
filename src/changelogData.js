@@ -13,6 +13,7 @@ export const CHANGELOG = [
     highlights: [],
     items: [
       { type: 'improved', area: 'Look and feel', text: 'Settings uses the same side menu and page width as the rest of Atlas' },
+      { type: 'new', area: 'Home', text: 'Data freshness on Today shows when each number was last seen and which screen refreshes it' },
       { type: 'fixed', area: 'Look and feel', text: 'The selected side menu link stays in view when you resize the window' },
       { type: 'new', area: 'Home', text: 'Hide empty cards for pinned characters, recent pages and updates since your last visit on Today' },
     ],

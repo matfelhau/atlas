@@ -4,6 +4,12 @@ import raw from '../data/genshin-characters.json';
 import codexData from './genshin-codex.json';
 
 // Element-navn i dataene -> ikonfil
+// Data freshness (spec 195): the in-game screen that refreshes each number.
+export const freshness = {
+  stamina: 'the map', wallet: 'Wish History', builds: 'a character screen', commissions: 'the Adventurer Handbook',
+  pass: 'the Battle Pass screen', bag: 'the inventory', endgame: 'the Spiral Abyss result screen',
+};
+
 export const ELEMENTS = [
   ['Pyro', 'Fire'], ['Hydro', 'Water'], ['Anemo', 'Wind'], ['Electro', 'Electric'],
   ['Dendro', 'Grass'], ['Cryo', 'Ice'], ['Geo', 'Rock'],
