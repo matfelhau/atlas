@@ -30,6 +30,7 @@ test('Link unknown replaces the open button when url is null, and Mark done stil
   assert.match(html, /<button class="btn small">Mark done<\/button>/);
   assert.match(html, /Not marked today/);
   assert.doesNotMatch(html, /Not marked today<\/span><\/span>|class="chip[^"]*">Not marked today/, 'not a chip');
+  assert.match(html, /<span class="muted">Not marked today<\/span>/, 'muted, set apart from the game name like the Done today chip');
 });
 
 test('a filled url shows the Open check-in button and the row stays Not marked today', async () => {

@@ -2,7 +2,25 @@
 process.env.TZ = 'Europe/Oslo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { statusLines, nextPatch, staminaStrip, gameOrder, gameRows, orderPending, todayCards, weekGameCols } from '../src/home.js';
+import { statusLines, nextPatch, staminaStrip, gameOrder, gameRows, orderPending, todayCards, weekGameCols, widgetState, slimHint } from '../src/home.js';
+
+test('only empty pins, recents and an empty or unread visit get slim hints', () => {
+  for (const id of ['pins', 'recents']) {
+    for (const input of [[], undefined, { length: 1 }]) assert.equal(widgetState(id, input), 'empty');
+    assert.equal(widgetState(id, [{}]), 'filled');
+    assert.equal(slimHint(id, 'unread'), '');
+  }
+  assert.equal(widgetState('since', { first: true, items: [] }), 'unread');
+  assert.equal(widgetState('since', { first: false, items: [] }), 'empty');
+  assert.equal(widgetState('since', { first: false, items: [{}] }), 'filled');
+  assert.equal(widgetState('calendar', []), 'filled');
+  assert.equal(slimHint('calendar', 'empty'), '');
+  assert.equal(slimHint('pins', 'filled'), '');
+  assert.equal(slimHint('pins', 'empty'), 'None yet. Open a character and press Pin.');
+  assert.equal(slimHint('recents', 'empty'), 'Nothing viewed yet. Characters and pages you open show up here.');
+  assert.equal(slimHint('since', 'empty'), 'Nothing new since you last opened Atlas.');
+  assert.equal(slimHint('since', 'unread'), 'Not recorded. Fills in from your next visit.');
+});
 
 const now = new Date(2026, 11, 18, 12, 0).getTime();
 const resin = { name: 'Resin', max: 200, minutes: 8 };

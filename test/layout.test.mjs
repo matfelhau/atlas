@@ -12,6 +12,29 @@ const Store = require('../electron/store.cjs');
 const shared = require('../electron/layout.cjs');
 const ids = (l) => l.map((e) => e.id);
 
+test('quick hide preserves the saved order, sizes, other hidden widgets and Week', () => {
+  const today = L.setHidden(L.resize(L.defaultLayout('today').reverse(), 'pins', 'L'), 'since', true);
+  const saved = { today, week: L.defaultLayout('week').reverse() };
+  const before = structuredClone(saved);
+  const next = L.hideWidget(saved, 'today', 'pins');
+  assert.deepEqual(next, { ...before, today: L.setHidden(before.today, 'pins', true) });
+  assert.deepEqual(saved, before);
+  assert.ok(shared.layoutOk(next));
+  assert.equal(L.hideWidget(next, 'today', 'pins'), next);
+  assert.equal(L.hideWidget(saved, 'today', 'ghost'), saved);
+  assert.equal(L.hideWidget(saved, 'ghost', 'pins'), saved);
+});
+
+test('quick hide starts from defaults and survives reload with new catalogue entries', () => {
+  const next = L.hideWidget(undefined, 'today', 'recents');
+  assert.deepEqual(next, { today: L.setHidden(L.defaultLayout('today'), 'recents', true) });
+  const old = { today: [{ id: 'pins', size: 'M', hidden: true }] };
+  const restored = L.fromSettings('today', JSON.parse(JSON.stringify(old)));
+  assert.deepEqual(L.hidden(restored), old.today);
+  assert.equal(restored.length, L.WIDGETS.today.length);
+  assert.equal(L.hideWidget(old, 'today', 'pins'), old);
+});
+
 test('default layout lists every widget in catalog order, all visible', () => {
   for (const tab of L.TABS) {
     const d = L.defaultLayout(tab);
@@ -36,7 +59,7 @@ test('move reorders, clamps, and ignores unknown ids', () => {
 test('shift moves one visible step and skips hidden widgets', () => {
   let d = L.defaultLayout('today');
   d = L.setHidden(d, 'recents', true);
-  assert.deepEqual(ids(L.shift(d, 'pins', 1)).slice(8), ['since', 'pins', 'recents']);
+  assert.deepEqual(ids(L.shift(d, 'pins', 1)).slice(7), ['since', 'pins', 'recents']);
   assert.equal(L.shift(d, 'today-list', -1), d);
   assert.equal(L.shift(d, 'since', 1), d); // only a hidden widget follows
   assert.equal(L.shift(d, 'recents', 1), d); // hidden widgets are not moved
@@ -71,7 +94,7 @@ test('normalize drops unknown ids and duplicates, fixes sizes, appends new widge
     null, 'x', { size: 'M' },
   ];
   const n = L.normalize('today', raw);
-  assert.deepEqual(ids(n), ['calendar', 'status', 'today-list', 'welcome', 'next24', 'coming', 'rewards', 'checkin', 'pins', 'since', 'recents']);
+  assert.deepEqual(ids(n), ['calendar', 'status', 'today-list', 'welcome', 'coming', 'rewards', 'checkin', 'pins', 'since', 'recents']);
   assert.deepEqual(n[0], { id: 'calendar', size: 'S', hidden: true });
   assert.deepEqual(n[1], { id: 'status', size: 'L', hidden: false });
 });
@@ -331,7 +354,7 @@ test('columns: default layout, hidden left out, list order kept, one flag', () =
   const d = L.defaultLayout('today');
   const c = L.columns(d);
   assert.deepEqual(ids(c.main), ['today-list', 'welcome', 'status', 'calendar']);
-  assert.deepEqual(ids(c.side), ['next24', 'coming', 'rewards', 'checkin', 'pins', 'since', 'recents']);
+  assert.deepEqual(ids(c.side), ['coming', 'rewards', 'checkin', 'pins', 'since', 'recents']);
   assert.equal(c.one, false);
   const h = d.map((e) => (e.id === 'welcome' ? { ...e, hidden: true } : e));
   assert.deepEqual(col(h), ['today-list', 'status', 'calendar']);
@@ -430,4 +453,30 @@ test('the favourites-removed fixture opens with Games still hidden (spec 217)', 
   assert.equal(n.some((e) => e.id === 'favourites'), false);
   assert.deepEqual(n.find((e) => e.id === 'status'), { id: 'status', size: 'M', hidden: true });
   assert.deepEqual(ids(n).slice(0, 3), ['calendar', 'status', 'checkin']);
+});
+
+/* ---------- Coming up (spec 216) ---------- */
+test('spec 216: next24 is gone from the catalogue and migrates into coming', () => {
+  assert.equal(L.WIDGETS.today.some((w) => w.id === 'next24'), false);
+  assert.equal(L.label('today', 'coming'), 'Coming up');
+  const none = [en('coming', 'S'), en('calendar')];
+  assert.equal(shared.migrateList('today', none), none);
+  assert.deepEqual(shared.migrateList('today', [en('next24', 'M'), en('x'), en('coming', 'S')]), [en('coming', 'M'), en('x')]);
+  assert.deepEqual(shared.migrateList('today', [en('next24', 'M', true), en('x'), en('coming', 'S')]), [en('x'), en('coming', 'S')]);
+  assert.deepEqual(shared.migrateList('today', [en('next24', 'M', true), en('coming', 'S', true)]), [en('coming', 'M', true)]);
+  assert.deepEqual(shared.migrateList('today', [en('x'), en('next24', 'S')]), [en('x'), en('coming', 'S')]);
+  const week = [en('next24', 'S')];
+  assert.equal(shared.migrateList('week', week), week);
+  assert.equal(shared.migrateList('today', 'next24'), 'next24');
+});
+
+test('spec 216: the home-coming-list fixture opens with one coming and the others in saved order', () => {
+  const fx = JSON.parse(fs.readFileSync(new URL('./fixtures/data/0.1.104-home-coming-list.json', import.meta.url), 'utf8'));
+  assert.equal(shared.layoutOk(fx.settings.homeLayout), true);
+  const n = L.fromSettings('today', fx.settings.homeLayout);
+  assert.equal(n.filter((x) => x.id === 'coming').length, 1);
+  assert.equal(ids(n).includes('next24'), false);
+  assert.deepEqual(n.find((x) => x.id === 'coming'), en('coming', 'M'));
+  const saved = fx.settings.homeLayout.today.map((x) => x.id).filter((id) => id !== 'coming').map((id) => (id === 'next24' ? 'coming' : id));
+  assert.deepEqual(ids(n).slice(0, saved.length), saved);
 });

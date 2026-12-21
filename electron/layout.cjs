@@ -15,6 +15,7 @@ const layoutOk = (v) => isObj(v) && Object.entries(v).every(([tab, list]) => TAB
 // migrateList below is the only code that reads it, so a merge needs no other change to saved layouts.
 const MERGED = {
   today: {
+    coming: ['next24'],
     'today-list': ['streak-warning', 'round', 'checklist'],
   },
 };

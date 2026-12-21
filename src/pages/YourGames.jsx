@@ -55,11 +55,10 @@ export default function YourGames({ state, initialForm = null, initialImport = n
       {custom.map((c) => (
         <div key={c.id} className="set-row">
           <div>
-            <div className="set-title"><span className="set-game"><img src={byId[c.id]?.icon} alt="" />{c.name}</span></div>
+            <div className="set-title"><span className="set-game"><img src={byId[c.id]?.icon} alt="" />{c.name}</span>{c.demo && <span className="chip">Demo</span>}</div>
             <div className="set-text muted">{TEMPLATES[c.template]?.name} · {c.process}</div>
           </div>
           <div className="set-buttons">
-            {c.demo && <span className="cg-tag"><span className="chip">Demo</span></span>}
             <button className="btn small" disabled={!!c.demo || !!form} onClick={() => edit(c)}>Edit</button>
             <button className="btn small danger" disabled={!!c.demo} onClick={() => window.atlas.customGames.remove(c.id)}>Remove</button>
           </div>

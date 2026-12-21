@@ -16,7 +16,7 @@ test('Today: two columns, main before side, no grid, no size classes', async () 
   const c = classes(html);
   assert.equal(c.has('home-grid'), false);
   for (const s of ['s1', 's2', 's3']) assert.equal(c.has(s), false);
-  assert.ok(html.indexOf('>calendar<') < html.indexOf('>next24<'), 'main widgets come first in the markup');
+  assert.ok(html.indexOf('>calendar<') < html.indexOf('>coming<'), 'main widgets come first in the markup');
 });
 
 test('narrow moves today-list first only when not editing', async () => {

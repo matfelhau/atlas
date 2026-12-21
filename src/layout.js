@@ -15,7 +15,6 @@ export const WIDGETS = {
     { id: 'welcome', label: 'Welcome back', size: 'L' },
     { id: 'status', label: 'Games', size: 'L' },
     { id: 'calendar', label: 'Month calendar', size: 'L' },
-    { id: 'next24', label: 'Next 24 hours', size: 'S' },
     { id: 'coming', label: 'Coming up', size: 'S' },
     { id: 'rewards', label: 'Event rewards', size: 'S' },
     { id: 'checkin', label: 'Daily check-in', size: 'S' },
@@ -109,6 +108,13 @@ export function setHidden(layout, id, hidden) {
   const i = at(layout, id);
   if (i < 0 || layout[i].hidden === !!hidden) return layout;
   return layout.map((e, j) => (j === i ? { ...e, hidden: !!hidden } : e));
+}
+
+export function hideWidget(homeLayout, tab, id) {
+  if (!TABS.includes(tab)) return homeLayout;
+  const layout = fromSettings(tab, homeLayout);
+  const next = setHidden(layout, id, true);
+  return next === layout ? homeLayout : toSettings(homeLayout, tab, next);
 }
 
 export const visible = (layout) => layout.filter((e) => !e.hidden);

@@ -4,7 +4,7 @@ import { restDays } from '../breaks.js';
 import { uiDate as fmt, shortGame } from '../labels.js';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, dayKey, periodFrom, DAY,
+  stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, clock, dayKey, periodFrom, DAY,
 } from '../time.js';
 import StackChart, { Legend } from '../StackChart.jsx';
 import Calendar from '../Calendar.jsx';
@@ -20,9 +20,10 @@ import { wishEvents } from '../banners.js';
 import { characterNames, gameModule, pullRates } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
 import { format as whenText } from '../stamina.js';
-import { gameOrder, gameRows, orderPending, shownGames, todayCards, weekGameCols } from '../home.js';
+import { gameOrder, gameRows, orderPending, shownGames, todayCards, weekGameCols, widgetState, slimHint } from '../home.js';
+import SlimWidget from '../SlimWidget.jsx';
 import { crossGame, runway, runwayText } from '../savings.js';
-import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
+import { sinceLast, next24Key, streakWarnings, comingList, soonMoreText } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
 import { pinnedItems, recentItems } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
@@ -34,7 +35,7 @@ import LayoutArea from '../LayoutArea.jsx';
 import { valueState } from '../missing.js';
 import { StatValue } from '../Missing.jsx';
 import WhenYouPlay from '../WhenYouPlay.jsx';
-import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout } from '../layout.js';
+import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLayout, hideWidget } from '../layout.js';
 
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
@@ -112,7 +113,39 @@ export function WeekGames({ rows, days: d, max }) {
   );
 }
 
-export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
+// Hide and Done write the whole setting. Compose even clicks in the same render,
+// and keep each edited tab until its own latest write is echoed by main.
+export function useHomeLayout(stored) {
+  const [pending, setPending] = useState({});
+  const latest = useRef(pending);
+  const update = next => {
+    latest.current = next;
+    setPending(next);
+  };
+  useLayoutEffect(() => {
+    for (const [tab, layout] of Object.entries(latest.current)) {
+      if (JSON.stringify(stored?.[tab]) === JSON.stringify(layout)) {
+        const next = { ...latest.current };
+        delete next[tab];
+        update(next);
+      }
+    }
+  }, [stored]);
+
+  const save = (tab, change) => {
+    const next = change({ ...stored, ...latest.current });
+    update({ ...latest.current, [tab]: next[tab] });
+    window.atlas?.setSetting('homeLayout', next);
+  };
+  return [{ ...stored, ...pending }, save];
+}
+
+export default function Home(props) {
+  const layoutSync = useHomeLayout(props.state.settings?.homeLayout);
+  return <HomeView {...props} layoutSync={layoutSync} />;
+}
+
+export function HomeView({ state, route = [], layoutSync, toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
   // Utkastet hører til fanen det ble startet på; byttes fanen (tilbake-knapp, musetaster) forkastes det.
@@ -120,11 +153,13 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
   const draft = draftLayout(draftState, tab);
   if (draftState && draft === null) setDraftState(null);
   const setDraft = (l) => setDraftState(l === null ? null : startDraft(tab, l));
-  const saved = fromSettings(tab, state.settings?.homeLayout);
+  const [homeLayout, saveLayout] = layoutSync;
+  const saved = fromSettings(tab, homeLayout);
   const editing = draft !== null;
   const layout = draft ?? saved;
+  const hideToday = id => editing ? undefined : () => saveLayout('today', current => hideWidget(current, 'today', id));
   const done = () => {
-    if (!isDefault(tab, draft) || state.settings?.homeLayout?.[tab]) window.atlas?.setSetting('homeLayout', toSettings(state.settings?.homeLayout, tab, draft));
+    if (!isDefault(tab, draft) || homeLayout[tab]) saveLayout(tab, current => toSettings(current, tab, draft));
     setDraft(null);
   };
   const { games, sessions } = state;
@@ -207,13 +242,12 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           {!busy && <LayoutArea tab="today" layout={layout} editing={editing} onChange={setDraft} items={{
             'today-list': <TodayList state={state} setPass={setPass} setCheck={setCheck} setEvents={setEvents} />,
             welcome: <WelcomeBack state={state} setWelcome={setWelcome} />,
-            since: <SinceWidget state={state} />,
-            next24: <Next24Widget state={state} />,
-            pins: <PinnedWidget state={state} />,
-            recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
+            since: <SinceWidget state={state} onHide={hideToday('since')} />,
+            pins: <PinnedWidget state={state} onHide={hideToday('pins')} />,
+            recents: <RecentsWidget state={state} clearRecents={clearRecents} onHide={hideToday('recents')} />,
             status: <StatusLines state={state} toggleFavourite={toggleFavourite} />,
             checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
-            coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
+            coming: <ComingList state={state} games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
             calendar: <Calendar games={games} sessions={sessions} notes={state.notes || {}} setNote={setNote} />,
           }} />}
@@ -228,39 +262,19 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
 // To widgets i Today-katalogen. Alt regnes ut når siden tegnes (src/today.js), ingen nedtelling.
 const dayTime = (t) => `${fmt(t, { weekday: 'short', day: 'numeric', month: 'short' })} · ${clock(t)}`;
 
-function SinceWidget({ state }) {
+export function SinceWidget({ state, onHide }) {
   const r = sinceLast(state, Date.now());
+  const hint = slimHint('since', widgetState('since', r));
+  if (hint) return <SlimWidget title="Since last time" hint={hint} onHide={onHide} />;
   const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
   return (
     <section className="widget">
       <div className="w-head">Since last time<span className="w-note">{r.last ? `Last opened ${dayTime(r.last)}` : ''}</span></div>
-      {r.first && <div className="muted small">Welcome. From now on this shows what happened since you last opened Atlas.</div>}
-      {!r.first && !r.items.length && <div className="muted small">Nothing new since you last opened Atlas.</div>}
       <div className="events">
         {r.items.map((i) => (
           <div key={i.game + i.kind + i.at + i.title} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
             <span className="event-name">{i.title}</span>
             <span className="muted">{fmt(i.at, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-          </div>
-        ))}
-      </div>
-      {r.more > 0 && <div className="muted small">+{r.more} more</div>}
-    </section>
-  );
-}
-
-export function Next24Widget({ state }) {
-  const r = next24(state, Date.now());
-  const byId = Object.fromEntries(state.games.map((g) => [g.id, g]));
-  return (
-    <section className="widget">
-      <div className="w-head">Next 24 hours</div>
-      {!r.items.length && <div className="muted small">Nothing scheduled in the next 24 hours.</div>}
-      <div className="events">
-        {r.items.map((i) => (
-          <div key={next24Key(i)} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
-            <span className="event-name">{i.title}</span>
-            <span className="muted">{whenText(i.at, Date.now())}</span>
           </div>
         ))}
       </div>
@@ -279,31 +293,32 @@ function usePinsData(state) {
   return { pinned, recents };
 }
 
-function PinnedWidget({ state }) {
+export function PinnedWidget({ state, onHide }) {
   const { pinned } = usePinsData(state);
+  const hint = slimHint('pins', widgetState('pins', pinned));
+  if (hint) return <SlimWidget title="Pinned characters" hint={hint} onHide={onHide} />;
   return (
     <section className="widget">
-      <div className="w-head">Pinned characters <span className="w-note">{pinned.length ? `${pinned.length} pinned · across games` : ''}</span></div>
-      {pinned.length ? (
-        <div className="pin-cards">
-          {pinned.map((p) => (
-            <a key={`${p.game}/${p.id}`} className="pin-card" href={p.href} title={p.title}>
-              {p.gameIcon && <img className="pin-game" src={p.gameIcon} alt="" />}
-              <span className="pin-star" aria-hidden="true">★</span>
-              {p.icon && <img className="pin-art" src={p.icon} alt="" />}
-              <b>{p.title}</b>
-              <span className="muted">{p.sub}</span>
-            </a>
-          ))}
-        </div>
-      ) : <div className="muted small">No pinned characters yet. Open a character and use Pin to keep them here.</div>}
+      <div className="w-head">Pinned characters <span className="w-note">{pinned.length} pinned · across games</span></div>
+      <div className="pin-cards">
+        {pinned.map((p) => (
+          <a key={`${p.game}/${p.id}`} className="pin-card" href={p.href} title={p.title}>
+            {p.gameIcon && <img className="pin-game" src={p.gameIcon} alt="" />}
+            <span className="pin-star" aria-hidden="true">★</span>
+            {p.icon && <img className="pin-art" src={p.icon} alt="" />}
+            <b>{p.title}</b>
+            <span className="muted">{p.sub}</span>
+          </a>
+        ))}
+      </div>
     </section>
   );
 }
 
-function RecentsWidget({ state, clearRecents }) {
+export function RecentsWidget({ state, clearRecents, onHide }) {
   const { recents } = usePinsData(state);
-  if (!recents.length) return null;
+  const hint = slimHint('recents', widgetState('recents', recents));
+  if (hint) return <SlimWidget title="Recently viewed" hint={hint} onHide={onHide} />;
   return (
     <section className="widget">
       <div className="w-head">Recently viewed {clearRecents && <button className="btn small" onClick={clearRecents}>Clear</button>}</div>
@@ -332,7 +347,7 @@ export function GamesView({ rows, stars, pending, onStar }) {
   if (!rows.length) return null;
   return (
     <section className="widget home-status">
-      <div className="w-head">Games<span className="w-note">{stars ? (pending ? 'Favourites come first. This list updates next time you open Home.' : 'Favourites come first in the rail.') : ''}</span></div>
+      <div className="w-head">Games<span className="w-note">{stars ? (pending ? 'Favourites come first. This list updates next time you open Home.' : 'Favourites come first in the rail, main games before side games.') : ''}</span></div>
       {rows.map(({ game: g, parts, empty, favourite }) => (
         <div key={g.id} className="status-line" style={{ '--accent': g.accent }}>
           <a className="status-link" href={`#/game/${g.id}`}>
@@ -479,28 +494,50 @@ function Kpis({ breaks, games, sessions, days: d, next }) {
   );
 }
 
-/* ---------- kommende patcher og bannere ---------- */
+/* ---------- én "Coming up"-liste: neste 24 timer og senere (spec 216) ---------- */
 
-function ComingUp({ games, events }) {
+export function ComingList({ state, games, events }) {
+  const [expanded, setExpanded] = useState(false);
+  const now = Date.now();
+  return <ComingListView data={comingList(state, events, now, { expanded })} games={games} now={now} expanded={expanded} onToggle={() => setExpanded((x) => !x)} />;
+}
+
+export function ComingListView({ data, games, now, expanded, onToggle }) {
   const byId = Object.fromEntries(games.map((g) => [g.id, g]));
-  const list = comingUp(events);
+  const { soon, later } = data;
   return (
-    <section className="widget">
-      <div className="w-head">Coming up</div>
-      {!list.length && <div className="muted small">No updates scheduled.</div>}
-      <div className="events">
-        {list.map((e) => {
-          const g = byId[e.game];
-          const what = eventTitle(e, g);
-          return (
-            <div key={e.game + e.kind + e.day + (e.name || '')} className={`event-row${e.expected ? ' expected' : ''}`} style={{ '--accent': g.accent }}
-              title={e.expected ? 'Expected date' : undefined}>
-              <span className="event-name">{what}</span>
-              <span className="muted">{e.expected ? '~' : ''}{fmt(e.day, { weekday: 'short', day: 'numeric', month: 'short' })}{e.at && !e.expected ? ` · ${clock(e.at)}` : ''}</span>
-            </div>
-          );
-        })}
-      </div>
+    <section className="widget coming-list">
+      <div className="w-head">Coming up<span className="w-note">Soonest first</span></div>
+      {data.empty ? (
+        <div className="empty"><div>Nothing coming up.</div><div className="muted">Updates, banners and resets show up here.</div></div>
+      ) : (
+        <>
+          <div className="check-sub"><span>Next 24 hours</span><span>{soon.total}</span></div>
+          {!soon.rows.length && <div className="muted small">Nothing scheduled in the next 24 hours.</div>}
+          <div className="events">
+            {soon.rows.map((i) => (
+              <div key={next24Key(i)} className="event-row" style={{ '--accent': byId[i.game]?.accent }}>
+                <span className="event-name">{i.title}</span>
+                <span className="muted">{whenText(i.at, now)}</span>
+              </div>
+            ))}
+          </div>
+          {(soon.more > 0 || (expanded && soon.total > 5)) && (
+            <button type="button" className="text-btn" aria-expanded={expanded} onClick={onToggle}>{expanded ? 'Show fewer' : soonMoreText(soon.more)}</button>
+          )}
+          <div className="check-sub"><span>Later</span></div>
+          {!later.length && <div className="muted small">No updates scheduled.</div>}
+          <div className="events">
+            {later.map((e) => (
+              <div key={e.game + e.kind + e.day + (e.name || '')} className={`event-row${e.expected ? ' expected' : ''}`} style={{ '--accent': byId[e.game]?.accent }}
+                title={e.expected ? 'Expected date' : undefined}>
+                <span className="event-name">{eventTitle(e, byId[e.game])}{e.expected && <><br /><span className="muted small">Expected date</span></>}</span>
+                <span className="muted">{e.expected ? '~' : ''}{fmt(e.day, { weekday: 'short', day: 'numeric', month: 'short' })}{e.at && !e.expected ? ` · ${clock(e.at)}` : ''}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -714,7 +751,7 @@ export function CheckinWidget({ games, data, setCheckin, now }) {
         return (
           <div key={r.game.id} className="set-row">
             <div>
-              <div className="set-title">{shortGame(r.game)}{' '}{r.done ? <span className="chip up">Done today</span> : <span>Not marked today</span>}</div>
+              <div className="set-title">{shortGame(r.game)}{' '}{r.done ? <span className="chip up">Done today</span> : <span className="muted">Not marked today</span>}</div>
               <div className="set-text">{count}{' '}<span className="muted">{`New day ${hhmm(r.resetAt)}`}</span></div>
             </div>
             <div className="set-buttons">

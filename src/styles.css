@@ -231,6 +231,7 @@ button.card { width: 100%; border: 0; color: inherit; font: inherit; cursor: poi
 .stats { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
 .side, .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; }
+.widget.slim { padding: 6px 12px 8px; }
 .w-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px; }
 .w-head, .w-title {
   font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--head); }
@@ -362,7 +363,8 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .search-box input:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
 .search-box input::placeholder { color: var(--dim); }
 .kbd { font-size: 11px; font-weight: 600; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; color: var(--muted); }
-.search-results { position: absolute; top: 34px; left: 0; right: 0; z-index: 20; padding: 4px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; animation: in .12s ease-out; }
+.search-results, .ws-list { z-index: 20; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 12px 32px #0008; }
+.search-results { position: absolute; top: 34px; left: 0; right: 0; padding: 4px; animation: in .12s ease-out; }
 .search-results button { width: 100%; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; font-size: 13px; text-align: left; color: var(--text); }
 .search-results button.on { background: var(--raised); }
 .search-results img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; }
@@ -406,6 +408,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 0; }
 .set-row + .set-row { border-top: 1px solid var(--line); }
 .set-title { font-weight: 600; }
+.set-game + .chip { margin-left: 8px; vertical-align: middle; }
 .set-text { color: var(--muted); font-size: 12px; margin-top: 2px; max-width: 520px; overflow-wrap: anywhere; }
 .set-control { flex: none; }
 .set-buttons { display: flex; gap: 8px; align-items: center; }
@@ -413,6 +416,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .checkin-widget .set-row { flex-wrap: wrap; row-gap: 8px; }
 .checkin-widget .set-row > :first-child { flex: 1 1 180px; min-width: 0; }
 .checkin-widget .set-buttons { flex: none; white-space: nowrap; }
+.checkin-widget .set-title .muted { font-weight: 400; }
 .set-game { display: inline-flex; align-items: center; gap: 10px; }
 .set-game img { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; }
 .toggle { width: 40px; height: 22px; border-radius: 12px; background: var(--track); position: relative; transition: background .15s; }
@@ -592,6 +596,9 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .games.compact.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .games.compact.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .games.compact.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Size S and M on Week: never narrower cards than a picture and a readable name, so use fewer columns (#577). */
+.hw:not(.s3) > .games.compact.cols-2 { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(280px, calc(50% - 8px))), 1fr)); }
+.hw:not(.s3) > .games.compact.cols-3 { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(280px, calc((100% - 32px) / 3))), 1fr)); }
 .game-row { display: grid; grid-template-columns: 136px 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; transition: border-color .15s, transform .15s; }
 .game-row:hover { border-color: var(--line-hover); transform: translateY(-2px); }
 .game-thumb { position: relative; overflow: hidden; min-height: 100px; border-right: 2px solid var(--accent); background: var(--raised); }
@@ -951,7 +958,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* Event rewards (kort på Library) */
 .event-rewards .events { display: grid; gap: 6px; margin-top: 10px; }
-.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 72px auto auto; gap: 0 10px; padding-block: 6px; }
+.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 56px auto auto; gap: 0 10px; padding-block: 6px; }
 /* Navn over sluttdato, så navnet ikke klemmes i et smalt panel; felt og knapper står ved siden av begge. */
 .event-rewards .evr > .event-name { grid-column: 1; grid-row: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-rewards .evr > .evr-end { grid-column: 1; grid-row: 2; }
@@ -965,9 +972,17 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .event-rewards .evr-dl-value .search { height: 28px; width: auto; }
 .event-rewards .w-foot .btn { white-space: nowrap; }
 .event-rewards .evr.done { opacity: .55; }
-.event-rewards .evr .btn { padding: 4px 12px; font-size: 12px; }
+.event-rewards .evr .btn { padding: 4px 10px; font-size: 12px; }
 .event-rewards .evr .search.num { height: 28px; }
 .event-rewards .evr-end { font-size: 12px; }
+/* Narrow column (QA 21.12): the soonest deadline and a +N button instead of the full line. */
+.event-rewards { container-type: inline-size; }
+.event-rewards .evr-short { display: none; }
+.event-rewards .evr-short .text-btn { display: inline; width: auto; font-size: 12px; line-height: 16px; padding: 0; }
+@container (max-width: 560px) {
+  .event-rewards .evr-short { display: inline; }
+  .event-rewards .evr-full:has(+ .evr-short) { display: none; }
+}
 .event-rewards .w-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .event-rewards .evr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 /* ---------- Pulls: pity på tvers av spill ---------- */
@@ -997,7 +1012,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .check-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; }
 .check-title img { width: 22px; height: 22px; border-radius: 6px; }
 .check-title .muted { margin-left: auto; font-size: 12px; }
-.check-sub { display: flex; justify-content: space-between; margin: 10px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dim); }
+.check-sub { display: flex; justify-content: space-between; margin: 10px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .check-sub span + span { font-weight: 500; letter-spacing: 0; text-transform: none; }
 .check-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; margin-bottom: 4px; border-radius: 6px; background: var(--raised); font-size: 14px; font-weight: 600; cursor: pointer; }
 .check-item input { accent-color: var(--select); width: 15px; height: 15px; }
@@ -1071,7 +1086,6 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* Compare (spilletid side om side) */
 .cp-pick { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.cp-pick .select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 6px 10px; font-size: 13px; }
 .cp-row { display: grid; grid-template-columns: 1fr 140px 1fr; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .cp-row:last-child { border-bottom: 0; }
 .cp-row .label { text-align: center; }
@@ -1262,7 +1276,15 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ws-body { min-width: 0; }
 .ws-body .tabs { margin-top: 12px; }
 .ws-body > .tabs:first-child, .ws-body > .ws-head:first-child { margin-top: 0; }
-@media (max-width: 760px) { .ws { grid-template-columns: 1fr; gap: 16px; } .ws-menu { position: static; grid-auto-flow: column; overflow-x: auto; max-height: none !important; } .ws-sec, .ws-sec > div { display: flex; gap: 4px; align-items: center; } .ws-label { padding: 0 6px; } }
+/* Spec 208: below 1000 px (menuWidth in src/sideMenu.js) the menu is a button at the top right and a floating list. */
+.ws:has(> .ws-pick) { grid-template-columns: minmax(0, 1fr); position: relative; }
+.ws:has(> .ws-pick) > .ws-body > :first-child { padding-right: 236px; min-height: 34px; }
+.ws-menu.ws-pick { position: absolute; top: 0; right: 0; overflow: visible; max-height: none; }
+.ws-pick > .btn { max-width: 220px; gap: 8px; }
+.ws-pick > .btn > span { white-space: nowrap; }
+.ws-pick > .btn > span:not(.muted) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ws-pick > .btn > svg { flex: none; }
+.ws-list { position: absolute; top: calc(100% + 6px); right: 0; width: 240px; padding: 8px; display: grid; gap: 12px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
 
 /* Rail + varsler i tittellinjen (struktur D) */
 .bell { position: relative; -webkit-app-region: no-drag; display: inline-flex; }
@@ -1404,7 +1426,6 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 
 /* Idea 38: Monthly report */
 .report-pick { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.report-pick select { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; }
 .report-pick .off { pointer-events: none; opacity: .4; }
 .report-text { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }
 .report-text li::marker { color: var(--dim); }
@@ -1919,7 +1940,6 @@ button.chip { margin-top: 0; }
 
 /* Your games (Settings › Games): bare plassering */
 .cg-side { display: flex; align-items: center; gap: 12px; }
-.cg-tag { display: inline-flex; margin-top: -8px; }
 .cg-form { display: grid; gap: 16px; padding: 16px 0 4px; border-top: 1px solid var(--line); }
 .cg-field { display: grid; gap: 6px; justify-items: start; }
 .cg-form .search { width: 100%; max-width: 320px; }

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { render, classes } from './helpers/render.mjs';
 import { menuFor } from '../src/workspace.js';
-import { insightsView } from '../src/nav.js';
+import { insightsView, insightsMenu } from '../src/nav.js';
 
 const shell = (view, views) => render('../../src/pages/Insights.jsx', { view, views, children: 'Content' }, 'InsightsShell');
 const five = [['report', 'Monthly report'], ['compare', 'Compare'], ['timeline', 'Timeline'], ['wrapped', 'Wrapped'], ['pulls', 'Pulls']];
@@ -63,4 +63,10 @@ test('every Insights menu link holds an icon', async () => {
   const links = [...html.matchAll(/<a href="#\/insights[^"]*"[^>]*>.*?<\/a>/g)].map((m) => m[0]);
   assert.ok(links.length >= 9);
   for (const a of links) assert.match(a, /<svg/);
+});
+
+test('the Insights menu is one button in a small window (spec 208)', async () => {
+  const html = await render('../../src/SideMenu.jsx', { menu: insightsMenu(nine), current: 'report', label: 'Insights sections', width: 'narrow' });
+  assert.equal(html.match(/class="btn"/g).length, 1);
+  assert.match(html, /<span class="muted">Reports<\/span><span>Monthly report<\/span>/);
 });

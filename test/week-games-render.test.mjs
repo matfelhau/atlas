@@ -46,3 +46,15 @@ test('styles: names wrap and the short name rules are gone', () => {
   assert.match(rule, /overflow-wrap: anywhere/);
   assert.doesNotMatch(rule, /ellipsis/);
 });
+
+// Saved size S or M makes the widget too narrow for the full card grid: a 128 px card hides the name behind the 136 px picture.
+test('styles: a narrow Games widget drops columns instead of squeezing cards', () => {
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const thumb = Number(css.match(/^\.game-row \{[^}]*grid-template-columns: (\d+)px 1fr/m)[1]);
+  for (const n of [2, 3]) {
+    const rule = css.match(new RegExp(`^\\.hw:not\\(\\.s3\\) > \\.games\\.compact\\.cols-${n} \\{([^}]*)\\}`, 'm'));
+    assert.ok(rule, `cols-${n}`);
+    const min = Number(rule[1].match(/repeat\(auto-fill, minmax\(min\(100%, max\((\d+)px,/)[1]);
+    assert.ok(min >= thumb + 140, `cols-${n} minimum card width ${min}`);
+  }
+});
