@@ -55,6 +55,7 @@
       "src/data/hsr-characters.json",
       "src/data/genshin-story.json",
       "src/data/genshin-details.json",
+      "src/data/zzz-details.json",
       "src/games/genshin-codex.json",
       "test/fixtures/scan-*.json",
       "package.json",

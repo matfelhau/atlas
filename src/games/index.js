@@ -41,7 +41,14 @@ import { ENDGAME as HSR_ENDGAME } from './hsr-endgame.js';
 import { PULLS as HSR_PULLS } from './hsr-pulls.js';
 import * as R from './registry.js';
 
+import * as zzz from './zzz.js';
+import { gear as zzzGear } from './zzz-gear.js';
+import { gear as genshinGear } from './genshin-gear.js';
+
+// The account store uses string keys. Keep the wiki's numeric IDs in the source catalog.
+const agents = zzz.CHARACTERS.map(c => ({ ...c, id: String(c.id) }));
 const MODULES = {
+  zzz: { characters: agents, find: id => agents.find(c => c.id === id) ?? null, loadDetails: zzz.loadDetails, gear: zzzGear },
   hsr: {
     endgame: HSR_ENDGAME,
     characters: hsr.CHARACTERS,
@@ -53,6 +60,7 @@ const MODULES = {
     elementIcon: hsr.elementIcon,
   },
   genshin: {
+    gear: genshinGear,
     characters: genshin.CHARACTERS,
     find: genshin.findCharacter,
     story: genshin.story,

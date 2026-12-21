@@ -448,7 +448,7 @@ test('artifact inventory and domain runs survive migration; older gear loads wit
   const gear = new Store(dir).data.gear.genshin;
   assert.equal(gear.pieces.length, 2);
   assert.equal(gear.runs.length, 3);
-  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {}, tracked: [] });
+  assert.deepEqual(Gear.cleanGear(new Store(dir).data.gear).genshin, { ...gear, worn: {}, companions: [], tracked: [] });
   assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.pieces.length, 2);
   assert.equal(Gear.cleanGear(new Store(dir).data.gear).genshin.runs[2].domain, null);
   // Everything the fixture does not hold loads as its default.
@@ -637,4 +637,21 @@ test('switching demo and games across restarts keeps personal results, First cle
   assert.equal(overlay(third.data).endgameLog, undefined, 'explicitly cleared targets stay empty');
   assert.deepEqual(third.data.weeklyCaps, caps);
   assert.equal(third.data.endgameLog.zzz, undefined);
+});
+
+test('personal companion edits survive a restart without replacing weapons or storing demo entries', () => {
+  const Gear = require('../electron/gear.cjs');
+  const games = [require('../electron/games/zzz.cjs')];
+  const { store, dir } = load('0.1.102-gear-companions.json');
+  const { companions, weapons } = store.data.gear.zzz;
+  assert.equal(companions[0].level, null);
+  const editCompanion = { id: companions[0].id, level: 30, squad: false };
+  store.data.gear = Gear.rendererChange(store.data.gear, games, 'zzz', { editCompanion }).gear;
+  store.flush();
+  const after = Gear.cleanGear(new Store(dir).data.gear).zzz;
+  assert.deepEqual(after.weapons, weapons);
+  assert.equal(after.companions.length, 1);
+  assert.equal(after.companions[0].id, editCompanion.id);
+  assert.equal(after.companions[0].level, 30);
+  assert.equal(after.companions[0].squad, false);
 });

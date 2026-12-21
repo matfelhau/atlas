@@ -313,6 +313,16 @@ test('Petit Planet enables named groups and cooldownsText requires both strings'
   }
 });
 
+test('gear terms are optional bounded labels for supported views', () => {
+  const terms = { weapons: 'W-Engines', companions: 'Bangboo' };
+  assert.doesNotThrow(() => validate({ ...base(), features: ['gear', 'companions'], terms }));
+  for (const invalid of [null, [], 'other', { other: 'Unknown' }, { weapons: '' }, { companions: ' ' },
+    { artifacts: 'x'.repeat(31) }, { weapons: 3 }]) {
+    assert.throws(() => validate({ ...base(), terms: invalid }), /terms/);
+  }
+  assert.ok(games.find(g => g.id === 'genshin').features.includes('artifacts'));
+});
+
 // Idea 100: endgameRead
 test('validate accepts endgameRead keyed by a resets name, and the shipped Genshin config matches its module slots', async () => {
   const resets = [{ name: 'A', monthly: 1, at: '04:00 UTC+1' }, { name: 'B', monthly: 16, at: '04:00 UTC+1' }];

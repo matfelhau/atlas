@@ -1,5 +1,6 @@
 import { propName } from './character.js';
 import shared from '../electron/gear.cjs';
+import defaultGear from './games/genshin-gear.js';
 import checklist from '../electron/checklist.cjs';
 import parse from '../electron/scan-parse.cjs';
 
@@ -130,17 +131,57 @@ export const abyssTeams = (teams) => HALVES.map(([key, team, half]) => ({ team, 
 // Demo is selected separately for builds and gear. Show only one source in a collection.
 export function collectionSources(builds, weapons = []) {
   const saved = weapons.filter(w => !w.id.startsWith('demo-'));
-  if (!builds?.demo) return { builds, weapons: saved };
+  if (builds && !builds.demo) return { builds, weapons: saved };
   return saved.length ? { builds: null, weapons: saved } : { builds, weapons };
 }
 
-export function weaponRows(stored = [], builds, details, nameOf = id => id) {
+export const gearWords = mod => mod?.gear ?? defaultGear;
+export const rarityText = (words, n) => n == null ? 'Unknown' : words.rarity?.[n] ?? `${n}-star`;
+export const rankText = (words, n) => n == null ? 'Unknown' : `${words.weapon.rankShort}${n}`;
+
+const capitalize = text => text[0].toUpperCase() + text.slice(1);
+
+export function weaponLabels(words) {
+  const { one, many, title, rank } = words.weapon;
+  const five = rarityText(words, 5);
+  return {
+    known: `${capitalize(many)} known`, equipped: 'Equipped', unused: 'Unused', unusedFive: `Unused ${five}`,
+    title, sorted: 'Sorted by rarity', all: 'All', five,
+    weapon: capitalize(one), rarity: 'Rarity', rank, lv: 'Lv.', level: 'Level', usedBy: 'Used by',
+    actions: 'Actions', add: `Add ${one}`, edit: 'Edit', remove: 'Remove', save: 'Save', cancel: 'Cancel',
+    unknown: 'Unknown', note: `Equipped ${many} come from your character builds. Correct those on the character page.`,
+    empty: `No ${many} known yet`, hint: words.hint ?? 'Add one by hand.', noMatch: `No ${many} match.`,
+  };
+}
+
+export function companionRows(stored = [], details, words) {
+  return stored.map(({ id, companion, level, squad }) => {
+    const info = details?.companions?.[companion];
+    return { key: id, id, companion, name: info?.name ?? `Unknown ${words?.companion?.one ?? 'companion'}`,
+      rarity: info?.rarity ?? null, level, squad };
+  }).sort((a, b) => b.squad - a.squad || b.rarity - a.rarity || b.level - a.level || a.name.localeCompare(b.name));
+}
+
+export function companionStats(rows) {
+  return { known: rows.length, squad: rows.filter(row => row.squad).length };
+}
+
+export function companionChoices(details, stored = []) {
+  // A sample row is never a personal duplicate, even after a local edit.
+  const added = new Set(stored.filter(row => !row.id?.startsWith('demo-')).map(row => row.companion));
+  return Object.entries(details?.companions ?? {})
+    .filter(([id]) => !added.has(Number(id)))
+    .map(([id, { name, rarity }]) => ({ id: Number(id), name, rarity }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function weaponRows(stored = [], builds, details, nameOf = id => id, words = defaultGear) {
   const rows = [];
   const matched = new Set();
   function add(w, char) {
     const info = details?.weapons?.[w.weapon];
     rows.push({ key: char ? 'char-' + char : 'item-' + w.id, id: w.id ?? null, weapon: w.weapon,
-      name: info?.name ?? 'Unknown weapon', rarity: info?.rarity ?? null, icon: info?.icon ?? null,
+      name: info?.name ?? `Unknown ${words.weapon.one}`, rarity: info?.rarity ?? null, icon: info?.icon ?? null,
       refinement: w.refinement, level: w.level, char, charName: char ? nameOf(char) : null, stored: !char });
   }
   for (const [char, build] of Object.entries(builds || {})) {
@@ -325,7 +366,7 @@ export function planGearChange(state, gameId, value, source) {
     if (state.sampleOwned?.includes(gameId) || !Array.isArray(owned) || !owned.includes(value.worn.char)) return null;
     return { persist: true, gear: null };
   }
-  const id = action === 'editWeapon' ? value.editWeapon.id : value.removeWeapon;
+  const id = value.editWeapon?.id ?? value.editCompanion?.id ?? value.removeWeapon ?? value.removeCompanion;
   const demo = id?.startsWith('demo-');
   if (action !== 'owner' && !demo) return { persist: true, gear: null };
   const gear = applyGear(state.gear, [gameId], gameId, value, state.owned?.[gameId]);
@@ -350,8 +391,10 @@ export function createGearSync(call, setState) {
     const change = planGearChange(state, gameId, value, source);
     if (!change) return false;
     const history = ['follow', 'link', 'reject', 'unfollow'].some(k => k in value);
+    const companion = 'addCompanion' in value || 'editCompanion' in value || 'removeCompanion' in value;
+    const field = history ? 'tracked' : companion ? 'companions' : 'owner' in value ? 'last' : 'worn' in value ? 'worn'
+      : 'removePiece' in value ? 'pieces' : 'removeRun' in value ? 'runs' : 'weapons';
     if (change.gear) {
-      const field = history ? 'tracked' : 'owner' in value ? 'last' : 'removePiece' in value ? 'pieces' : 'removeRun' in value ? 'runs' : 'weapons';
       setState(prev => withGearField(prev, gameId, field, change.gear[gameId][field]));
     }
     if (!change.persist) return true;
@@ -360,12 +403,18 @@ export function createGearSync(call, setState) {
     if (change.gear) return reply !== false;
     const worn = 'worn' in value;
     if (worn ? !reply || typeof reply !== 'object' || Array.isArray(reply) : !Array.isArray(reply)) return false;
-    const key = gameId + (history ? ':tracked' : worn ? ':worn' : ':weapons');
+    const key = gameId + ':' + field;
     if (ticket <= (shown.get(key) ?? 0)) return true;
     shown.set(key, ticket);
     setState(prev => {
       if (history) return withGearField(prev, gameId, 'tracked', reply);
-      if (!worn) return withSavedWeapons(prev, gameId, reply);
+      if (!worn) {
+        const other = companion ? 'weapons' : 'companions';
+        const rows = prev.gear?.[gameId]?.[other];
+        const next = withGearField(prev, gameId, field, reply);
+        return rows?.some(row => row.id.startsWith('demo-'))
+          ? withGearField(next, gameId, other, rows.filter(row => !row.id.startsWith('demo-'))) : next;
+      }
       if (prev.sampleOwned?.includes(gameId)) return prev;
       return withGearField(prev, gameId, 'worn', reply);
     });

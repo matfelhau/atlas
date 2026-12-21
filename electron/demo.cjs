@@ -347,6 +347,20 @@ module.exports.gearWorn = (now = Date.now()) => {
 };
 
 // Sample weapons are generated in memory only.
+module.exports.gearZzz = (at = Date.now()) => {
+  const { weapons, companions } = require('../src/data/zzz-details.json');
+  const level = require('./games/zzz.cjs').collectionLevelMax;
+  const pick = (rank, count) => Object.keys(weapons).filter(id => weapons[id].rarity === rank).slice(0, count);
+  return {
+    weapons: [...pick(5, 2), ...pick(4, 3)].map((id, i) => ({
+      id: 'demo-w-' + i, weapon: Number(id), level, refinement: 1, at, src: 'manual',
+    })),
+    companions: Object.keys(companions).slice(0, 3).map((id, i) => ({
+      id: 'demo-c-' + i, companion: Number(id), level, squad: i === 0, at, src: 'manual',
+    })),
+  };
+};
+
 module.exports.gearWeapons = (at = Date.now()) => {
   const { weapons } = require('../src/data/genshin-details.json');
   const ids = new Map(Object.entries(weapons).map(([id, w]) => [w.name, Number(id)]));
@@ -847,10 +861,14 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (empty(data?.dex?.['petit-planet']?.cats)) out.dex = { ...(data?.dex || {}), 'petit-planet': module.exports.dex(now) };
   if (empty(data?.story?.genshin)) out.story = { ...(data?.story || {}), genshin: module.exports.story(now) };
   if (empty(data?.valuehist)) out.valuehist = module.exports.valueHistory(now);
+  const zzz = data?.gear?.zzz;
+  if (!zzz?.weapons?.length && !zzz?.companions?.length) {
+    out.gear = { ...data?.gear, zzz: { ...zzz, ...module.exports.gearZzz(now) } };
+  }
   const gear = data?.gear?.genshin || {};
   const sampleInventory = !gear.pieces?.length && !gear.runs?.length;
   if (!gear.last || !gear.weapons?.length || sampleInventory || !gear.tracked?.length) {
-    out.gear = { ...data?.gear, genshin: { ...gear, last: gear.last || module.exports.gearLast(now),
+    out.gear = { ...(out.gear || data?.gear), genshin: { ...gear, last: gear.last || module.exports.gearLast(now),
       tracked: gear.tracked?.length ? gear.tracked : module.exports.gearTracked(now),
       weapons: gear.weapons?.length ? gear.weapons : module.exports.gearWeapons(now),
       ...(sampleInventory ? { pieces: module.exports.gearPieces(now), runs: module.exports.gearRuns(now) } : {}) } };

@@ -1,6 +1,6 @@
 // Gear (Genshin › Account › Gear › Artifacts): siste skannede artefakt og hvem den er sett på. Delt mellom main
 // (skanneren og set-gear) og renderer (src/gear.js), så validering og signatur finnes ett sted. Testes i test/gear-store.test.cjs.
-// Lagret form (store-nøkkel "gear"): { [spillId]: { last: { relic, char, at, owner } | null, weapons: [], pieces: [{ id, relic, char, at }],
+// Lagret form (store-nøkkel "gear"): { [spillId]: { last: { relic, char, at, owner } | null, weapons: [], companions: [], pieces: [{ id, relic, char, at }],
 // tracked: [{ id, pinnedAt, seen, base, snaps, wearers, pending, rejected }], runs: [{ at, domain, five, four }], worn: { [char]: { [slot]: piece } } } }. Uten pieces, runs eller worn (eldre filer) leses de som tomme.
 // relic er slik scan-parse.cjs gir den: { slot, set, setName, level, rarity, main: {prop, value}, subs: [{prop, value}] }.
 // owner er bare et merke brukeren har satt ("Mark as"); uten merke utledes eieren fra den siste skanningen.
@@ -44,6 +44,7 @@ function cleanLast(l) {
 }
 
 const MAX_WEAPONS = 500;
+const MAX_COMPANIONS = 200;
 const within = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
 
 function cleanWeapon(w) {
@@ -54,17 +55,62 @@ function cleanWeapon(w) {
   return { id: w.id, weapon, refinement, level, at, src };
 }
 
-function capped(list) {
-  if (list.length <= MAX_WEAPONS) return list;
-  const newest = new Set([...list].reverse().sort((a, b) => b.at - a.at).slice(0, MAX_WEAPONS));
+function capped(list, limit = MAX_WEAPONS) {
+  if (list.length <= limit) return list;
+  const newest = new Set([...list].reverse().sort((a, b) => b.at - a.at).slice(0, limit));
   return list.filter(w => newest.has(w));
 }
 
-function nextId(list, at) {
+function nextId(list, at, prefix = 'w') {
   const used = new Set(list.map(w => w.id));
   let n = 0;
-  while (used.has('w-' + at + '-' + n)) n++;
-  return 'w-' + at + '-' + n;
+  while (used.has(prefix + '-' + at + '-' + n)) n++;
+  return prefix + '-' + at + '-' + n;
+}
+
+const companionFields = c => plain(c) && typeof c.squad === 'boolean' && (c.level === null || within(c.level, 90));
+const companionId = n => Number.isSafeInteger(n) && n > 0;
+const companionActions = ['addCompanion', 'editCompanion', 'removeCompanion'];
+
+function cleanCompanion(c) {
+  if (!companionFields(c) || !id(c.id) || !companionId(c.companion) ||
+      !num(c.at) || c.at < 0 || !['manual', 'scan'].includes(c.src)) return null;
+  const { id: key, companion, level, squad, at, src } = c;
+  return { id: key, companion, level, squad, at, src };
+}
+
+function cleanCompanions(value) {
+  if (!Array.isArray(value)) return [];
+  const ids = new Set();
+  const unique = new Map();
+  for (const row of value) {
+    const c = cleanCompanion(row);
+    if (!c || ids.has(c.id) || unique.has(c.companion)) continue;
+    ids.add(c.id);
+    unique.set(c.companion, c);
+  }
+  return capped([...unique.values()], MAX_COMPANIONS);
+}
+
+function validCompanionChange(key, change) {
+  if (key === 'removeCompanion') return id(change);
+  return companionFields(change) && (key === 'addCompanion' ? companionId(change.companion) : id(change.id));
+}
+
+function manualCompanions(list, key, change, at) {
+  if (!validCompanionChange(key, change)) return null;
+  if (key === 'removeCompanion') {
+    const next = list.filter(c => c.id !== change);
+    return next.length < list.length ? next : null;
+  }
+  const fields = { level: change.level, squad: change.squad, at, src: 'manual' };
+  if (key === 'editCompanion') {
+    const prev = list.find(c => c.id === change.id);
+    return prev ? list.map(c => c === prev ? { ...c, ...fields } : c) : null;
+  }
+  if (list.some(c => c.companion === change.companion)) return null;
+  const row = { id: nextId(list, at, 'c'), companion: change.companion, ...fields };
+  return capped([...list, row], MAX_COMPANIONS);
 }
 
 const sameWeapon = (a, b) => a.weapon === b.weapon && a.level === b.level && a.refinement === b.refinement;
@@ -110,7 +156,7 @@ const MAX_RUNS = 1000;
 const RUN_REPEAT = 15 * 1000; // samme tall to ganger innen så lang tid er samme belønningsskjerm
 const MAX_DOMAIN = 60;
 const MAX_TILES = 20;
-const EMPTY_ENTRY = () => ({ tracked: [], last: null, weapons: [], pieces: [], runs: [], worn: {} });
+const EMPTY_ENTRY = () => ({ tracked: [], last: null, weapons: [], companions: [], pieces: [], runs: [], worn: {} });
 
 // Kort hash av signaturen (to 32-bit FNV-løp), uten node-moduler siden filen også bygges inn i vinduet.
 function hash(str) {
@@ -422,7 +468,7 @@ function cleanGear(value) {
     const pieces = Array.isArray(e.pieces) ? e.pieces.map(cleanPiece).filter(Boolean) : [];
     const runs = Array.isArray(e.runs) ? e.runs.map(cleanRun).filter(Boolean).sort((a, b) => a.at - b.at) : [];
     out[gameId] = { tracked: cleanHistory(e.tracked), last: cleanLast(e.last), weapons: capped([...new Map(weapons.map(w => [w.id, w])).values()]),
-      pieces: cappedPieces([...new Map(pieces.map(p => [p.id, p])).values()]), runs: runs.slice(-MAX_RUNS), worn: cleanSlots(e.worn) };
+      pieces: cappedPieces([...new Map(pieces.map(p => [p.id, p])).values()]), runs: runs.slice(-MAX_RUNS), worn: cleanSlots(e.worn), companions: cleanCompanions(e.companions) };
   }
   return out;
 }
@@ -440,6 +486,11 @@ function applyGear(all, gameIds, gameId, value, owned = [], schema) {
   }
   const base = gearForWrite(all);
   const entry = base[gameId] || EMPTY_ENTRY();
+  const key = Object.keys(value)[0];
+  if (companionActions.includes(key)) {
+    const companions = manualCompanions(entry.companions, key, value[key], Date.now());
+    return companions && { ...base, [gameId]: { ...entry, companions } };
+  }
   if ('worn' in value) {
     if (schema?.source !== 'manual' || !plain(value.worn)) return null;
     const { char, slot, piece } = value.worn;
@@ -511,7 +562,7 @@ function recordWorn(all, games, gameId, { char, slot, piece }, conf, now) {
   const read = cleanWorn({ ...piece, slot, at: now, src: 'scan' }, schema);
   if (!read) return null;
   const base = gearForWrite(all);
-  const entry = base[gameId] || { last: null, weapons: [], worn: {} };
+  const entry = base[gameId] || EMPTY_ENTRY();
   const stored = Object.hasOwn(entry.worn, char) ? entry.worn[char][slot] : undefined;
   const key = (p) => JSON.stringify([p.main, p.subs.map(s => [s.prop, s.value])]);
   const sameParts = !!stored && key(stored) === key(read);
@@ -539,6 +590,10 @@ function rendererAction(games, gameId, value) {
   }
   if (keys.length !== 1) return null;
   const key = keys[0];
+  if (game?.collectionLevelMax && value[key]?.level > game.collectionLevelMax) return null;
+  if (companionActions.includes(key)) {
+    return game?.features?.includes('companions') && validCompanionChange(key, value[key]) ? key : null;
+  }
   if (key === 'worn') return game?.features?.includes('rolls') && game.gear?.source === 'manual' && plain(value.worn) ? key : null;
   if (!game?.features?.includes('gear')) return null;
   if (key === 'owner' || key === 'removeWeapon' || key === 'removePiece') return id(value[key]) ? key : null;
@@ -555,9 +610,9 @@ function rendererChange(all, games, gameId, value, owned) {
   if (!action) return null;
   const schema = games.find(g => g?.id === gameId).gear;
   const gear = applyGear(all, [gameId], gameId, value, owned, schema);
-  const field = ['follow', 'link', 'reject', 'unfollow'].includes(action) ? 'tracked' : action === 'worn' ? 'worn' : 'weapons';
+  const field = ['follow', 'link', 'reject', 'unfollow'].includes(action) ? 'tracked' : companionActions.includes(action) ? 'companions' : action === 'worn' ? 'worn' : 'weapons';
   return gear && { gear, reply: gear[gameId][field] };
 }
 
 module.exports = { MAX_TRACKED, MAX_SNAPS, MAX_WEARERS, MAX_REJECTED, cleanTracked, canFollow, matchRead, trackRead, trackId, pendingId, rollLevel,
-  rendererAction, rendererChange, MAX_WEAPONS, MAX_PIECES, MAX_RUNS, RUN_REPEAT, cleanPiece, cleanRun, cleanWorn, upsertPiece, recordRun, pieceId, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, gearForWrite, applyGear, recordScan, recordWorn, signature };
+  rendererAction, rendererChange, MAX_WEAPONS, MAX_COMPANIONS, cleanCompanion, MAX_PIECES, MAX_RUNS, RUN_REPEAT, cleanPiece, cleanRun, cleanWorn, upsertPiece, recordRun, pieceId, cleanWeapon, upsertWeapon, recordWeapon, sameWeapon, SLOTS, cleanRelic, cleanLast, cleanGear, gearForWrite, applyGear, recordScan, recordWorn, signature };

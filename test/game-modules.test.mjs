@@ -263,6 +263,14 @@ test('Gaps uses verified role keys and roster ids, including a populated demo', 
   assert.ok(biggestGaps(m, ROLES, elements, [], {}, Date.now()).length >= 3);
 });
 
+test('companions need both a loader and companion words', () => {
+  const game = { id: 'sample', features: ['companions'] };
+  const mod = { loadDetails() {}, gear: { companion: { one: 'Pal' } } };
+  assert.deepEqual(features(game, { sample: mod }), ['companions']);
+  assert.deepEqual(features(game, { sample: { ...mod, gear: {} } }), []);
+  assert.deepEqual(features(game, { sample: { gear: mod.gear } }), []);
+});
+
 test('the real boss file passes cleanBosses unchanged, with https sources and known kinds (spec 165)', async () => {
   await import('./helpers/render.mjs');
   const { BOSSES } = await import('../src/games/genshin-bosses.js');
