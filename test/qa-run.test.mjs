@@ -30,6 +30,8 @@ function run(t, args, scenario = '', status = 0) {
     export { qaRoot } from ${moduleSpecifier(source('navigation.mjs'))};
     export const clickRail = page => page.trace('rail');
     export const checkSelectionAcrossResize = () => [];
+    export const checkHallOfFameResize = () => process.env.QA_SCENARIO === 'hall'
+      ? [{ kind: 'menu', hash: '#/game/genshin/hall-of-fame', detail: 'clipped at 1280x560' }] : [];
   `);
   write('scripts/qa/collection.mjs', 'export const checkCollection = () => [];');
   write('scripts/qa/today-focus.mjs', 'export const profile = { today: true }, checkTodayFocus = () => [];');
@@ -73,6 +75,11 @@ test('smoke follows extra button routes once and blocks on a repeated app log en
   assert.doesNotMatch(report, /First run|Accessibility|Startup and memory/);
 });
 
+test('smoke blocks on a clipped Hall of fame link', t => {
+  const { report } = run(t, ['--smoke', '--widths', 'none', '--report', 'report.md'], 'hall', 1);
+  assert.match(report, /hall-of-fame.*clipped at 1280x560/);
+});
+
 test('first-run blocks on sparse profile page errors and keeps the empty run clean', t => {
   const { report } = run(t, ['--first-run', '--report', 'report.md'], 'sparse', 1);
   assert.match(report, /First run without data \(4 pages\)\nNo problems found/);
@@ -96,6 +103,36 @@ test('shots alone crawl without a smoke gate, including a missing --max fallback
   assert.equal(events('read').length, 4);
   assert.ok(events('shot').includes('home.png'));
   assert.doesNotMatch(stdout, /Smoke test/);
+});
+
+test('only demo Home checks slim pins and takes a separate card shot without moving regular shots', t => {
+  for (const args of [['--shots', 'shots'], ['--smoke', '--first-run', '--shots', 'shots']]) {
+    const { events } = run(t, args);
+    assert.deepEqual(events('pins'), ['#/']);
+    assert.deepEqual(events('restored'), [137]);
+    assert.deepEqual(events('shot').filter(name => name.startsWith('home_') || name === 'home.png'),
+      ['home.png', 'home_pins_slim.png', 'home_860x560.png', 'home_week.png']);
+  }
+  const smoke = run(t, ['--smoke', '--widths', 'none']);
+  assert.deepEqual(smoke.events('pins'), ['#/']);
+  assert.deepEqual(smoke.events('shot'), []);
+  assert.deepEqual(run(t, ['--first-run']).events('pins'), []);
+});
+
+test('missing slim pins blocks demo QA but still allows older comparison builds', t => {
+  for (const args of [['--smoke'], ['--shots', 'shots'], ['--app', 'build', '--smoke']]) {
+    const { stdout } = run(t, args, 'no-pins', 1);
+    assert.match(stdout, /slim-pins #\//);
+  }
+  const base = run(t, ['--app', 'base', '--shots', 'before'], 'no-pins');
+  assert.ok(base.events('shot').includes('home.png'));
+  assert.ok(!base.events('shot').includes('home_pins_slim.png'));
+});
+
+test('a failed pins capture restores the scroll position', t => {
+  const { events, stderr } = run(t, ['--shots', 'shots'], 'pins-error', 1);
+  assert.match(stderr, /synthetic card capture failure/);
+  assert.deepEqual(events('restored'), [137]);
 });
 
 test('missing CLI values preserve current fallbacks and --app fails before launch', t => {

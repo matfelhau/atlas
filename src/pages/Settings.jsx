@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Logo from '../Logo.jsx';
 import { scanRow } from './ScanSettingsRow.jsx';
 import { shortGame } from '../labels.js';
@@ -19,7 +19,7 @@ import StoragePanel from '../StoragePanel.jsx';
 import ResetsPanel from '../ResetsPanel.jsx';
 import { summaryText } from '../storage.js';
 import { errorLogText, report } from '../errorlog.js';
-import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, filterRows, countBySection, jumpSection } from '../settingsIndex.js';
+import { GALLERY_ROW, SECTION_LABELS, EXTRA_ROWS, searchHits, countBySection, jumpSection } from '../settingsIndex.js';
 
 const UPDATE_TEXT = {
   off: () => 'Automatic updates turn on once an update source is set up.',
@@ -159,9 +159,8 @@ export default function Settings({ state, section = 'general', restore = false, 
     ...EXTRA_ROWS,
   ];
 
-  const found = useMemo(() => filterRows(rows, query), [rows.map((r) => r.id + r.text).join('|'), query]);
-  // A hit on a search-only entry (day-starts) shows the row that holds the setting.
-  const hits = useMemo(() => { const ids = new Set(found.map((r) => ALIAS[r.id] || r.id)); return rows.filter((r) => ids.has(r.id) && !ALIAS[r.id]); }, [found]);
+  // Ikke memoisert: en memo på id og tekst ga gamle kontroller når bare verdien endret seg.
+  const hits = searchHits(rows, query, ALIAS);
   const searching = query.trim() !== '';
   const counts = countBySection(searching ? hits : []);
   const shown = hits.filter((r) => r.section === section && r.id !== 'add-game' && r.id !== 'find-installed' && r.id !== 'tracking-rules');

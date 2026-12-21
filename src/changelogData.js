@@ -7,6 +7,17 @@
 
 export const CHANGELOG = [
   {
+    version: '0.1.9',
+    status: 'preview',
+    date: '2026-12-21',
+    highlights: [],
+    items: [
+      { type: 'new', area: 'Home', text: 'Data freshness on Today shows when each number was last seen and which screen refreshes it' },
+      { type: 'fixed', area: 'Look and feel', text: 'The selected side menu link stays in view when you resize the window' },
+      { type: 'new', area: 'Home', text: 'Hide empty cards for pinned characters, recent pages and updates since your last visit on Today' },
+    ],
+  },
+  {
     version: '0.1.8',
     status: 'preview',
     date: '2026-12-20',
@@ -14,13 +25,16 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'fixed', area: 'Home', text: 'The Games note on Home says that main games come before side games in the rail' },
+      { type: 'fixed', area: 'Stats and records', text: 'Late nights in Compare also counts sessions started after midnight, until 05:00' },
+      { type: 'fixed', area: 'Planning', text: 'Upgrade plan shows the date the whole plan is done, not the date of the last row' },
+      { type: 'fixed', area: 'Home', text: 'Small labels in Coming up on Home (Next 24 hours, Later) are easier to read' },
       { type: 'improved', area: 'Settings and data', text: 'The Demo label on a sample game sits by its name instead of among the buttons' },
       { type: 'fixed', area: 'Settings and data', text: 'Restore a backup says "No backups yet" instead of showing an empty menu' },
       { type: 'improved', area: 'Look and feel', text: 'The month picker in Reports and the pickers in Compare play time look like every other menu' },
       { type: 'fixed', area: 'Stats and records', text: 'Session timelines and daily totals split play time at your chosen day start, including clock changes' },
       { type: 'fixed', area: 'Settings and data', text: 'Missing reset times show a dash with one explanation per game' },
       { type: 'new', area: 'Home', text: 'Open games and see total play time above your daily tasks on Today' },
-      { type: 'new', area: 'Home', text: 'Data freshness on Today shows when each number was last seen and which screen refreshes it' },
       { type: 'improved', area: 'Settings and data', text: 'Screen reading is off by default and after a backup restore. Enable it in Games settings' },
       { type: 'new', area: 'Games', text: 'Open your roster and up to four owned characters from the Rich overview, with pinned characters first' },
       { type: 'fixed', area: 'Characters', text: 'Genshin shows a dash for missing constellation and ascension levels and keeps recorded zeros visible' },
@@ -32,6 +46,7 @@ export const CHANGELOG = [
       { type: 'improved', area: 'Look and feel', text: 'Page titles show the page name once' },
       { type: 'improved', area: 'Look and feel', text: 'Side menu items have small icons' },
       { type: 'improved', area: 'Look and feel', text: 'Side menu becomes a compact picker in small windows' },
+      { type: 'new', area: 'Games', text: 'The side menu shows open dailies, current version, pity and other short values next to each page' },
       { type: 'improved', area: 'Games', text: 'The side menu always fits the window: close sections you do not use, and it scrolls on its own' },
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },
       { type: 'improved', area: 'Home', text: 'Coming up on Home merges the next 24 hours and later dates, and keeps the most urgent event deadline in view' },

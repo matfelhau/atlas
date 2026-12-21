@@ -11,6 +11,22 @@ import { doNow } from './doNow.js';
 import { streakWarnings } from './today.js';
 import { roundRows, order as roundOrder, forToday, finished, summaryText, editList } from './round.js';
 
+export function widgetState(id, input) {
+  if (id === 'since' && input?.first) return 'unread';
+  if (id !== 'since' && id !== 'pins' && id !== 'recents') return 'filled';
+  const items = id === 'since' ? input?.items : input;
+  return Array.isArray(items) && items.length ? 'filled' : 'empty';
+}
+
+export function slimHint(id, state) {
+  if (id === 'since' && state === 'unread') return 'Not recorded. Fills in from your next visit.';
+  if (state !== 'empty') return '';
+  if (id === 'pins') return 'None yet. Open a character and press Pin.';
+  if (id === 'recents') return 'Nothing viewed yet. Characters and pages you open show up here.';
+  if (id === 'since') return 'Nothing new since you last opened Atlas.';
+  return '';
+}
+
 // Ren logikk for Home-fanen "Today": én statuslinje per spill. Testes i test/home.test.mjs.
 // Alt er faste tidspunkt og tall regnet ut når siden tegnes, ingen nedtelling.
 

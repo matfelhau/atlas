@@ -28,7 +28,7 @@ export function useMenuWidth() {
 function reveal(box) {
   const link = box?.querySelector('a.on');
   if (!link) return;
-  const next = scrollToShow({ scrollTop: box.scrollTop, height: box.clientHeight, itemTop: link.offsetTop, itemHeight: link.offsetHeight });
+  const next = scrollFor(box, link);
   if (next !== box.scrollTop) box.scrollTop = next;
 }
 
@@ -37,16 +37,31 @@ let chosen = null;
 
 // Keeps the menu's bottom edge 12 px above the bottom of .main. Heights are read in the zoomed
 // pixel space of .app (--ui-scale), the same way as src/Bell.jsx.
-function fit(nav) {
+function fit(nav, resizing = false) {
   const main = nav.closest('.main');
   if (!main) return;
+  // Keep a visible selection in view on resize, without undoing manual menu scrolling.
+  const link = resizing && nav.querySelector('a.on');
+  const focused = resizing && nav.querySelector('a:focus, button:focus');
+  // scrollTop can be fractional at non-default zoom, while offsets are rounded.
+  const visible = item => item && Math.abs(scrollFor(nav, item) - nav.scrollTop) <= 1;
+  const keepLink = visible(link);
+  const keepFocus = visible(focused);
   const scale = parseFloat(getComputedStyle(nav.closest('.app') || document.documentElement).zoom) || 1;
-  // The open list (#208) starts at a fixed place under its button; lifting its limit would reset its scroll.
-  if (!nav.classList.contains('ws-list')) nav.style.maxHeight = 'none';
+  // Removing the height limit even briefly can clamp scrollTop to zero.
   const top = nav.getBoundingClientRect().top / scale;
   // The floating list may get shorter than the column's 120 px floor, so it always ends above the page bottom.
   const min = nav.classList.contains('ws-list') ? 44 : undefined;
   nav.style.maxHeight = `${menuMaxHeight({ viewport: main.getBoundingClientRect().bottom / scale, top, min })}px`;
+  if (!keepLink && !keepFocus) return;
+  // If both cannot fit, move only as far as needed for the focused control.
+  let next = keepLink ? scrollFor(nav, link) : nav.scrollTop;
+  if (keepFocus && scrollFor(nav, focused, next) !== next) next = scrollFor(nav, focused);
+  if (next !== nav.scrollTop) nav.scrollTop = next;
+}
+
+function scrollFor(nav, link, scrollTop = nav.scrollTop) {
+  return scrollToShow({ scrollTop, height: nav.clientHeight, itemTop: link.offsetTop, itemHeight: link.offsetHeight });
 }
 
 // One menu in two widths (spec 208): a column, or in small windows a button that opens the same sections as a list.
@@ -105,7 +120,15 @@ export default function SideMenu({ menu, current, label, closed = [], onToggle, 
     const box = narrow ? list.current : ref.current;
     if (!box) return undefined;
     let frame = 0;
-    const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; fit(box); }); };
+    let resizing = false;
+    const later = (event) => {
+      if (event.type === 'resize') resizing = true;
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        fit(box, resizing);
+        resizing = false;
+      });
+    };
     const main = box.closest('.main');
     fit(box);
     window.addEventListener('resize', later);
@@ -151,8 +174,8 @@ export default function SideMenu({ menu, current, label, closed = [], onToggle, 
         </div>
         <div id={gid}>
           {sec.shown.map((it) => (
-            <a key={it.key} href={it.href} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined} onClick={narrow ? () => choose(it) : undefined}>
-              <MenuIcon name={it.icon} />{it.label}{it.count ? <span className="ws-count">{it.count}</span> : null}
+            <a key={it.key} href={it.href} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined} onClick={narrow ? () => choose(it) : undefined} aria-label={it.badge || it.count ? `${it.label}, ${it.badge ? it.badge.text : it.count}` : undefined}>
+              <MenuIcon name={it.icon} /><span>{it.label}</span>{it.badge ? <span className={it.badge.strong ? 'ws-count on' : 'ws-count'}>{it.badge.text}</span> : it.count ? <span className="ws-count">{it.count}</span> : null}
             </a>
           ))}
         </div>
