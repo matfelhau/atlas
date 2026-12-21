@@ -9,7 +9,8 @@ const time = (at) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit',
 
 // «18 Dec 2026, 02:15 · Daily · 312 sessions»
 export function backupLabel(b) {
-  const n = b.sessions === 1 ? '1 session' : `${b.sessions || 0} sessions`;
+  const { sessions = 0 } = b;
+  const n = sessions === null ? 'Sessions: Unknown' : sessions === 1 ? '1 session' : `${sessions} sessions`;
   return `${date(b.at)}, ${time(b.at)} · ${KIND[b.kind] || b.kind} · ${n}`;
 }
 
