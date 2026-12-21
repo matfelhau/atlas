@@ -60,7 +60,7 @@ test('Home keeps a filled hidden pin out of Today and never shows slim widgets o
   assert.doesNotMatch(busy, /widget slim/);
 });
 
-test('Home saves Hide immediately, keeps the column and restores only on Edit layout and Done', async t => {
+async function mountHome(t) {
   const { Window } = await import('happy-dom');
   const win = new Window();
   globalThis.window = win;
@@ -84,6 +84,69 @@ test('Home saves Hide immediately, keeps the column and restores only on Edit la
   const button = text => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text);
   const press = el => act(async () => el.dispatchEvent(new win.MouseEvent('click', { bubbles: true })));
   const card = '.home-col.main [data-id="pins"]';
+  return { calls, show, saved, button, press, card };
+}
+
+test('two quick hides compose before IPC and a delayed push never rolls back Edit layout', async t => {
+  const { calls, show, saved, button, press, card } = await mountHome(t);
+  await show(saved);
+  await press(document.querySelector('[aria-label="Hide Pinned characters"]'));
+  await press(document.querySelector('[aria-label="Hide Recently viewed"]'));
+  const first = { ...saved, today: setHidden(saved.today, 'pins', true) };
+  const both = { ...saved, today: setHidden(first.today, 'recents', true) };
+  assert.deepEqual(calls, [['homeLayout', first], ['homeLayout', both]]);
+  assert.equal(document.querySelector('[data-id="pins"], [data-id="recents"]'), null);
+  await show(structuredClone(first), pins);
+  assert.equal(document.querySelector('[data-id="pins"], [data-id="recents"]'), null);
+  await press(button('Edit layout'));
+  assert.ok(button('+ Pinned characters') && button('+ Recently viewed'));
+  await press(button('+ Pinned characters'));
+  await press(button('Done'));
+  const edited = { ...saved, today: setHidden(saved.today, 'recents', true) };
+  assert.deepEqual(calls[2], ['homeLayout', edited]);
+  await show(structuredClone(both), pins);
+  assert.ok(document.querySelector(card + ' .pin-cards'));
+  assert.equal(document.querySelector('[data-id="recents"]'), null);
+  await show(structuredClone(edited), pins);
+  await show(saved, pins);
+  assert.ok(document.querySelector('[data-id="recents"] .pin-row'), 'new settings after acknowledgement are respected');
+});
+
+test('same-render hides compose and a newer Week layout survives the next Today write', async t => {
+  const { calls, show, saved } = await mountHome(t);
+  const { act } = await import('react');
+  await show(saved);
+  await act(async () => {
+    for (const title of ['Pinned characters', 'Recently viewed']) {
+      document.querySelector(`[aria-label="Hide ${title}"]`).dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    }
+  });
+  const both = setHidden(setHidden(saved.today, 'pins', true), 'recents', true);
+  assert.deepEqual(calls[1], ['homeLayout', { ...saved, today: both }]);
+  const week = setHidden(saved.week, 'week', true);
+  await show({ ...calls[0][1], week });
+  await act(async () => document.querySelector('[aria-label="Hide Since last time"]').click());
+  assert.deepEqual(calls[2], ['homeLayout', { today: setHidden(both, 'since', true), week }]);
+});
+
+test('Done after a quick hide keeps a new column and the other tab before any push arrives', async t => {
+  const { calls, show, saved, button, press } = await mountHome(t);
+  await show(saved);
+  await press(document.querySelector('[aria-label="Hide Recently viewed"]'));
+  await press(button('Edit layout'));
+  assert.ok(button('+ Recently viewed'));
+  await press(document.querySelector('[aria-label="Pinned characters layout"] button[aria-pressed="false"]'));
+  await press(button('Done'));
+  const expected = { ...saved, today: setHidden(resize(saved.today, 'pins', 'S'), 'recents', true) };
+  assert.deepEqual(calls[1], ['homeLayout', expected]);
+  await show(calls[0][1]);
+  assert.ok(document.querySelector('.home-col.side [data-id="pins"]'));
+  await press(document.querySelector('[aria-label="Hide Since last time"]'));
+  assert.deepEqual(calls[2], ['homeLayout', { ...saved, today: setHidden(expected.today, 'since', true) }]);
+});
+
+test('Home saves Hide immediately, keeps the column and restores only on Edit layout and Done', async t => {
+  const { calls, show, saved, button, press, card } = await mountHome(t);
   await show(saved);
   assert.ok(document.querySelector(card + ' .widget.slim'));
   await show(saved, pins);

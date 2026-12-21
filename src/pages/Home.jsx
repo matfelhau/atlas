@@ -83,6 +83,33 @@ export function TodayShelf({ cards }) {
   );
 }
 
+// Hide and Done write the whole setting. Compose even clicks in the same render,
+// and keep each edited tab until its own latest write is echoed by main.
+function useHomeLayout(stored) {
+  const [pending, setPending] = useState({});
+  const latest = useRef(pending);
+  const update = next => {
+    latest.current = next;
+    setPending(next);
+  };
+  useLayoutEffect(() => {
+    for (const [tab, layout] of Object.entries(latest.current)) {
+      if (JSON.stringify(stored?.[tab]) === JSON.stringify(layout)) {
+        const next = { ...latest.current };
+        delete next[tab];
+        update(next);
+      }
+    }
+  }, [stored]);
+
+  const save = (tab, change) => {
+    const next = change({ ...stored, ...latest.current });
+    update({ ...latest.current, [tab]: next[tab] });
+    window.atlas?.setSetting('homeLayout', next);
+  };
+  return [{ ...stored, ...pending }, save];
+}
+
 export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
   // Edit layout: `draft` er oppsettet mens man redigerer; Done lagrer det i settings, Reset gir standard.
@@ -91,12 +118,13 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
   const draft = draftLayout(draftState, tab);
   if (draftState && draft === null) setDraftState(null);
   const setDraft = (l) => setDraftState(l === null ? null : startDraft(tab, l));
-  const saved = fromSettings(tab, state.settings?.homeLayout);
+  const [homeLayout, saveLayout] = useHomeLayout(state.settings?.homeLayout);
+  const saved = fromSettings(tab, homeLayout);
   const editing = draft !== null;
   const layout = draft ?? saved;
-  const hideToday = id => editing ? undefined : () => window.atlas?.setSetting('homeLayout', hideWidget(state.settings?.homeLayout, 'today', id));
+  const hideToday = id => editing ? undefined : () => saveLayout('today', current => hideWidget(current, 'today', id));
   const done = () => {
-    if (!isDefault(tab, draft) || state.settings?.homeLayout?.[tab]) window.atlas?.setSetting('homeLayout', toSettings(state.settings?.homeLayout, tab, draft));
+    if (!isDefault(tab, draft) || homeLayout[tab]) saveLayout(tab, current => toSettings(current, tab, draft));
     setDraft(null);
   };
   const { games, sessions } = state;
