@@ -1,8 +1,8 @@
+import { Fragment } from 'react';
+import { Dash } from './Missing.jsx';
 import { HourSelect, Row } from './settingsParts.jsx';
 import { resetRows, clockNotice, changeText, dayStartText, zoneText } from './serverClocks.js';
 import settingsLib from '../electron/settings.cjs';
-
-const Unknown = () => <span className="muted">Unknown</span>;
 
 // Spec 194: Settings › Games › Server and resets. The view is data-free so it can be drawn in a test.
 export function ResetsView({ zone, dayStart, rows, change, moved, onDayStart = () => {}, onServer = () => {}, onClose = () => {} }) {
@@ -38,19 +38,24 @@ export function ResetsView({ zone, dayStart, rows, change, moved, onDayStart = (
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.name}</td>
-                    <td>
-                      {!r.server ? <Unknown /> : r.server.choices ? (
-                        <select className="btn" aria-label={`${r.name} server`} value={r.server.id} onChange={(e) => onServer(r.id, e.target.value)}>
-                          {r.server.choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                        </select>
-                      ) : <span className="chip">{r.server.name} · {r.server.offset}</span>}
-                    </td>
-                    <td className="num">{r.daily ? <>{r.daily.local}<br /><span className="muted small">{r.daily.server} server time</span></> : <Unknown />}</td>
-                    <td className="num">{r.weekly ? r.weekly.local : <Unknown />}</td>
-                    <td className="num">{r.next ? r.next.map((n) => <div key={n.name}>{n.name}: {n.text}</div>) : <Unknown />}</td>
-                  </tr>
+                  <Fragment key={r.id}>
+                    <tr>
+                      <td>{r.name}</td>
+                      <td>
+                        {!r.server ? <Dash /> : r.server.choices ? (
+                          <select className="btn" aria-label={`${r.name} server`} value={r.server.id} onChange={(e) => onServer(r.id, e.target.value)}>
+                            {r.server.choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                          </select>
+                        ) : <span className="chip">{r.server.name} · {r.server.offset}</span>}
+                      </td>
+                      <td className="num">{r.daily ? <>{r.daily.local}<br /><span className="muted small">{r.daily.server} server time</span></> : <Dash />}</td>
+                      <td className="num">{r.weekly?.local ?? <Dash />}</td>
+                      <td className="num">{r.next ? r.next.map((n) => <div key={n.name}>{n.name}: {n.text}</div>) : <Dash />}</td>
+                    </tr>
+                    {(!r.server || !r.daily || !r.weekly || !r.next) && (
+                      <tr><td colSpan={5}><p className="muted small">Reset times for {r.name} are not in Atlas yet.</p></td></tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

@@ -14,6 +14,7 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'fixed', area: 'Settings and data', text: 'Missing reset times show a dash with one explanation per game' },
       { type: 'new', area: 'Home', text: 'Open games and see total play time above your daily tasks on Today' },
       { type: 'improved', area: 'Settings and data', text: 'Screen reading is off by default and after a backup restore. Enable it in Games settings' },
       { type: 'new', area: 'Games', text: 'Open your roster and up to four owned characters from the Rich overview, with pinned characters first' },
