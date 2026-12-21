@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Oslo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { statusLines, nextPatch, staminaStrip, gameOrder, gameRows, orderPending, todayCards } from '../src/home.js';
+import { statusLines, nextPatch, staminaStrip, gameOrder, gameRows, orderPending, todayCards, weekGameCols } from '../src/home.js';
 
 const now = new Date(2026, 11, 18, 12, 0).getTime();
 const resin = { name: 'Resin', max: 200, minutes: 8 };
@@ -440,4 +440,9 @@ test('orderPending: false when fresh, true after a toggle on the old order, fals
   assert.equal(orderPending(st(['c']), order, now), true);
   assert.equal(orderPending(st(['a']), order, now), false);
   assert.equal(orderPending(st(['c']), gameOrder(st(['c']), now), now), false);
+});
+
+test('weekGameCols: card columns follow the number of games (spec 221)', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(weekGameCols), [0, 1, 2, 3, 2, 3, 3, 3]);
+  for (const bad of [undefined, -1, 2.5]) assert.equal(weekGameCols(bad), 0);
 });

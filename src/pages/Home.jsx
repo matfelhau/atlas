@@ -20,7 +20,7 @@ import { wishEvents } from '../banners.js';
 import { characterNames, gameModule, pullRates } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
 import { format as whenText } from '../stamina.js';
-import { gameOrder, gameRows, orderPending, shownGames, todayCards } from '../home.js';
+import { gameOrder, gameRows, orderPending, shownGames, todayCards, weekGameCols } from '../home.js';
 import { crossGame, runway, runwayText } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
@@ -78,6 +78,36 @@ export function TodayShelf({ cards }) {
           </a>
         );
       })}
+    </div>
+  );
+}
+
+// Game cards on Home › Week (spec 221): the column count follows the number of games.
+export function WeekGames({ rows, days: d, max }) {
+  if (!rows.length) return null;
+  return (
+    <div className={`games compact cols-${weekGameCols(rows.length)}`}>
+      {rows.map(({ g, s }) => (
+        <a key={g.id} className="game-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
+          <span className={g.focus ? 'game-thumb full' : 'game-thumb'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus, transformOrigin: g.focus } : undefined} /></span>
+          <div className="game-info">
+            <div className="game-meta">
+              <span className="game-name">{g.name}</span>
+              {s.last && <span className="muted">{ago(s.last)}</span>}
+            </div>
+            <div className="game-meta">
+              <span>{s.total ? <><b>{hours(s.total)}</b> played</> : <span className="muted">No sessions yet</span>}</span>
+              <span className="muted week-txt">{s.week ? `${hours(s.week)} last 7 days` : ''}</span>
+            </div>
+            <div className="mini" title="This week">
+              {d.map((day) => {
+                const ms = day.by[g.id] || 0;
+                return <i key={day.day} className={ms ? (day.now ? 'now' : '') : 'zero'} style={ms ? { height: `${Math.max(12, (ms / max) * 100)}%` } : undefined} />;
+              })}
+            </div>
+          </div>
+        </a>
+      ))}
     </div>
   );
 }
@@ -157,31 +187,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           'pull-savings': <PullSavingsWidget state={state} now={Date.now()} />,
           'pull-runway': <PullRunwayWidget state={state} now={Date.now()} />,
           lanes: <Lanes state={state} />,
-          games: (
-            <div className="games compact">
-              {rows.map(({ g, s }) => (
-                <a key={g.id} className="game-row" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
-                  <span className={g.focus ? 'game-thumb full' : 'game-thumb'}><img src={g.art} alt="" style={g.focus ? { objectPosition: g.focus, transformOrigin: g.focus } : undefined} /></span>
-                  <div className="game-info">
-                    <div className="game-meta">
-                      <span className="game-name" title={g.name}><span className="long">{g.name}</span><span className="short">{shortGame(g)}</span></span>
-                      {s.last && <span className="muted">{ago(s.last)}</span>}
-                    </div>
-                    <div className="game-meta">
-                      <span>{s.total ? <><b>{hours(s.total)}</b> played</> : <span className="muted">No sessions yet</span>}</span>
-                      <span className="muted week-txt">{s.week ? `${hours(s.week)} last 7 days` : ''}</span>
-                    </div>
-                    <div className="mini" title="This week">
-                      {thisWeek.map((d) => {
-                        const ms = d.by[g.id] || 0;
-                        return <i key={d.day} className={ms ? (d.now ? 'now' : '') : 'zero'} style={ms ? { height: `${Math.max(12, (ms / weekMax) * 100)}%` } : undefined} />;
-                      })}
-                    </div>
-                  </div>
-                </a>
-              ))}
-            </div>
-          ),
+          games: <WeekGames rows={rows} days={thisWeek} max={weekMax} />,
           shelf: <Shelf state={state} setShelf={setShelf} />,
           'version-diary': <VersionDiary games={games} sessions={sessions} notes={state.versionNotes} setNote={setVersionNote} />,
           week: <Week games={games} sessions={sessions} days={thisWeek} state={state} />,

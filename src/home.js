@@ -62,6 +62,12 @@ const STREAK_LINES = 2;
 
 export const shownGames = (state, now) => (Array.isArray(state?.games) ? state.games : []).filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
 
+// Card columns for the games on Home › Week (spec 221, Maya M52): 1, 2, 3, two and two for four, then three.
+export function weekGameCols(n) {
+  if (!Number.isInteger(n) || n < 1) return 0;
+  return n === 4 ? 2 : Math.min(n, 3);
+}
+
 // Library order, independent of favourites. No session is different from a recorded zero.
 export function todayCards(games, sessions) {
   const totals = new Map();

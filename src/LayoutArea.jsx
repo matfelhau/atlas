@@ -49,7 +49,7 @@ export default function LayoutArea({ tab, layout, items, editing, onChange, narr
 
   if (!editing) {
     return (
-      <div className="home-grid">
+      <div className={`home-grid${tab === 'week' ? ' week' : ''}`}>
         {shown.map((e) => <div key={e.id} className={`hw s${SPAN[e.size]}`}>{items[e.id]}</div>)}
       </div>
     );
@@ -122,7 +122,7 @@ export default function LayoutArea({ tab, layout, items, editing, onChange, narr
           })}
         </div>
       ) : (
-        <div className="home-grid editing">
+        <div className={`home-grid${tab === 'week' ? ' week' : ''} editing`}>
           {shown.map((e, i) => widget(e, i, shown))}
         </div>
       )}

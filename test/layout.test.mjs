@@ -184,9 +184,27 @@ test('week has pull-runway right after pull-savings, size L, and normalize appen
   assert.deepEqual(n[n.length - 1], { id: 'pull-runway', size: 'L', hidden: false });
 });
 
-test('monthly passes and time off follow streaks', () => {
+test('default week order ends in three full rows (spec 221)', () => {
+  const end = L.defaultLayout('week').slice(-7);
+  assert.deepEqual(ids(end), ['week', 'streaks', 'when', 'records', 'passes', 'time-off', 'wrapped']);
+  assert.deepEqual(end.map((e) => e.size), ['M', 'S', 'M', 'S', 'S', 'S', 'S']);
+  const spans = end.map((e) => L.SPAN[e.size]);
+  assert.deepEqual([spans.slice(0, 2), spans.slice(2, 4), spans.slice(4)].map((r) => r.reduce((a, b) => a + b)), [3, 3, 3]);
+  assert.deepEqual(ids(L.WIDGETS.week).sort(), ['games', 'kpis', 'lanes', 'passes', 'pull-runway', 'pull-savings', 'records', 'shelf', 'streaks', 'time-off', 'version-diary', 'week', 'when', 'wrapped']);
+  assert.equal(L.isDefault('week', L.defaultLayout('week')), true);
+});
+
+test('a week layout saved in the old order is kept as it was', () => {
+  const order = ['kpis', 'pull-savings', 'pull-runway', 'lanes', 'games', 'shelf', 'version-diary', 'week', 'when', 'streaks', 'passes', 'time-off', 'records', 'wrapped'];
+  const sizes = Object.fromEntries(L.WIDGETS.week.map((w) => [w.id, w.size]));
+  const saved = order.map((id) => ({ id, size: id === 'streaks' ? 'M' : sizes[id], hidden: id === 'records' }));
+  assert.deepEqual(L.fromSettings('week', { week: saved }), saved);
+  assert.equal(shared.layoutOk({ week: saved }), true);
+});
+
+test('monthly passes and time off follow records', () => {
   const week = ids(L.WIDGETS.week);
-  const start = week.indexOf('streaks') + 1;
+  const start = week.indexOf('records') + 1;
   assert.deepEqual(week.slice(start, start + 2), ['passes', 'time-off']);
   const old = L.defaultLayout('week').filter(x => x.id !== 'passes');
   assert.equal(L.normalize('week', old).at(-1).id, 'passes');
@@ -199,7 +217,7 @@ test('a saved week layout without "when" gets it appended, visible, size M', () 
   assert.deepEqual(out.at(-1), { id: 'when', size: 'M', hidden: false });
   assert.equal(L.label('week', 'when'), 'When you play');
   const def = L.defaultLayout('week');
-  assert.equal(def[def.findIndex((e) => e.id === 'week') + 1].id, 'when');
+  assert.equal(def[def.findIndex((e) => e.id === 'streaks') + 1].id, 'when');
   assert.equal(shared.layoutOk({ week: out }), true);
 });
 
