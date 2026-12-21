@@ -7,6 +7,15 @@
 
 export const CHANGELOG = [
   {
+    version: '0.1.9',
+    status: 'preview',
+    date: '2026-12-21',
+    highlights: [],
+    items: [
+      { type: 'new', area: 'Home', text: 'Hide empty cards for pinned characters, recent pages and updates since your last visit on Today' },
+    ],
+  },
+  {
     version: '0.1.8',
     status: 'preview',
     date: '2026-12-20',
