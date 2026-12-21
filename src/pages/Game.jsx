@@ -64,6 +64,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
   const current = entry?.key || 'overview';
   // Sections opened or closed by hand on this page; a new page starts with only its own section open (spec 241).
   const [flips, setFlips] = useState({ page: current, keys: [] });
+  if (flips.page !== current) setFlips({ page: current, keys: [] }); // also when the page is opened again later
   const flipped = flips.page === current ? flips.keys : [];
   const toggleMenu = (key) => setFlips({ page: current, keys: toggleSection(menu, flipped, key) });
   // Gamle fane-ruter (#/game/<id>/banners osv.) flyttes til ny plass.
