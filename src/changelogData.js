@@ -23,6 +23,9 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'fixed', area: 'Home', text: 'The Games note on Home says that main games come before side games in the rail' },
+      { type: 'fixed', area: 'Stats and records', text: 'Late nights in Compare also counts sessions started after midnight, until 05:00' },
+      { type: 'fixed', area: 'Planning', text: 'Upgrade plan shows the date the whole plan is done, not the date of the last row' },
       { type: 'fixed', area: 'Home', text: 'Small labels in Coming up on Home (Next 24 hours, Later) are easier to read' },
       { type: 'improved', area: 'Settings and data', text: 'The Demo label on a sample game sits by its name instead of among the buttons' },
       { type: 'fixed', area: 'Settings and data', text: 'Restore a backup says "No backups yet" instead of showing an empty menu' },
