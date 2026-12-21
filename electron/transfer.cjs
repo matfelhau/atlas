@@ -10,8 +10,8 @@ const EXT = 'atlas';
 
 // Nøkler i atlas-data.json som tas med. sessions er en liste, resten er objekter per spill.
 const LIST_KEYS = ['sessions'];
-const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'loadouts', 'targets', 'savings', 'spending', 'journal', 'away', 'idle', 'events', 'sessionPlan', 'breaks', 'homeJournal'];
-const CHAR_KEYS = ['owned', 'wishlist', 'plan', 'obtained', 'targets', 'teams'];
+const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'teamNeeds', 'loadouts', 'targets', 'savings', 'spending', 'journal', 'away', 'idle', 'events', 'sessionPlan', 'breaks', 'homeJournal'];
+const CHAR_KEYS = ['owned', 'wishlist', 'plan', 'obtained', 'targets', 'teams', 'teamNeeds'];
 const SCOPES = ['all', 'characters'];
 const SKIP_SETTINGS = ['demo', 'startWithWindows', 'scanner', 'scannerOptIn']; // local choices only
 
@@ -66,6 +66,13 @@ function cleanHomeJournal(all) {
   return out;
 }
 
+function cleanTeamNeeds(all) {
+  const { cleanNeeds } = require('./teamcheck.cjs');
+  const out = {};
+  for (const [g, v] of Object.entries(all)) if (safeKey(g)) out[g] = cleanNeeds(v);
+  return out;
+}
+
 // Les og sjekk en fil. Gir { ok: true, file } med bare gyldige deler, eller { ok: false, error }.
 function parse(text) {
   let raw;
@@ -81,6 +88,7 @@ function parse(text) {
   const src = isObj(raw.data) ? raw.data : {};
   if (Array.isArray(src.sessions)) data.sessions = src.sessions.map(cleanSession).filter(Boolean);
   for (const k of MAP_KEYS) if (isObj(src[k])) data[k] = plain(src[k]);
+  if (data.teamNeeds) data.teamNeeds = cleanTeamNeeds(data.teamNeeds);
   // Home journal: rens hvert spills prosjektliste (form, grenser, skjermbilde-stier) og dropp demo-prosjekter.
   if (data.homeJournal) data.homeJournal = cleanHomeJournal(data.homeJournal);
   const file = {
@@ -133,7 +141,8 @@ function mergeLists(mine, theirs) {
 }
 
 function mergeSection(key, mine, theirs) {
-  if (key !== 'breaks') return fill(mine, theirs, 2);
+  // Team numbers are filled per character: game, team slot, character.
+  if (key !== 'breaks') return fill(mine, theirs, key === 'teamNeeds' ? 3 : 2);
   const { cleanBreaks, MAX_REST } = require('./breaks.cjs');
   const games = require('./games/index.cjs').map(g => g.id);
   const a = cleanBreaks(mine, games, true);

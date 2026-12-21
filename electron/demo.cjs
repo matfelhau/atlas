@@ -159,7 +159,8 @@ const relic = (slot, n, main, value, subs, set = 15020) => ({ slot, set, icon: `
 module.exports.BUILDS = {
   // Level-only examples for the roster, with no invented equipment or talents.
   10000002: { id: 10000002, level: 80 }, // Ayaka
-  10000032: { id: 10000032, level: 80 }, // Bennett
+  10000032: { id: 10000032, level: 80, stats: { er: 231.5 } }, // Bennett: above his sample number in Energy check
+  10000023: { id: 10000023, level: 80, stats: { er: 162 } }, // Xiangling: below hers
   10000089: { id: 10000089, level: 90 }, // Furina
   10000073: { id: 10000073, level: 90 }, // Nahida
   10000047: { id: 10000047, level: 80 }, // Kazuha
@@ -280,6 +281,9 @@ module.exports.TEAMS = {
   theater: ['kamisato-ayaka', 'sucrose', 'fischl', 'yelan'],
   overworld: ['zhongli', 'bennett', 'sucrose', 'fischl'],
 };
+
+// Sample numbers for Teams › Energy check (spec 184): placeholders for the screenshot, shown as "Sample numbers", not advice.
+module.exports.teamNeeds = () => ({ genshin: { abyssA: { 'raiden-shogun': 250, xiangling: 200, bennett: 180 } } });
 
 const DAY = 24 * H;
 const dayStr = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -829,6 +833,11 @@ module.exports.withDemoData = function withDemoData(data, demoOn, now = Date.now
   if (!hasTeams(data?.teams?.genshin)) {
     out.teams = { ...(data?.teams || {}), genshin: module.exports.TEAMS };
     out.loadouts = { ...(data?.loadouts || {}), ...module.exports.loadouts(now) };
+    // Sample numbers go with the sample teams, and never next to the player's own scanned values.
+    if (empty(data?.teamNeeds?.genshin) && (builds?.demo || empty(builds?.chars))) {
+      out.teamNeeds = { ...(data?.teamNeeds || {}), ...module.exports.teamNeeds() };
+      out.teamNeedsDemo = true;
+    }
   }
   if (sampleBagAndPlan(data)) out.bag = { ...(data?.bag || {}), genshin: module.exports.bag(now) };
   const log = data?.endgameLog;

@@ -464,3 +464,17 @@ test('a gacha game with journal and goals but no pulls has only Play and Progres
   assert.deepEqual(m.map((s) => s.key), ['play', 'progress']);
   assert.ok(!m.some((s) => ['account', 'pulls'].includes(s.key)));
 });
+
+test('Teams gets a stat check view for games with team-check, labelled by the game', () => {
+  const teamsItem = (game, features) => menuFor(game, features).flatMap((s) => s.items).find((i) => i.key === 'teams');
+  const game = { ...gacha, teamCheck: { label: 'Energy check' } };
+  const item = teamsItem(game, ['teams', 'team-check']);
+  assert.deepEqual(item.views.map((v) => [v.label, v.href]), [['Teams', '#/game/genshin/teams/teams'], ['Energy check', '#/game/genshin/teams/check']]);
+  assert.equal(item.href, '#/game/genshin/teams');
+  assert.equal(teamsItem(gacha, ['teams', 'team-check']).views[1].label, 'Stat check');
+  assert.deepEqual(teamsItem(game, ['teams']).views, []);
+  const menu = menuFor(game, ['teams', 'team-check']);
+  assert.equal(pick(menu, resolve(['teams', 'check'], game)).view, 'check');
+  assert.equal(pick(menu, resolve(['teams', 'nope'], game)).view, 'teams');
+  assert.equal(pick(menu, resolve(['teams'], game)).view, 'teams');
+});

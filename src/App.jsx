@@ -24,6 +24,7 @@ import { readProfile, profileView } from './profile.js';
 import Loadouts from '../electron/loadouts.cjs';
 import { applyObtained } from './collection.js';
 import { applyTargets } from './targets.js';
+import { applyNeed } from './teamCheck.js';
 import { applyEvents } from './events.js';
 import { pullsAfterSave } from './pulls.js';
 import { applyJournal } from './journal.js';
@@ -220,6 +221,14 @@ export default function App() {
     setState({ ...state, teams: { ...state.teams, [gameId]: teams } });
     window.atlas.setTeams(gameId, teams);
   };
+  const setTeamNeed = (gameId, slot, charId, value) => {
+    // Sample numbers never go into the stored data: the first save starts from an empty set for this game.
+    const sample = state.teamNeedsDemo;
+    const next = applyNeed(sample ? { ...state.teamNeeds, [gameId]: {} } : state.teamNeeds, gameId, slot, charId, value);
+    if (!next) return;
+    if (!(sample && value === null)) setState({ ...state, teamNeeds: next, teamNeedsDemo: false });
+    window.atlas.setTeamNeed(gameId, slot, charId, value);
+  };
   const applyLoadout = Loadouts.applyLoadout;
   const setLoadout = (gameId, slot, value) => {
     const loadouts = applyLoadout(state.loadouts, state.games.map((g) => g.id), gameId, slot, value);
@@ -394,7 +403,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} resets={settingsResets(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setLoadout={setLoadout} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setTeamNeed={setTeamNeed} setLoadout={setLoadout} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (

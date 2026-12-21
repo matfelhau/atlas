@@ -8,6 +8,7 @@ import Banners from './Banners.jsx';
 import Plan from './Plan.jsx';
 import MostUsed from './MostUsed.jsx';
 import Teams from './Teams.jsx';
+import TeamCheck from './TeamCheck.jsx';
 import Versions from './Versions.jsx';
 import Recap from './Recap.jsx';
 import Journal from './Journal.jsx';
@@ -54,7 +55,7 @@ import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
 const { withClosed } = shared;
 
-export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setLoadout, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setTeamNeed, setLoadout, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -151,6 +152,9 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
           follow={(request, rowId) => setGear(game.id, request, followSource(state, game.id, rowId))} unfollow={id => setGear(game.id, { unfollow: id })}
           link={id => setGear(game.id, { link: id })} reject={id => setGear(game.id, { reject: id })}
           game={game} mod={mod} owned={owned} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]} teams={state.teams?.[game.id]} last={state.gear?.[game.id]?.last || null} scannerOn={!!state.settings?.scanner} setOwner={(id) => setGear(game.id, { owner: id })} pieces={state.gear?.[game.id]?.pieces || []} runs={state.gear?.[game.id]?.runs || []} removePiece={(id) => setGear(game.id, { removePiece: id })} removeRun={(at) => setGear(game.id, { removeRun: at })} />
+      ) : current === 'teams' && view === 'check' ? (
+        <TeamCheck key={game.id} gameId={game.id} mod={mod} owned={owned} teams={state.teams?.[game.id]} builds={state.builds?.[game.id]} targets={state.targets?.[game.id]}
+          needs={state.teamNeeds?.[game.id]} sample={!!state.teamNeedsDemo} setNeed={(slot, charId, value) => setTeamNeed(game.id, slot, charId, value)} />
       ) : current === 'teams' ? (
         <Teams gameId={game.id} builds={state.builds?.[game.id]} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} mod={mod} owned={owned} teams={state.teams?.[game.id]} setTeams={(t) => setTeams(game.id, t)}
           gear={game.gear} loadouts={state.loadouts?.[game.id]} pieces={state.gear?.[game.id]?.pieces || []} setLoadout={(slot, value) => setLoadout(game.id, slot, value)} sample={!!state.sampleTeams?.[game.id]} />
