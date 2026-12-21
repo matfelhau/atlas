@@ -91,21 +91,21 @@
           "name": "Innspill fra Maya",
           "thread": "cmsg_01CR6wEzp9rCBUccXQmPF1KYJXG4Whja59mijwT8RvjhE2",
           "status": "venter",
-          "now": "M7 venter på svar. M57–M59 følger ideene 228–230.",
+          "now": "Ingen innspill venter. Tar imot neste når Mathias limer det inn.",
           "last": {
-            "text": "M57–M64 ført inn (runde 19): tre venter, tre tatt med, én dekket, én delvis",
-            "pr": 554,
-            "at": "2026-12-20T22:55:00Z"
+            "text": "M7 tatt med etter ja fra Mathias: rekkefølgen 44, 1, 111, 35, 93 styrer",
+            "pr": 626,
+            "at": "2026-12-21T21:45:00Z"
           },
           "next": {
             "text": "Når Mathias limer inn nye innspill",
             "at": null
           },
-          "updated": "2026-12-20T22:55:00Z"
+          "updated": "2026-12-21T21:45:00Z"
         }
       ],
-      "now": "Har ført inn Mayas innspill til runde 19 (M57–M64). M57–M59 er tatt med etter at Mathias valgte 228–230.",
-      "waiting": "Si ja eller nei til M7."
+      "now": "Mathias sa ja til M7: det som haster kobles til neste handling før flere statistikksider. Alle 64 innspill er avklart.",
+      "waiting": null
     },
     {
       "id": "test",
@@ -405,12 +405,12 @@
       },
       "inputs": {
         "total": 64,
-        "taken": 60,
+        "taken": 61,
         "covered": 2,
-        "waiting": 1,
+        "waiting": 0,
         "dropped": 1
       },
-      "updated": "2026-12-20T22:55:00Z"
+      "updated": "2026-12-21T21:45:00Z"
     }
   ]
 }
