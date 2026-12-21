@@ -39,6 +39,8 @@ function run(t, args, scenario = '', status = 0) {
         edges: [top && process.env.QA_SCENARIO === 'bar-shift' ? 101 : 100, 330, 350, 700],
       }),
     }, async () => {}, [[900, 620]]);
+    export const checkHallOfFameResize = () => process.env.QA_SCENARIO === 'hall'
+      ? [{ kind: 'menu', hash: '#/game/genshin/hall-of-fame', detail: 'clipped at 1280x560' }] : [];
   `);
   write('scripts/qa/collection.mjs', 'export const checkCollection = () => [];');
   write('scripts/qa/today-focus.mjs', 'export const profile = { today: true }, checkTodayFocus = () => [];');
@@ -87,6 +89,11 @@ test('smoke follows extra button routes once and blocks on a repeated app log en
   assert.match(report, /4 pages, 1280 px wide/);
   assert.match(report, /- \*\*error-log\*\* `#\/settings` store: synthetic failure \(x3\)/);
   assert.doesNotMatch(report, /First run|Accessibility|Startup and memory/);
+});
+
+test('smoke blocks on a clipped Hall of fame link', t => {
+  const { report } = run(t, ['--smoke', '--widths', 'none', '--report', 'report.md'], 'hall', 1);
+  assert.match(report, /hall-of-fame.*clipped at 1280x560/);
 });
 
 test('first-run blocks on sparse profile page errors and keeps the empty run clean', t => {

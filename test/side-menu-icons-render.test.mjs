@@ -26,7 +26,7 @@ test('each link holds one icon before its label', async () => {
 
 test('count follows the label and classes stay in the set', async () => {
   const html = await draw(menu());
-  assert.match(html, /Characters<span class="ws-count">4<\/span>/);
+  assert.match(html, /Characters<\/span><span class="ws-count">4<\/span>/);
   for (const c of classes(html)) assert.ok(['ws-menu', 'ws-sec', 'ws-label', 'ws-count', 'on'].includes(c), c);
 });
 
