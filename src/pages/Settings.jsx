@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import Logo from '../Logo.jsx';
 import { scanRow } from './ScanSettingsRow.jsx';
 import { shortGame } from '../labels.js';
-import { Toggle, Row, HourSelect } from '../settingsParts.jsx';
+import { Toggle, Row, HourSelect, BackupPick } from '../settingsParts.jsx';
 import settingsLib from '../../electron/settings.cjs';
 import { loginSupported } from '../../electron/startup.cjs';
 import NotificationSettings from './NotificationSettings.jsx';
@@ -13,7 +13,7 @@ import YourGames from './YourGames.jsx';
 import PrivacySettings from './PrivacySettings.jsx';
 import { ExportRows, IMPORT_ROW } from './DataTransfer.jsx';
 import { SETTINGS_SECTIONS } from '../nav.js';
-import { backupLabel, backupSummary, chooseBackup, pinBackup } from '../backups.js';
+import { backupSummary, chooseBackup, pinBackup } from '../backups.js';
 import RestorePreview from '../RestorePreview.jsx';
 import StoragePanel from '../StoragePanel.jsx';
 import ResetsPanel from '../ResetsPanel.jsx';
@@ -140,10 +140,7 @@ export default function Settings({ state, section = 'general', restore = false, 
       </span>) },
     { id: 'restore', section: 'data', title: 'Restore a backup', text: 'Compare a backup with your data before restoring. Nothing is written until you confirm.', control: (
       <span className="set-buttons">
-        <select className="btn" aria-label="Backup to restore" value={gone ? '' : chosen} disabled={!backups.length} onChange={(e) => setPick(e.target.value)}>
-          {gone && <option value="">Choose a backup</option>}
-          {backups.map((b) => <option key={b.name} value={b.name}>{backupLabel(b)}</option>)}
-        </select>
+        <BackupPick backups={backups} chosen={chosen} gone={gone} onPick={setPick} />
         <button className="btn" disabled={!chosen} onClick={() => { location.hash = '#/settings/data/restore'; }}>Preview restore</button>
       </span>) },
     { id: 'folder', section: 'data', title: 'Data folder', text: state.app.data, control: (

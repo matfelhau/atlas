@@ -9,6 +9,8 @@ const require = createRequire(import.meta.url);
 const demo = require('../electron/demo.cjs');
 const games = require('../electron/games/index.cjs');
 const { doNow } = await import('../src/doNow.js');
+const { comingList } = await import('../src/today.js');
+const { gameEvents, resetEvents, startOfDay } = await import('../src/time.js');
 const { gameModule } = await import('../src/games/index.js');
 
 const mods = Object.fromEntries(games.map((g) => [g.id, gameModule(g.id)]));
@@ -67,5 +69,18 @@ test('todayList on demo state: a Do first row, two game columns and a streak', a
       if (chip) streaks++;
     }
     assert.ok(streaks >= 7, `${hour}:${minute}: streak on ${streaks} of 14 days`);
+  }
+});
+
+test('spec 216: demo data fills Coming up past five rows with something later', () => {
+  for (const now of times) {
+    const dd = demo.withDemoData(emptyProfile, true, now, null);
+    const state = { games, ...dd, eventFeed: {} };
+    const today = startOfDay(now);
+    const until = today + 90 * 86_400_000;
+    const events = games.flatMap((g) => [...gameEvents(g, until), ...resetEvents(g, today, until)]).filter((e) => e.day >= today);
+    const list = comingList(state, events, now);
+    assert.ok(list.soon.more > 0, `more than five at ${new Date(now).toString()}: ${list.soon.total}`);
+    assert.ok(list.later.length > 0);
   }
 });

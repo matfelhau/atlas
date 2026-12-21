@@ -1589,6 +1589,11 @@ async function screenshots() {
     await win.webContents.executeJavaScript('document.activeElement?.blur()');
   }
   await snap('menu-short', '#/game/genshin/endgame', 1280, 560);
+  await snap('menu-pick-900', '#/game/genshin/gear', 900, 620);
+  await win.webContents.executeJavaScript("document.querySelector('.ws-pick > .btn').click()");
+  await new Promise((r) => setTimeout(r, 300));
+  fs.writeFileSync(path.join(out, 'menu-pick-open-900.png'), (await win.webContents.capturePage()).toPNG());
+  await win.webContents.executeJavaScript("document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))");
   win.setContentSize(1280, 800);
   await win.webContents.executeJavaScript(`location.hash='#/game/genshin/endgame'`);
   await new Promise((r) => setTimeout(r, 800));

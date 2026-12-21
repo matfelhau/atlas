@@ -38,7 +38,7 @@ export default function Report({ state, month }) {
             {options.includes(prev) ? <a href={`#/insights/report/${prev}`} title="Previous month">‹</a> : <span className="off">‹</span>}
             {next <= cur ? <a href={`#/insights/report/${next}`} title="Next month">›</a> : <span className="off">›</span>}
           </span>
-          <select value={key} aria-label="Month" onChange={(e) => { location.hash = `#/insights/report/${e.target.value}`; }}>
+          <select className="btn" value={key} aria-label="Month" onChange={(e) => { location.hash = `#/insights/report/${e.target.value}`; }}>
             {[...options].reverse().map((k) => <option key={k} value={k}>{monthLabel(k)}</option>)}
           </select>
         </span>

@@ -104,6 +104,13 @@ export function domainOpen(date, weekdays, server = SERVER) {
 // (første dag teller med) og brukes i køens rekkefølge på dager domenet er åpent; blokkerte oppgaver slipper
 // de neste forbi. Gir "YYYY-MM-DD" per oppgave (null om det ikke blir ferdig innen 400 dager).
 // En oppgave med ukjent kostnad (resin null) hoppes over og får dato null; de andre dateres som vanlig.
+// When the whole plan is done: the latest finish date among the steps with a known cost, not the last row
+// (a later row can finish first when its materials are open on more weekdays). null while any known step has no date.
+export function planDone(dates, costs) {
+  const known = (dates || []).filter((_, n) => !costs?.[n]?.unknown);
+  return known.length && known.every(Boolean) ? known.reduce((m, d) => (d > m ? d : m)) : null;
+}
+
 export function finishDates(costs, perDay = RESIN_PER_DAY, from = Date.now(), server = SERVER) {
   const left = costs.map((c) => Math.max(0, c.resin || 0));
   const done = left.map(() => null);
