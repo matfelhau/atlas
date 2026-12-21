@@ -341,7 +341,7 @@ export function GamesView({ rows, stars, pending, onStar }) {
   if (!rows.length) return null;
   return (
     <section className="widget home-status">
-      <div className="w-head">Games<span className="w-note">{stars ? (pending ? 'Favourites come first. This list updates next time you open Home.' : 'Favourites come first in the rail.') : ''}</span></div>
+      <div className="w-head">Games<span className="w-note">{stars ? (pending ? 'Favourites come first. This list updates next time you open Home.' : 'Favourites come first in the rail, main games before side games.') : ''}</span></div>
       {rows.map(({ game: g, parts, empty, favourite }) => (
         <div key={g.id} className="status-line" style={{ '--accent': g.accent }}>
           <a className="status-link" href={`#/game/${g.id}`}>

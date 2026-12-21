@@ -1,4 +1,7 @@
 import shared from '../electron/sidemenu.cjs';
+import { versionsFrom } from './versions.js';
+import { pityStatus } from './pulls.js';
+import { badge } from './scanReview.js';
 
 // Side menu model, shared by the wide menu (#166) and the narrow picker (#208). Pure: no React, no DOM.
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -73,4 +76,24 @@ export function pickerNext(open, event) {
     case 'outside': case 'blur': case 'route': case 'wide': return { open: false, focus: null };
     default: return { open, focus: null };
   }
+}
+
+// The short values at the right end of a game menu row (spec 167): { [pageKey]: { text, strong } }.
+// Every number comes from the helper the page itself uses. Unknown and zero give no key; only Today is strong.
+export function menuBadges(game, feats, data = {}, now = Date.now()) {
+  const out = {};
+  const has = (name) => Array.isArray(feats) && feats.includes(name);
+  const put = (key, text, strong = false) => { out[key] = { text, strong }; };
+  const count = (key, n, unit = '') => { if (Number.isFinite(n) && n > 0) put(key, `${n.toLocaleString('en-US')}${unit}`); };
+  const left = data.waiting?.dailyLeft;
+  if (Number.isFinite(left) && left > 0) put('today', `${left.toLocaleString('en-US')} left`, true);
+  const version = has('versions') && game?.patches ? versionsFrom(game, now).find((v) => v.now)?.name : null;
+  if (version) put('versions', String(version));
+  count('characters', data.owned?.length);
+  count('plan', data.plan?.length);
+  count('scanner', badge(data.review, data.conflicts), ' to check');
+  const main = game?.pulls?.banners?.[0];
+  const pity = main ? data.pulls?.pity?.[main.id] : undefined;
+  if (Number.isFinite(pity)) count('pulls', pityStatus(pity, main).pity, ' pity');
+  return out;
 }

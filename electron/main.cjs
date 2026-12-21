@@ -1618,6 +1618,13 @@ async function screenshots() {
   await snap('home-tall', '#/', 1280, 1500);
   await snap('home-tall-900', '#/', 900, 1900);
   await snap('wrapped-month', `#/insights/wrapped/${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`, 1280, 1000);
+  // Side menu values (spec 167), last because it ticks in the temporary shot store: one weekly tick ends "first run", both dailies stay open.
+  await win.webContents.executeJavaScript("window.atlas.setCheck('genshin', 'bosses', true)");
+  await win.webContents.executeJavaScript("window.dispatchEvent(new Event('focus'))"); // the window reads the state again
+  await snap('menu-values-1280', '#/game/genshin', 1280, 1150);
+  await snap('menu-values-900', '#/game/genshin', 900, 1150);
+  await win.webContents.executeJavaScript("document.querySelector('.ws-pick > .btn')?.click()"); // small windows: the values are in the open list (#208)
+  await snap('menu-values-900', '#/game/genshin', 900, 1150);
   if (process.argv.includes('--zoom')) {
     await snap('x', '#/', 1280, 800);
     win.webContents.setZoomFactor(2);

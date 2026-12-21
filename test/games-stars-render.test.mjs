@@ -22,7 +22,7 @@ test('widget with head, one star button per row, sibling of the link', async () 
 });
 
 test('notes: stars on, pending, and off', async () => {
-  assert.match(await view(), /<span class="w-note">Favourites come first in the rail\.<\/span>/);
+  assert.match(await view(), /<span class="w-note">Favourites come first in the rail, main games before side games\.<\/span>/);
   assert.match(await view({ pending: true }), /Favourites come first\. This list updates next time you open Home\./);
   const off = await view({ stars: false });
   assert.equal((off.match(/<button/g) || []).length, 0);

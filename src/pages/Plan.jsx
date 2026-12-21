@@ -1,7 +1,7 @@
 import { uiDate } from '../labels.js';
 import { useEffect, useState } from 'react';
 import { buildFor, talentLevels, farmDays } from '../character.js';
-import { move, valid } from '../upgrades.js';
+import { move, valid, planDone } from '../upgrades.js';
 import { planDrops } from '../doubleDrops.js';
 import SharedFarming from './SharedFarming.jsx';
 import Waste from './Waste.jsx';
@@ -32,7 +32,7 @@ export function Upgrades({ gameId, game, mod, plan, setPlan, builds, details, do
   const total = costs.reduce((s, c) => s + (c.unknown ? 0 : c.resin), 0);
   const estimated = items.some((i, n) => i.kind === 'level' && !costs[n].unknown); // nivåsteg er et snitt: totalen får ~
   const knownDates = dates.filter((_, n) => !costs[n].unknown);
-  const last = knownDates.length && knownDates.every(Boolean) ? knownDates[knownDates.length - 1] : null;
+  const last = planDone(dates, costs);
 
   // Forslag til fra/til ut fra karakterens build (nåværende nivå -> ett opp).
   const suggest = (char, kind) => {

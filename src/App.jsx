@@ -58,6 +58,8 @@ import { applyTokens } from './a11y.js';
 import { ColourBlindContext } from './a11yContext.js';
 import { applyPins, visitFromHash, togglePin, toggleFavouriteGame, isFavouriteGame } from './pins.js';
 import { wishlistAfterEdit } from './wishlistSync.js';
+import { useDoNowDetails } from './useDoNowDetails.js';
+import { waitingByGame } from './waiting.js';
 
 function useRoute() {
   const read = () => parseRoute(location.hash);
@@ -129,6 +131,15 @@ export default function App() {
   // Gamle toppnivå-ruter (#/collection, #/pulls, #/compare ...) flyttes til ny plass.
   const redirect = state ? legacyRedirect(route, state.games, (g) => characterGroups([g]).length > 0) : null;
   useEffect(() => { if (redirect) location.replace(redirect); }, [redirect]);
+  // Side menu values (spec 167): nothing ticks. The clock is read again on focus, navigation and new state.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { setNow(Date.now()); }, [hash, state]);
+  useEffect(() => {
+    const read = () => setNow(Date.now());
+    window.addEventListener('focus', read);
+    return () => window.removeEventListener('focus', read);
+  }, []);
+  const details = useDoNowDetails(state);
   useEffect(() => {
     const st = latest.current;
     if (!st) return;
@@ -146,6 +157,7 @@ export default function App() {
   const active = railActive(route, state.games.map((g) => g.id));
   const me = profileView(readProfile(state.profile), state.games, gameModule);
   const game = page === 'game' ? state.games.find((g) => g.id === id) : null;
+  const waiting = game ? waitingByGame(state, Object.fromEntries(state.games.map((g) => [g.id, gameModule(g.id)])), now, details) : null;
 
   const setOwned = window.atlas.setOwned;
 
@@ -404,7 +416,7 @@ export default function App() {
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} resets={settingsResets(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />
         ) : game ? (
-          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setLoadout={setLoadout} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} />
+          <Game key={game.id} game={game} tab={tab || 'overview'} item={extra || ''} sub={sub || ''} state={state} setOwned={setOwned} setRank={window.atlas.setRank} setObtained={setObtained} setWishlist={setWishlist} setTeams={setTeams} setLoadout={setLoadout} setTargets={setTargets} setGear={setGear} setCharNote={setCharNote} setBag={setBag} setEndgameRun={setEndgameRun} setTarget={setTarget} resolveDaily={resolveDaily} setDex={setDex} setPlan={setPlan} setSavings={setSavings} setSpending={setSpending} setGoals={setGoals} toggleBoss={toggleBoss} setJournal={setJournal} setAway={setAway} setPulls={setPulls} setUpdateDay={setUpdateDay} setLivestream={setLivestream} setSeasonBoard={setSeasonBoard} setSessionPlan={setSessionPlan} setHomeJournal={setHomeJournal} setCheck={setCheck} setCooldown={setCooldown} togglePin={(gid, cid) => setPins(togglePin(state.pins, gid, cid))} waiting={waiting} now={now} />
         ) : page === 'insights' ? (
           <Insights state={state} route={route} setPulls={setPulls} setResolutions={setResolutions} />
         ) : page === 'records' ? (
