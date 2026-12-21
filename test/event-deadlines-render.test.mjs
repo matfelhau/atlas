@@ -96,7 +96,7 @@ test('one row per event with name, line, reward field and one small button; no D
     assert.equal((row.match(/class="event-name"/g) || []).length, 1);
     assert.equal((row.match(/class="evr-end"/g) || []).length, 1);
     assert.equal((row.match(/class="search num"/g) || []).length, 1);
-    assert.equal((row.match(/<button/g) || []).length, 1);
+    assert.equal((row.match(/<button class="btn/g) || []).length, 1, 'one action button (the +N fold button is a text button)');
     assert.equal(row.includes('Deadlines'), false);
   }
 });
@@ -106,9 +106,12 @@ test('deadline parts: soon part is chip strong, later part muted, in order; far 
   const html = await card({ manual: [ev('a', 'Fest A', end, 1), ev('b', 'Fest B', now + 240 * H, 1)], claimed: [], rewards: {},
     deadlines: { a: { name: 'Fest A', end, claim: end + 72 * H } } });
   const [a, b] = rows(html);
-  // Narrow column (QA 21.12): only the soonest deadline on the row, a +N count, and every deadline in the title.
-  assert.match(a, /<span class="chip strong">Play by [^<]+<\/span> \u00B7 <span class="muted">\+1<\/span>/);
+  // Wide: every deadline on the row (spec 219). Narrow: the soonest one and a +1 button (QA 21.12), both rendered, CSS picks.
+  // Genshin's default server note counts as one more hidden item.
+  assert.match(a, /<span class="evr-full"><span class="chip strong">Play by [^<]+<\/span> \u00B7 <span class="muted">Claim by [^<]+<\/span><span class="muted"> \u00B7 [^<]+ server<\/span><\/span>/);
+  assert.match(a, /<span class="evr-short"><span class="chip strong">Play by [^<]+<\/span> \u00B7 <button class="text-btn" aria-expanded="false" aria-label="All deadlines for Fest A: Play by [^"]+ \u00B7 Claim by [^"]+ \u00B7 [^"]+ server">\+2<\/button><\/span>/);
   assert.match(a, /class="evr-end" title="Play by [^"]+ \u00B7 Claim by [^"]+"/);
+  assert.match(b, /<span class="evr-short"><span class="muted">Play by [^<]+<\/span> \u00B7 <button class="text-btn"[^>]*>\+1<\/button>/);
   assert.match(b, /<span class="muted">Play by [^<]+<\/span>/);
   assert.equal(b.includes('chip strong'), false);
   for (const t of ['Claim by', 'Unknown']) assert.equal(b.includes(t), false);
@@ -161,6 +164,28 @@ test('empty list shows the empty line; no events game renders nothing', async ()
 });
 
 // Spec 219: rows are at most 48 px. Pin the numbers that make it so (measured 46 px at 1440 px wide in Electron).
+test('narrow column folds the deadline line with a container query, and keeps it whole when wide', async () => {
+  const css = (await import('node:fs')).readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /^\.event-rewards \{ container-type: inline-size; \}/m);
+  assert.match(css, /^\.event-rewards \.evr-short \{ display: none; \}/m);
+  const q = css.match(/@container \(max-width: 560px\) \{([^@]*?)\n\}/);
+  assert.ok(q, 'container query for the narrow column');
+  assert.match(q[1], /\.event-rewards \.evr-short \{ display: inline; \}/);
+  assert.match(q[1], /\.event-rewards \.evr-full:has\(\+ \.evr-short\) \{ display: none; \}/);
+});
+
+test('server note: shown on the wide line, counted in +N and shown in the Deadlines panel', async () => {
+  const { shortParts } = await import(new URL('../src/pages/EventRewards.jsx', import.meta.url).href);
+  const e = { end: now + 48 * H };
+  assert.equal(shortParts(e, now, 'Europe server').hidden, 1);
+  assert.equal(shortParts(e, now, '').hidden, 0);
+  assert.equal(shortParts({ end: now + 48 * H, claim: now + 120 * H }, now, 'Europe server').hidden, 2);
+  const panel = await render(page, { event: e, user: {}, now, server: 'Europe server', onSave: noop }, 'DeadlinesPanel');
+  assert.match(panel, /<span>Server<\/span><span class="muted">Europe server<\/span>/);
+  const none = await render(page, { event: e, user: {}, now, onSave: noop }, 'DeadlinesPanel');
+  assert.equal(none.includes('>Server<'), false);
+});
+
 test('event row CSS keeps a row within 48 px: no row gap, 6 px padding, one clipped 16 px line for deadlines', async () => {
   const css = (await import('node:fs')).readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   const rule = (sel) => [...css.matchAll(new RegExp(`^${sel.replace(/[.>]/g, '\\$&')} \\{([^}]*)\\}`, 'gm'))].map((m) => m[1]).join(' ');

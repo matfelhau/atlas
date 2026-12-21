@@ -964,6 +964,14 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .event-rewards .evr .btn { padding: 4px 10px; font-size: 12px; }
 .event-rewards .evr .search.num { height: 28px; }
 .event-rewards .evr-end { font-size: 12px; }
+/* Narrow column (QA 21.12): the soonest deadline and a +N button instead of the full line. */
+.event-rewards { container-type: inline-size; }
+.event-rewards .evr-short { display: none; }
+.event-rewards .evr-short .text-btn { font-size: 12px; line-height: 16px; padding: 0; }
+@container (max-width: 560px) {
+  .event-rewards .evr-short { display: inline; }
+  .event-rewards .evr-full:has(+ .evr-short) { display: none; }
+}
 .event-rewards .w-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .event-rewards .evr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 /* ---------- Pulls: pity på tvers av spill ---------- */
