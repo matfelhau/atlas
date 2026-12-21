@@ -104,8 +104,8 @@
           "updated": "2026-12-20T22:55:00Z"
         }
       ],
-      "now": "Har ført inn Mayas innspill til runde 19 (M57–M64). Tre venter fordi ideene 228–230 ikke er valgt.",
-      "waiting": "Si ja eller nei til M7. M57–M59 følger med hvis du velger 229, 228 eller 230."
+      "now": "Har ført inn Mayas innspill til runde 19 (M57–M64). M57–M59 er tatt med etter at Mathias valgte 228–230.",
+      "waiting": "Si ja eller nei til M7."
     },
     {
       "id": "test",
@@ -405,9 +405,9 @@
       },
       "inputs": {
         "total": 64,
-        "taken": 57,
+        "taken": 60,
         "covered": 2,
-        "waiting": 4,
+        "waiting": 1,
         "dropped": 1
       },
       "updated": "2026-12-20T22:55:00Z"
