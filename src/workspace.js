@@ -23,7 +23,7 @@ const TEMPLATES = {
     ] },
     { key: 'account', label: 'Account', pages: [
       { key: 'characters', label: 'Characters', needs: 'characters', views: [{ key: 'roster', label: 'Roster', needs: 'characters' }, { key: 'ranks', label: 'Duplicates', labelFrom: 'ranks', needs: 'ranks' }, { key: 'gaps', label: 'Gaps', needs: 'gaps' }, { key: 'notes', label: 'Notes', needs: 'characters' }, { key: 'most-used', label: 'Most used', needs: 'teams' }, { key: 'patch-changes', label: 'Patch changes', needs: 'patch-changes' }, { key: 'story', label: 'Story', needs: 'story' }] },
-      { key: 'teams', label: 'Teams', needs: 'teams' },
+      { key: 'teams', label: 'Teams', needs: 'teams', views: [{ key: 'teams', label: 'Teams', needs: 'teams' }, { key: 'check', label: 'Stat check', labelFrom: 'teamCheck', needs: 'team-check' }] },
       { key: 'gear', label: 'Gear', needs: ['gear', 'rolls'], views: [
         { key: 'weapons', label: 'Weapons', needs: 'gear' },
         { key: 'artifacts', label: 'Artifacts', needs: 'gear' },
@@ -110,6 +110,7 @@ const base = (game) => `#/game/${game.id}`;
 function menuLabel(game, entry) {
   if (entry.labelFrom === 'ranks') return game.ranks?.plural ?? entry.label;
   if (entry.labelFrom === 'modeRuns') return game.modeRuns?.label ?? entry.label;
+  if (entry.labelFrom === 'teamCheck') return game.teamCheck?.label ?? entry.label;
   return entry.label;
 }
 

@@ -638,3 +638,10 @@ test('switching demo and games across restarts keeps personal results, First cle
   assert.deepEqual(third.data.weeklyCaps, caps);
   assert.equal(third.data.endgameLog.zzz, undefined);
 });
+
+test('team numbers: old files get an empty object, a wrong type is replaced and the fixture is kept', () => {
+  assert.deepEqual(EMPTY.teamNeeds, {});
+  assert.deepEqual(migrate({}).teamNeeds, {});
+  assert.deepEqual(migrate({ teamNeeds: [] }).teamNeeds, {});
+  assert.deepEqual(load('0.1.104-team-needs.json').store.data.teamNeeds, raw('0.1.104-team-needs.json').teamNeeds);
+});

@@ -28,7 +28,7 @@ test('six demo quests show the requested progress spread and disappear after a r
 test('demo data is only added when demo is on', () => {
   assert.deepEqual(demo.withDemoData({}, false, NOW), {});
   const d = demo.withDemoData({}, true, NOW);
-  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dailyRead', 'dex', 'endgameLog', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'loadouts', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'staminaDemo', 'story', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
+  assert.deepEqual(Object.keys(d).sort(), ['areas', 'bag', 'breaks', 'charNotes', 'checkin', 'cooldowns', 'cooldownsDemo', 'dailyRead', 'dex', 'endgameLog', 'events', 'gear', 'goals', 'homeJournal', 'livestream', 'loadouts', 'modeRuns', 'modeRunsDemo', 'passes', 'played', 'progress', 'pulls', 'ranks', 'resolutions', 'savings', 'seasonBoard', 'sessionPlan', 'shelf', 'spending', 'stamina', 'staminaDemo', 'story', 'teamNeeds', 'teamNeedsDemo', 'teams', 'valuehist', 'walletLog', 'weeklyCaps']);
 });
 
 test('demo data never replaces what the user has', () => {
@@ -941,4 +941,17 @@ test('staminaStrip on the demo state has two cards with a number and one without
   assert.deepEqual(cards.map((c) => [c.game.id, c.set]), [['genshin', true], ['hsr', true], ['zzz', false]]);
   assert.equal(cards[1].current, '214');
   assert.equal(cards[1].reserve.label, 'Reserve 1,960');
+});
+
+test('sample team numbers pass the cleaner, name only sample teams and never sit next to real data', () => {
+  const { cleanNeeds } = require('../electron/teamcheck.cjs');
+  const needs = demo.teamNeeds().genshin;
+  assert.deepEqual(cleanNeeds(needs), needs);
+  for (const [slot, chars] of Object.entries(needs)) for (const id of Object.keys(chars)) assert.ok(demo.TEAMS[slot].includes(id), id);
+  assert.equal(demo.withDemoData({}, true).teamNeedsDemo, true);
+  assert.deepEqual(demo.withDemoData({}, false), {});
+  for (const data of [{ teams: { genshin: { abyssA: ['a'] } } }, { teamNeeds: { genshin: { abyssA: { a: 200 } } } }]) {
+    assert.equal(demo.withDemoData(data, true).teamNeeds, undefined);
+  }
+  assert.equal(demo.withDemoData({}, true, Date.now(), { chars: { 1: {} } }).teamNeeds, undefined, 'real scans');
 });

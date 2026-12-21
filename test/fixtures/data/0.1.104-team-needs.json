@@ -1,0 +1,8 @@
+{
+  "teamNeeds": {
+    "genshin": {
+      "abyssA": { "raiden-shogun": 250, "xiangling": 199.5 },
+      "overworld": { "bennett": 180 }
+    }
+  }
+}

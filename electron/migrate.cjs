@@ -65,6 +65,7 @@ const EMPTY = {
   story: {},
   targets: {},
   teams: {},
+  teamNeeds: {},
   updateDay: {},
   valuehist: {},
   versionNotes: {},

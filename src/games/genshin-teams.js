@@ -21,6 +21,12 @@ export function resonanceTags(elements) {
 export const THEATER_SEASONS = [];
 
 export const TEAMS = {
+  // Stat check (spec 184): the words and the build stat the view reads.
+  check: {
+    stat: 'er', title: 'Energy check', sub: 'Scanned Energy Recharge against the number you set for each team.', scanned: 'Scanned ER',
+    need: 'Energy Recharge {name} needs in this team, in percent',
+    note: 'Scanned Energy Recharge is the value on the character screen. Team buffs, food and what happens in a fight are not counted. Atlas does not know what a rotation needs, so you set the number.',
+  },
   groups: [
     { title: 'Spiral Abyss', unique: true, slots: [{ key: 'abyssA', title: 'First half' }, { key: 'abyssB', title: 'Second half' }] },
     { title: 'Imaginarium Theater', seasons: THEATER_SEASONS, slots: [{ key: 'theater', title: 'Team' }] },
