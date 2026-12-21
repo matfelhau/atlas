@@ -9,6 +9,8 @@ import ScanStatus from './ScanStatus.jsx';
 import Friendship from './Friendship.jsx';
 import { SelectBar, ExportSheet } from './SelectBar.jsx';
 import { startState, toggle, pickRange, bulkState, applyOwned, wishPlan, copyBuildsText, resultText, ownedWrites, exportText, hiddenCount } from '../multiselect.js';
+import UndoNotice from './UndoNotice.jsx';
+import { removalNotice, undoArgs } from '../undoRemove.js';
 import { sheetLayout, sheetAvailFromRects } from '../sheetLayout.js';
 
 import { MODES, modeOf, startView } from '../rosterMode.js';
@@ -39,6 +41,7 @@ function Roster({ gameId, gameName = '', wishDemo = false, wishReal, mod, owned,
   const [saved, setSaved] = useState('');
   const sheetRef = useRef(null);
   const [cell, setCell] = useState(null);
+  const [removed, setRemoved] = useState(null);
   const clearSel = () => { setSelecting(false); setSel([]); setLast(null); setResult(''); setSheet(false); setSaved(''); };
   const setMode = (m) => { clearSel(); setModeRaw(m); };
   useEffect(() => {
@@ -180,13 +183,16 @@ function Roster({ gameId, gameName = '', wishDemo = false, wishReal, mod, owned,
       ) : view === 'table' && mod.loadDetails ? (
         <RosterTable gameId={gameId} mod={mod} list={list} builds={builds} />
       ) : (
-        <RosterEntries gameId={gameId} mod={mod} list={list} have={have} setOwned={setOwned} wish={wish} setWish={setWish} pins={pins} togglePin={togglePin} pickSet={pickSet} onCard={onCard} />
+        <>
+        <UndoNotice notice={removed} onUndo={() => { setOwned(...undoArgs(removed)); setRemoved(null); }} />
+        <RosterEntries gameId={gameId} mod={mod} list={list} have={have} setOwned={setOwned} onRemoved={(c, name) => setRemoved(removalNotice(c.id, name))} wish={wish} setWish={setWish} pins={pins} togglePin={togglePin} pickSet={pickSet} onCard={onCard} />
+        </>
       )}
     </div>
   );
 }
 
-export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish, pins, togglePin, pickSet = new Set(), onCard = () => {} }) {
+export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish, pins, togglePin, pickSet = new Set(), onCard = () => {}, onRemoved = () => {} }) {
   if (!list.length) return <div className="empty muted">No characters match.</div>;
   const details = !!mod.loadDetails;
   // Spill med portretter men uten karaktersider (Star Rail) får de samme kortene; klikk merker eid.
@@ -231,7 +237,10 @@ export function RosterEntries({ gameId, mod, list, have, setOwned, wish, setWish
           const items = actions().filter((it) => !it.href && !it.sep);
           const click = (e) => {
             onCard(e, c);
-            if (!e.defaultPrevented && setOwned) run({ id: 'owned' });
+            if (!e.defaultPrevented && setOwned) {
+              run({ id: 'owned' });
+              if (mine) onRemoved(c, name);
+            }
           };
           return (
             <button key={c.id} type="button" className={`card r${c.rarity}${mine ? ' owned' : ''}${pickSet.has(c.id) ? ' picked' : ''}`} aria-pressed={mine}
