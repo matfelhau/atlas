@@ -967,7 +967,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 /* Narrow column (QA 21.12): the soonest deadline and a +N button instead of the full line. */
 .event-rewards { container-type: inline-size; }
 .event-rewards .evr-short { display: none; }
-.event-rewards .evr-short .text-btn { font-size: 12px; line-height: 16px; padding: 0; }
+.event-rewards .evr-short .text-btn { display: inline; width: auto; font-size: 12px; line-height: 16px; padding: 0; }
 @container (max-width: 560px) {
   .event-rewards .evr-short { display: inline; }
   .event-rewards .evr-full:has(+ .evr-short) { display: none; }

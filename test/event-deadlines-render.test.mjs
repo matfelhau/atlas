@@ -168,6 +168,8 @@ test('narrow column folds the deadline line with a container query, and keeps it
   const css = (await import('node:fs')).readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   assert.match(css, /^\.event-rewards \{ container-type: inline-size; \}/m);
   assert.match(css, /^\.event-rewards \.evr-short \{ display: none; \}/m);
+  // .text-btn is a full-width block by default; inline here, or the +N button wraps and the row grows past 48 px.
+  assert.match(css, /^\.event-rewards \.evr-short \.text-btn \{ display: inline; width: auto;/m);
   const q = css.match(/@container \(max-width: 560px\) \{([^@]*?)\n\}/);
   assert.ok(q, 'container query for the narrow column');
   assert.match(q[1], /\.event-rewards \.evr-short \{ display: inline; \}/);
