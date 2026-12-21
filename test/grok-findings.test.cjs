@@ -131,7 +131,7 @@ test('#478 preload: every channel has a handler in the main process, and nothing
   assert.doesNotMatch(pre, /exposeInMainWorld\([^)]*ipcRenderer\s*\)/);
 });
 
-test('#478 preload: onState passes only the state and its disposer removes the same handler', () => {
+function mockPreload() {
   const calls = []; let exposed;
   const electron = {
     contextBridge: { exposeInMainWorld: (name, api) => { assert.equal(name, 'atlas'); exposed = api; } },
@@ -142,6 +142,21 @@ test('#478 preload: onState passes only the state and its disposer removes the s
   const m = new Module(file); m.filename = file; m.paths = Module._nodeModulePaths(path.dirname(file));
   m.require = (id) => (id === 'electron' ? electron : require(id));
   m._compile(read('electron/preload.cjs'), file);
+  return { exposed, calls, electron };
+}
+
+test('#478 preload: setStamina forwards user input including zero with the explicit flag', async () => {
+  const { exposed, calls } = mockPreload();
+  await exposed.setStamina('hsr', { value: 42, at: 1700000000000, reserve: 0 });
+  await exposed.setStamina('genshin', 0);
+  assert.deepEqual(calls, [
+    ['set-stamina', 'hsr', { value: 42, at: 1700000000000, reserve: 0 }, true],
+    ['set-stamina', 'genshin', 0, true],
+  ]);
+});
+
+test('#478 preload: onState passes only the state and its disposer removes the same handler', () => {
+  const { exposed, calls, electron } = mockPreload();
   const flat = (o) => Object.values(o).flatMap((v) => (v && typeof v === 'object' ? flat(v) : [v]));
   assert.ok(flat(exposed).every((v) => v !== electron.ipcRenderer && v !== electron.ipcRenderer.invoke && v !== require), 'no raw IPC or require is exposed');
   assert.equal(typeof exposed.onState, 'function');
