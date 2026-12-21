@@ -59,3 +59,16 @@ test('totals distinguish missing, zero and surplus, notes explain omissions', ()
   assert.deepEqual(capNotes({ unknown: 2 }, { read: 2 }), ['2 planned steps have no cost data and are not counted.']);
   assert.deepEqual(capNotes({ unknown: 0 }, { read: 1 }), []);
 });
+
+test('missing talent reads stay unknown, partial reads and legacy skills retain known slots', async () => {
+  const { baseLevels } = await import('../src/capItem.js');
+  const char = { ...a, skillOrder: [11, 12, 13] };
+  const builds = build => ({ chars: { 12: build } });
+  for (const build of [{ level: 90 }, { talents: [0, null, 0] }, { skills: {} }]) {
+    assert.equal(baseLevels(builds(build), char), null);
+    assert.deepEqual(waiting([{ id: 'a' }], builds(build), details, id), { read: 0, talents: null });
+  }
+  assert.deepEqual(baseLevels(builds({ talents: [9, null, 6] }), char), [9, null, 6]);
+  assert.deepEqual(baseLevels(builds({ skills: { 11: 9, 13: 6 } }), char), [9, null, 6]);
+  assert.deepEqual(waiting([{ id: 'a' }], builds({ talents: [7, null, 6] }), details, id), { read: 1, talents: 1 });
+});

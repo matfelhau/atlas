@@ -51,7 +51,9 @@ export function allocate(rows, have) {
 
 export function baseLevels(builds, character) {
   const build = buildFor(builds, character);
-  return build ? talentLevels(build, character).map(t => t.base) : null;
+  if (!build) return null;
+  const levels = talentLevels(build, character).map(({ base }) => Number.isInteger(base) && base > 0 ? base : null);
+  return levels.some(n => n !== null) ? levels : null;
 }
 
 export function waiting(characters, builds, details, id) {

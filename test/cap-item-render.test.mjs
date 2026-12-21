@@ -32,7 +32,7 @@ test('measured zero can be edited without a queue', async () => {
 
 test('Upgrades gates the widget on details and configuration and shows the sample without editing', async () => {
   const mod = { plan: PLAN, characters: [], find: id => ({ name: id }) };
-  const show = extra => render('../../src/pages/Plan.jsx', { gameId: 'genshin', mod, details, plan: demo.PLAN, bag: demo.bag(), ...extra }, 'Upgrades');
+  const show = extra => render('../../src/pages/Plan.jsx', { gameId: 'genshin', mod, details, plan: demo.PLAN, bag: demo.bag(), bagDemo: true, ...extra }, 'Upgrades');
   assert.doesNotMatch(await show({ details: null }), /Crown of Insight/);
   assert.doesNotMatch(await show({ mod: { ...mod, plan: { ...PLAN, capItem: null } } }), /Crown of Insight/);
   const html = await show({});
@@ -65,9 +65,14 @@ test('manual counts use the configured game and material; invalid and sample edi
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   });
   const saved = [];
+  let accept = false;
   const mod = { plan: PLAN, characters: [], find: id => ({ name: id }) };
   const show = plan => act(async () => root.render(createElement(CapItem, {
-    gameId: 'genshin', plan, details, mod, setBag: (...args) => saved.push(args),
+    gameId: 'genshin', plan, details, mod, setBag: async (...args) => {
+      if (!accept) return false;
+      saved.push(args);
+      return true;
+    },
   })));
   const open = () => act(async () => el.querySelector('button').click());
   const submit = async value => {
@@ -88,8 +93,41 @@ test('manual counts use the configured game and material; invalid and sample edi
     assert.equal(el.querySelector('[role=alert]').textContent, 'Type a whole number from 0 to 99999.');
   }
   assert.deepEqual(saved, []);
+  await submit('2');
+  assert.equal(el.querySelector('input')?.value, '2');
+  assert.match(el.querySelector('[role=alert]').textContent, /Could not save/);
+  accept = true;
   await submit('0');
   await open();
   await submit('99999');
   assert.deepEqual(saved, [['genshin', '104319', 0], ['genshin', '104319', 99999]]);
+});
+
+const mine = { ...demo.PLAN[5], id: 'personal' };
+const char = details.characters[mine.char];
+const personal = extra => render('../../src/pages/Plan.jsx', {
+  gameId: 'genshin', details, plan: [mine],
+  mod: { plan: PLAN, characters: [{ id: mine.char }], find: id => ({ name: id }) }, ...extra,
+}, 'Upgrades');
+const scanned = build => ({ chars: { [char.enka]: build } });
+
+test('personal plan with demo protection cannot write to an empty bag or use sample counts and builds', async () => {
+  for (const bag of [undefined, demo.bag()]) {
+    const html = await personal({ bag, bagDemo: true, builds: { ...scanned({ talents: [9, 9, 9] }), demo: true } });
+    assert.match(html, /disabled="">Add count/);
+    assert.match(html, /Turn off demo mode/);
+    assert.doesNotMatch(html, /Covered|Needs 1 more|9 \/ 9 \/ 9|Last seen/);
+    assert.match(html, /No scanned builds/);
+  }
+});
+
+test('personal data keeps real coverage and partial talents, sample steps never spend real counts', async () => {
+  const bag = { items: { 104319: { count: 1, at: 100 } } };
+  const html = await personal({ bag, bagDemo: false, plan: [demo.PLAN[5], mine], builds: scanned({ talents: [9, null, 6] }) });
+  assert.match(html, /9 \/ <span class="muted" role="img" aria-label="Unknown">—<\/span> \/ 6/);
+  assert.match(html, /class="btn ghost small">Edit/);
+  assert.match(html, /Covered/);
+  assert.doesNotMatch(html, /Needs 1 more/);
+  const sample = await personal({ plan: demo.PLAN, bag, bagDemo: false, builds: scanned({ talents: [9, 9, 9] }) });
+  assert.doesNotMatch(sample, /Covered|Last seen|9 \/ 9 \/ 9/);
 });

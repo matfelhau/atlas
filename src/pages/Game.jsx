@@ -129,7 +129,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'plan' && view === 'goals' ? (
         <Goals breaks={state.breaks} game={game} mod={mod} feats={feats} sessions={s.list} owned={owned} goals={state.goals?.[game.id] || []} setGoals={(l) => setGoals(game.id, l)} goalId={route.item} />
       ) : current === 'plan' && view !== 'prep' ? (
-        <Plan gameId={game.id} game={game} doubleDrops={state.doubleDrops} sample={state.doubleDropsDemo?.[game.id]} resinLog={state.resinLog?.[game.id]} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} weekly={state.weeklyBosses?.[game.id]} reset={game.checklist?.reset} bag={state.bag?.[game.id]} bagAll={state.bag} scannerOn={!!state.settings?.scanner} setBag={setBag} />
+        <Plan gameId={game.id} game={game} doubleDrops={state.doubleDrops} sample={state.doubleDropsDemo?.[game.id]} resinLog={state.resinLog?.[game.id]} view={view} mod={mod} plan={state.plan?.[game.id] || []} setPlan={(items) => setPlan(game.id, items)} builds={state.builds?.[game.id]} weekly={state.weeklyBosses?.[game.id]} reset={game.checklist?.reset} bag={state.bag?.[game.id]} bagAll={state.bag} bagDemo={state.bagDemo?.[game.id]} scannerOn={!!state.settings?.scanner} setBag={setBag} />
       ) : current === 'achievements' ? (
         <GameAchievements game={game} mod={mod} progress={state.progress?.[game.id]} demo={state.progressDemo} />
       ) : current === 'exploration' ? (

@@ -316,11 +316,19 @@ export default function App() {
     if (!sample) window.atlas.setCharNote(gameId, value);
   };
   const setGear = (gameId, value, source) => saveGear(latest.current, gameId, value, source);
-  const setBag = (gameId, id, value) => {
-    const bag = applyBagCount(state.bag, state.games.map((g) => g.id), gameId, id, value);
-    if (!bag) return;
-    setState({ ...state, bag });
-    window.atlas.setBag(gameId, id, value);
+  const setBag = async (gameId, id, value) => {
+    const gameIds = state.games.map(g => g.id);
+    if (!applyBagCount(state.bag, gameIds, gameId, id, value)) return false;
+    try {
+      if (!await window.atlas.setBag(gameId, id, value)) return false;
+    } catch { return false; }
+    const at = Date.now();
+    setState(current => {
+      if (!current || current.bagDemo?.[gameId]) return current;
+      const bag = applyBagCount(current.bag, gameIds, gameId, id, value, at);
+      return bag ? { ...current, bag } : current;
+    });
+    return true;
   };
   const setTarget = (gameId, value) => saveTarget(latest.current, gameId, value);
   const setEndgameRun = (gameId, value) => {
