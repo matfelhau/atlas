@@ -71,6 +71,17 @@ test('long chips in a stat cell wrap inside the cell instead of sticking out', (
   assert.match(chip, /max-width:\s*100%/);
 });
 
+test('Settings uses the shared side menu and page width (idea 171)', () => {
+  assert.doesNotMatch(css, /\.set-(menu|layout|count)\b/);
+  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/\.settings(?![\w-])/.test(selector)) assert.doesNotMatch(body, /max-width/, selector.trim());
+  }
+});
+
+test('compact density adds no extra space above the Settings menu', () => {
+  assert.ok(css.indexOf('.app.compact .settings { gap: 0; }') > css.indexOf('.app.compact .page { gap: 10px; }'));
+});
+
 // Small section labels (Daily, Next 24 hours, Later) must be readable on a panel: axe found
 // them at the dimmest grey after Coming up was merged into one list.
 test('section labels inside a panel meet 4.5:1 contrast on every surface', () => {
@@ -85,4 +96,10 @@ test('section labels inside a panel meet 4.5:1 contrast on every surface', () =>
     assert.ok(contrast(token(used), token(surface)) >= 4.5, `--${used} on --${surface} is ${contrast(token(used), token(surface)).toFixed(2)}:1`);
   }
   assert.ok(contrast(token('dim'), token('surface')) < 4.5, 'the dimmest grey stays too weak for text, so the check is real');
+});
+
+// Beside the Settings side menu, two Privacy columns leave a 90 px text column in a 1000 px window.
+test('Privacy stacks to one column at 1000 px, where the side menu leaves too little room for two', () => {
+  const max = Number(css.match(/@media \(max-width: (\d+)px\) \{ \.priv-grid \{ grid-template-columns: 1fr; \} \}/)?.[1]);
+  assert.ok(max >= 1000, `one column from ${max}px`);
 });

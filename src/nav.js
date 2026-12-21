@@ -100,8 +100,13 @@ export function homeView(route) {
 }
 
 // Settings har egne sider under "#/settings/<seksjon>". Andre ledd (f.eks. "games") er bare et anker på hovedsiden.
-// Seksjonene i venstremenyen. "#/settings" åpner den første (general).
-export const SETTINGS_SECTIONS = ['general', 'tracking', 'interface', 'notifications', 'privacy', 'games', 'data'];
+// Seksjonene i venstremenyen (idé 171). "#/settings" åpner den første (general).
+export const SETTINGS_MENU = [
+  { key: 'app', label: 'App', views: ['general', 'interface', 'notifications'] },
+  { key: 'tracking', label: 'Tracking', views: ['tracking', 'games'] },
+  { key: 'your-data', label: 'Your data', views: ['privacy', 'data'] },
+];
+export const SETTINGS_SECTIONS = SETTINGS_MENU.flatMap((s) => s.views);
 export const settingsSection = (route) => (route[0] === 'settings' && SETTINGS_SECTIONS.includes(route[1]) ? route[1] : null);
 // «#/settings/data/restore» åpner forhåndsvisningen av gjenoppretting under Restore a backup (idé 155).
 export const settingsRestore = (route) => route[0] === 'settings' && route[1] === 'data' && route[2] === 'restore';
