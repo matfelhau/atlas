@@ -508,3 +508,14 @@ test('every shipped game with reset data lists the Europe server first', () => {
     assert.deepEqual(g.servers, [{ id: 'europe', name: 'Europe', utcOffset: 1 }], g.id);
   }
 });
+
+test('pulls path, carry and radiance are validated, and the Genshin config passes (spec 173)', () => {
+  const { validate } = require('../electron/games/index.cjs');
+  const genshin = require('../electron/games/genshin.cjs');
+  assert.doesNotThrow(() => validate(genshin));
+  const banner = (over) => ({ ...genshin, pulls: { ...genshin.pulls, banners: genshin.pulls.banners.map((b) => (b.id === 'weapon' ? { ...b, ...over } : b)) } });
+  const path = genshin.pulls.banners[1].path;
+  for (const bad of [null, { ...path, name: '' }, { ...path, points: 2 }, { ...path, max: 0 }, { ...path, max: 1.5 }, { ...path, max: undefined }]) assert.throws(() => validate(banner({ path: bad })), /path/);
+  for (const bad of [null, {}, { pity: 'yes', guarantee: null, path: null }, { pity: true, guarantee: false }]) assert.throws(() => validate(banner({ carry: bad })), /carry/);
+  for (const bad of [null, { name: '', banner: 'character' }, { name: 'R', banner: 'nope' }]) assert.throws(() => validate({ ...genshin, pulls: { ...genshin.pulls, radiance: bad } }), /radiance/);
+});

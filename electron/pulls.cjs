@@ -1,9 +1,10 @@
 // Delt validering for pulls (premiumvaluta, pity og 5★-logg): brukes av main.cjs (set-pulls) og av renderen
 // (src/pulls.js), så klient og lagring ikke divergerer. Ingen avhengigheter.
-// Lagret form per spill: { wallet: { currency, items }, pity: { banner: n }, guaranteed: { banner: true }, log: [...] }
+// Lagret form per spill: { wallet: { currency, items }, pity: { banner: n }, guaranteed: { banner: true }, path: { banner: { points, name } }, log: [...] }
 // log-oppføring: { date: 'YYYY-MM-DD', name, pity, banner, won5050: true | false | null }
 const MAX_LOG = 200;
 const MAX_WALLET = 1e7;
+const MAX_PATH_NAME = 60;
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const isInt = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
@@ -45,6 +46,18 @@ function cleanPulls(value, cfg) {
   }
   if (Object.keys(pity).length) out.pity = pity;
   if (Object.keys(guaranteed).length) out.guaranteed = guaranteed;
+  // Path points and the chosen item (spec 173), only for a banner whose path.max is known. points 0 is kept: 0 is not unknown.
+  // Bad points drop that banner's entry, the rest of the value stays.
+  const path = {};
+  for (const b of cfg.banners) {
+    const max = b.path?.max;
+    const p = value.path?.[b.id];
+    if (!Number.isInteger(max) || !p || typeof p !== 'object' || (p.points !== undefined && !isInt(p.points, 0, max))) continue;
+    const name = typeof p.name === 'string' ? p.name.trim().slice(0, MAX_PATH_NAME) : '';
+    const entry = { ...(p.points !== undefined && { points: p.points }), ...(name && { name }) };
+    if (Object.keys(entry).length) path[b.id] = entry;
+  }
+  if (Object.keys(path).length) out.path = path;
   const log = (Array.isArray(value.log) ? value.log : []).map((e) => cleanEntry(e, cfg)).filter(Boolean).slice(0, MAX_LOG);
   if (log.length) out.log = log;
   return Object.keys(out).length ? out : null;
@@ -96,4 +109,4 @@ function stripDemoEntry(value, d, typed) {
   return Object.keys(out).length ? out : null;
 }
 
-module.exports = { MAX_LOG, MAX_WALLET, validDay, cleanEntry, cleanPulls, applyPulls, stripDemoEntry };
+module.exports = { MAX_LOG, MAX_WALLET, MAX_PATH_NAME, validDay, cleanEntry, cleanPulls, applyPulls, stripDemoEntry };

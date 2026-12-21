@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { addPull, typedForLog, combined, pityStatus, recent, stats, totalPulls, itemPlural } from '../pulls.js';
+import { inSentence } from '../pullPlan.js';
+import { addPull, pathFromForm, MAX_PATH_NAME, typedForLog, combined, pityStatus, recent, stats, totalPulls, itemPlural } from '../pulls.js';
 
 const pct = (r) => (r === null ? '–' : `${Math.round(r * 100)}%`);
 const avg = (a) => (a === null ? '–' : Math.round(a));
@@ -76,11 +77,12 @@ export function Column({ game, value = {}, save }) {
   );
 }
 
-function EditForm({ cfg, value, save }) {
-  const [d, setD] = useState({ currency: value.wallet?.currency ?? '', items: value.wallet?.items ?? '', pity: { ...value.pity }, guaranteed: { ...value.guaranteed } });
+export function EditForm({ cfg, value, save }) {
+  const [d, setD] = useState({ currency: value.wallet?.currency ?? '', items: value.wallet?.items ?? '', pity: { ...value.pity }, guaranteed: { ...value.guaranteed }, path: { ...value.path } });
   const [typed, setTyped] = useState([]);
   const touch = (k) => setTyped((t) => (t.includes(k) ? t : [...t, k]));
-  const submit = () => save({ ...value, wallet: { currency: num(d.currency), items: num(d.items) }, pity: Object.fromEntries(Object.entries(d.pity).map(([k, v]) => [k, num(v)])), guaranteed: d.guaranteed }, typed);
+  const setPath = (id, k, v) => setD({ ...d, path: { ...d.path, [id]: { ...d.path[id], [k]: v } } });
+  const submit = () => save({ ...value, path: pathFromForm(d.path, cfg), wallet: { currency: num(d.currency), items: num(d.items) }, pity: Object.fromEntries(Object.entries(d.pity).map(([k, v]) => [k, num(v)])), guaranteed: d.guaranteed }, typed);
   return (
     <div className="pulls-form">
       <label className="muted">{cfg.currency}<input className="search" type="number" min="0" value={d.currency} onChange={(e) => { touch('wallet.currency'); setD({ ...d, currency: e.target.value }); }} /></label>
@@ -89,6 +91,8 @@ function EditForm({ cfg, value, save }) {
         <div key={b.id} className="pulls-form-row">
           <label className="muted">{b.name} pity<input className="search" type="number" min="0" max={b.hard - 1} value={d.pity[b.id] ?? ''} onChange={(e) => { touch(`pity.${b.id}`); setD({ ...d, pity: { ...d.pity, [b.id]: e.target.value } }); }} /></label>
           {b.guarantee && <label className="muted"><input type="checkbox" checked={!!d.guaranteed[b.id]} onChange={(e) => { touch(`guaranteed.${b.id}`); setD({ ...d, guaranteed: { ...d.guaranteed, [b.id]: e.target.checked } }); }} /> Guaranteed</label>}
+          {Number.isInteger(b.path?.max) && <label className="muted">{b.path.points}<input className="search" type="number" min="0" max={b.path.max} value={d.path[b.id]?.points ?? ''} onChange={(e) => setPath(b.id, 'points', e.target.value)} /></label>}
+          {Number.isInteger(b.path?.max) && <label className="muted">Chosen {inSentence(b.name.replace(/ banner$/i, ''))}<input className="search" maxLength={MAX_PATH_NAME} value={d.path[b.id]?.name ?? ''} onChange={(e) => setPath(b.id, 'name', e.target.value)} /></label>}
         </div>
       ))}
       <button className="btn primary" onClick={submit}>Save</button>

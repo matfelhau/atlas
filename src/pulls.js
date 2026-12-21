@@ -1,7 +1,7 @@
 // Ren logikk for Pulls-siden: pity, 50/50-statistikk og redigering. Testes i test/pulls.test.mjs.
 // Validering og lagring er delt med main-prosessen (electron/pulls.cjs).
 import shared from '../electron/pulls.cjs';
-export const { MAX_LOG, validDay, cleanEntry, cleanPulls, applyPulls, stripDemoEntry } = shared;
+export const { MAX_LOG, MAX_PATH_NAME, validDay, cleanEntry, cleanPulls, applyPulls, stripDemoEntry } = shared;
 // Live pulls after a save, the same as main (set-pulls): while the shown row is the demo one, demo wallet, pity and
 // guarantee are dropped, so odds after an edit match a reload. isDemo: the row on screen is demo data.
 export const pullsAfterSave = (pulls, games, gameId, value, isDemo, typed) =>
@@ -62,6 +62,22 @@ export function recent(log, n = 4) {
 // Uten dette fjernes en tapt 50/50 på demo-banneret igjen ved lagring fordi garantien er lik demo-verdien.
 export const typedForLog = (next, entry) => ['log', ...(next?.guaranteed?.[entry?.banner] === true ? [`guaranteed.${entry.banner}`] : [])];
 
+// The path inputs of the Pity page as stored values: an empty or invalid points field means unknown (never 0),
+// and only banners with a known path.max are written. typed = { [banner]: { points: string, name: string } }.
+export function pathFromForm(typed, cfg) {
+  const out = {};
+  for (const b of cfg.banners) {
+    const max = b.path?.max;
+    if (!Number.isInteger(max)) continue;
+    const raw = typed?.[b.id] || {};
+    const n = String(raw.points ?? '').trim() === '' ? null : Number(raw.points);
+    const name = String(raw.name ?? '').trim();
+    const entry = { ...(Number.isInteger(n) && n >= 0 && n <= max && { points: n }), ...(name && { name }) };
+    if (Object.keys(entry).length) out[b.id] = entry;
+  }
+  return out;
+}
+
 // Legg til en 5★: telleren for banneret nullstilles. Tapt 50/50 gir garanti neste gang, vunnet fjerner den,
 // ukjent (null) lar flagget stå. Gir null hvis oppføringen er ugyldig.
 export function addPull(value, entry, cfg) {
@@ -72,5 +88,11 @@ export function addPull(value, entry, cfg) {
   if (e.won5050 === false) guaranteed[e.banner] = true;
   else if (e.won5050 === true) delete guaranteed[e.banner];
   else if (guaranteed[e.banner]) delete guaranteed[e.banner]; // garantert 5★ brukte garantien
-  return { ...v, pity: { ...(v.pity || {}), [e.banner]: 0 }, guaranteed, log: [...(v.log || []), e].slice(-MAX_LOG) };
+  // On a path banner Atlas cannot know which item dropped, so the points become unknown. The chosen name stays.
+  const path = { ...(v.path || {}) };
+  if (path[e.banner] && cfg.banners.find((b) => b.id === e.banner).path) {
+    const { points, ...rest } = path[e.banner];
+    if (Object.keys(rest).length) path[e.banner] = rest; else delete path[e.banner];
+  }
+  return { ...v, ...(v.path && { path }), pity: { ...(v.pity || {}), [e.banner]: 0 }, guaranteed, log: [...(v.log || []), e].slice(-MAX_LOG) };
 }

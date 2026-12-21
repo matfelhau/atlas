@@ -93,3 +93,15 @@ test('stripDemoEntry drops sample values on every banner key and keeps the playe
   assert.deepEqual(P.stripDemoEntry({ ...d, log: [{ ...d.log[0], name: 'Mine' }] }, d), { log: [{ ...d.log[0], name: 'Mine' }] });
   assert.deepEqual(P.stripDemoEntry({ pity: { character: 5 } }, d), { pity: { character: 5 } });
 });
+
+test('cleanPulls keeps path entries only for a banner with a known path.max (spec 173)', () => {
+  const { cleanPulls } = require('../electron/pulls.cjs');
+  const banner = (max) => ({ banners: [{ id: 'weapon', name: 'W', hard: 80, soft: 63, path: { name: 'P', points: 'F', max } }] });
+  const run = (entry, cfg = banner(2)) => cleanPulls({ pity: { weapon: 3 }, path: { weapon: entry } }, cfg);
+  assert.deepEqual(run({ points: 0 }).path, { weapon: { points: 0 } });
+  assert.deepEqual(run({ name: `  ${'x'.repeat(70)} ` }).path.weapon.name, 'x'.repeat(60));
+  for (const points of [3, -1, 1.5, '1', null]) assert.deepEqual(run({ points, name: 'N' }), { pity: { weapon: 3 } }, String(points));
+  for (const bad of [null, 'x', {}, { name: '  ' }]) assert.deepEqual(run(bad), { pity: { weapon: 3 } });
+  assert.equal(run({ points: 1 }, banner(null)).path, undefined);
+  assert.equal(run({ points: 1 }, { banners: [{ id: 'weapon', name: 'W', hard: 80, soft: 63 }] }).path, undefined);
+});

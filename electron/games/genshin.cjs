@@ -11,7 +11,7 @@ module.exports = {
   genre: 'gacha',
   // Feature 'bag' (idea 99) is built but stays off until Mathias has supplied real inventory screenshots and the regions are checked (docs/specs/99.md, open question 2).
   achievements: { reader: false }, // Leave minReward unset pending confirmation (spec 102).
-  features: ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'gallery'],
+  features: ['characters', 'ranks', 'gaps', 'teams', 'plan', 'banners', 'events', 'savings', 'prep', 'journal', 'versions', 'codex', 'records', 'goals', 'endgame', 'achievements', 'odds', 'gear', 'rolls', 'waste', 'realm', 'scanner', 'cooldowns', 'patch-changes', 'story', 'gallery', 'pair'],
   gear: {
     piece: 'Artifact', pieces: 'Artifacts', source: 'builds', maxLevel: 20,
     slots: [
@@ -53,9 +53,12 @@ module.exports = {
   story: { reader: false },
   tags: ['Story', 'Exploration', 'Dailies', 'Abyss', 'Event', 'Farming', 'Wishes'],
   // Pulls: valuta, pull-gjenstand og bannertyper. Pity-tall fra spillets regler (5★: hard 90/80, myk start ca. 74/63).
-  pulls: { currency: 'Primogems', item: 'Intertwined Fate', rate: 160, ranks: { 5: '5★', 4: '4★' }, banners: [
-    { id: 'character', name: 'Character banner', hard: 90, soft: 74, guarantee: true },
-    { id: 'weapon', name: 'Weapon banner', hard: 80, soft: 63, guarantee: true },
+  // Banner plan (spec 173): path.max (Fate Points at which the next 5★ weapon is the chosen one) and every carry value are
+  // null until the data task "Genshin wish rules" reads them from the in-game Wish details page and the official account.
+  // Nothing here is typed from memory.
+  pulls: { currency: 'Primogems', item: 'Intertwined Fate', rate: 160, ranks: { 5: '5★', 4: '4★' }, pair: { first: 'character', second: 'weapon' }, radiance: { name: 'Capturing Radiance', banner: 'character' }, banners: [
+    { id: 'character', name: 'Character banner', hard: 90, soft: 74, guarantee: true, carry: { pity: null, guarantee: null, path: null } },
+    { id: 'weapon', name: 'Weapon banner', hard: 80, soft: 63, guarantee: true, path: { name: 'Epitomized Path', points: 'Fate Points', max: null }, carry: { pity: null, guarantee: null, path: null } },
   ] },
   // Savings: fast inntektsmodell (anslag, ikke lest fra spillet). Beløp er per dag eller per kreditert dag i måneden
   // (on = dager i måneden). Abyss/Theater forutsetter full clear, Welkin er valgfritt (innstilling i fanen).

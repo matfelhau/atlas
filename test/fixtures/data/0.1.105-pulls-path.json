@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "sessions": [],
+  "pulls": {
+    "genshin": {
+      "pity": {
+        "weapon": 44
+      },
+      "path": {
+        "weapon": {
+          "points": 1,
+          "name": "Test weapon"
+        }
+      }
+    }
+  }
+}
