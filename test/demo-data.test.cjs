@@ -238,7 +238,8 @@ test('demo resin, pulls and goals fill only empty values and are stripped before
   const Stamina = require('../electron/stamina.cjs');
   const d = demo.withDemoData({}, true, NOW);
   assert.equal(d.stamina.genshin.value, 142);
-  assert.ok(NOW - d.stamina.genshin.at >= 3600e3 && NOW - d.stamina.genshin.at < 2 * 3600e3, 'read about an hour ago');
+  const age = NOW - d.stamina.genshin.at - 5 * 24 * 3600e3;
+  assert.ok(age >= 0 && age < 3600e3, 'read five days ago (spec 195)');
   assert.equal(demo.stripDemoStamina(demo.staminaFor('hsr', NOW - 3600e3), undefined, 'hsr', true, NOW), null, 'a sample read an hour ago is still recognised');
   assert.notEqual(demo.stripDemoStamina(demo.staminaFor('hsr', NOW - 3 * 3600e3), undefined, 'hsr', true, NOW), null, 'older than two hours is kept');
   assert.deepEqual(d.pulls.genshin, { wallet: { currency: 3840, items: 0 }, pity: { character: 47 }, guaranteed: { character: true } });
@@ -638,13 +639,10 @@ test('demo Star Rail stamina has the reserve, is in memory only and is stripped 
   assert.equal(demo.withDemoData({ stamina: own }, false, NOW).stamina, undefined);
 });
 
-test('demo stamina at 15:30 UTC: Genshin is exactly as on main, only Star Rail has the reserve (spec 140)', () => {
+test('demo stamina at 15:30 UTC: Genshin is five days old, only Star Rail has the reserve (spec 140)', () => {
   const t = Date.UTC(2026, 11, 18, 15, 30);
   const d = demo.withDemoData({}, true, t);
-  assert.deepEqual(d.stamina.genshin, { value: 142, at: Date.UTC(2026, 11, 18, 14, 0) }, 'main: read at the previous whole hour');
-  const cfg = require('../electron/games/genshin.cjs').stamina;
-  const shown = Math.min(cfg.max, d.stamina.genshin.value + Math.floor((t - d.stamina.genshin.at) / (cfg.minutes * 60e3)));
-  assert.equal(shown, 153, 'main shows 153/200 at 15:30 UTC');
+  assert.deepEqual(d.stamina.genshin, { value: 142, at: Date.UTC(2026, 11, 13, 15, 0) }, 'spec 195: read five days ago, at a whole hour');
   assert.deepEqual(d.stamina.hsr, { value: 214, at: t, reserve: 1960 });
   assert.equal(demo.stripDemoStamina(d.stamina.genshin, undefined, 'genshin', true, t), null);
 });

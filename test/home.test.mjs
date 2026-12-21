@@ -464,3 +464,17 @@ test('weekGameCols: card columns follow the number of games (spec 221)', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(weekGameCols), [0, 1, 2, 3, 2, 3, 3, 3]);
   for (const bad of [undefined, -1, 2.5]) assert.equal(weekGameCols(bad), 0);
 });
+
+test('an old stamina number shows when it was seen and no "Full" (spec 195, M32)', () => {
+  const state = (age, settings) => ({ games: [{ id: 'g', name: 'Game G', stamina: resin }], stamina: { g: { value: 152, at: now - age } }, settings });
+  const line = (age, s) => statusLines(state(age, s), now)[0].parts;
+  const stale = line(4 * 86_400_000);
+  assert.deepEqual(stale, [{ text: 'Resin 152/200. Last seen 14 Dec' }]);
+  const old = line(30 * 3_600_000);
+  assert.equal(old[0].strong, true);
+  assert.equal(old.length, 2);
+  const fresh = line(3_600_000);
+  assert.equal(fresh[0].text, 'Resin 159/200');
+  assert.match(fresh[1].text, /^Full /);
+  assert.equal(line(4 * 86_400_000, { freshDays: 7 })[0].strong, true); // a longer threshold keeps it
+});
