@@ -19,3 +19,10 @@ test('menu values: white for Today, muted for the rest, with an accessible name'
   assert.equal(html.match(/ws-count/g).length, 3);
   for (const c of classes(html)) assert.ok(['ws-menu', 'ws-sec', 'ws-label', 'ws-count', 'on'].includes(c), c);
 });
+
+test('the open picker list shows the same values and the picker button shows none', async () => {
+  const html = await render('../../src/SideMenu.jsx', { menu, current: 'today', label: 'g sections', width: 'narrow', startOpen: true });
+  assert.match(html, /<span class="ws-count on">2 left<\/span>/);
+  assert.equal(html.match(/ws-count/g).length, 3);
+  assert.ok(!html.slice(0, html.indexOf('class="ws-list"')).includes('ws-count'));
+});

@@ -510,7 +510,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 
 | # | Idea | Status | Version | Notes |
 |---|---|---|---|---|
-| 208 | Side menu as a picker in small windows | Picked |  | From Claude (client team). Variants 208A–208B. Below 1000 px wide the side menu turns into a picker button (section · page ▾) so content gets the full width. Lives in D: Every game and Insights, narrow windows. Maya M41 (taken). Maya M54 (taken in part). Picked by Mathias in the control panel 2026-12-20 (variant A). |
+| 208 | Side menu as a picker in small windows | Built (#595) |  | From Claude (client team). Variants 208A–208B. Below 1000 px wide the side menu turns into a picker button (section · page ▾) so content gets the full width. Lives in D: Every game and Insights, narrow windows. Maya M41 (taken). Maya M54 (taken in part). Picked by Mathias in the control panel 2026-12-20 (variant A). |
 | 209 | Insights and Records in the rail | Picked |  | From Claude (client team). Give Insights and Records their own rail icons under Home so they are one click away from anywhere. Lives in D: Rail (left strip). Picked by Mathias in the control panel 2026-12-20. |
 | 210 | Games on break one click away | Picked |  | From Claude (client team). A small +N under the rail games lists games on break (from the shelf) with days since last played. Lives in D: Rail (left strip). Maya M45 (taken). Picked by Mathias in the control panel 2026-12-20. |
 | 211 | Tracking chip menu | Picked |  | From Claude (client team). Clicking the Tracking chip opens a small menu: games watched, last session, pause 1 hour / until tomorrow, settings link. Lives in D: Top bar, right side. Maya M42 (taken). Picked by Mathias in the control panel 2026-12-20. |

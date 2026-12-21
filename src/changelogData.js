@@ -14,6 +14,8 @@ export const CHANGELOG = [
       { title: 'Tidier in narrow windows', text: 'Panels and buttons keep their shape when the window is small.' },
     ],
     items: [
+      { type: 'fixed', area: 'Home', text: 'Small labels in Coming up on Home (Next 24 hours, Later) are easier to read' },
+      { type: 'improved', area: 'Settings and data', text: 'The Demo label on a sample game sits by its name instead of among the buttons' },
       { type: 'fixed', area: 'Settings and data', text: 'Restore a backup says "No backups yet" instead of showing an empty menu' },
       { type: 'improved', area: 'Look and feel', text: 'The month picker in Reports and the pickers in Compare play time look like every other menu' },
       { type: 'fixed', area: 'Stats and records', text: 'Session timelines and daily totals split play time at your chosen day start, including clock changes' },
@@ -29,6 +31,7 @@ export const CHANGELOG = [
       { type: 'fixed', area: 'Look and feel', text: 'Profile facts, artifact best fits and check-in buttons are no longer cut or squeezed in narrow windows' },
       { type: 'improved', area: 'Look and feel', text: 'Page titles show the page name once' },
       { type: 'improved', area: 'Look and feel', text: 'Side menu items have small icons' },
+      { type: 'improved', area: 'Look and feel', text: 'Side menu becomes a compact picker in small windows' },
       { type: 'new', area: 'Games', text: 'The side menu shows open dailies, current version, pity and other short values next to each page' },
       { type: 'improved', area: 'Games', text: 'The side menu always fits the window: close sections you do not use, and it scrolls on its own' },
       { type: 'fixed', area: 'Stats and records', text: 'Overview says "1 session" instead of "1 sessions"' },

@@ -53,6 +53,31 @@ export function scrollToShow({ scrollTop, height, itemTop, itemHeight }) {
   return scrollTop;
 }
 
+// Spec 208: below this window width the side menu is a picker button with a list.
+export const MENU_BREAK = 1000;
+
+export function menuWidth(px, limit = MENU_BREAK) {
+  return Number.isFinite(px) && px < limit ? 'narrow' : 'wide';
+}
+
+// Button text: the section and page labels of model.active, or "Menu" when no page is active.
+export function pickerLabel(model) {
+  const sec = model?.sections?.find((s) => s.key === model.active?.section);
+  const item = sec?.items.find((it) => it.key === model.active.item);
+  return item ? { section: sec.label, page: item.label } : { section: '', page: 'Menu' };
+}
+
+// Next state of the list, and where focus goes ('button', 'active' or null).
+export function pickerNext(open, event) {
+  switch (event) {
+    case 'toggle': return open ? { open: false, focus: 'button' } : { open: true, focus: 'active' };
+    case 'escape': return { open: false, focus: open ? 'button' : null };
+    case 'navigate': return { open: false, focus: 'button' };
+    case 'outside': case 'blur': case 'route': case 'wide': return { open: false, focus: null };
+    default: return { open, focus: null };
+  }
+}
+
 // The short values at the right end of a game menu row (spec 167): { [pageKey]: { text, strong } }.
 // Every number comes from the helper the page itself uses. Unknown and zero give no key; only Today is strong.
 export function menuBadges(game, feats, data = {}, now = Date.now()) {
