@@ -65,6 +65,8 @@ async function mountHome(t) {
   const win = new Window();
   globalThis.window = win;
   globalThis.document = win.document;
+  const previousObserver = Object.getOwnPropertyDescriptor(globalThis, 'ResizeObserver');
+  globalThis.ResizeObserver = win.ResizeObserver;
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   const { createElement, act } = await import('react');
   const { createRoot } = await import('react-dom/client');
@@ -73,6 +75,8 @@ async function mountHome(t) {
   t.after(async () => {
     await act(async () => root.unmount());
     await win.happyDOM.close();
+    if (previousObserver) Object.defineProperty(globalThis, 'ResizeObserver', previousObserver);
+    else delete globalThis.ResizeObserver;
     delete globalThis.window;
     delete globalThis.document;
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
