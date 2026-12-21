@@ -116,6 +116,12 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
   linear-gradient(180deg, var(--bg), transparent 35%); }
 .banner-text { position: absolute; left: max(var(--pad), calc((100cqw - 1280px) / 2 + var(--pad))); bottom: 18px; z-index: 1; }
 .banner h1 { font-size: 32px; }
+/* Spec 241: a lower banner on Overview and a slim one, name and play time on one line, on every other game page. */
+.game-page > .banner { height: 180px; }
+.game-page > .banner.low { height: 112px; }
+.game-page > .banner.low .banner-text { bottom: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.game-page > .banner.low h1 { font-size: 22px; }
+.game-page > .banner.low .banner-meta { margin: 0; }
 
 .statbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
 .stat { padding: 14px 18px; min-width: 0; }
@@ -1255,6 +1261,7 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ws-count { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); }
 .ws-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 4px; }
 .ws-head h2 { font-size: 20px; }
+.ws-head > .seg { margin-left: auto; align-self: center; }
 .game-page .ws-body > .ws-head h2 { font-size: 26px; }
 .ws-body { min-width: 0; }
 .ws-body .tabs { margin-top: 12px; }
@@ -1339,8 +1346,8 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ov .ov-kpis.wk-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr)); }
 .wk-kpis .ov-kpi { align-items: flex-start; overflow-wrap: anywhere; }
 .wk-kpis .chip { white-space: normal; }
-.ov-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
-.ov-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; }
+.ov-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ov .ov-stats { margin: 0; }
 .ov-portrait { display: flex; border-radius: 50%; background: var(--sunken); }
 .ov-portrait img { border-radius: inherit; object-fit: cover; }
 .ov-portrait:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }

@@ -48,17 +48,17 @@ export function kpis(game, feats = [], data = {}, now = Date.now(), max = 4, ski
   const ms = inScope.reduce((n, s) => n + (ver ? Math.min(s.end, now) - Math.max(s.start, ver.start) : Math.min(s.end, now) - Math.max(s.start, now - 30 * DAY)), 0);
   if (list.length) {
     out.push({ key: 'time', label: scope, value: hours(Math.max(0, ms)) });
-    out.push({ key: 'sessions', label: 'Sessions', value: String(inScope.length), note: scope.toLowerCase() });
+    out.push({ key: 'sessions', label: ver ? 'Sessions this version' : 'Sessions, last 30 days', value: String(inScope.length) });
   }
   if (feats.includes('characters') && Array.isArray(data.owned) && data.total > 0) {
-    out.push({ key: 'characters', label: 'Characters', value: `${data.owned.length}`, note: `of ${data.total}` });
+    out.push({ key: 'characters', label: 'Characters', value: `${data.owned.length}` });
   }
   const st = game?.stamina && data.stamina ? summary(data.stamina, now, game.stamina) : null;
-  if (st) out.push({ key: 'stamina', label: game.stamina.name, value: num(st.current), note: `of ${num(st.max)}` });
+  if (st) out.push({ key: 'stamina', label: game.stamina.name, value: `${num(st.current)} / ${num(st.max)}` });
   if (list.length) {
     const s = streak(list, now, restDays(data.breaks, game.id));
     const rest = restsToday(data.breaks, game.id, now);
-    if (s.current || rest) out.push({ key: 'streak', ...(rest && { rest }), label: 'Daily streak', value: `${s.current} ${s.current === 1 ? 'day' : 'days'}`, note: `best ${s.best}` });
+    if (s.current || rest) out.push({ key: 'streak', ...(rest && { rest }), label: 'Daily streak', value: `${s.current} ${s.current === 1 ? 'day' : 'days'}` });
     out.push({ key: 'avg', label: 'Avg session', value: duration(list.reduce((n, s) => n + s.end - s.start, 0) / list.length) });
   }
   const available = out.filter(k => !skip.includes(k.key));

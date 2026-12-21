@@ -144,6 +144,18 @@ async function checkSlimPins(page, shots) {
   return [];
 }
 
+// Spec 241: closed menu sections are not in the page. Open them, read their links and close them again.
+async function menuLinks(page) {
+  const closed = page.locator('.ws-menu:not(.ws-pick) .ws-label button[aria-expanded="false"]');
+  const n = await closed.count();
+  if (!n) return [];
+  const labels = await closed.evaluateAll((l) => l.map((b) => b.getAttribute('aria-controls')));
+  for (const id of labels) await page.locator(`button[aria-controls="${id}"]`).click();
+  const links = await page.evaluate(() => [...document.querySelectorAll('.ws-menu a')].map((a) => a.getAttribute('href')));
+  for (const id of labels) await page.locator(`button[aria-controls="${id}"]`).click();
+  return links;
+}
+
 async function crawl({ page, errors, demoHome }, { shots, widths, archive } = {}) {
   const seen = new Set(); const queued = new Set(['home']); const queue = ['#/']; const issues = []; const visited = [];
   while (queue.length && visited.length < MAX_PAGES) {
@@ -160,7 +172,7 @@ async function crawl({ page, errors, demoHome }, { shots, widths, archive } = {}
     if (shots && hash === '#/') { await smallShot(page, shots); await busyShot(page, shots); }
     if (widths) issues.push(...await widthIssues(page, hash, here));
     if (widths && hash === '#/') issues.push(...await oneColumnCheck(page, hash));
-    queue.push(...nextRoutes(info.links, seen, queued));
+    queue.push(...nextRoutes([...info.links, ...await menuLinks(page)], seen, queued));
     // Sider som nås med en knapp, ikke en lenke (crawleren følger bare lenker).
     if (hash === '#/') queue.push(...nextRoutes(EXTRA_ROUTES, seen, queued));
   }

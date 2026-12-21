@@ -561,6 +561,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 237 | Today game cards | Built (#545) |  | From Codex. Place a compact game shelf above daily tasks. Keep the rail and Today and Week controls. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Start.png) |
 | 238 | Game shortcuts and play history | Picked |  | From Codex. Part 1 Built (#544). Rich mode shows up to four owned character links and the roster link beside the mode selector. Part 2 awaits Mathias's choice of placement for play time and recent sessions in #485. [Comparison](design-225/Par-Spill.png) |
 | 239 | Owned first and Eidolon badges | Picked |  | From Codex. Show owned portraits first in All and display a known Eidolon on the portrait without opening details. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Samling.png) |
+| 241 | Tidier Home and game pages | Picked |  | From Claude. One large Do first field and a short game list on Home, a low banner and only the current menu section open on game pages, and one row of key numbers on Overview. Replaces parts of 166, 209, 220 and 237. Two parts, spec docs/specs/241.md. Picked by Mathias from before and after pictures 2026-12-21. |
 
 ## Build plan for picked ideas
 

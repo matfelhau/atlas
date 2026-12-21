@@ -35,8 +35,10 @@ test('kpis pick four by priority and follow the game features', () => {
   assert.deepEqual(k.map((x) => x.key), ['time', 'sessions', 'characters', 'stamina']);
   assert.equal(k[0].label, 'This version 7.3');
   assert.equal(k[1].value, '2'); // the 20 days old session is before 7.3 (2 days ago)
-  assert.equal(k[2].note, 'of 10');
-  assert.equal(k[3].value, '100');
+  assert.equal(k[1].label, 'Sessions this version');
+  assert.equal(k[2].value, '2');
+  assert.equal(k[3].value, '100 / 200');
+  assert.ok(k.every((x) => !('note' in x)), 'values only');
 });
 
 test('kpis without characters or stamina fall back to streak and average', () => {
@@ -45,6 +47,7 @@ test('kpis without characters or stamina fall back to streak and average', () =>
   assert.deepEqual(k.map((x) => x.key), ['time', 'sessions', 'streak', 'avg']);
   assert.equal(k[0].label, 'Last 30 days');
   assert.equal(k[1].value, '3');
+  assert.equal(k[1].label, 'Sessions, last 30 days');
   assert.equal(k[2].value, '3 days');
 });
 
@@ -170,6 +173,5 @@ test('overview marks a resting streak', () => {
 test('stamina kpi formats a large value with the thousands separator', () => {
   const g = { ...game, stamina: { name: 'Power', max: 300, minutes: 6, reserve: { name: 'R', max: null, minutes: null } } };
   const k = kpis(g, [], { sessions: [], owned: [], total: 0, stamina: { value: 9999, at: now } }, now).find((x) => x.key === 'stamina');
-  assert.equal(k.value, '9,999');
-  assert.equal(k.note, 'of 300');
+  assert.equal(k.value, '9,999 / 300');
 });

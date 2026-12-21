@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import SideMenu from '../SideMenu.jsx';
 import { stats, hours, ago } from '../time.js';
 import Characters from './Characters.jsx';
 import Ranks from './Ranks.jsx';
-import Overview from './Overview.jsx';
+import Overview, { OverviewMode } from './Overview.jsx';
 import Banners from './Banners.jsx';
 import Plan from './Plan.jsx';
 import MostUsed from './MostUsed.jsx';
@@ -44,17 +44,15 @@ import PatchChanges from './PatchChanges.jsx';
 import Character from './Character.jsx';
 import { Column as PullsColumn } from './Pulls.jsx';
 import { menuFor, resolve, pick } from '../workspace.js';
-import { closedFor, toggleSection } from '../sideMenu.js';
-import shared from '../../electron/sidemenu.cjs';
+import { closedExcept, toggleSection } from '../sideMenu.js';
 import { gameModule, features } from '../games/index.js';
 import { pageKey, withLast } from '../overview.js';
 import { isPinned } from '../pins.js';
 import { listIsDemo, wishlistReal } from '../wishlistSync.js';
 import { badge } from '../scanReview.js';
 import { allConflicts } from '../valueHistory.js';
-const { withClosed } = shared;
 
-export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setLoadout, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setCooldown, togglePin }) {
+export default function Game({ game, tab, item, sub, state, setOwned, setRank, setObtained, setWishlist, setTeams, setLoadout, setTargets, setGear, setCharNote, setBag, setEndgameRun, setTarget, resolveDaily, setDex, setPlan, setSavings, setSpending, setGoals, toggleBoss, setJournal, setAway, setPulls, setUpdateDay, setLivestream, setSeasonBoard, setSessionPlan, setHomeJournal, setCheck, setStamina, setCooldown, togglePin }) {
   const s = stats(state.sessions, game.id);
   const mod = gameModule(game.id);
   const feats = features(game);
@@ -64,11 +62,10 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
   const menu = menuFor(game, feats, counts);
   const { item: entry, view, section } = pick(menu, route);
   const current = entry?.key || 'overview';
-  const closedMenu = closedFor(state.settings?.menuClosed, game.id);
-  const toggleMenu = (key) => {
-    const next = withClosed(state.settings?.menuClosed, game.id, toggleSection(menu, closedMenu, key));
-    if (next) window.atlas.setSetting('menuClosed', next);
-  };
+  // Sections opened or closed by hand on this page; a new page starts with only its own section open (spec 241).
+  const [flips, setFlips] = useState({ page: current, keys: [] });
+  const flipped = flips.page === current ? flips.keys : [];
+  const toggleMenu = (key) => setFlips({ page: current, keys: toggleSection(menu, flipped, key) });
   // Gamle fane-ruter (#/game/<id>/banners osv.) flyttes til ny plass.
   useEffect(() => { if (route.redirect) location.replace(route.redirect); }, [route.redirect]);
   // Husk siste side i dette spillet (Jump back in på Overview). Karakterside og oversikt huskes ikke.
@@ -89,7 +86,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
 
   return (
     <div className="page game-page" style={{ '--accent': game.accent }}>
-      <header className={game.focus ? 'banner full' : 'banner'}>
+      <header className={`banner${game.focus ? ' full' : ''}${current === 'overview' ? '' : ' low'}`}>
         <img src={game.art} alt="" style={game.focus ? { objectPosition: game.focus } : undefined} />
         <div className="banner-text">
           <h1>{game.name}</h1>
@@ -100,9 +97,9 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       </header>
 
       <div className="ws">
-        <SideMenu menu={menu} current={current} label={`${game.name} sections`} closed={closedMenu} onToggle={toggleMenu} />
+        <SideMenu menu={menu} current={current} label={`${game.name} sections`} closed={closedExcept(menu, current, flipped)} onToggle={toggleMenu} />
         <div className="ws-body">
-          {entry && <div className="ws-head"><h2>{entry.label}</h2></div>}
+          {entry && <div className="ws-head"><h2>{entry.label}</h2>{current === 'overview' && view !== 'week' && <OverviewMode state={state} gameId={game.id} />}</div>}
           {entry?.views.length > 0 && (
             <div className="tabs">
               {entry.views.map((v) => <a key={v.key} href={v.href} className={v.key === view ? 'on' : ''} aria-current={v.key === view ? 'page' : undefined}>{v.label}</a>)}
@@ -191,7 +188,7 @@ export default function Game({ game, tab, item, sub, state, setOwned, setRank, s
       ) : current === 'pulls' ? (
         <Banners game={game} banners={state.banners?.[game.id]} last={state.banners?.[game.id + 'Last']} owned={owned} wish={wish} setWish={setWish} />
       ) : (
-        <Overview view={view} game={game} mod={mod} feats={feats} state={state} list={s.list} owned={owned} menu={menu} setCheck={setCheck} />
+        <Overview view={view} game={game} mod={mod} feats={feats} state={state} list={s.list} owned={owned} menu={menu} setCheck={setCheck} setStamina={setStamina} />
       )}
         </div>
       </div>

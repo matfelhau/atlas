@@ -12,6 +12,8 @@ export const CHANGELOG = [
     date: '2026-12-21',
     highlights: [],
     items: [
+      { type: 'improved', area: 'Games', text: 'Game pages have a lower banner, and the side menu opens only the section you are in' },
+      { type: 'improved', area: 'Games', text: 'Overview shows its key numbers in one row, and stamina can be typed there' },
       { type: 'new', area: 'Home', text: 'Hide empty cards for pinned characters, recent pages and updates since your last visit on Today' },
     ],
   },

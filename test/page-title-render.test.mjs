@@ -46,7 +46,7 @@ test('a page without views shows the configured label and no tabs', async () => 
 
 test('an unknown page falls back to Overview', async () => {
   const html = await page(game(), { tab: 'nope' });
-  assert.match(html, /<div class="ws-head"><h2>Overview<\/h2><\/div>/);
+  assert.match(html, /<div class="ws-head"><h2>Overview<\/h2><div class="seg small" role="group" aria-label="Overview layout">/);
   assert.ok(!classes(html).has('ws-crumb'));
 });
 
@@ -59,4 +59,18 @@ test('Insights shows the view title once with the menu', async () => {
 
 test('Insights with few views has no title row', async () => {
   assert.ok(!classes(await shell('timeline', five)).has('ws-head'));
+});
+
+// Spec 241: slim banner and a short menu on every page but Overview.
+test('Overview keeps the taller banner, other pages get the slim one', async () => {
+  assert.match(await page(game(), { tab: 'overview' }), /<header class="banner full">/);
+  assert.match(await page(game(), { tab: 'versions' }), /<header class="banner full low">/);
+});
+
+test('only the menu section of the current page is open', async () => {
+  const open = (html) => [...html.matchAll(/aria-expanded="(true|false)"[^>]*>.*?<span>([^<]+)<\/span>/g)].filter((m) => m[1] === 'true').map((m) => m[2]);
+  assert.deepEqual(open(await page(game(), { tab: 'overview' })), ['Play']);
+  assert.deepEqual(open(await page(game(), { tab: 'endgame' })), ['Progress']);
+  // A menu saved with closed sections by an older version does not change that.
+  assert.deepEqual(open(await page(game(), { tab: 'overview', state: { ...state, settings: { menuClosed: { [genshin.id]: ['play'] } } } })), ['Play']);
 });
