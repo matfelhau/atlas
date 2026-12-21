@@ -1,0 +1,15 @@
+{
+  "settings": {
+    "homeLayout": {
+      "today": [
+        { "id": "today-list", "size": "L", "hidden": false },
+        { "id": "welcome", "size": "L", "hidden": false },
+        { "id": "next24", "size": "M", "hidden": false },
+        { "id": "calendar", "size": "L", "hidden": false },
+        { "id": "coming", "size": "S", "hidden": true },
+        { "id": "rewards", "size": "S", "hidden": false },
+        { "id": "status", "size": "L", "hidden": false }
+      ]
+    }
+  }
+}

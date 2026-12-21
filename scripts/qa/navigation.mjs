@@ -22,7 +22,8 @@ export async function checkSelectionAcrossResize(page, hash = RESIZE_HASH, sizes
     await page.waitForTimeout(150);
     const got = await page.evaluate(() => ({
       hash: location.hash,
-      menu: [...document.querySelectorAll('.ws-menu a.on')].map(a => a.textContent.trim()),
+      // Spec 208: in a small window the closed picker button names the selected page instead of a link.
+      menu: [...document.querySelectorAll('.ws-pick > .btn > span:not(.muted), .ws-menu:not(.ws-pick) a.on')].map(a => a.textContent.trim()),
       tab: [...document.querySelectorAll('.tabs a.on')].map(a => a.textContent.trim()),
     }));
     if (got.hash !== hash) issues.push({ kind: 'menu', hash, detail: `${width}x${height}: address changed to ${got.hash}` });
