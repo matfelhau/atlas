@@ -38,6 +38,13 @@ export function filterRows(rows, query) {
   });
 }
 
+// Radene søket treffer, hentet fra radene slik de er nå (kontrollene må vise gjeldende verdi).
+// Treff på et søkealias (bare i søket) viser raden som har innstillingen.
+export function searchHits(rows, query, alias = {}) {
+  const ids = new Set(filterRows(rows, query).map((r) => alias[r.id] || r.id));
+  return rows.filter((r) => ids.has(r.id) && !alias[r.id]);
+}
+
 // Antall treff per seksjon (for tallene i menyen).
 export function countBySection(rows) {
   const out = {};

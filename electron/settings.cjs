@@ -13,6 +13,9 @@ const { SETTINGS: STARTUP, LOGIN_KEY } = require('./startup.cjs');
 const { GAP_CHOICES, DEFAULT_GAP } = require('./sessionmerge.cjs');
 const { SETTINGS: TRACKRULES } = require('./trackrules.cjs');
 
+// Data freshness (spec 195): days before a number shows as Getting old.
+const FRESH_CHOICES = [1, 3, 7, 14];
+
 const DEFAULTS = {
   ...GALLERY.defaults,
   ...TRACKRULES.defaults, // sporingsregler: minste økt og stille-timeout (idé 206)
@@ -26,6 +29,7 @@ const DEFAULTS = {
   startPage: 'home',      // 'home' eller et spill-id: siden Atlas åpner på
   currency: 'NOK',        // valuta for Spending-sidene (bare visning, ingenting regnes om)
   mergeGap: DEFAULT_GAP,  // minutter: økter i samme spill med kortere pause enn dette blir én økt (0 = av)
+  freshDays: 3,           // Data freshness: dager før et tall vises som Getting old på Home
   dayRollover: 4,         // timen (0-23) da "i dag" starter; lagres nå, brukes av dagsvelgere etter hvert
   busyDay: '',            // Busy day: '' (av) eller lokal dag 'YYYY-MM-DD' bryteren ble slått på; er av igjen neste dag
   whatsNewSeen: '',       // What's new: siste endringslogg brukeren har åpnet ("versjon:antall"), styrer prikken i footeren
@@ -50,6 +54,7 @@ const VALID = {
   startPage: (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,40}$/.test(v),
   currency: (v) => CURRENCIES.includes(v),
   mergeGap: (v) => GAP_CHOICES.includes(v),
+  freshDays: (v) => FRESH_CHOICES.includes(v),
   dayRollover: (v) => Number.isInteger(v) && v >= 0 && v <= 23,
   keepRunning: (v) => typeof v === 'boolean',
   paused: (v) => typeof v === 'boolean',
@@ -90,4 +95,4 @@ function write(data, key, value) {
   return true;
 }
 
-module.exports = { read, write, valid, DEFAULTS, DENSITIES, CURRENCIES, GAP_CHOICES };
+module.exports = { read, write, valid, DEFAULTS, DENSITIES, CURRENCIES, GAP_CHOICES, FRESH_CHOICES };
