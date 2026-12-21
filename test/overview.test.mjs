@@ -4,6 +4,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { kpis, nextUp, jumpBack, pageKey, modeFor, withMode, withLast } from '../src/overview.js';
 import { menuFor } from '../src/workspace.js';
+import * as overview from '../src/overview.js';
+
+test('Quick access keeps unique owned pins first and fills four places in catalogue order', () => {
+  const characters = Object.freeze(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({ id })));
+  const owned = Object.freeze(['f', 'e', 'd', 'c', 'b', 'a']);
+  const pins = Object.freeze(['g', 'e', 'e', 'f', 'unknown']);
+  const result = overview.quickCharacters(characters, owned, pins);
+  assert.deepEqual(result, [characters[4], characters[5], characters[0], characters[1]]);
+});
+
+test('Quick access omits missing, duplicate and unowned characters without filling empty places', () => {
+  const a = { id: 'a' }, b = { id: 'b' };
+  assert.deepEqual(overview.quickCharacters([], ['a'], ['a']), []);
+  assert.deepEqual(overview.quickCharacters([a, b], [], ['a']), []);
+  assert.deepEqual(overview.quickCharacters([a, a, b], ['b', 'gone', 'a', 'a'], []), [a, b]);
+});
 
 const H = 3600e3, D = 24 * H;
 const now = new Date(2026, 11, 18, 12, 0).getTime();

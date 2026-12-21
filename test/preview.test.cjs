@@ -21,6 +21,17 @@ test('kopierer data fra offisiell Atlas første gang', () => {
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(prev, 'atlas-data.json'), 'utf8')), { sessions: [1], active: {} });
 });
 
+test('Preview needs its own screen reading choice', () => {
+  const stable = tmp(), prev = tmp();
+  const settings = require('../electron/settings.cjs');
+  const data = {};
+  settings.write(data, 'scanner', true);
+  fs.writeFileSync(path.join(stable, 'atlas-data.json'), JSON.stringify(data));
+  assert.equal(seedFromStable(stable, prev), true);
+  assert.equal(settings.read(JSON.parse(fs.readFileSync(path.join(prev, 'atlas-data.json')))).scanner, false);
+  assert.equal(settings.read(data).scanner, true);
+});
+
 test('overskriver aldri Preview sine egne data', () => {
   const stable = tmp();
   const prev = tmp();

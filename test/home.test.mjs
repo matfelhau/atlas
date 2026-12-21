@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Oslo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { statusLines, nextPatch, staminaStrip, gameOrder, gameRows, orderPending } from '../src/home.js';
+import { statusLines, nextPatch, staminaStrip, gameOrder, gameRows, orderPending, todayCards } from '../src/home.js';
 
 const now = new Date(2026, 11, 18, 12, 0).getTime();
 const resin = { name: 'Resin', max: 200, minutes: 8 };
@@ -10,6 +10,26 @@ const full = { id: 'g', name: 'Game G', short: 'G', stamina: resin,
   patches: { cycle: 42, known: [['7.3', '2026-12-16'], ['7.4', '2026-12-30']] },
   checklist: { reset: { hour: 4, utcOffset: 1 }, daily: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], weekly: [{ id: 'w', label: 'W' }] } };
 const bare = { id: 'b', name: 'Bare', short: 'B' };
+
+test('todayCards: empty library and custom game without art or time', () => {
+  assert.deepEqual(todayCards([], []), []);
+  const game = { id: 'custom', name: 'Custom game' };
+  const [card] = todayCards([game], []);
+  assert.equal(card.game, game);
+  assert.equal(card.ms, null);
+});
+
+test('todayCards: library order, hidden game omitted, lifetime total, zero and unknown', () => {
+  const games = ['z', 'a', 'hidden', 'c', 'd', 'e', 'f'].map((id) => ({ id, name: id, hidden: id === 'hidden' }));
+  const sessions = [
+    { game: 'a', start: 100, end: 100 }, { game: 'hidden', start: 1, end: 90 },
+    { game: 'z', start: 1, end: 51 }, { game: 'z', start: now, end: now + 10 },
+  ];
+  const cards = todayCards(games, sessions);
+  assert.deepEqual(cards.map(({ game, ms }) => [game.id, ms]), [
+    ['z', 60], ['a', 0], ['c', null], ['d', null], ['e', null], ['f', null],
+  ]);
+});
 
 test('no games gives no lines, also for bad state', () => {
   assert.deepEqual(statusLines({ games: [] }, now), []);

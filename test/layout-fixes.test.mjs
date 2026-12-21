@@ -5,7 +5,29 @@ import { render } from './helpers/render.mjs';
 import { countOf } from '../src/labels.js';
 
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+
+test('Today shelf is a single scrollable row with fading edges', () => {
+  assert.match(rule('.today-shelf'), /flex-wrap:\s*nowrap/);
+  assert.match(rule('.today-shelf'), /overflow-x:\s*auto/);
+  assert.match(css, /\.today-shelf[^{}]*\{[^}]*mask-image:/);
+});
 const rule = (sel) => css.match(new RegExp(`${sel.replace(/[.>+*:()]/g, '\\$&')}\\s*\\{([^}]+)\\}`))?.[1] || '';
+
+test('Today shelf: long names stay readable when the time needs its own line (#545)', async () => {
+  const names = ['Petit Planet', 'Hearthgrove Valley'];
+  const cards = names.map((name, i) => ({ game: { id: 'game-' + i, name }, ms: 111 * 3600000 + 44 * 60000 }));
+  const html = await render('../../src/pages/Home.jsx', { cards }, 'TodayShelf');
+  for (const name of names) {
+    assert.ok(html.includes(`<span class="label">${name}</span>`));
+    assert.ok(html.includes(`aria-label="${name}, 111h 44m played"`));
+  }
+  const label = rule('.today-shelf .label');
+  assert.doesNotMatch(label, /ellipsis|overflow:\s*(hidden|clip)/);
+  assert.match(label, /white-space:\s*normal/);
+  assert.match(label, /overflow-wrap:\s*anywhere/);
+  assert.match(rule('.today-shelf .game-meta'), /flex-wrap:\s*wrap/);
+  assert.match(rule('.today-shelf .game-row:focus-visible'), /outline:/);
+});
 
 test('countOf: singular for one, plural otherwise', () => {
   assert.equal(countOf(1, 'session'), '1 session');

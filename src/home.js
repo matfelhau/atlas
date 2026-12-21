@@ -60,7 +60,19 @@ export function headNote({ done, total, weeklyReset } = {}) {
 
 const STREAK_LINES = 2;
 
-const shownGames = (state, now) => (Array.isArray(state?.games) ? state.games : []).filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
+export const shownGames = (state, now) => (Array.isArray(state?.games) ? state.games : []).filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
+
+// Library order, independent of favourites. No session is different from a recorded zero.
+export function todayCards(games, sessions) {
+  const totals = new Map();
+  for (const { game, start, end } of sessions) {
+    totals.set(game, (totals.get(game) ?? 0) + (end - start));
+  }
+  return games
+    .filter((game) => !game.hidden)
+    .map((game) => ({ game, ms: totals.get(game.id) ?? null }));
+}
+
 // The round order Today starts from: the saved or default order without hidden or shelved games.
 export const todayOrder = (state, now = Date.now()) => roundOrder({ ...state, games: shownGames(state, now) }, now);
 

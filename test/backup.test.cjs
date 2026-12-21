@@ -13,6 +13,22 @@ const files = (dir) => { try { return fs.readdirSync(path.join(dir, Backup.DIR))
 const at = (d, h = 12, m = 0) => new Date(2026, 11, d, h, m).getTime(); // lokal tid, desember 2026
 const DATA = { version: 1, sessions: [{ game: 'genshin', start: 1, end: 2 }], owned: { genshin: ['furina'] } };
 
+test('restoring a backup cannot re-enable screen reading', (t) => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const settings = require('../electron/settings.cjs');
+  const data = structuredClone(DATA);
+  settings.write(data, 'scanner', true);
+  write(dir, 'atlas-data.json', data);
+  const name = Backup.create(dir, 'manual', { at: at(18) });
+  assert.equal(settings.read(Backup.latest(dir).data).scanner, false);
+  write(dir, 'atlas-data.json', DATA);
+  assert.ok(Backup.restore(dir, name, { at: at(19) }));
+  const result = read(dir, 'atlas-data.json');
+  assert.equal(settings.read(result).scanner, false);
+  assert.deepEqual(result.owned, DATA.owned);
+});
+
 test('fileName and parseName round-trip for every kind', () => {
   for (const kind of Object.keys(Backup.KEEP)) {
     const name = Backup.fileName(kind, at(18, 2, 5));
