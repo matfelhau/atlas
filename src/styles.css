@@ -466,7 +466,8 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .stack i { display: block; min-height: 1px; }
 .col.hover .stack, .col.now .stack { opacity: 1; }
 .b.none.future { background: transparent; border-top: 2px dashed var(--raised); }
-.week .widget { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* .week is the This week wrapper, not the Week grid (.home-grid.week). */
+.week:not(.home-grid) .widget:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .endgame .widget + .widget, .endgame + .endgame { margin-top: 12px; }
 /* Felles grunnstil: navn til venstre, verdi til høyre. Sidene over/under justerer bare detaljer. */
 /* Felles rad: tekst til venstre, verdi/chip/knapp til høyre (docs/DESIGN.md §4). Ikke stil den på nytt per side. */
@@ -486,7 +487,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .faded img { filter: grayscale(1); }
 .endgame .widget p { margin: 6px 0; font-size: 13px; }
 .next-cycle { margin-top: 12px; }
-.week .legend { background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 0 16px 14px; margin-top: -1px; }
+.week:not(.home-grid) .legend { background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 0 16px 14px; margin-top: -1px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted); }
 .legend b { color: var(--text); margin-left: 6px; font-variant-numeric: tabular-nums; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
@@ -591,6 +592,13 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .kpis { margin: 0 0 16px; }
 .kpis .chip { margin-top: 6px; max-width: 100%; white-space: normal; }
 .games.compact { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 16px; }
+.games.compact.cols-1 { grid-template-columns: minmax(0, 1fr); }
+.games.compact.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.games.compact.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .games.compact.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Size S and M on Week: never narrower cards than a picture and a readable name, so use fewer columns (#577). */
+.hw:not(.s3) > .games.compact.cols-2 { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(280px, calc(50% - 8px))), 1fr)); }
+.hw:not(.s3) > .games.compact.cols-3 { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(280px, calc((100% - 32px) / 3))), 1fr)); }
 .game-row { display: grid; grid-template-columns: 136px 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; transition: border-color .15s, transform .15s; }
 .game-row:hover { border-color: var(--line-hover); transform: translateY(-2px); }
 .game-thumb { position: relative; overflow: hidden; min-height: 100px; border-right: 2px solid var(--accent); background: var(--raised); }
@@ -602,7 +610,8 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .game-row .game-meta { margin-top: 0; gap: 10px; font-size: 12px; white-space: nowrap; }
 .game-row .game-meta + .game-meta { margin-top: 2px; }
 .game-row .game-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.game-row .game-name .short { display: none; }
+.games.compact .game-meta:first-child { align-items: flex-start; }
+.games.compact .game-name { min-width: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; align-items: end; height: 34px; margin-top: 10px; }
 .mini i { display: block; border-radius: 2px; background: color-mix(in srgb, var(--accent) 75%, transparent); }
 .mini i.now { background: var(--accent); }
@@ -620,8 +629,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 }
 @media (max-width: 1000px) {
   .game-row { grid-template-columns: 88px 1fr; }
-  .game-row .week-txt, .game-row .game-name .long { display: none; }
-  .game-row .game-name .short { display: inline; }
+  .game-row .week-txt { display: none; }
 }
 
 /* ---------- karakterside (#/game/genshin/characters/<id>) ---------- */
@@ -1471,6 +1479,13 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .hw.s3 { grid-column: span 3; }
 .hw > .widget, .hw > a.widget { margin-bottom: 0; height: 100%; }
 .hw > .kpis, .hw > .games { margin: 0; }
+/* Home › Week: widgets on a row are equally tall, also under the Edit layout toolbar. */
+.home-grid.week { align-items: stretch; }
+.home-grid.week .hw:not(:empty) { display: flex; flex-direction: column; }
+.home-grid.week .hw > .widget { flex: 1; height: auto; }
+/* This week is a chart and a legend in a wrapper: without Next cycle below it, the legend fills the row. */
+.home-grid.week .hw > .week:last-child { flex: 1; display: flex; flex-direction: column; }
+.home-grid.week .hw > .week:last-child > :last-child { flex: 1; }
 .home-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .home-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
 .home-cols.one { grid-template-columns: minmax(0, 1fr); }
@@ -1489,6 +1504,7 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 @media (max-width: 1100px) {
   .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hw.s3 { grid-column: span 2; }
+  .home-grid.week .hw.s2 + .hw.s1 { grid-column: span 2; }
   .home-cols { grid-template-columns: minmax(0, 1fr); }
 }
 

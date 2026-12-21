@@ -2,7 +2,7 @@
 process.env.TZ = 'Europe/Oslo';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { statusLines, nextPatch, staminaStrip, gameOrder, gameRows, orderPending, todayCards, widgetState, slimHint } from '../src/home.js';
+import { statusLines, nextPatch, staminaStrip, gameOrder, gameRows, orderPending, todayCards, weekGameCols, widgetState, slimHint } from '../src/home.js';
 
 test('only empty pins, recents and an empty or unread visit get slim hints', () => {
   for (const id of ['pins', 'recents']) {
@@ -458,6 +458,11 @@ test('orderPending: false when fresh, true after a toggle on the old order, fals
   assert.equal(orderPending(st(['c']), order, now), true);
   assert.equal(orderPending(st(['a']), order, now), false);
   assert.equal(orderPending(st(['c']), gameOrder(st(['c']), now), now), false);
+});
+
+test('weekGameCols: card columns follow the number of games (spec 221)', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(weekGameCols), [0, 1, 2, 3, 2, 3, 3, 3]);
+  for (const bad of [undefined, -1, 2.5]) assert.equal(weekGameCols(bad), 0);
 });
 
 test('an old stamina number shows when it was seen and no "Full" (spec 195, M32)', () => {

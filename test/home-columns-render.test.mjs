@@ -51,6 +51,26 @@ test('Week keeps the grid and S, M, L', async () => {
   assert.equal(classes(html).has('home-cols'), false);
 });
 
+test('Week grid carries the week class, also in Edit layout (spec 221)', async () => {
+  const week = (editing) => render(page, { tab: 'week', layout: L.defaultLayout('week'), items: stub, editing, onChange() {} });
+  assert.match(await week(false), /class="home-grid week"/);
+  assert.match(await week(true), /class="home-grid week editing"/);
+});
+
+test('styles: week cells stretch without showing empty widgets', () => {
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /^\.home-grid\.week \{ align-items: stretch; \}$/m);
+  assert.match(css, /^\.home-grid\.week \.hw:not\(:empty\) \{ display: flex; flex-direction: column; \}$/m);
+  assert.match(css, /^  \.home-grid\.week \.hw\.s2 \+ \.hw\.s1 \{ grid-column: span 2; \}$/m);
+});
+
+test('styles: rules for the This week wrapper do not hit the Week grid, and the wrapper fills its row', () => {
+  const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /^\.week \./m);
+  assert.match(css, /^\.week:not\(\.home-grid\) \.widget:not\(:last-child\) \{/m);
+  assert.match(css, /^\.home-grid\.week \.hw > \.week:last-child \{ flex: 1;/m);
+});
+
 test('styles: no order property in column rules', () => {
   const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
   for (const m of css.matchAll(/([^{}]*)\{([^}]*)\}/g)) {
