@@ -5,6 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+const moduleSpecifier = url => JSON.stringify(url.href);
+
+test('fixture imports quote checkout URLs containing an apostrophe', () => {
+  const url = new URL("file:///O'Brien/Atlas QA/scripts/qa/lib.mjs");
+  assert.equal(moduleSpecifier(url), `"file:///O'Brien/Atlas%20QA/scripts/qa/lib.mjs"`);
+});
+
 // Run the unmodified CLI in a disposable project. Only the fake Playwright
 // package is present there, even if the CLI exits before the first launch.
 function run(t, args, scenario = '', status = 0) {
@@ -18,9 +25,9 @@ function run(t, args, scenario = '', status = 0) {
   const source = name => new URL('../scripts/qa/' + name, import.meta.url);
   for (const name of ['run.mjs', 'budget.json', 'page-info.mjs'])
     write('scripts/qa/' + name, fs.readFileSync(source(name)));
-  write('scripts/qa/lib.mjs', `export * from '${source('lib.mjs').href}'`);
+  write('scripts/qa/lib.mjs', `export * from ${moduleSpecifier(source('lib.mjs'))}`);
   write('scripts/qa/navigation.mjs', `
-    export { qaRoot } from '${source('navigation.mjs').href}';
+    export { qaRoot } from ${moduleSpecifier(source('navigation.mjs'))};
     export const clickRail = page => page.trace('rail');
     export const checkSelectionAcrossResize = () => [];
   `);
