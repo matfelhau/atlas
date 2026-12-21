@@ -1,0 +1,22 @@
+{
+  "settings": {
+    "homeLayout": {
+      "today": [
+        { "id": "streak-warning", "size": "L", "hidden": false },
+        { "id": "welcome", "size": "L", "hidden": false },
+        { "id": "round", "size": "M", "hidden": false },
+        { "id": "since", "size": "M", "hidden": false },
+        { "id": "next24", "size": "S", "hidden": false },
+        { "id": "pins", "size": "M", "hidden": false },
+        { "id": "recents", "size": "M", "hidden": false },
+        { "id": "favourites", "size": "S", "hidden": false },
+        { "id": "status", "size": "L", "hidden": false },
+        { "id": "checklist", "size": "L", "hidden": false },
+        { "id": "checkin", "size": "L", "hidden": false },
+        { "id": "coming", "size": "S", "hidden": false },
+        { "id": "rewards", "size": "S", "hidden": true },
+        { "id": "calendar", "size": "S", "hidden": false }
+      ]
+    }
+  }
+}

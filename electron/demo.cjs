@@ -689,6 +689,7 @@ module.exports.events = (now = Date.now()) => {
     claimed: [],
     rewards: {},
     deadlines: {
+      'demo-a': { name: 'Demo event A', end: t + 2 * day, claim: t + 5 * day },
       'demo-b': { name: 'Demo event B', end: t - day, claim: t + 3 * day },
       'demo-c': { name: 'Demo event C', end: t - day, shop: t + 5 * day },
     },
@@ -1044,6 +1045,9 @@ module.exports.customSessions = (now = Date.now()) => {
   });
 };
 // Øktene vinduet ser: demoøktene til demospillet legges bare til når alt annet også er demo (eller tomt).
+// Øktene vinduet og forhåndsvisningen av sporingsreglene ser (spec 206): egne økter vinner, demo bare når ingen er lagret. Aldri blandet.
+module.exports.viewSessions = (data, demoOn, samples, builds, showDemoGame, gameIds, now = Date.now()) =>
+  module.exports.visibleSessions(module.exports.activity(data, demoOn, samples, builds).sessions, showDemoGame, now).filter((x) => gameIds.has(x.game));
 // Ekte økter og demoøkter blandes aldri, ellers teller demo med i personlige totaler.
 module.exports.visibleSessions = (actSessions, showDemoGame, now = Date.now()) => {
   const list = Array.isArray(actSessions) ? actSessions : [];
@@ -1116,6 +1120,23 @@ module.exports.INSTALLED = {
   ],
   sources: ['steam', 'epic', 'hoyoplay'],
   partial: false,
+};
+
+// Demo: one idle stretch of 20 to 40 minutes on three demo sessions from the last 30 days. Held in memory only
+// (keyed like the saved `idle` key), so the Tracking rules preview has something to show. Only sessions long enough to hold it.
+module.exports.idle = (sessions, now = Date.now()) => {
+  const MIN = 60_000;
+  const from = now - 30 * 24 * H;
+  const long = (Array.isArray(sessions) ? sessions : [])
+    .filter((s) => s?.demo && s.start >= from && s.start <= now && s.end - s.start >= 50 * MIN)
+    .sort((a, b) => b.start - a.start)
+    .slice(0, 3);
+  const out = {};
+  long.forEach((s, i) => {
+    const start = s.start + 5 * MIN;
+    out[`${s.game}:${s.start}`] = [{ from: start, to: start + (20 + i * 10) * MIN }];
+  });
+  return out;
 };
 
 // SHOT mode only (spec 207): a sample Genshin banner list where the first sample wishlist character starts 14 days after now.

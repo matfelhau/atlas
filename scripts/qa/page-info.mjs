@@ -62,6 +62,8 @@ export function readPage({ document, location, getComputedStyle } = globalThis) 
       }
       return { panels, clipped: clipped.slice(0, 8) };
     })(),
+    // Event reward rows (spec 219): each must stay at most EVENT_ROW_MAX_PX high.
+    eventRows: [...main.querySelectorAll('.event-row.evr')].map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10).filter((h) => h > 0),
     brokenImages: [...document.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth === 0 && i.getAttribute('src')).map((i) => i.getAttribute('src')),
     links: [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute('href')),
   };

@@ -9,6 +9,7 @@ import { readPage } from './page-info.mjs';
 import { capture, gallery, openGallery } from './gallery.mjs';
 import { qaRoot, clickRail, checkSelectionAcrossResize } from './navigation.mjs';
 import { checkCollection } from './collection.mjs';
+import { checkTodayFocus, profile as todayProfile } from './today-focus.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -83,6 +84,34 @@ async function smallShot(page, dir) {
   await page.setViewportSize({ width: BASE_WIDTH, height: 800 });
 }
 
+// Spec 214: with every widget of one column hidden, the other column spans the full width (side empty, then main empty).
+async function oneColumnCheck(page, hash) {
+  const out = [];
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go(page, hash);
+  for (const [empty, keep] of [['side', 'main'], ['main', 'side']]) {
+    await page.locator('.head-actions').getByRole('button', { name: 'Edit layout', exact: true }).click();
+    for (let n = 0; n < 30; n++) {
+      const hide = page.locator(`.home-col.${empty} .hw-bar button[aria-label^="Hide"]`).first();
+      if (!await hide.count()) break;
+      await hide.click();
+    }
+    await page.locator('.head-actions').getByRole('button', { name: 'Done', exact: true }).click();
+    await page.waitForTimeout(300);
+    const m = await page.evaluate((k) => {
+      const box = document.querySelector('.home-cols'); const col = document.querySelector(`.home-col.${k}`);
+      return box && col ? { one: box.classList.contains('one'), box: box.getBoundingClientRect().width, col: col.getBoundingClientRect().width } : null;
+    }, keep);
+    if (!m || !m.one || Math.abs(m.box - m.col) > 1) out.push({ kind: 'one-column', hash, detail: `${empty} column empty: ${keep} column is ${m?.col}px of ${m?.box}px (one=${m?.one})` });
+    await page.locator('.head-actions').getByRole('button', { name: 'Edit layout', exact: true }).click();
+    await page.locator('.head-actions').getByRole('button', { name: 'Reset to default', exact: true }).click();
+    await page.locator('.head-actions').getByRole('button', { name: 'Done', exact: true }).click();
+    await page.waitForTimeout(300);
+  }
+  await page.setViewportSize({ width: BASE_WIDTH, height: 800 });
+  return out;
+}
+
 // Samme side i andre vindusbredder: bare oppsettet måles (overlapp, kutt, klemt tekst, sidelengs rulling).
 async function widthIssues(page, hash, found) {
   const out = [];
@@ -109,6 +138,7 @@ async function crawl({ page, errors }, { shots, widths, archive } = {}) {
     if (shots) await page.screenshot({ path: path.join(shots, `${shotName(hash)}.png`) });
     if (shots && hash === '#/') { await smallShot(page, shots); await busyShot(page, shots); }
     if (widths) issues.push(...await widthIssues(page, hash, here));
+    if (widths && hash === '#/') issues.push(...await oneColumnCheck(page, hash));
     queue.push(...nextRoutes(info.links, seen, queued));
     // Sider som nås med en knapp, ikke en lenke (crawleren følger bare lenker).
     if (hash === '#/') queue.push(...nextRoutes(EXTRA_ROUTES, seen, queued));
@@ -194,6 +224,15 @@ if (want('--smoke') || want('--perf') || want('--a11y') || shots) {
   }
   if (want('--a11y')) section('Accessibility (contrast and keyboard, report only)', await a11y(s.page), false);
   await s.app.close();
+}
+
+if (want('--smoke')) {
+  const s = await launch({ data: todayProfile });
+  try {
+    section('Today keyboard focus across resize', [...await checkTodayFocus(s.page), ...await logged(s.page)], true);
+  } finally {
+    await s.app.close();
+  }
 }
 
 if (want('--first-run')) {

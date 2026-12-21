@@ -3,6 +3,7 @@ import { summary, format, fullAt, num, reserveSummary, reserveFullAt, reserveVal
 import { overview } from './checklist.js';
 import { gameEvents, startOfDay } from './time.js';
 import { effective, visible } from './shelf.js';
+import { railOrder } from './pins.js';
 import { homePart } from './dailyRead.js';
 import { doNow } from './doNow.js';
 import { streakWarnings } from './today.js';
@@ -59,7 +60,19 @@ export function headNote({ done, total, weeklyReset } = {}) {
 
 const STREAK_LINES = 2;
 
-const shownGames = (state, now) => (Array.isArray(state?.games) ? state.games : []).filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
+export const shownGames = (state, now) => (Array.isArray(state?.games) ? state.games : []).filter((g) => visible(effective(state?.shelf?.[g.id], g, state?.sessions, now)));
+
+// Library order, independent of favourites. No session is different from a recorded zero.
+export function todayCards(games, sessions) {
+  const totals = new Map();
+  for (const { game, start, end } of sessions) {
+    totals.set(game, (totals.get(game) ?? 0) + (end - start));
+  }
+  return games
+    .filter((game) => !game.hidden)
+    .map((game) => ({ game, ms: totals.get(game.id) ?? null }));
+}
+
 // The round order Today starts from: the saved or default order without hidden or shelved games.
 export const todayOrder = (state, now = Date.now()) => roundOrder({ ...state, games: shownGames(state, now) }, now);
 
@@ -159,6 +172,31 @@ export function todayList(state, mods = {}, now = Date.now(), details = {}, { ma
     doFirst, games: columns, streaks,
     round: { active, over, blockers: live.blockers, startable: !active && roundOrder(vs, now).length > 0, summary: over ? summaryText(round) : null },
   };
+}
+
+// Spill-id-ene fra statusLines i rekkefølgen som railen bruker: favoritter først, så resten.
+export function gameOrder(state, now = Date.now()) {
+  const shown = new Set(statusLines(state, now).map((l) => l.game.id));
+  return railOrder((Array.isArray(state?.games) ? state.games : []).filter((g) => shown.has(g.id)), state?.pins?.favourites).map((g) => g.id);
+}
+
+// statusLines med favourite lagt til, sortert etter plassen i order. Ukjente id-er kommer sist i spillrekkefølge.
+// order = null betyr gameOrder(state, now). Rekkefølgen kan fryses av kalleren (Maya M52).
+export function gameRows(state, now = Date.now(), order = null) {
+  const ord = Array.isArray(order) ? order : gameOrder(state, now);
+  const favs = Array.isArray(state?.pins?.favourites) ? state.pins.favourites : [];
+  const rank = (id) => { const i = ord.indexOf(id); return i < 0 ? ord.length : i; };
+  return statusLines(state, now)
+    .map((l, i) => ({ l, i }))
+    .sort((a, b) => rank(a.l.game.id) - rank(b.l.game.id) || a.i - b.i)
+    .map(({ l }) => ({ ...l, favourite: favs.includes(l.game.id) }));
+}
+
+// Sant når raden ikke lenger står i favorittrekkefølgen.
+export function orderPending(state, order, now = Date.now()) {
+  const shown = gameRows(state, now, order).map((r) => r.game.id);
+  const fresh = gameOrder(state, now);
+  return shown.length !== fresh.length || shown.some((id, i) => id !== fresh[i]);
 }
 
 // Stamina-stripen øverst på Home (spec 220): ett kort per synlig spill med stamina, i spillrekkefølge.

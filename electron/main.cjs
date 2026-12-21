@@ -1,4 +1,4 @@
-const { app, session, BrowserWindow, Tray, globalShortcut, Menu, ipcMain, nativeImage, shell, Notification, dialog, net, desktopCapturer, screen } = require('electron');
+const { app, powerMonitor, session, BrowserWindow, Tray, globalShortcut, Menu, ipcMain, nativeImage, shell, Notification, dialog, net, desktopCapturer, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { registerGallery } = require('./gallery-ipc.cjs');
@@ -35,6 +35,7 @@ const { applyObtained } = require('./obtained.cjs');
 const { applyPulls } = require('./pulls.cjs');
 const { applyJournal } = require('./journal.cjs');
 const Away = require('./away.cjs');
+const TrackRules = require('./trackrules.cjs');
 const { applyVersionNote } = require('./versionNotes.cjs');
 const Teams = require('./teams.cjs');
 const Loadouts = require('./loadouts.cjs');
@@ -121,6 +122,7 @@ let round = null; // Daily round (idé 147): bare i minnet, borte etter omstart 
 let progressPreview = null;
 const areasPreview = {}; // demo districts per game after a transient remove (#71)
 let demoSessions = null;
+let demoIdle = null; // demo.idle(demoSessions), bare i minnet
 let storyEdited = false;
 let updater = null;
 let banners = null;
@@ -173,19 +175,31 @@ function rebuildGames() {
   games = [...builtIn.map((g) => Servers.withServer(g, chosen)), ...CustomGames.cleanCustomGames(store.data.customGames, builtIn).map(CustomGames.toGame)];
 }
 
-function state() {
-  const s = settings.read(store.data);
+// Økter før reglene (spec 206): lagrede økter, eller demoøkter i minnet. Delt av state() og forhåndsvisningen av sporingsreglene.
+function rawSessions(s) {
   if (s.demo && !demoSessions) demoSessions = demo();
-  const useDemo = s.demo;
   const builds = Builds.builds(s, scanner, store.data.owned);
   const stored = CustomGames.cleanCustomGames(store.data.customGames, builtIn);
-  const customGames = demo.customGamesView(stored, useDemo, store.data);
+  const customGames = demo.customGamesView(stored, s.demo, store.data);
   const showDemoGame = customGames.some((g) => g.demo);
   const shown = showDemoGame ? [...games, ...customGames.map(CustomGames.toGame)] : games; // demospillet bare i minnet
-  const act = demo.activity(store.data, useDemo, demoSessions, builds);
+  const act = demo.activity(store.data, s.demo, demoSessions, builds);
+  const sessions = demo.viewSessions(store.data, s.demo, demoSessions, builds, showDemoGame, new Set(shown.map((g) => g.id)));
+  return { builds, customGames, showDemoGame, shown, act, sessions };
+}
+
+// Stille strekk som hører til øktene vinduet ser: demostrekk for demoøkter, lagrede for ekte. Aldri blandet.
+function idleFor(sessions) {
+  if (sessions.some((x) => x.demo)) return demoIdle = demoIdle || demo.idle(demoSessions || []);
+  return TrackRules.cleanIdle(store.data.idle, store.data.sessions);
+}
+const rulesOf = (s) => ({ mergeGap: s.mergeGap, minSession: s.minSession, idleTimeout: s.idleTimeout });
+
+function state() {
+  const s = settings.read(store.data);
+  const useDemo = s.demo;
+  const { builds, customGames, showDemoGame, shown, act, sessions } = rawSessions(s);
   const { owned, sampleOwned = [] } = act;
-  const ids = new Set(shown.map((g) => g.id));
-  const sessions = demo.visibleSessions(act.sessions, showDemoGame).filter((x) => ids.has(x.game));
   const { plan, wishlist } = demo.withDemoLists(store.data, useDemo); // bare i minnet, se stripDemo* under
   const savingsSrc = demo.savingsSources(store.data, useDemo, Date.now(), builds); // delt med testene (demo.savingsSources)
   const dd = demo.withDemoData(store.data, useDemo, Date.now(), builds); // demo-lag, -historikk, -artefakt og -kjøp, bare i minnet
@@ -200,7 +214,7 @@ function state() {
     customGames, // [{ id, name, process, template, accent, added, source, demo? }]
     // Økter med kort pause mellom vises som én (bare visning; lagrede økter endres ikke her).
     // Korrigert spilletid (away.cjs) kuttes ut først, så dag, uke, rekorder og Wrapped følger med.
-    sessions: SessionMerge.mergeSessions(Away.cutSessions(sessions, away), SessionMerge.gapMs(s.mergeGap)),
+    sessions: TrackRules.applyRules(sessions, { away, idle: idleFor(sessions), journal: store.data.journal, rules: rulesOf(s) }), // spec 206: korrigert spilletid og stille tid ut, så sammenslåing, så minstelengde
     away, // korrigert spilletid: { 'spill:start': [{ from, to }] }, bare ekte økter
     owned, sampleOwned,
     ranks: Ranks.read(dd.ranks ?? store.data.ranks, games),
@@ -305,11 +319,12 @@ const scannerYields = () => preview.yieldsScanner(app.getVersion(), tracker?.nam
 
 // Bilde av hver skjerm i full oppløsning, som BGRA-piksler. Brukes bare av skanneren, bare
 // mens Genshin kjører, og bildene lagres aldri.
-async function captureScreens() {
+async function captureScreens(isCurrent) {
   const displays = screen.getAllDisplays();
   const width = Math.max(...displays.map((d) => Math.round(d.size.width * d.scaleFactor)));
   const height = Math.max(...displays.map((d) => Math.round(d.size.height * d.scaleFactor)));
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width, height } });
+  if (!isCurrent()) return [];
   return sources.map((s) => s.thumbnail).filter((t) => !t.isEmpty()).map((t) => ({ ...t.getSize(), bgra: t.toBitmap() }));
 }
 
@@ -326,8 +341,9 @@ function tickDaily(read, now) {
   return true;
 }
 // Collections (idea 70): bare vinduet til spillet, aldri hele skjermen. Gir ett bilde som BGRA, eller null uten vindu med nøyaktig dette navnet.
-async function captureWindow(title) {
+async function captureWindow(title, isCurrent) {
   const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 3840, height: 2160 } });
+  if (!isCurrent()) return null;
   const src = sources.find((s) => s.name === title && !s.thumbnail.isEmpty());
   return src ? { ...src.thumbnail.getSize(), bgra: src.thumbnail.toBitmap() } : null;
 }
@@ -661,6 +677,21 @@ function change(key, value) {
     // Demospillet finnes bare i minnet: innstillinger for det lagres aldri, ellers arves de av et ekte spill med samme id.
     if (key === 'disabledGames' && Array.isArray(value)) value = GameIds.cleanDisabledGames(value, demo.CUSTOM_GAMES.map((g) => g.id), CustomGames.cleanCustomGames(store.data.customGames, builtIn));
     if (!settings.write(store.data, key, value)) return;
+    if (key === 'scanner' && !value) {
+      for (const s of Object.values(scanners)) s.cancelPending();
+      // A restart before the next autosave must not reinstate the previous opt-in.
+      try {
+        store.flush();
+      } catch {
+        store.save(); // flush cleared any pending write, including unrelated changes.
+        push();
+        dialog.showErrorBox('Could not save screen reading settings',
+          'Screen reading is off now. Atlas will retry saving. If you restart before it saves, screen reading may turn back on.');
+        return false;
+      }
+      push();
+      return true;
+    }
     // Start minimised endrer argumentene til en allerede slått på oppstart.
     if (key === 'gameServers') rebuildGames();
     if (key === 'startMinimised') applyLogin(app.getLoginItemSettings().openAtLogin, value);
@@ -1050,9 +1081,13 @@ ipcMain.handle('read-dex', async (_e, gameId) => {
   if (!tracker?.running.has(gameId)) return fail(`${game.name} is not running.`);
   if (!scanner) return fail('The scanner is not available.');
   if (scanner.busy) return fail('The scanner is busy. Try again in a moment.');
-  const frame = await captureWindow(c.window);
+  const session = scanner.session;
+  const isCurrent = () => session === scanner.session;
+  const frame = await captureWindow(c.window, isCurrent);
+  if (!isCurrent()) return fail('Screen reading cancelled.');
   if (!frame) return fail('Could not find the game window.');
   const read = await scanner.once('dexHome', frame);
+  if (!isCurrent()) return fail('Screen reading cancelled.');
   if (!read) return fail('The scanner is busy. Try again in a moment.');
   const out = Dex.applyRead(store.data.dex, game, ScanHud.parseDexHome(read.text, read.words, c.categories), Date.now());
   if (!out) return fail('Could not read this screen.');
@@ -1493,6 +1528,15 @@ ipcMain.handle('restore-backup', async (_e, name, opts) => {
   app.exit(0);
   return true;
 });
+// Sporingsregler (spec 206): hva reglene gjør med de siste 30 dagene. Bare lesing; null for et ugyldig utkast.
+ipcMain.handle('track-rules-preview', (_e, draft) => {
+  const keys = ['mergeGap', 'minSession', 'idleTimeout'];
+  if (!draft || typeof draft !== 'object' || !keys.every((k) => settings.valid(k, draft[k]))) return null;
+  const s = settings.read(store.data);
+  const { sessions } = rawSessions(s);
+  const clean = Object.fromEntries(keys.map((k) => [k, draft[k]]));
+  return TrackRules.preview(sessions, { away: Away.cleanAway(store.data.away, store.data.sessions), idle: idleFor(sessions), journal: store.data.journal }, rulesOf(s), clean, Date.now());
+});
 ipcMain.handle('clear-history', async () => {
   const r = await dialog.showMessageBox(win, {
     type: 'warning',
@@ -1506,6 +1550,7 @@ ipcMain.handle('clear-history', async () => {
   if (r.response !== 1) return false;
   store.data.sessions = [];
   store.data.away = {};
+  store.data.idle = {};
   store.flush();
   push();
   return true;
@@ -1524,7 +1569,7 @@ async function screenshots() {
     await win.webContents.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     fs.writeFileSync(path.join(out, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
-  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['gear-history', '#/game/genshin/gear/history'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['collections', '#/game/petit-planet/collections'], ['select', '#/game/genshin/characters/select'], ['season-board', '#/game/petit-planet/board'], ['restore-preview', '#/settings/data/restore'], ['settings-storage', '#/settings/data/storage'], ['settings-resets', '#/settings/games/resets'], ['pair-hsr', '#/game/hsr/pulls/pair'], ['tray', '#/tray'], ['menu-icons', '#/game/genshin/endgame'], ['menu-icons-life', '#/game/petit-planet']];
+  const routes = [['livestream', '#/game/genshin/versions/livestream'], ['home', '#/'], ['game', '#/game/genshin'], ['characters', '#/game/genshin/characters'], ['character', '#/game/genshin/characters/raiden-shogun'], ['banners', '#/game/genshin/banners'], ['hsr', '#/game/hsr'], ['petit-planet', '#/game/petit-planet'], ['nte', '#/game/nte'], ['exploration', '#/game/nte/exploration'], ['settings', '#/settings'], ['settings-interface', '#/settings/interface'], ['settings-tracking', '#/settings/tracking'], ['wrapped', '#/insights/wrapped'], ['insights', '#/insights/report'], ['insights-compare', '#/insights/compare'], ['records', '#/records'], ['hall-of-fame', '#/game/genshin/hall-of-fame'], ['records-hof', '#/records/hall-of-fame'], ['records-played', '#/records/played'], ['goals', '#/game/genshin/plan/goals'], ['goals-hsr', '#/game/hsr/plan/goals'], ['goals-new', '#/game/genshin/plan/goals/new'], ['profile', '#/profile'], ['collection', '#/game/genshin/collection'], ['settings-data', '#/settings/data'], ['endgame', '#/game/genshin/endgame'], ['shared-farming', '#/game/genshin/plan/sources'], ['odds', '#/game/genshin/pulls/odds'], ['odds-hsr', '#/game/hsr/pulls/odds'], ['update-day', '#/game/genshin/versions/update'], ['versions', '#/game/genshin/versions/timeline'], ['recap', '#/game/genshin/versions/recap'], ['spending', '#/game/genshin/pulls/spending'], ['session-plan', '#/game/genshin/journal/plan'], ['gear', '#/game/genshin/gear/artifacts'], ['gear-history', '#/game/genshin/gear/history'], ['savings', '#/game/genshin/pulls/savings'], ['prep', '#/game/genshin/plan/prep'], ['plan-upgrades', '#/game/genshin/plan/upgrades'], ['teams', '#/game/genshin/teams'], ['waste', '#/game/genshin/plan/waste'], ['today', '#/game/genshin/today'], ['scanner', '#/game/genshin/scanner/health'], ['scanner-activity', '#/game/genshin/scanner/activity'], ['scanner-review', '#/game/genshin/scanner/review'], ['character-history', '#/game/genshin/characters/mualani/history'], ['scan-status', '#/game/genshin/characters/scan-status'], ['friendship', '#/game/genshin/characters/friendship'], ['roster-gaps', '#/game/genshin/characters/gaps'], ['patch-changes', '#/game/genshin/characters/patch-changes'], ['shelf', '#/home/week'], ['bag', '#/game/genshin/plan/bag'], ['shift', '#/insights/shift'], ['first30', '#/insights/first30'], ['welcome', '#/'], ['home-journal', '#/game/petit-planet/home-journal'], ['collections', '#/game/petit-planet/collections'], ['select', '#/game/genshin/characters/select'], ['season-board', '#/game/petit-planet/board'], ['restore-preview', '#/settings/data/restore'], ['settings-storage', '#/settings/data/storage'], ['settings-resets', '#/settings/games/resets'], ['pair-hsr', '#/game/hsr/pulls/pair'], ['tray', '#/tray'], ['menu-icons', '#/game/genshin/endgame'], ['menu-icons-life', '#/game/petit-planet']];
   routes.push(['your-games', '#/settings/games'], ['custom-game', '#/game/u-hearthgrove-valley']);
   routes.push(['timeline', '#/insights/timeline']);
   routes.push(['roadmap', '#/insights/roadmap']);
@@ -1616,7 +1661,7 @@ app.whenReady().then(() => {
     const s = settings.read(store.data);
     return s.paused || s.disabledGames.includes(id);
   };
-  tracker = new Tracker(store, games, push, skip);
+  tracker = new Tracker(store, games, push, skip, () => powerMonitor.getSystemIdleTime());
   tracker.onTick = (running) => { const next = Round.tick(round, running, Date.now()); if (next !== round) { round = next; push(); } };
   tracker.start();
   notifyTimer = setInterval(notifyTick, 30_000);

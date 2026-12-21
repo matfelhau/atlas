@@ -79,6 +79,7 @@ contextBridge.exposeInMainWorld('atlas', {
   importText: (text, name) => ipcRenderer.invoke('import-text', text, name),
   importCancel: () => ipcRenderer.invoke('import-cancel'),
   importApply: (opts) => ipcRenderer.invoke('import-apply', opts),
+  trackRulesPreview: (draft) => ipcRenderer.invoke('track-rules-preview', draft),
   clearHistory: () => ipcRenderer.invoke('clear-history'),
   setManual: (id, values) => ipcRenderer.invoke('set-manual', id, values),
   scanTest: (gameId) => ipcRenderer.invoke('scan-test', gameId),

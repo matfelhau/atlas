@@ -260,7 +260,7 @@ test('resources: a game without the config has reserve null', () => {
 
 test('wishlist target chip: red only when pulls are really missing', async () => {
   const { targetChip } = await import('../src/account.js');
-  assert.deepEqual(targetChip({ name: 'Neuvillette', status: 'short', short: 12 }), ['down', 'Short by 12']);
+  assert.deepEqual(targetChip({ name: 'Neuvillette', status: 'short', short: 12 }), ['strong', 'Short by 12']);
   // Mangler nå, men inntekten fram til neste patch dekker det: ikke "Short by 0" i rødt.
   assert.deepEqual(targetChip({ name: 'Neuvillette', status: 'short', short: 0 }), ['up', 'Covered by next patch']);
   assert.deepEqual(targetChip({ status: 'covered', short: 0 }), ['up', 'Covered']);

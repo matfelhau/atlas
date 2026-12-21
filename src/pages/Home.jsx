@@ -2,7 +2,7 @@ import { rows as passRows, MAX_LEFT } from '../passes.js';
 import TimeOff from '../TimeOff.jsx';
 import { restDays } from '../breaks.js';
 import { uiDate as fmt, shortGame } from '../labels.js';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, dayKey, periodFrom, DAY,
 } from '../time.js';
@@ -20,11 +20,11 @@ import { wishEvents } from '../banners.js';
 import { characterNames, gameModule, pullRates } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
 import { format as whenText } from '../stamina.js';
-import { statusLines } from '../home.js';
+import { gameOrder, gameRows, orderPending, shownGames, todayCards } from '../home.js';
 import { crossGame, runway, runwayText } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
-import { pinnedItems, recentItems, isFavouriteGame, railOrder } from '../pins.js';
+import { pinnedItems, recentItems } from '../pins.js';
 import { pinsEnv, charHref } from '../pinsEnv.js';
 import Shelf from '../Shelf.jsx';
 import WelcomeBack from '../WelcomeBack.jsx';
@@ -39,6 +39,48 @@ import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLa
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
+
+export function TodayShelf({ cards }) {
+  const row = useRef(null);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const edges = () => {
+      el.toggleAttribute('data-left', el.scrollLeft > 1);
+      el.toggleAttribute('data-right', el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+    };
+    edges();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(edges) : null;
+    observer?.observe(el);
+    el.addEventListener('scroll', edges);
+    return () => {
+      observer?.disconnect();
+      el.removeEventListener('scroll', edges);
+    };
+  }, [cards.length]);
+  if (!cards.length) return null;
+  return (
+    <div ref={row} className="today-shelf">
+      {cards.map(({ game, ms }) => {
+        const time = ms === null ? null : duration(ms);
+        const focus = game.art && game.focus;
+        return (
+          <a key={game.id} className="game-row" href={`#/game/${game.id}`}
+            aria-label={`${game.name}, ${time ? time + ' played' : 'play time unknown'}`}>
+            <span className={focus ? 'game-thumb full' : 'game-thumb'}>
+              {game.art ? <img src={game.art} alt="" style={focus ? { objectPosition: focus, transformOrigin: focus } : undefined} />
+                : game.icon ? <img src={game.icon} alt="" /> : shortGame(game)}
+            </span>
+            <span className="game-meta">
+              <span className="label">{shortGame(game)}</span>
+              <span className="num">{time ?? <span className="muted" aria-label="Unknown">—</span>}</span>
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
@@ -86,6 +128,9 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           <button className={tab === 'today' ? 'on' : ''} disabled={editing} onClick={() => { location.hash = '#/'; }}>Today</button>
           <button className={tab === 'week' ? 'on' : ''} disabled={editing} onClick={() => { location.hash = '#/home/week'; }}>Week</button>
         </div>
+        {tab === 'today' && !busy && !editing && isDefault(tab, saved) && (
+          <TodayShelf cards={todayCards(shownGames(state, Date.now()), sessions)} />
+        )}
         {editing && <span className="muted">Editing layout</span>}
         {tab === 'today' && busyAvailable && (
           <span className="busy-switch">
@@ -160,8 +205,7 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
             next24: <Next24Widget state={state} />,
             pins: <PinnedWidget state={state} />,
             recents: <RecentsWidget state={state} clearRecents={clearRecents} />,
-            favourites: <FavouritesWidget state={state} toggleFavourite={toggleFavourite} />,
-            status: <StatusLines state={state} />,
+            status: <StatusLines state={state} toggleFavourite={toggleFavourite} />,
             checkin: <CheckinWidget games={games} data={state.checkin || {}} setCheckin={setCheckin} now={Date.now()} />,
             coming: <ComingUp games={games} events={filterComing(events, games, state.shelf, sessions, Date.now())} />,
             rewards: setEvents && <EventRewards games={games} state={state} setEvents={setEvents} />,
@@ -268,39 +312,32 @@ function RecentsWidget({ state, clearRecents }) {
   );
 }
 
-function FavouritesWidget({ state, toggleFavourite }) {
-  const ordered = railOrder(state.games, state.pins?.favourites || []);
-  if (state.games.length < 2 || !toggleFavourite) return null;
-  return (
-    <section className="widget">
-      <div className="w-head">Favourite games <span className="w-note">First in the rail</span></div>
-      {ordered.map((g) => (
-        <div key={g.id} className="pin-row">
-          <img src={g.icon} alt="" />
-          <span className="pin-row-main" title={g.name}><b>{shortGame(g)}</b></span>
-          <button className="btn small" aria-pressed={isFavouriteGame(state.pins, g.id)} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => toggleFavourite(g.id)}>{isFavouriteGame(state.pins, g.id) ? '★' : '☆'}</button>
-        </div>
-      ))}
-    </section>
-  );
-}
-
 /* ---------- én statuslinje per spill ---------- */
 
-function StatusLines({ state }) {
-  const lines = statusLines(state, Date.now());
-  if (!lines.length) return null;
+function StatusLines({ state, toggleFavourite }) {
+  // Rekkefølgen tas én gang når widgeten tegnes på nytt, så raden ikke flytter seg under fingeren (Maya M52).
+  const [order] = useState(() => gameOrder(state));
+  const now = Date.now();
+  const rows = gameRows(state, now, order);
+  return <GamesView rows={rows} stars={rows.length > 1 && !!toggleFavourite} pending={orderPending(state, order, now)} onStar={toggleFavourite} />;
+}
+
+export function GamesView({ rows, stars, pending, onStar }) {
+  if (!rows.length) return null;
   return (
     <section className="widget home-status">
-      <div className="w-head">Games</div>
-      {lines.map(({ game: g, parts, empty }) => (
-        <a key={g.id} className="status-line" href={`#/game/${g.id}`} style={{ '--accent': g.accent }}>
-          <span className="thumb"><img src={g.icon} alt="" /></span>
-          <b>{shortGame(g)}</b>
-          <span className="status-parts muted">
-            {empty ? 'Nothing tracked yet' : parts.map((p, i) => <span key={i} className={p.strong ? 'strong' : ''}>{p.text}</span>)}
-          </span>
-        </a>
+      <div className="w-head">Games<span className="w-note">{stars ? (pending ? 'Favourites come first. This list updates next time you open Home.' : 'Favourites come first in the rail.') : ''}</span></div>
+      {rows.map(({ game: g, parts, empty, favourite }) => (
+        <div key={g.id} className="status-line" style={{ '--accent': g.accent }}>
+          <a className="status-link" href={`#/game/${g.id}`}>
+            <span className="thumb"><img src={g.icon} alt="" /></span>
+            <b>{shortGame(g)}</b>
+            <span className="status-parts muted">
+              {empty ? 'Nothing tracked yet' : parts.map((p, i) => <span key={i} className={p.strong ? 'strong' : ''}>{p.text}</span>)}
+            </span>
+          </a>
+          {stars && <button className="icon-btn" aria-pressed={!!favourite} aria-label={`Favourite ${g.name}`} title="Favourite" onClick={() => onStar(g.id)}>{favourite ? '★' : '☆'}</button>}
+        </div>
       ))}
     </section>
   );

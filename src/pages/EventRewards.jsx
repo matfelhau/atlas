@@ -1,13 +1,15 @@
 import { shortGame } from '../labels.js';
 import { Fragment, useMemo, useState } from 'react';
 import { serverNote } from '../serverClocks.js';
-import { build, listed, sortByNext, visibleEvents, claimable, remainingReward, atStake, nextAction, stageText, deadlineLabel, toggleClaimed, setReward, setDeadline, setLeft, addManual, removeManual, localEnd, localParts, inputEnd } from '../events.js';
+import { build, listed, sortByNext, visibleEvents, claimable, remainingReward, atStake, nextAction, deadlineParts, markText, deadlineLabel, toggleClaimed, setReward, setDeadline, setLeft, addManual, removeManual, localEnd, localParts, inputEnd } from '../events.js';
 import { features, gameModule } from '../games/index.js';
 
 const num = (n) => n.toLocaleString('en-GB');
 
 const dateOf = (ms) => localParts(ms).date;
 const timeOf = (ms) => localParts(ms).time;
+// Full deadline line as plain text: the row clips it to one line, so the title carries the rest.
+const endText = (e, now, server) => [deadlineParts(e, now).map((p) => p.text).filter(Boolean).join(' \u00B7 '), server].filter(Boolean).join(' \u00B7 ');
 const LEFT = [['yes', 'Yes'], ['no', 'No'], [null, 'Unknown']];
 
 // Frister-panelet under en rad (idé 136): Play by (fra kilden), Claim by og Shop closes (skrives inn), og om det er event-valuta igjen.
@@ -58,6 +60,7 @@ export function DeadlinesPanel({ event, user, now = Date.now(), onSave }) {
 // Kilden har ingen beløp, så beløp legges inn av brukeren; events uten beløp telles ikke med.
 export default function EventRewards({ games, state, setEvents }) {
   const [edit, setEdit] = useState(false);
+  const [deadlines, setDeadlines] = useState(false);
   const [form, setForm] = useState({ game: '', name: '', date: '', time: '04:00', reward: '' });
   const [bad, setBad] = useState(false);
   const [panel, setPanel] = useState(null);
@@ -89,23 +92,28 @@ export default function EventRewards({ games, state, setEvents }) {
       <div className="w-head">Event rewards
         <span className="w-note">{left ? `${num(left)} ${mine.length === 1 ? cur(mine[0].id) : 'premium'} left` : 'Sorted by end date'}</span>
       </div>
-      {risk > 0 && <span className="chip down">{'\u25BC'} {num(risk)} at stake this week</span>}
+      {risk > 0 && <span className="chip down">{num(risk)} at stake this week</span>}
       {!list.length && <div className="muted small">No open events. Add one below, or wait for the next list.</div>}
       <div className="events">
         {shown.map((e) => (
           <Fragment key={e.id}>
           <div className={`event-row evr${e.claimed ? ' done' : ''}`} style={{ '--accent': byId[e.game].accent }}>
             <span className="event-name" title={e.name}>{e.name}</span>
-            <span className="evr-end"><span className="muted">{stageText(e, now)}{serverNote(byId[e.game], state.settings?.gameServers) && ` · ${serverNote(byId[e.game], state.settings?.gameServers)}`}</span>
+            <span className="evr-end" title={endText(e, now, serverNote(byId[e.game], state.settings?.gameServers))}>{deadlineParts(e, now).map((p, i) => <Fragment key={p.kind}>
+                {i > 0 && ' \u00B7 '}
+                {p.text && (p.soon ? <span className="chip strong">{p.text}</span> : <span className="muted">{p.text}</span>)}
+              </Fragment>)}
+              {serverNote(byId[e.game], state.settings?.gameServers) && <span className="muted">{` \u00B7 ${serverNote(byId[e.game], state.settings?.gameServers)}`}</span>}
               {nextAction(e, now).stage === 'check' && <span className="chip">Check shop</span>}
               {nextAction(e, now).stage === 'shop' && <span className="chip">Currency left</span>}</span>
-            <button className="text-btn" aria-expanded={panel === e.id} onClick={() => setPanel(panel === e.id ? null : e.id)}>Deadlines</button>
             <input className="search num" type="number" min="0" placeholder="?" aria-label={`${cur(e.game)} for ${e.name}`}
               key={`${e.id}:${e.reward}`} defaultValue={e.reward ?? ''}
               onBlur={(ev) => { if (ev.target.value !== String(e.reward ?? '')) save(e.id, (u) => setReward(u, e.id, ev.target.value)); }}
               onKeyDown={(ev) => { if (ev.key === 'Enter') ev.target.blur(); }} />
-            <button className="btn" aria-pressed={e.claimed} onClick={() => save(e.id, (u) => toggleClaimed(u, e.id))}>{e.claimed ? 'Claimed' : 'Claim'}</button>
-            {e.manual && edit && <button className="btn" onClick={() => save(e.id, (u) => removeManual(u, e.id))} aria-label={`Remove ${e.name}`}>{'\u00D7'}</button>}
+            {deadlines
+              ? <button className="btn small" aria-expanded={panel === e.id} aria-label={`Edit deadlines for ${e.name}`} onClick={() => setPanel(panel === e.id ? null : e.id)}>Edit</button>
+              : <button className="btn small" aria-pressed={e.claimed} aria-label={`Mark ${e.name} as claimed in Atlas`} onClick={() => save(e.id, (u) => toggleClaimed(u, e.id))}>{markText(e.claimed)}</button>}
+            {e.manual && edit && <button className="icon-btn" onClick={() => save(e.id, (u) => removeManual(u, e.id))} aria-label={`Remove ${e.name}`}>{'\u00D7'}</button>}
           </div>
           {panel === e.id && <DeadlinesPanel event={e} user={state.events?.[e.game]} now={now} onSave={(v) => { setEvents(e.game, v); setPanel(null); }} />}
           </Fragment>
@@ -113,8 +121,9 @@ export default function EventRewards({ games, state, setEvents }) {
       </div>
       {(hidden > 0 || more) && <button className="text-btn" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Show fewer' : `Show ${hidden} more`}</button>}
       <div className="w-foot">
-        <span className="muted small">Event list from community data. Enter the reward yourself: it is not in the source.</span>
-        <button className="btn" onClick={() => setEdit(!edit)}>{edit ? 'Done' : 'Add event'}</button>
+        <span className="muted small">Atlas does not claim rewards. Claim in the game, then mark it here. Enter the reward yourself: it is not in the source.</span>
+        <button className="btn small" aria-pressed={deadlines} onClick={() => { setDeadlines(!deadlines); setPanel(null); if (!deadlines) setEdit(false); }}>{deadlines ? 'Done' : 'Deadlines'}</button>
+        <button className="btn small" aria-pressed={edit} onClick={() => { setEdit(!edit); if (!edit) { setDeadlines(false); setPanel(null); } }}>{edit ? 'Done' : 'Add event'}</button>
       </div>
       {edit && (
         <div className="evr-add">

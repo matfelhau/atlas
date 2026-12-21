@@ -852,6 +852,26 @@ test('First clear samples use three local dates, never replace targets and never
   assert.equal(sample({ ...scanned, hsr: { runs: scanned.genshin.runs } }), undefined);
 });
 
+test('demo.idle (spec 206): three stretches of 20 to 40 minutes inside demo sessions from the last 30 days', () => {
+  const sessions = demo();
+  const idle = demo.idle(sessions, Date.now());
+  const keys = Object.keys(idle);
+  assert.equal(keys.length, 3);
+  const { cleanStretches } = require('../electron/trackrules.cjs');
+  for (const key of keys) {
+    const s = sessions.find((x) => `${x.game}:${x.start}` === key);
+    assert.ok(s && s.demo, `${key} is a demo session`);
+    assert.ok(Date.now() - s.start <= 30 * 24 * 3_600_000);
+    assert.equal(idle[key].length, 1);
+    const len = idle[key][0].to - idle[key][0].from;
+    assert.ok(len >= 20 * 60_000 && len <= 40 * 60_000, 'between 20 and 40 minutes');
+    assert.deepEqual(cleanStretches(s, idle[key]), idle[key], 'lies inside the session');
+  }
+  assert.deepEqual(demo.idle([], Date.now()), {});
+  assert.deepEqual(demo.idle([{ game: 'g', start: Date.now() - 3_600_000, end: Date.now() - 3_000_000 }], Date.now()), {}, 'real or short sessions get nothing');
+  assert.deepEqual(demo.idle(null), {});
+});
+
 test('Star Rail sample pulls: only when nothing is stored, listed in pullsDemo, stripped before saving (#186)', () => {
   const d = demo.withDemoData({}, true, NOW);
   assert.deepEqual(d.pulls.hsr, { wallet: { currency: 16000, items: 0 }, pity: { character: 10, weapon: 23 }, guaranteed: { character: true, weapon: true }, log: [{ date: '2026-11-20', name: 'Himeko', pity: 62, banner: 'character', won5050: true }] });

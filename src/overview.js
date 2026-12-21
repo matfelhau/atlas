@@ -15,6 +15,20 @@ export const { MODES, DEFAULT_MODE, validMode, validPage, withMode, withLast } =
 const WINDOW = 90 * DAY;
 const dateText = (t) => uiDate(t, { weekday: 'short', day: 'numeric', month: 'short' });
 
+// Pin IDs are scoped to the current game. Fill the remaining places in catalogue order.
+export function quickCharacters(characters = [], owned = [], pins = []) {
+  const have = new Set(owned);
+  const available = new Map(characters.filter(c => have.has(c.id)).map(c => [c.id, c]));
+  const result = [];
+  for (const id of [...pins, ...available.keys()]) {
+    if (!available.has(id)) continue;
+    result.push(available.get(id));
+    available.delete(id);
+    if (result.length === 4) break;
+  }
+  return result;
+}
+
 // Valgt visning for ett spill; ukjent eller manglende verdi gir standard.
 export const modeFor = (modes, gameId) => {
   const m = modes && typeof modes === 'object' ? modes[gameId] : undefined;

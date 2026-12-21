@@ -7,7 +7,7 @@ import { itemPlural } from '../pulls.js';
 import { open, remainingReward } from '../events.js';
 
 const fmt = (t) => uiDate(t, { day: 'numeric', month: 'short' });
-const STATUS = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['down', 'Short'], unknown: ['', 'Unknown'] };
+const STATUS = { covered: ['up', 'Covered'], maybe: ['', 'Only with luck'], short: ['strong', 'Short'], unknown: ['', 'Unknown'] };
 
 export default function Savings({ game, mod, value: saved, settings = {}, setSettings, wishlist, wishlistDemo = false, events = [], walletLog, demoPulls = false, now = Date.now() }) {
   const names = Object.fromEntries((mod?.characters || []).map((c) => [c.id, c.name]));

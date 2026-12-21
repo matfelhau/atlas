@@ -259,13 +259,20 @@ function load(dir, name) {
 // Gjenoppretter en backup: tar først en «restore»-backup av det som er nå (så gjenopprettingen
 // kan angres), og skriver så filene fra pakken. Filer som ikke var med i pakken, røres ikke.
 // pack: en pakke som allerede er lest og sjekket; da leses ikke filen på nytt.
+function restoredValue(file, value) {
+  if (file !== 'atlas-data.json' || value?.settings?.scannerOptIn === undefined) return value;
+  const settings = { ...value.settings, scanner: false };
+  delete settings.scannerOptIn;
+  return { ...value, settings };
+}
+
 function restore(dir, name, { at = Date.now(), version = '', pack } = {}) {
   if (folderState(dir) === 'unsafe') return false; // no safety backup possible: overwrite nothing
   const b = pack || load(dir, name);
   if (!b || !valid(b)) return false;
   create(dir, 'restore', { at, version });
   for (const f of FILES) {
-    if (f in b.files) writeAtomic(path.join(dir, f), JSON.stringify(b.files[f]));
+    if (f in b.files) writeAtomic(path.join(dir, f), JSON.stringify(restoredValue(f, b.files[f])));
   }
   return true;
 }
@@ -301,7 +308,7 @@ const UNHASHED = ['version', 'active', 'visit']; // left out of the confirmation
 const GAME_SECTIONS = ['modeRuns', 'ranks', 'owned', 'doubleDrops', 'wishlist', 'goals', 'teams', 'loadouts', 'targets', 'obtained', 'plan', 'pulls', 'stamina', 'savings', 'spending', 'played', 'shelf', 'gear', 'bag', 'charNotes', 'checkin', 'cooldowns', 'walletLog', 'passes',
   'updateDay', 'events', 'versionNotes', 'weeklyBosses', 'story', 'eventLog', 'sessionPlan', 'progress', 'resinLog', 'realm', 'livestream', 'welcome', 'homeJournal', 'dex', 'seasonBoard', 'dailyRead', 'endgameLog', 'gallery', 'weeklyCaps', 'scanned'];
 // Nøklet på "<spill>:<øktstart>" (Journal-notater og korrigert spilletid).
-const SESSION_SECTIONS = ['journal', 'away'];
+const SESSION_SECTIONS = ['journal', 'away', 'idle'];
 // Avkrysninger ligger under checklist.checks.<spill>.
 const NESTED_SECTIONS = { checklist: 'checks' };
 // Ikke spilldata per spill: innstillinger, profil, varsler, økter (telles for seg), kalender og karakter-nøklede ting.
@@ -485,7 +492,7 @@ async function restoreFlow(dir, name, { confirmed = false, confirm = async () =>
 function latest(dir, file = 'atlas-data.json') {
   for (const b of list(dir)) {
     const pack = load(dir, b.name);
-    const data = pack?.files[file];
+    const data = restoredValue(file, pack?.files[file]);
     if (data && typeof data === 'object') return { name: b.name, data };
   }
   return null;

@@ -88,7 +88,7 @@ test('Pulls shows pity with its label, Guaranteed, saved pulls and the wishlist 
   assert.match(html, /<div class="big">47<\/div><div class="label">of 90 pity<\/div>/);
   assert.match(html, /Next 5★<\/span><span class="chip up">Guaranteed<\/span>/);
   assert.match(html, /Saved<\/span><b>24 pulls<\/b>/);
-  assert.match(html, /First wishlist target<\/span><span>Raiden Shogun <span class="chip( up| down)?">(Covered|Covered by next patch|Possible|Short by [1-9]\d*)<\/span>/);
+  assert.match(html, /First wishlist target<\/span><span>Raiden Shogun <span class="chip( up| strong)?">(Covered|Covered by next patch|Possible|Short by [1-9]\d*)<\/span>/);
 });
 
 test('without guarantee flag the chip reads 50/50 in plain chip', async () => {

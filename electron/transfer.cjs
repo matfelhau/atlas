@@ -10,10 +10,10 @@ const EXT = 'atlas';
 
 // Nøkler i atlas-data.json som tas med. sessions er en liste, resten er objekter per spill.
 const LIST_KEYS = ['sessions'];
-const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'loadouts', 'targets', 'savings', 'spending', 'journal', 'away', 'events', 'sessionPlan', 'breaks', 'homeJournal'];
+const MAP_KEYS = ['owned', 'wishlist', 'notes', 'plan', 'obtained', 'pulls', 'teams', 'loadouts', 'targets', 'savings', 'spending', 'journal', 'away', 'idle', 'events', 'sessionPlan', 'breaks', 'homeJournal'];
 const CHAR_KEYS = ['owned', 'wishlist', 'plan', 'obtained', 'targets', 'teams'];
 const SCOPES = ['all', 'characters'];
-const SKIP_SETTINGS = ['demo', 'startWithWindows']; // demo lagres aldri; Windows-oppstart er maskinens
+const SKIP_SETTINGS = ['demo', 'startWithWindows', 'scanner', 'scannerOptIn']; // local choices only
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const safeKey = (k) => k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
@@ -21,7 +21,7 @@ const clone = (v) => structuredClone(v);
 
 function cleanSession(s) {
   return isObj(s) && typeof s.game === 'string' && Number.isFinite(s.start) && Number.isFinite(s.end) && s.end >= s.start
-    ? { game: s.game, start: s.start, end: s.end } : null;
+    ? { game: s.game, start: s.start, end: s.end, ...(s.paused === true ? { paused: true } : {}) } : null;
 }
 
 // Fjern ugyldige nøkler fra et objekt, uten å røre verdiene.

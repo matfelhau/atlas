@@ -84,7 +84,7 @@ b { font-weight: 600; }
 .rail a:hover img, .rail a.on img { opacity: 1; }
 .rail-sep { width: 24px; height: 1px; background: var(--line); margin: 2px 0; }
 
-.main { grid-column: 2; grid-row: 1 / 3; overflow-y: auto; scrollbar-gutter: stable; container-type: inline-size; }
+.main:not(.home-col) { grid-column: 2; grid-row: 1 / 3; overflow-y: auto; scrollbar-gutter: stable; container-type: inline-size; }
 .main::-webkit-scrollbar { width: 10px; }
 .main::-webkit-scrollbar-thumb { background: var(--track); border-radius: 10px; border: 3px solid var(--bg); }
 .page { --pad: 32px; max-width: 1280px; margin: 0 auto; padding: 48px var(--pad) 48px; animation: in .18s ease-out; }
@@ -231,7 +231,8 @@ button.card { width: 100%; border: 0; color: inherit; font: inherit; cursor: poi
 .stats { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
 .side, .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .widget { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; }
-.w-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px;
+.w-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 26px; white-space: nowrap; margin-bottom: 10px; }
+.w-head, .w-title {
   font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--head); }
 .w-head.link:hover { color: var(--head-hover); }
 /* Knapper i en widget-overskrift er vanlige knapper (DESIGN.md §4.1), ikke små versaler som overskriften. */
@@ -347,7 +348,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 @media (max-width: 1100px) {
   .stats { grid-template-columns: 1fr; }
-  .side { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); order: 2; }
+  .side:not(.home-col) { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); order: 2; }
   .sum-grid { grid-template-columns: 130px repeat(3, 1fr); }
   .sum-cell { padding: 4px 10px; }
   .big { font-size: 22px; }
@@ -388,7 +389,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 /* Oppdateringsvarsel: gul stripe under toppfeltet. Siden starter da under stripen. */
 .app:has(.update-bar) { grid-template-rows: 40px 40px 1fr 28px; }
 .app:has(.update-bar) .rail { grid-row: 1 / -1; }
-.app:has(.update-bar) .main { grid-row: 3; }
+.app:has(.update-bar) .main:not(.home-col) { grid-row: 3; }
 .app:has(.update-bar) .titlebar { background: var(--bg); }
 .update-bar { grid-column: 2; grid-row: 2; z-index: 10; position: relative; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 32px; background: var(--gold); color: var(--ink); font-size: 13px; font-weight: 600; animation: in .18s ease-out; }
 .update-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -945,13 +946,15 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 
 /* Event rewards (kort på Library) */
 .event-rewards .events { display: grid; gap: 6px; margin-top: 10px; }
-.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 72px auto auto; column-gap: 10px; }
+.event-rewards .evr { align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) 72px auto auto; gap: 0 10px; padding-block: 6px; }
 /* Navn over sluttdato, så navnet ikke klemmes i et smalt panel; felt og knapper står ved siden av begge. */
 .event-rewards .evr > .event-name { grid-column: 1; grid-row: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-rewards .evr > .evr-end { grid-column: 1; grid-row: 2; }
-.event-rewards .evr > :not(.event-name):not(.evr-end):not(.text-btn) { grid-row: 1 / span 3; }
-.event-rewards .evr > .text-btn { grid-column: 1; grid-row: 3; }
-.event-rewards .evr-end { display: flex; align-items: center; gap: 8px; }
+.event-rewards .evr > :not(.event-name):not(.evr-end) { grid-row: 1 / span 2; }
+/* At most 48 px per row (spec 219): one line each for name and deadlines, the deadline line is clipped with an ellipsis, the full text is in its title. */
+.event-rewards .evr > .event-name { line-height: 18px; }
+.event-rewards .evr-end { display: block; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.event-rewards .evr-end .chip { margin: 0; padding: 0 8px; line-height: 16px; }
 .event-rewards .evr-dl-panel { padding: 4px 10px 8px; border-left: 3px solid var(--line); }
 .event-rewards .evr-dl-value { display: flex; align-items: center; gap: 6px; }
 .event-rewards .evr-dl-value .search { height: 28px; width: auto; }
@@ -959,7 +962,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .event-rewards .evr.done { opacity: .55; }
 .event-rewards .evr .btn { padding: 4px 12px; font-size: 12px; }
 .event-rewards .evr .search.num { height: 28px; }
-.event-rewards .evr-end { white-space: nowrap; font-size: 12px; }
+.event-rewards .evr-end { font-size: 12px; }
 .event-rewards .w-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .event-rewards .evr-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 /* ---------- Pulls: pity på tvers av spill ---------- */
@@ -1308,6 +1311,9 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .status-line { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .status-line:first-of-type { border-top: 0; }
 .status-line > b { width: 90px; flex: none; }
+.status-link { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.status-link > b { width: 90px; flex: none; }
+.status-line .icon-btn[aria-pressed="true"] { color: var(--select); }
 .status-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
 .status-parts .strong { color: var(--text); font-weight: 600; }
 .home-status { margin-bottom: 16px; }
@@ -1323,7 +1329,11 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .ov .ov-kpis.wk-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr)); }
 .wk-kpis .ov-kpi { align-items: flex-start; overflow-wrap: anywhere; }
 .wk-kpis .chip { white-space: normal; }
-.ov-bar { display: flex; justify-content: flex-end; }
+.ov-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.ov-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; }
+.ov-portrait { display: flex; border-radius: 50%; background: var(--sunken); }
+.ov-portrait img { border-radius: inherit; object-fit: cover; }
+.ov-portrait:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
 .ov-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .ov-kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ov-cards { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
@@ -1419,6 +1429,20 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 
 /* Idea 43: Edit layout on Home */
 .head-actions { margin-left: auto; display: flex; gap: 8px; align-self: center; }
+.page-head:has(> .today-shelf) { flex-wrap: wrap; row-gap: 16px; }
+.today-shelf {
+  display: flex; flex-wrap: nowrap; gap: 16px; overflow-x: auto; scrollbar-width: none;
+  flex: 0 0 100%; min-width: 0; padding-block: 4px; margin-block: -4px;
+  mask-image: linear-gradient(to right, transparent, var(--text) var(--fade-left, 0px), var(--text) calc(100% - var(--fade-right, 0px)), transparent);
+}
+.today-shelf[data-left] { --fade-left: 16px; }
+.today-shelf[data-right] { --fade-right: 16px; }
+.today-shelf .game-row { flex: 0 0 max(150px, calc((100% - 64px) / 5)); min-width: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 102px 1fr; scroll-margin-inline: 16px; }
+.today-shelf .game-row:focus-visible { outline: 2px solid var(--select); outline-offset: -2px; }
+.today-shelf .game-thumb { height: 102px; border: 0; display: grid; place-items: center; overflow-wrap: anywhere; }
+.today-shelf .game-meta { flex-wrap: wrap; align-items: center; align-content: center; gap: 4px 8px; padding: 8px; }
+.today-shelf .label { white-space: normal; overflow-wrap: anywhere; }
+.today-shelf .num { margin-left: auto; }
 .home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .hw { min-width: 0; }
 .hw:empty { display: none; }
@@ -1427,6 +1451,12 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 .hw.s3 { grid-column: span 3; }
 .hw > .widget, .hw > a.widget { margin-bottom: 0; height: 100%; }
 .hw > .kpis, .hw > .games { margin: 0; }
+.home-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.home-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
+.home-cols.one { grid-template-columns: minmax(0, 1fr); }
+.home-col.none { display: none; }
+.home-cols.editing .hw { outline: 1px dashed var(--line); outline-offset: 4px; border-radius: 10px; }
+.home-cols.editing .hw.dragging { opacity: .45; }
 .home-grid.editing .hw { outline: 1px dashed var(--line); outline-offset: 4px; border-radius: 10px; }
 .home-grid.editing .hw.dragging { opacity: .45; }
 .hw-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 4px 6px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
@@ -1439,6 +1469,7 @@ select.btn { color-scheme: dark; padding: 5px 8px; }
 @media (max-width: 1100px) {
   .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hw.s3 { grid-column: span 2; }
+  .home-cols { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Idea 60: Codex */

@@ -13,16 +13,15 @@ export const WIDGETS = {
   today: [
     { id: 'today-list', label: 'Today', size: 'L' },
     { id: 'welcome', label: 'Welcome back', size: 'L' },
-    { id: 'since', label: 'Since last time', size: 'M' },
-    { id: 'next24', label: 'Next 24 hours', size: 'S' },
-    { id: 'pins', label: 'Pinned characters', size: 'L' },
-    { id: 'recents', label: 'Recently viewed', size: 'M' },
-    { id: 'favourites', label: 'Favourite games', size: 'S' },
     { id: 'status', label: 'Games', size: 'L' },
-    { id: 'checkin', label: 'Daily check-in', size: 'S' },
+    { id: 'calendar', label: 'Month calendar', size: 'L' },
+    { id: 'next24', label: 'Next 24 hours', size: 'S' },
     { id: 'coming', label: 'Coming up', size: 'S' },
     { id: 'rewards', label: 'Event rewards', size: 'S' },
-    { id: 'calendar', label: 'Month calendar', size: 'L' },
+    { id: 'checkin', label: 'Daily check-in', size: 'S' },
+    { id: 'pins', label: 'Pinned characters', size: 'S' },
+    { id: 'since', label: 'Since last time', size: 'S' },
+    { id: 'recents', label: 'Recently viewed', size: 'S' },
   ],
   week: [
     { id: 'kpis', label: 'Key numbers', size: 'L' },
@@ -120,3 +119,50 @@ export const isDefault = (tab, layout) => JSON.stringify(normalize(tab, layout))
 // (fanen styres av hashen og kan byttes med tilbake-knapp eller musetaster midt i redigeringen).
 export const startDraft = (tab, layout) => ({ tab, layout: normalize(tab, layout) });
 export const draftLayout = (draft, tab) => (draft && draft.tab === tab ? draft.layout : null);
+
+// Home › Today har to kolonner: størrelse S er sidekolonnen, M og L er hovedkolonnen (lagret form er uendret).
+export const column = (entry) => (entry.size === 'S' ? 'side' : 'main');
+
+// Synlige oppføringer per kolonne i listerekkefølge. `narrow`: `first` (Today-widgeten) flyttes øverst i hovedkolonnen.
+// `empty`: ids (Set, array eller funksjon) for widgets som ikke tegner noe; de teller ikke med i `one`.
+export function columns(layout, { narrow = false, first = 'today-list', empty = null } = {}) {
+  const out = { main: [], side: [] };
+  const blank = (id) => (!empty ? false : typeof empty === 'function' ? !!empty(id) : new Set(empty).has(id));
+  let lead = null;
+  for (const e of visible(layout)) {
+    if (narrow && e.id === first) lead = e;
+    else out[column(e)].push(e);
+  }
+  if (lead) out.main.unshift(lead);
+  const none = { main: !out.main.some((e) => !blank(e.id)), side: !out.side.some((e) => !blank(e.id)) };
+  return { ...out, none, one: none.main || none.side };
+}
+
+// Sett kolonnen via størrelse. Samme liste hvis den allerede står i kolonnen (lagret M beholdes).
+export function setColumn(layout, id, col) {
+  if (col !== 'main' && col !== 'side') return layout;
+  const i = at(layout, id);
+  if (i < 0 || column(layout[i]) === col) return layout;
+  return resize(layout, id, col === 'side' ? 'S' : 'L');
+}
+
+// Ett steg opp eller ned blant synlige oppføringer i samme kolonne.
+export function shiftIn(layout, id, dir) {
+  const from = at(layout, id);
+  if (from < 0 || (dir !== -1 && dir !== 1) || layout[from].hidden) return layout;
+  const col = column(layout[from]);
+  for (let i = from + dir; i >= 0 && i < layout.length; i += dir) {
+    if (!layout[i].hidden && column(layout[i]) === col) return move(layout, id, i);
+  }
+  return layout;
+}
+
+// Slipp på en widget: samme plass og samme kolonne som målet.
+export function dropOn(layout, id, targetId) {
+  const t = at(layout, targetId);
+  if (t < 0 || at(layout, id) < 0 || id === targetId) return layout;
+  return setColumn(move(layout, id, t), id, column(layout[t]));
+}
+
+// Slipp i en kolonne utenfor widgets: sist i lista, i den kolonnen.
+export const dropInColumn = (layout, id, col) => setColumn(move(layout, id, layout.length - 1), id, col);

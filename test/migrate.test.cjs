@@ -581,6 +581,30 @@ test('First clear and recorded results survive saving and reopening one log', ()
   assert.deepEqual(after.runs, all.genshin.runs);
 });
 
+test('tracking rules (spec 206): the 0.1.100 fixture keeps idle stretches, the paused flag and both settings', () => {
+  const file = '0.1.100-idle.json';
+  assert.deepEqual(Object.keys(raw(file)), ['idle', 'sessions', 'settings'], 'sparse fixture: only this PR\'s keys');
+  const d = load(file).store.data;
+  assert.deepEqual(d.idle['genshin:1766163600000'], [{ from: 1766165400000, to: 1766167200000 }]);
+  assert.equal(d.sessions[1].paused, true);
+  assert.equal('paused' in d.sessions[0], false, 'older sessions have no flag');
+  const s = settings.read(d);
+  assert.equal(s.minSession, 3);
+  assert.equal(s.idleTimeout, 10);
+  // Older files have no idle key and read the defaults.
+  const old = load('0.1.99-first-clear.json').store.data;
+  assert.deepEqual(old.idle, {});
+  assert.equal(settings.read(old).minSession, 1);
+  assert.equal(settings.read(old).idleTimeout, 0);
+  assert.equal(settings.read(old).mergeGap, 15);
+});
+
+test('a wrong type for idle becomes an empty object', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-mig-'));
+  fs.writeFileSync(path.join(dir, 'atlas-data.json'), JSON.stringify({ idle: [1, 2] }));
+  assert.deepEqual(new Store(dir).data.idle, {});
+});
+
 test('switching demo and games across restarts keeps personal results, First clear targets and weekly caps separate', () => {
   const Log = require('../electron/endgame-log.cjs');
   const demo = require('../electron/demo.cjs');

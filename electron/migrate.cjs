@@ -30,6 +30,7 @@ const EMPTY = {
   gear: {},
   goals: {},
   homeJournal: {},
+  idle: {},
   inbox: { items: [], read: [] },
   journal: {},
   livestream: {},
@@ -92,6 +93,9 @@ function migrate(raw) {
   // Every scanner log entry written before the log named a game was a Genshin read.
   if (Array.isArray(data.scanlog.entries)) data.scanlog = { ...data.scanlog, entries: data.scanlog.entries.map((e) => (isObj(e) && e.game == null ? { ...e, game: 'genshin' } : e)) };
   data.sessions = data.sessions.filter(validSession);
+  if (data.settings?.scanner === true && data.settings.scannerOptIn !== true) {
+    data.settings = { ...data.settings, scanner: false };
+  }
   data.version = VERSION;
   return data;
 }
