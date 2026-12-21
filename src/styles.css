@@ -994,7 +994,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .check-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; }
 .check-title img { width: 22px; height: 22px; border-radius: 6px; }
 .check-title .muted { margin-left: auto; font-size: 12px; }
-.check-sub { display: flex; justify-content: space-between; margin: 10px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dim); }
+.check-sub { display: flex; justify-content: space-between; margin: 10px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .check-sub span + span { font-weight: 500; letter-spacing: 0; text-transform: none; }
 .check-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; margin-bottom: 4px; border-radius: 6px; background: var(--raised); font-size: 14px; font-weight: 600; cursor: pointer; }
 .check-item input { accent-color: var(--select); width: 15px; height: 15px; }
