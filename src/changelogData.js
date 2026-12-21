@@ -14,6 +14,7 @@ export const CHANGELOG = [
     items: [
       { type: 'fixed', area: 'Look and feel', text: 'The selected side menu link stays in view when you resize the window' },
       { type: 'new', area: 'Home', text: 'Hide empty cards for pinned characters, recent pages and updates since your last visit on Today' },
+      { type: 'new', area: 'Planning', text: 'See which Genshin talent upgrades your Crowns of Insight cover and how many more you need' },
     ],
   },
   {

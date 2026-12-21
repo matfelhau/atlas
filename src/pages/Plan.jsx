@@ -6,6 +6,7 @@ import { planDrops } from '../doubleDrops.js';
 import SharedFarming from './SharedFarming.jsx';
 import Waste from './Waste.jsx';
 import Bag from './Bag.jsx';
+import CapItem from './Crowns.jsx';
 
 const day = (key) => uiDate(key + 'T12:00:00Z', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
@@ -16,7 +17,7 @@ export default function Plan(props) {
   return props.view === 'sources' ? <SharedFarming {...props} /> : <Upgrades {...props} />;
 }
 
-export function Upgrades({ gameId, game, mod, plan, setPlan, builds, details, doubleDrops, sample, now = Date.now() }) {
+export function Upgrades({ gameId, game, mod, plan, setPlan, builds, details, doubleDrops, sample, bag, bagDemo, setBag, now = Date.now() }) {
   const { kinds, weekdays, unit, perDay, stepCost, finishDates } = mod.plan;
   const label = (i) => (i.kind === 'level' ? 'Level' : kinds[i.slot][1]);
   const [all, setAll] = useState(details || null);
@@ -92,6 +93,7 @@ export function Upgrades({ gameId, game, mod, plan, setPlan, builds, details, do
           {items.length > 0 && <button className="btn" onClick={() => setPlan([])}>Clear plan</button>}
         </div>
       </section>
+      {mod.plan.capItem && all && <CapItem key={gameId} gameId={gameId} mod={mod} plan={plan} builds={builds} details={all} bag={bag} bagDemo={bagDemo} setBag={setBag} />}
     </div>
   );
 }

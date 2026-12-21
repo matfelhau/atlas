@@ -269,6 +269,7 @@ function state() {
     dexDemo: !!dd.dex, // Collections viser eksempeltall (skrivebeskyttet i siden)
     dex: Dex.cleanAll(dd.dex || store.data.dex, games), // samlingsbok-tall per spill (electron/dex.cjs); demo-rader bare i minnet
     bag: Bag.cleanBag(dd.bag || store.data.bag), // bag-tall lest fra inventaret, per spill (electron/bag.cjs)
+    bagDemo: { genshin: Bag.showsDemo(store.data.bag, 'genshin', useDemo) },
     dailyRead: dd.dailyRead || Daily.cleanDaily(store.data.dailyRead), // daglige kommisjoner og Battle Pass lest fra skjermen (electron/daily-read.cjs); demo bare i minnet
     charNotesDemo: dd.charNotes ? 'genshin' : null,
     charNotes: CharNotes.cleanCharNotes(dd.charNotes || store.data.charNotes, knownCharacters),

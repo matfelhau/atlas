@@ -215,6 +215,9 @@ module.exports.PLAN = [
   { id: 'demo-3', char: 'nahida', kind: 'talent', slot: 1, from: 6, to: 9 },
   { id: 'demo-4', char: 'kamisato-ayaka', kind: 'level', from: 80, to: 90 },
   { id: 'demo-5', char: 'sucrose', kind: 'talent', slot: 1, from: 6, to: 8 },
+  { id: 'demo-6', char: 'raiden-shogun', kind: 'talent', slot: 2, from: 9, to: 10 },
+  { id: 'demo-7', char: 'furina', kind: 'talent', slot: 1, from: 8, to: 10 },
+  { id: 'demo-8', char: 'nahida', kind: 'talent', slot: 1, from: 9, to: 10 },
 ];
 module.exports.WISHLIST = ['neuvillette', 'mavuika'];
 // Sample wishlists per game (Pull runway, spec 207). Star Rail's two targets have no banner list, so they read "Date unknown".
@@ -450,6 +453,7 @@ module.exports.bag = (now = Date.now()) => {
       104327: item(45, 3, 98),
       104342: item(20, 6, 95),
       104333: item(27, 20 * 24, 93),
+      104319: item(2, 4, null, 'manual'),
       [short1]: item(Math.max(0, need[short1] - 15), 3, 96),
       [short2]: item(Math.max(0, need[short2] - 9), 3, 88),
       [enough]: item(need[enough] + 24, 26, 78),
