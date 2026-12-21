@@ -2,7 +2,7 @@ import { rows as passRows, MAX_LEFT } from '../passes.js';
 import TimeOff from '../TimeOff.jsx';
 import { restDays } from '../breaks.js';
 import { uiDate as fmt, shortGame } from '../labels.js';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   stats, hours, duration, ago, startOfDay, week, streak, streakStrip, records, wrapped, gameEvents, resetEvents, eventTitle, comingUp, clock, dayKey, periodFrom, DAY,
 } from '../time.js';
@@ -20,7 +20,7 @@ import { wishEvents } from '../banners.js';
 import { characterNames, gameModule, pullRates } from '../games/index.js';
 import { rows as checkinRows } from '../checkin.js';
 import { format as whenText } from '../stamina.js';
-import { gameOrder, gameRows, orderPending } from '../home.js';
+import { gameOrder, gameRows, orderPending, shownGames, todayCards } from '../home.js';
 import { crossGame, runway, runwayText } from '../savings.js';
 import { sinceLast, next24, next24Key, streakWarnings } from '../today.js';
 import { homeView, HOME_LINKS } from '../nav.js';
@@ -39,6 +39,48 @@ import { fromSettings, toSettings, defaultLayout, isDefault, startDraft, draftLa
 const shortDate = (t) => fmt(t, { day: 'numeric', month: 'short' });
 const STRIP = 30;
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
+
+export function TodayShelf({ cards }) {
+  const row = useRef(null);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const edges = () => {
+      el.toggleAttribute('data-left', el.scrollLeft > 1);
+      el.toggleAttribute('data-right', el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+    };
+    edges();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(edges) : null;
+    observer?.observe(el);
+    el.addEventListener('scroll', edges);
+    return () => {
+      observer?.disconnect();
+      el.removeEventListener('scroll', edges);
+    };
+  }, [cards.length]);
+  if (!cards.length) return null;
+  return (
+    <div ref={row} className="today-shelf">
+      {cards.map(({ game, ms }) => {
+        const time = ms === null ? null : duration(ms);
+        const focus = game.art && game.focus;
+        return (
+          <a key={game.id} className="game-row" href={`#/game/${game.id}`}
+            aria-label={`${game.name}, ${time ? time + ' played' : 'play time unknown'}`}>
+            <span className={focus ? 'game-thumb full' : 'game-thumb'}>
+              {game.art ? <img src={game.art} alt="" style={focus ? { objectPosition: focus, transformOrigin: focus } : undefined} />
+                : game.icon ? <img src={game.icon} alt="" /> : shortGame(game)}
+            </span>
+            <span className="game-meta">
+              <span className="label">{shortGame(game)}</span>
+              <span className="num">{time ?? <span className="muted" aria-label="Unknown">—</span>}</span>
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Home({ state, route = [], toggleFavourite, clearRecents, setNote, setEvents, setCheck, setStamina, setPass, setCheckin, setVersionNote, setShelf, setWelcome }) {
   const { tab } = homeView(route);
@@ -86,6 +128,9 @@ export default function Home({ state, route = [], toggleFavourite, clearRecents,
           <button className={tab === 'today' ? 'on' : ''} disabled={editing} onClick={() => { location.hash = '#/'; }}>Today</button>
           <button className={tab === 'week' ? 'on' : ''} disabled={editing} onClick={() => { location.hash = '#/home/week'; }}>Week</button>
         </div>
+        {tab === 'today' && !busy && !editing && isDefault(tab, saved) && (
+          <TodayShelf cards={todayCards(shownGames(state, Date.now()), sessions)} />
+        )}
         {editing && <span className="muted">Editing layout</span>}
         {tab === 'today' && busyAvailable && (
           <span className="busy-switch">
