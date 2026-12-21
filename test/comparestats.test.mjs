@@ -82,3 +82,19 @@ test('periodRange 1y starts at periodFrom and ends just after now', async () => 
   assert.equal(r.from, at(2025, 3, 1));
   assert.equal(r.to, now + 1);
 });
+
+test('late nights follow the real start across a month boundary (Codex on #616)', () => {
+  const nov = monthRange(2026, 10), dec = monthRange(2026, 11);
+  // 22:30 on 30 Nov to 00:16 on 1 Dec: not late in November, and the cut to 00:00 must not make it late in December.
+  const early = [{ game: 'a', start: at(2026, 10, 30, 22, 30), end: at(2026, 11, 1, 0, 16) }];
+  assert.equal(periodStats(early, nov).late, 0);
+  assert.equal(periodStats(early, dec).late, 0);
+  assert.equal(periodStats(early, dec).count, 1, 'the play time after midnight still counts in December');
+  // 23:30 on 30 Nov to 00:30 on 1 Dec: one late night, in November only.
+  const late = [{ game: 'a', start: at(2026, 10, 30, 23, 30), end: at(2026, 11, 1, 0, 30) }];
+  assert.equal(periodStats(late, nov).late, 1);
+  assert.equal(periodStats(late, dec).late, 0);
+  assert.equal(periodStats(late, {}).late, 1);
+  // Started 00:16 on 1 Dec: late in December.
+  assert.equal(periodStats([ses('a', at(2026, 11, 1, 0, 16), 1)], dec).late, 1);
+});

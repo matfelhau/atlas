@@ -24,7 +24,7 @@ export function periodStats(sessions, filter = {}) {
     if (!s || !(s.end > s.start)) continue;
     if (game && s.game !== game) continue;
     if (s.end <= from || s.start >= to) continue;
-    inside.push({ ...s, start: Math.max(s.start, from), end: Math.min(s.end, to) });
+    inside.push({ ...s, start: Math.max(s.start, from), end: Math.min(s.end, to), began: s.start });
   }
   let total = 0, longest = 0;
   const days = new Set();
@@ -38,7 +38,9 @@ export function periodStats(sessions, filter = {}) {
       const d = new Date(t); d.setDate(d.getDate() + 1); t = d.getTime();
     }
   }
-  const late = lateNights(inside);
+  // Sen kveld følger den opprinnelige starten, og bare i perioden økten startet i: en økt som krysser
+  // månedsgrensen kuttes til 00:00 for spilletid, men skal ikke bli en sen kveld i begge måneder (eller i feil måned).
+  const late = lateNights(inside.filter((s) => s.began >= from && s.began < to).map((s) => ({ start: s.began })));
   return { count: inside.length, total, days: days.size, avg: inside.length ? total / inside.length : 0, longest, late, perDay: days.size ? total / days.size : 0 };
 }
 
