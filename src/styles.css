@@ -406,7 +406,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 0; }
 .set-row + .set-row { border-top: 1px solid var(--line); }
 .set-title { font-weight: 600; }
-.set-title .chip { margin-left: 8px; vertical-align: middle; }
+.set-game + .chip { margin-left: 8px; vertical-align: middle; }
 .set-text { color: var(--muted); font-size: 12px; margin-top: 2px; max-width: 520px; overflow-wrap: anywhere; }
 .set-control { flex: none; }
 .set-buttons { display: flex; gap: 8px; align-items: center; }
