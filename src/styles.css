@@ -373,6 +373,10 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .search-results .muted { font-size: 12px; }
 .search-results .none { padding: 8px; font-size: 13px; }
 .bar-fill { flex: 1; display: flex; align-items: center; min-width: 0; }
+.bar-title { display: flex; align-items: center; gap: 8px; margin-left: 12px; min-width: 0; overflow: hidden; font-size: 13px; white-space: nowrap; }
+.bar-title img { width: 20px; height: 20px; border-radius: 6px; flex: none; }
+.bar-title b { font-weight: 600; flex: none; }
+.bar-title .muted { overflow: hidden; text-overflow: ellipsis; }
 .nav-btns { -webkit-app-region: no-drag; display: flex; gap: 2px; margin-left: -8px; }
 /* Felles ikonknapp (kalenderpiler, tilbake/frem). */
 .icon-btn { width: 26px; height: 26px; border-radius: 6px; font-size: 18px; line-height: 1; color: var(--muted); }
@@ -384,7 +388,7 @@ button.chip:focus-visible { outline: 2px solid var(--select); outline-offset: 2p
 .status-chip.on { color: var(--text); }
 .status-chip.on i { background: var(--pos); }
 .status-chip.paused { background: color-mix(in srgb, var(--neg) 10%, transparent); color: var(--neg); }
-@media (max-width: 1000px) { .search-box { width: 230px; } .titlebar { padding-left: 20px; } .search-box input::placeholder { color: transparent; } }
+@media (max-width: 1000px) { .bar-title b { display: none; } .search-box { width: 230px; } .titlebar { padding-left: 20px; } .search-box input::placeholder { color: transparent; } }
 .demo-chip { -webkit-app-region: no-drag; flex: none; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 3px 9px; border-radius: 6px; background: color-mix(in srgb, var(--gold) 10%, transparent); color: var(--gold); }
 .demo-chip:hover { background: color-mix(in srgb, var(--gold) 18%, transparent); }
 

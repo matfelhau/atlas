@@ -80,3 +80,36 @@ export async function checkHallOfFameResize(page, go) {
   }
   return issues;
 }
+
+// Spec 170: compare both sides of the search and status areas before and after scrolling.
+export async function checkBarTitle(page, go, sizes = RESIZE_SIZES) {
+  const hash = '#/game/genshin/characters';
+  const issues = [];
+  await go(page, hash);
+  const read = top => page.evaluate(async y => {
+    document.querySelector('.main').scrollTop = y;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const title = document.querySelector('.bar-title');
+    const edges = ['.search-box', '.bar-status'].flatMap(selector => {
+      const { left, right } = document.querySelector(selector).getBoundingClientRect();
+      return [left, right];
+    });
+    return {
+      title: title ? title.querySelector('.muted')?.textContent : null,
+      gameVisible: !!title?.querySelector('b')?.offsetWidth,
+      edges,
+    };
+  }, top);
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const before = await read(0);
+    const after = await read(600);
+    const back = await read(0);
+    const report = detail => issues.push({ kind: 'bar-title', hash, detail: width + 'px: ' + detail });
+    if (before.title !== null || back.title !== null) report('Title visible at the top');
+    if (after.title !== 'Characters') report('Expected Characters after scrolling');
+    if (after.gameVisible !== (width > 1000)) report('Wrong game name visibility');
+    if (before.edges.some((edge, i) => edge !== after.edges[i])) report('Search or status moved');
+  }
+  return issues;
+}

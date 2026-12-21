@@ -1,5 +1,6 @@
 import ErrorBoundary from './ErrorBoundary.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { barTitle, bannerGone } from './barTitle.js';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HomeView as Home, useHomeLayout } from './pages/Home.jsx';
 import Game from './pages/Game.jsx';
 import Settings from './pages/Settings.jsx';
@@ -128,6 +129,35 @@ export default function App() {
   const [saveTarget] = useState(() => createTargetSync((id, value) => window.atlas.setEndgameTarget(id, value), setState));
   const [saveGear] = useState(() => createGearSync((gameId, value) => window.atlas.setGear(gameId, value), setState));
   const hash = route.join('/');
+  const mainRef = useRef(null);
+  const [gone, setGone] = useState(false);
+  const lastGone = useRef(false);
+  const measure = useCallback(() => {
+    const main = mainRef.current;
+    const banner = main?.querySelector('.banner');
+    const next = !!banner && bannerGone({
+      bannerBottom: banner.getBoundingClientRect().bottom,
+      barBottom: document.querySelector('.titlebar')?.getBoundingClientRect().bottom,
+      mainTop: main.getBoundingClientRect().top,
+    });
+    if (next !== lastGone.current) {
+      lastGone.current = next;
+      setGone(next);
+    }
+  }, []);
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    measure();
+    window.addEventListener('resize', measure);
+    // The update bar can appear or be dismissed without a window resize.
+    const observer = new ResizeObserver(measure);
+    observer.observe(main);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [hash, !!state, measure]);
   // Gamle toppnivå-ruter (#/collection, #/pulls, #/compare ...) flyttes til ny plass.
   const redirect = state ? legacyRedirect(route, state.games, (g) => characterGroups([g]).length > 0) : null;
   useEffect(() => { if (redirect) location.replace(redirect); }, [redirect]);
@@ -401,9 +431,9 @@ export default function App() {
         </a>
         <a href="#/settings" className={page === 'settings' ? 'on' : ''} title="Settings"><GearIcon /></a>
       </nav>
-      <TopBar state={state} scrolled={scrolled} setInbox={(inbox) => setState({ ...state, inbox })} />
+      <TopBar state={state} scrolled={scrolled} title={gone && game ? barTitle(game, features(game), [tab || 'overview', extra || '', sub || '']) : null} setInbox={(inbox) => setState({ ...state, inbox })} />
       <UpdateBar update={state.update} />
-      <main className="main" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>
+      <main ref={mainRef} className="main" onScroll={(e) => { setScrolled(e.currentTarget.scrollTop > 0); measure(); }}>
         <ErrorBoundary key={hash}>
         {page === 'settings' ? (
           <Settings state={state} section={settingsPage(route)} restore={settingsRestore(route)} storage={settingsStorage(route)} resets={settingsResets(route)} toggleFavourite={(id) => setPins(toggleFavouriteGame(state.pins, id))} />

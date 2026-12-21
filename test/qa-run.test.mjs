@@ -30,6 +30,15 @@ function run(t, args, scenario = '', status = 0) {
     export { qaRoot } from ${moduleSpecifier(source('navigation.mjs'))};
     export const clickRail = page => page.trace('rail');
     export const checkSelectionAcrossResize = () => [];
+    import { checkBarTitle as check } from ${moduleSpecifier(source('navigation.mjs'))};
+    export const checkBarTitle = () => check({
+      setViewportSize: async () => {},
+      evaluate: async (_, top) => ({
+        title: top ? 'Characters' : null,
+        gameVisible: false,
+        edges: [top && process.env.QA_SCENARIO === 'bar-shift' ? 101 : 100, 330, 350, 700],
+      }),
+    }, async () => {}, [[900, 620]]);
     export const checkHallOfFameResize = () => process.env.QA_SCENARIO === 'hall'
       ? [{ kind: 'menu', hash: '#/game/genshin/hall-of-fame', detail: 'clipped at 1280x560' }] : [];
   `);
@@ -65,6 +74,13 @@ test('modifiers alone run all checks, respect --app, --max and --widths, and wri
   assert.match(report, /### Accessibility/);
   assert.match(report, /### First run without data \(2 pages\)/);
   assert.match(report, /### Almost no data, one short session per game \(2 pages\)\nNo problems found\.\n$/);
+});
+
+test('smoke reports bar title geometry and fails only when the search box moves', t => {
+  const args = ['--smoke', '--widths', 'none', '--report', 'report.md'];
+  assert.match(run(t, args).report, /### Game title on scroll\nNo problems found\./);
+  const { report } = run(t, args, 'bar-shift', 1);
+  assert.match(report, /### Game title on scroll\n1 problem:[\s\S]*?\*\*bar-title\*\* `#\/game\/genshin\/characters` 900px: Search or status moved/);
 });
 
 test('smoke follows extra button routes once and blocks on a repeated app log entry', t => {

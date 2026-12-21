@@ -92,3 +92,42 @@ test('Hall of fame catches a clipped or wrong link on return and restores state 
     assert.deepEqual(trace.at(-1), [previous, 1280, 800]);
   }
 });
+
+// The QA check runs only against the demo roster. Exercise its failure paths without launching a window.
+test('bar title QA checks visibility, content and geometry throughout scrolling', async t => {
+  const { checkBarTitle } = await import('../scripts/qa/navigation.mjs');
+  const run = async (override = {}, size = [1280, 800], visibleAtTop = null) => {
+    const positions = [];
+    const page = {
+      setViewportSize: async () => {},
+      evaluate: async (_, top) => {
+        const phase = positions.length ? 'after scrolling back' : 'before scrolling';
+        positions.push(top);
+        return {
+          title: top || visibleAtTop === phase ? 'Characters' : null,
+          edges: [1, 2, 3, 4], gameVisible: !!top,
+          ...(top ? override : {}),
+        };
+      },
+    };
+    const issues = await checkBarTitle(page, async () => {}, [size]);
+    assert.deepEqual(positions, [0, 600, 0]);
+    return issues;
+  };
+  assert.deepEqual(await run(), []);
+  for (const phase of ['before scrolling', 'after scrolling back']) {
+    await t.test('title visible only ' + phase, async () => {
+      assert.deepEqual(await run({}, [1280, 800], phase), [{
+        kind: 'bar-title', hash: '#/game/genshin/characters', detail: '1280px: Title visible at the top',
+      }]);
+    });
+  }
+  const narrow = [900, 620];
+  assert.deepEqual(await run({ gameVisible: false }, narrow), []);
+  assert.deepEqual(await run({ gameVisible: true }, narrow), [{
+    kind: 'bar-title', hash: '#/game/genshin/characters', detail: '900px: Wrong game name visibility',
+  }]);
+  for (const override of [{ title: 'Savings' }, { title: null }, { edges: [2, 3, 4, 5] }]) {
+    assert.ok((await run(override)).length > 0);
+  }
+});
