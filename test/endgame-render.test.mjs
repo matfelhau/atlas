@@ -134,7 +134,9 @@ test('Endgame page renders the Results widget between the weekly bosses and the 
   const src = (await import('node:fs')).readFileSync(new URL('../src/pages/Endgame.jsx', import.meta.url), 'utf8');
   const order = [src.indexOf('<WeeklyBosses'), src.indexOf('<EndgameResults'), src.indexOf('<Readiness')];
   assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2]);
-  assert.match(src, /game\.endgameRead && <EndgameResults/, 'only for a game with endgameRead');
+  const mod = { endgame: { modes: [{ name: 'Fixture', halves: [] }] } };
+  assert.doesNotMatch(await render(page, { game: {}, mod }), /No results read yet/);
+  assert.match(await render(page, { game: { endgameRead: { Fixture: { starsMax: 3 } } }, mod }), /No results read yet/);
 });
 
 // ---- #151 Echo of War ----

@@ -194,7 +194,8 @@ export function evaluate({ game, endgame, teams, ctx, now }) {
 // --- Results (idea 100): the endgame result log, one row per cycle and mode. Pure, tested in test/endgame.test.mjs. ---
 export const { cleanLog, cleanRun, record, applyRun, hasRuns, MAX_RUNS, REPEAT } = shared;
 
-export { LOOK_AHEAD, cycleOf, cycleText, depthText, readDate, resultRows, resultStats, resultModes, modeEnded,
+export { bestRun, changeText, scoreText } from './endgameRank.js';
+export { cycleDone, LOOK_AHEAD, cycleOf, cycleText, depthText, readDate, resultRows, resultStats, resultModes, modeEnded,
   betterRun, isZeroCycle, zeroCycleCount, showCycles, historyBars, hoverText } from './endgameHistory.js';
 
 // "36/36", or "Unknown" when the run has no stars.

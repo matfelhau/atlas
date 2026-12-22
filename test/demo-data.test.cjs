@@ -594,7 +594,7 @@ test('demo endgameLog passes cleanLog and gives three Abyss cycles (two full cle
   const { ENDGAME } = await import('../src/games/genshin-endgame.js');
   const genshin = require('../electron/games/genshin.cjs');
   const d = demo.endgameLog(NOW).genshin;
-  assert.deepEqual(Log.cleanLog({ genshin: d }).genshin, { ...d, targets: [] }, 'nothing is dropped');
+  assert.deepEqual(Log.cleanLog({ genshin: d }).genshin, { ...d, runs: d.runs.map(r => ({ ...r, rank: null })), targets: [] }, 'nothing is dropped');
   const rows = resultRows(d.runs, genshin, ENDGAME.modes[0].name);
   assert.equal(rows.length, 3);
   assert.deepEqual(rows.map((r) => [r.run.stars, r.run.conf, r.sure]), [[33, 62, false], [36, 92, true], [36, 92, true]]);

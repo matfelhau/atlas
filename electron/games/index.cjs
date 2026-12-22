@@ -35,7 +35,7 @@
 //   weeklyCaps                [{ id, name, max: number | null, checklist?: id of a weekly checklist item }]: things the game limits per week, shown under the lane in Reset lanes (spec 141). 1 to 8. max stays null until confirmed. Valgfri; krever checklist. Se electron/weeklycaps.cjs.
 //   passes                    [{ id, name }]: optional monthly passes, using the checklist reset.
 //   checkin                   { name, url: null | https address, reset: { hour, utcOffset } }: daily web check-in reminder on Home (spec 129). Valgfri. Se electron/checkin.cjs.
-//   endgameRead               { [navn i resets]: { label, depth: 'floor-chamber' | 'act' | 'stage', starsMax: null | 1-99, slots?: [lagplasser], value?, scoreLabel?, cyclesLabel? } }: hva resultatskjermen til en endgame-modus viser (idé 100, se scan/genshin-hud.cjs parseEndgame). Valgfri.
+//   endgameRead               { [navn i resets]: { label, depth: 'floor-chamber' | 'act' | 'stage', starsMax: null | 1-99, slots?: [lagplasser], value?, scoreLabel?, cyclesLabel?, score?: boolean, ranks?: 1-6 unike tekster (1-3 tegn), beste først } }: hva resultatskjermen til en endgame-modus viser (idé 100, se scan/genshin-hud.cjs parseEndgame). Valgfri.
 //   expiring                  [{ id, name, kind: 'claim' | 'shop', monthly: 1-28, at: '04:00 UTC+1' }]: faste månedlige frister (idé 136), vises i Reset lanes og Next 24 hours. Valgfri, kan være tom. Legges til først når den ukentlige datasjekken har bekreftet dem. Se electron/expiring.cjs.
 //   resets                    endgame-nullstillinger: { name, monthly: dag } eller { name, every, from }, med at. Valgfri until: 'YYYY-MM-DD' = ingen ny syklus starter på eller etter den datoen.
 //   sources                   valgfritt: { [blokk]: { from: tekst på 1–200 tegn, read: 'YYYY-MM-DD' } }. Har et spill feltet, må hver av processes, patches, checklist, stamina, pulls og resets i filen ha en kilde.
@@ -202,7 +202,14 @@ function validate(g) {
         if (c[key] !== null && (typeof c[key] !== 'string' || !c[key].trim())) bad(`endgameRead.${name}.${key} must be text or null`);
       }
       if (c.value !== undefined && !['score', 'stars'].includes(c.value)) bad(`endgameRead.${name}.value must be score or stars`);
-      if (!['floor-chamber', 'act', 'stage'].includes(c.depth)) bad(`endgameRead.${name}.depth must be floor-chamber, act or stage`);
+      if (c.score !== undefined && typeof c.score !== 'boolean') bad(`endgameRead.${name}.score must be boolean`);
+      if (c.ranks !== undefined && !(Array.isArray(c.ranks) && c.ranks.length >= 1 && c.ranks.length <= 6
+        && new Set(c.ranks).size === c.ranks.length && c.ranks.every(r => typeof r === 'string' && r.trim() && r.length <= 3))) {
+        bad(`endgameRead.${name}.ranks must be 1 to 6 unique short labels`);
+      }
+      const ranked = c.score === true || c.ranks !== undefined;
+      if (ranked && !c.label) bad(`endgameRead.${name}.label is required`);
+      if ((!ranked || c.depth !== undefined) && !['floor-chamber', 'act', 'stage'].includes(c.depth)) bad(`endgameRead.${name}.depth must be floor-chamber, act or stage`);
       if (c.starsMax !== null && !(Number.isInteger(c.starsMax) && c.starsMax >= 1 && c.starsMax <= 99)) bad(`endgameRead.${name}.starsMax must be null or 1 to 99`);
       if (c.slots !== undefined && !(Array.isArray(c.slots) && c.slots.length <= 4 && c.slots.every((x) => typeof x === 'string' && /^[A-Za-z][A-Za-z0-9]{0,23}$/.test(x)))) bad(`endgameRead.${name}.slots must be up to 4 slot names`);
     }

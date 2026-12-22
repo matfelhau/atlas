@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { resultModes, resultRows, resultStats, cycleText, depthText, starsText, readLevel, readDate,
+import { changeText, cycleDone, scoreText, resultModes, resultRows, resultStats, cycleText, depthText, starsText, readLevel, readDate,
   historyBars, hoverText, modeEnded, showCycles, isZeroCycle, zeroCycleCount } from '../endgame.js';
 import EndgameHistoryChart from '../EndgameHistoryChart.jsx';
 
@@ -11,27 +11,30 @@ export default function EndgameResults({ game, mod, runs, scannerOn, canRead, de
   const modes = mod.endgame?.modes || [];
   const reads = game.endgameRead || {};
   const find = (id) => mod.find?.(id);
-  return <ResultsView game={game} canRead={canRead} demo={demo} modes={modes} reads={reads} runs={runs} find={find} scannerOn={scannerOn} now={Date.now()} setRun={(value) => setRun(game.id, value)} />;
+  return <ResultsView game={game} capsHref={game.weeklyCaps?.length ? '#/' : null} canRead={canRead} demo={demo} modes={modes} reads={reads} runs={runs} find={find} scannerOn={scannerOn} now={Date.now()} setRun={(value) => setRun(game.id, value)} />;
 }
 
 // The widget itself, without data fetching, so the render test can check the classes and texts (test/endgame-render.test.mjs).
-// modes: [{ name, halves: [{ slot, title }] }], reads: the game's endgameRead, runs: [{ at, mode, stars, starsMax, depth, score, cycles, conf, sure, teams }],
+// modes: [{ name, halves: [{ slot, title }] }], reads: the game's endgameRead, runs: [{ at, mode, stars, starsMax, depth, score, rank, cycles, conf, sure, teams }],
 // find: id -> { name, icon?, remote? } or undefined.
-export function ResultsView({ game, modes: configured, canRead = true, demo = false, reads = {}, runs = [], find = () => undefined, scannerOn, now = Date.now(), setRun = () => {} }) {
+export function ResultsView({ game, modes: configured, canRead = true, demo = false, reads = {}, read: selectedRead, capsHref, runs = [], find = () => undefined, scannerOn, now = Date.now(), setRun = () => {} }) {
   const modes = resultModes(configured, demo ? [] : runs, game, now);
   const [picked, setPicked] = useState(modes[0]?.name);
   const [hovered, setHovered] = useState(null);
   const mode = modes.find((m) => m.name === picked) || modes[0];
-  const read = reads[mode?.name] || {};
+  const read = selectedRead ?? reads[mode?.name] ?? game.endgameRead?.[mode?.name] ?? {};
   const value = read.value || 'stars';
   const starsMax = read.starsMax ?? null;
-  const rows = useMemo(() => (mode ? resultRows(runs, game, mode.name, read.value) : []), [runs, game, mode, read.value]);
-  const stats = useMemo(() => (mode ? resultStats(rows, starsMax, game, mode.name, now) : null), [rows, starsMax, game, mode, now]);
+  const rows = useMemo(() => (mode ? resultRows(runs, game, mode.name, read) : []), [runs, game, mode, read]);
+  const stats = useMemo(() => (mode ? resultStats(rows, read, game, mode.name, now) : null), [rows, read, game, mode, now]);
   if (!mode) return null;
   const halves = mode.halves || [];
-  const thisCycle = value === 'score' ? stats.score?.toLocaleString('en-US') ?? 'Unknown'
-    : starsText({ stars: stats.stars, starsMax });
-  const bars = historyBars(rows, value, starsMax);
+  const ranked = read.score || read.ranks;
+  const done = ranked && cycleDone(rows, read, game, mode.name, now);
+  let thisCycle = starsText({ stars: stats.stars, starsMax });
+  if (value === 'score' || (read.score && starsMax === null)) thisCycle = scoreText(stats.score);
+  else if (starsMax === null && read.ranks?.includes(stats.rank)) thisCycle = stats.rank;
+  const bars = ranked ? [] : historyBars(rows, value, starsMax);
   const current = bars.find(b => b.key === hovered);
   const note = halves.length ? 'Read from the result screen. Teams are the ones saved in Atlas at that time.' : 'Read from the result screen.';
   const withCycles = showCycles(read, runs.filter(r => r.mode === mode.name));
@@ -39,7 +42,7 @@ export function ResultsView({ game, modes: configured, canRead = true, demo = fa
   return (
     <div className="endgame">
       <section className="widget">
-        <div className="w-head">Results<span className="w-note">{current && bars.length > 1 ? hoverText(current, value) : note}</span></div>
+        <div className="w-head">Results<span className="w-note">{done ? 'Done this cycle.' : current && bars.length > 1 ? hoverText(current, value) : note}</span></div>
         {modes.length > 1 && (
           <div className="kv-row">
             <span>
@@ -58,7 +61,15 @@ export function ResultsView({ game, modes: configured, canRead = true, demo = fa
           <>
             <div className="statbar kpis">
               {!modeEnded(game, mode.name, now) && <div className="stat"><div className="big">{thisCycle}</div><div className="label">This cycle</div></div>}
-              <div className="stat"><div className="big">{stats.streak === null ? 'Unknown' : stats.streak}</div><div className="label">Full clears in a row</div></div>
+              {read.score && starsMax === null ? (
+                <div className="stat">
+                  {stats.bestScore === null
+                    ? <div className="big muted"><span role="img" aria-label="Unknown">—</span></div>
+                    : <div className="big">{scoreText(stats.bestScore)}</div>}
+                  <div className="label">Best score</div>
+                  {stats.bestScore === null && <div className="muted">No confirmed score yet.</div>}
+                </div>
+              ) : <div className="stat"><div className="big">{stats.streak === null ? 'Unknown' : stats.streak}</div><div className="label">Full clears in a row</div></div>}
               <div className="stat"><div className="big">{depthText(stats.depth)}</div><div className="label">Deepest, last read</div></div>
               {withCycles && <div className="stat"><div className="big">{zeroCycleCount(rows)}</div><div className="label">Zero-cycle clears</div></div>}
             </div>
@@ -67,7 +78,7 @@ export function ResultsView({ game, modes: configured, canRead = true, demo = fa
               <table className="roster">
                 <thead>
                   <tr>
-                    <th>Cycle</th><th>Stars</th>{value === 'score' && <th>Score</th>}<th>Deepest</th>
+                    <th>Cycle</th><th>Stars</th>{(read.score || value === 'score') && <th>Score</th>}{read.ranks && <th>Rank</th>}<th>Deepest</th>
                     {halves.map((h) => <th key={h.slot}>{h.title}</th>)}
                     <th>Read</th><th />
                   </tr>
@@ -82,8 +93,18 @@ export function ResultsView({ game, modes: configured, canRead = true, demo = fa
                           {isZeroCycle(r.run) ? <> <span className="chip strong">0 cycles</span></>
                             : r.run.cycles > 0 ? <> <span className="muted">{r.run.cycles} cycles</span></> : null}
                         </td>
-                        <td>{r.run.stars === null ? unknown : full ? <span className="chip up">{starsText(r.run)}</span> : starsText(r.run)}</td>
-                        {value === 'score' && <td>{r.run.score == null ? unknown : r.run.score.toLocaleString('en-US')}</td>}
+                        <td>{r.run.stars == null ? unknown : full ? <span className="chip up">{starsText(r.run)}</span> : starsText(r.run)}</td>
+                        {read.score ? (
+                          <td><span className="num">{scoreText(r.run.score)}</span>
+                            {r.change !== null && r.bestScore !== r.run.score && (
+                              <div className="muted">Best score <span className="num">{scoreText(r.bestScore)}</span></div>
+                            )}
+                            {r.change !== null && <div className="muted">{changeText(r.change)}</div>}
+                          </td>
+                        ) : value === 'score' && <td>{r.run.score == null ? unknown : r.run.score.toLocaleString('en-US')}</td>}
+                        {read.ranks && <td>{read.ranks.includes(r.run.rank)
+                          ? <span className={r.run.rank === read.ranks[0] ? 'chip up' : 'chip'}>{r.run.rank}</span>
+                          : unknown}</td>}
                         <td>{r.run.depth ? depthText(r.run.depth) : unknown}</td>
                         {halves.map((h) => {
                           const ids = (r.run.teams?.[h.slot] || []).filter(Boolean);
@@ -108,6 +129,10 @@ export function ResultsView({ game, modes: configured, canRead = true, demo = fa
                 </tbody>
               </table>
             </div>
+            {capsHref && <div className="kv-row">
+              <span>Weekly progress is under Reset lanes on Home.</span>
+              <a className="btn small" href={capsHref}>Open Home</a>
+            </div>}
           </>
         )}
       </section>

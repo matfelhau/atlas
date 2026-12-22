@@ -35,7 +35,7 @@ test('log keeps score-only reads, validates optional fields and compares score a
   assert.equal(Log.cleanRun({ ...run, depth: null, score: 0 }).score, 0);
   assert.equal(Log.cleanRun({ ...run, depth: { stage: 0 } }), null);
   assert.deepEqual(Log.cleanRun({ ...run, depth: { stage: 99 } }).depth, { stage: 99 });
-  for (const n of [-1, 0.5, '3', 10000000]) assert.equal(Log.cleanRun({ ...run, score: n }).score, null);
+  for (const n of [-1, 0.5, '3', 100000000]) assert.equal(Log.cleanRun({ ...run, score: n }).score, null);
   for (const n of [-1, 0.5, '3', 100]) assert.equal(Log.cleanRun({ ...run, cycles: n }).cycles, null);
   const add = (all, changes) => Log.record(all, ['hsr'], 'hsr', { ...read, ...changes }, now);
   const a = add({}, {}), b = add(a.all, { score: 101 }), c = add(b.all, { score: 101, cycles: 0 });
@@ -74,7 +74,7 @@ test('samples are per game, six distinct clears even after resets start, no repl
   const view = demo.withDemoData({ endgameLog: own }, true, now).endgameLog;
   assert.deepEqual(view.genshin, own.genshin);
   assert.equal(view.hsr.runs.length, 12);
-  assert.deepEqual(Log.cleanLog({ hsr: view.hsr }).hsr, { ...view.hsr, targets: [] });
+  assert.deepEqual(Log.cleanLog({ hsr: view.hsr }).hsr, { ...view.hsr, runs: view.hsr.runs.map(r => ({ ...r, rank: null })), targets: [] });
   assert.deepEqual(Object.keys(own), ['genshin']);
   assert.equal(demo.withDemoData({}, false, now).endgameLog, undefined);
   assert.equal(demo.withDemoData({ endgameLog: { ...saved, ...own } }, true, now).endgameLog, undefined);

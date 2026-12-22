@@ -1,0 +1,21 @@
+{
+  "endgameLog": {
+    "fixture": {
+      "runs": [
+        {
+          "at": 200,
+          "mode": "A",
+          "score": 38420,
+          "rank": "X",
+          "sure": true
+        },
+        {
+          "at": 100,
+          "mode": "A",
+          "stars": 1,
+          "sure": true
+        }
+      ]
+    }
+  }
+}
