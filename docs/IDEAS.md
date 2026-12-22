@@ -561,6 +561,7 @@ Input from Maya (2026-12-18, not a choice): compare the workspaces with one glob
 | 237 | Today game cards | Built (#545) |  | From Codex. Place a compact game shelf above daily tasks. Keep the rail and Today and Week controls. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Start.png) |
 | 238 | Game shortcuts and play history | Picked |  | From Codex. Part 1 Built (#544). Rich mode shows up to four owned character links and the roster link beside the mode selector. Part 2 awaits Mathias's choice of placement for play time and recent sessions in #485. [Comparison](design-225/Par-Spill.png) |
 | 239 | Owned first and Eidolon badges | Picked |  | From Codex. Show owned portraits first in All and display a known Eidolon on the portrait without opening details. Selected by Mathias in the side by side review. [Comparison](design-225/Par-Samling.png) |
+| 240 | Genshin Characters and Pulls side menu | Picked |  | From Codex. [Mathias chose the side menu direction](https://github.com/matfelhau/atlas/issues/485#issuecomment-7887268272) for these two groups only. [Draft spec](specs/240.md) for Plan and Design review in [#549](https://github.com/matfelhau/atlas/issues/549). No build approval. |
 
 ## Build plan for picked ideas
 
